@@ -1,0 +1,1478 @@
+{
+ "grph": 0,
+ "styles": {
+  "ramp1-0": {
+   "fill": 1,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp1-1": {
+   "fill": 1,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp1-2": {
+   "fill": 1,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp1-3": {
+   "fill": 1,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp1-4": {
+   "fill": 1,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp1-5": {
+   "fill": 1,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp1-6": {
+   "fill": 1,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp1-7": {
+   "fill": 1,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp1-8": {
+   "fill": 1,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp1-given": {
+   "width": 0.4,
+   "stroke": 1,
+   "fill": 1,
+   "fillKind": "ramp"
+  },
+  "ramp2-0": {
+   "fill": 2,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp2-1": {
+   "fill": 2,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp2-2": {
+   "fill": 2,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp2-3": {
+   "fill": 2,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp2-4": {
+   "fill": 2,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp2-5": {
+   "fill": 2,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp2-6": {
+   "fill": 2,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp2-7": {
+   "fill": 2,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp2-8": {
+   "fill": 2,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp2-given": {
+   "width": 0.4,
+   "stroke": 1,
+   "fill": 2,
+   "fillKind": "ramp"
+  },
+  "ramp3-0": {
+   "fill": 3,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp3-1": {
+   "fill": 3,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp3-2": {
+   "fill": 3,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp3-3": {
+   "fill": 3,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp3-4": {
+   "fill": 3,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp3-5": {
+   "fill": 3,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp3-6": {
+   "fill": 3,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp3-7": {
+   "fill": 3,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp3-8": {
+   "fill": 3,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "ramp3-given": {
+   "width": 0.4,
+   "stroke": 1,
+   "fill": 3,
+   "fillKind": "ramp"
+  }
+ },
+ "textStyles": {
+  "name": {
+   "size": 2,
+   "colour": 2
+  }
+ },
+ "groups": {
+  "figure": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "ramp1-0": {
+   "group": "figure",
+   "style": "ramp1-0",
+   "start": [
+    20,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      24,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      24,
+      5
+     ]
+    ],
+    [
+     "line",
+     [
+      20,
+      5
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp1-1": {
+   "group": "figure",
+   "style": "ramp1-1",
+   "start": [
+    24.6,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      28.6,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      28.6,
+      5
+     ]
+    ],
+    [
+     "line",
+     [
+      24.6,
+      5
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp1-2": {
+   "group": "figure",
+   "style": "ramp1-2",
+   "start": [
+    29.2,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      33.2,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      33.2,
+      5
+     ]
+    ],
+    [
+     "line",
+     [
+      29.2,
+      5
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp1-3": {
+   "group": "figure",
+   "style": "ramp1-3",
+   "start": [
+    33.8,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      37.8,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      37.8,
+      5
+     ]
+    ],
+    [
+     "line",
+     [
+      33.8,
+      5
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp1-4": {
+   "group": "figure",
+   "style": "ramp1-4",
+   "start": [
+    38.4,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      42.4,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      42.4,
+      5
+     ]
+    ],
+    [
+     "line",
+     [
+      38.4,
+      5
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp1-5": {
+   "group": "figure",
+   "style": "ramp1-5",
+   "start": [
+    43,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      47,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      47,
+      5
+     ]
+    ],
+    [
+     "line",
+     [
+      43,
+      5
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp1-6": {
+   "group": "figure",
+   "style": "ramp1-6",
+   "start": [
+    47.6,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      51.6,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      51.6,
+      5
+     ]
+    ],
+    [
+     "line",
+     [
+      47.6,
+      5
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp1-7": {
+   "group": "figure",
+   "style": "ramp1-7",
+   "start": [
+    52.2,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      56.2,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      56.2,
+      5
+     ]
+    ],
+    [
+     "line",
+     [
+      52.2,
+      5
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp1-8": {
+   "group": "figure",
+   "style": "ramp1-8",
+   "start": [
+    56.8,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      60.8,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      60.8,
+      5
+     ]
+    ],
+    [
+     "line",
+     [
+      56.8,
+      5
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp1-given": {
+   "group": "figure",
+   "style": "ramp1-given",
+   "start": [
+    63,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      71,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      71,
+      5
+     ]
+    ],
+    [
+     "line",
+     [
+      63,
+      5
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp2-0": {
+   "group": "figure",
+   "style": "ramp2-0",
+   "start": [
+    20,
+    7
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      24,
+      7
+     ]
+    ],
+    [
+     "line",
+     [
+      24,
+      12
+     ]
+    ],
+    [
+     "line",
+     [
+      20,
+      12
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp2-1": {
+   "group": "figure",
+   "style": "ramp2-1",
+   "start": [
+    24.6,
+    7
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      28.6,
+      7
+     ]
+    ],
+    [
+     "line",
+     [
+      28.6,
+      12
+     ]
+    ],
+    [
+     "line",
+     [
+      24.6,
+      12
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp2-2": {
+   "group": "figure",
+   "style": "ramp2-2",
+   "start": [
+    29.2,
+    7
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      33.2,
+      7
+     ]
+    ],
+    [
+     "line",
+     [
+      33.2,
+      12
+     ]
+    ],
+    [
+     "line",
+     [
+      29.2,
+      12
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp2-3": {
+   "group": "figure",
+   "style": "ramp2-3",
+   "start": [
+    33.8,
+    7
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      37.8,
+      7
+     ]
+    ],
+    [
+     "line",
+     [
+      37.8,
+      12
+     ]
+    ],
+    [
+     "line",
+     [
+      33.8,
+      12
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp2-4": {
+   "group": "figure",
+   "style": "ramp2-4",
+   "start": [
+    38.4,
+    7
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      42.4,
+      7
+     ]
+    ],
+    [
+     "line",
+     [
+      42.4,
+      12
+     ]
+    ],
+    [
+     "line",
+     [
+      38.4,
+      12
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp2-5": {
+   "group": "figure",
+   "style": "ramp2-5",
+   "start": [
+    43,
+    7
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      47,
+      7
+     ]
+    ],
+    [
+     "line",
+     [
+      47,
+      12
+     ]
+    ],
+    [
+     "line",
+     [
+      43,
+      12
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp2-6": {
+   "group": "figure",
+   "style": "ramp2-6",
+   "start": [
+    47.6,
+    7
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      51.6,
+      7
+     ]
+    ],
+    [
+     "line",
+     [
+      51.6,
+      12
+     ]
+    ],
+    [
+     "line",
+     [
+      47.6,
+      12
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp2-7": {
+   "group": "figure",
+   "style": "ramp2-7",
+   "start": [
+    52.2,
+    7
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      56.2,
+      7
+     ]
+    ],
+    [
+     "line",
+     [
+      56.2,
+      12
+     ]
+    ],
+    [
+     "line",
+     [
+      52.2,
+      12
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp2-8": {
+   "group": "figure",
+   "style": "ramp2-8",
+   "start": [
+    56.8,
+    7
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      60.8,
+      7
+     ]
+    ],
+    [
+     "line",
+     [
+      60.8,
+      12
+     ]
+    ],
+    [
+     "line",
+     [
+      56.8,
+      12
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp2-given": {
+   "group": "figure",
+   "style": "ramp2-given",
+   "start": [
+    63,
+    7
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      71,
+      7
+     ]
+    ],
+    [
+     "line",
+     [
+      71,
+      12
+     ]
+    ],
+    [
+     "line",
+     [
+      63,
+      12
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp3-0": {
+   "group": "figure",
+   "style": "ramp3-0",
+   "start": [
+    20,
+    14
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      24,
+      14
+     ]
+    ],
+    [
+     "line",
+     [
+      24,
+      19
+     ]
+    ],
+    [
+     "line",
+     [
+      20,
+      19
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp3-1": {
+   "group": "figure",
+   "style": "ramp3-1",
+   "start": [
+    24.6,
+    14
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      28.6,
+      14
+     ]
+    ],
+    [
+     "line",
+     [
+      28.6,
+      19
+     ]
+    ],
+    [
+     "line",
+     [
+      24.6,
+      19
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp3-2": {
+   "group": "figure",
+   "style": "ramp3-2",
+   "start": [
+    29.2,
+    14
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      33.2,
+      14
+     ]
+    ],
+    [
+     "line",
+     [
+      33.2,
+      19
+     ]
+    ],
+    [
+     "line",
+     [
+      29.2,
+      19
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp3-3": {
+   "group": "figure",
+   "style": "ramp3-3",
+   "start": [
+    33.8,
+    14
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      37.8,
+      14
+     ]
+    ],
+    [
+     "line",
+     [
+      37.8,
+      19
+     ]
+    ],
+    [
+     "line",
+     [
+      33.8,
+      19
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp3-4": {
+   "group": "figure",
+   "style": "ramp3-4",
+   "start": [
+    38.4,
+    14
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      42.4,
+      14
+     ]
+    ],
+    [
+     "line",
+     [
+      42.4,
+      19
+     ]
+    ],
+    [
+     "line",
+     [
+      38.4,
+      19
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp3-5": {
+   "group": "figure",
+   "style": "ramp3-5",
+   "start": [
+    43,
+    14
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      47,
+      14
+     ]
+    ],
+    [
+     "line",
+     [
+      47,
+      19
+     ]
+    ],
+    [
+     "line",
+     [
+      43,
+      19
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp3-6": {
+   "group": "figure",
+   "style": "ramp3-6",
+   "start": [
+    47.6,
+    14
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      51.6,
+      14
+     ]
+    ],
+    [
+     "line",
+     [
+      51.6,
+      19
+     ]
+    ],
+    [
+     "line",
+     [
+      47.6,
+      19
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp3-7": {
+   "group": "figure",
+   "style": "ramp3-7",
+   "start": [
+    52.2,
+    14
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      56.2,
+      14
+     ]
+    ],
+    [
+     "line",
+     [
+      56.2,
+      19
+     ]
+    ],
+    [
+     "line",
+     [
+      52.2,
+      19
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp3-8": {
+   "group": "figure",
+   "style": "ramp3-8",
+   "start": [
+    56.8,
+    14
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      60.8,
+      14
+     ]
+    ],
+    [
+     "line",
+     [
+      60.8,
+      19
+     ]
+    ],
+    [
+     "line",
+     [
+      56.8,
+      19
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp3-given": {
+   "group": "figure",
+   "style": "ramp3-given",
+   "start": [
+    63,
+    14
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      71,
+      14
+     ]
+    ],
+    [
+     "line",
+     [
+      71,
+      19
+     ]
+    ],
+    [
+     "line",
+     [
+      63,
+      19
+     ]
+    ]
+   ],
+   "closed": true
+  }
+ },
+ "texts": {
+  "ramp1": {
+   "group": "figure",
+   "style": "name",
+   "at": [
+    0,
+    1.3
+   ],
+   "text": "1 temperature"
+  },
+  "ramp2": {
+   "group": "figure",
+   "style": "name",
+   "at": [
+    0,
+    8.3
+   ],
+   "text": "2 humidity"
+  },
+  "ramp3": {
+   "group": "figure",
+   "style": "name",
+   "at": [
+    0,
+    15.3
+   ],
+   "text": "3 light"
+  }
+ },
+ "symbols": {
+  "ramps": {
+   "root": "figure",
+   "inputs": {
+    "place": {
+     "kind": "number",
+     "min": 0,
+     "max": 1000,
+     "initial": 650
+    }
+   },
+   "drives": [
+    [
+     "place",
+     "ramp1-given",
+     "place"
+    ],
+    [
+     "place",
+     "ramp2-given",
+     "place"
+    ],
+    [
+     "place",
+     "ramp3-given",
+     "place"
+    ]
+   ],
+   "timelines": {
+    "steps": {
+     "length": 0,
+     "tracks": [
+      [
+       "ramp1-0",
+       "place",
+       [
+        [
+         0,
+         0
+        ]
+       ]
+      ],
+      [
+       "ramp1-1",
+       "place",
+       [
+        [
+         0,
+         0.125
+        ]
+       ]
+      ],
+      [
+       "ramp1-2",
+       "place",
+       [
+        [
+         0,
+         0.25
+        ]
+       ]
+      ],
+      [
+       "ramp1-3",
+       "place",
+       [
+        [
+         0,
+         0.375
+        ]
+       ]
+      ],
+      [
+       "ramp1-4",
+       "place",
+       [
+        [
+         0,
+         0.5
+        ]
+       ]
+      ],
+      [
+       "ramp1-5",
+       "place",
+       [
+        [
+         0,
+         0.625
+        ]
+       ]
+      ],
+      [
+       "ramp1-6",
+       "place",
+       [
+        [
+         0,
+         0.75
+        ]
+       ]
+      ],
+      [
+       "ramp1-7",
+       "place",
+       [
+        [
+         0,
+         0.875
+        ]
+       ]
+      ],
+      [
+       "ramp1-8",
+       "place",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ],
+      [
+       "ramp2-0",
+       "place",
+       [
+        [
+         0,
+         0
+        ]
+       ]
+      ],
+      [
+       "ramp2-1",
+       "place",
+       [
+        [
+         0,
+         0.125
+        ]
+       ]
+      ],
+      [
+       "ramp2-2",
+       "place",
+       [
+        [
+         0,
+         0.25
+        ]
+       ]
+      ],
+      [
+       "ramp2-3",
+       "place",
+       [
+        [
+         0,
+         0.375
+        ]
+       ]
+      ],
+      [
+       "ramp2-4",
+       "place",
+       [
+        [
+         0,
+         0.5
+        ]
+       ]
+      ],
+      [
+       "ramp2-5",
+       "place",
+       [
+        [
+         0,
+         0.625
+        ]
+       ]
+      ],
+      [
+       "ramp2-6",
+       "place",
+       [
+        [
+         0,
+         0.75
+        ]
+       ]
+      ],
+      [
+       "ramp2-7",
+       "place",
+       [
+        [
+         0,
+         0.875
+        ]
+       ]
+      ],
+      [
+       "ramp2-8",
+       "place",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ],
+      [
+       "ramp3-0",
+       "place",
+       [
+        [
+         0,
+         0
+        ]
+       ]
+      ],
+      [
+       "ramp3-1",
+       "place",
+       [
+        [
+         0,
+         0.125
+        ]
+       ]
+      ],
+      [
+       "ramp3-2",
+       "place",
+       [
+        [
+         0,
+         0.25
+        ]
+       ]
+      ],
+      [
+       "ramp3-3",
+       "place",
+       [
+        [
+         0,
+         0.375
+        ]
+       ]
+      ],
+      [
+       "ramp3-4",
+       "place",
+       [
+        [
+         0,
+         0.5
+        ]
+       ]
+      ],
+      [
+       "ramp3-5",
+       "place",
+       [
+        [
+         0,
+         0.625
+        ]
+       ]
+      ],
+      [
+       "ramp3-6",
+       "place",
+       [
+        [
+         0,
+         0.75
+        ]
+       ]
+      ],
+      [
+       "ramp3-7",
+       "place",
+       [
+        [
+         0,
+         0.875
+        ]
+       ]
+      ],
+      [
+       "ramp3-8",
+       "place",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "steps": {
+     "initial": "set",
+     "states": {
+      "set": {
+       "timeline": "steps",
+       "mode": "once"
+      }
+     }
+    }
+   }
+  }
+ }
+}

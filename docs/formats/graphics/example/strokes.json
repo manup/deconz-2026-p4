@@ -1,0 +1,489 @@
+{
+ "grph": 0,
+ "styles": {
+  "solid": {
+   "width": 1.6,
+   "stroke": 1
+  },
+  "dashed": {
+   "width": 1.6,
+   "stroke": 1,
+   "line": "dashed"
+  },
+  "dotted": {
+   "width": 1.6,
+   "stroke": 1,
+   "line": "dotted"
+  },
+  "butt": {
+   "width": 1.6,
+   "stroke": 1,
+   "cap": "butt"
+  },
+  "round": {
+   "width": 1.6,
+   "stroke": 1,
+   "cap": "round"
+  },
+  "square": {
+   "width": 1.6,
+   "stroke": 1,
+   "cap": "square"
+  },
+  "miter": {
+   "width": 1.6,
+   "stroke": 1,
+   "join": "miter"
+  },
+  "round-join": {
+   "width": 1.6,
+   "stroke": 1,
+   "join": "round"
+  },
+  "bevel": {
+   "width": 1.6,
+   "stroke": 1,
+   "join": "bevel"
+  },
+  "tick": {
+   "width": 0,
+   "stroke": 5
+  }
+ },
+ "textStyles": {
+  "caption": {
+   "size": 1.6,
+   "colour": 2,
+   "align": "centre"
+  }
+ },
+ "groups": {
+  "figure": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "solid": {
+   "group": "figure",
+   "style": "solid",
+   "order": 1,
+   "start": [
+    0,
+    3
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      16,
+      3
+     ]
+    ]
+   ]
+  },
+  "dashed": {
+   "group": "figure",
+   "style": "dashed",
+   "order": 1,
+   "start": [
+    22,
+    3
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      38,
+      3
+     ]
+    ]
+   ]
+  },
+  "dotted": {
+   "group": "figure",
+   "style": "dotted",
+   "order": 1,
+   "start": [
+    44,
+    3
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      60,
+      3
+     ]
+    ]
+   ]
+  },
+  "butt-cap": {
+   "group": "figure",
+   "style": "butt",
+   "order": 1,
+   "start": [
+    3,
+    14
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      13,
+      14
+     ]
+    ]
+   ]
+  },
+  "butt-ticks": {
+   "group": "figure",
+   "style": "tick",
+   "order": 2,
+   "start": [
+    3,
+    10.5
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      3,
+      17.5
+     ]
+    ],
+    [
+     "move",
+     [
+      13,
+      10.5
+     ]
+    ],
+    [
+     "line",
+     [
+      13,
+      17.5
+     ]
+    ]
+   ]
+  },
+  "round-cap": {
+   "group": "figure",
+   "style": "round",
+   "order": 1,
+   "start": [
+    25,
+    14
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      35,
+      14
+     ]
+    ]
+   ]
+  },
+  "round-ticks": {
+   "group": "figure",
+   "style": "tick",
+   "order": 2,
+   "start": [
+    25,
+    10.5
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      25,
+      17.5
+     ]
+    ],
+    [
+     "move",
+     [
+      35,
+      10.5
+     ]
+    ],
+    [
+     "line",
+     [
+      35,
+      17.5
+     ]
+    ]
+   ]
+  },
+  "square-cap": {
+   "group": "figure",
+   "style": "square",
+   "order": 1,
+   "start": [
+    47,
+    14
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      57,
+      14
+     ]
+    ]
+   ]
+  },
+  "square-ticks": {
+   "group": "figure",
+   "style": "tick",
+   "order": 2,
+   "start": [
+    47,
+    10.5
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      47,
+      17.5
+     ]
+    ],
+    [
+     "move",
+     [
+      57,
+      10.5
+     ]
+    ],
+    [
+     "line",
+     [
+      57,
+      17.5
+     ]
+    ]
+   ]
+  },
+  "miter-join": {
+   "group": "figure",
+   "style": "miter",
+   "order": 1,
+   "start": [
+    2,
+    32
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      8,
+      25
+     ]
+    ],
+    [
+     "line",
+     [
+      14,
+      32
+     ]
+    ]
+   ]
+  },
+  "round-join-join": {
+   "group": "figure",
+   "style": "round-join",
+   "order": 1,
+   "start": [
+    24,
+    32
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      30,
+      25
+     ]
+    ],
+    [
+     "line",
+     [
+      36,
+      32
+     ]
+    ]
+   ]
+  },
+  "bevel-join": {
+   "group": "figure",
+   "style": "bevel",
+   "order": 1,
+   "start": [
+    46,
+    32
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      52,
+      25
+     ]
+    ],
+    [
+     "line",
+     [
+      58,
+      32
+     ]
+    ]
+   ]
+  }
+ },
+ "texts": {
+  "solid": {
+   "group": "figure",
+   "style": "caption",
+   "at": [
+    8,
+    6.2
+   ],
+   "text": "solid"
+  },
+  "dashed": {
+   "group": "figure",
+   "style": "caption",
+   "at": [
+    30,
+    6.2
+   ],
+   "text": "dashed"
+  },
+  "dotted": {
+   "group": "figure",
+   "style": "caption",
+   "at": [
+    52,
+    6.2
+   ],
+   "text": "dotted"
+  },
+  "butt-cap": {
+   "group": "figure",
+   "style": "caption",
+   "at": [
+    8,
+    19.2
+   ],
+   "text": "butt cap"
+  },
+  "round-cap": {
+   "group": "figure",
+   "style": "caption",
+   "at": [
+    30,
+    19.2
+   ],
+   "text": "round cap"
+  },
+  "square-cap": {
+   "group": "figure",
+   "style": "caption",
+   "at": [
+    52,
+    19.2
+   ],
+   "text": "square cap"
+  },
+  "miter-join": {
+   "group": "figure",
+   "style": "caption",
+   "at": [
+    8,
+    34
+   ],
+   "text": "miter join"
+  },
+  "round-join-join": {
+   "group": "figure",
+   "style": "caption",
+   "at": [
+    30,
+    34
+   ],
+   "text": "round join"
+  },
+  "bevel-join": {
+   "group": "figure",
+   "style": "caption",
+   "at": [
+    52,
+    34
+   ],
+   "text": "bevel join"
+  }
+ },
+ "symbols": {
+  "strokes": {
+   "root": "figure",
+   "inputs": {
+    "width": {
+     "kind": "number",
+     "min": 1,
+     "max": 30,
+     "initial": 16
+    }
+   },
+   "drives": [
+    [
+     "width",
+     "solid",
+     "width"
+    ],
+    [
+     "width",
+     "dashed",
+     "width"
+    ],
+    [
+     "width",
+     "dotted",
+     "width"
+    ],
+    [
+     "width",
+     "butt",
+     "width"
+    ],
+    [
+     "width",
+     "round",
+     "width"
+    ],
+    [
+     "width",
+     "square",
+     "width"
+    ],
+    [
+     "width",
+     "miter",
+     "width"
+    ],
+    [
+     "width",
+     "round-join",
+     "width"
+    ],
+    [
+     "width",
+     "bevel",
+     "width"
+    ]
+   ]
+  }
+ }
+}

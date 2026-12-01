@@ -210,12 +210,20 @@ A closed path closes each of its outlines. A fill takes the non-zero rule, so a 
 
 <!-- /grph:STYL -->
 
+![Three kinds of line, three caps and three joins](graphics/strokes.png)
+
+[`example/strokes`](graphics/example/strokes.json): each kind of `line`, then each `cap` and each `join`. Drag the width, which a drive sets into every style's `width`. The amber ticks are hairlines at the ends of each capped line: a butt cap stops at them, a round or a square cap goes half the width past.
+
 | `fillKind` | Fills with |
 | --- | --- |
 | solid | its colour |
 | hatched | lines of its colour at 45° |
 | ramp | the colour at `place` along a ramp of the theme, a property that moves (below) |
 | glow | its colour fading from the middle of its box to nothing at its edge |
+
+![The five fill kinds](graphics/fills.png)
+
+[`example/fills`](graphics/example/fills.json): each `fillKind` in a square of 10 mm. Drag the place to move the ramp's colour along its ramp.
 
 ### Labels
 
@@ -586,7 +594,15 @@ A group inside itself and a symbol placed inside itself, at once or through othe
 | 8 | critical |
 | 9 | a tint of the page |
 
+![The ten colour numbers](graphics/colours.png)
+
+[`example/colours`](graphics/example/colours.json): a square of each number. Switch the site between light and dark: each number takes the theme's colour, and 4, the page, shows only its outline.
+
 A ramp, by its number: 1 a temperature's, cold to warm; 2 humidity's, dry to wet; 3 light's, dark to bright. Its colours are mixed in OKLab, so its middle is as clear as its ends.
+
+![The three ramps along their place](graphics/ramps.png)
+
+[`example/ramps`](graphics/example/ramps.json): each ramp at nine places from 0 to 1, set by tracks of `place`, and on the right at the place the slider gives, by drives.
 
 ## What moves
 
@@ -698,7 +714,11 @@ A writer checks besides what a reader does not: every id unique and not 0, every
                  "controls": [{"input": "state/temperature", "label": "Temperature", "divisor": 100, "unit": "°C"},
                               {"input": "state/humidity", "label": "Humidity", "divisor": 100, "unit": "%"}]},
  "switch": {"file": "example/switch", "size": [360, 300], "time": 100, "inputs": {"state/buttonevent": 3002},
-            "controls": [{"input": "state/buttonevent", "label": "Button event", "values": [1002, 2002, 3002, 4002]}]}}
+            "controls": [{"input": "state/buttonevent", "label": "Button event", "values": [1002, 2002, 3002, 4002]}]},
+ "strokes": {"file": "example/strokes", "size": [640, 360], "inputs": {"width": 16}, "controls": [{"input": "width", "label": "Width", "divisor": 10, "unit": "mm"}]},
+ "fills": {"file": "example/fills", "size": [640, 200], "inputs": {"place": 500}, "controls": [{"input": "place", "label": "Ramp place, in thousandths"}]},
+ "colours": {"file": "example/colours", "size": [640, 140]},
+ "ramps": {"file": "example/ramps", "size": [640, 200], "inputs": {"place": 650}, "controls": [{"input": "place", "label": "Place, in thousandths"}]}}
 </script>
 <link rel="preload" as="fetch" crossorigin href="graphics/example/room.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/segments.grph">
@@ -711,5 +731,9 @@ A writer checks besides what a reader does not: every id unique and not 0, every
 <link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/motion.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/plug/eu-meter.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/climate-round.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/strokes.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/fills.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/colours.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/ramps.grph">
 <link rel="stylesheet" href="figures.css">
 <script type="module" src="../../webapp/js/grph-figures.js"></script>

@@ -1,0 +1,273 @@
+{
+ "grph": 0,
+ "styles": {
+  "none": {
+   "width": 0.4,
+   "stroke": 1
+  },
+  "solid": {
+   "width": 0.4,
+   "stroke": 1,
+   "fill": 5,
+   "fillKind": "solid"
+  },
+  "hatched": {
+   "width": 0.4,
+   "stroke": 1,
+   "fill": 2,
+   "fillKind": "hatched"
+  },
+  "ramp": {
+   "width": 0.4,
+   "stroke": 1,
+   "fill": 1,
+   "fillKind": "ramp"
+  },
+  "glow": {
+   "fill": 5,
+   "fillKind": "glow",
+   "line": "none"
+  }
+ },
+ "textStyles": {
+  "caption": {
+   "size": 1.6,
+   "colour": 2,
+   "align": "centre"
+  }
+ },
+ "groups": {
+  "figure": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "none": {
+   "group": "figure",
+   "style": "none",
+   "start": [
+    0,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      10,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      10,
+      10
+     ]
+    ],
+    [
+     "line",
+     [
+      0,
+      10
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "solid": {
+   "group": "figure",
+   "style": "solid",
+   "start": [
+    13,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      23,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      23,
+      10
+     ]
+    ],
+    [
+     "line",
+     [
+      13,
+      10
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "hatched": {
+   "group": "figure",
+   "style": "hatched",
+   "start": [
+    26,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      36,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      36,
+      10
+     ]
+    ],
+    [
+     "line",
+     [
+      26,
+      10
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "ramp": {
+   "group": "figure",
+   "style": "ramp",
+   "start": [
+    39,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      49,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      49,
+      10
+     ]
+    ],
+    [
+     "line",
+     [
+      39,
+      10
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "glow": {
+   "group": "figure",
+   "style": "glow",
+   "start": [
+    52,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      62,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      62,
+      10
+     ]
+    ],
+    [
+     "line",
+     [
+      52,
+      10
+     ]
+    ]
+   ],
+   "closed": true
+  }
+ },
+ "texts": {
+  "none": {
+   "group": "figure",
+   "style": "caption",
+   "at": [
+    5,
+    11.6
+   ],
+   "text": "none"
+  },
+  "solid": {
+   "group": "figure",
+   "style": "caption",
+   "at": [
+    18,
+    11.6
+   ],
+   "text": "solid"
+  },
+  "hatched": {
+   "group": "figure",
+   "style": "caption",
+   "at": [
+    31,
+    11.6
+   ],
+   "text": "hatched"
+  },
+  "ramp": {
+   "group": "figure",
+   "style": "caption",
+   "at": [
+    44,
+    11.6
+   ],
+   "text": "ramp"
+  },
+  "glow": {
+   "group": "figure",
+   "style": "caption",
+   "at": [
+    57,
+    11.6
+   ],
+   "text": "glow"
+  }
+ },
+ "symbols": {
+  "fills": {
+   "root": "figure",
+   "inputs": {
+    "place": {
+     "kind": "number",
+     "min": 0,
+     "max": 1000,
+     "initial": 500
+    }
+   },
+   "drives": [
+    [
+     "place",
+     "ramp",
+     "place"
+    ]
+   ]
+  }
+ }
+}
