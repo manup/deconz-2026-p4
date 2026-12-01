@@ -56,7 +56,7 @@ def build():
     f.block(XQ, yl, QW, RH, '404', 'resource not available, or method', 'blk')
 
     cy = yl + RH + 44
-    f.group(MX, cy, W - 2 * MX, 'request', 'three played on the site')
+    f.group(MX, cy, W - 2 * MX, 'request')
     m = motion.Motion(f, 'rest-route', period=15)
     lit = (motion.rect(XA, ys[4], AW, RH, 'f-amb', rx=2) + motion.text(XA + 12, ys[4] + RH / 2.0 - 3, 'its call',
                                                                         'f-aid') +

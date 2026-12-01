@@ -50,7 +50,6 @@
 <text class="f-id" x="36" y="424">404</text>
 <text class="f-sub" x="36" y="440">resource not available, or method</text>
 <text class="f-lab" x="24" y="492">request</text>
-<text class="f-sub" x="82.568" y="492">three played on the site</text>
 <path class="f-rule" d="M24 499 L1048 499"/>
 <g class="mo-rest-route-still"><rect class="f-amb" x="424" y="342" width="420" height="42" rx="2"/><text class="f-aid" x="436" y="360">its call</text><text class="f-asub" x="436" y="376">lights, sensors, groups, devices … ten</text></g>
 <g class="mo-rest-route-still"><text class="f-msg" x="24" y="522">nearly every request ends at its resource's call</text></g>

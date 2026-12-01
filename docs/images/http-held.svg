@@ -32,7 +32,6 @@
 <text class="f-sub" x="738" y="348">or time is up</text>
 <text class="f-sub" x="910" y="222" text-anchor="middle">then answered as any request</text>
 <text class="f-lab" x="24" y="432">now</text>
-<text class="f-sub" x="53.672" y="432">played on the site: an upload taken, then one refused</text>
 <path class="f-rule" d="M24 439 L1048 439"/>
 <g class="mo-http-held-still"><rect class="f-now" x="550" y="331" width="180" height="50" rx="25"/><text class="f-aid" x="640" y="353" text-anchor="middle">DRAIN</text><text class="f-asub" x="640" y="369" text-anchor="middle">2 s, 4 MiB at most</text></g>
 <g class="mo-http-held-still"><text class="f-msg" x="24" y="462">a refusal closes the connection, but only once the client can read it</text></g>

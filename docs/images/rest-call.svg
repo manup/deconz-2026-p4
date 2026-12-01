@@ -40,7 +40,6 @@
 <text class="f-sub" x="764" y="368">an action takes only whether it is 200</text>
 <text class="f-sub" x="504" y="168">not there: resource not available</text>
 <text class="f-lab" x="24" y="396">call</text>
-<text class="f-sub" x="60.896" y="396">played on the site: a PUT, a GET, a rule's action</text>
 <path class="f-rule" d="M24 403 L1048 403"/>
 <g class="mo-rest-call-still"><rect class="f-amb" x="504" y="198" width="200" height="54" rx="2"/><text class="f-aid" x="516" y="222">ApiWrite_Call</text><text class="f-asub" x="516" y="238">as deCONZ v2 makes it</text></g>
 <g class="mo-rest-call-still"><text class="f-msg" x="24" y="426">a rule sets a light through the same write as a client</text></g>

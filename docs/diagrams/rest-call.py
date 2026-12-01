@@ -66,7 +66,7 @@ def build():
     f.text(XF, y1 + BH + 16, 'not there: resource not available', 'f-sub')
 
     cy = y3 + BH + 44
-    f.group(MX, cy, W - 2 * MX, 'call', 'played on the site: a PUT, a GET, a rule\'s action')
+    f.group(MX, cy, W - 2 * MX, 'call')
     m = motion.Motion(f, 'rest-call', period=14)
     m.still(motion.rect(XF, y2, FW, BH, 'f-amb') + motion.text(XF + 12, mid(y2) - 3, 'ApiWrite_Call', 'f-aid') +
             motion.text(XF + 12, mid(y2) + 13, 'as deCONZ v2 makes it', 'f-asub'))

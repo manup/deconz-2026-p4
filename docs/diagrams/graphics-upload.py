@@ -74,7 +74,7 @@ def build():
 
     # the caption
     cy = yr + 52 + 40
-    f.group(MX, cy, W - 2 * MX, 'step', 'played on the site: a good file, one the check refuses, one too long')
+    f.group(MX, cy, W - 2 * MX, 'step')
     m = motion.Motion(f, 'graphics-upload', period=18)
     m.still(motion.rect(xs[4], y, SW, BH, 'f-amb') + motion.text(xs[4] + 12, ym - 3, 'plan/house.grph', 'f-aid') +
             motion.text(xs[4] + 12, ym + 13, 'renamed into place', 'f-asub'))

@@ -57,7 +57,7 @@ def build():
     f.text(X['waiting'], R1 + 46, 'then answered as any request', 'f-sub', 'middle')
 
     ry = R2 + 76
-    f.group(MX, ry, W - 2 * MX, 'now', 'played on the site: an upload taken, then one refused')
+    f.group(MX, ry, W - 2 * MX, 'now')
     m = motion.Motion(f, 'http-held', period=19)
     m.still(sm.hot('drain'))
     m.still(motion.text(MX, ry + 30, 'a refusal closes the connection, but only once the client can read it',

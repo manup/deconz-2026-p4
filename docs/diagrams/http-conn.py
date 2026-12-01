@@ -64,7 +64,7 @@ def build():
 
     # the readout
     ry = R2 + 76
-    f.group(MX, ry, W - 2 * MX, 'now', 'played on the site: two requests on one connection, a WebSocket, a refusal')
+    f.group(MX, ry, W - 2 * MX, 'now')
     m = motion.Motion(f, 'http-conn', period=26)
     m.still(sm.hot('waiting'))
     m.still(motion.text(MX, ry + 30, 'WAITING has no deadline here: the http actor answers 504 itself', 'f-msg'))
