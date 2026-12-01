@@ -21,7 +21,7 @@ SYMBOLS = ['Device_NextSequence', 'ZclServerSink']
 
 def build():
     f = figure.Fig(W, 700, 'ONE SEQUENCE COUNTER',
-                   'every ZCL frame p4 starts takes the next number, so two answers from one device never mix')
+                   'reads and requests take the next number, so two answers from one device never mix')
     seq = figure.Seq(f, {'ctr': (120, 'the counter', 'the device layer\'s'),
                          'rd': (360, 'item read', None),
                          'rq': (600, 'a request', 'its commands'),

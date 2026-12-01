@@ -68,7 +68,7 @@ An answer comes back at three levels, and each finds what was sent in its own wa
 
 ![A sequence between a counter, an item read, a request and one light. The item read takes number 41 from the counter and sends Read Attributes with it; the request takes 42 and sends Move to Level. The light answers the command first with a Default Response numbered 42, which reaches the request, and then the read with its response numbered 41, which reaches the item read; both answers are highlighted as matched.](../images/zigbee-seq.png)
 
-Every ZCL frame p4 starts, zcl_server's own among them, takes its number from this one counter, so two answers from one device never mix.
+Item reads, a request's frames and zcl_server's own take their numbers from this one counter, so their answers never mix. The interview and the binding round number their frames by their step.
 
 A request ends when its items are at their targets. It usually sees that in the device's own frames, once the DDF has set the items. A Default Response that refuses one of its commands ends it early, as refused.
 
