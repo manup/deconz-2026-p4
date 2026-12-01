@@ -8,5 +8,5 @@ Point:     One file holds deCONZ v2's tables and p4's own: the core actor's save
 Boxes:     the tables, grouped by writer; the store; zll.db
 Arrows:    each writer through the store; the store to the file
 Highlight: the network's tables model_keep also reads
-Left out:  columns, the tables deCONZ v2 has that p4 does not touch, the legacy nodes and sensors
+Left out:  columns, the tables deCONZ v2 has that p4 does not touch, deCONZ v2's nodes and sensors
            read-back, SQLite's heap
