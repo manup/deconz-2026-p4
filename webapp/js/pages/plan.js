@@ -14,7 +14,8 @@
    and every file it names, the resource links that bind its instances, the lights and
    the sensors; then legacy's stream keeps each bound instance's inputs as its resources
    change. Shown again, or the stream opened again after it closed, the lights and the
-   sensors are read again, as changes went by unheard. An event an instance sends from the
+   sensors are read again, as changes went by unheard; the plan, or a file it names, put or
+   removed, the plan is read again. An event an instance sends from the
    user's gesture is asked of the REST API as its action says, a click on a light's
    picture switching the light; one a device's state sent asks nothing. Hidden, the stream
    is closed and no frame is painted. */
@@ -38,6 +39,7 @@ export const page = {
         let loadedFor = -1;             /* the key's version the plan was read with */
         let loading = 0;                /* counted up each load: a load overtaken drops what it read */
         let isLoaded = false;
+        let names = new Set();          /* the plan's and every file's it names */
 
         const drawing = view.create(root.querySelector('#plan'), {
             reducedMotion: window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null,
@@ -110,6 +112,10 @@ export const page = {
             setTimeout: (run, ms) => setTimeout(run, ms),
             clearTimeout: (id) => clearTimeout(id),
             onReopen: refresh,
+            onGraphic(name) {
+                if (names.has(name))
+                    load();
+            },
             onChange(change) {
                 if (!known.has(change.address))
                     return;
@@ -138,6 +144,7 @@ export const page = {
                 level = found.filter(Boolean);
             }
 
+            names = new Set([PLAN, ...docs.keys()]);
             return {plan, resolve: (name) => docs.get(name) || null};
         }
 

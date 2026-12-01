@@ -106,6 +106,16 @@ export function callsOf(event, resources, known) {
     return calls;
 }
 
+/* A graphic file put or removed, of an event p4 sends only to a socket that asked for
+   them: its name; null for any other event. */
+export function graphicOf(json) {
+    if (!json || json.t !== 'event' || json.r !== 'graphics' || !['added', 'changed', 'deleted'].includes(json.e) ||
+        !isGraphicName(json.id))
+        return null;
+
+    return json.id;
+}
+
 /* A change of legacy's stream to a light or a sensor: {address, state, config}; null for
    any other event. */
 export function changeOf(json) {
@@ -123,12 +133,13 @@ export function withChange(resource, change) {
             config: change.config ? {...(resource.config || {}), ...change.config} : resource.config};
 }
 
-/* Legacy's event stream, its changes to lights and sensors handed on; reopened after
-   BACKOFF_MS while it is wanted, onReopen told when a socket opens after one closed, as
-   changes were missed between them. */
+/* Legacy's event stream, its changes to lights and sensors handed on, and, asked for as
+   the socket opens, the graphic files' changes; reopened after BACKOFF_MS while it is
+   wanted, onReopen told when a socket opens after one closed, as changes were missed
+   between them. */
 export class ChangeStream {
-    constructor({url, WebSocket, setTimeout, clearTimeout, onChange, onReopen}) {
-        Object.assign(this, {url, WebSocket, setTimeout, clearTimeout, onChange, onReopen});
+    constructor({url, WebSocket, setTimeout, clearTimeout, onChange, onGraphic, onReopen}) {
+        Object.assign(this, {url, WebSocket, setTimeout, clearTimeout, onChange, onGraphic, onReopen});
         this.hasClosed = false;
         this.socket = null;
         this.timer = null;
@@ -162,6 +173,11 @@ export class ChangeStream {
 
         socket.onopen = () => {
             this.failures = 0;
+            try {
+                socket.send('{"graphics": true}');
+            } catch {
+                /* closing already */
+            }
             if (this.hasClosed && this.onReopen)
                 this.onReopen();
         };
@@ -176,9 +192,12 @@ export class ChangeStream {
             }
 
             const change = changeOf(json);
+            const graphic = graphicOf(json);
 
             if (change)
                 this.onChange(change);
+            else if (graphic && this.onGraphic)
+                this.onGraphic(graphic);
         };
 
         socket.onclose = () => {

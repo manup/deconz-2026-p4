@@ -10,8 +10,8 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BACKOFF_MS, ChangeStream, LINK_CLASSID, bindingsOf, callsOf, changeOf, inputsOf, isGraphicName, isSwitchable,
-        withChange} from '../js/plan.js';
+import {BACKOFF_MS, ChangeStream, LINK_CLASSID, bindingsOf, callsOf, changeOf, graphicOf, inputsOf, isGraphicName,
+        isSwitchable, withChange} from '../js/plan.js';
 
 test('an instance\'s resources by its chain, of the plan named and the links of its class alone', () => {
     const links = {
@@ -71,14 +71,26 @@ test('a change of legacy\'s stream, laid over what was heard', () => {
                      {name: 'A', state: {on: true, bri: 9}, config: undefined});
 });
 
+test('a graphic file put or removed, as p4 tells the sockets that asked', () => {
+    assert.equal(graphicOf({t: 'event', e: 'added', r: 'graphics', id: 'plan/ground', hash: 'ab'}), 'plan/ground');
+    assert.equal(graphicOf({t: 'event', e: 'deleted', r: 'graphics', id: 'light/glow'}), 'light/glow');
+    assert.equal(graphicOf({t: 'event', e: 'changed', r: 'graphics', id: '../x'}), null);
+    assert.equal(graphicOf({t: 'event', e: 'changed', r: 'lights', id: '1'}), null);
+});
+
 test('the stream hands on changes and opens again after its backoff', () => {
     const sockets = [];
     const timers = [];
     const changes = [];
+    const sentTexts = [];
+    const graphics = [];
     class FakeSocket {
         constructor(url) {
             this.url = url;
             sockets.push(this);
+        }
+        send(text) {
+            sentTexts.push(text);
         }
         close() {
             this.closed = true;
@@ -86,9 +98,13 @@ test('the stream hands on changes and opens again after its backoff', () => {
     }
     let reopened = 0;
     const stream = new ChangeStream({url: 'ws://h/', WebSocket: FakeSocket, setTimeout: (run, ms) => timers.push([run, ms]),
-                                     clearTimeout() {}, onChange: (c) => changes.push(c), onReopen: () => reopened++});
+                                     clearTimeout() {}, onChange: (c) => changes.push(c), onReopen: () => reopened++,
+                                     onGraphic: (name) => graphics.push(name)});
     stream.start();
     sockets[0].onopen();
+    assert.deepEqual(sentTexts, ['{"graphics": true}'], 'the socket asks for the graphic files\' changes');
+    sockets[0].onmessage({data: '{"t":"event","e":"changed","r":"graphics","id":"plan/ground","hash":"ab"}'});
+    assert.deepEqual(graphics, ['plan/ground']);
     sockets[0].onmessage({data: '{"t":"event","e":"changed","r":"lights","id":"8","state":{"on":false}}'});
     sockets[0].onmessage({data: 'not json'});
     assert.deepEqual(changes, [{address: '/lights/8', state: {on: false}, config: null}]);
