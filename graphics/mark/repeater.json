@@ -1,0 +1,117 @@
+{
+ "grph": 0,
+ "points": {
+  "o": [
+   0,
+   0
+  ],
+  "e": [
+   10,
+   0
+  ],
+  "d": [
+   0,
+   3.5
+  ],
+  "de": [
+   1.4,
+   3.5
+  ],
+  "a1s": [
+   -2.83,
+   0.67
+  ],
+  "a1e": [
+   2.83,
+   0.67
+  ],
+  "a2s": [
+   -5.3,
+   -1.8
+  ],
+  "a2e": [
+   5.3,
+   -1.8
+  ]
+ },
+ "styles": {
+  "face": {
+   "width": 1.4,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid"
+  },
+  "glyph": {
+   "width": 1.2,
+   "stroke": 1,
+   "fillKind": "none",
+   "cap": "round",
+   "join": "round"
+  },
+  "ink": {
+   "fill": 1,
+   "fillKind": "solid",
+   "line": "none"
+  }
+ },
+ "groups": {
+  "mark": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "face": {
+   "group": "mark",
+   "style": "face",
+   "order": 0,
+   "start": "e",
+   "segments": [
+    [
+     "circle",
+     "o"
+    ]
+   ]
+  },
+  "dot": {
+   "group": "mark",
+   "style": "ink",
+   "order": 2,
+   "start": "de",
+   "segments": [
+    [
+     "circle",
+     "d"
+    ]
+   ]
+  },
+  "waves": {
+   "group": "mark",
+   "style": "glyph",
+   "order": 2,
+   "start": "a1s",
+   "segments": [
+    [
+     "arc",
+     "a1e",
+     "d",
+     "cw"
+    ],
+    [
+     "move",
+     "a2s"
+    ],
+    [
+     "arc",
+     "a2e",
+     "d",
+     "cw"
+    ]
+   ]
+  }
+ },
+ "symbols": {
+  "repeater": {
+   "root": "mark"
+  }
+ }
+}

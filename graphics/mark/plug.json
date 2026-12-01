@@ -1,0 +1,280 @@
+{
+ "grph": 0,
+ "points": {
+  "o": [
+   0,
+   0
+  ],
+  "e": [
+   10,
+   0
+  ],
+  "p1": [
+   -2.2,
+   0
+  ],
+  "p1e": [
+   -0.9,
+   0
+  ],
+  "p2": [
+   2.2,
+   0
+  ],
+  "p2e": [
+   3.5,
+   0
+  ],
+  "k0a": [
+   12.47,
+   5.17
+  ],
+  "k0b": [
+   16.17,
+   6.7
+  ],
+  "k1a": [
+   5.17,
+   12.47
+  ],
+  "k1b": [
+   6.7,
+   16.17
+  ],
+  "k2a": [
+   -5.17,
+   12.47
+  ],
+  "k2b": [
+   -6.7,
+   16.17
+  ],
+  "k3a": [
+   -12.47,
+   5.17
+  ],
+  "k3b": [
+   -16.17,
+   6.7
+  ],
+  "k4a": [
+   -12.47,
+   -5.17
+  ],
+  "k4b": [
+   -16.17,
+   -6.7
+  ],
+  "k5a": [
+   -5.17,
+   -12.47
+  ],
+  "k5b": [
+   -6.7,
+   -16.17
+  ],
+  "k6a": [
+   5.17,
+   -12.47
+  ],
+  "k6b": [
+   6.7,
+   -16.17
+  ],
+  "k7a": [
+   12.47,
+   -5.17
+  ],
+  "k7b": [
+   16.17,
+   -6.7
+  ]
+ },
+ "styles": {
+  "face": {
+   "width": 1.4,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid"
+  },
+  "glyph": {
+   "width": 1.2,
+   "stroke": 1,
+   "fillKind": "none",
+   "cap": "round",
+   "join": "round"
+  },
+  "ink": {
+   "fill": 1,
+   "fillKind": "solid",
+   "line": "none"
+  },
+  "ray": {
+   "width": 1.4,
+   "stroke": 7,
+   "fillKind": "none",
+   "cap": "round"
+  }
+ },
+ "groups": {
+  "mark": {
+   "symbol": true
+  },
+  "rays": {
+   "parent": "mark",
+   "origin": "o",
+   "order": 5
+  }
+ },
+ "paths": {
+  "face": {
+   "group": "mark",
+   "style": "face",
+   "order": 0,
+   "start": "e",
+   "segments": [
+    [
+     "circle",
+     "o"
+    ]
+   ]
+  },
+  "pins": {
+   "group": "mark",
+   "style": "ink",
+   "order": 2,
+   "start": "p1e",
+   "segments": [
+    [
+     "circle",
+     "p1"
+    ],
+    [
+     "move",
+     "p2e"
+    ],
+    [
+     "circle",
+     "p2"
+    ]
+   ]
+  },
+  "ray-ticks": {
+   "group": "rays",
+   "style": "ray",
+   "start": "k0a",
+   "segments": [
+    [
+     "line",
+     "k0b"
+    ],
+    [
+     "move",
+     "k1a"
+    ],
+    [
+     "line",
+     "k1b"
+    ],
+    [
+     "move",
+     "k2a"
+    ],
+    [
+     "line",
+     "k2b"
+    ],
+    [
+     "move",
+     "k3a"
+    ],
+    [
+     "line",
+     "k3b"
+    ],
+    [
+     "move",
+     "k4a"
+    ],
+    [
+     "line",
+     "k4b"
+    ],
+    [
+     "move",
+     "k5a"
+    ],
+    [
+     "line",
+     "k5b"
+    ],
+    [
+     "move",
+     "k6a"
+    ],
+    [
+     "line",
+     "k6b"
+    ],
+    [
+     "move",
+     "k7a"
+    ],
+    [
+     "line",
+     "k7b"
+    ]
+   ]
+  }
+ },
+ "symbols": {
+  "plug": {
+   "root": "mark",
+   "inputs": {
+    "state/on": {
+     "kind": "bool",
+     "min": 0,
+     "max": 1,
+     "initial": 0
+    },
+    "pressed": {
+     "kind": "trigger"
+    }
+   },
+   "drives": [
+    [
+     "state/on",
+     "rays",
+     "visible"
+    ]
+   ],
+   "machines": {
+    "switch": {
+     "initial": "idle",
+     "states": {
+      "idle": {}
+     },
+     "transitions": [
+      {
+       "from": "*",
+       "to": "idle",
+       "input": "pressed",
+       "test": "any",
+       "event": [
+        "toggle",
+        0
+       ]
+      }
+     ]
+    }
+   },
+   "hits": [
+    [
+     "mark",
+     "click",
+     "pressed"
+    ]
+   ]
+  }
+ }
+}

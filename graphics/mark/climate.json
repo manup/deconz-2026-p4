@@ -1,0 +1,103 @@
+{
+ "grph": 0,
+ "points": {
+  "o": [
+   0,
+   0
+  ],
+  "e": [
+   10,
+   0
+  ],
+  "s1": [
+   0,
+   -5.5
+  ],
+  "s2": [
+   0,
+   1.5
+  ],
+  "bc": [
+   0,
+   4
+  ],
+  "be": [
+   2.4,
+   4
+  ]
+ },
+ "styles": {
+  "face": {
+   "width": 1.4,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid"
+  },
+  "glyph": {
+   "width": 1.2,
+   "stroke": 1,
+   "fillKind": "none",
+   "cap": "round",
+   "join": "round"
+  },
+  "ink": {
+   "fill": 1,
+   "fillKind": "solid",
+   "line": "none"
+  },
+  "stem": {
+   "width": 2,
+   "stroke": 1,
+   "fillKind": "none",
+   "cap": "round"
+  }
+ },
+ "groups": {
+  "mark": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "face": {
+   "group": "mark",
+   "style": "face",
+   "order": 0,
+   "start": "e",
+   "segments": [
+    [
+     "circle",
+     "o"
+    ]
+   ]
+  },
+  "stem": {
+   "group": "mark",
+   "style": "stem",
+   "order": 2,
+   "start": "s1",
+   "segments": [
+    [
+     "line",
+     "s2"
+    ]
+   ]
+  },
+  "bulb": {
+   "group": "mark",
+   "style": "ink",
+   "order": 2,
+   "start": "be",
+   "segments": [
+    [
+     "circle",
+     "bc"
+    ]
+   ]
+  }
+ },
+ "symbols": {
+  "climate": {
+   "root": "mark"
+  }
+ }
+}
