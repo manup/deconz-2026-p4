@@ -1,0 +1,273 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="790" viewBox="-24 0 1120 790"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A BINDING ROUND</text>
+<text class="f-lead" x="24" y="54">the DDF's bindings made and their reports checked, one request at a time; any step that fails ends the round (times not to scale)</text>
+<rect class="f-blk" x="255" y="103" width="150" height="50" rx="25"/><text class="f-id" x="330" y="125" text-anchor="middle">OFF</text><text class="f-sub" x="330" y="141" text-anchor="middle">not started</text>
+<rect class="f-blk" x="235" y="189" width="190" height="50" rx="25"/><text class="f-id" x="330" y="211" text-anchor="middle">READY</text><text class="f-sub" x="330" y="227" text-anchor="middle">waits for its deadline</text>
+<rect class="f-blk" x="540" y="189" width="200" height="50" rx="25"/><text class="f-id" x="640" y="211" text-anchor="middle">READ_TABLE</text><text class="f-sub" x="640" y="227" text-anchor="middle">Mgmt_Bind_req, a page</text>
+<rect class="f-band" x="240" y="300" width="808" height="230" rx="3"/>
+<text class="f-cap" x="1040" y="314" text-anchor="end">EACH BINDING, IN TURN</text>
+<rect class="f-blk" x="375" y="325" width="210" height="50" rx="25"/><text class="f-id" x="480" y="347" text-anchor="middle">CREATE</text><text class="f-sub" x="480" y="363" text-anchor="middle">not bound, or bound 30 min ago</text>
+<rect class="f-blk" x="610" y="375" width="200" height="50" rx="25"/><text class="f-id" x="710" y="397" text-anchor="middle">READ_CONFIG</text><text class="f-sub" x="710" y="413" text-anchor="middle">its reports read back</text>
+<rect class="f-blk" x="870" y="375" width="170" height="50" rx="25"/><text class="f-id" x="955" y="397" text-anchor="middle">CONFIGURE</text><text class="f-sub" x="955" y="413" text-anchor="middle">as the DDF has them</text>
+<rect class="f-blk" x="455" y="565" width="170" height="50" rx="25"/><text class="f-id" x="540" y="587" text-anchor="middle">REMOVE</text><text class="f-sub" x="540" y="603" text-anchor="middle">Unbind_req, a stray</text>
+<circle class="k-ink" cx="215" cy="128" r="5"/>
+<path class="f-out" d="M215 128 L255 128" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M330 153 L330 189" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="338" y="178">BindRound_Start</text>
+<path class="f-out" d="M596 189 L596 159 L684 159 L684 189" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="692" y="171">the next page</text>
+<path class="f-out" d="M425 214 L540 214" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="482" y="206" text-anchor="middle">due</text>
+<path class="f-out" d="M640 239 L640 270 L290 270 L290 394" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="648" y="260">read to its end</text>
+<path class="f-out" d="M330 239 L330 270"/>
+<text class="f-sub" x="338" y="260">no Mgmt_Bind_req</text>
+<circle class="k-ink" cx="290" cy="400" r="6"/>
+<path class="f-out" d="M296 400 L340 400 L340 350 L380 350" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M340 400 L340 444 L590 444 L590 410 L610 410" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="348" y="460">bound already</text>
+<path class="f-out" d="M580 350 L590 350 L590 390 L610 390" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="598" y="370">bound</text>
+<path class="f-out" d="M810 390 L870 390" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="840" y="382" text-anchor="middle">differs</text>
+<path class="f-out" d="M870 410 L810 410" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="840" y="430" text-anchor="middle">taken</text>
+<path class="f-out" d="M710 425 L710 492 L266 492 L266 400 L284 400" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="488" y="508" text-anchor="middle">as the DDF has them: the next binding</text>
+<path class="f-out" d="M290 406 L290 590 L455 590" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="298" y="560">after the last:</text>
+<text class="f-sub" x="298" y="574">strays to remove</text>
+<path class="f-out" d="M290 590 L36 590 L36 222 L235 222" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="44" y="606">none: done, the next in 1 h</text>
+<path class="f-out" d="M625 590 L1044 590 L1044 214 L740 214" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="1036" y="582" text-anchor="end">removed: a new round at once</text>
+<path class="f-out" d="M540 615 L540 642 L36 642 L36 590"/>
+<text class="f-sub" x="548" y="636">refused: done</text>
+<path class="f-back" d="M240 360 L52 360 L52 206 L235 206" marker-end="url(#a-line)"/>
+<text class="f-sub" x="62" y="378">a step failed: the</text>
+<text class="f-sub" x="62" y="392">round again in 5 s,</text>
+<text class="f-sub" x="62" y="406">then 10, 20 ... 1 h</text>
+<text class="f-lab" x="24" y="690">the round</text>
+<text class="f-sub" x="97.016" y="690">a step for every request, as the interview counts them</text>
+<path class="f-rule" d="M24 697 L1048 697"/>
+<g class="mo-device-bind-round-still"><text class="f-msg" x="24" y="724">a first round reads every report back; a later one only those not read back within the hour</text></g>
+<g class="mo-device-bind-round-still"><text class="f-sub" x="24" y="744">BindRound_Start makes a round due at once; a sleeper's waits until it is heard</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-0"><rect class="f-now" x="255" y="103" width="150" height="50" rx="25"/><text class="f-aid" x="330" y="125" text-anchor="middle">OFF</text><text class="f-asub" x="330" y="141" text-anchor="middle">not started</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-1"><text class="f-msg" x="24" y="724">OFF</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-2"><text class="f-sub" x="24" y="744">a DDF of two bindings to the coordinator; the interview and the match are done</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-3"><path d="M330 153 L330 189" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-4"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-5"><rect class="f-now" x="235" y="189" width="190" height="50" rx="25"/><text class="f-aid" x="330" y="211" text-anchor="middle">READY</text><text class="f-asub" x="330" y="227" text-anchor="middle">waits for its deadline</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-6"><text class="f-msg" x="24" y="724">READY · round 1 · due now</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-7"><text class="f-sub" x="24" y="744">a first round, due at once</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-8"><path d="M425 214 L540 214" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-10"><rect class="f-now" x="540" y="189" width="200" height="50" rx="25"/><text class="f-aid" x="640" y="211" text-anchor="middle">READ_TABLE</text><text class="f-asub" x="640" y="227" text-anchor="middle">Mgmt_Bind_req, a page</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-11"><text class="f-msg" x="24" y="724">READ_TABLE · step 1 · page 1</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-12"><text class="f-sub" x="24" y="744">the table, a page at a time</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-13"><path d="M596 189 L596 159 L684 159 L684 189" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-14"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-15"><rect class="f-now" x="540" y="189" width="200" height="50" rx="25"/><text class="f-aid" x="640" y="211" text-anchor="middle">READ_TABLE</text><text class="f-asub" x="640" y="227" text-anchor="middle">Mgmt_Bind_req, a page</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-16"><text class="f-msg" x="24" y="724">READ_TABLE · step 2 · page 2</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-17"><text class="f-sub" x="24" y="744">the last page: binding 1 not in it, binding 2 there, one stray to the coordinator</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-18"><path d="M640 239 L640 270 L290 270 L290 394" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-19"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-20"><path d="M296 400 L340 400 L340 350 L380 350" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-22"><rect class="f-now" x="375" y="325" width="210" height="50" rx="25"/><text class="f-aid" x="480" y="347" text-anchor="middle">CREATE</text><text class="f-asub" x="480" y="363" text-anchor="middle">not bound, or bound 30 min ago</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-23"><text class="f-msg" x="24" y="724">CREATE · step 3 · binding 1</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-24"><text class="f-sub" x="24" y="744">not in the table: Bind_req</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-25"><path d="M580 350 L590 350 L590 390 L610 390" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-26"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-27"><rect class="f-now" x="610" y="375" width="200" height="50" rx="25"/><text class="f-aid" x="710" y="397" text-anchor="middle">READ_CONFIG</text><text class="f-asub" x="710" y="413" text-anchor="middle">its reports read back</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-28"><text class="f-msg" x="24" y="724">READ_CONFIG · step 4 · binding 1</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-29"><text class="f-sub" x="24" y="744">its reports read back: not as the DDF has them</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-30"><path d="M810 390 L870 390" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-31"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-32"><rect class="f-now" x="870" y="375" width="170" height="50" rx="25"/><text class="f-aid" x="955" y="397" text-anchor="middle">CONFIGURE</text><text class="f-asub" x="955" y="413" text-anchor="middle">as the DDF has them</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-33"><text class="f-msg" x="24" y="724">CONFIGURE · step 5 · binding 1</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-34"><text class="f-sub" x="24" y="744">Configure Reporting with the DDF's intervals</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-35"><path d="M870 410 L810 410" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-36"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-37"><rect class="f-now" x="610" y="375" width="200" height="50" rx="25"/><text class="f-aid" x="710" y="397" text-anchor="middle">READ_CONFIG</text><text class="f-asub" x="710" y="413" text-anchor="middle">its reports read back</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-38"><text class="f-msg" x="24" y="724">READ_CONFIG · step 6 · binding 1</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-39"><text class="f-sub" x="24" y="744">read back again: as the DDF has them</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-40"><path d="M710 425 L710 492 L266 492 L266 400 L284 400" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-41"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-42"><path d="M296 400 L340 400 L340 444 L590 444 L590 410 L610 410" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-43"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-44"><rect class="f-now" x="610" y="375" width="200" height="50" rx="25"/><text class="f-aid" x="710" y="397" text-anchor="middle">READ_CONFIG</text><text class="f-asub" x="710" y="413" text-anchor="middle">its reports read back</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-45"><text class="f-msg" x="24" y="724">READ_CONFIG · step 7 · binding 2</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-46"><text class="f-sub" x="24" y="744">bound already: its reports read back, as the DDF has them</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-47"><path d="M710 425 L710 492 L266 492 L266 400 L284 400" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-48"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-49"><path d="M290 406 L290 590 L455 590" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-50"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-51"><rect class="f-now" x="455" y="565" width="170" height="50" rx="25"/><text class="f-aid" x="540" y="587" text-anchor="middle">REMOVE</text><text class="f-asub" x="540" y="603" text-anchor="middle">Unbind_req, a stray</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-52"><text class="f-msg" x="24" y="724">REMOVE · step 8</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-53"><text class="f-sub" x="24" y="744">after the last binding: the stray removed</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-54"><path d="M625 590 L1044 590 L1044 214 L740 214" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-55"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-56"><rect class="f-now" x="540" y="189" width="200" height="50" rx="25"/><text class="f-aid" x="640" y="211" text-anchor="middle">READ_TABLE</text><text class="f-asub" x="640" y="227" text-anchor="middle">Mgmt_Bind_req, a page</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-57"><text class="f-msg" x="24" y="724">READ_TABLE · step 9 · round 2</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-58"><text class="f-sub" x="24" y="744">removed: a new round at once, the table read anew</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-59"><path d="M640 239 L640 270 L290 270 L290 394" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-60"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-61"><path d="M290 406 L290 590 L36 590 L36 222 L235 222" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-62"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-bind-round mo-device-bind-round-63"><rect class="f-now" x="235" y="189" width="190" height="50" rx="25"/><text class="f-aid" x="330" y="211" text-anchor="middle">READY</text><text class="f-asub" x="330" y="227" text-anchor="middle">waits for its deadline</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-64"><text class="f-msg" x="24" y="724">READY · next round in 1 h</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-65"><text class="f-sub" x="24" y="744">each binding bound, each report read back within the hour: nothing asked; done</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-66"><text class="f-msg" x="24" y="724">round 2 · bindings 1 and 2</text></g>
+<g class="mo-device-bind-round mo-device-bind-round-67"><text class="f-sub" x="24" y="744">bound, made within 30 min, reports fresh: no request</text></g>
+<rect class="f-blk" x="24" y="765" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="774">a state of the round</text>
+<path class="f-out" d="M179.6 771 L197.6 771"/>
+<text class="f-sub" x="205.6" y="774">as labelled</text>
+<path class="f-back" d="M287.68 771 L305.68 771"/>
+<text class="f-sub" x="313.68" y="774">failed: the round again, later</text>
+<rect class="f-band" x="496.08" y="765" width="18" height="12" rx="1"/>
+<text class="f-sub" x="522.08" y="774">once per binding</text>
+<style>.mo-device-bind-round { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-device-bind-round { animation-duration: 30s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-device-bind-round { animation-play-state: paused; }
+figure.diagram .mo-device-bind-round-still { opacity: 0; }
+figure.diagram .mo-device-bind-round-0 { animation-name: mo-device-bind-round-0; }
+figure.diagram .mo-device-bind-round-1 { animation-name: mo-device-bind-round-1; }
+figure.diagram .mo-device-bind-round-2 { animation-name: mo-device-bind-round-2; }
+figure.diagram .mo-device-bind-round-3 { animation-name: mo-device-bind-round-3; }
+figure.diagram .mo-device-bind-round-4 { animation-name: mo-device-bind-round-4; }
+figure.diagram .mo-device-bind-round-5 { animation-name: mo-device-bind-round-5; }
+figure.diagram .mo-device-bind-round-6 { animation-name: mo-device-bind-round-6; }
+figure.diagram .mo-device-bind-round-7 { animation-name: mo-device-bind-round-7; }
+figure.diagram .mo-device-bind-round-8 { animation-name: mo-device-bind-round-8; }
+figure.diagram .mo-device-bind-round-9 { animation-name: mo-device-bind-round-9; }
+figure.diagram .mo-device-bind-round-10 { animation-name: mo-device-bind-round-10; }
+figure.diagram .mo-device-bind-round-11 { animation-name: mo-device-bind-round-11; }
+figure.diagram .mo-device-bind-round-12 { animation-name: mo-device-bind-round-12; }
+figure.diagram .mo-device-bind-round-13 { animation-name: mo-device-bind-round-13; }
+figure.diagram .mo-device-bind-round-14 { animation-name: mo-device-bind-round-14; }
+figure.diagram .mo-device-bind-round-15 { animation-name: mo-device-bind-round-15; }
+figure.diagram .mo-device-bind-round-16 { animation-name: mo-device-bind-round-16; }
+figure.diagram .mo-device-bind-round-17 { animation-name: mo-device-bind-round-17; }
+figure.diagram .mo-device-bind-round-18 { animation-name: mo-device-bind-round-18; }
+figure.diagram .mo-device-bind-round-19 { animation-name: mo-device-bind-round-19; }
+figure.diagram .mo-device-bind-round-20 { animation-name: mo-device-bind-round-20; }
+figure.diagram .mo-device-bind-round-21 { animation-name: mo-device-bind-round-21; }
+figure.diagram .mo-device-bind-round-22 { animation-name: mo-device-bind-round-22; }
+figure.diagram .mo-device-bind-round-23 { animation-name: mo-device-bind-round-23; }
+figure.diagram .mo-device-bind-round-24 { animation-name: mo-device-bind-round-24; }
+figure.diagram .mo-device-bind-round-25 { animation-name: mo-device-bind-round-25; }
+figure.diagram .mo-device-bind-round-26 { animation-name: mo-device-bind-round-26; }
+figure.diagram .mo-device-bind-round-27 { animation-name: mo-device-bind-round-27; }
+figure.diagram .mo-device-bind-round-28 { animation-name: mo-device-bind-round-28; }
+figure.diagram .mo-device-bind-round-29 { animation-name: mo-device-bind-round-29; }
+figure.diagram .mo-device-bind-round-30 { animation-name: mo-device-bind-round-30; }
+figure.diagram .mo-device-bind-round-31 { animation-name: mo-device-bind-round-31; }
+figure.diagram .mo-device-bind-round-32 { animation-name: mo-device-bind-round-32; }
+figure.diagram .mo-device-bind-round-33 { animation-name: mo-device-bind-round-33; }
+figure.diagram .mo-device-bind-round-34 { animation-name: mo-device-bind-round-34; }
+figure.diagram .mo-device-bind-round-35 { animation-name: mo-device-bind-round-35; }
+figure.diagram .mo-device-bind-round-36 { animation-name: mo-device-bind-round-36; }
+figure.diagram .mo-device-bind-round-37 { animation-name: mo-device-bind-round-37; }
+figure.diagram .mo-device-bind-round-38 { animation-name: mo-device-bind-round-38; }
+figure.diagram .mo-device-bind-round-39 { animation-name: mo-device-bind-round-39; }
+figure.diagram .mo-device-bind-round-40 { animation-name: mo-device-bind-round-40; }
+figure.diagram .mo-device-bind-round-41 { animation-name: mo-device-bind-round-41; }
+figure.diagram .mo-device-bind-round-42 { animation-name: mo-device-bind-round-42; }
+figure.diagram .mo-device-bind-round-43 { animation-name: mo-device-bind-round-43; }
+figure.diagram .mo-device-bind-round-44 { animation-name: mo-device-bind-round-44; }
+figure.diagram .mo-device-bind-round-45 { animation-name: mo-device-bind-round-45; }
+figure.diagram .mo-device-bind-round-46 { animation-name: mo-device-bind-round-46; }
+figure.diagram .mo-device-bind-round-47 { animation-name: mo-device-bind-round-47; }
+figure.diagram .mo-device-bind-round-48 { animation-name: mo-device-bind-round-48; }
+figure.diagram .mo-device-bind-round-49 { animation-name: mo-device-bind-round-49; }
+figure.diagram .mo-device-bind-round-50 { animation-name: mo-device-bind-round-50; }
+figure.diagram .mo-device-bind-round-51 { animation-name: mo-device-bind-round-51; }
+figure.diagram .mo-device-bind-round-52 { animation-name: mo-device-bind-round-52; }
+figure.diagram .mo-device-bind-round-53 { animation-name: mo-device-bind-round-53; }
+figure.diagram .mo-device-bind-round-54 { animation-name: mo-device-bind-round-54; }
+figure.diagram .mo-device-bind-round-55 { animation-name: mo-device-bind-round-55; }
+figure.diagram .mo-device-bind-round-56 { animation-name: mo-device-bind-round-56; }
+figure.diagram .mo-device-bind-round-57 { animation-name: mo-device-bind-round-57; }
+figure.diagram .mo-device-bind-round-58 { animation-name: mo-device-bind-round-58; }
+figure.diagram .mo-device-bind-round-59 { animation-name: mo-device-bind-round-59; }
+figure.diagram .mo-device-bind-round-60 { animation-name: mo-device-bind-round-60; }
+figure.diagram .mo-device-bind-round-61 { animation-name: mo-device-bind-round-61; }
+figure.diagram .mo-device-bind-round-62 { animation-name: mo-device-bind-round-62; }
+figure.diagram .mo-device-bind-round-63 { animation-name: mo-device-bind-round-63; }
+figure.diagram .mo-device-bind-round-64 { animation-name: mo-device-bind-round-64; }
+figure.diagram .mo-device-bind-round-65 { animation-name: mo-device-bind-round-65; }
+figure.diagram .mo-device-bind-round-66 { animation-name: mo-device-bind-round-66; }
+figure.diagram .mo-device-bind-round-67 { animation-name: mo-device-bind-round-67; }
+}
+@keyframes mo-device-bind-round-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.300% { opacity: 1 } 4.367% { opacity: 1 } 4.967% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 4.667% { opacity: 1 } 4.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-2 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 4.667% { opacity: 1 } 4.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-3 { 0.000% { opacity: 0 } 4.367% { opacity: 0 } 4.967% { opacity: 1 } 5.700% { opacity: 1 } 6.300% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-4 { 0.000% { opacity: 0; transform: translate(330px, 153px) } 4.400% { opacity: 0; transform: translate(330px, 153px) } 4.667% { opacity: 1; transform: translate(330px, 153px) } 6.000% { opacity: 1; transform: translate(330px, 189px) } 6.267% { opacity: 0; transform: translate(330px, 189px) } 100.000% { opacity: 0; transform: translate(330px, 189px) } }
+@keyframes mo-device-bind-round-5 { 0.000% { opacity: 0 } 5.700% { opacity: 0 } 6.300% { opacity: 1 } 9.700% { opacity: 1 } 10.300% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-6 { 0.000% { opacity: 0 } 6.000% { opacity: 0 } 6.001% { opacity: 1 } 10.000% { opacity: 1 } 10.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-7 { 0.000% { opacity: 0 } 6.000% { opacity: 0 } 6.001% { opacity: 1 } 10.000% { opacity: 1 } 10.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-8 { 0.000% { opacity: 0 } 8.367% { opacity: 0 } 8.967% { opacity: 1 } 9.700% { opacity: 1 } 10.300% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-9 { 0.000% { opacity: 0; transform: translate(425px, 214px) } 8.400% { opacity: 0; transform: translate(425px, 214px) } 8.667% { opacity: 1; transform: translate(425px, 214px) } 10.000% { opacity: 1; transform: translate(540px, 214px) } 10.267% { opacity: 0; transform: translate(540px, 214px) } 100.000% { opacity: 0; transform: translate(540px, 214px) } }
+@keyframes mo-device-bind-round-10 { 0.000% { opacity: 0 } 9.700% { opacity: 0 } 10.300% { opacity: 1 } 15.033% { opacity: 1 } 15.633% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-11 { 0.000% { opacity: 0 } 10.000% { opacity: 0 } 10.001% { opacity: 1 } 15.333% { opacity: 1 } 15.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-12 { 0.000% { opacity: 0 } 10.000% { opacity: 0 } 10.001% { opacity: 1 } 15.333% { opacity: 1 } 15.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-13 { 0.000% { opacity: 0 } 15.033% { opacity: 0 } 15.633% { opacity: 1 } 16.367% { opacity: 1 } 16.967% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-14 { 0.000% { opacity: 0; transform: translate(596px, 189px) } 15.067% { opacity: 0; transform: translate(596px, 189px) } 15.333% { opacity: 1; transform: translate(596px, 189px) } 15.604% { opacity: 1; transform: translate(596px, 159px) } 16.396% { opacity: 1; transform: translate(684px, 159px) } 16.667% { opacity: 1; transform: translate(684px, 189px) } 16.933% { opacity: 0; transform: translate(684px, 189px) } 100.000% { opacity: 0; transform: translate(684px, 189px) } }
+@keyframes mo-device-bind-round-15 { 0.000% { opacity: 0 } 16.367% { opacity: 0 } 16.967% { opacity: 1 } 21.700% { opacity: 1 } 22.300% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-16 { 0.000% { opacity: 0 } 16.667% { opacity: 0 } 16.668% { opacity: 1 } 22.000% { opacity: 1 } 22.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-17 { 0.000% { opacity: 0 } 16.667% { opacity: 0 } 16.668% { opacity: 1 } 22.000% { opacity: 1 } 22.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-18 { 0.000% { opacity: 0 } 21.700% { opacity: 0 } 22.300% { opacity: 1 } 24.367% { opacity: 1 } 24.967% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-19 { 0.000% { opacity: 0; transform: translate(640px, 239px) } 21.733% { opacity: 0; transform: translate(640px, 239px) } 22.000% { opacity: 1; transform: translate(640px, 239px) } 22.164% { opacity: 1; transform: translate(640px, 270px) } 24.012% { opacity: 1; transform: translate(290px, 270px) } 24.667% { opacity: 1; transform: translate(290px, 394px) } 24.933% { opacity: 0; transform: translate(290px, 394px) } 100.000% { opacity: 0; transform: translate(290px, 394px) } }
+@keyframes mo-device-bind-round-20 { 0.000% { opacity: 0 } 24.367% { opacity: 0 } 24.967% { opacity: 1 } 26.367% { opacity: 1 } 26.967% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-21 { 0.000% { opacity: 0; transform: translate(296px, 400px) } 24.400% { opacity: 0; transform: translate(296px, 400px) } 24.667% { opacity: 1; transform: translate(296px, 400px) } 25.323% { opacity: 1; transform: translate(340px, 400px) } 26.070% { opacity: 1; transform: translate(340px, 350px) } 26.667% { opacity: 1; transform: translate(380px, 350px) } 26.933% { opacity: 0; transform: translate(380px, 350px) } 100.000% { opacity: 0; transform: translate(380px, 350px) } }
+@keyframes mo-device-bind-round-22 { 0.000% { opacity: 0 } 26.367% { opacity: 0 } 26.967% { opacity: 1 } 31.700% { opacity: 1 } 32.300% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-23 { 0.000% { opacity: 0 } 26.667% { opacity: 0 } 26.668% { opacity: 1 } 32.000% { opacity: 1 } 32.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-24 { 0.000% { opacity: 0 } 26.667% { opacity: 0 } 26.668% { opacity: 1 } 32.000% { opacity: 1 } 32.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-25 { 0.000% { opacity: 0 } 31.700% { opacity: 0 } 32.300% { opacity: 1 } 33.033% { opacity: 1 } 33.633% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-26 { 0.000% { opacity: 0; transform: translate(580px, 350px) } 31.733% { opacity: 0; transform: translate(580px, 350px) } 32.000% { opacity: 1; transform: translate(580px, 350px) } 32.190% { opacity: 1; transform: translate(590px, 350px) } 32.952% { opacity: 1; transform: translate(590px, 390px) } 33.333% { opacity: 1; transform: translate(610px, 390px) } 33.600% { opacity: 0; transform: translate(610px, 390px) } 100.000% { opacity: 0; transform: translate(610px, 390px) } }
+@keyframes mo-device-bind-round-27 { 0.000% { opacity: 0 } 33.033% { opacity: 0 } 33.633% { opacity: 1 } 38.367% { opacity: 1 } 38.967% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-28 { 0.000% { opacity: 0 } 33.333% { opacity: 0 } 33.334% { opacity: 1 } 38.667% { opacity: 1 } 38.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-29 { 0.000% { opacity: 0 } 33.333% { opacity: 0 } 33.334% { opacity: 1 } 38.667% { opacity: 1 } 38.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-30 { 0.000% { opacity: 0 } 38.367% { opacity: 0 } 38.967% { opacity: 1 } 39.700% { opacity: 1 } 40.300% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-31 { 0.000% { opacity: 0; transform: translate(810px, 390px) } 38.400% { opacity: 0; transform: translate(810px, 390px) } 38.667% { opacity: 1; transform: translate(810px, 390px) } 40.000% { opacity: 1; transform: translate(870px, 390px) } 40.267% { opacity: 0; transform: translate(870px, 390px) } 100.000% { opacity: 0; transform: translate(870px, 390px) } }
+@keyframes mo-device-bind-round-32 { 0.000% { opacity: 0 } 39.700% { opacity: 0 } 40.300% { opacity: 1 } 45.033% { opacity: 1 } 45.633% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-33 { 0.000% { opacity: 0 } 40.000% { opacity: 0 } 40.001% { opacity: 1 } 45.333% { opacity: 1 } 45.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-34 { 0.000% { opacity: 0 } 40.000% { opacity: 0 } 40.001% { opacity: 1 } 45.333% { opacity: 1 } 45.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-35 { 0.000% { opacity: 0 } 45.033% { opacity: 0 } 45.633% { opacity: 1 } 46.367% { opacity: 1 } 46.967% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-36 { 0.000% { opacity: 0; transform: translate(870px, 410px) } 45.067% { opacity: 0; transform: translate(870px, 410px) } 45.333% { opacity: 1; transform: translate(870px, 410px) } 46.667% { opacity: 1; transform: translate(810px, 410px) } 46.933% { opacity: 0; transform: translate(810px, 410px) } 100.000% { opacity: 0; transform: translate(810px, 410px) } }
+@keyframes mo-device-bind-round-37 { 0.000% { opacity: 0 } 46.367% { opacity: 0 } 46.967% { opacity: 1 } 51.700% { opacity: 1 } 52.300% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-38 { 0.000% { opacity: 0 } 46.667% { opacity: 0 } 46.668% { opacity: 1 } 52.000% { opacity: 1 } 52.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-39 { 0.000% { opacity: 0 } 46.667% { opacity: 0 } 46.668% { opacity: 1 } 52.000% { opacity: 1 } 52.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-40 { 0.000% { opacity: 0 } 51.700% { opacity: 0 } 52.300% { opacity: 1 } 54.367% { opacity: 1 } 54.967% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-41 { 0.000% { opacity: 0; transform: translate(710px, 425px) } 51.733% { opacity: 0; transform: translate(710px, 425px) } 52.000% { opacity: 1; transform: translate(710px, 425px) } 52.288% { opacity: 1; transform: translate(710px, 492px) } 54.194% { opacity: 1; transform: translate(266px, 492px) } 54.589% { opacity: 1; transform: translate(266px, 400px) } 54.667% { opacity: 1; transform: translate(284px, 400px) } 54.933% { opacity: 0; transform: translate(284px, 400px) } 100.000% { opacity: 0; transform: translate(284px, 400px) } }
+@keyframes mo-device-bind-round-42 { 0.000% { opacity: 0 } 54.367% { opacity: 0 } 54.967% { opacity: 1 } 57.033% { opacity: 1 } 57.633% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-43 { 0.000% { opacity: 0; transform: translate(296px, 400px) } 54.400% { opacity: 0; transform: translate(296px, 400px) } 54.667% { opacity: 1; transform: translate(296px, 400px) } 54.966% { opacity: 1; transform: translate(340px, 400px) } 55.265% { opacity: 1; transform: translate(340px, 444px) } 56.966% { opacity: 1; transform: translate(590px, 444px) } 57.197% { opacity: 1; transform: translate(590px, 410px) } 57.333% { opacity: 1; transform: translate(610px, 410px) } 57.600% { opacity: 0; transform: translate(610px, 410px) } 100.000% { opacity: 0; transform: translate(610px, 410px) } }
+@keyframes mo-device-bind-round-44 { 0.000% { opacity: 0 } 57.033% { opacity: 0 } 57.633% { opacity: 1 } 62.367% { opacity: 1 } 62.967% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-45 { 0.000% { opacity: 0 } 57.333% { opacity: 0 } 57.334% { opacity: 1 } 62.667% { opacity: 1 } 62.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-46 { 0.000% { opacity: 0 } 57.333% { opacity: 0 } 57.334% { opacity: 1 } 62.667% { opacity: 1 } 62.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-47 { 0.000% { opacity: 0 } 62.367% { opacity: 0 } 62.967% { opacity: 1 } 65.033% { opacity: 1 } 65.633% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-48 { 0.000% { opacity: 0; transform: translate(710px, 425px) } 62.400% { opacity: 0; transform: translate(710px, 425px) } 62.667% { opacity: 1; transform: translate(710px, 425px) } 62.954% { opacity: 1; transform: translate(710px, 492px) } 64.861% { opacity: 1; transform: translate(266px, 492px) } 65.256% { opacity: 1; transform: translate(266px, 400px) } 65.333% { opacity: 1; transform: translate(284px, 400px) } 65.600% { opacity: 0; transform: translate(284px, 400px) } 100.000% { opacity: 0; transform: translate(284px, 400px) } }
+@keyframes mo-device-bind-round-49 { 0.000% { opacity: 0 } 65.033% { opacity: 0 } 65.633% { opacity: 1 } 67.033% { opacity: 1 } 67.633% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-50 { 0.000% { opacity: 0; transform: translate(290px, 406px) } 65.067% { opacity: 0; transform: translate(290px, 406px) } 65.333% { opacity: 1; transform: translate(290px, 406px) } 66.388% { opacity: 1; transform: translate(290px, 590px) } 67.333% { opacity: 1; transform: translate(455px, 590px) } 67.600% { opacity: 0; transform: translate(455px, 590px) } 100.000% { opacity: 0; transform: translate(455px, 590px) } }
+@keyframes mo-device-bind-round-51 { 0.000% { opacity: 0 } 67.033% { opacity: 0 } 67.633% { opacity: 1 } 72.367% { opacity: 1 } 72.967% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-52 { 0.000% { opacity: 0 } 67.333% { opacity: 0 } 67.334% { opacity: 1 } 72.667% { opacity: 1 } 72.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-53 { 0.000% { opacity: 0 } 67.333% { opacity: 0 } 67.334% { opacity: 1 } 72.667% { opacity: 1 } 72.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-54 { 0.000% { opacity: 0 } 72.367% { opacity: 0 } 72.967% { opacity: 1 } 75.033% { opacity: 1 } 75.633% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-55 { 0.000% { opacity: 0; transform: translate(625px, 590px) } 72.400% { opacity: 0; transform: translate(625px, 590px) } 72.667% { opacity: 1; transform: translate(625px, 590px) } 73.683% { opacity: 1; transform: translate(1044px, 590px) } 74.596% { opacity: 1; transform: translate(1044px, 214px) } 75.333% { opacity: 1; transform: translate(740px, 214px) } 75.600% { opacity: 0; transform: translate(740px, 214px) } 100.000% { opacity: 0; transform: translate(740px, 214px) } }
+@keyframes mo-device-bind-round-56 { 0.000% { opacity: 0 } 75.033% { opacity: 0 } 75.633% { opacity: 1 } 80.367% { opacity: 1 } 80.967% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-57 { 0.000% { opacity: 0 } 75.333% { opacity: 0 } 75.334% { opacity: 1 } 80.667% { opacity: 1 } 80.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-58 { 0.000% { opacity: 0 } 75.333% { opacity: 0 } 75.334% { opacity: 1 } 80.667% { opacity: 1 } 80.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-59 { 0.000% { opacity: 0 } 80.367% { opacity: 0 } 80.967% { opacity: 1 } 83.033% { opacity: 1 } 83.633% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-60 { 0.000% { opacity: 0; transform: translate(640px, 239px) } 80.400% { opacity: 0; transform: translate(640px, 239px) } 80.667% { opacity: 1; transform: translate(640px, 239px) } 80.830% { opacity: 1; transform: translate(640px, 270px) } 82.679% { opacity: 1; transform: translate(290px, 270px) } 83.333% { opacity: 1; transform: translate(290px, 394px) } 83.600% { opacity: 0; transform: translate(290px, 394px) } 100.000% { opacity: 0; transform: translate(290px, 394px) } }
+@keyframes mo-device-bind-round-61 { 0.000% { opacity: 0 } 83.033% { opacity: 0 } 83.633% { opacity: 1 } 85.700% { opacity: 1 } 86.300% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-62 { 0.000% { opacity: 0; transform: translate(290px, 406px) } 83.067% { opacity: 0; transform: translate(290px, 406px) } 83.333% { opacity: 1; transform: translate(290px, 406px) } 83.822% { opacity: 1; transform: translate(290px, 590px) } 84.496% { opacity: 1; transform: translate(36px, 590px) } 85.472% { opacity: 1; transform: translate(36px, 222px) } 86.000% { opacity: 1; transform: translate(235px, 222px) } 86.267% { opacity: 0; transform: translate(235px, 222px) } 100.000% { opacity: 0; transform: translate(235px, 222px) } }
+@keyframes mo-device-bind-round-63 { 0.000% { opacity: 0 } 85.700% { opacity: 0 } 86.300% { opacity: 1 } 99.700% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-64 { 0.000% { opacity: 0 } 86.000% { opacity: 0 } 86.001% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-65 { 0.000% { opacity: 0 } 86.000% { opacity: 0 } 86.001% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-66 { 0.000% { opacity: 0 } 80.667% { opacity: 0 } 80.668% { opacity: 1 } 86.000% { opacity: 1 } 86.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-67 { 0.000% { opacity: 0 } 80.667% { opacity: 0 } 80.668% { opacity: 1 } 86.000% { opacity: 1 } 86.001% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

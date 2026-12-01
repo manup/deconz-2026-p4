@@ -1,0 +1,183 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="620" viewBox="-24 0 1120 620"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A NEW DEVICE'S INTERVIEW</text>
+<text class="f-lead" x="24" y="54">one request out at a time; each state asks again after a failed attempt, three in all (times not to scale)</text>
+<rect class="f-blk" x="45" y="147" width="130" height="50" rx="25"/><text class="f-id" x="110" y="169" text-anchor="middle">IDLE</text><text class="f-sub" x="110" y="185" text-anchor="middle">never asked</text>
+<rect class="f-blk" x="254" y="147" width="172" height="50" rx="25"/><text class="f-id" x="340" y="169" text-anchor="middle">NODE_DESC</text><text class="f-sub" x="340" y="185" text-anchor="middle">Node_Desc_req</text>
+<rect class="f-blk" x="514" y="147" width="172" height="50" rx="25"/><text class="f-id" x="600" y="169" text-anchor="middle">ACTIVE_EP</text><text class="f-sub" x="600" y="185" text-anchor="middle">Active_EP_req</text>
+<rect class="f-blk" x="788" y="147" width="184" height="50" rx="25"/><text class="f-id" x="880" y="169" text-anchor="middle">SIMPLE_DESC</text><text class="f-sub" x="880" y="185" text-anchor="middle">Simple_Desc_req, each</text>
+<rect class="f-blk" x="788" y="327" width="184" height="50" rx="25"/><text class="f-id" x="880" y="349" text-anchor="middle">BASIC</text><text class="f-sub" x="880" y="365" text-anchor="middle">manufacturer, model</text>
+<rect class="f-blk" x="506" y="327" width="188" height="50" rx="25"/><text class="f-id" x="600" y="349" text-anchor="middle">READ</text><text class="f-sub" x="600" y="365" text-anchor="middle">what a matchexpr reads</text>
+<rect class="f-blk" x="254" y="327" width="172" height="50" rx="25"/><text class="f-id" x="340" y="349" text-anchor="middle">DONE</text><text class="f-sub" x="340" y="365" text-anchor="middle">the match runs next</text>
+<rect class="f-blk" x="35" y="327" width="150" height="50" rx="25"/><text class="f-id" x="110" y="349" text-anchor="middle">FAILED</text><text class="f-sub" x="110" y="365" text-anchor="middle">asked again if heard</text>
+<circle class="k-ink" cx="110" cy="113" r="5"/>
+<path class="f-out" d="M110 113 L110 147" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M175 164 L254 164" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="214.5" y="156" text-anchor="middle">START</text>
+<path class="f-out" d="M426 172 L514 172" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="470" y="164" text-anchor="middle">answered</text>
+<path class="f-out" d="M686 172 L788 172" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="737" y="164" text-anchor="middle">answered</text>
+<path class="f-out" d="M836 147 L836 113 L924 113 L924 147" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="880" y="107" text-anchor="middle">the next endpoint</text>
+<path class="f-out" d="M930 197 L930 327" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="938" y="258">the last, and</text>
+<text class="f-sub" x="938" y="272">one serves Basic</text>
+<path class="f-out" d="M788 352 L694 352" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="737" y="344" text-anchor="middle">to read</text>
+<path class="f-out" d="M506 352 L426 352" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="470" y="344" text-anchor="middle">all read</text>
+<path class="f-out" d="M556 327 L556 297 L644 297 L644 327" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="652" y="309">the next item</text>
+<path class="f-out" d="M600 197 L600 262 L380 262 L380 327" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="608" y="240">no endpoints</text>
+<path class="f-out" d="M830 197 L830 262 L600 262"/>
+<text class="f-sub" x="822" y="240" text-anchor="end">none serves Basic</text>
+<path class="f-out" d="M880 377 L880 418 L340 418 L340 377" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="610" y="434" text-anchor="middle">nothing to read before the match</text>
+<path class="f-out" d="M110 421 L110 379" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="110" y="437" text-anchor="middle">the 3rd attempt failed,</text>
+<text class="f-sub" x="110" y="451" text-anchor="middle">in any state that asks</text>
+<path class="f-out" d="M150 327 L150 276 L300 276 L300 197" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="158" y="268">START again</text>
+<text class="f-lab" x="24" y="520">the interview</text>
+<text class="f-sub" x="125.912" y="520">its step counts every request sent; an event of another step is dropped</text>
+<path class="f-rule" d="M24 527 L1048 527"/>
+<g class="mo-device-interview-still"><rect class="f-now" x="254" y="327" width="172" height="50" rx="25"/><text class="f-aid" x="340" y="349" text-anchor="middle">DONE</text><text class="f-asub" x="340" y="365" text-anchor="middle">the match runs next</text></g>
+<g class="mo-device-interview-still"><text class="f-msg" x="24" y="554">step 1 ... 7: one request each, attempt 1 of 3 on entering a state</text></g>
+<g class="mo-device-interview-still"><text class="f-sub" x="24" y="574">two endpoints, Basic on the first, one item a matchexpr reads: seven requests, one sent twice</text></g>
+<g class="mo-device-interview mo-device-interview-0"><rect class="f-now" x="45" y="147" width="130" height="50" rx="25"/><text class="f-aid" x="110" y="169" text-anchor="middle">IDLE</text><text class="f-asub" x="110" y="185" text-anchor="middle">never asked</text></g>
+<g class="mo-device-interview mo-device-interview-1"><text class="f-msg" x="24" y="554">step 0 · IDLE</text></g>
+<g class="mo-device-interview mo-device-interview-2"><text class="f-sub" x="24" y="574">a new device announces itself: START</text></g>
+<g class="mo-device-interview mo-device-interview-3"><path d="M175 164 L254 164" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-interview mo-device-interview-4"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-interview mo-device-interview-5"><rect class="f-now" x="254" y="147" width="172" height="50" rx="25"/><text class="f-aid" x="340" y="169" text-anchor="middle">NODE_DESC</text><text class="f-asub" x="340" y="185" text-anchor="middle">Node_Desc_req</text></g>
+<g class="mo-device-interview mo-device-interview-6"><text class="f-msg" x="24" y="554">step 1 · NODE_DESC · attempt 1 of 3</text></g>
+<g class="mo-device-interview mo-device-interview-7"><text class="f-sub" x="24" y="574">sent and confirmed; answered: its node descriptor</text></g>
+<g class="mo-device-interview mo-device-interview-8"><path d="M426 172 L514 172" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-interview mo-device-interview-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-interview mo-device-interview-10"><rect class="f-now" x="514" y="147" width="172" height="50" rx="25"/><text class="f-aid" x="600" y="169" text-anchor="middle">ACTIVE_EP</text><text class="f-asub" x="600" y="185" text-anchor="middle">Active_EP_req</text></g>
+<g class="mo-device-interview mo-device-interview-11"><text class="f-msg" x="24" y="554">step 2 · ACTIVE_EP · attempt 1 of 3</text></g>
+<g class="mo-device-interview mo-device-interview-12"><text class="f-sub" x="24" y="574">answered: two endpoints</text></g>
+<g class="mo-device-interview mo-device-interview-13"><path d="M686 172 L788 172" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-interview mo-device-interview-14"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-interview mo-device-interview-15"><rect class="f-now" x="788" y="147" width="184" height="50" rx="25"/><text class="f-aid" x="880" y="169" text-anchor="middle">SIMPLE_DESC</text><text class="f-asub" x="880" y="185" text-anchor="middle">Simple_Desc_req, each</text></g>
+<g class="mo-device-interview mo-device-interview-16"><text class="f-msg" x="24" y="554">step 3 · SIMPLE_DESC · endpoint 1 of 2 · attempt 1 of 3</text></g>
+<g class="mo-device-interview mo-device-interview-17"><text class="f-sub" x="24" y="574">confirmed; no answer within 10 s: the deadline costs an attempt</text></g>
+<g class="mo-device-interview mo-device-interview-18"><rect class="f-now" x="788" y="147" width="184" height="50" rx="25"/><text class="f-aid" x="880" y="169" text-anchor="middle">SIMPLE_DESC</text><text class="f-asub" x="880" y="185" text-anchor="middle">Simple_Desc_req, each</text></g>
+<g class="mo-device-interview mo-device-interview-19"><text class="f-msg" x="24" y="554">step 4 · SIMPLE_DESC · endpoint 1 of 2 · attempt 2 of 3</text></g>
+<g class="mo-device-interview mo-device-interview-20"><text class="f-sub" x="24" y="574">asked again under a new step; answered: it serves Basic</text></g>
+<g class="mo-device-interview mo-device-interview-21"><path d="M836 147 L836 113 L924 113 L924 147" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-interview mo-device-interview-22"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-interview mo-device-interview-23"><rect class="f-now" x="788" y="147" width="184" height="50" rx="25"/><text class="f-aid" x="880" y="169" text-anchor="middle">SIMPLE_DESC</text><text class="f-asub" x="880" y="185" text-anchor="middle">Simple_Desc_req, each</text></g>
+<g class="mo-device-interview mo-device-interview-24"><text class="f-msg" x="24" y="554">step 5 · SIMPLE_DESC · endpoint 2 of 2 · attempt 1 of 3</text></g>
+<g class="mo-device-interview mo-device-interview-25"><text class="f-sub" x="24" y="574">the next endpoint, its own three attempts; answered</text></g>
+<g class="mo-device-interview mo-device-interview-26"><path d="M930 197 L930 327" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-interview mo-device-interview-27"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-interview mo-device-interview-28"><rect class="f-now" x="788" y="327" width="184" height="50" rx="25"/><text class="f-aid" x="880" y="349" text-anchor="middle">BASIC</text><text class="f-asub" x="880" y="365" text-anchor="middle">manufacturer, model</text></g>
+<g class="mo-device-interview mo-device-interview-29"><text class="f-msg" x="24" y="554">step 6 · BASIC · attempt 1 of 3</text></g>
+<g class="mo-device-interview mo-device-interview-30"><text class="f-sub" x="24" y="574">manufacturer name and model read; its DDFs' matchexprs name one item</text></g>
+<g class="mo-device-interview mo-device-interview-31"><path d="M788 352 L694 352" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-interview mo-device-interview-32"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-interview mo-device-interview-33"><rect class="f-now" x="506" y="327" width="188" height="50" rx="25"/><text class="f-aid" x="600" y="349" text-anchor="middle">READ</text><text class="f-asub" x="600" y="365" text-anchor="middle">what a matchexpr reads</text></g>
+<g class="mo-device-interview mo-device-interview-34"><text class="f-msg" x="24" y="554">step 7 · READ · item 1 of 1 · attempt 1 of 3</text></g>
+<g class="mo-device-interview mo-device-interview-35"><text class="f-sub" x="24" y="574">answered: the item is set</text></g>
+<g class="mo-device-interview mo-device-interview-36"><path d="M506 352 L426 352" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-interview mo-device-interview-37"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-interview mo-device-interview-38"><rect class="f-now" x="254" y="327" width="172" height="50" rx="25"/><text class="f-aid" x="340" y="349" text-anchor="middle">DONE</text><text class="f-asub" x="340" y="365" text-anchor="middle">the match runs next</text></g>
+<g class="mo-device-interview mo-device-interview-39"><text class="f-msg" x="24" y="554">step 7 · DONE</text></g>
+<g class="mo-device-interview mo-device-interview-40"><text class="f-sub" x="24" y="574">every question answered: the device goes to the match</text></g>
+<rect class="f-blk" x="24" y="595" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="604">a state of the interview</text>
+<path class="f-out" d="M200.72 601 L218.72 601"/>
+<text class="f-sub" x="226.72" y="604">answered, or as labelled</text>
+<rect class="f-amb" x="377.44" y="595" width="18" height="12" rx="1"/>
+<text class="f-sub" x="403.44" y="604">done: what the match waits for</text>
+<style>.mo-device-interview { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-device-interview { animation-duration: 27s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-device-interview { animation-play-state: paused; }
+figure.diagram .mo-device-interview-still { opacity: 0; }
+figure.diagram .mo-device-interview-0 { animation-name: mo-device-interview-0; }
+figure.diagram .mo-device-interview-1 { animation-name: mo-device-interview-1; }
+figure.diagram .mo-device-interview-2 { animation-name: mo-device-interview-2; }
+figure.diagram .mo-device-interview-3 { animation-name: mo-device-interview-3; }
+figure.diagram .mo-device-interview-4 { animation-name: mo-device-interview-4; }
+figure.diagram .mo-device-interview-5 { animation-name: mo-device-interview-5; }
+figure.diagram .mo-device-interview-6 { animation-name: mo-device-interview-6; }
+figure.diagram .mo-device-interview-7 { animation-name: mo-device-interview-7; }
+figure.diagram .mo-device-interview-8 { animation-name: mo-device-interview-8; }
+figure.diagram .mo-device-interview-9 { animation-name: mo-device-interview-9; }
+figure.diagram .mo-device-interview-10 { animation-name: mo-device-interview-10; }
+figure.diagram .mo-device-interview-11 { animation-name: mo-device-interview-11; }
+figure.diagram .mo-device-interview-12 { animation-name: mo-device-interview-12; }
+figure.diagram .mo-device-interview-13 { animation-name: mo-device-interview-13; }
+figure.diagram .mo-device-interview-14 { animation-name: mo-device-interview-14; }
+figure.diagram .mo-device-interview-15 { animation-name: mo-device-interview-15; }
+figure.diagram .mo-device-interview-16 { animation-name: mo-device-interview-16; }
+figure.diagram .mo-device-interview-17 { animation-name: mo-device-interview-17; }
+figure.diagram .mo-device-interview-18 { animation-name: mo-device-interview-18; }
+figure.diagram .mo-device-interview-19 { animation-name: mo-device-interview-19; }
+figure.diagram .mo-device-interview-20 { animation-name: mo-device-interview-20; }
+figure.diagram .mo-device-interview-21 { animation-name: mo-device-interview-21; }
+figure.diagram .mo-device-interview-22 { animation-name: mo-device-interview-22; }
+figure.diagram .mo-device-interview-23 { animation-name: mo-device-interview-23; }
+figure.diagram .mo-device-interview-24 { animation-name: mo-device-interview-24; }
+figure.diagram .mo-device-interview-25 { animation-name: mo-device-interview-25; }
+figure.diagram .mo-device-interview-26 { animation-name: mo-device-interview-26; }
+figure.diagram .mo-device-interview-27 { animation-name: mo-device-interview-27; }
+figure.diagram .mo-device-interview-28 { animation-name: mo-device-interview-28; }
+figure.diagram .mo-device-interview-29 { animation-name: mo-device-interview-29; }
+figure.diagram .mo-device-interview-30 { animation-name: mo-device-interview-30; }
+figure.diagram .mo-device-interview-31 { animation-name: mo-device-interview-31; }
+figure.diagram .mo-device-interview-32 { animation-name: mo-device-interview-32; }
+figure.diagram .mo-device-interview-33 { animation-name: mo-device-interview-33; }
+figure.diagram .mo-device-interview-34 { animation-name: mo-device-interview-34; }
+figure.diagram .mo-device-interview-35 { animation-name: mo-device-interview-35; }
+figure.diagram .mo-device-interview-36 { animation-name: mo-device-interview-36; }
+figure.diagram .mo-device-interview-37 { animation-name: mo-device-interview-37; }
+figure.diagram .mo-device-interview-38 { animation-name: mo-device-interview-38; }
+figure.diagram .mo-device-interview-39 { animation-name: mo-device-interview-39; }
+figure.diagram .mo-device-interview-40 { animation-name: mo-device-interview-40; }
+}
+@keyframes mo-device-interview-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.333% { opacity: 1 } 5.593% { opacity: 1 } 6.259% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 5.926% { opacity: 1 } 5.927% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-2 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 5.926% { opacity: 1 } 5.927% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-3 { 0.000% { opacity: 0 } 4.111% { opacity: 0 } 4.778% { opacity: 1 } 5.593% { opacity: 1 } 6.259% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-4 { 0.000% { opacity: 0; transform: translate(175px, 164px) } 4.148% { opacity: 0; transform: translate(175px, 164px) } 4.444% { opacity: 1; transform: translate(175px, 164px) } 5.926% { opacity: 1; transform: translate(254px, 164px) } 6.222% { opacity: 0; transform: translate(254px, 164px) } 100.000% { opacity: 0; transform: translate(254px, 164px) } }
+@keyframes mo-device-interview-5 { 0.000% { opacity: 0 } 5.593% { opacity: 0 } 6.259% { opacity: 1 } 15.963% { opacity: 1 } 16.630% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-6 { 0.000% { opacity: 0 } 5.926% { opacity: 0 } 5.927% { opacity: 1 } 16.296% { opacity: 1 } 16.297% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-7 { 0.000% { opacity: 0 } 5.926% { opacity: 0 } 5.927% { opacity: 1 } 16.296% { opacity: 1 } 16.297% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-8 { 0.000% { opacity: 0 } 14.481% { opacity: 0 } 15.148% { opacity: 1 } 15.963% { opacity: 1 } 16.630% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-9 { 0.000% { opacity: 0; transform: translate(426px, 172px) } 14.519% { opacity: 0; transform: translate(426px, 172px) } 14.815% { opacity: 1; transform: translate(426px, 172px) } 16.296% { opacity: 1; transform: translate(514px, 172px) } 16.593% { opacity: 0; transform: translate(514px, 172px) } 100.000% { opacity: 0; transform: translate(514px, 172px) } }
+@keyframes mo-device-interview-10 { 0.000% { opacity: 0 } 15.963% { opacity: 0 } 16.630% { opacity: 1 } 25.593% { opacity: 1 } 26.259% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-11 { 0.000% { opacity: 0 } 16.296% { opacity: 0 } 16.297% { opacity: 1 } 25.926% { opacity: 1 } 25.927% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-12 { 0.000% { opacity: 0 } 16.296% { opacity: 0 } 16.297% { opacity: 1 } 25.926% { opacity: 1 } 25.927% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-13 { 0.000% { opacity: 0 } 24.111% { opacity: 0 } 24.778% { opacity: 1 } 25.593% { opacity: 1 } 26.259% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-14 { 0.000% { opacity: 0; transform: translate(686px, 172px) } 24.148% { opacity: 0; transform: translate(686px, 172px) } 24.444% { opacity: 1; transform: translate(686px, 172px) } 25.926% { opacity: 1; transform: translate(788px, 172px) } 26.222% { opacity: 0; transform: translate(788px, 172px) } 100.000% { opacity: 0; transform: translate(788px, 172px) } }
+@keyframes mo-device-interview-15 { 0.000% { opacity: 0 } 25.593% { opacity: 0 } 26.259% { opacity: 1 } 35.963% { opacity: 1 } 36.630% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-16 { 0.000% { opacity: 0 } 25.926% { opacity: 0 } 25.927% { opacity: 1 } 36.296% { opacity: 1 } 36.297% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-17 { 0.000% { opacity: 0 } 25.926% { opacity: 0 } 25.927% { opacity: 1 } 36.296% { opacity: 1 } 36.297% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-18 { 0.000% { opacity: 0 } 35.963% { opacity: 0 } 36.630% { opacity: 1 } 45.593% { opacity: 1 } 46.259% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-19 { 0.000% { opacity: 0 } 36.296% { opacity: 0 } 36.297% { opacity: 1 } 45.926% { opacity: 1 } 45.927% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-20 { 0.000% { opacity: 0 } 36.296% { opacity: 0 } 36.297% { opacity: 1 } 45.926% { opacity: 1 } 45.927% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-21 { 0.000% { opacity: 0 } 44.111% { opacity: 0 } 44.778% { opacity: 1 } 45.593% { opacity: 1 } 46.259% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-22 { 0.000% { opacity: 0; transform: translate(836px, 147px) } 44.148% { opacity: 0; transform: translate(836px, 147px) } 44.444% { opacity: 1; transform: translate(836px, 147px) } 44.767% { opacity: 1; transform: translate(836px, 113px) } 45.603% { opacity: 1; transform: translate(924px, 113px) } 45.926% { opacity: 1; transform: translate(924px, 147px) } 46.222% { opacity: 0; transform: translate(924px, 147px) } 100.000% { opacity: 0; transform: translate(924px, 147px) } }
+@keyframes mo-device-interview-23 { 0.000% { opacity: 0 } 45.593% { opacity: 0 } 46.259% { opacity: 1 } 55.222% { opacity: 1 } 55.889% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-24 { 0.000% { opacity: 0 } 45.926% { opacity: 0 } 45.927% { opacity: 1 } 55.556% { opacity: 1 } 55.557% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-25 { 0.000% { opacity: 0 } 45.926% { opacity: 0 } 45.927% { opacity: 1 } 55.556% { opacity: 1 } 55.557% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-26 { 0.000% { opacity: 0 } 53.741% { opacity: 0 } 54.407% { opacity: 1 } 55.222% { opacity: 1 } 55.889% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-27 { 0.000% { opacity: 0; transform: translate(930px, 197px) } 53.778% { opacity: 0; transform: translate(930px, 197px) } 54.074% { opacity: 1; transform: translate(930px, 197px) } 55.556% { opacity: 1; transform: translate(930px, 327px) } 55.852% { opacity: 0; transform: translate(930px, 327px) } 100.000% { opacity: 0; transform: translate(930px, 327px) } }
+@keyframes mo-device-interview-28 { 0.000% { opacity: 0 } 55.222% { opacity: 0 } 55.889% { opacity: 1 } 65.593% { opacity: 1 } 66.259% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-29 { 0.000% { opacity: 0 } 55.556% { opacity: 0 } 55.557% { opacity: 1 } 65.926% { opacity: 1 } 65.927% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-30 { 0.000% { opacity: 0 } 55.556% { opacity: 0 } 55.557% { opacity: 1 } 65.926% { opacity: 1 } 65.927% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-31 { 0.000% { opacity: 0 } 64.111% { opacity: 0 } 64.778% { opacity: 1 } 65.593% { opacity: 1 } 66.259% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-32 { 0.000% { opacity: 0; transform: translate(788px, 352px) } 64.148% { opacity: 0; transform: translate(788px, 352px) } 64.444% { opacity: 1; transform: translate(788px, 352px) } 65.926% { opacity: 1; transform: translate(694px, 352px) } 66.222% { opacity: 0; transform: translate(694px, 352px) } 100.000% { opacity: 0; transform: translate(694px, 352px) } }
+@keyframes mo-device-interview-33 { 0.000% { opacity: 0 } 65.593% { opacity: 0 } 66.259% { opacity: 1 } 75.963% { opacity: 1 } 76.630% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-34 { 0.000% { opacity: 0 } 65.926% { opacity: 0 } 65.927% { opacity: 1 } 76.296% { opacity: 1 } 76.297% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-35 { 0.000% { opacity: 0 } 65.926% { opacity: 0 } 65.927% { opacity: 1 } 76.296% { opacity: 1 } 76.297% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-36 { 0.000% { opacity: 0 } 74.481% { opacity: 0 } 75.148% { opacity: 1 } 75.963% { opacity: 1 } 76.630% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-37 { 0.000% { opacity: 0; transform: translate(506px, 352px) } 74.519% { opacity: 0; transform: translate(506px, 352px) } 74.815% { opacity: 1; transform: translate(506px, 352px) } 76.296% { opacity: 1; transform: translate(426px, 352px) } 76.593% { opacity: 0; transform: translate(426px, 352px) } 100.000% { opacity: 0; transform: translate(426px, 352px) } }
+@keyframes mo-device-interview-38 { 0.000% { opacity: 0 } 75.963% { opacity: 0 } 76.630% { opacity: 1 } 99.667% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-39 { 0.000% { opacity: 0 } 76.296% { opacity: 0 } 76.297% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-40 { 0.000% { opacity: 0 } 76.296% { opacity: 0 } 76.297% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

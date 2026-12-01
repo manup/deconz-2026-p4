@@ -10,6 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
+import motion  # noqa: E402
 from figure import MX, S2, S4  # noqa: E402
 
 W = 1072
@@ -93,6 +94,24 @@ def build():
     ly = f.legend(yr + 44 + 36, [('amb', 'the gate: only a match gives a device resources'),
                                  ('blk', 'a stage'), ('tag', 'kept'),
                                  ('gap', 'a dead end')])
+    # a new device's way along the main row, played
+    m = motion.Motion(f, 'device-life', period=10)
+
+    def lit(x, y, w, h, name, sub, t0, t1):
+        m.at(t0, t1, motion.rect(x, y, w, h, 'f-now'))
+        m.at(t0, t1, motion.text(x + 12, y + h / 2.0 - 3, name, 'f-aid'))
+        m.at(t0, t1, motion.text(x + 12, y + h / 2.0 + 13, sub, 'f-asub'))
+
+    m.travel([(MX, yc), (XI - 2, yc)], 0.4, 1.2)
+    lit(XI, ya, WI, BH, 'interview', 'what it is: ZDP, Basic', 1.2, 3.0)
+    m.travel([(XI + WI + 2, yc), (XM - 2, yc)], 3.0, 3.5)
+    m.travel([(XM + WM + 2, yc), (XR - 2, yc)], 4.6, 5.1)
+    lit(XR, ya, WR, BH, 'resources', 'made from the DDF', 5.1, 6.4)
+    for i in range(3):
+        y = y0 + i * (SH + 12)
+        m.travel([(XR + WR + 2, yc), (fx, yc), (fx, y + SH / 2.0), (XS - 2, y + SH / 2.0)], 6.4, 7.2)
+        lit(XS, y, WS, SH, names[i][0], names[i][1], 7.2, 9.6)
+    m.end()
     f.h = ly + S4
     return f
 

@@ -1,0 +1,148 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="518" viewBox="-24 0 1120 518"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">ASKED LESS AND LESS</text>
+<text class="f-lead" x="24" y="54">each failure in a row doubles the wait, from 5 s to an hour at most; a sign of life starts over</text>
+<path class="f-rule" d="M82 320 L1048 320"/>
+<text class="f-axl" x="76" y="324" text-anchor="end">5 s</text>
+<path class="f-rule" d="M82 239.93 L1048 239.93"/>
+<text class="f-axl" x="76" y="243.93" text-anchor="end">1 min</text>
+<path class="f-rule" d="M82 165.735 L1048 165.735"/>
+<text class="f-axl" x="76" y="169.735" text-anchor="end">10 min</text>
+<path class="f-rule" d="M82 108 L1048 108"/>
+<text class="f-axl" x="76" y="112" text-anchor="end">1 h</text>
+<rect class="f-blk" x="88" y="320" width="70.8333" height="8" rx="2"/>
+<text class="f-num" x="123.417" y="314" text-anchor="middle">5 s</text>
+<text class="f-num" x="123.417" y="344" text-anchor="middle">1</text>
+<rect class="f-blk" x="168.833" y="297.665" width="70.8333" height="30.3349" rx="2"/>
+<text class="f-num" x="204.25" y="291.665" text-anchor="middle">10 s</text>
+<text class="f-num" x="204.25" y="344" text-anchor="middle">2</text>
+<rect class="f-blk" x="249.667" y="275.33" width="70.8333" height="52.6699" rx="2"/>
+<text class="f-num" x="285.083" y="269.33" text-anchor="middle">20 s</text>
+<text class="f-num" x="285.083" y="344" text-anchor="middle">3</text>
+<rect class="f-blk" x="330.5" y="252.995" width="70.8333" height="75.0048" rx="2"/>
+<text class="f-num" x="365.917" y="246.995" text-anchor="middle">40 s</text>
+<text class="f-num" x="365.917" y="344" text-anchor="middle">4</text>
+<rect class="f-blk" x="411.333" y="230.66" width="70.8333" height="97.3398" rx="2"/>
+<text class="f-num" x="446.75" y="224.66" text-anchor="middle">80 s</text>
+<text class="f-num" x="446.75" y="344" text-anchor="middle">5</text>
+<rect class="f-blk" x="492.167" y="208.325" width="70.8333" height="119.675" rx="2"/>
+<text class="f-num" x="527.583" y="202.325" text-anchor="middle">160 s</text>
+<text class="f-num" x="527.583" y="344" text-anchor="middle">6</text>
+<rect class="f-blk" x="573" y="185.99" width="70.8333" height="142.01" rx="2"/>
+<text class="f-num" x="608.417" y="179.99" text-anchor="middle">320 s</text>
+<text class="f-num" x="608.417" y="344" text-anchor="middle">7</text>
+<rect class="f-blk" x="653.833" y="163.655" width="70.8333" height="164.345" rx="2"/>
+<text class="f-num" x="689.25" y="157.655" text-anchor="middle">640 s</text>
+<text class="f-num" x="689.25" y="344" text-anchor="middle">8</text>
+<rect class="f-blk" x="734.667" y="141.32" width="70.8333" height="186.68" rx="2"/>
+<text class="f-num" x="770.083" y="135.32" text-anchor="middle">21 min</text>
+<text class="f-num" x="770.083" y="344" text-anchor="middle">9</text>
+<rect class="f-blk" x="815.5" y="118.986" width="70.8333" height="209.014" rx="2"/>
+<text class="f-num" x="850.917" y="112.986" text-anchor="middle">43 min</text>
+<text class="f-num" x="850.917" y="344" text-anchor="middle">10</text>
+<rect class="f-gap" x="896.333" y="108" width="70.8333" height="220" rx="2"/>
+<text class="f-num" x="931.75" y="102" text-anchor="middle">1 h</text>
+<text class="f-num" x="931.75" y="344" text-anchor="middle">11</text>
+<rect class="f-gap" x="977.167" y="108" width="70.8333" height="220" rx="2"/>
+<text class="f-num" x="1012.58" y="102" text-anchor="middle">1 h</text>
+<text class="f-num" x="1012.58" y="344" text-anchor="middle">12</text>
+<text class="f-sub" x="88" y="364">the failure in a row, and the wait before the next try, on a log scale; dashed: at the cap</text>
+<text class="f-lab" x="24" y="404">binding rounds</text>
+<text class="f-sub" x="133.136" y="404">BindRound_RetryMs</text>
+<path class="f-rule" d="M24 411 L516 411"/>
+<text class="f-cap" x="24" y="434">COUNTS</text>
+<text class="f-sub" x="134" y="434">a round failed</text>
+<text class="f-cap" x="24" y="454">STARTS OVER</text>
+<text class="f-sub" x="134" y="454">a round done; BindRound_Start</text>
+<text class="f-lab" x="556" y="404">reads</text>
+<text class="f-sub" x="600.12" y="404">ItemRead_RestMs</text>
+<path class="f-rule" d="M556 411 L1048 411"/>
+<text class="f-cap" x="556" y="434">COUNTS</text>
+<text class="f-sub" x="666" y="434">a visit with nothing answered</text>
+<text class="f-cap" x="556" y="454">STARTS OVER</text>
+<text class="f-sub" x="666" y="454">any frame from the device</text>
+<g class="mo-device-backoff-still"><text class="f-msg" x="24" y="496">a device switched off is asked once an hour, not every few seconds</text></g>
+<g class="mo-device-backoff mo-device-backoff-0"><rect class="f-now" x="88" y="320" width="70.8333" height="8" rx="2"/></g>
+<g class="mo-device-backoff mo-device-backoff-1"><text class="f-msg" x="24" y="496">the 1st visit in a row with nothing answered: the reads rest 5 s</text></g>
+<g class="mo-device-backoff mo-device-backoff-2"><rect class="f-now" x="168.833" y="297.665" width="70.8333" height="30.3349" rx="2"/></g>
+<g class="mo-device-backoff mo-device-backoff-3"><text class="f-msg" x="24" y="496">the 2nd visit in a row with nothing answered: the reads rest 10 s</text></g>
+<g class="mo-device-backoff mo-device-backoff-4"><rect class="f-now" x="249.667" y="275.33" width="70.8333" height="52.6699" rx="2"/></g>
+<g class="mo-device-backoff mo-device-backoff-5"><text class="f-msg" x="24" y="496">the 3rd visit in a row with nothing answered: the reads rest 20 s</text></g>
+<g class="mo-device-backoff mo-device-backoff-6"><rect class="f-now" x="330.5" y="252.995" width="70.8333" height="75.0048" rx="2"/></g>
+<g class="mo-device-backoff mo-device-backoff-7"><text class="f-msg" x="24" y="496">the 4th visit in a row with nothing answered: the reads rest 40 s</text></g>
+<g class="mo-device-backoff mo-device-backoff-8"><rect class="f-now" x="411.333" y="230.66" width="70.8333" height="97.3398" rx="2"/></g>
+<g class="mo-device-backoff mo-device-backoff-9"><text class="f-msg" x="24" y="496">the 5th visit in a row with nothing answered: the reads rest 80 s</text></g>
+<g class="mo-device-backoff mo-device-backoff-10"><rect class="f-now" x="492.167" y="208.325" width="70.8333" height="119.675" rx="2"/></g>
+<g class="mo-device-backoff mo-device-backoff-11"><text class="f-msg" x="24" y="496">the 6th visit in a row with nothing answered: the reads rest 160 s</text></g>
+<g class="mo-device-backoff mo-device-backoff-12"><rect class="f-now" x="573" y="185.99" width="70.8333" height="142.01" rx="2"/></g>
+<g class="mo-device-backoff mo-device-backoff-13"><text class="f-msg" x="24" y="496">the 7th visit in a row with nothing answered: the reads rest 320 s</text></g>
+<g class="mo-device-backoff mo-device-backoff-14"><rect class="f-now" x="653.833" y="163.655" width="70.8333" height="164.345" rx="2"/></g>
+<g class="mo-device-backoff mo-device-backoff-15"><text class="f-msg" x="24" y="496">the 8th visit in a row with nothing answered: the reads rest 640 s</text></g>
+<g class="mo-device-backoff mo-device-backoff-16"><rect class="f-now" x="734.667" y="141.32" width="70.8333" height="186.68" rx="2"/></g>
+<g class="mo-device-backoff mo-device-backoff-17"><text class="f-msg" x="24" y="496">the 9th visit in a row with nothing answered: the reads rest 21 min</text></g>
+<g class="mo-device-backoff mo-device-backoff-18"><rect class="f-now" x="815.5" y="118.986" width="70.8333" height="209.014" rx="2"/></g>
+<g class="mo-device-backoff mo-device-backoff-19"><text class="f-msg" x="24" y="496">the 10th visit in a row with nothing answered: the reads rest 43 min</text></g>
+<g class="mo-device-backoff mo-device-backoff-20"><rect class="f-now" x="896.333" y="108" width="70.8333" height="220" rx="2"/></g>
+<g class="mo-device-backoff mo-device-backoff-21"><text class="f-msg" x="24" y="496">the 11th visit in a row with nothing answered: the reads rest 1 h</text></g>
+<g class="mo-device-backoff mo-device-backoff-22"><rect class="f-now" x="977.167" y="108" width="70.8333" height="220" rx="2"/></g>
+<g class="mo-device-backoff mo-device-backoff-23"><text class="f-msg" x="24" y="496">the 12th visit in a row with nothing answered: the reads rest 1 h</text></g>
+<g class="mo-device-backoff mo-device-backoff-24"><rect class="f-now" x="88" y="320" width="70.8333" height="8" rx="2"/></g>
+<g class="mo-device-backoff mo-device-backoff-25"><text class="f-msg" x="24" y="496">the device reports: ItemRead_Heard, and the count is back at 0</text></g>
+<style>.mo-device-backoff { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-device-backoff { animation-duration: 16s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-device-backoff { animation-play-state: paused; }
+figure.diagram .mo-device-backoff-still { opacity: 0; }
+figure.diagram .mo-device-backoff-0 { animation-name: mo-device-backoff-0; }
+figure.diagram .mo-device-backoff-1 { animation-name: mo-device-backoff-1; }
+figure.diagram .mo-device-backoff-2 { animation-name: mo-device-backoff-2; }
+figure.diagram .mo-device-backoff-3 { animation-name: mo-device-backoff-3; }
+figure.diagram .mo-device-backoff-4 { animation-name: mo-device-backoff-4; }
+figure.diagram .mo-device-backoff-5 { animation-name: mo-device-backoff-5; }
+figure.diagram .mo-device-backoff-6 { animation-name: mo-device-backoff-6; }
+figure.diagram .mo-device-backoff-7 { animation-name: mo-device-backoff-7; }
+figure.diagram .mo-device-backoff-8 { animation-name: mo-device-backoff-8; }
+figure.diagram .mo-device-backoff-9 { animation-name: mo-device-backoff-9; }
+figure.diagram .mo-device-backoff-10 { animation-name: mo-device-backoff-10; }
+figure.diagram .mo-device-backoff-11 { animation-name: mo-device-backoff-11; }
+figure.diagram .mo-device-backoff-12 { animation-name: mo-device-backoff-12; }
+figure.diagram .mo-device-backoff-13 { animation-name: mo-device-backoff-13; }
+figure.diagram .mo-device-backoff-14 { animation-name: mo-device-backoff-14; }
+figure.diagram .mo-device-backoff-15 { animation-name: mo-device-backoff-15; }
+figure.diagram .mo-device-backoff-16 { animation-name: mo-device-backoff-16; }
+figure.diagram .mo-device-backoff-17 { animation-name: mo-device-backoff-17; }
+figure.diagram .mo-device-backoff-18 { animation-name: mo-device-backoff-18; }
+figure.diagram .mo-device-backoff-19 { animation-name: mo-device-backoff-19; }
+figure.diagram .mo-device-backoff-20 { animation-name: mo-device-backoff-20; }
+figure.diagram .mo-device-backoff-21 { animation-name: mo-device-backoff-21; }
+figure.diagram .mo-device-backoff-22 { animation-name: mo-device-backoff-22; }
+figure.diagram .mo-device-backoff-23 { animation-name: mo-device-backoff-23; }
+figure.diagram .mo-device-backoff-24 { animation-name: mo-device-backoff-24; }
+figure.diagram .mo-device-backoff-25 { animation-name: mo-device-backoff-25; }
+}
+@keyframes mo-device-backoff-0 { 0.000% { opacity: 0 } 2.812% { opacity: 0 } 4.688% { opacity: 1 } 80.312% { opacity: 1 } 82.188% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-1 { 0.000% { opacity: 0 } 3.750% { opacity: 0 } 3.751% { opacity: 1 } 10.000% { opacity: 1 } 10.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-2 { 0.000% { opacity: 0 } 9.063% { opacity: 0 } 10.938% { opacity: 1 } 80.312% { opacity: 1 } 82.188% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-3 { 0.000% { opacity: 0 } 10.000% { opacity: 0 } 10.001% { opacity: 1 } 16.250% { opacity: 1 } 16.251% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-4 { 0.000% { opacity: 0 } 15.313% { opacity: 0 } 17.188% { opacity: 1 } 80.312% { opacity: 1 } 82.188% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-5 { 0.000% { opacity: 0 } 16.250% { opacity: 0 } 16.251% { opacity: 1 } 22.500% { opacity: 1 } 22.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-6 { 0.000% { opacity: 0 } 21.562% { opacity: 0 } 23.438% { opacity: 1 } 80.312% { opacity: 1 } 82.188% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-7 { 0.000% { opacity: 0 } 22.500% { opacity: 0 } 22.501% { opacity: 1 } 28.750% { opacity: 1 } 28.751% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-8 { 0.000% { opacity: 0 } 27.812% { opacity: 0 } 29.688% { opacity: 1 } 80.312% { opacity: 1 } 82.188% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-9 { 0.000% { opacity: 0 } 28.750% { opacity: 0 } 28.751% { opacity: 1 } 35.000% { opacity: 1 } 35.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-10 { 0.000% { opacity: 0 } 34.062% { opacity: 0 } 35.938% { opacity: 1 } 80.312% { opacity: 1 } 82.188% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-11 { 0.000% { opacity: 0 } 35.000% { opacity: 0 } 35.001% { opacity: 1 } 41.250% { opacity: 1 } 41.251% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-12 { 0.000% { opacity: 0 } 40.312% { opacity: 0 } 42.188% { opacity: 1 } 80.312% { opacity: 1 } 82.188% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-13 { 0.000% { opacity: 0 } 41.250% { opacity: 0 } 41.251% { opacity: 1 } 47.500% { opacity: 1 } 47.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-14 { 0.000% { opacity: 0 } 46.562% { opacity: 0 } 48.438% { opacity: 1 } 80.312% { opacity: 1 } 82.188% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-15 { 0.000% { opacity: 0 } 47.500% { opacity: 0 } 47.501% { opacity: 1 } 53.750% { opacity: 1 } 53.751% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-16 { 0.000% { opacity: 0 } 52.812% { opacity: 0 } 54.688% { opacity: 1 } 80.312% { opacity: 1 } 82.188% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-17 { 0.000% { opacity: 0 } 53.750% { opacity: 0 } 53.751% { opacity: 1 } 60.000% { opacity: 1 } 60.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-18 { 0.000% { opacity: 0 } 59.062% { opacity: 0 } 60.938% { opacity: 1 } 80.312% { opacity: 1 } 82.188% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-19 { 0.000% { opacity: 0 } 60.000% { opacity: 0 } 60.001% { opacity: 1 } 66.250% { opacity: 1 } 66.251% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-20 { 0.000% { opacity: 0 } 65.312% { opacity: 0 } 67.188% { opacity: 1 } 80.312% { opacity: 1 } 82.188% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-21 { 0.000% { opacity: 0 } 66.250% { opacity: 0 } 66.251% { opacity: 1 } 72.500% { opacity: 1 } 72.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-22 { 0.000% { opacity: 0 } 71.562% { opacity: 0 } 73.438% { opacity: 1 } 80.312% { opacity: 1 } 82.188% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-23 { 0.000% { opacity: 0 } 72.500% { opacity: 0 } 72.501% { opacity: 1 } 78.750% { opacity: 1 } 78.751% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-24 { 0.000% { opacity: 0 } 80.312% { opacity: 0 } 82.188% { opacity: 1 } 99.062% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-backoff-25 { 0.000% { opacity: 0 } 78.750% { opacity: 0 } 78.751% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>
