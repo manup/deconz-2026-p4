@@ -8,5 +8,8 @@ Boxes:     one lane per waiter, to scale on one time axis: the network (from tak
            binding round, item read, REST request; the answer's wait once confirmed, as words
 Arrows:    none; the shared axis and a rule at the network's deadline do the work
 Highlight: the network's deadline
+Motion:    on the site, a cursor runs the scale in real time from a request taken, a clock
+           counting the seconds, each wait ringed as its deadline passes; a loop of the scale's
+           span and 3 s
 Left out:  a REST request's own timeout of minutes, the retry and back-off delays, the busy
            retry, the device's unreachable count

@@ -12,6 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
+import motion  # noqa: E402
 from figure import MX, S2, S4  # noqa: E402
 
 W = figure.PAGE
@@ -105,6 +106,18 @@ def build():
 
     ly = f.legend(sy + 52, [('amb', 'the network\'s deadline'), ('blk', 'a sender\'s own wait'),
                             ('gap', 'the network may still confirm; the sender has moved on')])
+
+    # played in real time: the clock from a request taken, each wait ending as the cursor reaches it
+    m = motion.Motion(f, 'aps-deadlines', period=span + 3)
+    cur = '<path d="M0 %g V%g" style="fill: none; stroke: var(--amber); stroke-width: 2"/>' % (top - 4, sy)
+    m.travel([(x(0), 0), (x(span), 0)], 1.0, 1.0 + span, cur)
+    m.steps(1.0, 1.0, [m.text(XT, top - 14, 't = %d s' % i, 'f-num') for i in range(span + 1)])
+    ends = [(ys[0], net)] + [(y, r[2]) for y, r in zip(ys[1:], rows)]
+    for y, s_ in ends:
+        m.at(1.0 + s_, min(1.0 + s_ + 1.6, m.period),
+             '<rect x="%g" y="%g" width="%g" height="%g" rx="2" style="fill: none; stroke: var(--amber); '
+             'stroke-width: 3"/>' % (x(0) - 2, y - 2, x(s_) - x(0) + 4, LANE + 4))
+    m.end()
     f.h = ly + S4
     return f
 

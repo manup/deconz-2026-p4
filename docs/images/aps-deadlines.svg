@@ -84,4 +84,135 @@
 <text class="f-sub" x="216.16" y="432">a sender's own wait</text>
 <rect class="f-gap" x="340.48" y="423" width="18" height="12" rx="1"/>
 <text class="f-sub" x="366.48" y="432">the network may still confirm; the sender has moved on</text>
+<g class="mo-aps-deadlines mo-aps-deadlines-0"><path d="M0 108 V380" style="fill: none; stroke: var(--amber); stroke-width: 2"/></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-1"><text class="f-num" x="844" y="98">t = 0 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-2"><text class="f-num" x="844" y="98">t = 1 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-3"><text class="f-num" x="844" y="98">t = 2 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-4"><text class="f-num" x="844" y="98">t = 3 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-5"><text class="f-num" x="844" y="98">t = 4 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-6"><text class="f-num" x="844" y="98">t = 5 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-7"><text class="f-num" x="844" y="98">t = 6 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-8"><text class="f-num" x="844" y="98">t = 7 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-9"><text class="f-num" x="844" y="98">t = 8 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-10"><text class="f-num" x="844" y="98">t = 9 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-11"><text class="f-num" x="844" y="98">t = 10 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-12"><text class="f-num" x="844" y="98">t = 11 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-13"><text class="f-num" x="844" y="98">t = 12 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-14"><text class="f-num" x="844" y="98">t = 13 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-15"><text class="f-num" x="844" y="98">t = 14 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-16"><text class="f-num" x="844" y="98">t = 15 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-17"><text class="f-num" x="844" y="98">t = 16 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-18"><text class="f-num" x="844" y="98">t = 17 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-19"><text class="f-num" x="844" y="98">t = 18 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-20"><text class="f-num" x="844" y="98">t = 19 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-21"><text class="f-num" x="844" y="98">t = 20 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-22"><text class="f-num" x="844" y="98">t = 21 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-23"><text class="f-num" x="844" y="98">t = 22 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-24"><text class="f-num" x="844" y="98">t = 23 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-25"><text class="f-num" x="844" y="98">t = 24 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-26"><text class="f-num" x="844" y="98">t = 25 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-27"><text class="f-num" x="844" y="98">t = 26 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-28"><text class="f-num" x="844" y="98">t = 27 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-29"><text class="f-num" x="844" y="98">t = 28 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-30"><text class="f-num" x="844" y="98">t = 29 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-31"><text class="f-num" x="844" y="98">t = 30 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-32"><text class="f-num" x="844" y="98">t = 31 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-33"><text class="f-num" x="844" y="98">t = 32 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-34"><text class="f-num" x="844" y="98">t = 33 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-35"><text class="f-num" x="844" y="98">t = 34 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-36"><text class="f-num" x="844" y="98">t = 35 s</text></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-37"><rect x="248" y="110" width="492.571" height="34" rx="2" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-38"><rect x="248" y="162" width="508.857" height="34" rx="2" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-39"><rect x="248" y="214" width="508.857" height="34" rx="2" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-40"><rect x="248" y="266" width="329.714" height="34" rx="2" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-aps-deadlines mo-aps-deadlines-41"><rect x="248" y="318" width="329.714" height="34" rx="2" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<style>.mo-aps-deadlines { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-aps-deadlines { animation-duration: 38s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-aps-deadlines { animation-play-state: paused; }
+figure.diagram .mo-aps-deadlines-0 { animation-name: mo-aps-deadlines-0; }
+figure.diagram .mo-aps-deadlines-1 { animation-name: mo-aps-deadlines-1; }
+figure.diagram .mo-aps-deadlines-2 { animation-name: mo-aps-deadlines-2; }
+figure.diagram .mo-aps-deadlines-3 { animation-name: mo-aps-deadlines-3; }
+figure.diagram .mo-aps-deadlines-4 { animation-name: mo-aps-deadlines-4; }
+figure.diagram .mo-aps-deadlines-5 { animation-name: mo-aps-deadlines-5; }
+figure.diagram .mo-aps-deadlines-6 { animation-name: mo-aps-deadlines-6; }
+figure.diagram .mo-aps-deadlines-7 { animation-name: mo-aps-deadlines-7; }
+figure.diagram .mo-aps-deadlines-8 { animation-name: mo-aps-deadlines-8; }
+figure.diagram .mo-aps-deadlines-9 { animation-name: mo-aps-deadlines-9; }
+figure.diagram .mo-aps-deadlines-10 { animation-name: mo-aps-deadlines-10; }
+figure.diagram .mo-aps-deadlines-11 { animation-name: mo-aps-deadlines-11; }
+figure.diagram .mo-aps-deadlines-12 { animation-name: mo-aps-deadlines-12; }
+figure.diagram .mo-aps-deadlines-13 { animation-name: mo-aps-deadlines-13; }
+figure.diagram .mo-aps-deadlines-14 { animation-name: mo-aps-deadlines-14; }
+figure.diagram .mo-aps-deadlines-15 { animation-name: mo-aps-deadlines-15; }
+figure.diagram .mo-aps-deadlines-16 { animation-name: mo-aps-deadlines-16; }
+figure.diagram .mo-aps-deadlines-17 { animation-name: mo-aps-deadlines-17; }
+figure.diagram .mo-aps-deadlines-18 { animation-name: mo-aps-deadlines-18; }
+figure.diagram .mo-aps-deadlines-19 { animation-name: mo-aps-deadlines-19; }
+figure.diagram .mo-aps-deadlines-20 { animation-name: mo-aps-deadlines-20; }
+figure.diagram .mo-aps-deadlines-21 { animation-name: mo-aps-deadlines-21; }
+figure.diagram .mo-aps-deadlines-22 { animation-name: mo-aps-deadlines-22; }
+figure.diagram .mo-aps-deadlines-23 { animation-name: mo-aps-deadlines-23; }
+figure.diagram .mo-aps-deadlines-24 { animation-name: mo-aps-deadlines-24; }
+figure.diagram .mo-aps-deadlines-25 { animation-name: mo-aps-deadlines-25; }
+figure.diagram .mo-aps-deadlines-26 { animation-name: mo-aps-deadlines-26; }
+figure.diagram .mo-aps-deadlines-27 { animation-name: mo-aps-deadlines-27; }
+figure.diagram .mo-aps-deadlines-28 { animation-name: mo-aps-deadlines-28; }
+figure.diagram .mo-aps-deadlines-29 { animation-name: mo-aps-deadlines-29; }
+figure.diagram .mo-aps-deadlines-30 { animation-name: mo-aps-deadlines-30; }
+figure.diagram .mo-aps-deadlines-31 { animation-name: mo-aps-deadlines-31; }
+figure.diagram .mo-aps-deadlines-32 { animation-name: mo-aps-deadlines-32; }
+figure.diagram .mo-aps-deadlines-33 { animation-name: mo-aps-deadlines-33; }
+figure.diagram .mo-aps-deadlines-34 { animation-name: mo-aps-deadlines-34; }
+figure.diagram .mo-aps-deadlines-35 { animation-name: mo-aps-deadlines-35; }
+figure.diagram .mo-aps-deadlines-36 { animation-name: mo-aps-deadlines-36; }
+figure.diagram .mo-aps-deadlines-37 { animation-name: mo-aps-deadlines-37; }
+figure.diagram .mo-aps-deadlines-38 { animation-name: mo-aps-deadlines-38; }
+figure.diagram .mo-aps-deadlines-39 { animation-name: mo-aps-deadlines-39; }
+figure.diagram .mo-aps-deadlines-40 { animation-name: mo-aps-deadlines-40; }
+figure.diagram .mo-aps-deadlines-41 { animation-name: mo-aps-deadlines-41; }
+}
+@keyframes mo-aps-deadlines-0 { 0.000% { opacity: 0; transform: translate(250px, 0px) } 2.421% { opacity: 0; transform: translate(250px, 0px) } 2.632% { opacity: 1; transform: translate(250px, 0px) } 94.737% { opacity: 1; transform: translate(820px, 0px) } 94.947% { opacity: 0; transform: translate(820px, 0px) } 100.000% { opacity: 0; transform: translate(820px, 0px) } }
+@keyframes mo-aps-deadlines-1 { 0.000% { opacity: 0 } 2.632% { opacity: 0 } 2.633% { opacity: 1 } 5.263% { opacity: 1 } 5.264% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-2 { 0.000% { opacity: 0 } 5.263% { opacity: 0 } 5.264% { opacity: 1 } 7.895% { opacity: 1 } 7.896% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-3 { 0.000% { opacity: 0 } 7.895% { opacity: 0 } 7.896% { opacity: 1 } 10.526% { opacity: 1 } 10.527% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-4 { 0.000% { opacity: 0 } 10.526% { opacity: 0 } 10.527% { opacity: 1 } 13.158% { opacity: 1 } 13.159% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-5 { 0.000% { opacity: 0 } 13.158% { opacity: 0 } 13.159% { opacity: 1 } 15.789% { opacity: 1 } 15.790% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-6 { 0.000% { opacity: 0 } 15.789% { opacity: 0 } 15.790% { opacity: 1 } 18.421% { opacity: 1 } 18.422% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-7 { 0.000% { opacity: 0 } 18.421% { opacity: 0 } 18.422% { opacity: 1 } 21.053% { opacity: 1 } 21.054% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-8 { 0.000% { opacity: 0 } 21.053% { opacity: 0 } 21.054% { opacity: 1 } 23.684% { opacity: 1 } 23.685% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-9 { 0.000% { opacity: 0 } 23.684% { opacity: 0 } 23.685% { opacity: 1 } 26.316% { opacity: 1 } 26.317% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-10 { 0.000% { opacity: 0 } 26.316% { opacity: 0 } 26.317% { opacity: 1 } 28.947% { opacity: 1 } 28.948% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-11 { 0.000% { opacity: 0 } 28.947% { opacity: 0 } 28.948% { opacity: 1 } 31.579% { opacity: 1 } 31.580% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-12 { 0.000% { opacity: 0 } 31.579% { opacity: 0 } 31.580% { opacity: 1 } 34.211% { opacity: 1 } 34.212% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-13 { 0.000% { opacity: 0 } 34.211% { opacity: 0 } 34.212% { opacity: 1 } 36.842% { opacity: 1 } 36.843% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-14 { 0.000% { opacity: 0 } 36.842% { opacity: 0 } 36.843% { opacity: 1 } 39.474% { opacity: 1 } 39.475% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-15 { 0.000% { opacity: 0 } 39.474% { opacity: 0 } 39.475% { opacity: 1 } 42.105% { opacity: 1 } 42.106% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-16 { 0.000% { opacity: 0 } 42.105% { opacity: 0 } 42.106% { opacity: 1 } 44.737% { opacity: 1 } 44.738% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-17 { 0.000% { opacity: 0 } 44.737% { opacity: 0 } 44.738% { opacity: 1 } 47.368% { opacity: 1 } 47.369% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-18 { 0.000% { opacity: 0 } 47.368% { opacity: 0 } 47.369% { opacity: 1 } 50.000% { opacity: 1 } 50.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-19 { 0.000% { opacity: 0 } 50.000% { opacity: 0 } 50.001% { opacity: 1 } 52.632% { opacity: 1 } 52.633% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-20 { 0.000% { opacity: 0 } 52.632% { opacity: 0 } 52.633% { opacity: 1 } 55.263% { opacity: 1 } 55.264% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-21 { 0.000% { opacity: 0 } 55.263% { opacity: 0 } 55.264% { opacity: 1 } 57.895% { opacity: 1 } 57.896% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-22 { 0.000% { opacity: 0 } 57.895% { opacity: 0 } 57.896% { opacity: 1 } 60.526% { opacity: 1 } 60.527% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-23 { 0.000% { opacity: 0 } 60.526% { opacity: 0 } 60.527% { opacity: 1 } 63.158% { opacity: 1 } 63.159% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-24 { 0.000% { opacity: 0 } 63.158% { opacity: 0 } 63.159% { opacity: 1 } 65.789% { opacity: 1 } 65.790% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-25 { 0.000% { opacity: 0 } 65.789% { opacity: 0 } 65.790% { opacity: 1 } 68.421% { opacity: 1 } 68.422% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-26 { 0.000% { opacity: 0 } 68.421% { opacity: 0 } 68.422% { opacity: 1 } 71.053% { opacity: 1 } 71.054% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-27 { 0.000% { opacity: 0 } 71.053% { opacity: 0 } 71.054% { opacity: 1 } 73.684% { opacity: 1 } 73.685% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-28 { 0.000% { opacity: 0 } 73.684% { opacity: 0 } 73.685% { opacity: 1 } 76.316% { opacity: 1 } 76.317% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-29 { 0.000% { opacity: 0 } 76.316% { opacity: 0 } 76.317% { opacity: 1 } 78.947% { opacity: 1 } 78.948% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-30 { 0.000% { opacity: 0 } 78.947% { opacity: 0 } 78.948% { opacity: 1 } 81.579% { opacity: 1 } 81.580% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-31 { 0.000% { opacity: 0 } 81.579% { opacity: 0 } 81.580% { opacity: 1 } 84.211% { opacity: 1 } 84.212% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-32 { 0.000% { opacity: 0 } 84.211% { opacity: 0 } 84.212% { opacity: 1 } 86.842% { opacity: 1 } 86.843% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-33 { 0.000% { opacity: 0 } 86.842% { opacity: 0 } 86.843% { opacity: 1 } 89.474% { opacity: 1 } 89.475% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-34 { 0.000% { opacity: 0 } 89.474% { opacity: 0 } 89.475% { opacity: 1 } 92.105% { opacity: 1 } 92.106% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-35 { 0.000% { opacity: 0 } 92.105% { opacity: 0 } 92.106% { opacity: 1 } 94.737% { opacity: 1 } 94.738% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-36 { 0.000% { opacity: 0 } 94.737% { opacity: 0 } 94.738% { opacity: 1 } 97.368% { opacity: 1 } 97.369% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-37 { 0.000% { opacity: 0 } 81.342% { opacity: 0 } 81.816% { opacity: 1 } 85.553% { opacity: 1 } 86.026% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-38 { 0.000% { opacity: 0 } 83.974% { opacity: 0 } 84.447% { opacity: 1 } 88.184% { opacity: 1 } 88.658% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-39 { 0.000% { opacity: 0 } 83.974% { opacity: 0 } 84.447% { opacity: 1 } 88.184% { opacity: 1 } 88.658% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-40 { 0.000% { opacity: 0 } 55.026% { opacity: 0 } 55.500% { opacity: 1 } 59.237% { opacity: 1 } 59.711% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-deadlines-41 { 0.000% { opacity: 0 } 55.026% { opacity: 0 } 55.500% { opacity: 1 } 59.237% { opacity: 1 } 59.711% { opacity: 0 } 100.000% { opacity: 0 } }</style>
 </svg>
