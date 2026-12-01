@@ -109,7 +109,16 @@ def build():
     t = run(t + 0.4, 2, 'GET /api/0A1B2C3D4E/lights', 'an API key the auth table does not hold')
     t = run(t + 0.4, 4, 'GET /api/<apikey>/lights/3', 'routed to the lights\' call, which reads light 3')
 
-    ly = f.legend(cy + 84, [('tag', 'a question'), ('blk', 'its answer'), ('amb', 'where most requests go')])
+    keys = [('tag', 'a question'), ('blk', 'its answer')]
+    ly = f.legend(cy + 84, keys)
+    # amber is where most requests go in the still, the request's way in motion: one meaning at a time
+    lx = MX + sum(18 + S2 + figure.textW(w, 'f-sub') + figure.S5 for _, w in keys)
+
+    def key(cls, words):
+        return motion.rect(lx, ly - 9, 18, 12, cls, rx=1) + m.text(lx + 18 + S2, ly, words, 'f-sub')
+
+    m.still(key('f-amb', 'where most requests go'))
+    m.at(0, m.period, key('f-now', 'the question asked, the answer it ends at'))
     m.end()
     f.h = ly + S4
     return f
