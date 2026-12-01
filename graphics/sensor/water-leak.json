@@ -1,0 +1,341 @@
+{
+  "grph": 0,
+  "points": {
+    "floor.0": [-52, 20], "floor.1": [52, 20], "pipe.a": [-51.4, -54], "pipe.b": [51.4, -54],
+    "pipe.bc": [51.4, -53.4], "pipe.c": [52, -53.4], "pipe.d": [52, -47.6], "pipe.dc": [51.4, -47.6],
+    "pipe.e": [51.4, -47], "pipe.f": [-51.4, -47], "pipe.fc": [-51.4, -47.6], "pipe.g": [-52, -47.6],
+    "pipe.h": [-52, -53.4], "pipe.hc": [-51.4, -53.4], "coupling.a": [26.6, -56.5], "coupling.b": [37.4, -56.5],
+    "coupling.bc": [37.4, -54.9], "coupling.c": [39, -54.9], "coupling.d": [39, -46.1], "coupling.dc": [37.4, -46.1],
+    "coupling.e": [37.4, -44.5], "coupling.f": [26.6, -44.5], "coupling.fc": [26.6, -46.1],
+    "coupling.g": [25, -46.1], "coupling.h": [25, -54.9], "coupling.hc": [26.6, -54.9],
+    "coupling-l.0": [28.5, -56.5], "coupling-l.1": [28.5, -44.5], "coupling-r.0": [35.5, -56.5],
+    "coupling-r.1": [35.5, -44.5], "puddle-at": [0, 20], "pd.s": [-46, 0], "pd.1": [-46, -3.4], "pd.2": [-30, -3.8],
+    "pd.3": [-12, -3.2], "pd.4": [4, -2.7], "pd.5": [26, -4.2], "pd.6": [38, -3.1], "pd.7": [47, -2.4],
+    "pd.8": [49, 2.2], "pd.9": [38, 3], "pd.10": [24, 4], "pd.11": [6, 2.8], "pd.12": [-10, 3.4], "pd.13": [-28, 4],
+    "pd.14": [-48, 3.4], "ripple-1.c": [-36, -22], "ripple-1.s": [-29.94, -0.85], "ripple-1.e": [-42.06, -0.85],
+    "ripple-2.c": [32, -22], "ripple-2.s": [38.86, -0.89], "ripple-2.e": [25.14, -0.89], "drop-at": [0, -40],
+    "dr.t": [32, -6.2], "dr.r": [34.6, 0], "dr.l": [29.4, 0], "dr.c": [32, 0], "dr.1": [32.8, -4],
+    "dr.2": [34.6, -2.4], "dr.3": [29.4, -2.4], "dr.4": [31.2, -4], "pk.0": [-26, 18], "pk.1": [-27, 8],
+    "pk.2": [-22, 2.5], "pk.3": [0, 2.5], "pk.4": [22, 2.5], "pk.5": [27, 8], "pk.6": [26, 18],
+    "seam.0": [-25.2, 12.5], "seam.1": [25.2, 12.5], "probe-l.a": [-16.4, 17.6], "probe-l.b": [-13.6, 17.6],
+    "probe-l.bc": [-13.6, 18.2], "probe-l.c": [-13, 18.2], "probe-l.d": [-13, 19.4], "probe-l.dc": [-13.6, 19.4],
+    "probe-l.e": [-13.6, 20], "probe-l.f": [-16.4, 20], "probe-l.fc": [-16.4, 19.4], "probe-l.g": [-17, 19.4],
+    "probe-l.h": [-17, 18.2], "probe-l.hc": [-16.4, 18.2], "probe-r.a": [13.6, 17.6], "probe-r.b": [16.4, 17.6],
+    "probe-r.bc": [16.4, 18.2], "probe-r.c": [17, 18.2], "probe-r.d": [17, 19.4], "probe-r.dc": [16.4, 19.4],
+    "probe-r.e": [16.4, 20], "probe-r.f": [13.6, 20], "probe-r.fc": [13.6, 19.4], "probe-r.g": [13, 19.4],
+    "probe-r.h": [13, 18.2], "probe-r.hc": [13.6, 18.2], "led.c": [0, 7.5], "led.s": [1.6, 7.5], "label": [0, 29]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "detail": {"width": 0.6, "stroke": 2, "cap": "round", "join": "round"},
+    "detail-fill": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "fine": {"width": 0.45, "stroke": 3, "cap": "round", "join": "round"},
+    "none": {"fillKind": "none", "line": "none"},
+    "water": {"fill": 2, "fillKind": "ramp", "line": "none"},
+    "ripple": {"width": 0.6, "stroke": 4, "cap": "round"},
+    "led-off": {"width": 0.5, "stroke": 2, "fill": 3, "fillKind": "solid"},
+    "led-on": {"width": 0.5, "stroke": 8, "fill": 8, "fillKind": "solid"}
+  },
+  "textStyles": {
+    "value": {"size": 5.2, "colour": 2, "weight": 500, "align": "centre"},
+    "alert": {"size": 5.2, "colour": 8, "weight": 600, "align": "centre"}
+  },
+  "groups": {
+    "sensor": {"symbol": true},
+    "puddle-g": {"parent": "sensor", "origin": "puddle-at", "order": 1},
+    "ripples": {"parent": "puddle-g", "order": 1},
+    "drop-g": {"parent": "sensor", "origin": "drop-at", "order": 2, "opacity": 0}
+  },
+  "paths": {
+    "floor": {"group": "sensor", "style": "detail", "start": "floor.0", "segments": [["line", "floor.1"]]},
+    "pipe": {"group": "sensor", "style": "detail-fill", "closed": true, "start": "pipe.a", "segments": [["line", "pipe.b"], ["arc", "pipe.c", "pipe.bc"], ["line", "pipe.d"], ["arc", "pipe.e", "pipe.dc"], ["line", "pipe.f"], ["arc", "pipe.g", "pipe.fc"], ["line", "pipe.h"], ["arc", "pipe.a", "pipe.hc"]]},
+    "coupling": {"group": "sensor", "style": "body", "closed": true, "order": 1, "start": "coupling.a", "segments": [["line", "coupling.b"], ["arc", "coupling.c", "coupling.bc"], ["line", "coupling.d"], ["arc", "coupling.e", "coupling.dc"], ["line", "coupling.f"], ["arc", "coupling.g", "coupling.fc"], ["line", "coupling.h"], ["arc", "coupling.a", "coupling.hc"]]},
+    "coupling-l": {"group": "sensor", "style": "fine", "order": 2, "start": "coupling-l.0", "segments": [["line", "coupling-l.1"]]},
+    "coupling-r": {"group": "sensor", "style": "fine", "order": 2, "start": "coupling-r.0", "segments": [["line", "coupling-r.1"]]},
+    "puddle": {"group": "puddle-g", "style": "water", "closed": true, "start": "pd.s", "segments": [["cubic", "pd.1", "pd.2", "pd.3"], ["cubic", "pd.4", "pd.5", "pd.6"], ["cubic", "pd.7", "pd.8", "pd.9"], ["cubic", "pd.10", "pd.11", "pd.12"], ["cubic", "pd.13", "pd.14", "pd.s"]]},
+    "ripple-1": {"group": "ripples", "style": "ripple", "start": "ripple-1.s", "segments": [["arc", "ripple-1.e", "ripple-1.c"]]},
+    "ripple-2": {"group": "ripples", "style": "ripple", "start": "ripple-2.s", "segments": [["arc", "ripple-2.e", "ripple-2.c"]]},
+    "drop": {"group": "drop-g", "style": "water", "closed": true, "start": "dr.t", "segments": [["cubic", "dr.1", "dr.2", "dr.r"], ["arc", "dr.l", "dr.c"], ["cubic", "dr.3", "dr.4", "dr.t"]]},
+    "puck": {"group": "sensor", "style": "body", "closed": true, "order": 3, "start": "pk.0", "segments": [["cubic", "pk.1", "pk.1", "pk.2"], ["line", "pk.4"], ["cubic", "pk.5", "pk.5", "pk.6"]]},
+    "seam": {"group": "sensor", "style": "fine", "order": 4, "start": "seam.0", "segments": [["line", "seam.1"]]},
+    "probe-l": {"group": "sensor", "style": "detail-fill", "closed": true, "order": 2, "start": "probe-l.a", "segments": [["line", "probe-l.b"], ["arc", "probe-l.c", "probe-l.bc"], ["line", "probe-l.d"], ["arc", "probe-l.e", "probe-l.dc"], ["line", "probe-l.f"], ["arc", "probe-l.g", "probe-l.fc"], ["line", "probe-l.h"], ["arc", "probe-l.a", "probe-l.hc"]]},
+    "probe-r": {"group": "sensor", "style": "detail-fill", "closed": true, "order": 2, "start": "probe-r.a", "segments": [["line", "probe-r.b"], ["arc", "probe-r.c", "probe-r.bc"], ["line", "probe-r.d"], ["arc", "probe-r.e", "probe-r.dc"], ["line", "probe-r.f"], ["arc", "probe-r.g", "probe-r.fc"], ["line", "probe-r.h"], ["arc", "probe-r.a", "probe-r.hc"]]},
+    "led": {"group": "sensor", "style": "led-off", "order": 5, "start": "led.s", "segments": [["circle", "led.c"]]}
+  },
+  "texts": {
+    "quiet": {"group": "sensor", "style": "value", "at": "label", "text": "dry"},
+    "alert": {"group": "sensor", "style": "alert", "at": "label", "text": "water"}
+  },
+  "symbols": {
+    "water-leak": {
+      "root": "sensor",
+      "inputs": {
+        "state/water": {
+          "kind": "bool",
+          "min": 0,
+          "max": 1,
+          "initial": 0
+        }
+      },
+      "drives": [
+        [
+          "state/water",
+          "puddle-g",
+          "visible"
+        ],
+        [
+          "state/water",
+          "alert",
+          "visible"
+        ]
+      ],
+      "timelines": {
+        "spread": {
+          "length": 900,
+          "tracks": [
+            [
+              "quiet",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              "water",
+              "place",
+              [
+                [
+                  0,
+                  0.82
+                ]
+              ]
+            ],
+            [
+              "puddle-g",
+              "scaleX",
+              [
+                [
+                  0,
+                  0.15,
+                  "cubic",
+                  [
+                    0.2,
+                    0,
+                    0.2,
+                    1
+                  ]
+                ],
+                [
+                  900,
+                  1
+                ]
+              ]
+            ],
+            [
+              "puddle-g",
+              "scaleY",
+              [
+                [
+                  0,
+                  0.4,
+                  "cubic",
+                  [
+                    0.2,
+                    0,
+                    0.2,
+                    1
+                  ]
+                ],
+                [
+                  900,
+                  1
+                ]
+              ]
+            ],
+            [
+              "ripples",
+              "opacity",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              "led",
+              "style",
+              [
+                [
+                  0,
+                  "led-on"
+                ]
+              ]
+            ]
+          ]
+        },
+        "leak": {
+          "length": 1800,
+          "tracks": [
+            [
+              "led",
+              "style",
+              [
+                [
+                  0,
+                  "led-on"
+                ],
+                [
+                  450,
+                  "led-off"
+                ],
+                [
+                  900,
+                  "led-on"
+                ]
+              ]
+            ],
+            [
+              "quiet",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              "water",
+              "place",
+              [
+                [
+                  0,
+                  0.82
+                ]
+              ]
+            ],
+            [
+              "ripples",
+              "scaleX",
+              [
+                [
+                  0,
+                  0.6,
+                  "cubic",
+                  [
+                    0.2,
+                    0,
+                    0.3,
+                    1
+                  ]
+                ],
+                [
+                  1000,
+                  1.25
+                ]
+              ]
+            ],
+            [
+              "ripples",
+              "opacity",
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  1000,
+                  0
+                ]
+              ]
+            ],
+            [
+              "drop-at",
+              "y",
+              [
+                [
+                  1000,
+                  -40
+                ],
+                [
+                  1250,
+                  -40,
+                  "cubic",
+                  [
+                    0.5,
+                    0,
+                    1,
+                    1
+                  ]
+                ],
+                [
+                  1800,
+                  15
+                ]
+              ]
+            ],
+            [
+              "drop-g",
+              "opacity",
+              [
+                [
+                  1000,
+                  0
+                ],
+                [
+                  1250,
+                  1
+                ],
+                [
+                  1760,
+                  1
+                ],
+                [
+                  1800,
+                  0
+                ]
+              ]
+            ]
+          ]
+        }
+      },
+      "machines": {
+        "water": {
+          "initial": "dry",
+          "states": {
+            "dry": {},
+            "spread": {
+              "timeline": "spread",
+              "mode": "once",
+              "next": "leak"
+            },
+            "leak": {
+              "timeline": "leak",
+              "mode": "loop"
+            }
+          },
+          "transitions": [
+            {
+              "from": "dry",
+              "to": "spread",
+              "input": "state/water",
+              "test": "equal",
+              "a": 1
+            },
+            {
+              "from": "*",
+              "to": "dry",
+              "input": "state/water",
+              "test": "equal",
+              "a": 0
+            }
+          ]
+        }
+      }
+    }
+  }
+}
