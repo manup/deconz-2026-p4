@@ -34,13 +34,9 @@ The Overview shows what crosses to the core actor and the REST API. The one thin
 
 ![Stages left to right. A device that announces itself, or is heard for the first time, is interviewed. Once answered, it goes to the match, which is highlighted. A match with a DDF leads to resources, made from the DDF; from resources three things run side by side: binding rounds, reads and requests. A device kept whole in zll.db goes straight to the match; one kept in part is interviewed. A failed interview is asked again when the device is next heard. A match without a DDF ends in a dashed dead end: no resources, nothing more runs. A new OTA version leads from resources back to the match. A device that leaves, at any stage, is released and its requests end.](../images/device-life.png)
 
-A device without a DDF stays known, but the layer does nothing more with it.
-
 ### A frame from a device
 
 ![Twelve steps in a snake of three rows, a frame passing through each in turn: its device found by its address; heard, so it is reachable and its reads stop resting; the answer an interview waits for; an OTA frame; the answer a binding round waits for; then, highlighted, its items set by their parse functions; the answer a read waits for; the open requests' verdicts; and, because a device heard is awake, a round that waited starts, a request that waited goes and its items due are read; last, the devices' own items are brought up to date. A dashed exit after the OTA step: a device without resources whose frame no interview took goes no further. On the site an attribute report from a plug plays through, and most steps pass it by.](../images/device-indication.png)
-
-A sleeper can only be sent to while it is awake, so everything that waited for it goes in the same turn as the frame that woke it.
 
 ### One step of a machine
 
@@ -62,15 +58,13 @@ A full network costs no attempt: the interview tries the same step again a secon
 
 ![A bar chart on a log scale: the wait after the first to the twelfth failure in a row, 5 seconds doubling each time, until the eleventh and twelfth reach the cap of one hour, drawn dashed. Below, two columns: binding rounds count failed rounds and start over when a round is done; reads count visits with nothing answered and start over at any frame from the device. On the site the bars rise one by one, then the count falls back to the first when the device is heard.](../images/device-backoff.png)
 
-A device that stops answering is asked less and less often. A device whose receiver sleeps starts a round only when it is heard.
+A device whose receiver sleeps starts a round only when it is heard.
 
 ### Reads
 
 ![A timeline in seconds since the network came up, with four lanes: two devices whose receivers are on, a sleeping sensor, and a light that is not reachable. Nothing is read in the first 8 seconds. From then on the tick comes each second and goes to the next device in turn: the first light's visit reads two items while the tick waits for it; the plug's visit reads one; the sensor is passed over asleep, the unreachable light too, and devices with nothing due spend their tick. Between ticks the sensor is heard, and its items are read as it wakes. On the site a playhead sweeps the timeline at the real pace.](../images/device-read-tick.png)
 
 ![A visit's states: IDLE; SENT, its confirm awaited up to 20 seconds; ANSWER, the answer awaited 2 seconds, or 8 for a sleeper; and WAIT, after the network was full. Items due lead from IDLE to SENT; confirmed leads to ANSWER; an answer goes back to SENT for the next item, none in time sends the same item again. A loop on SENT: an answer before its confirm moves on, a failed confirm tries again. Busy leads to WAIT and costs an attempt; its deadline sends again. A dashed line back to IDLE: the last read, or an item given up with nothing in the visit answered. Below, the visit's queue of three items. On the site the head item is lit as it is read, one read tried twice and one sent after the network was full.](../images/device-item-read.png)
-
-An item given up waits for its next interval. A visit in which nothing was answered ends at once, and the device's reads rest as the bar chart above shows.
 
 ### Requests
 
@@ -79,8 +73,6 @@ An item given up waits for its next interval. A visit in which nothing was answe
 A request with nothing to watch, such as an identify, is done once its frames are confirmed.
 
 ![A sequence with three lifelines: the REST API, the device layer and a plug that is off. A POST of toggle gives state/on the target true. The layer sends On/Off Toggle and waits for the values. The plug reports on false, sent before the toggle took. After 5 seconds the layer reads the attribute back, highlighted, instead of sending the toggle again; the answer says on true, and the request is handled as finished. A dashed alternative: the answer says false too, and only after the next 5 seconds are the sends sent again, highlighted. On the site the messages play in order.](../images/device-command-verify.png)
-
-A toggle sent twice undoes itself, so a report not at the target is read back before any frame is sent again.
 
 ## Rules
 

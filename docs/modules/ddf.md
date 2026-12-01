@@ -50,11 +50,7 @@ A later candidate takes the first one's place only when it is the user's and the
 
 ![A DDF's way the first time a match asks for it. From NOT_TRIED, three checks in a row: its file read again, its length and hash compared with the index's, and the compile into the arena. Each check that fails ends in an outcome below it: UNREADABLE when the file is gone, CHANGED when it was edited since the start, INVALID when the compiler refuses it, FULL when the arena has no room. A compile that succeeds ends above in COMPILED, highlighted, kept until the stop. On the site a plug's DDF is compiled, a sensor's edited DDF is refused as changed, and a second plug is answered from what was kept.](../images/ddf-load-states.png)
 
-Every outcome is kept, so no file is read twice, and only a COMPILED DDF takes part in the match.
-
 ![The DDF arena as one long strip, not to scale. At its start the generic part, made before any actor runs; then the DDFs compiled on the core thread, each appended the first time a device asks for it: a plug's, a sensor's, a light's; the rest is free. Below, a refused compile: it took bytes past the last DDF and is rewound, so the next DDF starts where it began. On the site the strip fills DDF by DDF, a refused one growing and given back.](../images/ddf-arena.png)
-
-Nothing in the arena is ever freed or moved, which is why the device layer may keep pointers into a compiled DDF for the whole run.
 
 ### An item
 
