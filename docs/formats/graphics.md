@@ -243,7 +243,7 @@ A closed path closes each of its outlines. A fill takes the non-zero rule, so a 
 
 <!-- /grph:TSTY -->
 
-`TEXT`, a label: its `text` at its `anchor`, the top of its first line, broken into lines at `maxWidth` when it is not 0 and at each line feed; a line 1.25 of its size below the last. With an `input`, one of the symbol it is drawn in, its text is a pattern whose first `{}` is the input's value divided by `divisor` (0 read as 1) and shown with `decimals` digits after the point, 6 at most: `{} °C` of `state/temperature` by 100 to one decimal shows `21.5 °C`. An empty text with an input shows the value alone.
+`TEXT`, a label: its `text` at its `anchor`, the top of its first line, broken into lines at `maxWidth` when it is not 0 and at each line feed; a line 1.25 of its size below the last. With an `input`, one of the symbol it is drawn in, its text is a pattern whose first `{}` is the input's value divided by `divisor` (0 read as 1) and shown with `decimals` digits after the point, 6 at most. An empty text with an input shows the value alone.
 
 <!-- grph:TEXT -->
 
@@ -264,6 +264,14 @@ A closed path closes each of its outlines. A fill takes the non-zero rule, so a 
 36 octets.
 
 <!-- /grph:TEXT -->
+
+![Labels aligned, in two weights and two sizes, and broken at a max width](graphics/labels.png)
+
+[`example/labels`](graphics/example/labels.json): each amber dot is a label's anchor, the top of its first line. On the right, the dashed lines are 26 mm apart, the label's `maxWidth`.
+
+![One value shown by four patterns](graphics/patterns.png)
+
+[`example/patterns`](graphics/example/patterns.json): one input shown by four labels, each with its pattern, divisor and decimals written beside it. Drag the value to see how each divides and rounds it.
 
 ### Structure
 
@@ -717,6 +725,8 @@ A writer checks besides what a reader does not: every id unique and not 0, every
             "controls": [{"input": "state/buttonevent", "label": "Button event", "values": [1002, 2002, 3002, 4002]}]},
  "strokes": {"file": "example/strokes", "size": [640, 360], "inputs": {"width": 16}, "controls": [{"input": "width", "label": "Width", "divisor": 10, "unit": "mm"}]},
  "fills": {"file": "example/fills", "size": [640, 200], "inputs": {"place": 500}, "controls": [{"input": "place", "label": "Ramp place, in thousandths"}]},
+ "labels": {"file": "example/labels", "size": [640, 180]},
+ "patterns": {"file": "example/patterns", "size": [640, 200], "inputs": {"value": 2150}, "controls": [{"input": "value", "label": "Value given"}]},
  "colours": {"file": "example/colours", "size": [640, 140]},
  "ramps": {"file": "example/ramps", "size": [640, 200], "inputs": {"place": 650}, "controls": [{"input": "place", "label": "Place, in thousandths"}]}}
 </script>
@@ -733,6 +743,8 @@ A writer checks besides what a reader does not: every id unique and not 0, every
 <link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/climate-round.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/strokes.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/fills.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/labels.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/patterns.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/colours.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/ramps.grph">
 <link rel="stylesheet" href="figures.css">

@@ -1,0 +1,118 @@
+{
+ "grph": 0,
+ "textStyles": {
+  "pattern": {
+   "size": 2,
+   "colour": 2
+  },
+  "shown": {
+   "size": 2.4,
+   "colour": 1,
+   "weight": 600
+  }
+ },
+ "groups": {
+  "figure": {
+   "symbol": true
+  }
+ },
+ "texts": {
+  "pattern0": {
+   "group": "figure",
+   "style": "pattern",
+   "at": [
+    0,
+    0.3
+   ],
+   "text": "\"{} °C\", divisor 100, decimals 1"
+  },
+  "shown0": {
+   "group": "figure",
+   "style": "shown",
+   "at": [
+    50,
+    0
+   ],
+   "text": "{} °C",
+   "input": "value",
+   "divisor": 100,
+   "decimals": 1
+  },
+  "pattern1": {
+   "group": "figure",
+   "style": "pattern",
+   "at": [
+    0,
+    4.8
+   ],
+   "text": "\"{} °C\", divisor 100, decimals 0"
+  },
+  "shown1": {
+   "group": "figure",
+   "style": "shown",
+   "at": [
+    50,
+    4.5
+   ],
+   "text": "{} °C",
+   "input": "value",
+   "divisor": 100,
+   "decimals": 0
+  },
+  "pattern2": {
+   "group": "figure",
+   "style": "pattern",
+   "at": [
+    0,
+    9.3
+   ],
+   "text": "\"{} kW\", divisor 1000, decimals 3"
+  },
+  "shown2": {
+   "group": "figure",
+   "style": "shown",
+   "at": [
+    50,
+    9
+   ],
+   "text": "{} kW",
+   "input": "value",
+   "divisor": 1000,
+   "decimals": 3
+  },
+  "pattern3": {
+   "group": "figure",
+   "style": "pattern",
+   "at": [
+    0,
+    13.8
+   ],
+   "text": "no text, divisor 1, decimals 0"
+  },
+  "shown3": {
+   "group": "figure",
+   "style": "shown",
+   "at": [
+    50,
+    13.5
+   ],
+   "text": "",
+   "input": "value",
+   "divisor": 1,
+   "decimals": 0
+  }
+ },
+ "symbols": {
+  "patterns": {
+   "root": "figure",
+   "inputs": {
+    "value": {
+     "kind": "number",
+     "min": -2000,
+     "max": 4000,
+     "initial": 2150
+    }
+   }
+  }
+ }
+}
