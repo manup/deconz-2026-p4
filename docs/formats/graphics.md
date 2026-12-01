@@ -348,6 +348,14 @@ Each instance runs its symbol on its own: its inputs, its states, its timelines'
 
 <!-- /grph:INST -->
 
+![One symbol placed four times, three of them lit](graphics/instances.png)
+
+[`example/instances`](graphics/example/instances.json): one symbol of the file, a desk lamp, placed as drawn, scaled, mirrored and turned. Each instance keeps its own `state/on`, and a click on a lamp switches that lamp alone.
+
+![The study placed whole twice, the second turned](graphics/house.png)
+
+[`example/house`](graphics/example/house.json): the file [`example/room`](graphics/example/room.json) placed whole twice, the second instance turned by 90°. The ceiling light of each is addressed by the ids down to it, `1/20` and `2/20`, so each has a control of its own.
+
 `TAGS`, a meaning given to an object, a key and a value, both texts: `room` `Study` of a room's floor, `button` `3` of a switch's key, `kind` `door`. A page reads them; the renderer draws none.
 
 <!-- grph:TAGS -->
@@ -737,6 +745,8 @@ A writer checks besides what a reader does not: every id unique and not 0, every
  "patterns": {"file": "example/patterns", "size": [640, 200], "inputs": {"value": 2150}, "controls": [{"input": "value", "label": "Value given"}]},
  "arm": {"file": "example/arm", "size": [360, 420], "inputs": {"shoulder": -40000, "elbow": 70000}, "controls": [{"input": "shoulder", "label": "Shoulder", "divisor": 1000, "unit": "°"}, {"input": "elbow", "label": "Elbow", "divisor": 1000, "unit": "°"}]},
  "clip": {"file": "example/clip", "size": [640, 330], "inputs": {"x": 260}, "controls": [{"input": "x", "label": "Lamp's x", "divisor": 10, "unit": "mm"}]},
+ "instances": {"file": "example/instances", "size": [640, 240], "actions": true, "instances": {"1": {"state/on": 1}, "2": {"state/on": 0}, "3": {"state/on": 1}, "4": {"state/on": 1}}, "controls": [{"instance": "1", "input": "state/on", "label": "As drawn"}, {"instance": "2", "input": "state/on", "label": "Scaled"}, {"instance": "3", "input": "state/on", "label": "Mirrored"}, {"instance": "4", "input": "state/on", "label": "Turned"}]},
+ "house": {"file": "example/house", "size": [640, 380], "actions": true, "instances": {"1/20": {"state/on": 1, "state/bri": 220}, "1/21": {"state/on": 0, "state/bri": 140}, "1/22": {"state/temperature": 2150}, "2/20": {"state/on": 0, "state/bri": 220}, "2/21": {"state/on": 1, "state/bri": 160}, "2/22": {"state/temperature": 1900}, "2/10": {"state/open": 1}}, "controls": [{"instance": "1/20", "input": "state/on", "label": "Ceiling light 1/20"}, {"instance": "2/20", "input": "state/on", "label": "Ceiling light 2/20"}, {"instance": "2/10", "input": "state/open", "label": "Door 2/10 open"}]},
  "colours": {"file": "example/colours", "size": [640, 140]},
  "ramps": {"file": "example/ramps", "size": [640, 200], "inputs": {"place": 650}, "controls": [{"input": "place", "label": "Place, in thousandths"}]}}
 </script>
@@ -757,6 +767,8 @@ A writer checks besides what a reader does not: every id unique and not 0, every
 <link rel="preload" as="fetch" crossorigin href="graphics/example/patterns.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/arm.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/clip.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/instances.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/house.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/colours.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/ramps.grph">
 <link rel="stylesheet" href="figures.css">
