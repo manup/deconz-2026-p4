@@ -22,6 +22,8 @@
 <path class="f-out" d="M375 201 L375 331" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="385" y="262">refused</text>
 <text class="f-sub" x="385" y="276">400 · 403 · 413 · 503 · 507</text>
+<text class="f-sub" x="365" y="262" text-anchor="end">413 and 503: mostly the http actor's own,</text>
+<text class="f-sub" x="365" y="276" text-anchor="end">in httpRouteHeld, before the handler</text>
 <path class="f-out" d="M590 201 L590 296 L425 296 L425 331" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="598" y="270">not all in time: 408</text>
 <text class="f-sub" x="598" y="284">the part file removed</text>

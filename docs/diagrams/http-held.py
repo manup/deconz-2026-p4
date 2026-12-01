@@ -21,7 +21,7 @@ X = {'head': 120, 'held': 375, 'stream': 640, 'waiting': 910, 'writing': 375, 'd
 PATHS = ['src/http/http_conn.c', 'src/http/http_conn.h', 'src/http/http_actor.c', 'src/http/http_msg.h']
 SYMBOLS = ['HTTP_CONN_HELD', 'HTTP_CONN_STREAM', 'HTTP_CONN_DRAIN', 'HTTP_CONN_WAITING', 'HTTP_CONN_WRITING',
            'HTTP_CONN_CLOSED', 'HTTP_CONN_STREAM_MS', 'HTTP_CONN_DRAIN_MS', 'HTTP_CONN_DRAIN_MAX', 'HTTP_MSG_TAKE',
-           'HttpConn_StreamBody', 'HTTP_ACTOR_FILES_AT_ONCE']
+           'HttpConn_StreamBody', 'HTTP_ACTOR_FILES_AT_ONCE', 'httpRouteHeld']
 
 
 def build():
@@ -46,6 +46,11 @@ def build():
                        room=80)
     e['no'] = sm.edge('held', 'writing', 's', 'n', label='refused', sub='400 · 403 · 413 · 503 · 507',
                       at=(X['held'] + 10, (R1 + R2) / 2.0 - 4), room=150)
+    # the usual 413 and 503 are the http actor's own, before the head reaches its handler
+    for k, (line, cls) in enumerate((('413 and 503: mostly the http actor\'s own,', 'f-sub'),
+                                     ('in httpRouteHeld, before the handler', 'f-sub'))):
+        f.fits(line, cls, X['held'] - 10 - MX, 'the note beside refused')
+        f.text(X['held'] - 10, (R1 + R2) / 2.0 - 4 + k * 14, line, cls, 'end')
     rm = (R1 + R2) / 2.0 + 30
     e['late'] = sm.edge('stream', 'writing', 's', 'n', off=(-50, 50),
                         via=[(X['stream'] - 50, rm), (X['writing'] + 50, rm)])
