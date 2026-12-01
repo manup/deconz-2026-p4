@@ -37,7 +37,7 @@ it in API version 1, as p4 does.
 | `/alarmsystems/<id>` and its arm and disarm | 404, caught | **degrades**: no alarm system |
 | `GET /devices/<mac>/ddf` when an accessory is first added | 404, caught | a log line |
 | `DELETE /config/whitelist/<apikey>` at its reset, every error swallowed; `POST /config/restartapp` when the user asks | error 4 | unused unless asked |
-| `PUT /lights/<id> {name}`; `capabilities` events; `scene-called` | not served, not sent | **unused**: the name write is commented out, the events are read by nothing |
+| `PUT /lights/<id> {name}`; `capabilities` events; `scene-called` | the name served (2026-12-01, for the web app); the events not sent | **unused**: the name write is commented out, the events are read by nothing |
 
 ## 2. Who owns each gap
 

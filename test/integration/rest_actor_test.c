@@ -546,6 +546,11 @@ static void testNotAvailable(uint16_t port)
     CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/lights/1\","
                                       "\"description\":\"resource, /lights/1, not available\",\"type\":3}}]"),
           "a state of a light not known: resource not available, of the light, as legacy's");
+    body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/lights/1 HTTP/1.1\r\nHost: localhost\r\n"
+                                      "Content-Length: 15\r\n\r\n{\"name\":\"Desk\"}");
+    CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/lights/1\","
+                                      "\"description\":\"resource, /lights/1, not available\",\"type\":3}}]"),
+          "a rename of a light not known: resource not available, as deCONZ v2's");
     body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/devices HTTP/1.1\r\nHost: localhost\r\nContent-Length: 2\r\n\r\n{}");
     CHECK(testIs(body, "HTTP/1.1 404",
                  "[{\"error\":{\"address\":\"/devices\",\"description\":\"method, PUT, not available for resource, /devices\",\"type\":4}}]"),

@@ -34,7 +34,7 @@ typedef enum ApiRouteKind
 {
     API_ROUTE_NONE = 0,
     API_ROUTE_LIGHTS,                   /* GET /lights */
-    API_ROUTE_LIGHT,                    /* GET /lights/<id> */
+    API_ROUTE_LIGHT,                    /* GET and PUT /lights/<id> */
     API_ROUTE_LIGHT_STATE,              /* PUT /lights/<id>/state */
     API_ROUTE_LIGHT_CONFIG,             /* PUT /lights/<id>/config */
     API_ROUTE_SENSORS,                  /* GET and POST /sensors */

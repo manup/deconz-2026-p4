@@ -13,7 +13,7 @@
 <text class="f-asub" x="652" y="138">list, read, delete one</text>
 <rect class="f-amb" x="24" y="162" width="296" height="50" rx="2"/>
 <text class="f-aid" x="36" y="184">/lights</text>
-<text class="f-asub" x="36" y="200">read, switch, dim, colour</text>
+<text class="f-asub" x="36" y="200">read, rename, switch, dim, colour</text>
 <rect class="f-amb" x="332" y="162" width="296" height="50" rx="2"/>
 <text class="f-aid" x="344" y="184">/sensors</text>
 <text class="f-asub" x="344" y="200">read, set, make, delete</text>

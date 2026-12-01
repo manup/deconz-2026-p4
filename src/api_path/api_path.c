@@ -111,7 +111,7 @@ static void apiRouteLights(const DcStr *parts, uint32_t count, HttpMethod method
     if (count == 0)
         apiRouteIs(out, API_ROUTE_LIGHTS, apiRouteHas(method, 1, 0, 0, 0));
     else if (count == 1 && !DcStr_EqualText(parts[0], "new"))
-        apiRouteIs(out, API_ROUTE_LIGHT, apiRouteHas(method, 1, 0, 0, 0));
+        apiRouteIs(out, API_ROUTE_LIGHT, apiRouteHas(method, 1, HTTP_METHOD_PUT, HTTP_METHOD_PATCH, 0));
     else if (count == 2 && DcStr_EqualText(parts[1], "state"))
         apiRouteIs(out, API_ROUTE_LIGHT_STATE, apiRouteIsPut(method));
     else if (count == 2 && DcStr_EqualText(parts[1], "config"))

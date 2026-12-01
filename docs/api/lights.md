@@ -2,11 +2,11 @@
 
 ## Overview
 
-`/lights` lists the gateway's lights by their ids and shows each one. A client can also switch a light, dim it, set its colour and make it blink. Every path starts with `/api/<apikey>`.
+`/lights` lists the gateway's lights by their ids and shows each one. A client can also rename a light, switch it, dim it, set its colour and make it blink. Every path starts with `/api/<apikey>`.
 
-![A tree of four paths rooted at /api/<apikey>/lights, each with its method beside it. GET on /lights returns every light by its id. GET on /lights/<id> returns one light. PUT on /lights/<id>/state switches, dims, sets the colour or alerts. PUT on /lights/<id>/config sets how the light starts and whether it takes a change while off. All four paths are deCONZ v2's.](../images/api-lights-paths.png)
+![A tree of four paths rooted at /api/<apikey>/lights, each with its method beside it. GET on /lights returns every light by its id. GET on /lights/<id> returns one light, and PUT on it renames the light. PUT on /lights/<id>/state switches, dims, sets the colour or alerts. PUT on /lights/<id>/config sets how the light starts and whether it takes a change while off. All four paths are deCONZ v2's.](../images/api-lights-paths.png)
 
-The calls answer as deCONZ v2 does. Of a light's state, everything is set but Philips' and Müller's effects, gradients, `music_sync`, a fan's `speed` and `ontime`. Its other `/lights` calls, such as renaming or deleting a light, aren't served ([coverage](../rest-api.md)).
+The calls answer as deCONZ v2 does. Of a light's state, everything is set but Philips' and Müller's effects, gradients, `music_sync`, a fan's `speed` and `ontime`. Its other `/lights` calls, such as searching for or deleting a light, aren't served ([coverage](../rest-api.md)).
 
 ## Calls
 
@@ -169,6 +169,43 @@ Which fields a light has depends on what it can do: the plug in List lights has 
 | Status | Error | When |
 | --- | --- | --- |
 | 404 | 3, `resource, /lights/<id>, not available` | No light has this id. An id with a leading zero, such as `05`, gives this too. |
+
+### Rename a light
+
+`PUT /api/<apikey>/lights/<id>`
+
+Gives the light a new name. The name is kept in zll.db, where deCONZ v2 reads it too, and the light's `changed` event of `attr` tells it.
+
+**Parameters**
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `id` | string | The light's id or its `uniqueid`. |
+| `name` | string | The new name, at most 32 bytes of UTF-8 once spaces at either end are taken off. An empty name names the light by its id. |
+
+**Example**
+
+```http
+PUT /api/<apikey>/lights/8 HTTP/1.1
+Host: localhost:8080
+
+{"name": "Desk lamp"}
+```
+
+```json
+[{"success": {"/lights/8/name": "Desk lamp"}}]
+```
+
+The success holds the name as the body gave it, spaces and all. Other keys beside `name` are left alone.
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 404 | 3, `resource, /lights/<id>, not available` | No light has this id. |
+| 200 | 2, `body contains invalid JSON` | The body isn't a JSON object, or has no keys. |
+| 200 | 7, `invalid value, <name>, for parameter, /lights/<id>/name` | The name is longer than 32 bytes, or isn't a string. Nothing is changed. |
+| 404 | 4, `method, PUT, not available for resource, /lights/<id>` | The body has no `name`. |
 
 ### Set a light's state
 

@@ -23,6 +23,7 @@ TCOL = MCOL + 60        # what each method does
 ROWS = [
     (0, '/api/<apikey>/lights', 'GET', 'every light, by its id'),
     (1, '/<id>', 'GET', 'one light'),
+    (1, '/<id>', 'PUT', 'rename it'),
     (2, '/state', 'PUT', 'switch, dim, colour, alert'),
     (2, '/config', 'PUT', 'how it starts, works while off'),
 ]
@@ -32,7 +33,7 @@ SYMBOLS = ['lights', 'state', 'config']
 
 
 def build():
-    f = figure.Fig(W, 400, 'THE PATHS OF /lights',
+    f = figure.Fig(W, 460, 'THE PATHS OF /lights',
                    'every path is deCONZ v2\'s')
     y = f.top + 8
     tops = {}

@@ -4,9 +4,9 @@
 
 This page lists deCONZ v2's REST API calls and says, for each one, whether deCONZ p4 serves it.
 
-![Eighteen blocks in two groups. Ten amber blocks on top are partly served: /api, where an API key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, switched, dimmed and given a colour; /sensors, whose sensors can be read, set, made and deleted; /groups, whose groups can be read, made, changed, deleted and switched; /schedules, whose schedules can be read, made, changed and deleted, and run their commands; /rules, whose rules can be read, made, changed and deleted, and run their actions; /resourcelinks, whose links can be read, made, changed and deleted; and the event stream, which tells lights', sensors' and groups' changes. Under them, eight dashed blocks are not served yet: every other deCONZ v2 resource.](images/rest-api-coverage.png)
+![Eighteen blocks in two groups. Ten amber blocks on top are partly served: /api, where an API key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, renamed, switched, dimmed and given a colour; /sensors, whose sensors can be read, set, made and deleted; /groups, whose groups can be read, made, changed, deleted and switched; /schedules, whose schedules can be read, made, changed and deleted, and run their commands; /rules, whose rules can be read, made, changed and deleted, and run their actions; /resourcelinks, whose links can be read, made, changed and deleted; and the event stream, which tells lights', sensors' and groups' changes. Under them, eight dashed blocks are not served yet: every other deCONZ v2 resource.](images/rest-api-coverage.png)
 
-A client can make an API key, open the network for joining, read devices, read and switch lights, read, set, make and delete sensors, read, make, change, delete and switch groups, keep schedules, rules and resource links, and follow lights', sensors' and groups' changes on the event stream. Nothing else from deCONZ v2 works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
+A client can make an API key, open the network for joining, read devices, read, rename and switch lights, read, set, make and delete sensors, read, make, change, delete and switch groups, keep schedules, rules and resource links, and follow lights', sensors' and groups' changes on the event stream. Nothing else from deCONZ v2 works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
 
 Paths below start with `/api/<apikey>` unless they are written out in full. PUT also means PATCH where deCONZ v2 takes both.
 
@@ -44,7 +44,7 @@ A call with an API key p4 doesn't know answers 403, error 1, but `GET /config`, 
 | `GET /lights`, `GET /lights/<id>` | Read lights | served; its `etag` is p4's own |
 | `POST /lights`, `GET /lights/new` | Search for new lights | not served |
 | `PUT /lights/<id>/state` | Switch, dim, change colour, move a covering, sound a siren | partly: all but Philips' and Müller's effects, `gradient`, `music_sync`, a fan's or a covering's `speed` and a light's `ontime`, which answer error 6, and a covering's `lift_inc` steps, error 7 |
-| `PUT /lights/<id>` | Rename | not served |
+| `PUT /lights/<id>` | Rename | served: `name`; deCONZ v2's `powerup` and a Tuya covering's `reverse` and `calibration` not |
 | `PUT /lights/<id>/config` | Configure | served, each key an item of the light's DDF |
 | `DELETE /lights/<id>`, `/groups`, `/scenes` | Delete a light, or take it out of all its groups or scenes | not served |
 | `GET /lights/<id>/data` | Read stored values | not served |

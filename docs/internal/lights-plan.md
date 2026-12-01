@@ -59,8 +59,8 @@ Each with its suites, green in the three builds, and its parity rows.
 4. The event stream for lights, and `GET /config` as far as clients need it to find it.
 5. Colour and the rest of a light's state: `xy`, `hue`, `sat`, the steps, `alert`,
    `effect`, `colorloopspeed`, each a command file.
-6. `PUT /lights/<id>` (name), `POST /lights` and `GET /lights/new`, `PUT …/config` (*built 2026-11-30*,
-   `homebridge-plan.md` step 3).
+6. `PUT /lights/<id>` (name, *built 2026-12-01*), `POST /lights` and `GET /lights/new`, `PUT …/config`
+   (*built 2026-11-30*, `homebridge-plan.md` step 3).
 7. Later: window coverings, Tuya, warning devices, door locks; `DELETE /lights/<id>` and
    its groups and scenes once `/groups` and scenes are served. Window coverings and warning
    devices *built 2026-11-30*, by generic commands (`homebridge-plan.md` step 4).
@@ -126,3 +126,8 @@ the light's capabilities ask) as deCONZ v2's tasks send them, in deCONZ v2's ord
 answers (`http-parity.md` /lights); a light named by its uniqueid too. Left: the vendors' effects,
 `gradient` and `music_sync` (DDF commands of their own), `speed`, `ontime`, and the same keys of
 a group's `action`.
+
+The rename of step 6 built 2026-12-01, for the web app's panel: `PUT /lights/<id>` with `name`, as
+deCONZ v2's `setLightAttributes` answers it, the name kept in the light's `attr/name` row and its
+`nodes` row, which deCONZ v2 reads (`keep-parity.md`); its `powerup`, `reverse` and `calibration`
+not served (`http-parity.md` /lights).

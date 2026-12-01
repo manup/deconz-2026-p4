@@ -24,7 +24,7 @@ PARTLY = [
     ('/api', 'make an API key, on the gateway'),
     ('/config', 'open and close joining'),
     ('/devices', 'list, read, delete one'),
-    ('/lights', 'read, switch, dim, colour'),
+    ('/lights', 'read, rename, switch, dim, colour'),
     ('/sensors', 'read, set, make, delete'),
     ('/groups', 'read, make, change, delete, switch'),
     ('/schedules', 'read, make, change, delete, run'),

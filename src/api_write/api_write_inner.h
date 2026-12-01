@@ -32,6 +32,7 @@
 /* legacy's errorToMap types */
 #define API_WRITE_ERR_INVALID_JSON 2
 #define API_WRITE_ERR_RESOURCE_NOT_AVAILABLE 3
+#define API_WRITE_ERR_METHOD_NOT_AVAILABLE 4
 #define API_WRITE_ERR_MISSING_PARAMETER 5
 #define API_WRITE_ERR_PARAMETER_NOT_AVAILABLE 6
 #define API_WRITE_ERR_INVALID_VALUE 7
@@ -180,6 +181,10 @@ void ApiWriteCovering_State(ApiWrite *write, uint16_t id, DcStr state);
    ontime its seconds, one Start Warning; none or select through the DDF's write of state/alert
    where it has one. */
 void ApiWriteWarning_State(ApiWrite *write, uint16_t id, DcStr state);
+
+/* PUT /lights/<id> as deCONZ v2's setLightAttributes takes a name, method the call's: the light
+   named, its success or error; a light not known answered 404 too. */
+int ApiWriteLightName_Set(ApiWrite *write, uint16_t id, HttpMethod method, DcStr body);
 
 /* PUT /lights/<id>/config as deCONZ v2's setLightConfig: each leaf of the body an item of the
    light's, written through its DDF; a light not known answered 404 too. */

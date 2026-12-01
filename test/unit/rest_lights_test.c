@@ -228,6 +228,10 @@ static void testAdded(void)
    each its object, the keys in a QMap's order */
 static void testEvents(void)
 {
+    const ModelDevice *lamp;
+    ModelItem *name;
+    uint32_t resource = 0;
+
     CHECK(testLightEvent(2, "state", "{\"e\":\"changed\",\"id\":\"2\",\"r\":\"lights\",\"state\":{\"alert\":\"none\","
                                 "\"bri\":10,\"colormode\":\"ct\",\"ct\":370,\"on\":true,\"xy\":[0.4578,0.3967]},"
                                 "\"t\":\"event\",\"uniqueid\":\"00:17:88:01:00:bd:c7:b9-0b\"}"),
@@ -241,6 +245,16 @@ static void testEvents(void)
                                "\"uniqueid\":\"00:17:88:01:00:bd:c7:b9-0b\"}"),
           "an attr event: its attributes, none of legacy's own keys");
     CHECK(!testLightEvent(3, "state", ""), "no event of a light not known");
+
+    lamp = Model_ByRestId(&s_model, MODEL_REST_KIND_LIGHTS, 2, &resource);
+    name = &s_model.items[Model_ItemOf(&s_model, lamp, resource, "attr/name") - s_model.items];
+    (void)ModelItem_SetText(name, DC_STR("Kitchen"));
+    CHECK(testLightEvent(2, "attr", "{\"attr\":{\"modelid\":\"LCT015\",\"name\":\"Kitchen\",\"swversion\":\"\","
+                               "\"type\":\"Extended color light\",\"uniqueid\":\"00:17:88:01:00:bd:c7:b9-0b\"},"
+                               "\"e\":\"changed\",\"id\":\"2\",\"r\":\"lights\",\"t\":\"event\","
+                               "\"uniqueid\":\"00:17:88:01:00:bd:c7:b9-0b\"}"),
+          "a rename's attr event: the new name among the attributes, as deCONZ v2's");
+    (void)ModelItem_SetText(name, DC_STR("Extended color light 2"));
 }
 
 static void testList(void)
