@@ -713,6 +713,10 @@ What a state entered or a transition taken sends goes to the page, with the inst
 
 [`example/switch`](graphics/example/switch.json): each key tagged `button` and its number. `state/buttonevent` from 3000 to 3999 lights the third key, as a press of the device's button would; a click on a key lights it too and sends `button` `3002`, which the page may act on.
 
+![A button that takes each gesture](graphics/gestures.png)
+
+[`example/gestures`](graphics/example/gestures.json): each gesture on the button gives a trigger of its own, and each transition sends an event named after it. Point at the button, press it and let go: the line under it says what it sent.
+
 ## Validity
 
 A reader refuses a file whose structure is not as above: no RIFF of form `GRPH` filling the file, a chunk past its end, `HEAD` not first or of another version, a chunk twice or more than 64, a known chunk not `8 + count × size` long or of a record shorter than this version's, though it holds none, `STRS` not walked to exactly its size, a text not UTF-8, a text field whose index is past the texts `STRS` holds, any index but 0 where there is no `STRS`. p4 checks the same of a file it is given, all but its texts, whose UTF-8 and indexes are the reader's, and takes one of 1 MiB at most.
@@ -772,6 +776,7 @@ A writer checks besides what a reader does not: every id unique and not 0, every
  "bulbs": {"file": "example/bulbs", "size": [640, 300], "actions": true, "instances": {"1": {"state/on": 1, "state/bri": 254, "state/colormode": {"ct": 454}}, "2": {"state/on": 1, "state/bri": 254, "state/colormode": {"xy": [0.675, 0.322]}}, "3": {"state/on": 1, "state/bri": 254, "state/colormode": {"hs": [5000, 254]}}}, "controls": [{"instance": "1", "input": "state/on", "label": "E27 on"}, {"instance": "1", "input": "state/colormode", "label": "E27 colour"}, {"instance": "2", "input": "state/on", "label": "E14 on"}, {"instance": "2", "input": "state/colormode", "label": "E14 colour"}, {"instance": "3", "input": "state/on", "label": "GU10 on"}, {"instance": "3", "input": "state/colormode", "label": "GU10 colour"}]},
  "traffic": {"file": "example/traffic", "size": [480, 180], "time": 2400, "controls": [{"input": "out", "label": "Out of order"}]},
  "tests": {"file": "example/tests", "size": [640, 200], "inputs": {"value": 50}, "controls": [{"input": "value", "label": "Value"}]},
+ "gestures": {"file": "example/gestures", "size": [360, 160], "controls": [{"input": "click", "label": "Click, as a gesture would"}]},
  "colours": {"file": "example/colours", "size": [640, 140]},
  "ramps": {"file": "example/ramps", "size": [640, 200], "inputs": {"place": 650}, "controls": [{"input": "place", "label": "Place, in thousandths"}]}}
 </script>
@@ -799,6 +804,7 @@ A writer checks besides what a reader does not: every id unique and not 0, every
 <link rel="preload" as="fetch" crossorigin href="graphics/example/bulbs.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/traffic.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/tests.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/gestures.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/colours.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/ramps.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/light/bulb-e14.grph">
