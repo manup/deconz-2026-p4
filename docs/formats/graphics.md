@@ -267,7 +267,7 @@ A closed path closes each of its outlines. A fill takes the non-zero rule, so a 
 
 ![Labels aligned, in two weights and two sizes, and broken at a max width](graphics/labels.png)
 
-[`example/labels`](graphics/example/labels.json): each amber dot is a label's anchor, the top of its first line. On the right, the dashed lines are 26 mm apart, the label's `maxWidth`.
+[`example/labels`](graphics/example/labels.json): each amber dot is a label's anchor, the top of its first line. On the right, the dashed lines are 26 mm apart, the label's `maxWidth`. Drag the size: a track of each label's `textStyle` steps it to a style of that size. The labels on the left grow from their anchors as each is aligned, and the one on the right breaks into more lines.
 
 ![One value shown by four patterns](graphics/patterns.png)
 
@@ -773,7 +773,7 @@ A writer checks besides what a reader does not: every id unique and not 0, every
             "controls": [{"input": "state/buttonevent", "label": "Button event", "values": [1002, 2002, 3002, 4002]}]},
  "strokes": {"file": "example/strokes", "size": [640, 360], "inputs": {"width": 16}, "controls": [{"input": "width", "label": "Width", "divisor": 10, "unit": "mm"}]},
  "fills": {"file": "example/fills", "size": [640, 200], "inputs": {"place": 500}, "controls": [{"input": "place", "label": "Ramp place, in thousandths"}]},
- "labels": {"file": "example/labels", "size": [640, 180]},
+ "labels": {"file": "example/labels", "size": [640, 240], "inputs": {"size": 24}, "controls": [{"input": "size", "label": "Size of the labels", "divisor": 10, "unit": "mm"}]},
  "patterns": {"file": "example/patterns", "size": [640, 200], "inputs": {"value": 2150}, "controls": [{"input": "value", "label": "Value given"}]},
  "arm": {"file": "example/arm", "size": [360, 420], "inputs": {"shoulder": -40000, "elbow": 70000}, "controls": [{"input": "shoulder", "label": "Shoulder", "divisor": 1000, "unit": "°"}, {"input": "elbow", "label": "Elbow", "divisor": 1000, "unit": "°"}]},
  "clip": {"file": "example/clip", "size": [640, 330], "inputs": {"x": 260}, "controls": [{"input": "x", "label": "Lamp's x", "divisor": 10, "unit": "mm"}]},
