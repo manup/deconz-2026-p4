@@ -2,11 +2,15 @@
 
 ## Overview
 
-The gateway has one alarm system, id 1, named `default` until it is renamed. It is armed by a code in one of three modes, away, stay or night, by the REST API or by a keypad, and devices added to it set it off. A zll.db that deCONZ v2 kept is read as it is, its code among it. The calls answer as deCONZ v2 does ([coverage](../rest-api.md)), with a few fixes noted below.
+The gateway has one alarm system, id 1, named `default` until it is renamed. A client arms it by a code, in one of three modes: away, stay or night. Keypads arm it too. While it is armed, a device added to it can set it off.
 
-![A state machine of the six phases. Arming by the code leads from disarmed through exit_delay and one tick of arming_<mode> to armed_<mode>, the one phase that watches its devices; an exit delay begun by disarming ends in disarmed. A device of the mode's mask sets armed off: entry_delay, then in_alarm for the trigger duration, then armed again. Disarming or another mode, by the code, begins the exit delay again from any of them. Each change is a state event, its seconds_remaining counting a delay down: the delay, then two short of it, to 0.](../images/alarm-phases.png)
+Once armed, the system counts down the exit delay of its mode, and only then watches its devices. A device that sets it off starts the entry delay. After that, the system is in alarm for the trigger duration, and then armed again. Disarming, or arming in another mode, starts an exit delay from any phase. The figure shows these phases and the state events they send:
 
-The delays are the mode's, taken when the mode is set. Only `armed_<mode>` watches the devices.
+![A state machine of six phases. Arming by the code leads from disarmed to exit_delay, then for one tick to arming_<mode>, then to armed_<mode>. armed_<mode> is highlighted, as the one phase that watches the devices. An exit delay begun by disarming ends in disarmed. A device of the mode's mask sets the armed system off: entry_delay follows, then in_alarm for the trigger duration, then armed again. Disarming or another mode, by the code, begins the exit delay again from armed, entry_delay or in_alarm. Under the machine, the state events of an arm: seconds_remaining counts a delay down a second at a time, from the delay, then two short of it, to 0.](../images/alarm-phases.png)
+
+The delays are those of the mode, taken when the mode is set.
+
+A zll.db that deCONZ v2 kept is read as it is, the code included. The calls answer as deCONZ v2 does ([coverage](../rest-api.md)), with a few fixes noted below. These are the paths, each with its methods:
 
 ![A tree of the paths rooted at /api/<apikey>/alarmsystems, each with its method beside it. GET on /alarmsystems returns the system by its id. GET on /alarmsystems/<id> returns it, PUT renames it. PUT on /config sets its code and delays. PUT on /disarm, /arm_stay, /arm_night and /arm_away arms or disarms it by its code. PUT on /device/<uniqueid> adds a device, DELETE removes it. All paths are deCONZ v2's.](../images/api-alarmsystems-paths.png)
 
@@ -108,14 +112,16 @@ Every key is checked before any is set. The answer has a success for each key, i
 
 | Name | Type | Meaning |
 | --- | --- | --- |
-| `code0` | string | The code, 4 to 16 characters, kept as below. Its success is `config/configured`. |
+| `code0` | string | The code, 4 to 16 characters. It is kept hashed, as deCONZ v2 keeps it. Its success is `config/configured`. |
 | any delay of the fields above | number | 0 to 255 seconds. |
 
 `armmode`, `configured` and `alarmsystemid` can't be set.
 
-![Two rows joined by a string of six fields. Top, set: the code sent and 16 random octets of salt go into scrypt with N 1024, r 8 and p 16, and the 64-octet key it gives is written, with the parameters and the salt, as one string: $scrypt, $N=1024, $r=8, $p=16, the salt of 22 characters, and the key of 86. Bottom, checked: the code of an arm goes into scrypt again, with N, r, p and the salt read back from that string; the key it gives is compared with the kept key, and the same key means the system's code.](../images/api-alarm-code.png)
+The code itself is never kept. The gateway keeps a key derived from it, together with the salt and the parameters it was derived with:
 
-The code itself is never kept. As the check reads its parameters and salt from the kept string, a code set in deCONZ v2 works in p4, and the other way round.
+![Two rows of boxes with a string of six fields between them. In the top row the code is set. The code sent and 16 random octets of salt go into scrypt with N 1024, r 8 and p 16, which gives a key of 64 octets. The key is written with the parameters and the salt as one string: $scrypt, $N=1024, $r=8, $p=16, the salt in 22 characters and the key in 86. In the bottom row the code of an arm is checked. It goes into scrypt again, with N, r, p and the salt read back from the string. The key this gives is compared with the kept key. The highlighted verdict says that the same key means the system's code.](../images/api-alarm-code.png)
+
+A check reads the parameters and the salt from the kept string, so a code set in deCONZ v2 works in p4, and the other way round.
 
 **Example**
 
@@ -147,7 +153,7 @@ Content-Length: 46
 
 `PUT /api/<apikey>/alarmsystems/1/disarm`, `/arm_stay`, `/arm_night`, `/arm_away`
 
-Arms the system in a mode, or disarms it, by its code; the phases it then passes are in the [overview](#overview). Asking for the mode it has changes nothing.
+Arms the system in a mode, or disarms it, by its code. A new mode starts its exit delay. The system is then in `exit_delay`, in `arming_<mode>` for a second, and then in `armed_<mode>`. Disarming passes through `exit_delay` too, for `disarmed_exit_delay` seconds. Asking for the mode it has changes nothing.
 
 **Parameters**
 
@@ -184,11 +190,17 @@ Content-Length: 17
 
 Adds a sensor or a light by its uniqueid. A device is added once, whichever of its sub-devices is named: another of its uniqueids changes its arm mask and keeps its first uniqueid.
 
-A keypad, a sensor whose endpoint sends IAS ACE, needs no parameter: its body may be `{}`. Any other device needs an arm mask.
+A keypad, a sensor whose endpoint sends IAS ACE, needs no parameter, so its body may be `{}`.
 
-![A grid: five added devices down the left, each with the item that counts and its arm mask, and a column for each armed mode, away, stay and night, and one for any other phase. A door contact of mask AS sets the system off by state/open set true in away and stay; a motion sensor of mask A by state/presence set true in away; a switch of mask N by any state/buttonevent in night; a light of mask A by state/on turned true in away; a keypad of mask none never, its Emergency, Fire and Panic included. In any other phase, the delays, in_alarm and disarmed, no device sets it off. The away column is lit, as when the system is armed away.](../images/api-alarm-mask.png)
+Any other device needs an arm mask. It sets the system off when the system is armed in a mode of its mask and one of its items does what deCONZ v2 counts:
 
-A sensor's `state/vibration` set true counts as `state/open` does. A keypad given a mask sets the system off by its Emergency, Fire and Panic.
+- a sensor's `state/presence`, `state/open` or `state/vibration` set true
+- any `state/buttonevent`
+- a light's `state/on` turned true
+
+A keypad given a mask sets the system off by its Emergency, Fire and Panic. The grid shows five devices and the modes in which each of them sets the system off:
+
+![A grid. Five added devices run down the left, each with the item that counts and its arm mask. There is a column for each armed mode, away, stay and night, and one for every other phase. A door contact of mask AS sets the system off by state/open set true, in away and in stay. A motion sensor of mask A sets it off by state/presence set true, in away. A switch of mask N does so by any state/buttonevent, in night. A light of mask A does so by state/on turned true, in away. A keypad of mask none never sets it off, not by its Emergency, Fire or Panic either. In every other phase, the delays, in_alarm and disarmed, no device sets it off. The away column is highlighted, as when the system is armed away.](../images/api-alarm-mask.png)
 
 **Parameters**
 
@@ -253,9 +265,13 @@ A `changed` event on the event stream for each change, with the whole group the 
 
 ## Keypads
 
-![A sequence between a keypad, the gateway and the event stream. An Arm with the code is checked by the alarm system, which begins the exit delay and tells it as events, the keypad's panel and action among them, set as its own items with no frame sent; then the keypad gets its Arm Response, armed_away or a refusal. A Get Panel Status is answered with the phase and the seconds left. A Panic is not answered: it sets the keypad's action, and sets the system off only while it is armed in a mode of the keypad's mask. The two responses are all the keypad hears back.](../images/api-alarm-keypad.png)
+A keypad added to the system arms it with the Arm command of IAS ACE, by the system's code. It is answered with the mode, or with `invalid_code`, `already_disarmed` or `not_ready`. Its Get Panel Status is answered with the system's state and the seconds left in a delay. In alarm, it reports an emergency. A keypad that isn't added is answered `not_ready`, to an Arm and to a Get Panel Status. Its Emergency, Fire and Panic set the system off as any device of its arm mask does.
 
-Each Arm Response's name, or `emergency`, `fire` or `panic`, becomes the keypad's `state/action`; its `state/panel` and `state/seconds_remaining` mirror the system's state. A Get Panel Status in alarm reports an emergency. A keypad that isn't added is answered `not_ready`, to an Arm and to a Get Panel Status. deCONZ v2 also takes an Arm night or away from a keypad for an emergency; p4 doesn't.
+These two answers are all a keypad hears back. What it shows is set as its own items, with no frame sent:
+
+![A sequence between a keypad, the gateway and the event stream. The keypad sends Arm with the code. The gateway checks the code and begins the exit delay. It tells this as changed events of the alarm system and of the keypad, whose panel and action are set as its own items, with no frame sent. Then the keypad gets its Arm Response: armed_away, or a refusal. A Get Panel Status is answered with the phase and the seconds left. A Panic is not answered. It sets the keypad's action, and it sets the system off only while the system is armed in a mode of the keypad's mask. The two responses are highlighted as all the keypad hears back.](../images/api-alarm-keypad.png)
+
+The name of each Arm Response, or `emergency`, `fire` or `panic`, becomes the keypad's `state/action`. Its `state/panel` and `state/seconds_remaining` mirror the system's state. deCONZ v2 also takes an Arm night or away from a keypad for an emergency; p4 doesn't.
 
 ## Errors
 
