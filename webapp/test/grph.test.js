@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import {readdirSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {CHUNKS, GrphError, checkReferences, checkStructure, read, recordSize, write} from '../js/grph.js';
-import {createRunner, labelText, lightColour, pose, trackValue} from '../js/grph-pose.js';
+import {createRunner, labelText, lengthOf, lightColour, pose, segmentsOf, trackValue} from '../js/grph-pose.js';
 import {boundsOf, colourOf, fit, rampColour, THEME_LIGHT} from '../js/grph-paint.js';
 
 const GRAPHICS = new URL('../../graphics/', import.meta.url).pathname;
@@ -286,12 +286,105 @@ test('a group\'s clip, an instance\'s frame and a file it names', () => {
 
     const clipped = ops.find((o) => o.id === 21);
     assert.equal(clipped.clips.length, 1);
+    assert.deepEqual(clipped.clips[0].matrix, [1, 0, 0, 1, 0, 0], 'the clip in the frame the group is placed in');
+    assert.deepEqual(clipped.groups, [20]);
     assert.equal(clipped.opacity, 0.5);
     assert.ok(Math.abs(clipped.matrix[1] - 1) < 1e-9, 'turned a quarter clockwise');
-    const placed = ops.filter((o) => o.instance === 22 && o.kind === 'path')[0];
+    const placed = ops.filter((o) => o.instance[0] === 22 && o.kind === 'path')[0];
     assert.deepEqual(placed.matrix.map((v) => Math.round(v)), [-2, 0, 0, 2, 100, 0], 'mirrored, doubled, at its point');
-    assert.ok(ops.some((o) => o.instance === 23), 'a symbol of another file by its name');
-    assert.ok(!ops.some((o) => o.id === 6 && !o.instance), 'a symbol\'s group is drawn only where placed');
+    assert.deepEqual(placed.groups, [7]);
+    assert.ok(ops.some((o) => o.instance[0] === 23), 'a symbol of another file by its name');
+    assert.ok(!ops.some((o) => o.id === 6 && o.instance.length === 0), 'a symbol\'s group is drawn only where placed');
+});
+
+test('one floor placed twice: its instances told apart by the ids down to them', () => {
+    const floor = switchDoc();
+    floor.instances.push({id: 30, group: 0, symbol: 9, file: '', symbolName: '', position: 2, rotation: 0,
+                          scaleX: 1000, scaleY: 1000, flags: 0, order: 0});
+    const house = switchDoc();
+    house.instances = [1, 2].map((n) => ({id: 40 + n, group: 0, symbol: 0, file: 'plan/floor', symbolName: '',
+                                          position: n, rotation: 0, scaleX: 1000, scaleY: 1000, flags: 0, order: n}));
+    const chains = [];
+    const ops = pose(house, {drawing: true}, null, 0, {resolve: () => floor, runnerFor: (chain, inst, d, sym) => {
+        chains.push(chain.join('/'));
+        return createRunner(d, sym, 0);
+    }});
+    assert.deepEqual(chains, ['41/30', '42/30']);
+    assert.deepEqual([...new Set(ops.map((o) => o.instance.join('/')))], ['41/30', '42/30']);
+});
+
+test('a group inside itself and a symbol placed inside itself: refused by the check, drawn once', () => {
+    const doc = switchDoc();
+    doc.groups[0].parent = 7;
+    assert.ok(checkReferences(doc).some((p) => p.includes('its parents go round')));
+    assert.ok(pose(doc, {symbol: doc.symbols[0]}, null, 0).length > 0);
+
+    const self = switchDoc();
+    for (let n = 0; n < 6; n++)
+        self.instances.push({id: 50 + n, group: 7, symbol: 9, file: '', symbolName: '', position: 2, rotation: 0,
+                             scaleX: 1000, scaleY: 1000, flags: 0, order: n});
+    assert.ok(checkReferences(self).some((p) => p.includes('it places itself')));
+    assert.equal(pose(self, {symbol: self.symbols[0]}, null, 0).length, 2, 'the switch once, none of its copies');
+
+    const loop = switchDoc();
+    loop.instances.push({id: 60, group: 0, symbol: 0, file: 'a/b', symbolName: '', position: 1, rotation: 0,
+                         scaleX: 1000, scaleY: 1000, flags: 0, order: 0});
+    assert.equal(pose(loop, {drawing: true}, null, 0, {resolve: () => loop}).length, 0,
+                 'a file that places itself whole is not entered again');
+});
+
+test('a closed path of two outlines closes each: its length is both rings\'', () => {
+    const doc = switchDoc();
+    doc.points.push({id: 70, x: 0, y: 100, z: 0}, {id: 71, x: 20, y: 20, z: 0}, {id: 72, x: 80, y: 20, z: 0});
+    const path = {id: 73, group: 0, style: 4, start: 1, flags: 1, order: 0,
+                  segments: [{kind: 1, flags: 0, p1: 2, p2: 0, p3: 0}, {kind: 1, flags: 0, p1: 3, p2: 0, p3: 0},
+                             {kind: 4, flags: 0, p1: 71, p2: 0, p3: 0}, {kind: 1, flags: 0, p1: 72, p2: 0, p3: 0}]};
+    const length = lengthOf(segmentsOf(doc, path, new Map()), true);
+    assert.equal(Math.round(length), Math.round(100 + 100 + Math.hypot(100, 100) + 60 + 60));
+});
+
+test('the writer refuses what its field cannot hold; a chunk twice, a run shared, an empty text', () => {
+    const big = switchDoc();
+    big.paths[0].order = 40000;
+    assert.throws(() => write(big), (e) => e instanceof GrphError && /PATH order: 40000 is no i16/.test(e.message));
+    const negative = switchDoc();
+    negative.points[0].id = -1;
+    assert.throws(() => write(negative), GrphError);
+    const half = switchDoc();
+    half.points[0].x = 1.5;
+    assert.throws(() => write(half), GrphError);
+
+    const file = write(switchDoc());
+    const head = checkStructure(file)[0];
+    const twice = new Uint8Array(file.length + 12);
+    twice.set(file);
+    twice.set(file.slice(head.at - 8, head.at + head.size), file.length);
+    new DataView(twice.buffer).setUint32(4, twice.length - 8, true);
+    assert.throws(() => checkStructure(twice), /HEAD twice/);
+
+    /* the second timeline's tracks pointed at the first's run */
+    const shared = switchDoc();
+    shared.timelines.push({...shared.timelines[0], id: 80});
+    const sharing = write(shared);
+    const time = checkStructure(sharing).find((c) => c.tag === 'TIME');
+    new DataView(sharing.buffer).setUint32(time.at + 8 + 20 + 12, 0, true);
+    const back = read(sharing);
+    assert.equal(back.timelines[0].tracks[0].keys.length, 2);
+    assert.equal(back.timelines[1].tracks[0].keys.length, 2, 'both read the run they share');
+
+    const blank = switchDoc();
+    blank.texts[0].text = '';
+    assert.equal(read(write(blank)).texts[0].text, '');
+});
+
+test('a once state with a next and no timeline wants a frame until it goes on', () => {
+    const doc = switchDoc();
+    doc.machines[0].states[1].timeline = 0;
+    const runner = createRunner(doc, doc.symbols[0], 0);
+    runner.setInput('state/buttonevent', 1002, 0);
+    assert.ok(runner.isMoving());
+    runner.tick(16);
+    assert.ok(!runner.isMoving());
 });
 
 test('every chunk\'s record has a size that is its fields\'', () => {

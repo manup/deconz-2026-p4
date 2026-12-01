@@ -13,10 +13,13 @@
    place; pose walks the drawing or the symbol and lays the runner's values over the file's
    records. Pure: no DOM, no clock; time is given. */
 
-import {ENUMS, FLAGS, propertyByCode, propertyByName} from './grph.js';
+import {ENUMS, FLAGS, PROPERTIES, propertyByCode} from './grph.js';
 
 const STEPPED = new Set(['id', 'index', 'flag']);
-const BY_KIND = Object.fromEntries(['bool', 'number', 'trigger', 'colour'].map((k) => [k, ENUMS.inputKind.indexOf(k)]));
+const COLOUR = ENUMS.inputKind.indexOf('colour');
+
+/* Each property's code by its name: P.visible, P.rotation. */
+const P = Object.fromEntries(PROPERTIES.map(([code, name]) => [name, code]));
 
 function key(id, code) {
     return id + ':' + code;
@@ -93,10 +96,13 @@ function holds(t, value) {
 }
 
 /* One instance's runner of `symbol` of `doc`, its machines in their initial states at
-   `now`. setInput gives an input a value and returns the events it sent; tick moves time
-   on; values gives what the drives and the states' timelines set, by object and property. */
+   `now`; an initial state sends no event, as nothing entered it. setInput gives an input a
+   value and returns the events it sent; tick moves time on; values gives what the drives
+   and the states' timelines set, by object and property. A transition's crossfade is not
+   run yet: a state's values replace the last's at once. */
 export function createRunner(doc, symbol, now) {
-    const inputs = new Map(symbol.inputs.map((i) => [i.id, i.kind === BY_KIND.colour ? null : i.initial]));
+    const inputs = new Map(symbol.inputs.map((i) => [i.id, i.kind === COLOUR ? null : i.initial]));
+    const byId = new Map(symbol.inputs.map((i) => [i.id, i]));
     const timelines = new Map(doc.timelines.filter((t) => t.symbol === symbol.id).map((t) => [t.id, t]));
     const machines = doc.machines.filter((m) => m.symbol === symbol.id).map((m) => ({
         machine: m,
@@ -118,7 +124,7 @@ export function createRunner(doc, symbol, now) {
     };
 
     const rate = (state) => {
-        const input = symbol.inputs.find((i) => i.id === state.input);
+        const input = byId.get(state.input);
         const speed = (state.speed || 1000) / 1000;
         return input ? fraction(input, inputs.get(input.id) || 0) * speed : speed;
     };
@@ -142,7 +148,7 @@ export function createRunner(doc, symbol, now) {
             const number = typeof value === 'boolean' ? Number(value) : value;
             inputs.set(input.id, number);
 
-            if (input.kind === BY_KIND.colour)
+            if (input.kind === COLOUR)
                 return sent;
 
             for (const m of machines) {
@@ -182,11 +188,16 @@ export function createRunner(doc, symbol, now) {
             return sent;
         },
 
+        /* Whether a frame is wanted: a loop turning, a once state playing or about to go on. */
         isMoving() {
             return machines.some((m) => {
                 const mode = m.state && ENUMS.mode[m.state.mode];
                 const timeline = m.state && timelines.get(m.state.timeline);
-                return mode === 'loop' ? rate(m.state) > 0 : mode === 'once' && timeline && last - m.since < timeline.length;
+                if (mode === 'loop')
+                    return rate(m.state) > 0;
+                if (mode !== 'once')
+                    return false;
+                return timeline ? last - m.since < timeline.length : m.state.next !== 0;
             });
         },
 
@@ -211,7 +222,7 @@ export function createRunner(doc, symbol, now) {
 
                 switch (ENUMS.mode[state.mode]) {
                 case 'scrub': {
-                    const input = symbol.inputs.find((i) => i.id === state.input);
+                    const input = byId.get(state.input);
                     place = input ? fraction(input, inputs.get(input.id) || 0) * length : 0;
                     break;
                 }
@@ -343,105 +354,119 @@ function membersOf(doc) {
     return out;
 }
 
-/* The paint of a drawing or a symbol: a list of {kind: 'path' | 'text', matrix, opacity,
-   clips, ...} in the order to paint them, each with the instance it came from. `root` is
-   {symbol} or {drawing: true}; `runner` the symbol's; options.resolve(name) the document of
-   another file, options.runnerFor(instance, doc, symbol) a nested instance's runner. */
+const indexes = new WeakMap();
+
+/* A document's objects by id, kind by kind, made once. */
+function indexOf(doc) {
+    if (!indexes.has(doc)) {
+        const by = (list) => new Map(list.map((o) => [o.id, o]));
+        indexes.set(doc, {points: by(doc.points), styles: by(doc.styles), textStyles: by(doc.textStyles),
+                          paths: by(doc.paths), groups: by(doc.groups), symbols: by(doc.symbols)});
+    }
+    return indexes.get(doc);
+}
+
+/* The paint of a drawing or a symbol: a list of {kind: 'path' | 'text', id, groups,
+   instance, matrix, opacity, clips, ...} in the order to paint them. `groups` are the ids
+   of the groups around it in its file, outermost first; `instance` the ids of the
+   instances it is drawn through, outermost first, so one floor placed twice is told
+   apart. `root` is {symbol} or {drawing: true}; `runner` the symbol's; options.resolve(name)
+   the document of another file, options.runnerFor(chain, instance, doc, symbol) a nested
+   instance's runner. A group inside itself and a symbol placed inside itself, at once or
+   through other files, are drawn once and not entered again. */
 export function pose(doc, root, runner, at, options = {}) {
     const ops = [];
-    const ctx = {at, options, ops, depth: 0};
+    const ctx = {at, options, ops, chain: [], entered: new Set(), visiting: new Set()};
 
     if (root.symbol)
-        poseSymbol(doc, root.symbol, runner, IDENTITY, 1, [], ctx, 0);
+        poseSymbol(doc, root.symbol, runner, IDENTITY, 1, [], ctx);
     else
-        poseGroup(doc, 0, runner ? runner.values(at) : new Map(), IDENTITY, 1, [], ctx, 0, runner);
+        poseGroup(doc, 0, runner ? runner.values(at) : new Map(), IDENTITY, 1, [], [], ctx, runner);
 
     return ops;
 }
 
-function poseSymbol(doc, symbol, runner, matrix, opacity, clips, ctx, instance) {
-    const values = runner ? runner.values(ctx.at) : new Map();
-    const group = doc.groups.find((g) => g.id === symbol.root);
+function poseSymbol(doc, symbol, runner, matrix, opacity, clips, ctx) {
+    if (ctx.entered.has(symbol))
+        return;
 
-    if (group)
-        poseMember(doc, {kind: 'group', item: group}, values, matrix, opacity, clips, ctx, instance, runner, true);
+    const group = indexOf(doc).groups.get(symbol.root);
+
+    if (!group)
+        return;
+
+    ctx.entered.add(symbol);
+    poseMember(doc, {kind: 'group', item: group}, runner ? runner.values(ctx.at) : new Map(), matrix, opacity, clips,
+               [], ctx, runner, true);
+    ctx.entered.delete(symbol);
 }
 
-function value(values, id, name, fallback) {
-    const code = propertyByName(name)[0];
+function value(values, id, code, fallback) {
     const k = key(id, code);
     return values.has(k) ? values.get(k) : fallback;
 }
 
 function pointAt(doc, values, id) {
-    const p = pointsOf(doc).get(id);
+    const p = indexOf(doc).points.get(id);
 
     if (!p)
         return null;
 
-    return [value(values, id, 'x', p.x), value(values, id, 'y', p.y)];
+    return [value(values, id, P.x, p.x), value(values, id, P.y, p.y)];
 }
 
-const points = new WeakMap();
-
-function pointsOf(doc) {
-    if (!points.has(doc))
-        points.set(doc, new Map(doc.points.map((p) => [p.id, p])));
-    return points.get(doc);
-}
-
-function poseGroup(doc, id, values, matrix, opacity, clips, ctx, instance, runner) {
+function poseGroup(doc, id, values, matrix, opacity, clips, groups, ctx, runner) {
     for (const member of membersOf(doc).get(id) || [])
-        poseMember(doc, member, values, matrix, opacity, clips, ctx, instance, runner, false);
+        poseMember(doc, member, values, matrix, opacity, clips, groups, ctx, runner, false);
 }
 
-function poseMember(doc, member, values, matrix, opacity, clips, ctx, instance, runner, isRoot) {
+function poseMember(doc, member, values, matrix, opacity, clips, groups, ctx, runner, isRoot) {
     const {kind, item} = member;
+    const index = indexOf(doc);
+    const instance = ctx.chain.slice();
 
-    if (value(values, item.id, 'visible', 1) === 0)
+    if (value(values, item.id, P.visible, 1) === 0)
         return;
 
     if (kind === 'group') {
-        if ((item.flags & FLAGS.GROUP_SYMBOL) && !isRoot)
+        if (((item.flags & FLAGS.GROUP_SYMBOL) && !isRoot) || ctx.visiting.has(item))
             return;
 
-        const origin = item.origin ? pointAt(doc, values, item.origin) : [0, 0];
-        const m = multiply(matrix, frame(origin ? origin[0] : 0, origin ? origin[1] : 0,
-                                         value(values, item.id, 'rotation', item.rotation) / 1000,
-                                         value(values, item.id, 'scaleX', item.scaleX) / 1000,
-                                         value(values, item.id, 'scaleY', item.scaleY) / 1000));
-        const o = opacity * value(values, item.id, 'opacity', item.opacity) / 1000;
-        let c = clips;
+        const origin = (item.origin && pointAt(doc, values, item.origin)) || [0, 0];
+        const m = multiply(matrix, frame(origin[0], origin[1], value(values, item.id, P.rotation, item.rotation) / 1000,
+                                         value(values, item.id, P.scaleX, item.scaleX) / 1000,
+                                         value(values, item.id, P.scaleY, item.scaleY) / 1000));
+        const o = opacity * value(values, item.id, P.opacity, item.opacity) / 1000;
+        const clip = item.clip && index.paths.get(item.clip);
 
-        if (item.clip) {
-            const clip = doc.paths.find((p) => p.id === item.clip);
-            if (clip)
-                c = [...clips, {matrix: m, segments: segmentsOf(doc, clip, values)}];
-        }
+        /* the clip in the frame the group is placed in, so one room's outline clips every
+           lamp's glow wherever the lamp's own origin is */
+        const c = clip ? [...clips, {matrix, segments: segmentsOf(doc, clip, values)}] : clips;
 
-        poseGroup(doc, item.id, values, m, o, c, ctx, instance, runner);
+        ctx.visiting.add(item);
+        poseGroup(doc, item.id, values, m, o, c, [...groups, item.id], ctx, runner);
+        ctx.visiting.delete(item);
         return;
     }
 
     if (kind === 'path') {
-        const styleId = value(values, item.id, 'style', item.style);
-        const style = doc.styles.find((s) => s.id === styleId);
+        const style = index.styles.get(value(values, item.id, P.style, item.style));
 
         if (!style)
             return;
 
         ctx.ops.push({
-            kind: 'path', id: item.id, instance, matrix, opacity, clips,
+            kind: 'path', id: item.id, groups, instance, matrix, opacity, clips,
             closed: (item.flags & FLAGS.PATH_CLOSED) !== 0,
             segments: segmentsOf(doc, item, values),
             style: styleOf(style, values),
-            trim: [value(values, item.id, 'trimStart', 0) / 1000, value(values, item.id, 'trimEnd', 1000) / 1000],
+            trim: [value(values, item.id, P.trimStart, 0) / 1000, value(values, item.id, P.trimEnd, 1000) / 1000],
         });
         return;
     }
 
     if (kind === 'text') {
-        const style = doc.textStyles.find((s) => s.id === value(values, item.id, 'textStyle', item.style));
+        const style = index.textStyles.get(value(values, item.id, P.textStyle, item.style));
         const anchor = pointAt(doc, values, item.anchor);
 
         if (!style || !anchor)
@@ -449,7 +474,7 @@ function poseMember(doc, member, values, matrix, opacity, clips, ctx, instance, 
 
         const input = runner && item.input ? runner.inputs.get(item.input) : null;
         ctx.ops.push({
-            kind: 'text', id: item.id, instance, matrix, opacity, clips, x: anchor[0], y: anchor[1],
+            kind: 'text', id: item.id, groups, instance, matrix, opacity, clips, x: anchor[0], y: anchor[1],
             text: labelText(item, input), size: style.size, colour: {index: style.colour},
             weight: (style.weight || 4) * 100, align: ENUMS.align[style.align] || 'left', maxWidth: item.maxWidth,
         });
@@ -461,45 +486,49 @@ function poseMember(doc, member, values, matrix, opacity, clips, ctx, instance, 
 }
 
 function poseInstance(doc, item, values, matrix, opacity, clips, ctx) {
-    if (ctx.depth > 8)
-        return;
-
     const at = pointAt(doc, values, item.position) || [0, 0];
     const mx = (item.flags & FLAGS.INSTANCE_MIRROR_X) ? -1 : 1;
     const my = (item.flags & FLAGS.INSTANCE_MIRROR_Y) ? -1 : 1;
-    const m = multiply(matrix, frame(at[0], at[1], value(values, item.id, 'rotation', item.rotation) / 1000,
-                                     mx * value(values, item.id, 'scaleX', item.scaleX) / 1000,
-                                     my * value(values, item.id, 'scaleY', item.scaleY) / 1000));
+    const m = multiply(matrix, frame(at[0], at[1], value(values, item.id, P.rotation, item.rotation) / 1000,
+                                     mx * value(values, item.id, P.scaleX, item.scaleX) / 1000,
+                                     my * value(values, item.id, P.scaleY, item.scaleY) / 1000));
     const target = item.file ? ctx.options.resolve && ctx.options.resolve(item.file) : doc;
 
-    if (!target)
+    const whole = item.file && !item.symbolName;
+
+    if (!target || (whole && ctx.entered.has(target)))
         return;
 
-    ctx.depth++;
+    ctx.chain.push(item.id);
 
-    const symbol = item.file ? target.symbols.find((s) => s.name === item.symbolName) :
-        target.symbols.find((s) => s.id === item.symbol);
+    if (whole) {
+        /* another file whole: its drawing, not to be entered again inside itself */
+        ctx.entered.add(target);
+        poseGroup(target, 0, new Map(), m, opacity, clips, [], ctx, null);
+        ctx.entered.delete(target);
+    } else {
+        const symbol = item.file ? target.symbols.find((s) => s.name === item.symbolName) :
+            indexOf(target).symbols.get(item.symbol);
 
-    if (symbol) {
-        const runner = ctx.options.runnerFor ? ctx.options.runnerFor(item, target, symbol) : null;
-        poseSymbol(target, symbol, runner, m, opacity, clips, ctx, item.id);
-    } else if (item.file && !item.symbolName) {
-        poseGroup(target, 0, new Map(), m, opacity, clips, ctx, item.id, null);
+        if (symbol) {
+            const runner = ctx.options.runnerFor ? ctx.options.runnerFor(ctx.chain.slice(), item, target, symbol) : null;
+            poseSymbol(target, symbol, runner, m, opacity, clips, ctx);
+        }
     }
 
-    ctx.depth--;
+    ctx.chain.pop();
 }
 
 function styleOf(style, values) {
-    const stroke = value(values, style.id, 'stroke', style.stroke);
-    const fill = value(values, style.id, 'fill', style.fill);
+    const stroke = value(values, style.id, P.stroke, style.stroke);
+    const fill = value(values, style.id, P.fill, style.fill);
     const fillKind = ENUMS.fillKind[style.fillKind] || 'none';
     const colour = (v) => (typeof v === 'object' && v !== null ? {rgb: lightColour(v)} : {index: v});
 
     return {
-        width: value(values, style.id, 'width', style.width),
+        width: value(values, style.id, P.width, style.width),
         stroke: colour(stroke),
-        fill: fillKind === 'ramp' ? {ramp: style.fill, place: value(values, style.id, 'place', 0) / 1000} : colour(fill),
+        fill: fillKind === 'ramp' ? {ramp: style.fill, place: value(values, style.id, P.place, 0) / 1000} : colour(fill),
         fillKind,
         line: ENUMS.line[style.line] || 'solid',
         cap: ENUMS.cap[style.cap] || 'butt',
@@ -554,7 +583,8 @@ export function segmentsOf(doc, path, values) {
     return out;
 }
 
-/* A path's length in its frame: arcs exact, cubics by 32 chords. */
+/* A path's length in its frame: arcs exact, cubics by 32 chords; a closed path's every
+   outline closed. */
 export function lengthOf(segments, closed) {
     let total = 0;
     let here = null;
@@ -562,6 +592,8 @@ export function lengthOf(segments, closed) {
 
     for (const s of segments) {
         if (s.type === 'M') {
+            if (closed && here && first)
+                total += Math.hypot(first[0] - here[0], first[1] - here[1]);
             here = [s.x, s.y];
             first = here;
         } else if (s.type === 'L') {

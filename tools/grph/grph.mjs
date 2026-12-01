@@ -19,20 +19,33 @@
    An input's value is a number, true or false, xy:<x>,<y>, ct:<mired> or hs:<hue>,<sat>.
    render paints with the web app's own painter in headless Chrome (CHROME names it), so
    the picture is what the page shows; --root is where another file an instance names is
-   found, the tree's graphics/ when not given. A key is read from its file, never from the
-   command line, and never written out. */
+   found, the tree's graphics/ when not given; the pose is made in Node first, so a file
+   that cannot be drawn fails here, not in a blank picture. put checks a file as p4 will
+   and its references as p4 does not before it sends it. A key is read from its file, of
+   mode 600, never from the command line, and never written out. */
 
 import {spawnSync} from 'node:child_process';
-import {mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync} from 'node:fs';
+import {mkdtempSync, readFileSync, rmSync, statSync, writeFileSync, existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
-import {checkReferences, read, write} from '../../webapp/js/grph.js';
+import {isKey} from '../../webapp/js/api.js';
+import {FLAGS, checkReferences, read, write} from '../../webapp/js/grph.js';
+import {createRunner, pose} from '../../webapp/js/grph-pose.js';
 import {compile, decompile} from './text.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tree = resolve(here, '..', '..');
-const NAME = /^[a-z0-9-]+\/[a-z0-9-]+$/;
+const NAME_PATTERN = /^[a-z0-9-]+\/[a-z0-9-]+$/;
+
+export function isName(text) {
+    return text.length <= 64 && NAME_PATTERN.test(text);
+}
+
+/* JSON safe inside a <script>: no '<' to end it. */
+function embed(value) {
+    return JSON.stringify(value).replace(/</g, '\\u003c');
+}
 
 function fail(message) {
     process.stderr.write(`grph: ${message}\n`);
@@ -85,6 +98,29 @@ function readFile(path) {
     return read(new Uint8Array(readFileSync(path)));
 }
 
+/* Every file the instances of `doc` name, and theirs, read from `root`: {name: bytes}. */
+function nested(doc, root) {
+    const out = {};
+    const todo = [doc];
+
+    while (todo.length > 0) {
+        for (const inst of todo.pop().instances) {
+            const path = join(root, inst.file + '.grph');
+            if (inst.file && isName(inst.file) && !out[inst.file] && existsSync(path)) {
+                out[inst.file] = readFileSync(path);
+                todo.push(read(new Uint8Array(out[inst.file])));
+            }
+        }
+    }
+
+    return out;
+}
+
+function drawsItself(doc) {
+    return doc.paths.some((p) => !p.group) || doc.texts.some((t) => !t.group) || doc.instances.some((i) => !i.group) ||
+        doc.groups.some((g) => !g.parent && !(g.flags & FLAGS.GROUP_SYMBOL));
+}
+
 function render(file, out, opts) {
     const root = resolve(opts.root || join(tree, 'graphics'));
     const [w, h] = (opts.size || '480x480').split('x').map(Number);
@@ -92,36 +128,48 @@ function render(file, out, opts) {
         const at = pair.indexOf('=');
         return [pair.slice(0, at), parseValue(pair.slice(at + 1))];
     });
-    const files = {};
-    const doc = readFile(file);
+    const bytes = readFileSync(file);
+    const doc = read(new Uint8Array(bytes));
+    const files = nested(doc, root);
+    const docs = new Map(Object.entries(files).map(([k, v]) => [k, read(new Uint8Array(v))]));
+    const time = Number(opts.time || 0);
+    const symbolName = opts.symbol || (drawsItself(doc) ? null : doc.symbols[0]?.name);
+    const symbol = symbolName ? doc.symbols.find((s) => s.name === symbolName) : null;
 
-    for (const inst of doc.instances) {
-        const path = join(root, inst.file + '.grph');
-        if (inst.file && NAME.test(inst.file) && existsSync(path))
-            files[inst.file] = readFileSync(path).toString('base64');
-    }
+    if (symbolName && !symbol)
+        throw new Error(`no symbol ${symbolName}`);
 
+    /* the page's pose, made here first */
+    const prepare = (runner) => {
+        for (const [n, v] of inputs)
+            runner.setInput(n, v, 0);
+        runner.tick(time);
+        return runner;
+    };
+    const options = {resolve: (name) => docs.get(name), runnerFor: (chain, inst, d, s) => prepare(createRunner(d, s, 0))};
+    if (symbol)
+        pose(doc, {symbol}, prepare(createRunner(doc, symbol, 0)), time, options);
+    else
+        pose(doc, {drawing: true}, null, time, options);
+
+    const module = (name) => embed(pathToFileURL(join(tree, 'webapp/js', name)).href);
     const page = `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden}</style>
 <canvas id="c" width="${w}" height="${h}"></canvas>
 <script type="module">
-import {read} from ${JSON.stringify(pathToFileURL(join(tree, 'webapp/js/grph.js')).href)};
-import {createRunner, pose} from ${JSON.stringify(pathToFileURL(join(tree, 'webapp/js/grph-pose.js')).href)};
-import {THEME_DARK, THEME_LIGHT, boundsOf, fit, paint} from ${JSON.stringify(pathToFileURL(join(tree, 'webapp/js/grph-paint.js')).href)};
+import {read} from ${module('grph.js')};
+import {createRunner, pose} from ${module('grph-pose.js')};
+import {THEME_DARK, THEME_LIGHT, boundsOf, fit, paint} from ${module('grph-paint.js')};
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-const doc = read(bytes(${JSON.stringify(readFileSync(file).toString('base64'))}));
-const files = ${JSON.stringify(files)};
-const docs = new Map(Object.entries(files).map(([k, v]) => [k, read(bytes(v))]));
-const inputs = ${JSON.stringify(inputs)};
-const time = ${Number(opts.time || 0)};
+const doc = read(bytes(${embed(bytes.toString('base64'))}));
+const docs = new Map(Object.entries(${embed(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, v.toString('base64')])))}).map(([k, v]) => [k, read(bytes(v))]));
+const inputs = ${embed(inputs)};
+const time = ${time};
 const theme = ${opts.dark ? 'THEME_DARK' : 'THEME_LIGHT'};
-const symbolName = ${JSON.stringify(opts.symbol || null)};
+const symbol = doc.symbols.find((s) => s.name === ${embed(symbolName)});
 const prepare = (runner) => { for (const [n, v] of inputs) runner.setInput(n, v, 0); runner.tick(time); return runner; };
 const runners = new Map();
 const options = {resolve: (name) => docs.get(name),
-                 runnerFor: (inst, d, s) => { if (!runners.has(inst.id)) runners.set(inst.id, prepare(createRunner(d, s, 0))); return runners.get(inst.id); }};
-const hasDrawing = doc.paths.some((p) => !p.group) || doc.groups.some((g) => !g.parent && !(g.flags & 1)) ||
-                   doc.instances.some((i) => !i.group) || doc.texts.some((t) => !t.group);
-const symbol = symbolName ? doc.symbols.find((s) => s.name === symbolName) : (hasDrawing ? null : doc.symbols[0]);
+                 runnerFor: (chain, inst, d, s) => { const k = chain.join('/'); if (!runners.has(k)) runners.set(k, prepare(createRunner(d, s, 0))); return runners.get(k); }};
 const ops = symbol ? pose(doc, {symbol}, prepare(createRunner(doc, symbol, 0)), time, options) :
                      pose(doc, {drawing: true}, null, time, options);
 const canvas = document.getElementById('c');
@@ -130,7 +178,6 @@ ctx.fillStyle = theme.colours[4];
 ctx.fillRect(0, 0, canvas.width, canvas.height);
 const box = boundsOf(ops);
 if (box) paint(ctx, ops, fit(box, canvas.width, canvas.height, 16), theme);
-document.title = 'done';
 </script>`;
     const dir = mkdtempSync(join(tmpdir(), 'grph-render-'));
     const html = join(dir, 'render.html');
@@ -151,12 +198,24 @@ async function transfer(command, opts) {
     if (!opts.host || !opts['key-file'])
         fail('--host and --key-file are needed');
 
+    if ((statSync(opts['key-file']).mode & 0o077) !== 0)
+        fail(`${opts['key-file']} may be read by others: make it mode 600`);
+
     const key = readFileSync(opts['key-file'], 'utf8').trim();
     const [a, b] = opts.rest;
     const name = command === 'put' ? b : a;
 
-    if (!NAME.test(name))
-        fail(`${name} is no name of <kind>/<name>`);
+    if (!isKey(key))
+        fail(`${opts['key-file']} holds no key: 1 to 40 letters and digits`);
+
+    if (!isName(name))
+        fail(`${name} is no name of <kind>/<name>, 64 characters at most`);
+
+    if (command === 'put') {
+        const problems = checkReferences(read(new Uint8Array(readFileSync(a))));
+        if (problems.length > 0)
+            fail(`${a}: ${problems[0]}`);
+    }
 
     const url = `http://${opts.host}/api/${key}/graphics/${name}`;
     const response = command === 'put' ?

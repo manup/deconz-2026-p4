@@ -83,6 +83,8 @@ export const ORDER = ['PNTS', 'STYL', 'TSTY', 'PATH', 'SEGS', 'GRUP', 'TEXT', 'S
                       'EMIT', 'TIME', 'TRAK', 'KEYS', 'STMC', 'STAT', 'TRAN', 'DRIV'];
 
 const SIZES = {u8: 1, u16: 2, i16: 2, u32: 4, i32: 4, str: 4};
+const RANGES = {u8: [0, 0xff], u16: [0, 0xffff], i16: [-0x8000, 0x7fff], u32: [0, 0xffffffff],
+                i32: [-0x80000000, 0x7fffffff]};
 
 export function recordSize(tag) {
     return CHUNKS[tag].fields.reduce((sum, [, type]) => sum + SIZES[type], 0);
@@ -140,8 +142,9 @@ function fourcc(view, at) {
 
 /* The chunks of a GRPH file, each {tag, at, size}, its body at `at`; the structure p4
    checks as a body streams: a RIFF of form GRPH filling the octets exactly, every chunk
-   inside it, HEAD first and of a version known, every chunk known `8 + count × size` long
-   with a record no shorter than this version's, STRS walked to exactly its size. */
+   inside it, HEAD first and of a version known, no chunk twice, every chunk known
+   `8 + count × size` long with a record no shorter than this version's, STRS walked to
+   exactly its size. */
 export function checkStructure(bytes) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
@@ -152,6 +155,7 @@ export function checkStructure(bytes) {
         throw new GrphError('the RIFF\'s size is not the file\'s');
 
     const chunks = [];
+    const seen = new Set();
     let at = 12;
 
     while (at < bytes.byteLength) {
@@ -167,6 +171,10 @@ export function checkStructure(bytes) {
 
         if (chunks.length === 0 && tag !== 'HEAD')
             throw new GrphError('HEAD is not first');
+
+        if (seen.has(tag))
+            throw new GrphError(`${tag} twice`);
+        seen.add(tag);
 
         checkChunk(view, tag, body, size);
         chunks.push({tag, at: body, size});
@@ -232,7 +240,7 @@ const decoder = new TextDecoder('utf-8', {fatal: true});
 const encoder = new TextEncoder();
 
 function readStrings(view, chunk) {
-    const strings = [null];
+    const strings = [''];
     let at = chunk.at + 4;
 
     for (let i = view.getUint32(chunk.at, true); i > 0; i--) {
@@ -287,20 +295,26 @@ function readRecords(view, chunk, tag, strings) {
     return out;
 }
 
-/* The run of `records` a parent names by its first and count; an empty one where the run
-   leaves the chunk, which the renderer draws as nothing and checkReferences reports. */
+/* A copy of the run of `records` a parent names by its first and count, so two parents
+   may share one; an empty one where the run leaves the chunk, which the renderer draws as
+   nothing and checkReferences reports. */
 function takeRun(parent, records, first, count, problems, what) {
     const from = parent[first];
     const n = parent[count];
-    delete parent[first];
-    delete parent[count];
 
     if (from + n > records.length) {
         problems.push(`${what} ${parent.id || ''}: its run past its chunk`);
         return [];
     }
 
-    return records.slice(from, from + n);
+    return records.slice(from, from + n).map((r) => ({...r}));
+}
+
+function without(item, keys) {
+    const out = {...item};
+    for (const k of keys)
+        delete out[k];
+    return out;
 }
 
 /* The document of a GRPH file: {version, points, styles, ...}, each kind's records with
@@ -311,7 +325,7 @@ export function read(bytes) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const byTag = new Map(chunks.map((c) => [c.tag, c]));
     const strs = byTag.get('STRS');
-    const strings = strs ? readStrings(view, strs) : [null];
+    const strings = strs ? readStrings(view, strs) : [''];
     const flat = {};
 
     for (const tag of ORDER)
@@ -326,20 +340,23 @@ export function read(bytes) {
             continue;
 
         doc[spec.key] = flat[tag].map((item) => {
-            if (spec.run)
-                item[spec.run.key] = takeRun(item, flat[spec.run.chunk], 'first', 'count', problems, tag);
-            if (spec.run2)
-                item[spec.run2.key] = takeRun(item, flat[spec.run2.chunk], spec.run2.first, spec.run2.count,
-                                              problems, tag);
-            return item;
+            if (!spec.run)
+                return item;
+            const out = without(item, ['first', 'count']);
+            out[spec.run.key] = takeRun(item, flat[spec.run.chunk], 'first', 'count', problems, tag);
+            if (spec.run2) {
+                delete out[spec.run2.first];
+                delete out[spec.run2.count];
+                out[spec.run2.key] = takeRun(item, flat[spec.run2.chunk], spec.run2.first, spec.run2.count,
+                                             problems, tag);
+            }
+            return out;
         });
     }
 
     for (const timeline of doc.timelines)
-        timeline.tracks = timeline.tracks.map((t) => {
-            const keys = takeRun(t, flat.KEYS, 'first', 'count', problems, 'TRAK');
-            return {...t, keys};
-        });
+        timeline.tracks = timeline.tracks.map((t) => ({...without(t, ['first', 'count']),
+                                                      keys: takeRun(t, flat.KEYS, 'first', 'count', problems, 'TRAK')}));
 
     return doc;
 }
@@ -468,6 +485,9 @@ function encodeRecords(tag, items, str) {
         for (const [name, type] of CHUNKS[tag].fields) {
             const value = name === null ? 0 : item[name] || 0;
 
+            if (type !== 'str' && (!Number.isInteger(value) || value < RANGES[type][0] || value > RANGES[type][1]))
+                throw new GrphError(`${tag} ${name}: ${JSON.stringify(item[name])} is no ${type}`);
+
             switch (type) {
             case 'u8': view.setUint8(at, value); break;
             case 'u16': view.setUint16(at, value, true); break;
@@ -512,13 +532,69 @@ export function objects(doc) {
     return out;
 }
 
+/* The symbol a group belongs to, by its parents up to a symbol's root; null for the
+   drawing's own, or where the parents go round. */
+function symbolOfGroup(doc, groups, id) {
+    const roots = new Map(doc.symbols.map((s) => [s.root, s]));
+
+    for (let g = groups.get(id), n = 0; g && n <= groups.size; g = groups.get(g.parent), n++) {
+        if (roots.has(g.id))
+            return roots.get(g.id);
+    }
+
+    return null;
+}
+
+/* Problems of groups whose parents go round, and of symbols that place themselves, at
+   once or through others: each would draw for ever. */
+function checkCycles(doc, problems) {
+    const groups = new Map(doc.groups.map((g) => [g.id, g]));
+
+    for (const group of doc.groups) {
+        let g = groups.get(group.parent);
+        for (let n = 0; g && n <= groups.size; g = groups.get(g.parent), n++) {
+            if (g === group) {
+                problems.push(`group ${group.id}: its parents go round`);
+                break;
+            }
+        }
+    }
+
+    const places = new Map();
+    for (const inst of doc.instances) {
+        const inside = symbolOfGroup(doc, groups, inst.group);
+        if (inside && inst.symbol) {
+            if (!places.has(inside.id))
+                places.set(inside.id, new Set());
+            places.get(inside.id).add(inst.symbol);
+        }
+    }
+
+    for (const symbol of doc.symbols) {
+        const seen = new Set();
+        const todo = [...(places.get(symbol.id) || [])];
+        while (todo.length > 0) {
+            const next = todo.pop();
+            if (next === symbol.id) {
+                problems.push(`symbol ${symbol.name}: it places itself`);
+                break;
+            }
+            if (!seen.has(next)) {
+                seen.add(next);
+                todo.push(...(places.get(next) || []));
+            }
+        }
+    }
+}
+
 /* What the CLI checks before an upload and p4 does not: every id unique, every reference
-   to an object of its kind, every run inside its chunk. A list of problems, empty when
-   none. */
+   to an object of its kind, every run inside its chunk, no cycle. A list of problems,
+   empty when none. */
 export function checkReferences(doc) {
     const problems = [...(doc.problems || [])];
     const seen = new Set();
     const all = objects(doc);
+    const kinds = [...new Set([...all.values()].map((o) => o.kind))];
 
     const lists = [doc.points, doc.styles, doc.textStyles, doc.paths, doc.groups, doc.texts, doc.symbols,
                    ...(doc.symbols || []).map((s) => s.inputs), doc.instances, doc.events, doc.timelines,
@@ -587,7 +663,7 @@ export function checkReferences(doc) {
     }
 
     for (const tag of doc.tags || [])
-        ref(tag.object, [...new Set([...all.values()].map((o) => o.kind))], 'a tag\'s object');
+        ref(tag.object, kinds, 'a tag\'s object');
 
     for (const hit of doc.hits || []) {
         ref(hit.object, ['path', 'group', 'text', 'instance'], 'a hit\'s object');
@@ -634,5 +710,6 @@ export function checkReferences(doc) {
                 'a drive\'s object');
     }
 
+    checkCycles(doc, problems);
     return problems;
 }

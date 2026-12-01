@@ -12,23 +12,24 @@
    its colours by number; the theme says what each looks like. `view` maps the file's
    tenths of a millimetre to the canvas's pixels. */
 
-import {lengthOf, multiply} from './grph-pose.js';
+import {IDENTITY, lengthOf, multiply} from './grph-pose.js';
 
-/* The colours a file's numbers name, as the page's design uses them: 0 and 1 ink, 2 muted
-   ink, 3 a hairline, 4 the paper, 5 the accent, 6 good, 7 warning, 8 critical, 9 a tint. A
-   ramp from its first stop to its last: 1 a temperature's, cold to warm; 2 humidity's, dry
-   to wet; 3 light's, dark to bright. */
+/* The colours a file's numbers name, the page's own tokens (css/app.css): 0 and 1 ink, 2
+   muted, 3 a hairline, 4 the page, 5 the amber, 6 ok, 7 ochre, 8 err, 9 the well. A ramp
+   from its first stop to its last: 1 a temperature's, cold to warm; 2 humidity's, dry to
+   wet; 3 light's, dark to bright. The page reads its tokens from its stylesheet; these are
+   for a picture made without one, the CLI's. */
 export const THEME_LIGHT = {
-    colours: ['#1b1b1a', '#1b1b1a', '#6b6a66', '#c9c6bd', '#fbfaf7', '#d98a00', '#3f8f4f', '#c47a00', '#b3261e',
-              '#ece9e1'],
+    colours: ['#161719', '#161719', '#45474c', '#c4c2bb', '#f2f1ed', '#f8c448', '#1b7340', '#8a5a00', '#b3261e',
+              '#e4e3de'],
     ramps: [null, ['#3b6fb6', '#5fb0c9', '#e9c25a', '#d9572b'], ['#d8c9a3', '#7fb2c9', '#2f6f9f'],
             ['#57554f', '#c8b25a', '#ffe36e']],
     font: 'system-ui, sans-serif',
 };
 
 export const THEME_DARK = {
-    colours: ['#ecebe6', '#ecebe6', '#a3a19a', '#4a4945', '#151514', '#f2a51a', '#6cbf7c', '#e0a030', '#e5675d',
-              '#262624'],
+    colours: ['#f4f4f2', '#f4f4f2', '#a8aaae', '#3a3c42', '#161719', '#f8c448', '#4eca7a', '#f8c448', '#ff6b6b',
+              '#26272b'],
     ramps: THEME_LIGHT.ramps,
     font: THEME_LIGHT.font,
 };
@@ -98,14 +99,18 @@ export function colourOf(colour, theme) {
     return theme.colours[colour.index] || theme.colours[0];
 }
 
-/* A canvas path of segments, in their frame. */
+/* A canvas path of segments, in their frame; a closed path's every outline closed. */
 export function pathOf(segments, closed) {
     const p = new Path2D();
+    let started = false;
 
     for (const s of segments) {
-        if (s.type === 'M')
+        if (s.type === 'M') {
+            if (closed && started)
+                p.closePath();
             p.moveTo(s.x, s.y);
-        else if (s.type === 'L')
+            started = true;
+        } else if (s.type === 'L')
             p.lineTo(s.x, s.y);
         else if (s.type === 'A')
             p.arc(s.cx, s.cy, s.r, s.a0, s.a1, !s.cw);
@@ -153,7 +158,7 @@ function fillStyle(ctx, op, kind, colour) {
     if (kind !== 'glow')
         return colour;
 
-    const box = boundsOf([{...op, matrix: [1, 0, 0, 1, 0, 0], style: {...op.style, width: 0}}]);
+    const box = boundsOf([{...op, matrix: IDENTITY, style: {...op.style, width: 0}}]);
     const cx = (box[0] + box[2]) / 2;
     const cy = (box[1] + box[3]) / 2;
     const r = Math.max(box[2] - box[0], box[3] - box[1]) / 2;
@@ -219,23 +224,44 @@ function paintPath(ctx, op, m, theme) {
     ctx.lineJoin = style.join;
 
     const [from, to] = op.trim;
+    const pattern = style.line === 'dashed' ? [width * 4, width * 3] : style.line === 'dotted' ? [0, width * 2] : null;
+
+    if (style.line === 'dotted')
+        ctx.lineCap = 'round';
 
     if (from > 0 || to < 1) {
         if (to <= from)
             return;
         const length = lengthOf(op.segments, op.closed);
-        ctx.setLineDash([(to - from) * length, length * 2]);
+        ctx.setLineDash(trimmed(pattern, (to - from) * length, length));
         ctx.lineDashOffset = -from * length;
-    } else if (style.line === 'dashed') {
-        ctx.setLineDash([width * 4, width * 3]);
-    } else if (style.line === 'dotted') {
-        ctx.setLineDash([0, width * 2]);
-        ctx.lineCap = 'round';
+    } else if (pattern) {
+        ctx.setLineDash(pattern);
     }
 
     ctx.stroke(path);
     ctx.setLineDash([]);
     ctx.lineDashOffset = 0;
+}
+
+/* A dash array that draws `pattern` along `shown` of a path's `length` and nothing after:
+   a dashed swing still dashed while its trim grows. Solid past 1000 dashes. */
+function trimmed(pattern, shown, length) {
+    const period = pattern ? pattern[0] + pattern[1] : 0;
+
+    if (!pattern || period <= 0 || shown / period > 1000)
+        return [shown, length * 2];
+
+    const out = [];
+    let at = 0;
+
+    while (at + period < shown) {
+        out.push(pattern[0], pattern[1]);
+        at += period;
+    }
+
+    out.push(Math.min(pattern[0], shown - at), length * 2);
+    return out;
 }
 
 function paintText(ctx, op, theme) {
@@ -269,28 +295,52 @@ export function paint(ctx, ops, view, theme) {
     }
 }
 
-/* The topmost op whose painted path holds the canvas's point (x, y): {id, instance}, null
-   when none. A label is hit within the box of its lines. */
-export function hitTest(ctx, ops, view, x, y) {
+function inClips(ctx, view, clips, x, y) {
+    return clips.every((c) => {
+        const m = multiply(view, c.matrix);
+        ctx.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]);
+        return ctx.isPointInPath(pathOf(c.segments, true), x, y);
+    });
+}
+
+/* Whether the canvas's point (x, y) is on what `op` painted: a path's fill or its stroke,
+   widened to 8 pixels; a label's box of its lines. */
+function isOn(ctx, op, view, x, y, theme) {
+    const m = multiply(view, op.matrix);
+    ctx.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]);
+
+    if (op.kind === 'path') {
+        const path = pathOf(op.segments, op.closed);
+        ctx.lineWidth = Math.max(op.style.width, 8 / scaleOf(m));
+        return (op.style.fillKind !== 'none' && ctx.isPointInPath(path, x, y)) || ctx.isPointInStroke(path, x, y);
+    }
+
+    ctx.font = `${op.weight || 400} ${op.size}px ${theme.font}`;
+    const rows = lines(ctx, op.text, op.maxWidth);
+    const w = Math.max(...rows.map((r) => ctx.measureText(r).width));
+    const x0 = op.align === 'centre' ? op.x - w / 2 : op.align === 'right' ? op.x - w : op.x;
+    const box = new Path2D();
+    box.rect(x0, op.y, w, rows.length * op.size * 1.25);
+    return ctx.isPointInPath(box, x, y);
+}
+
+/* The topmost op painted at the canvas's point (x, y), inside its clips and not
+   transparent: {id, kind, groups, instance}, so a gesture on a group or an instance is
+   found by the groups around the op and the instances it was drawn through; null when
+   none. */
+export function hitTest(ctx, ops, view, x, y, theme) {
     for (let i = ops.length - 1; i >= 0; i--) {
         const op = ops[i];
-        const m = multiply(view, op.matrix);
+
+        if (op.opacity <= 0)
+            continue;
 
         ctx.save();
-        ctx.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]);
-
-        let hit = false;
-
-        if (op.kind === 'path') {
-            const path = pathOf(op.segments, op.closed);
-            ctx.lineWidth = Math.max(op.style.width, 8 / scaleOf(m));
-            hit = (op.style.fillKind !== 'none' && ctx.isPointInPath(path, x, y)) || ctx.isPointInStroke(path, x, y);
-        }
-
+        const hit = inClips(ctx, view, op.clips, x, y) && isOn(ctx, op, view, x, y, theme);
         ctx.restore();
 
         if (hit)
-            return {id: op.id, instance: op.instance};
+            return {id: op.id, kind: op.kind, groups: op.groups, instance: op.instance};
     }
 
     return null;

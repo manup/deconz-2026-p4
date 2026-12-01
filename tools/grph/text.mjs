@@ -10,7 +10,9 @@
    none is, the lowest free one in the order the sections come. Lengths are millimetres,
    angles degrees, fractions 0 to 1, times milliseconds; an input's values, a test's and a
    colour's index are the item's own numbers. A name is one kind's: a point, a style and a
-   path may share one; a reference that could be of two kinds and finds both is refused.
+   path may share one; a reference that could be of two kinds and finds both is refused. An
+   id is a whole number from 1 to 2^32 - 1; a key the form does not know is refused, so a
+   typo is not lost. An arc and a circle turn clockwise unless "ccw" says otherwise.
 
    {"grph": 0,
     "points": {"o": [0, 0], "a": [12.5, -3, 0], "b": {"id": 7, "at": [1, 2]}},
@@ -43,6 +45,31 @@
 
 import {ENUMS, FLAGS, GrphError, VERSION, propertyByCode, propertyByName} from '../../webapp/js/grph.js';
 
+/* The keys each object may have. */
+const KEYS = {
+    top: ['grph', 'points', 'styles', 'textStyles', 'groups', 'paths', 'texts', 'instances', 'tags', 'symbols'],
+    point: ['id', 'at'],
+    style: ['id', 'width', 'stroke', 'fill', 'fillKind', 'line', 'cap', 'join'],
+    textStyle: ['id', 'size', 'colour', 'weight', 'align'],
+    group: ['id', 'parent', 'origin', 'clip', 'rotation', 'scale', 'opacity', 'order', 'symbol'],
+    path: ['id', 'group', 'style', 'closed', 'order', 'start', 'segments'],
+    text: ['id', 'group', 'style', 'at', 'maxWidth', 'text', 'order', 'input', 'divisor', 'decimals'],
+    instance: ['id', 'group', 'symbol', 'file', 'at', 'rotation', 'scale', 'mirror', 'order'],
+    symbol: ['id', 'root', 'inputs', 'hits', 'drives', 'timelines', 'machines'],
+    input: ['id', 'kind', 'min', 'max', 'initial'],
+    timeline: ['id', 'length', 'tracks'],
+    machine: ['id', 'initial', 'states', 'transitions'],
+    state: ['id', 'timeline', 'mode', 'input', 'speed', 'next', 'event'],
+    transition: ['from', 'to', 'input', 'test', 'a', 'b', 'crossfade', 'event'],
+};
+
+function known(kind, object, what) {
+    for (const k of Object.keys(object)) {
+        if (!KEYS[kind].includes(k))
+            throw new GrphError(`${what}: ${JSON.stringify(k)} is no key of a ${kind}; ${KEYS[kind].join(', ')}`);
+    }
+}
+
 const mm = (v) => Math.round(v * 10);
 const deg = (v) => Math.round(v * 1000);
 const frac = (v) => Math.round(v * 1000);
@@ -63,26 +90,36 @@ export function compile(text) {
     if (src.grph !== VERSION)
         throw new GrphError(`"grph" is not ${VERSION}`);
 
+    known('top', src, 'the file');
+
     const names = new Map();
     const taken = new Set();
     const pending = [];
     let next = 1;
 
-    const declare = (name, kind, item, explicit) => {
+    /* the item's id: the one given, once and whole, else one given later */
+    const claim = (item, explicit, what) => {
+        if (explicit === undefined) {
+            pending.push(item);
+            return item;
+        }
+        if (!Number.isInteger(explicit) || explicit < 1 || explicit > 0xffffffff)
+            throw new GrphError(`${what}: id ${JSON.stringify(explicit)} is no whole number from 1 to 2^32 - 1`);
+        if (taken.has(explicit))
+            throw new GrphError(`${what}: id ${explicit} given twice`);
+        taken.add(explicit);
+        item.id = explicit;
+        return item;
+    };
+
+    const declare = (name, kind, item, explicit, source) => {
+        if (source && typeof source === 'object' && !Array.isArray(source))
+            known(kind, source, `${kind} ${name}`);
         if (!names.has(kind))
             names.set(kind, new Map());
         if (names.get(kind).has(name))
             throw new GrphError(`the ${kind} ${name} given twice`);
-
-        if (explicit !== undefined) {
-            if (taken.has(explicit))
-                throw new GrphError(`id ${explicit} given twice`);
-            taken.add(explicit);
-            item.id = explicit;
-        } else {
-            pending.push(item);
-        }
-
+        claim(item, explicit, `${kind} ${name}`);
         names.get(kind).set(name, item);
         return item;
     };
@@ -115,7 +152,7 @@ export function compile(text) {
     for (const [name, v] of Object.entries(src.points || {})) {
         const at = Array.isArray(v) ? v : v.at;
         doc.points.push(declare(name, 'point', {x: mm(at[0]), y: mm(at[1]), z: mm(at[2] || 0)},
-                                Array.isArray(v) ? undefined : v.id));
+                                Array.isArray(v) ? undefined : v.id, v));
     }
 
     for (const [name, v] of Object.entries(src.styles || {}))
@@ -125,38 +162,33 @@ export function compile(text) {
             line: enumIndex('line', v.line || 'solid', `style ${name}`),
             cap: enumIndex('cap', v.cap || 'butt', `style ${name}`),
             join: enumIndex('join', v.join || 'miter', `style ${name}`),
-        }, v.id));
+        }, v.id, v));
 
     for (const [name, v] of Object.entries(src.textStyles || {}))
         doc.textStyles.push(declare(name, 'textStyle', {
             size: mm(v.size || 4), colour: v.colour || 0, weight: Math.round((v.weight || 400) / 100),
             align: enumIndex('align', v.align || 'left', `text style ${name}`),
-        }, v.id));
+        }, v.id, v));
 
-    const paths = Object.entries(src.paths || {}).map(([name, v]) => [name, v, declare(name, 'path', {}, v.id)]);
-    const groups = Object.entries(src.groups || {}).map(([name, v]) => [name, v, declare(name, 'group', {}, v.id)]);
-    const texts = Object.entries(src.texts || {}).map(([name, v]) => [name, v, declare(name, 'text', {}, v.id)]);
+    const paths = Object.entries(src.paths || {}).map(([name, v]) => [name, v, declare(name, 'path', {}, v.id, v)]);
+    const groups = Object.entries(src.groups || {}).map(([name, v]) => [name, v, declare(name, 'group', {}, v.id, v)]);
+    const texts = Object.entries(src.texts || {}).map(([name, v]) => [name, v, declare(name, 'text', {}, v.id, v)]);
     const symbols = Object.entries(src.symbols || {}).map(([name, v]) => {
-        const symbol = declare(name, 'symbol', {name, inputs: []}, v.id);
+        const symbol = declare(name, 'symbol', {name, inputs: []}, v.id, v);
         symbol.inputNames = new Map();
         for (const [input, iv] of Object.entries(v.inputs || {})) {
-            const item = {name: input, kind: enumIndex('inputKind', iv.kind || 'number', `input ${input}`),
-                          min: iv.min || 0, max: iv.max === undefined ? 1 : iv.max, initial: iv.initial || 0};
-            if (iv.id !== undefined) {
-                if (taken.has(iv.id))
-                    throw new GrphError(`id ${iv.id} given twice`);
-                taken.add(iv.id);
-                item.id = iv.id;
-            } else {
-                pending.push(item);
-            }
+            const what = `symbol ${name}'s input ${input}`;
+            known('input', iv, what);
+            const item = claim({name: input, kind: enumIndex('inputKind', iv.kind || 'number', what),
+                                min: iv.min || 0, max: iv.max === undefined ? 1 : iv.max, initial: iv.initial || 0},
+                               iv.id, what);
             symbol.inputs.push(item);
             symbol.inputNames.set(input, item);
         }
         return [name, v, symbol];
     });
     const instances = Object.entries(src.instances || {}).map(([name, v]) =>
-        [name, v, declare(name, 'instance', {}, v.id)]);
+        [name, v, declare(name, 'instance', {}, v.id, v)]);
 
     for (const [name, v, path] of paths) {
         const what = `path ${name}`;
@@ -179,7 +211,7 @@ export function compile(text) {
         doc.groups.push(group);
     }
 
-    /* the symbol a group belongs to, by its parents up to a symbol's root */
+    /* a label's input is its symbol's: the symbol whose root its group is in */
     const symbolOf = (group) => {
         for (let g = group, depth = 0; g && depth < 64; g = g.parent, depth++) {
             const s = symbols.find(([, , symbol]) => names.get('group')?.get(src.symbols[symbol.name].root) === g);
@@ -240,15 +272,7 @@ export function compile(text) {
         const [name, value = 0, id] = e;
         const k = name + '\u0000' + value + '\u0000' + (id ?? '');
         if (!eventsByKey.has(k)) {
-            const item = {name, value};
-            if (id !== undefined) {
-                if (taken.has(id))
-                    throw new GrphError(`${what}: id ${id} given twice`);
-                taken.add(id);
-                item.id = id;
-            } else {
-                pending.push(item);
-            }
+            const item = claim({name, value}, id, what);
             eventsByKey.set(k, item);
             doc.events.push(item);
         }
@@ -271,7 +295,7 @@ export function compile(text) {
 
         const timelines = new Map();
         for (const [tname, tv] of Object.entries(v.timelines || {})) {
-            const tl = declare(`${name}/${tname}`, 'timeline', {}, tv.id);
+            const tl = declare(`${name}/${tname}`, 'timeline', {}, tv.id, tv);
             timelines.set(tname, [tl, tv]);
             doc.timelines.push(tl);
         }
@@ -290,19 +314,12 @@ export function compile(text) {
 
         for (const [mname, mv] of Object.entries(v.machines || {})) {
             const where = `${what}'s machine ${mname}`;
-            const machine = declare(`${name}/${mname}`, 'machine', {symbol, states: [], transitions: []}, mv.id);
+            const machine = declare(`${name}/${mname}`, 'machine', {symbol, states: [], transitions: []}, mv.id, mv);
             const states = new Map();
 
             for (const [sname, sv] of Object.entries(mv.states || {})) {
-                const state = {};
-                if (sv.id !== undefined) {
-                    if (taken.has(sv.id))
-                        throw new GrphError(`${where}: id ${sv.id} given twice`);
-                    taken.add(sv.id);
-                    state.id = sv.id;
-                } else {
-                    pending.push(state);
-                }
+                known('state', sv, `${where}'s state ${sname}`);
+                const state = claim({}, sv.id, `${where}'s state ${sname}`);
                 states.set(sname, [state, sv]);
                 machine.states.push(state);
             }
@@ -331,12 +348,14 @@ export function compile(text) {
             if (!machine.initial)
                 throw new GrphError(`${where}: no initial state`);
 
-            for (const tv of mv.transitions || [])
+            for (const tv of mv.transitions || []) {
+                known('transition', tv, `${where}'s transition`);
                 machine.transitions.push({
                     from: stateOf(tv.from, where), to: stateOf(tv.to, where), input: inputOf(symbol, tv.input, where),
                     test: enumIndex('test', tv.test || 'any', where), a: tv.a || 0, b: tv.b || 0,
                     crossfade: tv.crossfade || 0, event: event(tv.event, where),
                 });
+            }
 
             doc.machines.push(machine);
         }
@@ -364,7 +383,7 @@ function segment(seg, point, what) {
     case 'move':
         return {kind: 4, flags: 0, p1: point(args[0], what), p2: null, p3: null};
     case 'arc':
-        return {kind: 2, flags: args[2] === 'cw' ? FLAGS.ARC_CLOCKWISE : 0, p1: point(args[0], what),
+        return {kind: 2, flags: args[2] === 'ccw' ? 0 : FLAGS.ARC_CLOCKWISE, p1: point(args[0], what),
                 p2: point(args[1], what), p3: null};
     case 'circle':
         return {kind: 2, flags: FLAGS.ARC_CIRCLE | (args[1] === 'ccw' ? 0 : FLAGS.ARC_CLOCKWISE), p1: null,
@@ -389,7 +408,7 @@ function kindsOf(p) {
     if (p[2] === 'any')
         return ['path', 'group', 'text', 'instance'];
 
-    return [p[2] === 'text' ? 'text' : p[2]];
+    return [p[2]];
 }
 
 const TO_FILE = {mm, deg, frac, flag: (v) => Number(v), index: (v) => v};

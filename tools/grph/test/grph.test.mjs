@@ -11,7 +11,7 @@ import {readdirSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {GrphError, checkReferences, read, write} from '../../../webapp/js/grph.js';
 import {compile, decompile} from '../text.mjs';
-import {parseValue} from '../grph.mjs';
+import {isName, parseValue} from '../grph.mjs';
 
 const GRAPHICS = new URL('../../../graphics/', import.meta.url).pathname;
 
@@ -85,6 +85,21 @@ test('what the compiler refuses, saying where', () => {
             /"none" is no timeline of its symbol/);
     refused(minimal({symbols: {s: {root: 'g', timelines: {t: {length: 10, tracks: [['p', 'colour', [[0, 1]]]]}}}}}),
             /"colour" is no property/);
+    refused(minimal({paths: {p: {group: 'g', style: 'line', colsed: true, start: 'o', segments: []}}}),
+            /path p: "colsed" is no key of a path/);
+    refused({...minimal(), extra: 1}, /"extra" is no key/);
+    refused(minimal({points: {o: {id: '2', at: [0, 0]}, a: [1, 1]}}), /id "2" is no whole number/);
+    refused(minimal({points: {o: {id: 0, at: [0, 0]}, a: [1, 1]}}), /id 0 is no whole number/);
+    assert.throws(() => write(compile(minimal({paths: {p: {group: 'g', style: 'line', start: 'o', order: 40000,
+                                                          segments: []}}}))), /PATH order: 40000 is no i16/);
+});
+
+test('a name of the library: two parts, lower case, 64 characters at most', () => {
+    assert.ok(isName('light/bulb-e27'));
+    assert.ok(!isName('light'));
+    assert.ok(!isName('../etc'));
+    assert.ok(!isName('light/bulb.e27'));
+    assert.ok(!isName('a/' + 'b'.repeat(63)));
 });
 
 test('an input\'s value on the command line', () => {
