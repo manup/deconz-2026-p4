@@ -78,7 +78,7 @@ def build():
     f.text((X(9) + X(10)) / 2.0, ly0 - 6, 'visit runs', 'f-sub', 'middle')
 
     ry = ly0 + 4 * (lh + lg) + 30
-    f.group(MX, ry, W - 2 * MX, 'the tick', 'DeviceRead_Tick, at the real pace')
+    f.group(MX, ry, W - 2 * MX, 'the tick', 'DeviceRead_Tick, once a second')
     jx, jy = MX, ry + 34
     m = motion.Motion(f, 'device-read-tick', period=T + 0.6)
     still1 = 'no visit while 4 requests await their confirm; a visit not done in 10 s is passed by'

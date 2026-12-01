@@ -26,7 +26,7 @@ def build():
     import math
     f = figure.Fig(W, 600, 'ASKED LESS AND LESS',
                    'each failure in a row doubles the wait, from 5 s to an hour at most; a sign of life starts '
-                   'over (played not to scale)')
+                   'over')
     n = len(WAITS)
     secs = [min(5 * 2 ** i, 3600) for i in range(n)]
     ax0, ax1 = MX + 64, W - MX

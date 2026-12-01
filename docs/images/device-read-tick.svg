@@ -84,7 +84,7 @@
 <text class="f-id" x="904.965" y="294.5" text-anchor="middle">awake</text>
 <text class="f-sub" x="674.941" y="164" text-anchor="middle">visit runs</text>
 <text class="f-lab" x="24" y="400">the tick</text>
-<text class="f-sub" x="89.792" y="400">DeviceRead_Tick, at the real pace</text>
+<text class="f-sub" x="89.792" y="400">DeviceRead_Tick, once a second</text>
 <path class="f-rule" d="M24 407 L1048 407"/>
 <g class="mo-device-read-tick-still"><text class="f-msg" x="24" y="434">no visit while 4 requests await their confirm; a visit not done in 10 s is passed by</text></g>
 <g class="mo-device-read-tick-still"><text class="f-sub" x="24" y="454">a device with nothing due, asleep or not reachable spends its tick and the next waits</text></g>
