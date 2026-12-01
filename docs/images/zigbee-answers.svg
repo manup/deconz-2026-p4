@@ -35,7 +35,7 @@
 <path class="f-back" d="M888 402 L662 402" marker-end="url(#a-line)"/>
 <text class="f-msg" x="648" y="430" text-anchor="end">indication</text>
 <path class="f-back" d="M658 436 L402 436" marker-end="url(#a-line)"/>
-<rect class="f-now" x="426" y="429" width="8" height="14" rx="1"/>
+<g class="mo-zigbee-answers-still"><rect class="f-now" x="426" y="429" width="8" height="14" rx="1"/></g>
 <text class="f-sub" x="648" y="451" text-anchor="end">its DDF sets the item: target met</text>
 <text class="f-msg" x="388" y="476" text-anchor="end">handled event, request id</text>
 <path class="f-back" d="M398 482 L132 482" marker-end="url(#a-line)"/>
@@ -49,7 +49,7 @@
 <path class="f-back" d="M888 648 L662 648" marker-end="url(#a-line)"/>
 <text class="f-msg" x="648" y="676" text-anchor="end">indication</text>
 <path class="f-back" d="M658 682 L402 682" marker-end="url(#a-line)"/>
-<rect class="f-now" x="426" y="675" width="8" height="14" rx="1"/>
+<g class="mo-zigbee-answers-still"><rect class="f-now" x="426" y="675" width="8" height="14" rx="1"/></g>
 <text class="f-sub" x="648" y="697" text-anchor="end">found by device, cluster and seq m</text>
 <text class="f-msg" x="648" y="722" text-anchor="end">confirm, same tag</text>
 <path class="f-back" d="M658 728 L402 728" marker-end="url(#a-line)"/>
@@ -74,22 +74,25 @@
 <g class="mo-zigbee-answers mo-zigbee-answers-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-zigbee-answers mo-zigbee-answers-12"><path d="M658 436 L402 436" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-zigbee-answers mo-zigbee-answers-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-answers mo-zigbee-answers-14"><path d="M398 482 L132 482" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-answers mo-zigbee-answers-15"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-answers mo-zigbee-answers-16"><path d="M402 580 L658 580" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-answers mo-zigbee-answers-17"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-answers mo-zigbee-answers-18"><path d="M662 614 L888 614" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-answers mo-zigbee-answers-19"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-answers mo-zigbee-answers-20"><path d="M888 648 L662 648" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-answers mo-zigbee-answers-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-answers mo-zigbee-answers-22"><path d="M658 682 L402 682" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-answers mo-zigbee-answers-23"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-answers mo-zigbee-answers-24"><path d="M658 728 L402 728" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-answers mo-zigbee-answers-25"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-answers mo-zigbee-answers-14"><rect class="f-now" x="426" y="429" width="8" height="14" rx="1"/></g>
+<g class="mo-zigbee-answers mo-zigbee-answers-15"><path d="M398 482 L132 482" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-answers mo-zigbee-answers-16"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-answers mo-zigbee-answers-17"><path d="M402 580 L658 580" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-answers mo-zigbee-answers-18"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-answers mo-zigbee-answers-19"><path d="M662 614 L888 614" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-answers mo-zigbee-answers-20"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-answers mo-zigbee-answers-21"><path d="M888 648 L662 648" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-answers mo-zigbee-answers-22"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-answers mo-zigbee-answers-23"><path d="M658 682 L402 682" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-answers mo-zigbee-answers-24"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-answers mo-zigbee-answers-25"><rect class="f-now" x="426" y="675" width="8" height="14" rx="1"/></g>
+<g class="mo-zigbee-answers mo-zigbee-answers-26"><path d="M658 728 L402 728" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-answers mo-zigbee-answers-27"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <style>.mo-zigbee-answers { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
 figure.diagram .mo-zigbee-answers { animation-duration: 17s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
 figure.diagram:hover .mo-zigbee-answers { animation-play-state: paused; }
+figure.diagram .mo-zigbee-answers-still { opacity: 0; }
 figure.diagram .mo-zigbee-answers-0 { animation-name: mo-zigbee-answers-0; }
 figure.diagram .mo-zigbee-answers-1 { animation-name: mo-zigbee-answers-1; }
 figure.diagram .mo-zigbee-answers-2 { animation-name: mo-zigbee-answers-2; }
@@ -116,6 +119,8 @@ figure.diagram .mo-zigbee-answers-22 { animation-name: mo-zigbee-answers-22; }
 figure.diagram .mo-zigbee-answers-23 { animation-name: mo-zigbee-answers-23; }
 figure.diagram .mo-zigbee-answers-24 { animation-name: mo-zigbee-answers-24; }
 figure.diagram .mo-zigbee-answers-25 { animation-name: mo-zigbee-answers-25; }
+figure.diagram .mo-zigbee-answers-26 { animation-name: mo-zigbee-answers-26; }
+figure.diagram .mo-zigbee-answers-27 { animation-name: mo-zigbee-answers-27; }
 }
 @keyframes mo-zigbee-answers-0 { 0.000% { opacity: 0 } 3.000% { opacity: 0 } 4.059% { opacity: 1 } 9.471% { opacity: 1 } 10.529% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-zigbee-answers-1 { 0.000% { opacity: 0; transform: translate(132px, 196px) } 3.059% { opacity: 0; transform: translate(132px, 196px) } 3.529% { opacity: 1; transform: translate(132px, 196px) } 6.176% { opacity: 1; transform: translate(398px, 196px) } 6.647% { opacity: 0; transform: translate(398px, 196px) } 100.000% { opacity: 0; transform: translate(398px, 196px) } }
@@ -131,16 +136,18 @@ figure.diagram .mo-zigbee-answers-25 { animation-name: mo-zigbee-answers-25; }
 @keyframes mo-zigbee-answers-11 { 0.000% { opacity: 0; transform: translate(888px, 402px) } 35.412% { opacity: 0; transform: translate(888px, 402px) } 35.882% { opacity: 1; transform: translate(888px, 402px) } 38.529% { opacity: 1; transform: translate(662px, 402px) } 39.000% { opacity: 0; transform: translate(662px, 402px) } 100.000% { opacity: 0; transform: translate(662px, 402px) } }
 @keyframes mo-zigbee-answers-12 { 0.000% { opacity: 0 } 41.824% { opacity: 0 } 42.882% { opacity: 1 } 48.294% { opacity: 1 } 49.353% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-zigbee-answers-13 { 0.000% { opacity: 0; transform: translate(658px, 436px) } 41.882% { opacity: 0; transform: translate(658px, 436px) } 42.353% { opacity: 1; transform: translate(658px, 436px) } 45.000% { opacity: 1; transform: translate(402px, 436px) } 45.471% { opacity: 0; transform: translate(402px, 436px) } 100.000% { opacity: 0; transform: translate(402px, 436px) } }
-@keyframes mo-zigbee-answers-14 { 0.000% { opacity: 0 } 48.294% { opacity: 0 } 49.353% { opacity: 1 } 54.765% { opacity: 1 } 55.824% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-answers-15 { 0.000% { opacity: 0; transform: translate(398px, 482px) } 48.353% { opacity: 0; transform: translate(398px, 482px) } 48.824% { opacity: 1; transform: translate(398px, 482px) } 51.471% { opacity: 1; transform: translate(132px, 482px) } 51.941% { opacity: 0; transform: translate(132px, 482px) } 100.000% { opacity: 0; transform: translate(132px, 482px) } }
-@keyframes mo-zigbee-answers-16 { 0.000% { opacity: 0 } 54.765% { opacity: 0 } 55.824% { opacity: 1 } 61.235% { opacity: 1 } 62.294% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-answers-17 { 0.000% { opacity: 0; transform: translate(402px, 580px) } 54.824% { opacity: 0; transform: translate(402px, 580px) } 55.294% { opacity: 1; transform: translate(402px, 580px) } 57.941% { opacity: 1; transform: translate(658px, 580px) } 58.412% { opacity: 0; transform: translate(658px, 580px) } 100.000% { opacity: 0; transform: translate(658px, 580px) } }
-@keyframes mo-zigbee-answers-18 { 0.000% { opacity: 0 } 61.235% { opacity: 0 } 62.294% { opacity: 1 } 67.706% { opacity: 1 } 68.765% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-answers-19 { 0.000% { opacity: 0; transform: translate(662px, 614px) } 61.294% { opacity: 0; transform: translate(662px, 614px) } 61.765% { opacity: 1; transform: translate(662px, 614px) } 64.412% { opacity: 1; transform: translate(888px, 614px) } 64.882% { opacity: 0; transform: translate(888px, 614px) } 100.000% { opacity: 0; transform: translate(888px, 614px) } }
-@keyframes mo-zigbee-answers-20 { 0.000% { opacity: 0 } 67.706% { opacity: 0 } 68.765% { opacity: 1 } 74.176% { opacity: 1 } 75.235% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-answers-21 { 0.000% { opacity: 0; transform: translate(888px, 648px) } 67.765% { opacity: 0; transform: translate(888px, 648px) } 68.235% { opacity: 1; transform: translate(888px, 648px) } 70.882% { opacity: 1; transform: translate(662px, 648px) } 71.353% { opacity: 0; transform: translate(662px, 648px) } 100.000% { opacity: 0; transform: translate(662px, 648px) } }
-@keyframes mo-zigbee-answers-22 { 0.000% { opacity: 0 } 74.176% { opacity: 0 } 75.235% { opacity: 1 } 80.647% { opacity: 1 } 81.706% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-answers-23 { 0.000% { opacity: 0; transform: translate(658px, 682px) } 74.235% { opacity: 0; transform: translate(658px, 682px) } 74.706% { opacity: 1; transform: translate(658px, 682px) } 77.353% { opacity: 1; transform: translate(402px, 682px) } 77.824% { opacity: 0; transform: translate(402px, 682px) } 100.000% { opacity: 0; transform: translate(402px, 682px) } }
-@keyframes mo-zigbee-answers-24 { 0.000% { opacity: 0 } 80.647% { opacity: 0 } 81.706% { opacity: 1 } 87.118% { opacity: 1 } 88.176% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-answers-25 { 0.000% { opacity: 0; transform: translate(658px, 728px) } 80.706% { opacity: 0; transform: translate(658px, 728px) } 81.176% { opacity: 1; transform: translate(658px, 728px) } 83.824% { opacity: 1; transform: translate(402px, 728px) } 84.294% { opacity: 0; transform: translate(402px, 728px) } 100.000% { opacity: 0; transform: translate(402px, 728px) } }</style>
+@keyframes mo-zigbee-answers-14 { 0.000% { opacity: 0 } 44.471% { opacity: 0 } 45.529% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-zigbee-answers-15 { 0.000% { opacity: 0 } 48.294% { opacity: 0 } 49.353% { opacity: 1 } 54.765% { opacity: 1 } 55.824% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-answers-16 { 0.000% { opacity: 0; transform: translate(398px, 482px) } 48.353% { opacity: 0; transform: translate(398px, 482px) } 48.824% { opacity: 1; transform: translate(398px, 482px) } 51.471% { opacity: 1; transform: translate(132px, 482px) } 51.941% { opacity: 0; transform: translate(132px, 482px) } 100.000% { opacity: 0; transform: translate(132px, 482px) } }
+@keyframes mo-zigbee-answers-17 { 0.000% { opacity: 0 } 54.765% { opacity: 0 } 55.824% { opacity: 1 } 61.235% { opacity: 1 } 62.294% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-answers-18 { 0.000% { opacity: 0; transform: translate(402px, 580px) } 54.824% { opacity: 0; transform: translate(402px, 580px) } 55.294% { opacity: 1; transform: translate(402px, 580px) } 57.941% { opacity: 1; transform: translate(658px, 580px) } 58.412% { opacity: 0; transform: translate(658px, 580px) } 100.000% { opacity: 0; transform: translate(658px, 580px) } }
+@keyframes mo-zigbee-answers-19 { 0.000% { opacity: 0 } 61.235% { opacity: 0 } 62.294% { opacity: 1 } 67.706% { opacity: 1 } 68.765% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-answers-20 { 0.000% { opacity: 0; transform: translate(662px, 614px) } 61.294% { opacity: 0; transform: translate(662px, 614px) } 61.765% { opacity: 1; transform: translate(662px, 614px) } 64.412% { opacity: 1; transform: translate(888px, 614px) } 64.882% { opacity: 0; transform: translate(888px, 614px) } 100.000% { opacity: 0; transform: translate(888px, 614px) } }
+@keyframes mo-zigbee-answers-21 { 0.000% { opacity: 0 } 67.706% { opacity: 0 } 68.765% { opacity: 1 } 74.176% { opacity: 1 } 75.235% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-answers-22 { 0.000% { opacity: 0; transform: translate(888px, 648px) } 67.765% { opacity: 0; transform: translate(888px, 648px) } 68.235% { opacity: 1; transform: translate(888px, 648px) } 70.882% { opacity: 1; transform: translate(662px, 648px) } 71.353% { opacity: 0; transform: translate(662px, 648px) } 100.000% { opacity: 0; transform: translate(662px, 648px) } }
+@keyframes mo-zigbee-answers-23 { 0.000% { opacity: 0 } 74.176% { opacity: 0 } 75.235% { opacity: 1 } 80.647% { opacity: 1 } 81.706% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-answers-24 { 0.000% { opacity: 0; transform: translate(658px, 682px) } 74.235% { opacity: 0; transform: translate(658px, 682px) } 74.706% { opacity: 1; transform: translate(658px, 682px) } 77.353% { opacity: 1; transform: translate(402px, 682px) } 77.824% { opacity: 0; transform: translate(402px, 682px) } 100.000% { opacity: 0; transform: translate(402px, 682px) } }
+@keyframes mo-zigbee-answers-25 { 0.000% { opacity: 0 } 76.824% { opacity: 0 } 77.882% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-zigbee-answers-26 { 0.000% { opacity: 0 } 80.647% { opacity: 0 } 81.706% { opacity: 1 } 87.118% { opacity: 1 } 88.176% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-answers-27 { 0.000% { opacity: 0; transform: translate(658px, 728px) } 80.706% { opacity: 0; transform: translate(658px, 728px) } 81.176% { opacity: 1; transform: translate(658px, 728px) } 83.824% { opacity: 1; transform: translate(402px, 728px) } 84.294% { opacity: 0; transform: translate(402px, 728px) } 100.000% { opacity: 0; transform: translate(402px, 728px) } }</style>
 </svg>

@@ -24,7 +24,7 @@
 <text class="f-sub" x="462" y="213" text-anchor="end">at once</text>
 <text class="f-msg" x="486" y="238">On, to group 3</text>
 <path class="f-out" d="M476 244 L948 244" marker-end="url(#a-ink)"/>
-<rect class="f-now" x="916" y="237" width="8" height="14" rx="1"/>
+<g class="mo-api-groups-action-still"><rect class="f-now" x="916" y="237" width="8" height="14" rx="1"/></g>
 <text class="f-sub" x="486" y="259">one groupcast: both lights hear it</text>
 <circle class="k-ink" cx="750" cy="244" r="4"/>
 <path class="f-out" d="M476 284 L502 284 L502 298 L476 298" marker-end="url(#a-ink)"/>
@@ -58,24 +58,26 @@
 <g class="mo-api-groups-action mo-api-groups-action-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-api-groups-action mo-api-groups-action-4"><path d="M476 244 L948 244" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-groups-action mo-api-groups-action-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-groups-action mo-api-groups-action-6"><path d="M476 284 L502 284 L502 298 L476 298" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-groups-action mo-api-groups-action-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-groups-action mo-api-groups-action-8"><path d="M476 340 L748 340" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-groups-action mo-api-groups-action-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-groups-action mo-api-groups-action-10"><path d="M748 386 L476 386" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-groups-action mo-api-groups-action-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-groups-action mo-api-groups-action-12"><path d="M472 420 L112 420" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-groups-action mo-api-groups-action-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-groups-action mo-api-groups-action-14"><path d="M476 466 L948 466" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-groups-action mo-api-groups-action-15"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-groups-action mo-api-groups-action-16"><path d="M948 512 L476 512" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-groups-action mo-api-groups-action-17"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-groups-action mo-api-groups-action-18"><path d="M472 546 L112 546" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-groups-action mo-api-groups-action-19"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-6"><rect class="f-now" x="916" y="237" width="8" height="14" rx="1"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-7"><path d="M476 284 L502 284 L502 298 L476 298" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-8"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-9"><path d="M476 340 L748 340" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-10"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-11"><path d="M748 386 L476 386" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-12"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-13"><path d="M472 420 L112 420" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-14"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-15"><path d="M476 466 L948 466" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-16"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-17"><path d="M948 512 L476 512" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-18"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-19"><path d="M472 546 L112 546" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-20"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <style>.mo-api-groups-action { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
 figure.diagram .mo-api-groups-action { animation-duration: 12s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
 figure.diagram:hover .mo-api-groups-action { animation-play-state: paused; }
+figure.diagram .mo-api-groups-action-still { opacity: 0; }
 figure.diagram .mo-api-groups-action-0 { animation-name: mo-api-groups-action-0; }
 figure.diagram .mo-api-groups-action-1 { animation-name: mo-api-groups-action-1; }
 figure.diagram .mo-api-groups-action-2 { animation-name: mo-api-groups-action-2; }
@@ -96,6 +98,7 @@ figure.diagram .mo-api-groups-action-16 { animation-name: mo-api-groups-action-1
 figure.diagram .mo-api-groups-action-17 { animation-name: mo-api-groups-action-17; }
 figure.diagram .mo-api-groups-action-18 { animation-name: mo-api-groups-action-18; }
 figure.diagram .mo-api-groups-action-19 { animation-name: mo-api-groups-action-19; }
+figure.diagram .mo-api-groups-action-20 { animation-name: mo-api-groups-action-20; }
 }
 @keyframes mo-api-groups-action-0 { 0.000% { opacity: 0 } 4.250% { opacity: 0 } 5.750% { opacity: 1 } 13.417% { opacity: 1 } 14.917% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-groups-action-1 { 0.000% { opacity: 0; transform: translate(112px, 164px) } 4.333% { opacity: 0; transform: translate(112px, 164px) } 5.000% { opacity: 1; transform: translate(112px, 164px) } 8.750% { opacity: 1; transform: translate(472px, 164px) } 9.417% { opacity: 0; transform: translate(472px, 164px) } 100.000% { opacity: 0; transform: translate(472px, 164px) } }
@@ -103,18 +106,19 @@ figure.diagram .mo-api-groups-action-19 { animation-name: mo-api-groups-action-1
 @keyframes mo-api-groups-action-3 { 0.000% { opacity: 0; transform: translate(472px, 198px) } 13.500% { opacity: 0; transform: translate(472px, 198px) } 14.167% { opacity: 1; transform: translate(472px, 198px) } 17.917% { opacity: 1; transform: translate(112px, 198px) } 18.583% { opacity: 0; transform: translate(112px, 198px) } 100.000% { opacity: 0; transform: translate(112px, 198px) } }
 @keyframes mo-api-groups-action-4 { 0.000% { opacity: 0 } 22.583% { opacity: 0 } 24.083% { opacity: 1 } 31.750% { opacity: 1 } 33.250% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-groups-action-5 { 0.000% { opacity: 0; transform: translate(476px, 244px) } 22.667% { opacity: 0; transform: translate(476px, 244px) } 23.333% { opacity: 1; transform: translate(476px, 244px) } 27.083% { opacity: 1; transform: translate(948px, 244px) } 27.750% { opacity: 0; transform: translate(948px, 244px) } 100.000% { opacity: 0; transform: translate(948px, 244px) } }
-@keyframes mo-api-groups-action-6 { 0.000% { opacity: 0 } 31.750% { opacity: 0 } 33.250% { opacity: 1 } 40.917% { opacity: 1 } 42.417% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-groups-action-7 { 0.000% { opacity: 0; transform: translate(476px, 284px) } 31.833% { opacity: 0; transform: translate(476px, 284px) } 32.500% { opacity: 1; transform: translate(476px, 284px) } 33.977% { opacity: 1; transform: translate(502px, 284px) } 34.773% { opacity: 1; transform: translate(502px, 298px) } 36.250% { opacity: 1; transform: translate(476px, 298px) } 36.917% { opacity: 0; transform: translate(476px, 298px) } 100.000% { opacity: 0; transform: translate(476px, 298px) } }
-@keyframes mo-api-groups-action-8 { 0.000% { opacity: 0 } 40.917% { opacity: 0 } 42.417% { opacity: 1 } 50.083% { opacity: 1 } 51.583% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-groups-action-9 { 0.000% { opacity: 0; transform: translate(476px, 340px) } 41.000% { opacity: 0; transform: translate(476px, 340px) } 41.667% { opacity: 1; transform: translate(476px, 340px) } 45.417% { opacity: 1; transform: translate(748px, 340px) } 46.083% { opacity: 0; transform: translate(748px, 340px) } 100.000% { opacity: 0; transform: translate(748px, 340px) } }
-@keyframes mo-api-groups-action-10 { 0.000% { opacity: 0 } 50.083% { opacity: 0 } 51.583% { opacity: 1 } 59.250% { opacity: 1 } 60.750% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-groups-action-11 { 0.000% { opacity: 0; transform: translate(748px, 386px) } 50.167% { opacity: 0; transform: translate(748px, 386px) } 50.833% { opacity: 1; transform: translate(748px, 386px) } 54.583% { opacity: 1; transform: translate(476px, 386px) } 55.250% { opacity: 0; transform: translate(476px, 386px) } 100.000% { opacity: 0; transform: translate(476px, 386px) } }
-@keyframes mo-api-groups-action-12 { 0.000% { opacity: 0 } 59.250% { opacity: 0 } 60.750% { opacity: 1 } 68.417% { opacity: 1 } 69.917% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-groups-action-13 { 0.000% { opacity: 0; transform: translate(472px, 420px) } 59.333% { opacity: 0; transform: translate(472px, 420px) } 60.000% { opacity: 1; transform: translate(472px, 420px) } 63.750% { opacity: 1; transform: translate(112px, 420px) } 64.417% { opacity: 0; transform: translate(112px, 420px) } 100.000% { opacity: 0; transform: translate(112px, 420px) } }
-@keyframes mo-api-groups-action-14 { 0.000% { opacity: 0 } 68.417% { opacity: 0 } 69.917% { opacity: 1 } 77.583% { opacity: 1 } 79.083% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-groups-action-15 { 0.000% { opacity: 0; transform: translate(476px, 466px) } 68.500% { opacity: 0; transform: translate(476px, 466px) } 69.167% { opacity: 1; transform: translate(476px, 466px) } 72.917% { opacity: 1; transform: translate(948px, 466px) } 73.583% { opacity: 0; transform: translate(948px, 466px) } 100.000% { opacity: 0; transform: translate(948px, 466px) } }
-@keyframes mo-api-groups-action-16 { 0.000% { opacity: 0 } 77.583% { opacity: 0 } 79.083% { opacity: 1 } 86.750% { opacity: 1 } 88.250% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-groups-action-17 { 0.000% { opacity: 0; transform: translate(948px, 512px) } 77.667% { opacity: 0; transform: translate(948px, 512px) } 78.333% { opacity: 1; transform: translate(948px, 512px) } 82.083% { opacity: 1; transform: translate(476px, 512px) } 82.750% { opacity: 0; transform: translate(476px, 512px) } 100.000% { opacity: 0; transform: translate(476px, 512px) } }
-@keyframes mo-api-groups-action-18 { 0.000% { opacity: 0 } 86.750% { opacity: 0 } 88.250% { opacity: 1 } 95.917% { opacity: 1 } 97.417% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-groups-action-19 { 0.000% { opacity: 0; transform: translate(472px, 546px) } 86.833% { opacity: 0; transform: translate(472px, 546px) } 87.500% { opacity: 1; transform: translate(472px, 546px) } 91.250% { opacity: 1; transform: translate(112px, 546px) } 91.917% { opacity: 0; transform: translate(112px, 546px) } 100.000% { opacity: 0; transform: translate(112px, 546px) } }</style>
+@keyframes mo-api-groups-action-6 { 0.000% { opacity: 0 } 26.333% { opacity: 0 } 27.833% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-api-groups-action-7 { 0.000% { opacity: 0 } 31.750% { opacity: 0 } 33.250% { opacity: 1 } 40.917% { opacity: 1 } 42.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-groups-action-8 { 0.000% { opacity: 0; transform: translate(476px, 284px) } 31.833% { opacity: 0; transform: translate(476px, 284px) } 32.500% { opacity: 1; transform: translate(476px, 284px) } 33.977% { opacity: 1; transform: translate(502px, 284px) } 34.773% { opacity: 1; transform: translate(502px, 298px) } 36.250% { opacity: 1; transform: translate(476px, 298px) } 36.917% { opacity: 0; transform: translate(476px, 298px) } 100.000% { opacity: 0; transform: translate(476px, 298px) } }
+@keyframes mo-api-groups-action-9 { 0.000% { opacity: 0 } 40.917% { opacity: 0 } 42.417% { opacity: 1 } 50.083% { opacity: 1 } 51.583% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-groups-action-10 { 0.000% { opacity: 0; transform: translate(476px, 340px) } 41.000% { opacity: 0; transform: translate(476px, 340px) } 41.667% { opacity: 1; transform: translate(476px, 340px) } 45.417% { opacity: 1; transform: translate(748px, 340px) } 46.083% { opacity: 0; transform: translate(748px, 340px) } 100.000% { opacity: 0; transform: translate(748px, 340px) } }
+@keyframes mo-api-groups-action-11 { 0.000% { opacity: 0 } 50.083% { opacity: 0 } 51.583% { opacity: 1 } 59.250% { opacity: 1 } 60.750% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-groups-action-12 { 0.000% { opacity: 0; transform: translate(748px, 386px) } 50.167% { opacity: 0; transform: translate(748px, 386px) } 50.833% { opacity: 1; transform: translate(748px, 386px) } 54.583% { opacity: 1; transform: translate(476px, 386px) } 55.250% { opacity: 0; transform: translate(476px, 386px) } 100.000% { opacity: 0; transform: translate(476px, 386px) } }
+@keyframes mo-api-groups-action-13 { 0.000% { opacity: 0 } 59.250% { opacity: 0 } 60.750% { opacity: 1 } 68.417% { opacity: 1 } 69.917% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-groups-action-14 { 0.000% { opacity: 0; transform: translate(472px, 420px) } 59.333% { opacity: 0; transform: translate(472px, 420px) } 60.000% { opacity: 1; transform: translate(472px, 420px) } 63.750% { opacity: 1; transform: translate(112px, 420px) } 64.417% { opacity: 0; transform: translate(112px, 420px) } 100.000% { opacity: 0; transform: translate(112px, 420px) } }
+@keyframes mo-api-groups-action-15 { 0.000% { opacity: 0 } 68.417% { opacity: 0 } 69.917% { opacity: 1 } 77.583% { opacity: 1 } 79.083% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-groups-action-16 { 0.000% { opacity: 0; transform: translate(476px, 466px) } 68.500% { opacity: 0; transform: translate(476px, 466px) } 69.167% { opacity: 1; transform: translate(476px, 466px) } 72.917% { opacity: 1; transform: translate(948px, 466px) } 73.583% { opacity: 0; transform: translate(948px, 466px) } 100.000% { opacity: 0; transform: translate(948px, 466px) } }
+@keyframes mo-api-groups-action-17 { 0.000% { opacity: 0 } 77.583% { opacity: 0 } 79.083% { opacity: 1 } 86.750% { opacity: 1 } 88.250% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-groups-action-18 { 0.000% { opacity: 0; transform: translate(948px, 512px) } 77.667% { opacity: 0; transform: translate(948px, 512px) } 78.333% { opacity: 1; transform: translate(948px, 512px) } 82.083% { opacity: 1; transform: translate(476px, 512px) } 82.750% { opacity: 0; transform: translate(476px, 512px) } 100.000% { opacity: 0; transform: translate(476px, 512px) } }
+@keyframes mo-api-groups-action-19 { 0.000% { opacity: 0 } 86.750% { opacity: 0 } 88.250% { opacity: 1 } 95.917% { opacity: 1 } 97.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-groups-action-20 { 0.000% { opacity: 0; transform: translate(472px, 546px) } 86.833% { opacity: 0; transform: translate(472px, 546px) } 87.500% { opacity: 1; transform: translate(472px, 546px) } 91.250% { opacity: 1; transform: translate(112px, 546px) } 91.917% { opacity: 0; transform: translate(112px, 546px) } 100.000% { opacity: 0; transform: translate(112px, 546px) } }</style>
 </svg>

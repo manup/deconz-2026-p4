@@ -63,7 +63,7 @@
 <path class="f-back" d="M938 886 L142 886" marker-end="url(#a-line)"/>
 <text class="f-msg" x="928" y="914" text-anchor="end">Report Attributes</text>
 <path class="f-back" d="M938 920 L142 920" marker-end="url(#a-line)"/>
-<rect class="f-now" x="166" y="913" width="8" height="14" rx="1"/>
+<g class="mo-zigbee-join-still"><rect class="f-now" x="166" y="913" width="8" height="14" rx="1"/></g>
 <text class="f-sub" x="928" y="935" text-anchor="end">from now on, by itself</text>
 <text class="f-sub" x="24" y="988">every frame between the device layer and the device crosses net and the stack, as Sending and Receiving show</text>
 <path class="f-out" d="M24 1019 L42 1019"/>
@@ -110,10 +110,12 @@
 <g class="mo-zigbee-join mo-zigbee-join-35"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-zigbee-join mo-zigbee-join-36"><path d="M938 920 L142 920" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-zigbee-join mo-zigbee-join-37"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-38"><rect class="f-now" x="166" y="913" width="8" height="14" rx="1"/></g>
 <style>.mo-zigbee-join { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
 figure.diagram .mo-zigbee-join { animation-duration: 21s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
 figure.diagram:hover .mo-zigbee-join { animation-play-state: paused; }
+figure.diagram .mo-zigbee-join-still { opacity: 0; }
 figure.diagram .mo-zigbee-join-0 { animation-name: mo-zigbee-join-0; }
 figure.diagram .mo-zigbee-join-1 { animation-name: mo-zigbee-join-1; }
 figure.diagram .mo-zigbee-join-2 { animation-name: mo-zigbee-join-2; }
@@ -152,6 +154,7 @@ figure.diagram .mo-zigbee-join-34 { animation-name: mo-zigbee-join-34; }
 figure.diagram .mo-zigbee-join-35 { animation-name: mo-zigbee-join-35; }
 figure.diagram .mo-zigbee-join-36 { animation-name: mo-zigbee-join-36; }
 figure.diagram .mo-zigbee-join-37 { animation-name: mo-zigbee-join-37; }
+figure.diagram .mo-zigbee-join-38 { animation-name: mo-zigbee-join-38; }
 }
 @keyframes mo-zigbee-join-0 { 0.000% { opacity: 0 } 2.429% { opacity: 0 } 3.286% { opacity: 1 } 7.190% { opacity: 1 } 8.048% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-zigbee-join-1 { 0.000% { opacity: 0; transform: translate(938px, 164px) } 2.476% { opacity: 0; transform: translate(938px, 164px) } 2.857% { opacity: 1; transform: translate(938px, 164px) } 5.000% { opacity: 1; transform: translate(682px, 164px) } 5.381% { opacity: 0; transform: translate(682px, 164px) } 100.000% { opacity: 0; transform: translate(682px, 164px) } }
@@ -190,5 +193,6 @@ figure.diagram .mo-zigbee-join-37 { animation-name: mo-zigbee-join-37; }
 @keyframes mo-zigbee-join-34 { 0.000% { opacity: 0 } 83.381% { opacity: 0 } 84.238% { opacity: 1 } 88.143% { opacity: 1 } 89.000% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-zigbee-join-35 { 0.000% { opacity: 0; transform: translate(938px, 886px) } 83.429% { opacity: 0; transform: translate(938px, 886px) } 83.810% { opacity: 1; transform: translate(938px, 886px) } 85.952% { opacity: 1; transform: translate(142px, 886px) } 86.333% { opacity: 0; transform: translate(142px, 886px) } 100.000% { opacity: 0; transform: translate(142px, 886px) } }
 @keyframes mo-zigbee-join-36 { 0.000% { opacity: 0 } 88.143% { opacity: 0 } 89.000% { opacity: 1 } 92.905% { opacity: 1 } 93.762% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-join-37 { 0.000% { opacity: 0; transform: translate(938px, 920px) } 88.190% { opacity: 0; transform: translate(938px, 920px) } 88.571% { opacity: 1; transform: translate(938px, 920px) } 90.714% { opacity: 1; transform: translate(142px, 920px) } 91.095% { opacity: 0; transform: translate(142px, 920px) } 100.000% { opacity: 0; transform: translate(142px, 920px) } }</style>
+@keyframes mo-zigbee-join-37 { 0.000% { opacity: 0; transform: translate(938px, 920px) } 88.190% { opacity: 0; transform: translate(938px, 920px) } 88.571% { opacity: 1; transform: translate(938px, 920px) } 90.714% { opacity: 1; transform: translate(142px, 920px) } 91.095% { opacity: 0; transform: translate(142px, 920px) } 100.000% { opacity: 0; transform: translate(142px, 920px) } }
+@keyframes mo-zigbee-join-38 { 0.000% { opacity: 0 } 90.286% { opacity: 0 } 91.143% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>

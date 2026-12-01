@@ -39,7 +39,7 @@
 <text class="f-sub" x="888" y="513" text-anchor="end">config/delay changed</text>
 <text class="f-msg" x="508" y="538" text-anchor="end">changed /sensors/&lt;id&gt;</text>
 <path class="f-back" d="M518 544 L132 544" marker-end="url(#a-line)"/>
-<rect class="f-now" x="156" y="537" width="8" height="14" rx="1"/>
+<g class="mo-api-sensors-config-still"><rect class="f-now" x="156" y="537" width="8" height="14" rx="1"/></g>
 <text class="f-sub" x="508" y="559" text-anchor="end">{"config": {…, "delay": 60, …}}</text>
 <text class="f-cap" x="142" y="590">A SETTING THE GATEWAY KEEPS</text>
 <text class="f-msg" x="142" y="606">PUT …/config {"offset": 50}</text>
@@ -49,7 +49,7 @@
 <path class="f-back" d="M518 658 L132 658" marker-end="url(#a-line)"/>
 <text class="f-msg" x="508" y="686" text-anchor="end">changed /sensors/&lt;id&gt;</text>
 <path class="f-back" d="M518 692 L132 692" marker-end="url(#a-line)"/>
-<rect class="f-now" x="156" y="685" width="8" height="14" rx="1"/>
+<g class="mo-api-sensors-config-still"><rect class="f-now" x="156" y="685" width="8" height="14" rx="1"/></g>
 <text class="f-sub" x="508" y="707" text-anchor="end">its config, at once; no frame</text>
 <path class="f-out" d="M24 763 L42 763"/>
 <text class="f-sub" x="50" y="766">a call or a frame</text>
@@ -73,16 +73,19 @@
 <g class="mo-api-sensors-config mo-api-sensors-config-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-api-sensors-config mo-api-sensors-config-14"><path d="M518 544 L132 544" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-sensors-config mo-api-sensors-config-15"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-sensors-config mo-api-sensors-config-16"><path d="M132 612 L518 612" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-sensors-config mo-api-sensors-config-17"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-sensors-config mo-api-sensors-config-18"><path d="M518 658 L132 658" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-sensors-config mo-api-sensors-config-19"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-sensors-config mo-api-sensors-config-20"><path d="M518 692 L132 692" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-sensors-config mo-api-sensors-config-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-sensors-config mo-api-sensors-config-16"><rect class="f-now" x="156" y="537" width="8" height="14" rx="1"/></g>
+<g class="mo-api-sensors-config mo-api-sensors-config-17"><path d="M132 612 L518 612" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-sensors-config mo-api-sensors-config-18"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-sensors-config mo-api-sensors-config-19"><path d="M518 658 L132 658" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-sensors-config mo-api-sensors-config-20"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-sensors-config mo-api-sensors-config-21"><path d="M518 692 L132 692" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-sensors-config mo-api-sensors-config-22"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-sensors-config mo-api-sensors-config-23"><rect class="f-now" x="156" y="685" width="8" height="14" rx="1"/></g>
 <style>.mo-api-sensors-config { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
 figure.diagram .mo-api-sensors-config { animation-duration: 15s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
 figure.diagram:hover .mo-api-sensors-config { animation-play-state: paused; }
+figure.diagram .mo-api-sensors-config-still { opacity: 0; }
 figure.diagram .mo-api-sensors-config-0 { animation-name: mo-api-sensors-config-0; }
 figure.diagram .mo-api-sensors-config-1 { animation-name: mo-api-sensors-config-1; }
 figure.diagram .mo-api-sensors-config-2 { animation-name: mo-api-sensors-config-2; }
@@ -105,6 +108,8 @@ figure.diagram .mo-api-sensors-config-18 { animation-name: mo-api-sensors-config
 figure.diagram .mo-api-sensors-config-19 { animation-name: mo-api-sensors-config-19; }
 figure.diagram .mo-api-sensors-config-20 { animation-name: mo-api-sensors-config-20; }
 figure.diagram .mo-api-sensors-config-21 { animation-name: mo-api-sensors-config-21; }
+figure.diagram .mo-api-sensors-config-22 { animation-name: mo-api-sensors-config-22; }
+figure.diagram .mo-api-sensors-config-23 { animation-name: mo-api-sensors-config-23; }
 }
 @keyframes mo-api-sensors-config-0 { 0.000% { opacity: 0 } 3.400% { opacity: 0 } 4.600% { opacity: 1 } 10.733% { opacity: 1 } 11.933% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-sensors-config-1 { 0.000% { opacity: 0; transform: translate(132px, 186px) } 3.467% { opacity: 0; transform: translate(132px, 186px) } 4.000% { opacity: 1; transform: translate(132px, 186px) } 7.000% { opacity: 1; transform: translate(518px, 186px) } 7.533% { opacity: 0; transform: translate(518px, 186px) } 100.000% { opacity: 0; transform: translate(518px, 186px) } }
@@ -122,10 +127,12 @@ figure.diagram .mo-api-sensors-config-21 { animation-name: mo-api-sensors-config
 @keyframes mo-api-sensors-config-13 { 0.000% { opacity: 0; transform: translate(898px, 498px) } 47.467% { opacity: 0; transform: translate(898px, 498px) } 48.000% { opacity: 1; transform: translate(898px, 498px) } 51.000% { opacity: 1; transform: translate(522px, 498px) } 51.533% { opacity: 0; transform: translate(522px, 498px) } 100.000% { opacity: 0; transform: translate(522px, 498px) } }
 @keyframes mo-api-sensors-config-14 { 0.000% { opacity: 0 } 54.733% { opacity: 0 } 55.933% { opacity: 1 } 62.067% { opacity: 1 } 63.267% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-sensors-config-15 { 0.000% { opacity: 0; transform: translate(518px, 544px) } 54.800% { opacity: 0; transform: translate(518px, 544px) } 55.333% { opacity: 1; transform: translate(518px, 544px) } 58.333% { opacity: 1; transform: translate(132px, 544px) } 58.867% { opacity: 0; transform: translate(132px, 544px) } 100.000% { opacity: 0; transform: translate(132px, 544px) } }
-@keyframes mo-api-sensors-config-16 { 0.000% { opacity: 0 } 62.067% { opacity: 0 } 63.267% { opacity: 1 } 69.400% { opacity: 1 } 70.600% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-sensors-config-17 { 0.000% { opacity: 0; transform: translate(132px, 612px) } 62.133% { opacity: 0; transform: translate(132px, 612px) } 62.667% { opacity: 1; transform: translate(132px, 612px) } 65.667% { opacity: 1; transform: translate(518px, 612px) } 66.200% { opacity: 0; transform: translate(518px, 612px) } 100.000% { opacity: 0; transform: translate(518px, 612px) } }
-@keyframes mo-api-sensors-config-18 { 0.000% { opacity: 0 } 69.400% { opacity: 0 } 70.600% { opacity: 1 } 76.733% { opacity: 1 } 77.933% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-sensors-config-19 { 0.000% { opacity: 0; transform: translate(518px, 658px) } 69.467% { opacity: 0; transform: translate(518px, 658px) } 70.000% { opacity: 1; transform: translate(518px, 658px) } 73.000% { opacity: 1; transform: translate(132px, 658px) } 73.533% { opacity: 0; transform: translate(132px, 658px) } 100.000% { opacity: 0; transform: translate(132px, 658px) } }
-@keyframes mo-api-sensors-config-20 { 0.000% { opacity: 0 } 76.733% { opacity: 0 } 77.933% { opacity: 1 } 84.067% { opacity: 1 } 85.267% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-sensors-config-21 { 0.000% { opacity: 0; transform: translate(518px, 692px) } 76.800% { opacity: 0; transform: translate(518px, 692px) } 77.333% { opacity: 1; transform: translate(518px, 692px) } 80.333% { opacity: 1; transform: translate(132px, 692px) } 80.867% { opacity: 0; transform: translate(132px, 692px) } 100.000% { opacity: 0; transform: translate(132px, 692px) } }</style>
+@keyframes mo-api-sensors-config-16 { 0.000% { opacity: 0 } 57.733% { opacity: 0 } 58.933% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-api-sensors-config-17 { 0.000% { opacity: 0 } 62.067% { opacity: 0 } 63.267% { opacity: 1 } 69.400% { opacity: 1 } 70.600% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-config-18 { 0.000% { opacity: 0; transform: translate(132px, 612px) } 62.133% { opacity: 0; transform: translate(132px, 612px) } 62.667% { opacity: 1; transform: translate(132px, 612px) } 65.667% { opacity: 1; transform: translate(518px, 612px) } 66.200% { opacity: 0; transform: translate(518px, 612px) } 100.000% { opacity: 0; transform: translate(518px, 612px) } }
+@keyframes mo-api-sensors-config-19 { 0.000% { opacity: 0 } 69.400% { opacity: 0 } 70.600% { opacity: 1 } 76.733% { opacity: 1 } 77.933% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-config-20 { 0.000% { opacity: 0; transform: translate(518px, 658px) } 69.467% { opacity: 0; transform: translate(518px, 658px) } 70.000% { opacity: 1; transform: translate(518px, 658px) } 73.000% { opacity: 1; transform: translate(132px, 658px) } 73.533% { opacity: 0; transform: translate(132px, 658px) } 100.000% { opacity: 0; transform: translate(132px, 658px) } }
+@keyframes mo-api-sensors-config-21 { 0.000% { opacity: 0 } 76.733% { opacity: 0 } 77.933% { opacity: 1 } 84.067% { opacity: 1 } 85.267% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-config-22 { 0.000% { opacity: 0; transform: translate(518px, 692px) } 76.800% { opacity: 0; transform: translate(518px, 692px) } 77.333% { opacity: 1; transform: translate(518px, 692px) } 80.333% { opacity: 1; transform: translate(132px, 692px) } 80.867% { opacity: 0; transform: translate(132px, 692px) } 100.000% { opacity: 0; transform: translate(132px, 692px) } }
+@keyframes mo-api-sensors-config-23 { 0.000% { opacity: 0 } 79.733% { opacity: 0 } 80.933% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>

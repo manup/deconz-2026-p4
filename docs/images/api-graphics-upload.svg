@@ -47,7 +47,7 @@
 <path class="f-back" d="M668 574 L392 574" marker-end="url(#a-line)"/>
 <text class="f-msg" x="378" y="602" text-anchor="end">200</text>
 <path class="f-back" d="M388 608 L112 608" marker-end="url(#a-line)"/>
-<rect class="f-now" x="136" y="601" width="8" height="14" rx="1"/>
+<g class="mo-api-graphics-upload-still"><rect class="f-now" x="136" y="601" width="8" height="14" rx="1"/></g>
 <rect class="f-gap" x="70" y="630" width="930" height="24" rx="2"/>
 <text class="f-sub" x="535" y="646" text-anchor="middle">refused at the head: its status, the rest of the body drained 2 s at most; at the check: its status</text>
 <path class="f-out" d="M24 703 L42 703"/>
@@ -78,10 +78,12 @@
 <g class="mo-api-graphics-upload mo-api-graphics-upload-19"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-api-graphics-upload mo-api-graphics-upload-20"><path d="M388 608 L112 608" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-graphics-upload mo-api-graphics-upload-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-graphics-upload mo-api-graphics-upload-22"><rect class="f-now" x="136" y="601" width="8" height="14" rx="1"/></g>
 <style>.mo-api-graphics-upload { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
 figure.diagram .mo-api-graphics-upload { animation-duration: 14s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
 figure.diagram:hover .mo-api-graphics-upload { animation-play-state: paused; }
+figure.diagram .mo-api-graphics-upload-still { opacity: 0; }
 figure.diagram .mo-api-graphics-upload-0 { animation-name: mo-api-graphics-upload-0; }
 figure.diagram .mo-api-graphics-upload-1 { animation-name: mo-api-graphics-upload-1; }
 figure.diagram .mo-api-graphics-upload-2 { animation-name: mo-api-graphics-upload-2; }
@@ -104,6 +106,7 @@ figure.diagram .mo-api-graphics-upload-18 { animation-name: mo-api-graphics-uplo
 figure.diagram .mo-api-graphics-upload-19 { animation-name: mo-api-graphics-upload-19; }
 figure.diagram .mo-api-graphics-upload-20 { animation-name: mo-api-graphics-upload-20; }
 figure.diagram .mo-api-graphics-upload-21 { animation-name: mo-api-graphics-upload-21; }
+figure.diagram .mo-api-graphics-upload-22 { animation-name: mo-api-graphics-upload-22; }
 }
 @keyframes mo-api-graphics-upload-0 { 0.000% { opacity: 0 } 3.643% { opacity: 0 } 4.929% { opacity: 1 } 11.500% { opacity: 1 } 12.786% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-graphics-upload-1 { 0.000% { opacity: 0; transform: translate(112px, 164px) } 3.714% { opacity: 0; transform: translate(112px, 164px) } 4.286% { opacity: 1; transform: translate(112px, 164px) } 7.500% { opacity: 1; transform: translate(388px, 164px) } 8.071% { opacity: 0; transform: translate(388px, 164px) } 100.000% { opacity: 0; transform: translate(388px, 164px) } }
@@ -126,5 +129,6 @@ figure.diagram .mo-api-graphics-upload-21 { animation-name: mo-api-graphics-uplo
 @keyframes mo-api-graphics-upload-18 { 0.000% { opacity: 0 } 74.357% { opacity: 0 } 75.643% { opacity: 1 } 82.214% { opacity: 1 } 83.500% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-graphics-upload-19 { 0.000% { opacity: 0; transform: translate(668px, 574px) } 74.429% { opacity: 0; transform: translate(668px, 574px) } 75.000% { opacity: 1; transform: translate(668px, 574px) } 78.214% { opacity: 1; transform: translate(392px, 574px) } 78.786% { opacity: 0; transform: translate(392px, 574px) } 100.000% { opacity: 0; transform: translate(392px, 574px) } }
 @keyframes mo-api-graphics-upload-20 { 0.000% { opacity: 0 } 82.214% { opacity: 0 } 83.500% { opacity: 1 } 90.071% { opacity: 1 } 91.357% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-graphics-upload-21 { 0.000% { opacity: 0; transform: translate(388px, 608px) } 82.286% { opacity: 0; transform: translate(388px, 608px) } 82.857% { opacity: 1; transform: translate(388px, 608px) } 86.071% { opacity: 1; transform: translate(112px, 608px) } 86.643% { opacity: 0; transform: translate(112px, 608px) } 100.000% { opacity: 0; transform: translate(112px, 608px) } }</style>
+@keyframes mo-api-graphics-upload-21 { 0.000% { opacity: 0; transform: translate(388px, 608px) } 82.286% { opacity: 0; transform: translate(388px, 608px) } 82.857% { opacity: 1; transform: translate(388px, 608px) } 86.071% { opacity: 1; transform: translate(112px, 608px) } 86.643% { opacity: 0; transform: translate(112px, 608px) } 100.000% { opacity: 0; transform: translate(112px, 608px) } }
+@keyframes mo-api-graphics-upload-22 { 0.000% { opacity: 0 } 85.429% { opacity: 0 } 86.714% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>

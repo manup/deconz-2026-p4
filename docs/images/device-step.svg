@@ -22,13 +22,13 @@
 <text class="f-sub" x="132" y="179">what to ask, and a deadline</text>
 <text class="f-msg" x="382" y="204">data request</text>
 <path class="f-out" d="M372 210 L718 210" marker-end="url(#a-ink)"/>
-<rect class="f-now" x="686" y="203" width="8" height="14" rx="1"/>
+<g class="mo-device-step-still"><rect class="f-now" x="686" y="203" width="8" height="14" rx="1"/></g>
 <text class="f-sub" x="382" y="225">tag: device · machine · step 7</text>
 <text class="f-msg" x="732" y="250">the frame</text>
 <path class="f-out" d="M722 256 L898 256" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="708" y="284" text-anchor="end">confirm</text>
 <path class="f-back" d="M718 290 L372 290" marker-end="url(#a-line)"/>
-<rect class="f-now" x="396" y="283" width="8" height="14" rx="1"/>
+<g class="mo-device-step-still"><rect class="f-now" x="396" y="283" width="8" height="14" rx="1"/></g>
 <text class="f-sub" x="708" y="305" text-anchor="end">the same tag back</text>
 <text class="f-msg" x="358" y="330" text-anchor="end">CONFIRMED  step 7</text>
 <path class="f-out" d="M368 336 L122 336" marker-end="url(#a-ink)"/>
@@ -60,7 +60,7 @@
 <text class="f-sub" x="708" y="765" text-anchor="end">tag: device · machine · step 7</text>
 <text class="f-msg" x="358" y="790" text-anchor="end">CONFIRMED  step 7</text>
 <path class="f-out" d="M368 796 L122 796" marker-end="url(#a-ink)"/>
-<rect class="f-now" x="146" y="789" width="8" height="14" rx="1"/>
+<g class="mo-device-step-still"><rect class="f-now" x="146" y="789" width="8" height="14" rx="1"/></g>
 <text class="f-sub" x="358" y="811" text-anchor="end">an older step: counted, dropped</text>
 <rect class="f-alt" x="40" y="574" width="760" height="254" rx="2"/>
 <text class="f-cap" x="390" y="590">OR, FROM THE CONFIRM ON: IT COMES LATE</text>
@@ -74,36 +74,40 @@
 <g class="mo-device-step mo-device-step-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-device-step mo-device-step-2"><path d="M372 210 L718 210" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-device-step mo-device-step-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-device-step mo-device-step-4"><path d="M722 256 L898 256" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-device-step mo-device-step-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-device-step mo-device-step-6"><path d="M718 290 L372 290" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-device-step mo-device-step-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-device-step mo-device-step-8"><path d="M368 336 L122 336" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-device-step mo-device-step-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-device-step mo-device-step-10"><path d="M122 382 L368 382" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-step mo-device-step-4"><rect class="f-now" x="686" y="203" width="8" height="14" rx="1"/></g>
+<g class="mo-device-step mo-device-step-5"><path d="M722 256 L898 256" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-step mo-device-step-6"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-step mo-device-step-7"><path d="M718 290 L372 290" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-step mo-device-step-8"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-step mo-device-step-9"><rect class="f-now" x="396" y="283" width="8" height="14" rx="1"/></g>
+<g class="mo-device-step mo-device-step-10"><path d="M368 336 L122 336" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-device-step mo-device-step-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-device-step mo-device-step-12"><path d="M898 428 L722 428" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-step mo-device-step-12"><path d="M122 382 L368 382" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-device-step mo-device-step-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-device-step mo-device-step-14"><path d="M718 462 L372 462" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-step mo-device-step-14"><path d="M898 428 L722 428" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-device-step mo-device-step-15"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-device-step mo-device-step-16"><path d="M368 508 L122 508" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-step mo-device-step-16"><path d="M718 462 L372 462" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-device-step mo-device-step-17"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-device-step mo-device-step-18"><path d="M122 542 L368 542" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-step mo-device-step-18"><path d="M368 508 L122 508" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-device-step mo-device-step-19"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-device-step mo-device-step-20"><path d="M368 612 L122 612" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-step mo-device-step-20"><path d="M122 542 L368 542" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-device-step mo-device-step-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-device-step mo-device-step-22"><path d="M122 658 L368 658" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-step mo-device-step-22"><path d="M368 612 L122 612" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-device-step mo-device-step-23"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-device-step mo-device-step-24"><path d="M372 704 L718 704" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-step mo-device-step-24"><path d="M122 658 L368 658" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-device-step mo-device-step-25"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-device-step mo-device-step-26"><path d="M718 750 L372 750" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-step mo-device-step-26"><path d="M372 704 L718 704" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-device-step mo-device-step-27"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-device-step mo-device-step-28"><path d="M368 796 L122 796" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-step mo-device-step-28"><path d="M718 750 L372 750" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-device-step mo-device-step-29"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-step mo-device-step-30"><path d="M368 796 L122 796" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-device-step mo-device-step-31"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-step mo-device-step-32"><rect class="f-now" x="146" y="789" width="8" height="14" rx="1"/></g>
 <style>.mo-device-step { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
 figure.diagram .mo-device-step { animation-duration: 19s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
 figure.diagram:hover .mo-device-step { animation-play-state: paused; }
+figure.diagram .mo-device-step-still { opacity: 0; }
 figure.diagram .mo-device-step-0 { animation-name: mo-device-step-0; }
 figure.diagram .mo-device-step-1 { animation-name: mo-device-step-1; }
 figure.diagram .mo-device-step-2 { animation-name: mo-device-step-2; }
@@ -134,35 +138,41 @@ figure.diagram .mo-device-step-26 { animation-name: mo-device-step-26; }
 figure.diagram .mo-device-step-27 { animation-name: mo-device-step-27; }
 figure.diagram .mo-device-step-28 { animation-name: mo-device-step-28; }
 figure.diagram .mo-device-step-29 { animation-name: mo-device-step-29; }
+figure.diagram .mo-device-step-30 { animation-name: mo-device-step-30; }
+figure.diagram .mo-device-step-31 { animation-name: mo-device-step-31; }
+figure.diagram .mo-device-step-32 { animation-name: mo-device-step-32; }
 }
 @keyframes mo-device-step-0 { 0.000% { opacity: 0 } 2.684% { opacity: 0 } 3.632% { opacity: 1 } 8.474% { opacity: 1 } 9.421% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-step-1 { 0.000% { opacity: 0; transform: translate(122px, 164px) } 2.737% { opacity: 0; transform: translate(122px, 164px) } 3.158% { opacity: 1; transform: translate(122px, 164px) } 5.526% { opacity: 1; transform: translate(368px, 164px) } 5.947% { opacity: 0; transform: translate(368px, 164px) } 100.000% { opacity: 0; transform: translate(368px, 164px) } }
 @keyframes mo-device-step-2 { 0.000% { opacity: 0 } 8.474% { opacity: 0 } 9.421% { opacity: 1 } 14.263% { opacity: 1 } 15.211% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-step-3 { 0.000% { opacity: 0; transform: translate(372px, 210px) } 8.526% { opacity: 0; transform: translate(372px, 210px) } 8.947% { opacity: 1; transform: translate(372px, 210px) } 11.316% { opacity: 1; transform: translate(718px, 210px) } 11.737% { opacity: 0; transform: translate(718px, 210px) } 100.000% { opacity: 0; transform: translate(718px, 210px) } }
-@keyframes mo-device-step-4 { 0.000% { opacity: 0 } 14.263% { opacity: 0 } 15.211% { opacity: 1 } 20.053% { opacity: 1 } 21.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-step-5 { 0.000% { opacity: 0; transform: translate(722px, 256px) } 14.316% { opacity: 0; transform: translate(722px, 256px) } 14.737% { opacity: 1; transform: translate(722px, 256px) } 17.105% { opacity: 1; transform: translate(898px, 256px) } 17.526% { opacity: 0; transform: translate(898px, 256px) } 100.000% { opacity: 0; transform: translate(898px, 256px) } }
-@keyframes mo-device-step-6 { 0.000% { opacity: 0 } 20.053% { opacity: 0 } 21.000% { opacity: 1 } 25.842% { opacity: 1 } 26.789% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-step-7 { 0.000% { opacity: 0; transform: translate(718px, 290px) } 20.105% { opacity: 0; transform: translate(718px, 290px) } 20.526% { opacity: 1; transform: translate(718px, 290px) } 22.895% { opacity: 1; transform: translate(372px, 290px) } 23.316% { opacity: 0; transform: translate(372px, 290px) } 100.000% { opacity: 0; transform: translate(372px, 290px) } }
-@keyframes mo-device-step-8 { 0.000% { opacity: 0 } 25.842% { opacity: 0 } 26.789% { opacity: 1 } 31.632% { opacity: 1 } 32.579% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-step-9 { 0.000% { opacity: 0; transform: translate(368px, 336px) } 25.895% { opacity: 0; transform: translate(368px, 336px) } 26.316% { opacity: 1; transform: translate(368px, 336px) } 28.684% { opacity: 1; transform: translate(122px, 336px) } 29.105% { opacity: 0; transform: translate(122px, 336px) } 100.000% { opacity: 0; transform: translate(122px, 336px) } }
-@keyframes mo-device-step-10 { 0.000% { opacity: 0 } 31.632% { opacity: 0 } 32.579% { opacity: 1 } 37.421% { opacity: 1 } 38.368% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-step-11 { 0.000% { opacity: 0; transform: translate(122px, 382px) } 31.684% { opacity: 0; transform: translate(122px, 382px) } 32.105% { opacity: 1; transform: translate(122px, 382px) } 34.474% { opacity: 1; transform: translate(368px, 382px) } 34.895% { opacity: 0; transform: translate(368px, 382px) } 100.000% { opacity: 0; transform: translate(368px, 382px) } }
-@keyframes mo-device-step-12 { 0.000% { opacity: 0 } 37.421% { opacity: 0 } 38.368% { opacity: 1 } 43.211% { opacity: 1 } 44.158% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-step-13 { 0.000% { opacity: 0; transform: translate(898px, 428px) } 37.474% { opacity: 0; transform: translate(898px, 428px) } 37.895% { opacity: 1; transform: translate(898px, 428px) } 40.263% { opacity: 1; transform: translate(722px, 428px) } 40.684% { opacity: 0; transform: translate(722px, 428px) } 100.000% { opacity: 0; transform: translate(722px, 428px) } }
-@keyframes mo-device-step-14 { 0.000% { opacity: 0 } 43.211% { opacity: 0 } 44.158% { opacity: 1 } 49.000% { opacity: 1 } 49.947% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-step-15 { 0.000% { opacity: 0; transform: translate(718px, 462px) } 43.263% { opacity: 0; transform: translate(718px, 462px) } 43.684% { opacity: 1; transform: translate(718px, 462px) } 46.053% { opacity: 1; transform: translate(372px, 462px) } 46.474% { opacity: 0; transform: translate(372px, 462px) } 100.000% { opacity: 0; transform: translate(372px, 462px) } }
-@keyframes mo-device-step-16 { 0.000% { opacity: 0 } 49.000% { opacity: 0 } 49.947% { opacity: 1 } 54.789% { opacity: 1 } 55.737% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-step-17 { 0.000% { opacity: 0; transform: translate(368px, 508px) } 49.053% { opacity: 0; transform: translate(368px, 508px) } 49.474% { opacity: 1; transform: translate(368px, 508px) } 51.842% { opacity: 1; transform: translate(122px, 508px) } 52.263% { opacity: 0; transform: translate(122px, 508px) } 100.000% { opacity: 0; transform: translate(122px, 508px) } }
-@keyframes mo-device-step-18 { 0.000% { opacity: 0 } 54.789% { opacity: 0 } 55.737% { opacity: 1 } 60.579% { opacity: 1 } 61.526% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-step-19 { 0.000% { opacity: 0; transform: translate(122px, 542px) } 54.842% { opacity: 0; transform: translate(122px, 542px) } 55.263% { opacity: 1; transform: translate(122px, 542px) } 57.632% { opacity: 1; transform: translate(368px, 542px) } 58.053% { opacity: 0; transform: translate(368px, 542px) } 100.000% { opacity: 0; transform: translate(368px, 542px) } }
-@keyframes mo-device-step-20 { 0.000% { opacity: 0 } 60.579% { opacity: 0 } 61.526% { opacity: 1 } 66.368% { opacity: 1 } 67.316% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-step-21 { 0.000% { opacity: 0; transform: translate(368px, 612px) } 60.632% { opacity: 0; transform: translate(368px, 612px) } 61.053% { opacity: 1; transform: translate(368px, 612px) } 63.421% { opacity: 1; transform: translate(122px, 612px) } 63.842% { opacity: 0; transform: translate(122px, 612px) } 100.000% { opacity: 0; transform: translate(122px, 612px) } }
-@keyframes mo-device-step-22 { 0.000% { opacity: 0 } 66.368% { opacity: 0 } 67.316% { opacity: 1 } 72.158% { opacity: 1 } 73.105% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-step-23 { 0.000% { opacity: 0; transform: translate(122px, 658px) } 66.421% { opacity: 0; transform: translate(122px, 658px) } 66.842% { opacity: 1; transform: translate(122px, 658px) } 69.211% { opacity: 1; transform: translate(368px, 658px) } 69.632% { opacity: 0; transform: translate(368px, 658px) } 100.000% { opacity: 0; transform: translate(368px, 658px) } }
-@keyframes mo-device-step-24 { 0.000% { opacity: 0 } 72.158% { opacity: 0 } 73.105% { opacity: 1 } 77.947% { opacity: 1 } 78.895% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-step-25 { 0.000% { opacity: 0; transform: translate(372px, 704px) } 72.211% { opacity: 0; transform: translate(372px, 704px) } 72.632% { opacity: 1; transform: translate(372px, 704px) } 75.000% { opacity: 1; transform: translate(718px, 704px) } 75.421% { opacity: 0; transform: translate(718px, 704px) } 100.000% { opacity: 0; transform: translate(718px, 704px) } }
-@keyframes mo-device-step-26 { 0.000% { opacity: 0 } 77.947% { opacity: 0 } 78.895% { opacity: 1 } 83.737% { opacity: 1 } 84.684% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-step-27 { 0.000% { opacity: 0; transform: translate(718px, 750px) } 78.000% { opacity: 0; transform: translate(718px, 750px) } 78.421% { opacity: 1; transform: translate(718px, 750px) } 80.789% { opacity: 1; transform: translate(372px, 750px) } 81.211% { opacity: 0; transform: translate(372px, 750px) } 100.000% { opacity: 0; transform: translate(372px, 750px) } }
-@keyframes mo-device-step-28 { 0.000% { opacity: 0 } 83.737% { opacity: 0 } 84.684% { opacity: 1 } 89.526% { opacity: 1 } 90.474% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-step-29 { 0.000% { opacity: 0; transform: translate(368px, 796px) } 83.789% { opacity: 0; transform: translate(368px, 796px) } 84.211% { opacity: 1; transform: translate(368px, 796px) } 86.579% { opacity: 1; transform: translate(122px, 796px) } 87.000% { opacity: 0; transform: translate(122px, 796px) } 100.000% { opacity: 0; transform: translate(122px, 796px) } }</style>
+@keyframes mo-device-step-4 { 0.000% { opacity: 0 } 10.842% { opacity: 0 } 11.789% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-device-step-5 { 0.000% { opacity: 0 } 14.263% { opacity: 0 } 15.211% { opacity: 1 } 20.053% { opacity: 1 } 21.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-step-6 { 0.000% { opacity: 0; transform: translate(722px, 256px) } 14.316% { opacity: 0; transform: translate(722px, 256px) } 14.737% { opacity: 1; transform: translate(722px, 256px) } 17.105% { opacity: 1; transform: translate(898px, 256px) } 17.526% { opacity: 0; transform: translate(898px, 256px) } 100.000% { opacity: 0; transform: translate(898px, 256px) } }
+@keyframes mo-device-step-7 { 0.000% { opacity: 0 } 20.053% { opacity: 0 } 21.000% { opacity: 1 } 25.842% { opacity: 1 } 26.789% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-step-8 { 0.000% { opacity: 0; transform: translate(718px, 290px) } 20.105% { opacity: 0; transform: translate(718px, 290px) } 20.526% { opacity: 1; transform: translate(718px, 290px) } 22.895% { opacity: 1; transform: translate(372px, 290px) } 23.316% { opacity: 0; transform: translate(372px, 290px) } 100.000% { opacity: 0; transform: translate(372px, 290px) } }
+@keyframes mo-device-step-9 { 0.000% { opacity: 0 } 22.421% { opacity: 0 } 23.368% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-device-step-10 { 0.000% { opacity: 0 } 25.842% { opacity: 0 } 26.789% { opacity: 1 } 31.632% { opacity: 1 } 32.579% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-step-11 { 0.000% { opacity: 0; transform: translate(368px, 336px) } 25.895% { opacity: 0; transform: translate(368px, 336px) } 26.316% { opacity: 1; transform: translate(368px, 336px) } 28.684% { opacity: 1; transform: translate(122px, 336px) } 29.105% { opacity: 0; transform: translate(122px, 336px) } 100.000% { opacity: 0; transform: translate(122px, 336px) } }
+@keyframes mo-device-step-12 { 0.000% { opacity: 0 } 31.632% { opacity: 0 } 32.579% { opacity: 1 } 37.421% { opacity: 1 } 38.368% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-step-13 { 0.000% { opacity: 0; transform: translate(122px, 382px) } 31.684% { opacity: 0; transform: translate(122px, 382px) } 32.105% { opacity: 1; transform: translate(122px, 382px) } 34.474% { opacity: 1; transform: translate(368px, 382px) } 34.895% { opacity: 0; transform: translate(368px, 382px) } 100.000% { opacity: 0; transform: translate(368px, 382px) } }
+@keyframes mo-device-step-14 { 0.000% { opacity: 0 } 37.421% { opacity: 0 } 38.368% { opacity: 1 } 43.211% { opacity: 1 } 44.158% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-step-15 { 0.000% { opacity: 0; transform: translate(898px, 428px) } 37.474% { opacity: 0; transform: translate(898px, 428px) } 37.895% { opacity: 1; transform: translate(898px, 428px) } 40.263% { opacity: 1; transform: translate(722px, 428px) } 40.684% { opacity: 0; transform: translate(722px, 428px) } 100.000% { opacity: 0; transform: translate(722px, 428px) } }
+@keyframes mo-device-step-16 { 0.000% { opacity: 0 } 43.211% { opacity: 0 } 44.158% { opacity: 1 } 49.000% { opacity: 1 } 49.947% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-step-17 { 0.000% { opacity: 0; transform: translate(718px, 462px) } 43.263% { opacity: 0; transform: translate(718px, 462px) } 43.684% { opacity: 1; transform: translate(718px, 462px) } 46.053% { opacity: 1; transform: translate(372px, 462px) } 46.474% { opacity: 0; transform: translate(372px, 462px) } 100.000% { opacity: 0; transform: translate(372px, 462px) } }
+@keyframes mo-device-step-18 { 0.000% { opacity: 0 } 49.000% { opacity: 0 } 49.947% { opacity: 1 } 54.789% { opacity: 1 } 55.737% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-step-19 { 0.000% { opacity: 0; transform: translate(368px, 508px) } 49.053% { opacity: 0; transform: translate(368px, 508px) } 49.474% { opacity: 1; transform: translate(368px, 508px) } 51.842% { opacity: 1; transform: translate(122px, 508px) } 52.263% { opacity: 0; transform: translate(122px, 508px) } 100.000% { opacity: 0; transform: translate(122px, 508px) } }
+@keyframes mo-device-step-20 { 0.000% { opacity: 0 } 54.789% { opacity: 0 } 55.737% { opacity: 1 } 60.579% { opacity: 1 } 61.526% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-step-21 { 0.000% { opacity: 0; transform: translate(122px, 542px) } 54.842% { opacity: 0; transform: translate(122px, 542px) } 55.263% { opacity: 1; transform: translate(122px, 542px) } 57.632% { opacity: 1; transform: translate(368px, 542px) } 58.053% { opacity: 0; transform: translate(368px, 542px) } 100.000% { opacity: 0; transform: translate(368px, 542px) } }
+@keyframes mo-device-step-22 { 0.000% { opacity: 0 } 60.579% { opacity: 0 } 61.526% { opacity: 1 } 66.368% { opacity: 1 } 67.316% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-step-23 { 0.000% { opacity: 0; transform: translate(368px, 612px) } 60.632% { opacity: 0; transform: translate(368px, 612px) } 61.053% { opacity: 1; transform: translate(368px, 612px) } 63.421% { opacity: 1; transform: translate(122px, 612px) } 63.842% { opacity: 0; transform: translate(122px, 612px) } 100.000% { opacity: 0; transform: translate(122px, 612px) } }
+@keyframes mo-device-step-24 { 0.000% { opacity: 0 } 66.368% { opacity: 0 } 67.316% { opacity: 1 } 72.158% { opacity: 1 } 73.105% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-step-25 { 0.000% { opacity: 0; transform: translate(122px, 658px) } 66.421% { opacity: 0; transform: translate(122px, 658px) } 66.842% { opacity: 1; transform: translate(122px, 658px) } 69.211% { opacity: 1; transform: translate(368px, 658px) } 69.632% { opacity: 0; transform: translate(368px, 658px) } 100.000% { opacity: 0; transform: translate(368px, 658px) } }
+@keyframes mo-device-step-26 { 0.000% { opacity: 0 } 72.158% { opacity: 0 } 73.105% { opacity: 1 } 77.947% { opacity: 1 } 78.895% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-step-27 { 0.000% { opacity: 0; transform: translate(372px, 704px) } 72.211% { opacity: 0; transform: translate(372px, 704px) } 72.632% { opacity: 1; transform: translate(372px, 704px) } 75.000% { opacity: 1; transform: translate(718px, 704px) } 75.421% { opacity: 0; transform: translate(718px, 704px) } 100.000% { opacity: 0; transform: translate(718px, 704px) } }
+@keyframes mo-device-step-28 { 0.000% { opacity: 0 } 77.947% { opacity: 0 } 78.895% { opacity: 1 } 83.737% { opacity: 1 } 84.684% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-step-29 { 0.000% { opacity: 0; transform: translate(718px, 750px) } 78.000% { opacity: 0; transform: translate(718px, 750px) } 78.421% { opacity: 1; transform: translate(718px, 750px) } 80.789% { opacity: 1; transform: translate(372px, 750px) } 81.211% { opacity: 0; transform: translate(372px, 750px) } 100.000% { opacity: 0; transform: translate(372px, 750px) } }
+@keyframes mo-device-step-30 { 0.000% { opacity: 0 } 83.737% { opacity: 0 } 84.684% { opacity: 1 } 89.526% { opacity: 1 } 90.474% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-step-31 { 0.000% { opacity: 0; transform: translate(368px, 796px) } 83.789% { opacity: 0; transform: translate(368px, 796px) } 84.211% { opacity: 1; transform: translate(368px, 796px) } 86.579% { opacity: 1; transform: translate(122px, 796px) } 87.000% { opacity: 0; transform: translate(122px, 796px) } 100.000% { opacity: 0; transform: translate(122px, 796px) } }
+@keyframes mo-device-step-32 { 0.000% { opacity: 0 } 86.105% { opacity: 0 } 87.053% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>

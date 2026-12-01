@@ -35,7 +35,7 @@
 <text class="f-sub" x="648" y="385" text-anchor="end">or invalid_code, already_disarmed, not_ready</text>
 <text class="f-msg" x="368" y="410" text-anchor="end">Arm Response</text>
 <path class="f-back" d="M378 416 L112 416" marker-end="url(#a-line)"/>
-<rect class="f-now" x="136" y="409" width="8" height="14" rx="1"/>
+<g class="mo-api-alarm-keypad-still"><rect class="f-now" x="136" y="409" width="8" height="14" rx="1"/></g>
 <text class="f-sub" x="368" y="431" text-anchor="end">that notification, one octet</text>
 <text class="f-cap" x="122" y="462">ASKED FOR ITS STATUS</text>
 <text class="f-msg" x="122" y="478">Get Panel Status</text>
@@ -47,7 +47,7 @@
 <path class="f-back" d="M658 564 L382 564" marker-end="url(#a-line)"/>
 <text class="f-msg" x="368" y="592" text-anchor="end">Get Panel Status Response</text>
 <path class="f-back" d="M378 598 L112 598" marker-end="url(#a-line)"/>
-<rect class="f-now" x="136" y="591" width="8" height="14" rx="1"/>
+<g class="mo-api-alarm-keypad-still"><rect class="f-now" x="136" y="591" width="8" height="14" rx="1"/></g>
 <text class="f-sub" x="368" y="613" text-anchor="end">status, seconds, sound, alarm status</text>
 <rect class="f-gap" x="70" y="632" width="930" height="24" rx="2"/>
 <text class="f-sub" x="535" y="648" text-anchor="middle">the exit delay passes: armed_away, mirrored onto the keypad's items</text>
@@ -82,26 +82,29 @@
 <g class="mo-api-alarm-keypad mo-api-alarm-keypad-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-api-alarm-keypad mo-api-alarm-keypad-10"><path d="M378 416 L112 416" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-alarm-keypad mo-api-alarm-keypad-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-alarm-keypad mo-api-alarm-keypad-12"><path d="M112 484 L378 484" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-alarm-keypad mo-api-alarm-keypad-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-alarm-keypad mo-api-alarm-keypad-14"><path d="M382 518 L658 518" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-alarm-keypad mo-api-alarm-keypad-15"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-alarm-keypad mo-api-alarm-keypad-16"><path d="M658 564 L382 564" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-alarm-keypad mo-api-alarm-keypad-17"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-alarm-keypad mo-api-alarm-keypad-18"><path d="M378 598 L112 598" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-alarm-keypad mo-api-alarm-keypad-19"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-alarm-keypad mo-api-alarm-keypad-20"><path d="M112 702 L378 702" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-alarm-keypad mo-api-alarm-keypad-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-alarm-keypad mo-api-alarm-keypad-22"><path d="M382 748 L658 748" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-alarm-keypad mo-api-alarm-keypad-12"><rect class="f-now" x="136" y="409" width="8" height="14" rx="1"/></g>
+<g class="mo-api-alarm-keypad mo-api-alarm-keypad-13"><path d="M112 484 L378 484" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-alarm-keypad mo-api-alarm-keypad-14"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-alarm-keypad mo-api-alarm-keypad-15"><path d="M382 518 L658 518" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-alarm-keypad mo-api-alarm-keypad-16"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-alarm-keypad mo-api-alarm-keypad-17"><path d="M658 564 L382 564" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-alarm-keypad mo-api-alarm-keypad-18"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-alarm-keypad mo-api-alarm-keypad-19"><path d="M378 598 L112 598" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-alarm-keypad mo-api-alarm-keypad-20"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-alarm-keypad mo-api-alarm-keypad-21"><rect class="f-now" x="136" y="591" width="8" height="14" rx="1"/></g>
+<g class="mo-api-alarm-keypad mo-api-alarm-keypad-22"><path d="M112 702 L378 702" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-alarm-keypad mo-api-alarm-keypad-23"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-alarm-keypad mo-api-alarm-keypad-24"><path d="M662 794 L958 794" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-alarm-keypad mo-api-alarm-keypad-24"><path d="M382 748 L658 748" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-alarm-keypad mo-api-alarm-keypad-25"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-alarm-keypad mo-api-alarm-keypad-26"><path d="M662 840 L958 840" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-alarm-keypad mo-api-alarm-keypad-26"><path d="M662 794 L958 794" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-alarm-keypad mo-api-alarm-keypad-27"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-alarm-keypad mo-api-alarm-keypad-28"><path d="M662 840 L958 840" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-alarm-keypad mo-api-alarm-keypad-29"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <style>.mo-api-alarm-keypad { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
 figure.diagram .mo-api-alarm-keypad { animation-duration: 19s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
 figure.diagram:hover .mo-api-alarm-keypad { animation-play-state: paused; }
+figure.diagram .mo-api-alarm-keypad-still { opacity: 0; }
 figure.diagram .mo-api-alarm-keypad-0 { animation-name: mo-api-alarm-keypad-0; }
 figure.diagram .mo-api-alarm-keypad-1 { animation-name: mo-api-alarm-keypad-1; }
 figure.diagram .mo-api-alarm-keypad-2 { animation-name: mo-api-alarm-keypad-2; }
@@ -130,6 +133,8 @@ figure.diagram .mo-api-alarm-keypad-24 { animation-name: mo-api-alarm-keypad-24;
 figure.diagram .mo-api-alarm-keypad-25 { animation-name: mo-api-alarm-keypad-25; }
 figure.diagram .mo-api-alarm-keypad-26 { animation-name: mo-api-alarm-keypad-26; }
 figure.diagram .mo-api-alarm-keypad-27 { animation-name: mo-api-alarm-keypad-27; }
+figure.diagram .mo-api-alarm-keypad-28 { animation-name: mo-api-alarm-keypad-28; }
+figure.diagram .mo-api-alarm-keypad-29 { animation-name: mo-api-alarm-keypad-29; }
 }
 @keyframes mo-api-alarm-keypad-0 { 0.000% { opacity: 0 } 2.684% { opacity: 0 } 3.632% { opacity: 1 } 8.474% { opacity: 1 } 9.421% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-alarm-keypad-1 { 0.000% { opacity: 0; transform: translate(112px, 186px) } 2.737% { opacity: 0; transform: translate(112px, 186px) } 3.158% { opacity: 1; transform: translate(112px, 186px) } 5.526% { opacity: 1; transform: translate(378px, 186px) } 5.947% { opacity: 0; transform: translate(378px, 186px) } 100.000% { opacity: 0; transform: translate(378px, 186px) } }
@@ -143,20 +148,22 @@ figure.diagram .mo-api-alarm-keypad-27 { animation-name: mo-api-alarm-keypad-27;
 @keyframes mo-api-alarm-keypad-9 { 0.000% { opacity: 0; transform: translate(658px, 370px) } 25.895% { opacity: 0; transform: translate(658px, 370px) } 26.316% { opacity: 1; transform: translate(658px, 370px) } 28.684% { opacity: 1; transform: translate(382px, 370px) } 29.105% { opacity: 0; transform: translate(382px, 370px) } 100.000% { opacity: 0; transform: translate(382px, 370px) } }
 @keyframes mo-api-alarm-keypad-10 { 0.000% { opacity: 0 } 31.632% { opacity: 0 } 32.579% { opacity: 1 } 37.421% { opacity: 1 } 38.368% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-alarm-keypad-11 { 0.000% { opacity: 0; transform: translate(378px, 416px) } 31.684% { opacity: 0; transform: translate(378px, 416px) } 32.105% { opacity: 1; transform: translate(378px, 416px) } 34.474% { opacity: 1; transform: translate(112px, 416px) } 34.895% { opacity: 0; transform: translate(112px, 416px) } 100.000% { opacity: 0; transform: translate(112px, 416px) } }
-@keyframes mo-api-alarm-keypad-12 { 0.000% { opacity: 0 } 37.421% { opacity: 0 } 38.368% { opacity: 1 } 43.211% { opacity: 1 } 44.158% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-alarm-keypad-13 { 0.000% { opacity: 0; transform: translate(112px, 484px) } 37.474% { opacity: 0; transform: translate(112px, 484px) } 37.895% { opacity: 1; transform: translate(112px, 484px) } 40.263% { opacity: 1; transform: translate(378px, 484px) } 40.684% { opacity: 0; transform: translate(378px, 484px) } 100.000% { opacity: 0; transform: translate(378px, 484px) } }
-@keyframes mo-api-alarm-keypad-14 { 0.000% { opacity: 0 } 43.211% { opacity: 0 } 44.158% { opacity: 1 } 49.000% { opacity: 1 } 49.947% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-alarm-keypad-15 { 0.000% { opacity: 0; transform: translate(382px, 518px) } 43.263% { opacity: 0; transform: translate(382px, 518px) } 43.684% { opacity: 1; transform: translate(382px, 518px) } 46.053% { opacity: 1; transform: translate(658px, 518px) } 46.474% { opacity: 0; transform: translate(658px, 518px) } 100.000% { opacity: 0; transform: translate(658px, 518px) } }
-@keyframes mo-api-alarm-keypad-16 { 0.000% { opacity: 0 } 49.000% { opacity: 0 } 49.947% { opacity: 1 } 54.789% { opacity: 1 } 55.737% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-alarm-keypad-17 { 0.000% { opacity: 0; transform: translate(658px, 564px) } 49.053% { opacity: 0; transform: translate(658px, 564px) } 49.474% { opacity: 1; transform: translate(658px, 564px) } 51.842% { opacity: 1; transform: translate(382px, 564px) } 52.263% { opacity: 0; transform: translate(382px, 564px) } 100.000% { opacity: 0; transform: translate(382px, 564px) } }
-@keyframes mo-api-alarm-keypad-18 { 0.000% { opacity: 0 } 54.789% { opacity: 0 } 55.737% { opacity: 1 } 60.579% { opacity: 1 } 61.526% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-alarm-keypad-19 { 0.000% { opacity: 0; transform: translate(378px, 598px) } 54.842% { opacity: 0; transform: translate(378px, 598px) } 55.263% { opacity: 1; transform: translate(378px, 598px) } 57.632% { opacity: 1; transform: translate(112px, 598px) } 58.053% { opacity: 0; transform: translate(112px, 598px) } 100.000% { opacity: 0; transform: translate(112px, 598px) } }
-@keyframes mo-api-alarm-keypad-20 { 0.000% { opacity: 0 } 60.579% { opacity: 0 } 61.526% { opacity: 1 } 66.368% { opacity: 1 } 67.316% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-alarm-keypad-21 { 0.000% { opacity: 0; transform: translate(112px, 702px) } 60.632% { opacity: 0; transform: translate(112px, 702px) } 61.053% { opacity: 1; transform: translate(112px, 702px) } 63.421% { opacity: 1; transform: translate(378px, 702px) } 63.842% { opacity: 0; transform: translate(378px, 702px) } 100.000% { opacity: 0; transform: translate(378px, 702px) } }
-@keyframes mo-api-alarm-keypad-22 { 0.000% { opacity: 0 } 66.368% { opacity: 0 } 67.316% { opacity: 1 } 72.158% { opacity: 1 } 73.105% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-alarm-keypad-23 { 0.000% { opacity: 0; transform: translate(382px, 748px) } 66.421% { opacity: 0; transform: translate(382px, 748px) } 66.842% { opacity: 1; transform: translate(382px, 748px) } 69.211% { opacity: 1; transform: translate(658px, 748px) } 69.632% { opacity: 0; transform: translate(658px, 748px) } 100.000% { opacity: 0; transform: translate(658px, 748px) } }
-@keyframes mo-api-alarm-keypad-24 { 0.000% { opacity: 0 } 72.158% { opacity: 0 } 73.105% { opacity: 1 } 77.947% { opacity: 1 } 78.895% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-alarm-keypad-25 { 0.000% { opacity: 0; transform: translate(662px, 794px) } 72.211% { opacity: 0; transform: translate(662px, 794px) } 72.632% { opacity: 1; transform: translate(662px, 794px) } 75.000% { opacity: 1; transform: translate(958px, 794px) } 75.421% { opacity: 0; transform: translate(958px, 794px) } 100.000% { opacity: 0; transform: translate(958px, 794px) } }
-@keyframes mo-api-alarm-keypad-26 { 0.000% { opacity: 0 } 77.947% { opacity: 0 } 78.895% { opacity: 1 } 83.737% { opacity: 1 } 84.684% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-alarm-keypad-27 { 0.000% { opacity: 0; transform: translate(662px, 840px) } 78.000% { opacity: 0; transform: translate(662px, 840px) } 78.421% { opacity: 1; transform: translate(662px, 840px) } 80.789% { opacity: 1; transform: translate(958px, 840px) } 81.211% { opacity: 0; transform: translate(958px, 840px) } 100.000% { opacity: 0; transform: translate(958px, 840px) } }</style>
+@keyframes mo-api-alarm-keypad-12 { 0.000% { opacity: 0 } 34.000% { opacity: 0 } 34.947% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-api-alarm-keypad-13 { 0.000% { opacity: 0 } 37.421% { opacity: 0 } 38.368% { opacity: 1 } 43.211% { opacity: 1 } 44.158% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-alarm-keypad-14 { 0.000% { opacity: 0; transform: translate(112px, 484px) } 37.474% { opacity: 0; transform: translate(112px, 484px) } 37.895% { opacity: 1; transform: translate(112px, 484px) } 40.263% { opacity: 1; transform: translate(378px, 484px) } 40.684% { opacity: 0; transform: translate(378px, 484px) } 100.000% { opacity: 0; transform: translate(378px, 484px) } }
+@keyframes mo-api-alarm-keypad-15 { 0.000% { opacity: 0 } 43.211% { opacity: 0 } 44.158% { opacity: 1 } 49.000% { opacity: 1 } 49.947% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-alarm-keypad-16 { 0.000% { opacity: 0; transform: translate(382px, 518px) } 43.263% { opacity: 0; transform: translate(382px, 518px) } 43.684% { opacity: 1; transform: translate(382px, 518px) } 46.053% { opacity: 1; transform: translate(658px, 518px) } 46.474% { opacity: 0; transform: translate(658px, 518px) } 100.000% { opacity: 0; transform: translate(658px, 518px) } }
+@keyframes mo-api-alarm-keypad-17 { 0.000% { opacity: 0 } 49.000% { opacity: 0 } 49.947% { opacity: 1 } 54.789% { opacity: 1 } 55.737% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-alarm-keypad-18 { 0.000% { opacity: 0; transform: translate(658px, 564px) } 49.053% { opacity: 0; transform: translate(658px, 564px) } 49.474% { opacity: 1; transform: translate(658px, 564px) } 51.842% { opacity: 1; transform: translate(382px, 564px) } 52.263% { opacity: 0; transform: translate(382px, 564px) } 100.000% { opacity: 0; transform: translate(382px, 564px) } }
+@keyframes mo-api-alarm-keypad-19 { 0.000% { opacity: 0 } 54.789% { opacity: 0 } 55.737% { opacity: 1 } 60.579% { opacity: 1 } 61.526% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-alarm-keypad-20 { 0.000% { opacity: 0; transform: translate(378px, 598px) } 54.842% { opacity: 0; transform: translate(378px, 598px) } 55.263% { opacity: 1; transform: translate(378px, 598px) } 57.632% { opacity: 1; transform: translate(112px, 598px) } 58.053% { opacity: 0; transform: translate(112px, 598px) } 100.000% { opacity: 0; transform: translate(112px, 598px) } }
+@keyframes mo-api-alarm-keypad-21 { 0.000% { opacity: 0 } 57.158% { opacity: 0 } 58.105% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-api-alarm-keypad-22 { 0.000% { opacity: 0 } 60.579% { opacity: 0 } 61.526% { opacity: 1 } 66.368% { opacity: 1 } 67.316% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-alarm-keypad-23 { 0.000% { opacity: 0; transform: translate(112px, 702px) } 60.632% { opacity: 0; transform: translate(112px, 702px) } 61.053% { opacity: 1; transform: translate(112px, 702px) } 63.421% { opacity: 1; transform: translate(378px, 702px) } 63.842% { opacity: 0; transform: translate(378px, 702px) } 100.000% { opacity: 0; transform: translate(378px, 702px) } }
+@keyframes mo-api-alarm-keypad-24 { 0.000% { opacity: 0 } 66.368% { opacity: 0 } 67.316% { opacity: 1 } 72.158% { opacity: 1 } 73.105% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-alarm-keypad-25 { 0.000% { opacity: 0; transform: translate(382px, 748px) } 66.421% { opacity: 0; transform: translate(382px, 748px) } 66.842% { opacity: 1; transform: translate(382px, 748px) } 69.211% { opacity: 1; transform: translate(658px, 748px) } 69.632% { opacity: 0; transform: translate(658px, 748px) } 100.000% { opacity: 0; transform: translate(658px, 748px) } }
+@keyframes mo-api-alarm-keypad-26 { 0.000% { opacity: 0 } 72.158% { opacity: 0 } 73.105% { opacity: 1 } 77.947% { opacity: 1 } 78.895% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-alarm-keypad-27 { 0.000% { opacity: 0; transform: translate(662px, 794px) } 72.211% { opacity: 0; transform: translate(662px, 794px) } 72.632% { opacity: 1; transform: translate(662px, 794px) } 75.000% { opacity: 1; transform: translate(958px, 794px) } 75.421% { opacity: 0; transform: translate(958px, 794px) } 100.000% { opacity: 0; transform: translate(958px, 794px) } }
+@keyframes mo-api-alarm-keypad-28 { 0.000% { opacity: 0 } 77.947% { opacity: 0 } 78.895% { opacity: 1 } 83.737% { opacity: 1 } 84.684% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-alarm-keypad-29 { 0.000% { opacity: 0; transform: translate(662px, 840px) } 78.000% { opacity: 0; transform: translate(662px, 840px) } 78.421% { opacity: 1; transform: translate(662px, 840px) } 80.789% { opacity: 1; transform: translate(958px, 840px) } 81.211% { opacity: 0; transform: translate(958px, 840px) } 100.000% { opacity: 0; transform: translate(958px, 840px) } }</style>
 </svg>

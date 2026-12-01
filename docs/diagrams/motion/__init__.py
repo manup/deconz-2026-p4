@@ -235,12 +235,16 @@ class Replay(object):
     def __init__(self, seq):
         self.seq = seq
         self.arrows = []
+        self.marks = {}            # an arrow's order: its amber mark, shown once it has arrived
 
     def __getattr__(self, name):
         return getattr(self.seq, name)
 
     def msg(self, a, b, name, sub=None, **kw):
+        n = len(self.seq.f.parts)
         y = self.seq.msg(a, b, name, sub, **kw)
+        if kw.get('amber'):
+            self.marks[len(self.arrows)] = [p for p in self.seq.f.parts[n:] if 'class="f-now"' in p][0]
         xa, xb = self.seq.x[a], self.seq.x[b]
         k = 2 if xb > xa else -2
         self.arrows.append([(xa + k, y), (xb - k, y)])
@@ -256,13 +260,20 @@ class Replay(object):
     def play(self, m, t0=0.6, step=1.1, run=0.45, only=None):
         """Each message from t0, `step` seconds apart, lit while it is the one under way, a token
         along it; `only` picks the arrows by their order. Returns the time the last token arrives."""
-        picked = self.arrows if only is None else [self.arrows[i] for i in only]
+        order = list(range(len(self.arrows))) if only is None else list(only)
+        parts = self.seq.f.parts
         t = t0
-        for pts in picked:
+        for i in order:
+            pts = self.arrows[i]
             m.at(t, t + step, hotEdge(pts))
             m.travel(pts, t, t + run)
+            if i in self.marks:
+                # the still's mark of what is waited for, shown in motion once its message arrived
+                parts[parts.index(self.marks[i])] = '<g class="%s-still">%s</g>' % (m.p, self.marks[i])
+                m.stills = True
+                m.at(t + run, m.period, self.marks[i])
             t += step
         if t - step + run > m.period - 0.6:
             raise SystemExit('motion: %d messages need %.1f s, the loop is %.1f s'
-                             % (len(picked), t - step + run + 0.6, m.period))
+                             % (len(order), t - step + run + 0.6, m.period))
         return t - step + run
