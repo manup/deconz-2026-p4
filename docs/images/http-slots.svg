@@ -28,7 +28,7 @@
 <rect class="f-blk" x="455.2" y="220" width="111.8" height="26" rx="2"/><text class="f-num" x="461.2" y="237">e</text>
 <rect class="f-blk" x="463" y="274" width="117" height="26" rx="2"/><text class="f-num" x="469" y="291">f</text>
 <rect class="f-blk" x="741.2" y="112" width="72.8" height="26" rx="2"/><text class="f-num" x="747.2" y="129">h</text>
-<text class="f-sub" x="952" y="208">the late answer frees it</text>
+<text class="f-sub" x="944" y="208" text-anchor="end">the late answer frees it</text>
 <path class="f-br" d="M476 332 V344"/>
 <text class="f-err" x="476" y="328" text-anchor="middle">503, Retry-After: 1</text>
 <text class="f-sub" x="476" y="356" text-anchor="middle">h: no slot free; a second later, h again</text>

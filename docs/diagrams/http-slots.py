@@ -62,7 +62,8 @@ def build():
         svg += motion.text(X(t0) + 6, y + LH / 2.0, name, 'f-num')
         f.raw(svg)
         bars.append((t0, svg))
-    f.text(X(2.90) + S2, ys[1] + LH + 12, 'the late answer frees it', 'f-sub')
+    f.fits('the late answer frees it', 'f-sub', X(2.90) - X(2.20), 'the note under the slot lent still')
+    f.text(X(2.90), ys[1] + LH + 12, 'the late answer frees it', 'f-sub', 'end')
 
     # the clients' answers
     marks = []
