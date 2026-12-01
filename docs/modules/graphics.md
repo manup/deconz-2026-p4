@@ -18,7 +18,7 @@ The REST actor keeps the library and calls it on the core thread, for `/graphics
 
 ### A file checked
 
-![A graphic file of 110 octets laid out as a strip of fields in two rows, not to scale, its offsets above. The RIFF head: RIFF, its size 102, the form GRPH. HEAD: its tag, size 4, version and flags. STRS: its tag, size 13, one text, its length 7, the text's octets skipped, and a pad octet because 13 is odd. PNTS: its tag, size 40, 2 records of 16 octets, the records skipped. A chunk not known, XTRA, its size and its body skipped whole. Under each part, the verdicts it can give: the RIFF NOT_GRPH or SIZE, HEAD HEAD, TWICE or SIZE, STRS TEXTS, PNTS RECORDS. On the site each field lights in turn while a readout names the step, from STEP_RIFF to STEP_END, and what it checks.](../images/graphics-check.png)
+![A small graphic file laid out as a strip of fields, its offsets above, not to scale: the RIFF head, then chunks HEAD, STRS with one text, PNTS with two records, and one not known. The check gathers the fixed fields one at a time and skips what a chunk's head says it may: a text's octets, the records, a chunk not known. Under each part are the verdicts it can give; the first wrong field ends the check. On the site each field lights in turn while a readout names the step.](../images/graphics-check.png)
 
 The check refuses the same files as `grph.js`'s `checkStructure`, so a file the library keeps is one the web app can read.
 

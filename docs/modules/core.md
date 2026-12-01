@@ -76,7 +76,7 @@ Because the core actor reports started only after the load, every kept device is
 
 A rule fires at the core's next turn, never inside the event; a rule waiting on time gets a tick each second.
 
-![A step line of one item's value over six sets, 0, 1, 1, 2, 3, 0, and under it a grid of five conditions on that item, eq 1, ne 1, gt 1, lt 1 and dx, with a green mark where each holds on the set's event: eq 1 at the second set only; ne 1 at the fourth, fifth and sixth; gt 1 at the fourth only, where it crosses; lt 1 at the sixth only; dx at every set that changed the value. On the site a cursor walks the sets and the marks appear as it passes. Notes say an event of another item only reads this one, and that ddx, in and not in wait on time while stable never triggers.](../images/rule-edges.png)
+![A step line of one item's value over six sets, 0, 1, 1, 2, 3, 0, above a grid of five conditions on it, eq 1, ne 1, gt 1, lt 1 and dx, with a mark where each holds on its item's event. Each holds only when that event made it so: eq and ne only on a set that changed the value, gt and lt only where it crossed 1, dx at every change, so the second set of 1 holds for none. Notes say an event of another item only reads this one, and that ddx, in and not in wait on time while stable never triggers. On the site a cursor walks the sets.](../images/rule-edges.png)
 
 ### A schedule
 
