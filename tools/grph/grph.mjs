@@ -20,9 +20,10 @@
    is given to every instance that has the input, or with a chain, 17/4:state/on=1, to
    that instance alone.
    render paints with the web app's own painter in headless Chrome (CHROME names it), so
-   the picture is what the page shows; --root is where another file an instance names is
-   found, the first that holds it of each given, the tree's graphics/ when none is; the pose is made in Node first, so a file
-   that cannot be drawn fails here, not in a blank picture. put checks a file as p4 will
+   the picture is what the page shows. --root is where another file an instance names is
+   found: given more than once, the first root that holds the file; given none, the tree's
+   graphics/. The pose is made in Node first, so a file that cannot be drawn fails here,
+   not in a blank picture. put checks a file as p4 will
    and its references as p4 does not before it sends it. A key is read from its file, of
    mode 600, never from the command line, and never written out. */
 
