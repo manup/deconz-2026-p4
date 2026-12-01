@@ -1,0 +1,47 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="400" viewBox="-24 0 1120 400"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A GROUP'S LIGHTS, KEPT ON THE LIGHTS</text>
+<text class="f-lead" x="24" y="54">PUT /groups/3 {"lights": ["5", "6"]}: each light told one command at a time, retried, and checked now and then</text>
+<text class="f-lab" x="24" y="114">light 5</text>
+<path class="f-life" d="M112 110 L1048 110"/>
+<rect class="f-blk" x="124" y="96" width="130" height="28" rx="2"/>
+<text class="f-id" x="136" y="114.5">Add Group 3</text>
+<text class="f-sub" x="126" y="142">SUCCESS: done</text>
+<rect class="f-blk" x="824" y="96" width="224" height="28" rx="2"/>
+<text class="f-id" x="836" y="114.5">Get Group Membership</text>
+<text class="f-sub" x="826" y="142">lists 3: nothing to do</text>
+<text class="f-lab" x="24" y="206">light 6</text>
+<path class="f-life" d="M112 202 L1048 202"/>
+<rect class="f-blk" x="264" y="188" width="130" height="28" rx="2"/>
+<text class="f-id" x="276" y="206.5">Add Group 3</text>
+<text class="f-sub" x="266" y="234">no answer</text>
+<rect class="f-blk" x="404" y="188" width="130" height="28" rx="2"/>
+<text class="f-id" x="416" y="206.5">Add Group 3</text>
+<text class="f-sub" x="406" y="234">again: no answer</text>
+<rect class="f-blk" x="544" y="188" width="130" height="28" rx="2"/>
+<text class="f-id" x="556" y="206.5">Add Group 3</text>
+<text class="f-sub" x="546" y="234">third: no answer</text>
+<text class="f-err" x="686" y="234">given up</text>
+<rect class="f-blk" x="824" y="188" width="224" height="28" rx="2"/>
+<text class="f-id" x="836" y="206.5">Get Group Membership</text>
+<text class="f-sub" x="826" y="234">lists 1, not 3: so again</text>
+<rect class="f-blk" x="824" y="242" width="224" height="28" rx="2"/>
+<text class="f-id" x="836" y="260.5">Add Group 3</text>
+<text class="f-sub" x="826" y="286">SUCCESS: done</text>
+<path class="f-rule" d="M112 310 L1048 310"/>
+<path class="f-tick" d="M124 310 L124 315"/>
+<text class="f-axl" x="124" y="329">0 s</text>
+<path class="f-tick" d="M264 310 L264 315"/>
+<text class="f-axl" x="264" y="329">0.25 s</text>
+<path class="f-tick" d="M404 310 L404 315"/>
+<text class="f-axl" x="404" y="329">10.25 s</text>
+<path class="f-tick" d="M544 310 L544 315"/>
+<text class="f-axl" x="544" y="329">20.25 s</text>
+<path class="f-tick" d="M684 310 L684 315"/>
+<text class="f-axl" x="684" y="329">30.25 s</text>
+<path class="f-tick" d="M824 310 L824 315"/>
+<text class="f-axl" x="824" y="329">30 min later</text>
+<path class="f-br" d="M804 316 L810 304 M810 316 L816 304"/>
+<text class="f-sub" x="120" y="352">not to scale: one command each 250 ms, an answer waited for 10 s, three tries; every 30 minutes each light heard in the last 5 is asked what it holds</text>
+<rect class="f-tag" x="24" y="375" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="384">a command to one light</text>
+</svg>
