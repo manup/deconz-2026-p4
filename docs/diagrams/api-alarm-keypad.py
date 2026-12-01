@@ -11,7 +11,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
-import motion  # noqa: E402
 from figure import S4  # noqa: E402
 
 W = 1072
@@ -27,7 +26,6 @@ def build():
     seq = figure.Seq(f, {'pad': (110, 'keypad', 'IAS ACE client'),
                          'gw': (540, 'gateway', 'its alarm system'),
                          'rest': (960, 'event stream', 'REST clients')}, f.top + 8, head_w=170)
-    seq = motion.Replay(seq)
 
     seq.label('ARMED BY ITS CODE', x=122)
     seq.msg('pad', 'gw', 'Arm: away, its code', 'from its ZHAAncillaryControl endpoint')
@@ -53,9 +51,6 @@ def build():
 
     ly = f.legend(end + 30, [('out', 'a frame, or a step of the gateway'), ('back', 'an answer or an event'),
                              ('now', 'what the keypad hears back')])
-    m = motion.Motion(f, 'api-alarm-keypad', period=15)
-    seq.play(m, step=1.1)
-    m.end()
     f.h = ly + S4
     return f
 

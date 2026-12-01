@@ -11,7 +11,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
-import motion  # noqa: E402
 from figure import S4  # noqa: E402
 
 W = 1072
@@ -26,7 +25,6 @@ def build():
     seq = figure.Seq(f, {'client': (110, 'client', 'tools/grph, or any'),
                          'gw': (540, 'gateway', 'its graphics'),
                          'ev': (960, 'event stream', 'sockets that asked')}, f.top + 8, head_w=170)
-    seq = motion.Replay(seq)
 
     seq.msg('client', 'gw', 'PUT …/graphics/plan/ground', 'its head: 3078 octets, Expect: 100-continue')
     seq.self_msg('gw', 'the head alone checked', 'its API key, name, length, the room left')
@@ -42,9 +40,6 @@ def build():
 
     ly = f.legend(end + 30, [('out', 'a request, or a step of the gateway'), ('back', 'an answer or an event'),
                              ('now', 'served from now on')])
-    m = motion.Motion(f, 'api-graphics-upload', period=14)
-    seq.play(m, step=1.1)
-    m.end()
     f.h = ly + S4
     return f
 
