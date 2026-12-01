@@ -86,6 +86,10 @@ typedef struct TlsApi
                                     int length, void *callback, void *user);
     void *(*PEM_read_bio_X509)(void *bio, void **x509, void *callback, void *user);
     void *(*PEM_read_bio_PrivateKey)(void *bio, void **key, void *callback, void *user);
+    /* its size_t a 64-bit integer, as on every target p4 builds for */
+    int (*EVP_PBE_scrypt)(const char *password, uint64_t passwordLength, const unsigned char *salt,
+                          uint64_t saltLength, uint64_t n, uint64_t r, uint64_t p, uint64_t maxMemory,
+                          unsigned char *key, uint64_t keyLength);
     /* libssl */
     const void *(*TLS_server_method)(void);
     const void *(*TLS_client_method)(void);
@@ -180,7 +184,7 @@ static int tlsLoadCrypto(const PlLibrary *c)
            TLS_LOAD(c, X509V3_EXT_conf_nid) && TLS_LOAD(c, X509_add_ext) && TLS_LOAD(c, X509_EXTENSION_free) &&
            TLS_LOAD(c, X509_sign) && TLS_LOAD(c, X509_STORE_add_cert) &&
            TLS_LOAD(c, PEM_write_bio_X509) && TLS_LOAD(c, PEM_write_bio_PrivateKey) && TLS_LOAD(c, PEM_read_bio_X509) &&
-           TLS_LOAD(c, PEM_read_bio_PrivateKey);
+           TLS_LOAD(c, PEM_read_bio_PrivateKey) && TLS_LOAD(c, EVP_PBE_scrypt);
 }
 
 static int tlsLoadSsl(const PlLibrary *s)
@@ -892,4 +896,20 @@ void Tls_SessionClose(TlsSession *session)
         s_api.SSL_free(session->ssl);
 
     Dc_memset(session, 0, sizeof(*session));
+}
+
+DcStatus Tls_Scrypt(DcStr password, DcStr salt, uint32_t n, uint32_t r, uint32_t p, uint8_t *out, uint32_t length)
+{
+    if (!s_isLoaded)
+        return DC_ERR_UNSUPPORTED;
+
+    /* maxMemory 0: OpenSSL's own bound, 32 MiB, past the 1 MiB deCONZ v2's parameters take */
+    if (s_api.EVP_PBE_scrypt(password.text, password.length, (const unsigned char *)salt.text, salt.length, n, r, p,
+                             0, out, length) != 1)
+    {
+        s_api.ERR_clear_error();
+        return DC_ERR_INVALID;
+    }
+
+    return DC_OK;
 }

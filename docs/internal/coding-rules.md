@@ -63,7 +63,9 @@ reader's review.
 
 - No allocation from the system: memory is static, as tables, rings and arenas. The actor
   service and SQLite allocate from static memory of their own; OpenSSL's heap is the one
-  exception, bounded by a fixed number of TLS connections.
+  exception, bounded by a fixed number of TLS connections and by the 1 MiB an alarm code's
+  scrypt takes while it runs, one at a time (the owner, 2026-12-01: "implement as you
+  suggest", `alarm-plan.md`).
 - An arena is marked where its lifetime begins and rewound where it ends.
 - Running out is a status (`DC_ERR_NO_SPACE`) and a counter, never a crash.
 - The whole application takes 32 MiB, 64 at most (2026-11-15); a small target takes sizes

@@ -276,6 +276,24 @@ static void testRefusals(void)
     Tls_ContextClose(&client);
 }
 
+/* RFC 7914's vector of the parameters deCONZ v2 hashes an alarm code with */
+static void testScrypt(void)
+{
+    static const uint8_t expected[64] = {
+        0xfd, 0xba, 0xbe, 0x1c, 0x9d, 0x34, 0x72, 0x00, 0x78, 0x56, 0xe7, 0x19, 0x0d, 0x01, 0xe9, 0xfe,
+        0x7c, 0x6a, 0xd7, 0xcb, 0xc8, 0x23, 0x78, 0x30, 0xe7, 0x73, 0x76, 0x63, 0x4b, 0x37, 0x31, 0x62,
+        0x2e, 0xaf, 0x30, 0xd9, 0x2e, 0x22, 0xa3, 0x88, 0x6f, 0xf1, 0x09, 0x27, 0x9d, 0x98, 0x30, 0xda,
+        0xc7, 0x27, 0xaf, 0xb9, 0x4a, 0x83, 0xee, 0x6d, 0x83, 0x60, 0xcb, 0xdf, 0xa2, 0xcc, 0x06, 0x40,
+    };
+    uint8_t out[64];
+
+    CHECK(Tls_Scrypt(DC_STR("password"), DC_STR("NaCl"), 1024, 8, 16, out, sizeof(out)) == DC_OK &&
+              memcmp(out, expected, sizeof(out)) == 0,
+          "scrypt of N 1024, r 8, p 16: RFC 7914's vector");
+    CHECK(Tls_Scrypt(DC_STR("password"), DC_STR("NaCl"), 1000, 8, 16, out, sizeof(out)) == DC_ERR_INVALID,
+          "an N no power of two refused");
+}
+
 int main(int argc, char **argv)
 {
     /* a directory of its own; then, optionally, a libssl, its libcrypto and the name it gives */
@@ -293,5 +311,6 @@ int main(int argc, char **argv)
     testContexts();
     testSession();
     testRefusals();
+    testScrypt();
     return Harness_Finish("unit.tls");
 }

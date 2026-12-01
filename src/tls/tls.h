@@ -13,6 +13,8 @@
 
 /* TLS behind one interface, so the backend can be switched: OpenSSL 4 or 3, opened at run
    time, is the backend (tls_openssl.c); none found, Tls_Init says so and HTTPS stays off.
+   Beside it the one key derivation p4 asks of the same backend, scrypt, which deCONZ v2 hashes
+   an alarm system's code with.
 
    A session holds no socket. What the peer sent goes in with Tls_PutReceived; what is to
    go to it comes out of Tls_TakeOutgoing; the caller moves both between the session and
@@ -31,6 +33,7 @@
 
 #include <stdint.h>
 #include "dc_status.h"
+#include "dc_str.h"
 
 #define TLS_PEM_MAX (64 * 1024)         /* a certificate, a key or the certificates to trust, read whole */
 #define TLS_ERROR_TEXT_MAX 160
@@ -112,5 +115,10 @@ DcStatus Tls_TakeOutgoing(TlsSession *session, uint8_t *out, uint32_t cap, uint3
 /* A close_notify for the peer, into what Tls_TakeOutgoing gives. */
 DcStatus Tls_Shutdown(TlsSession *session);
 void Tls_SessionClose(TlsSession *session);
+
+/* scrypt (RFC 7914) of password and salt, of cost n, block size r and parallelism p, into
+   length octets of out: DC_ERR_UNSUPPORTED before Tls_Init found a backend, DC_ERR_INVALID
+   when it refused. It takes 128 * r * n octets of OpenSSL's heap while it runs. */
+DcStatus Tls_Scrypt(DcStr password, DcStr salt, uint32_t n, uint32_t r, uint32_t p, uint8_t *out, uint32_t length);
 
 #endif /* TLS_H */
