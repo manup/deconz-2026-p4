@@ -4,7 +4,7 @@
 
 `/sensors` lists the gateway's sensors by their ids and shows each one. A client can also rename a sensor, change its settings, set a switch's button event, search for new sensors, make and set virtual sensors and delete a sensor. Every path starts with `/api/<apikey>`.
 
-Most sensors belong to a device. The gateway also has virtual sensors that belong to no device. The Daylight sensor tells the sun's phase at the place its `lat` and `long` give. A CLIP sensor is made by a client to keep a value of its own, such as a flag or a status, that rules can read. The three kinds differ in who makes them and who sets their state:
+Besides the sensors of its devices, the gateway has virtual sensors that belong to no device. The Daylight sensor tells the sun's phase at the place its `lat` and `long` give. A CLIP sensor is made by a client to keep a value of its own, such as a flag or a status, that rules can read. The three kinds differ in who makes them and who sets their state:
 
 ![Three rows, one for each kind of sensor, with who makes it and who sets its state. A device's sensor is made by its DDF when the device joins, and the device's reports set its state; only a switch's buttonevent may also be set by PUT. The Daylight sensor is made by the gateway, with the coordinator's MAC and -01 as its uniqueid. The gateway sets it every 10 seconds from the sun at the lat and long of the config. A CLIP sensor is made by a client with POST, and the client sets its state with PUT.](../images/api-sensors-kinds.png)
 
