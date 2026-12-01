@@ -51,6 +51,28 @@ function played(name, out = new Set()) {
     return out;
 }
 
+/* The symbol a figure's control names: the figure's own, or the one an instance draws, by
+   its chain from the drawing. */
+function symbolAt(doc, symbolName, chain) {
+    if (chain === '')
+        return symbolName ? doc.symbols.find((s) => s.name === symbolName) : doc.symbols[0];
+
+    let d = doc;
+    let symbol = null;
+
+    for (const id of chain.split('/').map(Number)) {
+        const inst = d.instances.find((i) => i.id === id);
+        if (!inst)
+            return null;
+        d = inst.file ? read(new Uint8Array(readFileSync(fileOf(inst.file)))) : d;
+        symbol = inst.file ? d.symbols.find((s) => s.name === inst.symbolName) : d.symbols.find((s) => s.id === inst.symbol);
+        if (!symbol)
+            return null;
+    }
+
+    return symbol;
+}
+
 test('each figure has its still, each file it plays is linked by the page, and each control an input', () => {
     const linked = new Set([...page.matchAll(/<link rel="preload"[^>]*href="([^"]+)\.grph"/g)]
         .map((m) => m[1].split('/').slice(-2).join('/')));
@@ -64,12 +86,8 @@ test('each figure has its still, each file it plays is linked by the page, and e
 
         const doc = read(new Uint8Array(readFileSync(fileOf(figure.file))));
         for (const c of figure.controls || []) {
-            let symbol = doc.symbols[0];
-            if (c.instance) {
-                const inst = doc.instances.find((i) => i.id === Number(c.instance));
-                assert.ok(inst, `${name}: an instance ${c.instance}`);
-                symbol = read(new Uint8Array(readFileSync(fileOf(inst.file)))).symbols.find((s) => s.name === inst.symbolName);
-            }
+            const symbol = symbolAt(doc, figure.symbol, c.instance || '');
+            assert.ok(symbol, `${name}: a symbol at ${c.instance || 'the figure'}`);
             assert.ok(symbol.inputs.some((i) => i.name === c.input), `${name}: ${c.input}`);
         }
     }

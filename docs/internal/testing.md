@@ -30,7 +30,7 @@ exactly one level, chosen by what it needs:
 | fuzz | `test/fuzz/` | one module's core | that its invariants hold for any input (§4) |
 | audit | `test/audit/` | the source tree | the rules of `coding-rules.md` a machine can check |
 | webapp | `webapp/test/` | Node's own runner (`node --test`), no package; not run where no Node is found | the page's modules without a browser: its formatting, its state, and its link to p4 on a fake socket and clock (`webapp-plan.md` §7) |
-| webapp | `tools/grph/test/` | the same, as `tools.grph` | the graphic files' CLI: the library's texts compiled to their committed files octet for octet, decompiled and compiled again the same, what the compiler refuses (`graphics-plan.md` §9) |
+| webapp | `tools/grph/test/` | the same, as `tools.grph` | the graphic files' CLI: the library's texts compiled to their committed files octet for octet, decompiled and compiled again the same, what the compiler refuses (`graphics-plan.md` §9); the format's page: its tables and its octets as `grph.js` writes them, its own examples compiled to their files, each figure's still, linked files and controls (§15) |
 
 **The platform's suites** (`unit.pl_*`) are unit suites whose module is the system's
 own: `unit.pl_net` uses the clock and real sockets, on one thread. A suite that opens a

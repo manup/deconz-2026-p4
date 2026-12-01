@@ -47,18 +47,21 @@ function recordTable(tag) {
     return rows.join('\n');
 }
 
-const ENUM_FIELDS = {
-    fillKind: '`STYL` `fillKind`', line: '`STYL` `line`', cap: '`STYL` `cap`', join: '`STYL` `join`',
-    align: '`TSTY` `align`', segment: '`SEGS` `kind`', inputKind: '`INPT` `kind`', gesture: '`HITS` `gesture`',
-    easing: '`KEYS` `easing`', mode: '`STAT` `mode`', test: '`TRAN` `test`',
-};
+/* The field each enumeration is of, by chunk and field. */
+const ENUM_OF = {'STYL.fillKind': 'fillKind', 'STYL.line': 'line', 'STYL.cap': 'cap', 'STYL.join': 'join',
+                 'TSTY.align': 'align', 'SEGS.kind': 'segment', 'INPT.kind': 'inputKind', 'HITS.gesture': 'gesture',
+                 'KEYS.easing': 'easing', 'STAT.mode': 'mode', 'TRAN.test': 'test'};
 
 function enumTable() {
     const rows = ['| Field | Values |', '| --- | --- |'];
 
     for (const [name, values] of Object.entries(ENUMS)) {
+        const field = Object.keys(ENUM_OF).find((f) => ENUM_OF[f] === name);
+        if (!field)
+            throw new Error(`the enumeration ${name} is of no field the page knows`);
+        const [tag, key] = field.split('.');
         const listed = values.map((v, i) => (v === null ? null : `${i} \`${v}\``)).filter(Boolean).join(', ');
-        rows.push(`| ${ENUM_FIELDS[name]} | ${listed} |`);
+        rows.push(`| \`${tag}\` \`${key}\` | ${listed} |`);
     }
 
     return rows.join('\n');
@@ -76,8 +79,11 @@ const FLAG_FIELDS = {
 function flagTable() {
     const rows = ['| Field | Bit | Means |', '| --- | ---: | --- |'];
 
-    for (const [name, bit] of Object.entries(FLAGS))
+    for (const [name, bit] of Object.entries(FLAGS)) {
+        if (!FLAG_FIELDS[name])
+            throw new Error(`the flag ${name} is of no field the page knows`);
         rows.push(`| ${FLAG_FIELDS[name][0]} | ${bit} | ${FLAG_FIELDS[name][1]} |`);
+    }
 
     return rows.join('\n');
 }
@@ -89,7 +95,8 @@ function propertyTable() {
     const rows = ['| Code | Property | Of | Unit |', '| ---: | --- | --- | --- |'];
 
     for (const [code, name, kind, unit] of PROPERTIES) {
-        const of = kind === 'any' ? 'a path, a group, a label or an instance' : `a ${kind === 'text' ? 'label' : kind}`;
+        const of = {any: 'a path, a group, a label or an instance', placed: 'a group or an instance', text: 'a label'}[kind] ||
+            `a ${kind}`;
         const shown = name === 'textStyle' ? 'a text style\'s id' : UNITS[unit];
         rows.push(`| ${code} | \`${name}\` | ${of} | ${shown} |`);
     }
@@ -107,11 +114,6 @@ export function smallDoc() {
                  segments: [{kind: 1, flags: 0, p1: 2, p2: 0, p3: 0}]}],
     };
 }
-
-/* The enumeration each field's value is of, by chunk and field. */
-const ENUM_OF = {'STYL.fillKind': 'fillKind', 'STYL.line': 'line', 'STYL.cap': 'cap', 'STYL.join': 'join',
-                 'TSTY.align': 'align', 'SEGS.kind': 'segment', 'INPT.kind': 'inputKind', 'HITS.gesture': 'gesture',
-                 'KEYS.easing': 'easing', 'STAT.mode': 'mode', 'TRAN.test': 'test'};
 
 const hex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join(' ');
 
@@ -219,7 +221,7 @@ function asArgument(value) {
 
 function stills(page) {
     for (const [name, figure] of Object.entries(figures(page))) {
-        const inputs = Object.entries(figure.inputs || {}).map(([input, value]) => [input, value]);
+        const inputs = Object.entries(figure.inputs || {});
         for (const [chain, given] of Object.entries(figure.instances || {}))
             inputs.push(...Object.entries(given).map(([input, value]) => [`${chain}:${input}`, value]));
         const args = [join(here, 'grph.mjs'), 'render', fileOf(figure.file), join(OWN, name + '.png'),
