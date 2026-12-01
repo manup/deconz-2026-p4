@@ -10,6 +10,12 @@ to hard code anything here, this would allow us to add/modify items without havi
 the c code base"; "the Qt style vonversion should go [...] since we jave our own json write
 and parse functions, we should only care about the proper input/outputs".
 
+The owner, 2026-12-01, asked whether a PUT that sets one key and is refused another should act
+on neither: "I just merged some PRs in legacy deconz basically the keys should be generic and
+checked based on the DDF ideally without hard coding." The PRs are deCONZ v2's #8719, "Apply
+range of generic DDF items", and #8720, "Allow writing DDF config items of sensors via REST":
+a config key a sensor's DDF has is written through it, its value checked by the item's range.
+
 ## 1. What the item files hold, and lack
 
 deCONZ v2's generic items, `devices/generic/items/*.json` (deCONZ commit d35ca41c), 232 files.

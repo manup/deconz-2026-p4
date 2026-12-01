@@ -74,6 +74,13 @@ are, told in the brief's `Motion:` line. `node test/tools/figure_frames.mjs` sho
 chosen times of its loop, in either theme, to check it. suckless-docs has no motion; the package is
 offered to that project, not its files changed here.
 
+The owner, the same day, of what came of it: "Oha this wasn't really my intention the more
+graphics were meant for the formats/graphics.html page to better see the capabilities. However I
+like many of the new graphics on the other pages, only the wording has suffered a bit which is
+unfortunate also sequence diagram animations are too distracting." So the other pages keep their
+new figures, a sequence is still, and their prose is set right again: plain, whole sentences
+before brevity. The format page's examples are `graphics-plan.md` §15's.
+
 ## 3. Steps
 
 Each a commit of its own, every suite green after it.
