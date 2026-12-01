@@ -41,8 +41,8 @@ def build():
         f.block(RX, y - 24, RW, 48, name, sub, kind)
 
     result(R1, 'finished', 'at its value: done')
-    result(R2 + 40, 'refused', 'not SUCCESS', 'gap')
-    result(R2 + 104, 'failed', 'after 180 s', 'gap')
+    result(R2 + 40, 'refused', 'not SUCCESS')
+    result(R2 + 104, 'failed', 'after 180 s')
 
     e = {}
     e['send'] = sm.edge('call', 'send', 'e', 'w', off=(-10, -10), label='turn', at=(X['call'] + 80, R1 - 18),
@@ -78,7 +78,9 @@ def build():
     f.group(MX, ry, W - 2 * MX, 'GET /lights/5', 'state.bri as the light last said it; a changed event when it changes')
     jx, jy = MX, ry + 32
     m = motion.Motion(f, 'api-lights-statechange', period=27)
-    m.still(sm.hot('sync'))
+    # the result a request hopes for, as device-state-change marks it; in motion the state it is in
+    m.still(motion.rect(RX, R1 - 24, RW, 48, 'f-amb') + motion.text(RX + 12, R1 - 3, 'finished', 'f-aid') +
+            motion.text(RX + 12, R1 + 13, 'at its value: done', 'f-asub'))
     m.still(motion.text(jx, jy, '"bri": 180  until the light says 254, then  "bri": 254', 'f-msg'))
     m.still(motion.text(jx, jy + 20, 'the PUT was answered before any of this: [{"success": {"/lights/5/state/bri": 254}}]',
                         'f-sub'))
@@ -146,8 +148,8 @@ def build():
     bri(254, 24.5, 27.0)
     say(24.5, 27.0, 'its report says 254: finished')
 
-    ly = f.legend(jy + 52, [('now', 'where it waits for the light'), ('blk', 'a state, or its end'), ('gap', 'an end, nothing changed'),
-                            ('out', 'what moves it'), ('back', 'its send tried again')])
+    ly = f.legend(jy + 52, [('blk', 'a state, a result'), ('out', 'what moves it'), ('back', 'its send tried again'),
+                            ('amb', 'the result a request hopes for')])
     m.end()
     f.h = ly + S4
     return f

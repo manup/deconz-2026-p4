@@ -9,7 +9,8 @@ Boxes:     the states by the names GET of a request on /devices shows: queued (a
            failed; GET's bri meanwhile
 Arrows:    turn, confirmed, not sent or no confirm in 20 s, heard at its value, 5 s not heard,
            confirmed back to verifying, sent again 5 s after a read; any state to refused and failed
-Highlight: verifying, where it waits for the light; on the site the state it is in
+Highlight: finished, the result a request hopes for, as device-state-change marks it; on the
+           site the state it is in
 Motion:    one loop of 27 s in real time: STATE_CHANGE_STATE_MS, 5 s, waited in verifying each time;
            first a report lost, read back at 254; then a light that missed it, its report and
            the read both 180, so it is sent again and reports 254. The confirms and the turns
