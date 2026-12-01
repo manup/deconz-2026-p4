@@ -76,6 +76,13 @@ typedef struct ZclServerSink
     void (*event)(void *context, const ZclServerEvent *event);
     uint64_t (*wallMs)(void *context);      /* the wall clock, 0 when none: Pl_WallClockMs */
     DcTimeUtcOffset utcOffset;           /* the system's time zone: Pl_UtcOffset */
+    /* the alarm system's, for a keypad's IAS ACE, each 0 for none: an Arm of mode with code, whole
+       when its length fits the frame, its Arm Response's notification; the keypad's panel status
+       and seconds left, 0 when it is in no system; an Emergency, Fire or Panic of command heard */
+    uint8_t (*aceArm)(void *context, const ModelDevice *device, uint8_t endpoint, uint8_t mode, DcStr code,
+                      int isWhole);
+    int (*acePanel)(void *context, const ModelDevice *device, uint8_t *status, uint8_t *seconds);
+    void (*aceAlarm)(void *context, const ModelDevice *device, uint8_t endpoint, uint8_t command);
     void *context;
 } ZclServerSink;
 

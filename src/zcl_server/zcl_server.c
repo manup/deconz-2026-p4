@@ -506,20 +506,23 @@ static int zclServerIsKeypad(const ZclServer *server, const ModelDevice *device,
     return 0;
 }
 
-/* IAS ACE, client to server, as legacy's ias_ace.cpp answers a keypad without an alarm
-   system, as p4 has none yet: an Arm "not ready", or "invalid
-   code" for a code longer than the frame; Get Panel Status "not ready", no seconds left,
-   the default sound, no alarm. Each response server to client, default response disabled,
-   with the request's sequence number. Emergency, Fire and Panic are taken, as legacy takes
-   them unanswered; the rest are not supported. */
+/* IAS ACE, client to server, as deCONZ v2's ias_ace.cpp answers a keypad: an Arm by the alarm
+   system the sink holds, "not ready" from a keypad in none, "invalid code" for a code longer than
+   the frame; Get Panel Status the system's status and, in a delay, its seconds left, the default
+   sound, an emergency in alarm, or "not ready" from a keypad in none. Each response server to
+   client, default response disabled, with the request's sequence number. Emergency, Fire and
+   Panic are told the sink and taken, as deCONZ v2 takes them unanswered; the rest are not
+   supported. */
 static ZclCodecTaken zclServerAce(ZclServer *server, const ModelDevice *device, const NetDataIndication *indication,
                                   const ZclCodecHeader *header)
 {
+    const ZclServerSink *sink = &server->sink;
     const uint8_t *payload = indication->asdu + header->payloadOffset;
     uint32_t length = indication->asduLength - header->payloadOffset;
     uint8_t answer[4];
     uint32_t answerLength = 0;
     uint8_t command = 0;
+    int isWhole;
     NetDataRequest request;
 
     if ((header->frameControl & (ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT)) != ZCL_FC_CLUSTER_SPECIFIC ||
@@ -527,7 +530,12 @@ static ZclCodecTaken zclServerAce(ZclServer *server, const ModelDevice *device, 
         return ZCL_CODEC_NOT_TAKEN;
 
     if (header->command >= ZCL_CMD_IAS_ACE_EMERGENCY && header->command <= ZCL_CMD_IAS_ACE_PANIC)
+    {
+        if (sink->aceAlarm)
+            sink->aceAlarm(sink->context, device, indication->srcEndpoint, header->command);
+
         return ZCL_CODEC_TAKEN;
+    }
 
     if (header->command == ZCL_CMD_IAS_ACE_ARM)
     {
@@ -536,10 +544,17 @@ static ZclCodecTaken zclServerAce(ZclServer *server, const ModelDevice *device, 
             return ZCL_CODEC_MALFORMED;
 
         command = ZCL_CMD_IAS_ACE_ARM_RESPONSE;
+        isWhole = payload[1] <= length - 2;
         answer[0] = ZCL_IAS_ACE_ARM_NOTIFICATION_NOT_READY_TO_ARM;
 
-        if (payload[1] > length - 2)
+        if (!isWhole)
             answer[0] = ZCL_IAS_ACE_ARM_NOTIFICATION_INVALID_ARM_DISARM_CODE;
+
+        if (sink->aceArm && isWhole)
+            answer[0] = sink->aceArm(sink->context, device, indication->srcEndpoint, payload[0],
+                                     DcStr_Make((const char *)payload + 2, payload[1]), 1);
+        else if (sink->aceArm)
+            answer[0] = sink->aceArm(sink->context, device, indication->srcEndpoint, payload[0], DC_STR(""), 0);
 
         answerLength = 1;
     }
@@ -549,7 +564,17 @@ static ZclCodecTaken zclServerAce(ZclServer *server, const ModelDevice *device, 
         answer[0] = ZCL_IAS_ACE_PANEL_STATUS_NOT_READY_TO_ARM;
         answer[1] = 0;                      /* seconds left */
         answer[2] = ZCL_IAS_ACE_AUDIBLE_NOTIFICATION_DEFAULT_SOUND;
-        answer[3] = 0;                      /* no alarm */
+        answer[3] = ZCL_IAS_ACE_ALARM_STATUS_NO_ALARM;
+
+        if (sink->acePanel && !sink->acePanel(sink->context, device, &answer[0], &answer[1]))
+        {
+            answer[0] = ZCL_IAS_ACE_PANEL_STATUS_NOT_READY_TO_ARM;
+            answer[1] = 0;
+        }
+
+        if (answer[0] == ZCL_IAS_ACE_PANEL_STATUS_IN_ALARM)
+            answer[3] = ZCL_IAS_ACE_ALARM_STATUS_EMERGENCY;
+
         answerLength = 4;
     }
     else

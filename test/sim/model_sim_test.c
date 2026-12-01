@@ -529,6 +529,7 @@ static void testZclServer(void)
 {
     ZclServerSink sink;
 
+    Dc_memset(&sink, 0, sizeof(sink));
     sink.send = testSendAnswer;
     sink.event = testZclServerEvent;
     sink.wallMs = 0;

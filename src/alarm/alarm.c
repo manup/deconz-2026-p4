@@ -383,6 +383,46 @@ AlarmRefusal Alarm_Arm(AlarmSystem *alarm, AlarmMode mode, DcStr code, uint32_t 
     return ALARM_REFUSED_NONE;
 }
 
+uint8_t Alarm_KeypadArm(AlarmSystem *alarm, uint64_t ieee, AlarmMode mode, DcStr code, uint32_t nowMs)
+{
+    if (!alarmDeviceOf(alarm, ieee))
+        return ZCL_IAS_ACE_ARM_NOTIFICATION_NOT_READY_TO_ARM;
+
+    if (!Alarm_IsCode(alarm, code))
+    {
+        alarm->stats.refused++;
+        return ZCL_IAS_ACE_ARM_NOTIFICATION_INVALID_ARM_DISARM_CODE;
+    }
+
+    if (mode == ALARM_MODE_DISARMED && alarm->mode == ALARM_MODE_DISARMED)
+        return ZCL_IAS_ACE_ARM_NOTIFICATION_ALREADY_DISARMED;
+
+    /* the code checked: the same as a client's arm, its notification the mode's own value */
+    (void)Alarm_Arm(alarm, mode, code, nowMs);
+    return (uint8_t)mode;
+}
+
+int Alarm_KeypadPanel(const AlarmSystem *alarm, uint64_t ieee, uint8_t *status, uint8_t *seconds)
+{
+    if (!Alarm_Device(alarm, ieee))
+        return 0;
+
+    *status = Alarm_Panel(alarm);
+    *seconds = Alarm_SecondsShown(alarm);
+    return 1;
+}
+
+const char *Alarm_ArmResponseName(uint8_t notification)
+{
+    static const char *const names[] = { "disarmed", "armed_stay", "armed_night", "armed_away", "invalid_code",
+                                         "not_ready", "already_disarmed" };
+
+    if (notification < sizeof(names) / sizeof(names[0]))
+        return names[notification];
+
+    return "not_ready";
+}
+
 AlarmRefusal Alarm_PutDevice(AlarmSystem *alarm, DcStr uniqueId, uint64_t ieee, uint32_t flags)
 {
     return alarmDeviceAdd(alarm, uniqueId, ieee, flags, 1);

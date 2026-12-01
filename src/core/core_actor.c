@@ -632,6 +632,67 @@ static void coreActorAlarmMirror(void)
     }
 }
 
+/* a keypad's state/action set to text, as deCONZ v2 sets its ZHAAncillaryControl's of the
+   endpoint the command came from */
+static void coreActorAceAction(const ModelDevice *device, uint8_t endpoint, const char *text)
+{
+    const ModelResource *resource;
+    ModelValue value;
+    uint32_t i;
+
+    Dc_memset(&value, 0, sizeof(value));
+    value.kind = MODEL_VALUE_STRING;
+    value.text = DcStr_Bounded(text, 24);
+
+    for (i = 0; i < device->resourceCount && device->firstResource + i < MODEL_RESOURCE_MAX; i++)
+    {
+        resource = &s_coreActor.model.resources[device->firstResource + i];
+
+        if (resource->endpoint == endpoint && !resource->isLight)
+            (void)CoreActor_SetItem(device->ieee, i, "state/action", &value);
+    }
+}
+
+/* zcl_server's: a keypad's Arm, by the alarm system */
+static uint8_t coreActorAceArm(void *context, const ModelDevice *device, uint8_t endpoint, uint8_t mode, DcStr code,
+                               int isWhole)
+{
+    uint32_t nowMs = coreActorNowMs();
+    uint8_t answer = ZCL_IAS_ACE_ARM_NOTIFICATION_INVALID_ARM_DISARM_CODE;
+
+    (void)context;
+
+    if (isWhole)
+        answer = Alarm_KeypadArm(&s_coreActor.alarm, device->ieee, (AlarmMode)mode, code, nowMs);
+
+    if (answer == ZCL_IAS_ACE_ARM_NOTIFICATION_INVALID_ARM_DISARM_CODE)
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "alarm system 1: a keypad's arm refused, its code not the system's");
+
+    coreActorAceAction(device, endpoint, Alarm_ArmResponseName(answer));
+    coreActorArm(nowMs);
+    return answer;
+}
+
+/* zcl_server's: a keypad's Get Panel Status, by the alarm system */
+static int coreActorAcePanel(void *context, const ModelDevice *device, uint8_t *status, uint8_t *seconds)
+{
+    (void)context;
+    return Alarm_KeypadPanel(&s_coreActor.alarm, device->ieee, status, seconds);
+}
+
+/* zcl_server's: a keypad's Emergency, Fire or Panic, its state/action, and a trigger of the alarm
+   system as any other device's, where deCONZ v2 also takes an Arm night or away for one */
+static void coreActorAceAlarm(void *context, const ModelDevice *device, uint8_t endpoint, uint8_t command)
+{
+    static const char *const names[] = { "emergency", "fire", "panic" };
+    uint32_t nowMs = coreActorNowMs();
+
+    (void)context;
+    coreActorAceAction(device, endpoint, names[(command - ZCL_CMD_IAS_ACE_EMERGENCY) % 3u]);
+    Alarm_Trigger(&s_coreActor.alarm, device->ieee, nowMs);
+    coreActorArm(nowMs);
+}
+
 /* a device's item set, an alarm trigger when it is of one added to the system (Alarm_OnItem) */
 static void coreActorAlarmEvent(const ModelEvent *event, uint32_t nowMs)
 {
@@ -1695,6 +1756,9 @@ DcStatus CoreActor_Init(DdfLoad *load, uint32_t ddfStatusMask, const DdfGeneric 
     serverSink.nextSequence = coreActorNextSequence;
     serverSink.wallMs = coreActorWallMs;
     serverSink.utcOffset = coreActorUtcOffset;
+    serverSink.aceArm = coreActorAceArm;
+    serverSink.acePanel = coreActorAcePanel;
+    serverSink.aceAlarm = coreActorAceAlarm;
     serverSink.context = 0;
     ZclServer_Init(&s_coreActor.zclServer, &s_coreActor.model, &serverSink);
     groupSink.send = coreActorSendAnswer;

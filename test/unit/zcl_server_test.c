@@ -178,6 +178,7 @@ static void testInit(void)
 
     modelSink.event = testNoEvent;
     modelSink.context = 0;
+    Dc_memset(&sink, 0, sizeof(sink));
     Model_Init(&s_model, &modelSink, Harness_Atoms());
     device = Model_Add(&s_model, 0x000B57FFFE13053Fu);
 
@@ -559,6 +560,88 @@ static void testAce(void)
           "Bypass, though it asks for none: UNSUP_COMMAND, as legacy handles it not");
 }
 
+/* the alarm system's stand-in: its keypad's arm answered "armed away" for code 1234, its panel in
+   alarm; what it was told */
+static uint8_t s_aceMode;
+static char s_aceCode[8];
+static uint8_t s_aceAlarm;
+
+static uint8_t testAceArm(void *context, const ModelDevice *device, uint8_t endpoint, uint8_t mode, DcStr code,
+                          int isWhole)
+{
+    (void)context;
+    (void)device;
+    (void)endpoint;
+    s_aceMode = mode;
+    Dc_memset(s_aceCode, 0, sizeof(s_aceCode));
+
+    if (isWhole && code.length < sizeof(s_aceCode))
+        Dc_memcpy(s_aceCode, code.text, code.length);
+
+    if (!isWhole || strcmp(s_aceCode, "1234") != 0)
+        return ZCL_IAS_ACE_ARM_NOTIFICATION_INVALID_ARM_DISARM_CODE;
+
+    return mode;
+}
+
+static int testAcePanel(void *context, const ModelDevice *device, uint8_t *status, uint8_t *seconds)
+{
+    (void)context;
+    (void)device;
+    *status = ZCL_IAS_ACE_PANEL_STATUS_IN_ALARM;
+    *seconds = 0;
+    return 1;
+}
+
+static void testAceAlarm(void *context, const ModelDevice *device, uint8_t endpoint, uint8_t command)
+{
+    (void)context;
+    (void)device;
+    (void)endpoint;
+    s_aceAlarm = command;
+}
+
+/* deCONZ v2's ias_ace.cpp with an alarm system, by the sink */
+static void testAceSystem(void)
+{
+    static const uint8_t arm[] = { 0x01, 0x90, 0x00, 0x03, 0x04, '1', '2', '3', '4', 0x00 };
+    static const uint8_t armed[] = { 0x19, 0x90, 0x00, 0x03 };
+    static const uint8_t wrong[] = { 0x01, 0x91, 0x00, 0x00, 0x04, '0', '0', '0', '0', 0x00 };
+    static const uint8_t invalidCode[] = { 0x19, 0x91, 0x00, 0x04 };
+    static const uint8_t panel[] = { 0x01, 0x92, 0x07 };
+    static const uint8_t inAlarm[] = { 0x19, 0x92, 0x05, 0x07, 0x00, 0x01, 0x03 };
+    static const uint8_t fire[] = { 0x11, 0x93, 0x03 };
+    const NetDataRequest *sent;
+    ModelDevice *device;
+
+    testInit();
+    s_server.sink.aceArm = testAceArm;
+    s_server.sink.acePanel = testAcePanel;
+    s_server.sink.aceAlarm = testAceAlarm;
+    device = Model_ByAddress(&s_model, TEST_ADDRESS);
+
+    if (device)
+    {
+        s_model.resources[0].type = Model_Name(&s_model, DC_STR("ZHAAncillaryControl"));
+        s_model.resources[0].endpoint = 0x01;
+        device->firstResource = 0;
+        device->resourceCount = 1;
+    }
+
+    CHECK(testFrame(TEST_ADDRESS, 0x0501, arm, sizeof(arm), ZCL_CODEC_NOT_TAKEN, &sent) &&
+              testSentIs(sent, 0x0501, armed, sizeof(armed)) && s_aceMode == 3 && strcmp(s_aceCode, "1234") == 0,
+          "an Arm away of its code: the system's answer, all zones armed");
+    CHECK(testFrame(TEST_ADDRESS, 0x0501, wrong, sizeof(wrong), ZCL_CODEC_NOT_TAKEN, &sent) &&
+              testSentIs(sent, 0x0501, invalidCode, sizeof(invalidCode)),
+          "a disarm of another code: invalid code");
+    CHECK(testFrame(TEST_ADDRESS, 0x0501, panel, sizeof(panel), ZCL_CODEC_NOT_TAKEN, &sent) &&
+              testSentIs(sent, 0x0501, inAlarm, sizeof(inAlarm)),
+          "Get Panel Status in alarm: in alarm, the default sound, an emergency");
+    s_sentCount = 0;
+    CHECK(!testFrame(TEST_ADDRESS, 0x0501, fire, sizeof(fire), ZCL_CODEC_NOT_TAKEN, &sent) && s_aceAlarm == 0x03,
+          "Fire: told the system, taken unanswered");
+}
+
 #define TEST_COORDINATOR 0x00212EFFFF0E212Eu
 
 /* The device a zone: endpoint 1 serving IAS Zone; the coordinator known. */
@@ -721,6 +804,7 @@ int main(void)
     testTimeOf();
     testTime();
     testAce();
+    testAceSystem();
     testZone();
     testPollControl();
     return Harness_Finish("unit.zcl_server");

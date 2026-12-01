@@ -308,6 +308,36 @@ static void testOnItem(void)
     CHECK(s_alarm.stats.triggered == 1, "a light's on turned true: a trigger");
 }
 
+/* a keypad's Arm and Get Panel Status, as deCONZ v2's ias_ace.cpp asks the system */
+static void testKeypad(void)
+{
+    uint8_t status = 0xff;
+    uint8_t seconds = 0xff;
+
+    testInit();
+    Alarm_Start(&s_alarm, 0, TEST_START);
+    (void)Alarm_SetCode(&s_alarm, testText("1234"));
+    CHECK(Alarm_KeypadArm(&s_alarm, TEST_IEEE, ALARM_MODE_ARMED_AWAY, testText("1234"), TEST_START) ==
+              ZCL_IAS_ACE_ARM_NOTIFICATION_NOT_READY_TO_ARM &&
+              !Alarm_KeypadPanel(&s_alarm, TEST_IEEE, &status, &seconds),
+          "a keypad not added: not ready, no panel");
+    (void)Alarm_PutDevice(&s_alarm, testText("k"), TEST_IEEE, ALARM_FLAG_KEYPAD);
+    CHECK(Alarm_KeypadArm(&s_alarm, TEST_IEEE, ALARM_MODE_DISARMED, testText("1234"), TEST_START) ==
+              ZCL_IAS_ACE_ARM_NOTIFICATION_ALREADY_DISARMED,
+          "disarming what is disarmed: already disarmed");
+    CHECK(Alarm_KeypadArm(&s_alarm, TEST_IEEE, ALARM_MODE_ARMED_NIGHT, testText("0000"), TEST_START) ==
+              ZCL_IAS_ACE_ARM_NOTIFICATION_INVALID_ARM_DISARM_CODE,
+          "another code: invalid code");
+    CHECK(Alarm_KeypadArm(&s_alarm, TEST_IEEE, ALARM_MODE_ARMED_NIGHT, testText("1234"), TEST_START) ==
+              ALARM_MODE_ARMED_NIGHT && s_alarm.mode == ALARM_MODE_ARMED_NIGHT,
+          "its code: armed night, the notification the mode's value");
+    CHECK(Alarm_KeypadPanel(&s_alarm, TEST_IEEE, &status, &seconds) && status == TEST_EXIT && seconds == 120,
+          "its panel: the exit delay, its seconds");
+    CHECK(strcmp(Alarm_ArmResponseName(ZCL_IAS_ACE_ARM_NOTIFICATION_ALREADY_DISARMED), "already_disarmed") == 0 &&
+              strcmp(Alarm_ArmResponseName(ALARM_MODE_ARMED_NIGHT), "armed_night") == 0,
+          "the answers' names, as state/action takes them");
+}
+
 static void testDevices(void)
 {
     char mask[4];
@@ -339,6 +369,7 @@ int main(void)
     testArm();
     testTrigger();
     testOnItem();
+    testKeypad();
     testDevices();
     return Harness_Finish("unit.alarm");
 }
