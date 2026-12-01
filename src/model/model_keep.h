@@ -46,7 +46,8 @@
      by a bit of flags of its own (MODEL_KEEP_GUI_PINNED), which legacy neither reads
      nor keeps: its GUI moving the node writes the row again with flags 0, and the node is
      placed by the map again. A row without the bit is read as no place. A device kept
-     gets a row where it has none, at 0, 0, as legacy's load needs one.
+     gets a row where it has none, at 0, 0, as legacy's load needs one. The coordinator's
+     place is its own devices row's, of network address 0, as legacy writes it.
    - zcl_values: the same two as legacy keeps them, read as its DEV_InitDeviceBasic reads
      them where dev_resource_items has none, and written as its DB_StoreZclValue writes
      them, so that legacy finds them too.
@@ -265,6 +266,10 @@ typedef struct ModelKept
     uint32_t groupCount;                /* every group of the file, a deleted one too */
     uint16_t allGroup;                  /* legacy's All group's address, config2's group0; 0: none */
     uint64_t bridgeId;                  /* deCONZ v2's bridge id, config2's bridgeid; 0: none */
+    uint64_t coordinatorPinned;         /* the coordinator placed on the map, a devices row of nwk 0, the
+                                           bridge's first; 0: none */
+    int32_t coordinatorPinX;
+    int32_t coordinatorPinY;
     char uuid[MODEL_UUID_SIZE];         /* deCONZ v2's gateway uuid, config2's, without braces; empty: none */
     ModelGroup groups[MODEL_GROUP_MAX];
     uint32_t groupsDropped;
@@ -291,6 +296,9 @@ DcStatus ModelKeep_Create(SqlDb *db);
 DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out);
 /* The device's row, descriptors, sub-devices and their manufacturer and model, its place. */
 DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device);
+/* The coordinator's place on the map, as a device's: its devices row of network address 0,
+   inserted as legacy inserts it where none is, and that row's device_gui row. */
+DcStatus ModelKeep_WriteCoordinatorPin(SqlDb *db, uint64_t ieee, int isPinned, int32_t x, int32_t y);
 /* A device deleted, as legacy's deleteDeviceDb deletes it: its devices row and every row
    that cascades from it there (device_descriptors, device_gui, sub_devices and their
    resource_items, dev_resource_items, zcl_values), one table after another, as this

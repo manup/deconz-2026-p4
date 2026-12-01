@@ -853,6 +853,49 @@ static void testPins(SqlDb *db)
           "a place beyond MODEL_KEEP_PIN_MAX is none");
 }
 
+/* The coordinator's place on the map: its devices row's of network address 0, legacy's,
+   written and read as a device's; a coordinator with no row given one as legacy gives it; of
+   two placed, the bridge's read. The bench's coordinator is device 1. */
+static void testCoordinatorPin(SqlDb *db)
+{
+    const uint64_t coordinator = 0x00212EFFFF0E212Eu;
+    const uint64_t other = 0x00212EFFFF001234u;
+
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.coordinatorPinned == 0, "none placed: none read");
+
+    CHECK(ModelKeep_WriteCoordinatorPin(db, coordinator, 1, 300, -150) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM device_gui WHERE device_id = 1 AND flags = 1 AND scene_x = 300 AND "
+                            "scene_y = -150") == 1 &&
+              testCount(db, "SELECT count(*) FROM devices WHERE nwk = 0") == 1,
+          "placed: its own row's device_gui row, no other devices row");
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.coordinatorPinned == coordinator &&
+              s_kept.coordinatorPinX == 300 && s_kept.coordinatorPinY == -150,
+          "and read back, by its address");
+
+    CHECK(ModelKeep_WriteCoordinatorPin(db, coordinator, 0, 0, 0) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM device_gui WHERE device_id = 1 AND flags = 0 AND scene_x = 300") == 1 &&
+              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.coordinatorPinned == 0,
+          "let go: the bit cleared, the coordinates kept, none read");
+
+    CHECK(ModelKeep_WriteCoordinatorPin(db, other, 1, 10, 20) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM devices JOIN device_gui ON device_id = devices.id WHERE "
+                            "mac = '00:21:2e:ff:ff:00:12:34' AND nwk = 0 AND flags = 1") == 1,
+          "a coordinator of no row: its row inserted, of network address 0, as legacy inserts it");
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.coordinatorPinned == other && !testKept(other),
+          "read as the coordinator's, and not as a device");
+
+    CHECK(ModelKeep_WriteCoordinatorPin(db, coordinator, 1, 1, 2) == DC_OK &&
+              Sql_Exec(db, "CREATE TABLE IF NOT EXISTS config2 (key text PRIMARY KEY, value text);"
+                           "INSERT OR REPLACE INTO config2 VALUES ('bridgeid', '00212EFFFF0E212E')") == DC_OK &&
+              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.coordinatorPinned == coordinator &&
+              s_kept.coordinatorPinX == 1 && s_kept.coordinatorPinY == 2,
+          "of two placed, the bridge's");
+    CHECK(Sql_Exec(db, "DELETE FROM device_gui WHERE device_id IN (SELECT id FROM devices WHERE mac = "
+                       "'00:21:2e:ff:ff:00:12:34'); DELETE FROM devices WHERE mac = '00:21:2e:ff:ff:00:12:34'") == DC_OK,
+          "the other coordinator's rows gone again");
+    CHECK(ModelKeep_WriteCoordinatorPin(db, 0, 1, 0, 0) == DC_ERR_INVALID, "no address: refused");
+}
+
 /* A device deleted as legacy's deleteDeviceDb deletes it: its devices row and all that
    hangs from it, its lights' nodes rows marked deleted; another device's rows untouched. */
 static void testDelete(SqlDb *db)
@@ -905,6 +948,7 @@ int main(void)
         testGroupRow(db);
         testSensors(db);
         testPins(db);
+        testCoordinatorPin(db);
         testDelete(db);
         Sql_Close(db);
     }

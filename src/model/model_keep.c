@@ -401,7 +401,7 @@ static DcStatus modelKeepReadOwn(SqlDb *db, ModelKeptDevice *device, int64_t id)
 }
 
 /* Its place on the map: a device_gui row with p4's bit, its scene's coordinates whole and in range. */
-static DcStatus modelKeepReadPin(SqlDb *db, ModelKeptDevice *device, int64_t id)
+static DcStatus modelKeepReadPin(SqlDb *db, int64_t id, uint8_t *isPinned, int32_t *pinX, int32_t *pinY)
 {
     SqlStatement *statement;
     SqlStep step;
@@ -421,9 +421,9 @@ static DcStatus modelKeepReadPin(SqlDb *db, ModelKeptDevice *device, int64_t id)
 
         if (x >= -MODEL_KEEP_PIN_MAX && x <= MODEL_KEEP_PIN_MAX && y >= -MODEL_KEEP_PIN_MAX && y <= MODEL_KEEP_PIN_MAX)
         {
-            device->isPinned = 1;
-            device->pinX = (int32_t)x;
-            device->pinY = (int32_t)y;
+            *isPinned = 1;
+            *pinX = (int32_t)x;
+            *pinY = (int32_t)y;
         }
     }
 
@@ -431,6 +431,60 @@ static DcStatus modelKeepReadPin(SqlDb *db, ModelKeptDevice *device, int64_t id)
 
     if (step != SQL_STEP_DONE && step != SQL_STEP_ROW)
         return DC_ERR_IO;
+
+    return DC_OK;
+}
+
+/* The coordinator's place on the map: the device_gui row with p4's bit of a devices row of
+   network address 0, as legacy writes the coordinator's, the bridge's before another's, the
+   latest before an older; *kept's none when none is. */
+static DcStatus modelKeepReadCoordinatorPin(SqlDb *db, ModelKept *kept)
+{
+    char bridge[MODEL_KEEP_MAC_LEN + 1];
+    char mac[MODEL_KEEP_MAC_LEN + 1];
+    SqlStatement *statement;
+    SqlStep step;
+    uint64_t ieee = 0;
+    uint8_t isPinned = 0;
+    int64_t id = 0;
+
+    bridge[0] = '\0';
+
+    if (kept->bridgeId != 0)
+        ModelUid_Mac(kept->bridgeId, bridge);
+
+    if (Sql_Prepare(db,
+                    "SELECT d.id, d.mac FROM devices d JOIN device_gui g ON g.device_id = d.id "
+                    "WHERE d.nwk = 0 AND (g.flags & ?1) != 0 ORDER BY d.mac = ?2 DESC, d.id DESC LIMIT 1",
+                    &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindInt64(statement, 1, MODEL_KEEP_GUI_PINNED);
+    Sql_BindText(statement, 2, bridge);
+    step = Sql_Step(statement);
+
+    if (step == SQL_STEP_ROW)
+    {
+        id = Sql_ColumnInt64(statement, 0);
+        (void)Sql_ColumnText(statement, 1, mac, sizeof(mac));
+
+        if (ModelUid_ParseMac(mac, &ieee) != DC_OK)
+            ieee = 0;
+    }
+
+    Sql_Finalize(statement);
+
+    if (step != SQL_STEP_DONE && step != SQL_STEP_ROW)
+        return DC_ERR_IO;
+
+    if (ieee == 0)
+        return DC_OK;
+
+    if (modelKeepReadPin(db, id, &isPinned, &kept->coordinatorPinX, &kept->coordinatorPinY) != DC_OK)
+        return DC_ERR_IO;
+
+    if (isPinned)
+        kept->coordinatorPinned = ieee;
 
     return DC_OK;
 }
@@ -715,7 +769,7 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
             status = modelKeepReadZclValues(db, device, id);
 
         if (status == DC_OK)
-            status = modelKeepReadPin(db, device, id);
+            status = modelKeepReadPin(db, id, &device->isPinned, &device->pinX, &device->pinY);
 
         out->count++;
     }
@@ -730,6 +784,9 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
 
     if (status == DC_OK)
         status = ModelKeepInner_ReadConfig(db, out);
+
+    if (status == DC_OK)
+        status = modelKeepReadCoordinatorPin(db, out);
 
     if (status == DC_OK)
         status = ModelKeepInner_ReadScenes(db, out);
@@ -872,7 +929,7 @@ static DcStatus modelKeepWriteZclValue(SqlDb *db, const char *mac, uint32_t endp
 /* Its device_gui row: inserted where it has none, as legacy's load joins by it, at 0, 0
    unless placed; else p4's bit set or cleared, and the coordinates only of a place, so a
    row of legacy's GUI keeps its own; written only when that changes something. */
-static DcStatus modelKeepWritePin(SqlDb *db, const char *mac, const ModelKeptDevice *device)
+static DcStatus modelKeepWritePin(SqlDb *db, const char *mac, int isPinned, int32_t x, int32_t y)
 {
     SqlStatement *statement;
 
@@ -892,11 +949,11 @@ static DcStatus modelKeepWritePin(SqlDb *db, const char *mac, const ModelKeptDev
     Sql_BindInt64(statement, 4, 0);
     Sql_BindInt64(statement, 5, MODEL_KEEP_GUI_PINNED);
 
-    if (device->isPinned)
+    if (isPinned)
     {
         Sql_BindInt64(statement, 2, MODEL_KEEP_GUI_PINNED);
-        Sql_BindInt64(statement, 3, device->pinX);
-        Sql_BindInt64(statement, 4, device->pinY);
+        Sql_BindInt64(statement, 3, x);
+        Sql_BindInt64(statement, 4, y);
     }
 
     return ModelKeepInner_StepDone(statement);
@@ -1140,7 +1197,7 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device)
         status = modelKeepWriteRow(db, mac, device->networkAddress);
 
     if (status == DC_OK)
-        status = modelKeepWritePin(db, mac, device);
+        status = modelKeepWritePin(db, mac, device->isPinned, device->pinX, device->pinY);
 
     if (status == DC_OK && device->hasNodeDesc)
         status = modelKeepWriteDescriptor(db, mac, 0, MODEL_KEEP_NODE_DESC, device->nodeDesc, ZDP_CODEC_NODE_DESC_LEN);
@@ -1197,6 +1254,26 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device)
     if (status == DC_OK && device->otaVersionEndpoint != 0 && device->otaVersion != 0)
         status = modelKeepWriteZclValue(db, mac, device->otaVersionEndpoint, ZCL_CLUSTER_OTA_UPGRADE,
                                         ZCL_ATTR_OTA_CURRENT_FILE_VERSION, device->otaVersion);
+
+    return status;
+}
+
+DcStatus ModelKeep_WriteCoordinatorPin(SqlDb *db, uint64_t ieee, int isPinned, int32_t x, int32_t y)
+{
+    char mac[MODEL_KEEP_MAC_LEN + 1];
+    DcStatus status;
+
+    if (ieee == 0)
+        return DC_ERR_INVALID;
+
+    ModelUid_Mac(ieee, mac);
+    status = ModelKeep_Create(db);
+
+    if (status == DC_OK)
+        status = modelKeepWriteRow(db, mac, 0);
+
+    if (status == DC_OK)
+        status = modelKeepWritePin(db, mac, isPinned, x, y);
 
     return status;
 }
