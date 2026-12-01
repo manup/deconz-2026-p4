@@ -30,7 +30,7 @@ def build():
     seq = motion.Replay(seq)
 
     seq.label('ACKNOWLEDGED')
-    seq.msg('snd', 'net', 'data request', 'interview, binding, writes')
+    seq.msg('snd', 'net', 'data request', 'interview, binding, writes, OTA')
     seq.msg('net', 'stk', 'APS request', 'net\'s own tag')
     seq.msg('stk', 'dev', 'the frame')
     seq.msg('dev', 'stk', 'APS ack', back=True)
