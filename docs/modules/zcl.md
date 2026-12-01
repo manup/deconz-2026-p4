@@ -26,7 +26,7 @@ After a value of unknown length the next attribute can't be found, so the rest o
 
 ### A report, octet by octet
 
-![An octet strip of a temperature report with invented values: frame control 08, sequence 2a, command 0a, attribute 00 00, type 29, value c4 09, then nothing. Brackets above mark the header and the payload's one attribute. Below, the frame control is opened into its bits: reserved, disable default response 0 so one is wanted, direction 1 so server to client, manufacturer specific 0 so no code follows, frame type 00 so a general command.](../images/zcl-decode.png)
+![An octet strip of a temperature report with invented values: frame control 08, sequence 2a, command 0a, attribute 00 00, type 29, value c4 09, then a dashed field, next, where a further attribute would begin. Brackets above mark the header and the payload's one attribute. Below, the frame control is opened into its bits: reserved, disable default response 0 so one is wanted, direction 1 so server to client, manufacturer specific 0 so no code follows, frame type 00 so a general command.](../images/zcl-decode.png)
 
 A frame whose manufacturer-specific bit is set carries a two-octet manufacturer code after the frame control.
 
