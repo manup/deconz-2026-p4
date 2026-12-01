@@ -113,7 +113,7 @@ def build():
     def lit(x, name, sub):
         return svgOf(lambda g: g.block(x, yT, BW, BH, name, sub, 'amb'))
 
-    m.at(0, m.period, svgOf(lambda g: bar(g, 'blk')))
+    m.at(0, m.period - 0.02, svgOf(lambda g: bar(g, 'blk')), 0)
     tok = m.travel
     tok([(XM + EW + 1, ym), (XA - 2, ym)], 0.3, 0.9)
     m.at(0.9, 1.6, lit(XA, 'decode', 'then Net_Request'))

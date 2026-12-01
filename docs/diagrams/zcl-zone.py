@@ -91,7 +91,7 @@ def build():
         ('sent', 'wenroll', 13.8, 15.8, 'two seconds, ended by the next frame heard'),
         ('again', 'read', 15.8, 16.6, 'asked a third time'),
         ('asked', 'wread', 16.6, 18.0, 'ZoneState 1: enrolled'),
-        ('enrolled', 'ok', 18.0, 24.0, 'enrolled: its alarms reach the coordinator'),
+        ('enrolled', 'ok', 18.0, 23.9, 'enrolled: its alarms reach the coordinator'),
     ]
     tr = 0.4
     for edge, state, t0, t1, words in plan:

@@ -22,7 +22,7 @@ The Overview shows everything that crosses the boundary. The codec takes and ret
 
 ![Three strips of boxes, top to bottom. First a whole frame: frame control, then a manufacturer code that is only there when frame control says so, then the sequence number, the command and the payload. The payload opens into one attribute: its id, then a status (only in a read's answer), then the type, highlighted, then the value, which ends where its type says, then the next attribute. The last part shows where a value ends for each kind of type. A number is as wide as its type says. A string has a one-octet length, and a long string a two-octet one, followed by that many octets. For anything else, such as an array, a structure or an unknown type, the length is not known and reading stops there.](../images/zcl-frame.png)
 
-Only the type says where a value ends. After a value of unknown length the next attribute can't be found, so the rest of the frame is lost.
+After a value of unknown length the next attribute can't be found, so the rest of the frame is lost.
 
 ### A report, octet by octet
 

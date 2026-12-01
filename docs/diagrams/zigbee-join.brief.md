@@ -10,4 +10,4 @@ Arrows:    the join and announcement up; the interview's four questions and answ
 Highlight: the report, what the round is for
 Motion:    each message in turn, 1 s apart, in a loop of 21 s; the order is the code's, the pace
            is not
-Left out:  the key exchange, a device already known, item reads, a sleeper's polls, retries
+Left out:  the binding round's Mgmt_Bind_req and Read Reporting Configuration, the key exchange, a device already known, item reads, a sleeper's polls, retries

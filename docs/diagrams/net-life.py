@@ -118,7 +118,7 @@ def build():
                                   ('out', 'a transition')])
 
     # played: a first run, nothing kept and no channel named; the RCP lost once; a stop
-    m.at(0, m.period, svgOf(lambda g: g.block(C0, y3, BW, BH, 'start fails', 'nothing is formed over it')))
+    m.at(0, m.period - 0.02, svgOf(lambda g: g.block(C0, y3, BW, BH, 'start fails', 'nothing is formed over it')), 0)
     run = [('load', C0, y1, 'load', 'the kept network, if any', None),
            ('SCANNING', C1, y2, 'SCANNING', 'picks the channel', 'scan'),
            ('STARTING', C2, y1, 'STARTING', 'the RCP comes up', 'chosen'),

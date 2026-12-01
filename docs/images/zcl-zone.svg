@@ -199,6 +199,6 @@ figure.diagram .mo-zcl-zone-49 { animation-name: mo-zcl-zone-49; }
 @keyframes mo-zcl-zone-45 { 0.000% { opacity: 0 } 69.167% { opacity: 0 } 69.168% { opacity: 1 } 75.000% { opacity: 1 } 75.001% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-zcl-zone-46 { 0.000% { opacity: 0 } 72.958% { opacity: 0 } 73.708% { opacity: 1 } 74.625% { opacity: 1 } 75.375% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-zcl-zone-47 { 0.000% { opacity: 0; transform: translate(590px, 253px) } 73.000% { opacity: 0; transform: translate(590px, 253px) } 73.333% { opacity: 1; transform: translate(590px, 253px) } 75.000% { opacity: 1; transform: translate(590px, 313px) } 75.333% { opacity: 0; transform: translate(590px, 313px) } 100.000% { opacity: 0; transform: translate(590px, 313px) } }
-@keyframes mo-zcl-zone-48 { 0.000% { opacity: 0 } 74.625% { opacity: 0 } 75.375% { opacity: 1 } 99.625% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zcl-zone-49 { 0.000% { opacity: 0 } 75.000% { opacity: 0 } 75.001% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+@keyframes mo-zcl-zone-48 { 0.000% { opacity: 0 } 74.625% { opacity: 0 } 75.375% { opacity: 1 } 99.208% { opacity: 1 } 99.958% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-zone-49 { 0.000% { opacity: 0 } 75.000% { opacity: 0 } 75.001% { opacity: 1 } 99.583% { opacity: 1 } 99.584% { opacity: 0 } 100.000% { opacity: 0 } }</style>
 </svg>

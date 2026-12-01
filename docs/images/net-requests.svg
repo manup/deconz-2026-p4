@@ -108,7 +108,7 @@ figure.diagram .mo-net-requests-16 { animation-name: mo-net-requests-16; }
 figure.diagram .mo-net-requests-17 { animation-name: mo-net-requests-17; }
 figure.diagram .mo-net-requests-18 { animation-name: mo-net-requests-18; }
 }
-@keyframes mo-net-requests-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.750% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-requests-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 99.833% { opacity: 1 } 99.834% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-net-requests-1 { 0.000% { opacity: 0; transform: translate(125px, 132px) } 1.833% { opacity: 0; transform: translate(125px, 132px) } 2.500% { opacity: 1; transform: translate(125px, 132px) } 7.500% { opacity: 1; transform: translate(272px, 132px) } 8.167% { opacity: 0; transform: translate(272px, 132px) } 100.000% { opacity: 0; transform: translate(272px, 132px) } }
 @keyframes mo-net-requests-2 { 0.000% { opacity: 0 } 6.750% { opacity: 0 } 8.250% { opacity: 1 } 12.583% { opacity: 1 } 14.083% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-net-requests-3 { 0.000% { opacity: 0; transform: translate(435px, 132px) } 12.667% { opacity: 0; transform: translate(435px, 132px) } 13.333% { opacity: 1; transform: translate(435px, 132px) } 16.667% { opacity: 1; transform: translate(496px, 132px) } 17.333% { opacity: 0; transform: translate(496px, 132px) } 100.000% { opacity: 0; transform: translate(496px, 132px) } }

@@ -8,6 +8,6 @@ Point:     Every device's requests share NET_FLOW_CAPACITY slots: held, queued, 
 Boxes:     the slots, each free, queued or sent, with an invented device's letter
 Arrows:    none
 Highlight: on the site, the "no room" a full table answers
-Motion:    nine snapshots, 1.2 to 2.4 s each, in a loop of 18 s, a line saying what changed;
+Motion:    nine snapshots, 1.2 to 2.4 s each, filling a loop of 14 s, a line saying what changed;
            not to scale: real requests come and go in milliseconds
 Left out:  the deadline, the stack's own room, the tags

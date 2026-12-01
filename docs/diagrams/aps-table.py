@@ -50,7 +50,7 @@ def build():
     rows = (cap + PER_ROW - 1) // PER_ROW
     ys = yt + rows * (CH + 8) + 22
     letters = 'ABCDEFGH'
-    m = motion.Motion(f, 'aps-table', period=18)
+    m = motion.Motion(f, 'aps-table', period=14)
 
     # the snapshots: (seconds, network, slots taken as (state) in taken order, line)
     def slots(sent, queued):
@@ -73,7 +73,8 @@ def build():
     m.still(table(yt, still))
     m.still(motion.text(MX, ys, 'a snapshot: 20 requests sent and awaiting their confirm, 6 queued for the stack, '
                         '6 slots free', 'f-sub'))
-    t = 0.3
+    t = 0.0
+    snaps[-1] = (m.period - 0.02 - sum(sn[0] for sn in snaps[:-1]),) + snaps[-1][1:]   # a window may not end at the loop's end
     for dur, net, sl, line in snaps:
         m.at(t, t + dur, table(yt, sl), 0)
         if line:
