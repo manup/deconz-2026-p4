@@ -1,0 +1,95 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="484" viewBox="-24 0 1120 484"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A VALUE WRITTEN</text>
+<text class="f-lead" x="24" y="54">as wide as its type, low octet first; a value the type cannot hold is refused, never cut</text>
+<text class="f-lab" x="24" y="92">the script's value</text>
+<text class="f-lab" x="214" y="92">the attribute's type</text>
+<text class="f-lab" x="544" y="92">the octets sent</text>
+<rect class="f-blk" x="24" y="108" width="130" height="36" rx="2"/>
+<text class="f-id" x="89" y="130.5" text-anchor="middle">2500</text>
+<path class="f-out" d="M155 126 L212 126" marker-end="url(#a-ink)"/>
+<rect class="f-tag" x="214" y="108" width="150" height="36" rx="2"/>
+<text class="f-id" x="226" y="130.5">int16</text>
+<text class="f-num" x="354" y="130.5" text-anchor="end">0x29</text>
+<path class="f-out" d="M365 126 L542 126" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="544" y="108" width="52" height="36" rx="2"/>
+<text class="f-id" x="570" y="130.5" text-anchor="middle">c4</text>
+<rect class="f-blk" x="596" y="108" width="52" height="36" rx="2"/>
+<text class="f-id" x="622" y="130.5" text-anchor="middle">09</text>
+<text class="f-sub" x="660" y="130">two octets, low first</text>
+<rect class="f-blk" x="24" y="156" width="130" height="36" rx="2"/>
+<text class="f-id" x="89" y="178.5" text-anchor="middle">-1</text>
+<path class="f-out" d="M155 174 L212 174" marker-end="url(#a-ink)"/>
+<rect class="f-tag" x="214" y="156" width="150" height="36" rx="2"/>
+<text class="f-id" x="226" y="178.5">int16</text>
+<text class="f-num" x="354" y="178.5" text-anchor="end">0x29</text>
+<path class="f-out" d="M365 174 L542 174" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="544" y="156" width="52" height="36" rx="2"/>
+<text class="f-id" x="570" y="178.5" text-anchor="middle">ff</text>
+<rect class="f-blk" x="596" y="156" width="52" height="36" rx="2"/>
+<text class="f-id" x="622" y="178.5" text-anchor="middle">ff</text>
+<text class="f-sub" x="660" y="178">two's complement</text>
+<rect class="f-blk" x="24" y="204" width="130" height="36" rx="2"/>
+<text class="f-id" x="89" y="226.5" text-anchor="middle">300</text>
+<path class="f-out" d="M155 222 L212 222" marker-end="url(#a-ink)"/>
+<rect class="f-tag" x="214" y="204" width="150" height="36" rx="2"/>
+<text class="f-id" x="226" y="226.5">uint8</text>
+<text class="f-num" x="354" y="226.5" text-anchor="end">0x20</text>
+<path class="f-out" d="M365 222 L542 222" marker-end="url(#a-ink)"/>
+<rect class="f-fail" x="544" y="204" width="104" height="36" rx="2"/>
+<text class="f-err" x="596" y="226.5" text-anchor="middle">refused</text>
+<text class="f-sub" x="660" y="226">one octet holds 0 to 255</text>
+<rect class="f-blk" x="24" y="252" width="130" height="36" rx="2"/>
+<text class="f-id" x="89" y="274.5" text-anchor="middle">-1</text>
+<path class="f-out" d="M155 270 L212 270" marker-end="url(#a-ink)"/>
+<rect class="f-tag" x="214" y="252" width="150" height="36" rx="2"/>
+<text class="f-id" x="226" y="274.5">uint16</text>
+<text class="f-num" x="354" y="274.5" text-anchor="end">0x21</text>
+<path class="f-out" d="M365 270 L542 270" marker-end="url(#a-ink)"/>
+<rect class="f-fail" x="544" y="252" width="104" height="36" rx="2"/>
+<text class="f-err" x="596" y="274.5" text-anchor="middle">refused</text>
+<text class="f-sub" x="660" y="274">unsigned</text>
+<rect class="f-blk" x="24" y="300" width="130" height="36" rx="2"/>
+<text class="f-id" x="89" y="322.5" text-anchor="middle">1</text>
+<path class="f-out" d="M155 318 L212 318" marker-end="url(#a-ink)"/>
+<rect class="f-tag" x="214" y="300" width="150" height="36" rx="2"/>
+<text class="f-id" x="226" y="322.5">boolean</text>
+<text class="f-num" x="354" y="322.5" text-anchor="end">0x10</text>
+<path class="f-out" d="M365 318 L542 318" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="544" y="300" width="52" height="36" rx="2"/>
+<text class="f-id" x="570" y="322.5" text-anchor="middle">01</text>
+<text class="f-sub" x="608" y="322">one octet</text>
+<rect class="f-blk" x="24" y="348" width="130" height="36" rx="2"/>
+<text class="f-id" x="89" y="370.5" text-anchor="middle">2</text>
+<path class="f-out" d="M155 366 L212 366" marker-end="url(#a-ink)"/>
+<rect class="f-tag" x="214" y="348" width="150" height="36" rx="2"/>
+<text class="f-id" x="226" y="370.5">boolean</text>
+<text class="f-num" x="354" y="370.5" text-anchor="end">0x10</text>
+<path class="f-out" d="M365 366 L542 366" marker-end="url(#a-ink)"/>
+<rect class="f-fail" x="544" y="348" width="104" height="36" rx="2"/>
+<text class="f-err" x="596" y="370.5" text-anchor="middle">refused</text>
+<text class="f-sub" x="660" y="370">0 or 1 only</text>
+<rect class="f-blk" x="24" y="396" width="130" height="36" rx="2"/>
+<text class="f-id" x="89" y="418.5" text-anchor="middle">"Lamp"</text>
+<path class="f-out" d="M155 414 L212 414" marker-end="url(#a-ink)"/>
+<rect class="f-tag" x="214" y="396" width="150" height="36" rx="2"/>
+<text class="f-id" x="226" y="418.5">char string</text>
+<text class="f-num" x="354" y="418.5" text-anchor="end">0x42</text>
+<path class="f-out" d="M365 414 L542 414" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="544" y="396" width="52" height="36" rx="2"/>
+<text class="f-id" x="570" y="418.5" text-anchor="middle">04</text>
+<rect class="f-blk" x="596" y="396" width="52" height="36" rx="2"/>
+<text class="f-id" x="622" y="418.5" text-anchor="middle">4c</text>
+<rect class="f-blk" x="648" y="396" width="52" height="36" rx="2"/>
+<text class="f-id" x="674" y="418.5" text-anchor="middle">61</text>
+<rect class="f-blk" x="700" y="396" width="52" height="36" rx="2"/>
+<text class="f-id" x="726" y="418.5" text-anchor="middle">6d</text>
+<rect class="f-blk" x="752" y="396" width="52" height="36" rx="2"/>
+<text class="f-id" x="778" y="418.5" text-anchor="middle">70</text>
+<text class="f-sub" x="816" y="418">its length, then the text</text>
+<rect class="f-blk" x="24" y="459" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="468">a value, an octet</text>
+<rect class="f-tag" x="163.76" y="459" width="18" height="12" rx="1"/>
+<text class="f-sub" x="189.76" y="468">the type the DDF names</text>
+<rect class="f-fail" x="332.92" y="459" width="12" height="12" rx="2"/>
+<text class="f-sub" x="355.92" y="468">nothing is sent</text>
+</svg>

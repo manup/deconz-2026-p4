@@ -8,4 +8,6 @@ Boxes:     the frame (frame control, the manufacturer code only when frame contr
            read's answer only, type, value); four kinds of value and where each ends
 Arrows:    none; the payload opens into an attribute, drawn as lines widening from it
 Highlight: the type
+Motion:    on the site, an amber ring follows the reader through the frame's fields, 1 s each,
+           then the attribute's, 1.2 s each, in a loop of 12 s; the order is the codec's
 Left out:  type codes, the frame control's bits, sizes and limits, the commands' own payloads

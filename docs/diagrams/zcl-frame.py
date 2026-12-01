@@ -15,6 +15,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
+import motion  # noqa: E402
 from figure import MX, S2, S3, S4  # noqa: E402
 
 W = 960
@@ -89,6 +90,25 @@ def build():
 
     ly = f.legend(y3 + 20, [('amb', 'the type: it says where the value ends'), ('blk', 'a field'),
                             ('gap', 'there only sometimes, or of no known length')])
+
+    # played: the reader's place, field by field, through the frame and into one attribute
+    m = motion.Motion(f, 'zcl-frame', period=12)
+
+    def ring(x, yy, w, h):
+        return ('<rect x="%g" y="%g" width="%g" height="%g" rx="3" '
+                'style="fill: none; stroke: var(--amber); stroke-width: 3"/>' % (x - 2, yy - 2, w + 4, h + 4))
+
+    t, x = 0.4, MX
+    for fl in FRAME + [('payload', None, payW, 'blk')]:
+        m.at(t, t + 1.0, ring(x, y, fl[2], BH))
+        x += fl[2]
+        t += 1.0
+    x = MX
+    for fl in ATTR + [('next', None, nextW, 'gap')]:
+        m.at(t, t + 1.2, ring(x, y2, fl[2], BH))
+        x += fl[2]
+        t += 1.2
+    m.end()
     f.h = ly + S4
     return f
 
