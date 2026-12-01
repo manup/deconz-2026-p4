@@ -1,0 +1,1779 @@
+{
+ "grph": 0,
+ "points": {
+  "q1": [
+   -100,
+   -100
+  ],
+  "q2": [
+   1300,
+   -100
+  ],
+  "q3": [
+   1300,
+   0
+  ],
+  "q4": [
+   -100,
+   0
+  ],
+  "q5": [
+   2300,
+   -100
+  ],
+  "q6": [
+   4500,
+   -100
+  ],
+  "q7": [
+   4500,
+   0
+  ],
+  "q8": [
+   2300,
+   0
+  ],
+  "q9": [
+   5500,
+   -100
+  ],
+  "q10": [
+   7200,
+   -100
+  ],
+  "q11": [
+   7200,
+   0
+  ],
+  "q12": [
+   5500,
+   0
+  ],
+  "q13": [
+   8200,
+   -100
+  ],
+  "q14": [
+   9100,
+   -100
+  ],
+  "q15": [
+   9100,
+   0
+  ],
+  "q16": [
+   8200,
+   0
+  ],
+  "q17": [
+   9000,
+   0
+  ],
+  "q18": [
+   9100,
+   0
+  ],
+  "q19": [
+   9100,
+   1600
+  ],
+  "q20": [
+   9000,
+   1600
+  ],
+  "q21": [
+   9000,
+   2600
+  ],
+  "q22": [
+   9100,
+   2600
+  ],
+  "q23": [
+   9100,
+   4300
+  ],
+  "q24": [
+   9000,
+   4300
+  ],
+  "q25": [
+   -100,
+   0
+  ],
+  "q26": [
+   0,
+   0
+  ],
+  "q27": [
+   0,
+   5100
+  ],
+  "q28": [
+   -100,
+   5100
+  ],
+  "q29": [
+   -100,
+   6100
+  ],
+  "q30": [
+   0,
+   6100
+  ],
+  "q31": [
+   0,
+   7400
+  ],
+  "q32": [
+   -100,
+   7400
+  ],
+  "q33": [
+   0,
+   4200
+  ],
+  "q34": [
+   2300,
+   4200
+  ],
+  "q35": [
+   2300,
+   4300
+  ],
+  "q36": [
+   0,
+   4300
+  ],
+  "q37": [
+   3180,
+   4200
+  ],
+  "q38": [
+   3950,
+   4200
+  ],
+  "q39": [
+   3950,
+   4300
+  ],
+  "q40": [
+   3180,
+   4300
+  ],
+  "q41": [
+   4830,
+   4200
+  ],
+  "q42": [
+   9000,
+   4200
+  ],
+  "q43": [
+   9000,
+   4300
+  ],
+  "q44": [
+   4830,
+   4300
+  ],
+  "q45": [
+   3600,
+   0
+  ],
+  "q46": [
+   3700,
+   0
+  ],
+  "q47": [
+   3700,
+   4200
+  ],
+  "q48": [
+   3600,
+   4200
+  ],
+  "q49": [
+   1900,
+   4300
+  ],
+  "q50": [
+   2000,
+   4300
+  ],
+  "q51": [
+   2000,
+   5300
+  ],
+  "q52": [
+   1900,
+   5300
+  ],
+  "q53": [
+   1900,
+   6180
+  ],
+  "q54": [
+   2000,
+   6180
+  ],
+  "q55": [
+   2000,
+   7300
+  ],
+  "q56": [
+   1900,
+   7300
+  ],
+  "q57": [
+   5000,
+   4300
+  ],
+  "q58": [
+   5100,
+   4300
+  ],
+  "q59": [
+   5100,
+   6100
+  ],
+  "q60": [
+   5000,
+   6100
+  ],
+  "q61": [
+   5000,
+   6980
+  ],
+  "q62": [
+   5100,
+   6980
+  ],
+  "q63": [
+   5100,
+   7300
+  ],
+  "q64": [
+   5000,
+   7300
+  ],
+  "q65": [
+   0,
+   7300
+  ],
+  "q66": [
+   7300,
+   7300
+  ],
+  "q67": [
+   7300,
+   7400
+  ],
+  "q68": [
+   0,
+   7400
+  ],
+  "q69": [
+   7200,
+   4300
+  ],
+  "q70": [
+   7300,
+   4300
+  ],
+  "q71": [
+   7300,
+   7300
+  ],
+  "q72": [
+   7200,
+   7300
+  ],
+  "q73": [
+   0,
+   0
+  ],
+  "q74": [
+   3600,
+   0
+  ],
+  "q75": [
+   3600,
+   4200
+  ],
+  "q76": [
+   0,
+   4200
+  ],
+  "q77": [
+   3700,
+   0
+  ],
+  "q78": [
+   9000,
+   0
+  ],
+  "q79": [
+   9000,
+   4200
+  ],
+  "q80": [
+   3700,
+   4200
+  ],
+  "q81": [
+   0,
+   4300
+  ],
+  "q82": [
+   1900,
+   4300
+  ],
+  "q83": [
+   1900,
+   7300
+  ],
+  "q84": [
+   0,
+   7300
+  ],
+  "q85": [
+   2000,
+   4300
+  ],
+  "q86": [
+   5000,
+   4300
+  ],
+  "q87": [
+   5000,
+   7300
+  ],
+  "q88": [
+   2000,
+   7300
+  ],
+  "q89": [
+   5100,
+   4300
+  ],
+  "q90": [
+   7200,
+   4300
+  ],
+  "q91": [
+   7200,
+   7300
+  ],
+  "q92": [
+   5100,
+   7300
+  ],
+  "t93": [
+   5100,
+   7000
+  ],
+  "t94": [
+   6100,
+   7000
+  ],
+  "t95": [
+   5100,
+   6720
+  ],
+  "t96": [
+   6100,
+   6720
+  ],
+  "t97": [
+   5100,
+   6440
+  ],
+  "t98": [
+   6100,
+   6440
+  ],
+  "t99": [
+   5100,
+   6160
+  ],
+  "t100": [
+   6100,
+   6160
+  ],
+  "t101": [
+   5100,
+   5880
+  ],
+  "t102": [
+   6100,
+   5880
+  ],
+  "t103": [
+   5100,
+   5600
+  ],
+  "t104": [
+   6100,
+   5600
+  ],
+  "t105": [
+   5100,
+   5320
+  ],
+  "t106": [
+   6100,
+   5320
+  ],
+  "t107": [
+   5100,
+   5040
+  ],
+  "t108": [
+   6100,
+   5040
+  ],
+  "t109": [
+   6200,
+   7000
+  ],
+  "t110": [
+   7200,
+   7000
+  ],
+  "t111": [
+   6200,
+   6720
+  ],
+  "t112": [
+   7200,
+   6720
+  ],
+  "t113": [
+   6200,
+   6440
+  ],
+  "t114": [
+   7200,
+   6440
+  ],
+  "t115": [
+   6200,
+   6160
+  ],
+  "t116": [
+   7200,
+   6160
+  ],
+  "t117": [
+   6200,
+   5880
+  ],
+  "t118": [
+   7200,
+   5880
+  ],
+  "t119": [
+   6200,
+   5600
+  ],
+  "t120": [
+   7200,
+   5600
+  ],
+  "t121": [
+   6200,
+   5320
+  ],
+  "t122": [
+   7200,
+   5320
+  ],
+  "t123": [
+   6200,
+   5040
+  ],
+  "t124": [
+   7200,
+   5040
+  ],
+  "q125": [
+   6100,
+   4760
+  ],
+  "q126": [
+   6200,
+   4760
+  ],
+  "q127": [
+   6200,
+   7300
+  ],
+  "q128": [
+   6100,
+   7300
+  ],
+  "up0": [
+   5600,
+   7150
+  ],
+  "up1": [
+   5600,
+   4650
+  ],
+  "up2": [
+   6700,
+   4650
+  ],
+  "up3": [
+   6700,
+   6300
+  ],
+  "head0": [
+   6700,
+   6420
+  ],
+  "head1": [
+   6620,
+   6260
+  ],
+  "head2": [
+   6780,
+   6260
+  ],
+  "start": [
+   5600,
+   7150
+  ],
+  "start-e": [
+   5660,
+   7150
+  ],
+  "bed": [
+   1050,
+   2100
+  ],
+  "wardrobe": [
+   3300,
+   1500
+  ],
+  "q129": [
+   3700,
+   0
+  ],
+  "q130": [
+   4300,
+   0
+  ],
+  "q131": [
+   4300,
+   2700
+  ],
+  "q132": [
+   3700,
+   2700
+  ],
+  "sink": [
+   4000,
+   700
+  ],
+  "hob": [
+   4000,
+   1900
+  ],
+  "q133": [
+   5250,
+   1075
+  ],
+  "q134": [
+   6750,
+   1075
+  ],
+  "q135": [
+   6750,
+   1925
+  ],
+  "q136": [
+   5250,
+   1925
+  ],
+  "chair-1": [
+   5600,
+   900
+  ],
+  "chair-2": [
+   6400,
+   900
+  ],
+  "chair-3": [
+   5600,
+   2100
+  ],
+  "chair-4": [
+   6400,
+   2100
+  ],
+  "chair-5": [
+   5070,
+   1500
+  ],
+  "chair-6": [
+   6930,
+   1500
+  ],
+  "sofa": [
+   6300,
+   3775
+  ],
+  "q137": [
+   5750,
+   2650
+  ],
+  "q138": [
+   6850,
+   2650
+  ],
+  "q139": [
+   6850,
+   3150
+  ],
+  "q140": [
+   5750,
+   3150
+  ],
+  "armchair-1": [
+   4950,
+   2900
+  ],
+  "armchair-2": [
+   7650,
+   2900
+  ],
+  "bathtub": [
+   950,
+   6900
+  ],
+  "toilet": [
+   480,
+   4690
+  ],
+  "basin": [
+   1350,
+   4550
+  ],
+  "coats": [
+   2900,
+   7000
+  ],
+  "door-bedroom": [
+   3180,
+   4200
+  ],
+  "door-living": [
+   4830,
+   4200
+  ],
+  "door-bath": [
+   1900,
+   5300
+  ],
+  "door-flat": [
+   5000,
+   6100
+  ],
+  "window-bedroom": [
+   1300,
+   0
+  ],
+  "window-living-1": [
+   4500,
+   0
+  ],
+  "window-living-2": [
+   7200,
+   0
+  ],
+  "window-living-3": [
+   9000,
+   1600
+  ],
+  "window-bath": [
+   0,
+   6100
+  ],
+  "light-bedroom": [
+   1800,
+   3350
+  ],
+  "light-living": [
+   6300,
+   2900
+  ],
+  "light-dining": [
+   6000,
+   1500
+  ],
+  "light-bath": [
+   950,
+   5800
+  ],
+  "light-hall": [
+   3500,
+   5750
+  ],
+  "light-stairs": [
+   6150,
+   4620
+  ],
+  "motion-hall": [
+   4600,
+   4700
+  ],
+  "climate-living": [
+   8650,
+   600
+  ],
+  "label-bedroom": [
+   250,
+   300
+  ],
+  "label-living": [
+   7450,
+   3550
+  ],
+  "label-bath": [
+   200,
+   5300
+  ],
+  "label-hall": [
+   2250,
+   4550
+  ],
+  "label-stairwell": [
+   5300,
+   4450
+  ]
+ },
+ "styles": {
+  "wall": {
+   "fill": 1,
+   "fillKind": "solid",
+   "line": "none"
+  },
+  "space": {
+   "fillKind": "none",
+   "line": "none"
+  },
+  "piece": {
+   "width": 0,
+   "stroke": 2,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "stair": {
+   "width": 0,
+   "stroke": 2
+  },
+  "arrow": {
+   "width": 0,
+   "stroke": 2,
+   "fill": 2,
+   "fillKind": "solid",
+   "join": "round"
+  }
+ },
+ "textStyles": {
+  "room": {
+   "size": 180,
+   "colour": 2,
+   "weight": 600
+  },
+  "small": {
+   "size": 180,
+   "colour": 2,
+   "weight": 600
+  }
+ },
+ "groups": {
+  "furniture": {
+   "order": 1
+  },
+  "stairs": {
+   "order": 1
+  },
+  "openings": {
+   "order": 3
+  },
+  "devices": {
+   "order": 4
+  }
+ },
+ "paths": {
+  "walls": {
+   "style": "wall",
+   "order": 2,
+   "closed": true,
+   "start": "q1",
+   "segments": [
+    [
+     "line",
+     "q2"
+    ],
+    [
+     "line",
+     "q3"
+    ],
+    [
+     "line",
+     "q4"
+    ],
+    [
+     "move",
+     "q5"
+    ],
+    [
+     "line",
+     "q6"
+    ],
+    [
+     "line",
+     "q7"
+    ],
+    [
+     "line",
+     "q8"
+    ],
+    [
+     "move",
+     "q9"
+    ],
+    [
+     "line",
+     "q10"
+    ],
+    [
+     "line",
+     "q11"
+    ],
+    [
+     "line",
+     "q12"
+    ],
+    [
+     "move",
+     "q13"
+    ],
+    [
+     "line",
+     "q14"
+    ],
+    [
+     "line",
+     "q15"
+    ],
+    [
+     "line",
+     "q16"
+    ],
+    [
+     "move",
+     "q17"
+    ],
+    [
+     "line",
+     "q18"
+    ],
+    [
+     "line",
+     "q19"
+    ],
+    [
+     "line",
+     "q20"
+    ],
+    [
+     "move",
+     "q21"
+    ],
+    [
+     "line",
+     "q22"
+    ],
+    [
+     "line",
+     "q23"
+    ],
+    [
+     "line",
+     "q24"
+    ],
+    [
+     "move",
+     "q25"
+    ],
+    [
+     "line",
+     "q26"
+    ],
+    [
+     "line",
+     "q27"
+    ],
+    [
+     "line",
+     "q28"
+    ],
+    [
+     "move",
+     "q29"
+    ],
+    [
+     "line",
+     "q30"
+    ],
+    [
+     "line",
+     "q31"
+    ],
+    [
+     "line",
+     "q32"
+    ],
+    [
+     "move",
+     "q33"
+    ],
+    [
+     "line",
+     "q34"
+    ],
+    [
+     "line",
+     "q35"
+    ],
+    [
+     "line",
+     "q36"
+    ],
+    [
+     "move",
+     "q37"
+    ],
+    [
+     "line",
+     "q38"
+    ],
+    [
+     "line",
+     "q39"
+    ],
+    [
+     "line",
+     "q40"
+    ],
+    [
+     "move",
+     "q41"
+    ],
+    [
+     "line",
+     "q42"
+    ],
+    [
+     "line",
+     "q43"
+    ],
+    [
+     "line",
+     "q44"
+    ],
+    [
+     "move",
+     "q45"
+    ],
+    [
+     "line",
+     "q46"
+    ],
+    [
+     "line",
+     "q47"
+    ],
+    [
+     "line",
+     "q48"
+    ],
+    [
+     "move",
+     "q49"
+    ],
+    [
+     "line",
+     "q50"
+    ],
+    [
+     "line",
+     "q51"
+    ],
+    [
+     "line",
+     "q52"
+    ],
+    [
+     "move",
+     "q53"
+    ],
+    [
+     "line",
+     "q54"
+    ],
+    [
+     "line",
+     "q55"
+    ],
+    [
+     "line",
+     "q56"
+    ],
+    [
+     "move",
+     "q57"
+    ],
+    [
+     "line",
+     "q58"
+    ],
+    [
+     "line",
+     "q59"
+    ],
+    [
+     "line",
+     "q60"
+    ],
+    [
+     "move",
+     "q61"
+    ],
+    [
+     "line",
+     "q62"
+    ],
+    [
+     "line",
+     "q63"
+    ],
+    [
+     "line",
+     "q64"
+    ],
+    [
+     "move",
+     "q65"
+    ],
+    [
+     "line",
+     "q66"
+    ],
+    [
+     "line",
+     "q67"
+    ],
+    [
+     "line",
+     "q68"
+    ],
+    [
+     "move",
+     "q69"
+    ],
+    [
+     "line",
+     "q70"
+    ],
+    [
+     "line",
+     "q71"
+    ],
+    [
+     "line",
+     "q72"
+    ]
+   ]
+  },
+  "floor-bedroom": {
+   "style": "space",
+   "order": -1,
+   "closed": true,
+   "start": "q73",
+   "segments": [
+    [
+     "line",
+     "q74"
+    ],
+    [
+     "line",
+     "q75"
+    ],
+    [
+     "line",
+     "q76"
+    ]
+   ]
+  },
+  "floor-living": {
+   "style": "space",
+   "order": -1,
+   "closed": true,
+   "start": "q77",
+   "segments": [
+    [
+     "line",
+     "q78"
+    ],
+    [
+     "line",
+     "q79"
+    ],
+    [
+     "line",
+     "q80"
+    ]
+   ]
+  },
+  "floor-bath": {
+   "style": "space",
+   "order": -1,
+   "closed": true,
+   "start": "q81",
+   "segments": [
+    [
+     "line",
+     "q82"
+    ],
+    [
+     "line",
+     "q83"
+    ],
+    [
+     "line",
+     "q84"
+    ]
+   ]
+  },
+  "floor-hall": {
+   "style": "space",
+   "order": -1,
+   "closed": true,
+   "start": "q85",
+   "segments": [
+    [
+     "line",
+     "q86"
+    ],
+    [
+     "line",
+     "q87"
+    ],
+    [
+     "line",
+     "q88"
+    ]
+   ]
+  },
+  "floor-stairwell": {
+   "style": "space",
+   "order": -1,
+   "closed": true,
+   "start": "q89",
+   "segments": [
+    [
+     "line",
+     "q90"
+    ],
+    [
+     "line",
+     "q91"
+    ],
+    [
+     "line",
+     "q92"
+    ]
+   ]
+  },
+  "treads": {
+   "group": "stairs",
+   "style": "stair",
+   "start": "t93",
+   "segments": [
+    [
+     "line",
+     "t94"
+    ],
+    [
+     "move",
+     "t95"
+    ],
+    [
+     "line",
+     "t96"
+    ],
+    [
+     "move",
+     "t97"
+    ],
+    [
+     "line",
+     "t98"
+    ],
+    [
+     "move",
+     "t99"
+    ],
+    [
+     "line",
+     "t100"
+    ],
+    [
+     "move",
+     "t101"
+    ],
+    [
+     "line",
+     "t102"
+    ],
+    [
+     "move",
+     "t103"
+    ],
+    [
+     "line",
+     "t104"
+    ],
+    [
+     "move",
+     "t105"
+    ],
+    [
+     "line",
+     "t106"
+    ],
+    [
+     "move",
+     "t107"
+    ],
+    [
+     "line",
+     "t108"
+    ],
+    [
+     "move",
+     "t109"
+    ],
+    [
+     "line",
+     "t110"
+    ],
+    [
+     "move",
+     "t111"
+    ],
+    [
+     "line",
+     "t112"
+    ],
+    [
+     "move",
+     "t113"
+    ],
+    [
+     "line",
+     "t114"
+    ],
+    [
+     "move",
+     "t115"
+    ],
+    [
+     "line",
+     "t116"
+    ],
+    [
+     "move",
+     "t117"
+    ],
+    [
+     "line",
+     "t118"
+    ],
+    [
+     "move",
+     "t119"
+    ],
+    [
+     "line",
+     "t120"
+    ],
+    [
+     "move",
+     "t121"
+    ],
+    [
+     "line",
+     "t122"
+    ],
+    [
+     "move",
+     "t123"
+    ],
+    [
+     "line",
+     "t124"
+    ]
+   ]
+  },
+  "well": {
+   "group": "stairs",
+   "style": "piece",
+   "order": 1,
+   "closed": true,
+   "start": "q125",
+   "segments": [
+    [
+     "line",
+     "q126"
+    ],
+    [
+     "line",
+     "q127"
+    ],
+    [
+     "line",
+     "q128"
+    ]
+   ]
+  },
+  "up": {
+   "group": "stairs",
+   "style": "stair",
+   "order": 2,
+   "start": "up0",
+   "segments": [
+    [
+     "line",
+     "up1"
+    ],
+    [
+     "line",
+     "up2"
+    ],
+    [
+     "line",
+     "up3"
+    ]
+   ]
+  },
+  "up-head": {
+   "group": "stairs",
+   "style": "arrow",
+   "order": 2,
+   "closed": true,
+   "start": "head0",
+   "segments": [
+    [
+     "line",
+     "head1"
+    ],
+    [
+     "line",
+     "head2"
+    ]
+   ]
+  },
+  "up-start": {
+   "group": "stairs",
+   "style": "arrow",
+   "order": 2,
+   "closed": true,
+   "start": "start-e",
+   "segments": [
+    [
+     "circle",
+     "start"
+    ]
+   ]
+  },
+  "counter": {
+   "group": "furniture",
+   "style": "piece",
+   "order": -1,
+   "closed": true,
+   "start": "q129",
+   "segments": [
+    [
+     "line",
+     "q130"
+    ],
+    [
+     "line",
+     "q131"
+    ],
+    [
+     "line",
+     "q132"
+    ]
+   ]
+  },
+  "dining": {
+   "group": "furniture",
+   "style": "piece",
+   "order": 2,
+   "closed": true,
+   "start": "q133",
+   "segments": [
+    [
+     "line",
+     "q134"
+    ],
+    [
+     "line",
+     "q135"
+    ],
+    [
+     "line",
+     "q136"
+    ]
+   ]
+  },
+  "coffee": {
+   "group": "furniture",
+   "style": "piece",
+   "order": 2,
+   "closed": true,
+   "start": "q137",
+   "segments": [
+    [
+     "line",
+     "q138"
+    ],
+    [
+     "line",
+     "q139"
+    ],
+    [
+     "line",
+     "q140"
+    ]
+   ]
+  }
+ },
+ "texts": {
+  "name-bedroom": {
+   "style": "room",
+   "at": "label-bedroom",
+   "text": "BEDROOM",
+   "order": 1
+  },
+  "name-living": {
+   "style": "room",
+   "at": "label-living",
+   "text": "LIVING ROOM",
+   "order": 1
+  },
+  "name-bath": {
+   "style": "room",
+   "at": "label-bath",
+   "text": "BATH",
+   "order": 1
+  },
+  "name-hall": {
+   "style": "room",
+   "at": "label-hall",
+   "text": "HALL",
+   "order": 1
+  },
+  "name-stairwell": {
+   "style": "small",
+   "at": "label-stairwell",
+   "text": "STAIRS",
+   "order": 1
+  }
+ },
+ "instances": {
+  "bed": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "bed",
+   "at": "bed",
+   "rotation": 90
+  },
+  "wardrobe": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "wardrobe",
+   "at": "wardrobe",
+   "rotation": -90
+  },
+  "sink": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "sink",
+   "at": "sink",
+   "rotation": 90
+  },
+  "hob": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "hob",
+   "at": "hob",
+   "rotation": 90
+  },
+  "chair-1": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "chair",
+   "at": "chair-1",
+   "rotation": 180
+  },
+  "chair-2": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "chair",
+   "at": "chair-2",
+   "rotation": 180
+  },
+  "chair-3": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "chair",
+   "at": "chair-3"
+  },
+  "chair-4": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "chair",
+   "at": "chair-4"
+  },
+  "chair-5": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "chair",
+   "at": "chair-5",
+   "rotation": 90
+  },
+  "chair-6": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "chair",
+   "at": "chair-6",
+   "rotation": -90
+  },
+  "sofa": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "sofa",
+   "at": "sofa"
+  },
+  "armchair-1": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "armchair",
+   "at": "armchair-1",
+   "rotation": 90
+  },
+  "armchair-2": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "armchair",
+   "at": "armchair-2",
+   "rotation": -90
+  },
+  "bathtub": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "bathtub",
+   "at": "bathtub"
+  },
+  "toilet": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "toilet",
+   "at": "toilet",
+   "rotation": 180
+  },
+  "basin": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "basin",
+   "at": "basin",
+   "rotation": 180
+  },
+  "coats": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "wardrobe",
+   "at": "coats"
+  },
+  "door-bedroom": {
+   "group": "openings",
+   "file": "opening/door",
+   "symbol": "door",
+   "at": "door-bedroom",
+   "id": 20,
+   "rotation": 180
+  },
+  "door-living": {
+   "group": "openings",
+   "file": "opening/door",
+   "symbol": "door",
+   "at": "door-living",
+   "id": 21,
+   "rotation": 180
+  },
+  "door-bath": {
+   "group": "openings",
+   "file": "opening/door",
+   "symbol": "door",
+   "at": "door-bath",
+   "id": 22,
+   "rotation": 90
+  },
+  "door-flat": {
+   "group": "openings",
+   "file": "opening/door",
+   "symbol": "door",
+   "at": "door-flat",
+   "id": 23,
+   "rotation": 90
+  },
+  "window-bedroom": {
+   "group": "openings",
+   "file": "opening/window",
+   "symbol": "window",
+   "at": "window-bedroom",
+   "id": 30
+  },
+  "window-living-1": {
+   "group": "openings",
+   "file": "opening/window",
+   "symbol": "window",
+   "at": "window-living-1",
+   "id": 31
+  },
+  "window-living-2": {
+   "group": "openings",
+   "file": "opening/window",
+   "symbol": "window",
+   "at": "window-living-2",
+   "id": 32
+  },
+  "window-living-3": {
+   "group": "openings",
+   "file": "opening/window",
+   "symbol": "window",
+   "at": "window-living-3",
+   "id": 33,
+   "rotation": 90
+  },
+  "window-bath": {
+   "group": "openings",
+   "file": "opening/window",
+   "symbol": "window",
+   "at": "window-bath",
+   "id": 35,
+   "rotation": -90
+  },
+  "light-bedroom": {
+   "id": 40,
+   "group": "devices",
+   "file": "mark/light",
+   "symbol": "light",
+   "at": "light-bedroom",
+   "scale": 20
+  },
+  "light-living": {
+   "id": 41,
+   "group": "devices",
+   "file": "mark/light",
+   "symbol": "light",
+   "at": "light-living",
+   "scale": 20
+  },
+  "light-dining": {
+   "id": 42,
+   "group": "devices",
+   "file": "mark/light",
+   "symbol": "light",
+   "at": "light-dining",
+   "scale": 20
+  },
+  "light-bath": {
+   "id": 43,
+   "group": "devices",
+   "file": "mark/light",
+   "symbol": "light",
+   "at": "light-bath",
+   "scale": 20
+  },
+  "light-hall": {
+   "id": 44,
+   "group": "devices",
+   "file": "mark/light",
+   "symbol": "light",
+   "at": "light-hall",
+   "scale": 20
+  },
+  "light-stairs": {
+   "id": 45,
+   "group": "devices",
+   "file": "mark/light",
+   "symbol": "light",
+   "at": "light-stairs",
+   "scale": 20
+  },
+  "motion-hall": {
+   "id": 50,
+   "group": "devices",
+   "file": "mark/motion",
+   "symbol": "motion",
+   "at": "motion-hall",
+   "scale": 20
+  },
+  "climate-living": {
+   "id": 51,
+   "group": "devices",
+   "file": "mark/climate",
+   "symbol": "climate",
+   "at": "climate-living",
+   "scale": 20
+  }
+ },
+ "tags": [
+  [
+   "floor-bedroom",
+   "room",
+   "Bedroom"
+  ],
+  [
+   "floor-living",
+   "room",
+   "Living room"
+  ],
+  [
+   "floor-bath",
+   "room",
+   "Bath"
+  ],
+  [
+   "floor-hall",
+   "room",
+   "Hall"
+  ],
+  [
+   "floor-stairwell",
+   "room",
+   "Stairwell"
+  ]
+ ]
+}
