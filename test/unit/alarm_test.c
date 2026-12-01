@@ -277,6 +277,37 @@ static void testTrigger(void)
     CHECK(!Alarm_NextRow(&s_alarm, &row) && s_alarm.devices[0].ieee == 0, "its entry freed once saved");
 }
 
+/* deCONZ v2's triggers among a device's items */
+static void testOnItem(void)
+{
+    testInit();
+    Alarm_Start(&s_alarm, 0, TEST_START);
+    (void)Alarm_SetCode(&s_alarm, testText("1234"));
+    Alarm_SetDelay(&s_alarm, ALARM_DELAY_ARMED_AWAY_EXIT, 0);
+    (void)Alarm_PutDevice(&s_alarm, testText("x"), TEST_IEEE, ALARM_FLAG_ARMED_AWAY);
+    (void)Alarm_Arm(&s_alarm, ALARM_MODE_ARMED_AWAY, testText("1234"), TEST_START);
+    (void)testPanelAt(TEST_START + 2000);
+
+    Alarm_OnItem(&s_alarm, TEST_IEEE, 0, testText("state/presence"), 0, 1, TEST_START + 2100);
+    Alarm_OnItem(&s_alarm, TEST_IEEE, 0, testText("state/temperature"), 2100, 1, TEST_START + 2100);
+    Alarm_OnItem(&s_alarm, TEST_IEEE, 1, testText("state/on"), 1, 0, TEST_START + 2100);
+    Alarm_OnItem(&s_alarm, TEST_IEEE, 1, testText("state/on"), 0, 1, TEST_START + 2100);
+    CHECK(s_alarm.stats.triggered == 0,
+          "presence false, a temperature, a light's on set but not changed or turned off: no trigger");
+    Alarm_OnItem(&s_alarm, TEST_IEEE, 0, testText("state/buttonevent"), 1002, 0, TEST_START + 2100);
+    CHECK(s_alarm.stats.triggered == 1 && Alarm_Panel(&s_alarm) == TEST_ENTRY, "any buttonevent set: a trigger");
+
+    testInit();
+    Alarm_Start(&s_alarm, 0, TEST_START);
+    (void)Alarm_SetCode(&s_alarm, testText("1234"));
+    Alarm_SetDelay(&s_alarm, ALARM_DELAY_ARMED_AWAY_EXIT, 0);
+    (void)Alarm_PutDevice(&s_alarm, testText("x"), TEST_IEEE, ALARM_FLAG_ARMED_AWAY);
+    (void)Alarm_Arm(&s_alarm, ALARM_MODE_ARMED_AWAY, testText("1234"), TEST_START);
+    (void)testPanelAt(TEST_START + 2000);
+    Alarm_OnItem(&s_alarm, TEST_IEEE, 1, testText("state/on"), 1, 1, TEST_START + 2100);
+    CHECK(s_alarm.stats.triggered == 1, "a light's on turned true: a trigger");
+}
+
 static void testDevices(void)
 {
     char mask[4];
@@ -307,6 +338,7 @@ int main(void)
     testSet();
     testArm();
     testTrigger();
+    testOnItem();
     testDevices();
     return Harness_Finish("unit.alarm");
 }

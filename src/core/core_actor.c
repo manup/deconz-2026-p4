@@ -594,13 +594,66 @@ static void coreActorRestoreAlarm(int isKept, uint32_t nowMs)
     s_coreActor.alarmPanel = Alarm_Panel(&s_coreActor.alarm);
 }
 
-/* the alarm system's parts changed: its events, and its panel status logged when it moved */
+/* The alarm system's panel status and seconds left mirrored onto each keypad added to it, its
+   items set as the keypad's own, as deCONZ v2's mirrorKeypadAlarmSystemState sets them; no frame is
+   sent. A keypad of neither item is left alone. */
+static void coreActorAlarmMirror(void)
+{
+    const AlarmSystem *alarm = &s_coreActor.alarm;
+    const AlarmDevice *keypad;
+    ModelRestObject object;
+    ModelValue panel;
+    ModelValue seconds;
+    uint16_t id;
+    uint32_t i;
+
+    Dc_memset(&panel, 0, sizeof(panel));
+    Dc_memset(&seconds, 0, sizeof(seconds));
+    panel.kind = MODEL_VALUE_STRING;
+    panel.text = DcStr_Bounded(Alarm_PanelName(Alarm_Panel(alarm)), 16);
+    seconds.kind = MODEL_VALUE_NUMBER;
+    seconds.number = Alarm_SecondsShown(alarm);
+
+    for (i = 0; i < ALARM_DEVICES_MAX; i++)
+    {
+        keypad = &alarm->devices[i];
+
+        if (keypad->ieee == 0 || keypad->isDeleted || (keypad->flags & ALARM_FLAG_KEYPAD) == 0)
+            continue;
+
+        id = Model_RestIdOf(&s_coreActor.model, MODEL_REST_KIND_SENSORS,
+                            DcStr_Make(keypad->uniqueId, keypad->uniqueIdLength));
+
+        if (id == 0 || !Model_SensorOf(&s_coreActor.model, id, &object) || !object.device)
+            continue;
+
+        (void)CoreActor_SetItem(object.device->ieee, object.resource, "state/panel", &panel);
+        (void)CoreActor_SetItem(object.device->ieee, object.resource, "state/seconds_remaining", &seconds);
+    }
+}
+
+/* a device's item set, an alarm trigger when it is of one added to the system (Alarm_OnItem) */
+static void coreActorAlarmEvent(const ModelEvent *event, uint32_t nowMs)
+{
+    if (!event->device || !event->resource)
+        return;
+
+    Alarm_OnItem(&s_coreActor.alarm, event->device->ieee, event->resource->isLight,
+                 DcAtoms_Text(s_coreActor.model.atoms, event->item->def->name), event->item->number,
+                 event->type == MODEL_EVENT_ITEM_CHANGED, nowMs);
+}
+
+/* the alarm system's parts changed: its events, its keypads' mirror, and its panel status logged
+   when it moved */
 static void coreActorAlarmChanged(void *context, uint8_t parts)
 {
     uint8_t panel = Alarm_Panel(&s_coreActor.alarm);
     DcLogLine line;
 
     (void)context;
+
+    if ((parts & ALARM_PART_STATE) != 0)
+        coreActorAlarmMirror();
 
     if (panel != s_coreActor.alarmPanel)
     {
@@ -762,6 +815,9 @@ static void coreActorOnEvent(void *context, const ModelEvent *event)
 
     if (isItem && s_coreActor.isRestored)
         coreActorRuleEvent(event);
+
+    if (isItem && s_coreActor.isRestored)
+        coreActorAlarmEvent(event, coreActorNowMs());
 
     /* a device deleted is not saved again: its rows are being deleted; a light's or a sensor's
        new name is its nodes or sensors row's, which the device's save writes */

@@ -220,6 +220,12 @@ const char *Alarm_ArmMask(uint32_t flags, char out[4]);
 /* A trigger of the device of ieee: armed in a mode its arm mask holds, the entry delay begun. */
 void Alarm_Trigger(AlarmSystem *alarm, uint64_t ieee, uint32_t nowMs);
 
+/* An item of the device of ieee set to value, isChanged when it changed: a trigger when it is
+   deCONZ v2's, a sensor's state/presence, state/open or state/vibration set true, any
+   state/buttonevent, or a light's state/on turned true (Alarm_Trigger). */
+void Alarm_OnItem(AlarmSystem *alarm, uint64_t ieee, int isLight, DcStr name, double value, int isChanged,
+                  uint32_t nowMs);
+
 /* Each second due at nowMs told. */
 void Alarm_Turn(AlarmSystem *alarm, uint32_t nowMs);
 /* 1 and *atMs when a second is due: the next. */

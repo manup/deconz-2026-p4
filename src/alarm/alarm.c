@@ -446,6 +446,22 @@ void Alarm_Trigger(AlarmSystem *alarm, uint64_t ieee, uint32_t nowMs)
     alarmChanged(alarm, ALARM_PART_STATE);
 }
 
+void Alarm_OnItem(AlarmSystem *alarm, uint64_t ieee, int isLight, DcStr name, double value, int isChanged,
+                  uint32_t nowMs)
+{
+    int isTrigger;
+
+    if (isLight)
+        isTrigger = isChanged && value > 0 && DcStr_EqualText(name, "state/on");
+    else
+        isTrigger = DcStr_EqualText(name, "state/buttonevent") ||
+                    (value > 0 && (DcStr_EqualText(name, "state/presence") || DcStr_EqualText(name, "state/open") ||
+                                   DcStr_EqualText(name, "state/vibration")));
+
+    if (isTrigger)
+        Alarm_Trigger(alarm, ieee, nowMs);
+}
+
 /* the phase's delay or duration, in seconds */
 static uint32_t alarmPhaseSeconds(const AlarmSystem *alarm)
 {
