@@ -396,7 +396,7 @@ static void testZclValues(SqlDb *db)
 
 /* legacy's lights in nodes (model_rest_id.h): a row's id and name read by its uniqueid, every
    row's id counted, a deleted one's too; a light's row written where none is, never one
-   there replaced, and a deleted one taken back. */
+   there replaced but its name made the light's, and a deleted one taken back. */
 static void testLights(SqlDb *db)
 {
     const ModelRestId *light;
@@ -429,13 +429,24 @@ static void testLights(SqlDb *db)
     device.restIds[1].entry.id = 2;
     (void)DC_TEXT_SET(device.restIds[1].entry.name, DC_STR("Dimmable light 2"));
     CHECK(ModelKeep_Write(db, &device) == DC_OK, "written");
-    CHECK(testCount(db, "SELECT count(*) FROM nodes WHERE mac = '00:0b:57:ff:fe:13:05:3f-01' AND name = 'Desk' "
+    CHECK(testCount(db, "SELECT count(*) FROM nodes WHERE mac = '00:0b:57:ff:fe:13:05:3f-01' AND name = 'Renamed' "
                         "AND ritems = '{\"kept\":1}'") == 1,
-          "a row there is not replaced");
+          "a row there is not replaced, but its name is the light's, as a rename leaves it");
     CHECK(testCount(db, "SELECT count(*) FROM nodes WHERE mac = '00:0b:57:ff:fe:13:05:3f-02' AND id = '2' AND "
                         "state = 'normal' AND name = 'Dimmable light 2' AND endpoint = '2' AND "
                         "modelid = 'TRADFRI bulb E14 WS opal 400lm' AND manufacturername = 'IKEA of Sweden'") == 1,
           "a new light's row as legacy's saveDb writes one");
+    CHECK(Sql_Exec(db, "CREATE TEMP TRIGGER test_name_written AFTER UPDATE OF name ON nodes BEGIN "
+                           "UPDATE nodes SET ritems = 'rewritten' WHERE mac = new.mac; END") == DC_OK &&
+              ModelKeep_Write(db, &device) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM nodes WHERE ritems = 'rewritten'") == 0 &&
+              Sql_Exec(db, "DROP TRIGGER test_name_written") == DC_OK,
+          "a name the row holds already: the row not written again");
+    (void)DC_TEXT_SET(device.restIds[0].entry.name, DC_STR(""));
+    CHECK(ModelKeep_Write(db, &device) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM nodes WHERE mac = '00:0b:57:ff:fe:13:05:3f-01' AND "
+                            "name = 'Renamed'") == 1,
+          "a light of no name leaves its row's");
 
     Dc_memset(&device, 0, sizeof(device));
     device.ieee = 0x000B57FFFEAABBCCu;

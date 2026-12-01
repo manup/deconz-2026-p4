@@ -918,8 +918,9 @@ static DcStatus modelKeepWriteSub(SqlDb *db, const char *mac, const char *unique
     return ModelKeepInner_StepDone(statement);
 }
 
-/* A light's nodes row as legacy's saveDb writes one, where none is or where a deleted one
-   is: one there is never replaced, as legacy keeps more in it than p4 does (ritems). */
+/* A light's nodes row as deCONZ v2's saveDb writes one, where none is or where a deleted one
+   is: one there is never replaced, as deCONZ v2 keeps more in it than p4 does (ritems), but
+   its name made the light's and its groups updated. */
 static DcStatus modelKeepWriteLight(SqlDb *db, const ModelKeptDevice *device, const ModelRestId *light)
 {
     char groups[MODEL_REST_GROUPS_MAX * 6 + 1];
@@ -956,6 +957,19 @@ static DcStatus modelKeepWriteLight(SqlDb *db, const ModelKeptDevice *device, co
 
     if (ModelKeepInner_StepDone(statement) != DC_OK)
         return DC_ERR_IO;
+
+    /* its name, a client's rename, which deCONZ v2 reads back from this row alone */
+    if (name[0] != '\0')
+    {
+        if (Sql_Prepare(db, "UPDATE nodes SET name = ?2 WHERE mac = ?1 AND name IS NOT ?2", &statement) != DC_OK)
+            return DC_ERR_IO;
+
+        Sql_BindText(statement, 1, uniqueId);
+        Sql_BindText(statement, 2, name);
+
+        if (ModelKeepInner_StepDone(statement) != DC_OK)
+            return DC_ERR_IO;
+    }
 
     /* its groups, decimal ids as legacy's saveDb lists them, only when they changed in this run:
        a row's own the light did not change is never rewritten */
