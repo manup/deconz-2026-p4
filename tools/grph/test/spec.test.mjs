@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import {existsSync, readdirSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {checkReferences, checkStructure, read, write} from '../../../webapp/js/grph.js';
+import {symbolAt} from '../../../webapp/js/grph-pose.js';
 import {compile} from '../text.mjs';
 import {PAGE, figures, fileOf, smallDoc, written} from '../spec.mjs';
 
@@ -39,38 +40,18 @@ test('each of the page\'s own texts compiles to its file, octet for octet, and i
     }
 });
 
+const readAt = (name) => read(new Uint8Array(readFileSync(fileOf(name))));
+
 /* Every file a figure plays and every file those name. */
 function played(name, out = new Set()) {
     if (out.has(name))
         return out;
     out.add(name);
-    for (const inst of read(new Uint8Array(readFileSync(fileOf(name)))).instances) {
+    for (const inst of readAt(name).instances) {
         if (inst.file)
             played(inst.file, out);
     }
     return out;
-}
-
-/* The symbol a figure's control names: the figure's own, or the one an instance draws, by
-   its chain from the drawing. */
-function symbolAt(doc, symbolName, chain) {
-    if (chain === '')
-        return symbolName ? doc.symbols.find((s) => s.name === symbolName) : doc.symbols[0];
-
-    let d = doc;
-    let symbol = null;
-
-    for (const id of chain.split('/').map(Number)) {
-        const inst = d.instances.find((i) => i.id === id);
-        if (!inst)
-            return null;
-        d = inst.file ? read(new Uint8Array(readFileSync(fileOf(inst.file)))) : d;
-        symbol = inst.file ? d.symbols.find((s) => s.name === inst.symbolName) : d.symbols.find((s) => s.id === inst.symbol);
-        if (!symbol)
-            return null;
-    }
-
-    return symbol;
 }
 
 test('each figure has its still, each file it plays is linked by the page, and each control an input', () => {
@@ -84,9 +65,10 @@ test('each figure has its still, each file it plays is linked by the page, and e
         for (const file of played(figure.file))
             assert.ok(linked.has(file), `${name}: ${file} is linked`);
 
-        const doc = read(new Uint8Array(readFileSync(fileOf(figure.file))));
+        const doc = readAt(figure.file);
+        const own = figure.symbol ? doc.symbols.find((s) => s.name === figure.symbol) : doc.symbols[0];
         for (const c of figure.controls || []) {
-            const symbol = symbolAt(doc, figure.symbol, c.instance || '');
+            const symbol = c.instance ? symbolAt(doc, c.instance.split('/').map(Number), readAt)?.symbol : own;
             assert.ok(symbol, `${name}: a symbol at ${c.instance || 'the figure'}`);
             assert.ok(symbol.inputs.some((i) => i.name === c.input), `${name}: ${c.input}`);
         }

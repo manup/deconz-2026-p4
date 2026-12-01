@@ -554,6 +554,37 @@ function poseMember(doc, member, values, matrix, opacity, clips, groups, ctx, ru
         poseInstance(doc, item, values, matrix, opacity, clips, ctx);
 }
 
+/* The symbol the instance at `chain` draws and its document, {doc, symbol}, the chain's ids
+   read from `doc`'s drawing down, as pose gives them: an instance of another file whole is
+   passed through, the next id one of that file's instances. null when an id is not there,
+   a file is not resolved, or the last draws no symbol. */
+export function symbolAt(doc, chain, resolve) {
+    let d = doc;
+    let symbol = null;
+
+    for (const id of chain) {
+        const inst = d.instances.find((i) => i.id === id);
+        const target = inst && (inst.file ? resolve(inst.file) : d);
+
+        if (!target)
+            return null;
+
+        if (inst.file && !inst.symbolName) {
+            symbol = null;
+        } else {
+            symbol = inst.file ? target.symbols.find((s) => s.name === inst.symbolName) :
+                target.symbols.find((s) => s.id === inst.symbol);
+
+            if (!symbol)
+                return null;
+        }
+
+        d = target;
+    }
+
+    return symbol ? {doc: d, symbol} : null;
+}
+
 function poseInstance(doc, item, values, matrix, opacity, clips, ctx) {
     const placed = (ctx.options.place && ctx.options.place([...ctx.chain, item.id], item)) || {};
     const at = placed.at || pointAt(doc, values, item.position) || [0, 0];

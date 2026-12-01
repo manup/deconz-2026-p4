@@ -29,7 +29,7 @@
 
 import {h} from './dom.js';
 import {ENUMS, FLAGS, read} from './grph.js';
-import {createRunner, pose} from './grph-pose.js';
+import {createRunner, pose, symbolAt} from './grph-pose.js';
 import {boundsOf, fit, paint} from './grph-paint.js';
 import {createPlayer} from './grph-play.js';
 
@@ -113,30 +113,6 @@ function play(img, settings, docs) {
     let ratio = window.devicePixelRatio || 1;
     let view = null;
     let ops = [];
-
-    /* The symbol an instance draws and its document, by its chain from the drawing. */
-    function symbolAt(key) {
-        if (key === '')
-            return {d: doc, s: symbol};
-
-        let d = doc;
-        let s = null;
-
-        for (const id of key.split('/').map(Number)) {
-            const inst = d.instances.find((i) => i.id === id);
-
-            if (!inst)
-                return null;
-
-            d = inst.file ? docs.get(inst.file) : d;
-            s = d && (inst.file ? d.symbols.find((x) => x.name === inst.symbolName) : d.symbols.find((x) => x.id === inst.symbol));
-
-            if (!s)
-                return null;
-        }
-
-        return {d, s};
-    }
 
     /* The box of the graphic at its inputs as given, all at their least and all at their
        most, so nothing it can show leaves the canvas. */
@@ -236,8 +212,8 @@ function play(img, settings, docs) {
 
     for (const c of settings.controls || []) {
         const key = c.instance || '';
-        const at = symbolAt(key);
-        const input = at && at.s.inputs.find((i) => i.name === c.input);
+        const at = key === '' ? {symbol} : symbolAt(doc, key.split('/').map(Number), resolve);
+        const input = at && at.symbol && at.symbol.inputs.find((i) => i.name === c.input);
 
         if (!input)
             continue;
