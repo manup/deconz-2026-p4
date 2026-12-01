@@ -40,7 +40,7 @@ def build():
     seq.skip(30)
     seq.msg('plug', 'dev', 'answer: on false', 'the read disagrees too', back=True)
     seq.self_msg('dev', '5 s passed', 'read back, and still not at its value')
-    seq.msg('dev', 'plug', 'On/Off Toggle', 'only now are the sends sent again, all of them', amber=True)
+    seq.msg('dev', 'plug', 'On/Off Toggle', 'only now are all its frames sent again', amber=True)
     x0, x1 = seq.x['dev'] - 60, seq.x['plug'] + 80
     f.rect(x0, y0, x1 - x0, seq.y - y0, 'f-alt', rx=2)
     f.text(seq.x['dev'] + 20, y0 + 16, 'OR, FROM THE ANSWER ON: IT SAYS false', 'f-cap')

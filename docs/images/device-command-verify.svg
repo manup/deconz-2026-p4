@@ -50,7 +50,7 @@
 <text class="f-msg" x="482" y="702">On/Off Toggle</text>
 <path class="f-out" d="M472 708 L898 708" marker-end="url(#a-ink)"/>
 <rect class="f-now" x="866" y="701" width="8" height="14" rx="1"/>
-<text class="f-sub" x="482" y="723">only now are the sends sent again, all of them</text>
+<text class="f-sub" x="482" y="723">only now are all its frames sent again</text>
 <rect class="f-alt" x="410" y="568" width="570" height="172" rx="2"/>
 <text class="f-cap" x="490" y="584">OR, FROM THE ANSWER ON: IT SAYS false</text>
 <path class="f-out" d="M24 787 L42 787"/>
