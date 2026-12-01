@@ -1,0 +1,185 @@
+{
+  "grph": 0,
+  "points": {
+    "frame.a": [-39.2, -50], "frame.b": [39.2, -50], "frame.bc": [39.2, -49.2], "frame.c": [40, -49.2],
+    "frame.d": [40, 59.2], "frame.dc": [39.2, 59.2], "frame.e": [39.2, 60], "frame.f": [-39.2, 60],
+    "frame.fc": [-39.2, 59.2], "frame.g": [-40, 59.2], "frame.h": [-40, -49.2], "frame.hc": [-39.2, -49.2],
+    "reveal.a": [-36.6, -47], "reveal.b": [36.6, -47], "reveal.bc": [36.6, -46.6], "reveal.c": [37, -46.6],
+    "reveal.d": [37, 56.6], "reveal.dc": [36.6, 56.6], "reveal.e": [36.6, 57], "reveal.f": [-36.6, 57],
+    "reveal.fc": [-36.6, 56.6], "reveal.g": [-37, 56.6], "reveal.h": [-37, -46.6], "reveal.hc": [-36.6, -46.6],
+    "sash-l.a": [-35.7, -46.5], "sash-l.b": [-0.8, -46.5], "sash-l.bc": [-0.8, -45.7], "sash-l.c": [0, -45.7],
+    "sash-l.d": [0, 55.7], "sash-l.dc": [-0.8, 55.7], "sash-l.e": [-0.8, 56.5], "sash-l.f": [-35.7, 56.5],
+    "sash-l.fc": [-35.7, 55.7], "sash-l.g": [-36.5, 55.7], "sash-l.h": [-36.5, -45.7], "sash-l.hc": [-35.7, -45.7],
+    "sash-l-glass.a": [-31.7, -42], "sash-l-glass.b": [-4.8, -42], "sash-l-glass.bc": [-4.8, -41.7],
+    "sash-l-glass.c": [-4.5, -41.7], "sash-l-glass.d": [-4.5, 51.7], "sash-l-glass.dc": [-4.8, 51.7],
+    "sash-l-glass.e": [-4.8, 52], "sash-l-glass.f": [-31.7, 52], "sash-l-glass.fc": [-31.7, 51.7],
+    "sash-l-glass.g": [-32, 51.7], "sash-l-glass.h": [-32, -41.7], "sash-l-glass.hc": [-31.7, -41.7],
+    "sash-l-glint-1.0": [-27.38, 26.5], "sash-l-glint-1.1": [-14.6, 6.5], "sash-l-glint-2.0": [-26.28, 36.5],
+    "sash-l-glint-2.1": [-9.12, 10.5], "hinge": [36.5, 0], "sash-r.a": [-35.7, -46.5], "sash-r.b": [-0.8, -46.5],
+    "sash-r.bc": [-0.8, -45.7], "sash-r.c": [0, -45.7], "sash-r.d": [0, 55.7], "sash-r.dc": [-0.8, 55.7],
+    "sash-r.e": [-0.8, 56.5], "sash-r.f": [-35.7, 56.5], "sash-r.fc": [-35.7, 55.7], "sash-r.g": [-36.5, 55.7],
+    "sash-r.h": [-36.5, -45.7], "sash-r.hc": [-35.7, -45.7], "sash-r-glass.a": [-31.7, -42],
+    "sash-r-glass.b": [-4.8, -42], "sash-r-glass.bc": [-4.8, -41.7], "sash-r-glass.c": [-4.5, -41.7],
+    "sash-r-glass.d": [-4.5, 51.7], "sash-r-glass.dc": [-4.8, 51.7], "sash-r-glass.e": [-4.8, 52],
+    "sash-r-glass.f": [-31.7, 52], "sash-r-glass.fc": [-31.7, 51.7], "sash-r-glass.g": [-32, 51.7],
+    "sash-r-glass.h": [-32, -41.7], "sash-r-glass.hc": [-31.7, -41.7], "sash-r-glint-1.0": [-27.38, 26.5],
+    "sash-r-glint-1.1": [-14.6, 6.5], "sash-r-glint-2.0": [-26.28, 36.5], "sash-r-glint-2.1": [-9.12, 10.5],
+    "pivot": [4.2, 3], "rosette.a": [-0.8, -3.5], "rosette.b": [0.8, -3.5], "rosette.bc": [0.8, -2.5],
+    "rosette.c": [1.8, -2.5], "rosette.d": [1.8, 2.5], "rosette.dc": [0.8, 2.5], "rosette.e": [0.8, 3.5],
+    "rosette.f": [-0.8, 3.5], "rosette.fc": [-0.8, 2.5], "rosette.g": [-1.8, 2.5], "rosette.h": [-1.8, -2.5],
+    "rosette.hc": [-0.8, -2.5], "lever.a": [0, -1.1], "lever.b": [0, -1.1], "lever.bc": [0, 0], "lever.c": [1.1, 0],
+    "lever.d": [1.1, 10.9], "lever.dc": [0, 10.9], "lever.e": [0, 12], "lever.f": [0, 12], "lever.fc": [0, 10.9],
+    "lever.g": [-1.1, 10.9], "lever.h": [-1.1, 0], "lever.hc": [0, 0]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "detail": {"width": 0.6, "stroke": 2, "cap": "round", "join": "round"},
+    "detail-fill": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "fine": {"width": 0.45, "stroke": 3, "cap": "round", "join": "round"},
+    "none": {"fillKind": "none", "line": "none"},
+    "sash": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "handle": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"}
+  },
+  "groups": {
+    "casement": {"symbol": true},
+    "leaf": {"parent": "casement", "origin": "hinge", "order": 10},
+    "handle-g": {"parent": "casement", "origin": "pivot", "order": 20}
+  },
+  "paths": {
+    "frame": {"group": "casement", "style": "body", "closed": true, "start": "frame.a", "segments": [["line", "frame.b"], ["arc", "frame.c", "frame.bc"], ["line", "frame.d"], ["arc", "frame.e", "frame.dc"], ["line", "frame.f"], ["arc", "frame.g", "frame.fc"], ["line", "frame.h"], ["arc", "frame.a", "frame.hc"]]},
+    "reveal": {"group": "casement", "style": "fine", "closed": true, "order": 1, "start": "reveal.a", "segments": [["line", "reveal.b"], ["arc", "reveal.c", "reveal.bc"], ["line", "reveal.d"], ["arc", "reveal.e", "reveal.dc"], ["line", "reveal.f"], ["arc", "reveal.g", "reveal.fc"], ["line", "reveal.h"], ["arc", "reveal.a", "reveal.hc"]]},
+    "sash-l": {"group": "casement", "style": "body", "closed": true, "order": 2, "start": "sash-l.a", "segments": [["line", "sash-l.b"], ["arc", "sash-l.c", "sash-l.bc"], ["line", "sash-l.d"], ["arc", "sash-l.e", "sash-l.dc"], ["line", "sash-l.f"], ["arc", "sash-l.g", "sash-l.fc"], ["line", "sash-l.h"], ["arc", "sash-l.a", "sash-l.hc"]]},
+    "sash-l-glass": {"group": "casement", "style": "detail", "closed": true, "order": 3, "start": "sash-l-glass.a", "segments": [["line", "sash-l-glass.b"], ["arc", "sash-l-glass.c", "sash-l-glass.bc"], ["line", "sash-l-glass.d"], ["arc", "sash-l-glass.e", "sash-l-glass.dc"], ["line", "sash-l-glass.f"], ["arc", "sash-l-glass.g", "sash-l-glass.fc"], ["line", "sash-l-glass.h"], ["arc", "sash-l-glass.a", "sash-l-glass.hc"]]},
+    "sash-l-glint-1": {"group": "casement", "style": "fine", "order": 4, "start": "sash-l-glint-1.0", "segments": [["line", "sash-l-glint-1.1"]]},
+    "sash-l-glint-2": {"group": "casement", "style": "fine", "order": 4, "start": "sash-l-glint-2.0", "segments": [["line", "sash-l-glint-2.1"]]},
+    "sash-r": {"group": "leaf", "style": "sash", "closed": true, "start": "sash-r.a", "segments": [["line", "sash-r.b"], ["arc", "sash-r.c", "sash-r.bc"], ["line", "sash-r.d"], ["arc", "sash-r.e", "sash-r.dc"], ["line", "sash-r.f"], ["arc", "sash-r.g", "sash-r.fc"], ["line", "sash-r.h"], ["arc", "sash-r.a", "sash-r.hc"]]},
+    "sash-r-glass": {"group": "leaf", "style": "detail", "closed": true, "order": 1, "start": "sash-r-glass.a", "segments": [["line", "sash-r-glass.b"], ["arc", "sash-r-glass.c", "sash-r-glass.bc"], ["line", "sash-r-glass.d"], ["arc", "sash-r-glass.e", "sash-r-glass.dc"], ["line", "sash-r-glass.f"], ["arc", "sash-r-glass.g", "sash-r-glass.fc"], ["line", "sash-r-glass.h"], ["arc", "sash-r-glass.a", "sash-r-glass.hc"]]},
+    "sash-r-glint-1": {"group": "leaf", "style": "fine", "order": 2, "start": "sash-r-glint-1.0", "segments": [["line", "sash-r-glint-1.1"]]},
+    "sash-r-glint-2": {"group": "leaf", "style": "fine", "order": 2, "start": "sash-r-glint-2.0", "segments": [["line", "sash-r-glint-2.1"]]},
+    "rosette": {"group": "handle-g", "style": "detail-fill", "closed": true, "start": "rosette.a", "segments": [["line", "rosette.b"], ["arc", "rosette.c", "rosette.bc"], ["line", "rosette.d"], ["arc", "rosette.e", "rosette.dc"], ["line", "rosette.f"], ["arc", "rosette.g", "rosette.fc"], ["line", "rosette.h"], ["arc", "rosette.a", "rosette.hc"]]},
+    "lever": {"group": "handle-g", "style": "handle", "closed": true, "order": 1, "start": "lever.a", "segments": [["line", "lever.b"], ["arc", "lever.c", "lever.bc"], ["line", "lever.d"], ["arc", "lever.e", "lever.dc"], ["line", "lever.f"], ["arc", "lever.g", "lever.fc"], ["line", "lever.h"], ["arc", "lever.a", "lever.hc"]]}
+  },
+  "symbols": {
+    "casement": {
+      "root": "casement",
+      "inputs": {
+        "state/open": {
+          "kind": "bool",
+          "min": 0,
+          "max": 1,
+          "initial": 0
+        }
+      },
+      "timelines": {
+        "open": {
+          "length": 1000,
+          "tracks": [
+            [
+              "handle-g",
+              "rotation",
+              [
+                [
+                  0,
+                  0,
+                  "cubic",
+                  [
+                    0.3,
+                    0,
+                    0.2,
+                    1
+                  ]
+                ],
+                [
+                  400,
+                  90
+                ]
+              ]
+            ],
+            [
+              "leaf",
+              "scaleX",
+              [
+                [
+                  300,
+                  1,
+                  "cubic",
+                  [
+                    0.4,
+                    0,
+                    0.2,
+                    1
+                  ]
+                ],
+                [
+                  1000,
+                  0.42
+                ]
+              ]
+            ],
+            [
+              "pivot",
+              "x",
+              [
+                [
+                  300,
+                  4.2,
+                  "cubic",
+                  [
+                    0.4,
+                    0,
+                    0.2,
+                    1
+                  ]
+                ],
+                [
+                  1000,
+                  22.934
+                ]
+              ]
+            ],
+            [
+              "sash",
+              "stroke",
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  7
+                ]
+              ]
+            ],
+            [
+              "handle",
+              "stroke",
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  7
+                ]
+              ]
+            ]
+          ]
+        }
+      },
+      "machines": {
+        "open": {
+          "initial": "s",
+          "states": {
+            "s": {
+              "timeline": "open",
+              "mode": "scrub",
+              "input": "state/open"
+            }
+          }
+        }
+      }
+    }
+  }
+}
