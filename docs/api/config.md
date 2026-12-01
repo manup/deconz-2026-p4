@@ -4,7 +4,7 @@
 
 `/config` tells a client about the gateway, opens the Zigbee network so new devices can join, and unlocks the gateway so a client on another host can get an API key. It has three calls, on two paths:
 
-![A tree of three paths under /api, each with its method beside it. GET on /api/config returns the short configuration without an API key. GET on /api/<apikey>/config returns the whole configuration, or the short one for an API key the gateway doesn't know. PUT on /api/<apikey>/config opens or closes joining and unlocks the gateway. All three are deCONZ v2's.](../images/api-config-paths.png)
+![A tree under /api of three calls on two paths, each with its method beside it. GET on /api/config returns the short configuration without an API key. GET on /api/<apikey>/config returns the whole configuration, or the short one for an API key the gateway doesn't know. PUT on /api/<apikey>/config opens or closes joining and unlocks the gateway. All three are deCONZ v2's.](../images/api-config-paths.png)
 
 The calls answer as deCONZ v2 does ([coverage](../rest-api.md)).
 
@@ -123,9 +123,9 @@ While joining is open, `permitjoin` in Read the configuration counts the seconds
 
 No event tells the seconds left, so a client that shows a countdown reads `permitjoin` again, or counts on its own.
 
-`unlock` opens a window of its own, for API keys. While it lasts, `linkbutton` is `true`, and `POST /api` gives a key to a client on any host, as it does on deCONZ v2 once unlocked. A client on the gateway itself gets a key at any time:
+`unlock` opens a window of its own, for API keys. While it lasts, `linkbutton` is `true`, and `POST /api` gives an API key to a client on any host, as it does on deCONZ v2 once unlocked. A client on the gateway itself gets an API key at any time:
 
-![A decision from POST /api to its answer, with two questions. The first asks whether the client is on the gateway's own host, addressed as localhost or 127.0.0.1. If so, it gets a key at once. If not, the second asks whether the gateway is unlocked, which it is while linkbutton is true, for the seconds a PUT of unlock gave. Then the client gets a key too. Otherwise the answer is 403 with error 101, link button not pressed.](../images/api-config-unlock.png)
+![A decision from POST /api to its answer, with two questions. The first asks whether the client is on the gateway's own host, addressed as localhost or 127.0.0.1. If so, it gets an API key at once. If not, the second asks whether the gateway is unlocked, which it is while linkbutton is true, for the seconds a PUT of unlock gave. Then the client gets an API key too. Otherwise the answer is 403 with error 101, link button not pressed.](../images/api-config-unlock.png)
 
 **Errors**
 
