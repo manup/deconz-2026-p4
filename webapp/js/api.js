@@ -90,6 +90,22 @@ export function createApi({fetch, storage, onKey}) {
         return json;
     }
 
+    /* The answer's octets, a graphic's file, or an Error with its status. */
+    async function octets(path) {
+        if (!key)
+            throw Object.assign(new Error('no API key'), {status: 0});
+
+        const answer = await fetch('/api/' + key + path);
+
+        if (answer.status === 403)
+            setKey(null);
+
+        if (!answer.ok)
+            throw Object.assign(new Error('HTTP ' + answer.status), {status: answer.status});
+
+        return new Uint8Array(await answer.arrayBuffer());
+    }
+
     return {
         hasKey: () => key !== null,
         version: () => version,
@@ -107,5 +123,10 @@ export function createApi({fetch, storage, onKey}) {
         commands: (ieee, sub) => call('GET', '/devices/' + macOf(ieee) + '/subdevices/' + sub + '/commands'),
         command: (ieee, sub, name, params) =>
             call('POST', '/devices/' + macOf(ieee) + '/subdevices/' + sub + '/commands', [{command: name, params: params || {}}]),
+        graphic: (name) => octets('/graphics/' + name),
+        lights: () => call('GET', '/lights'),
+        sensors: () => call('GET', '/sensors'),
+        resourceLinks: () => call('GET', '/resourcelinks'),
+        put: (path, body) => call('PUT', path, body),
     };
 }

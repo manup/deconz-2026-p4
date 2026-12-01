@@ -1,0 +1,176 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+/* The Plan page's world without a browser (docs/internal/graphics-plan.md): which
+   resources each instance of a plan follows, the inputs a resource gives, the calls an
+   event asks for, and legacy's stream of changes. Pure but for the stream, whose socket
+   and timers are passed in. */
+
+/* A resource link of a graphic: its links an instance's address, then the resources it
+   follows. p4's own class, proposed. */
+export const LINK_CLASSID = 15001;
+export const BACKOFF_MS = [1000, 2000, 5000];
+
+/* Each bound instance of the plan `name` by its chain, '108' or '17/4': the resources
+   it follows, '/lights/8', in their links' order. */
+export function bindingsOf(links, name) {
+    const out = new Map();
+    const prefix = '/graphics/' + name + '/';
+
+    for (const link of Object.values(links || {})) {
+        if (!link || link.classid !== LINK_CLASSID || !Array.isArray(link.links) || typeof link.links[0] !== 'string')
+            continue;
+
+        const [address, ...resources] = link.links;
+
+        if (!address.startsWith(prefix) || !/^\d+(\/\d+)*$/.test(address.slice(prefix.length)))
+            continue;
+
+        const chain = address.slice(prefix.length);
+        out.set(chain, [...(out.get(chain) || []), ...resources.filter((r) => /^\/(lights|sensors)\/\d+$/.test(r))]);
+    }
+
+    return out;
+}
+
+/* A light's colour as its colour mode says it: {xy}, {ct} or {hs}; null when it has none. */
+function colourOf(state) {
+    switch (state.colormode) {
+    case 'xy': return Array.isArray(state.xy) ? {xy: state.xy} : null;
+    case 'ct': return Number.isFinite(state.ct) ? {ct: state.ct} : null;
+    case 'hs': return Number.isFinite(state.hue) ? {hs: [state.hue, state.sat || 0]} : null;
+    default: return null;
+    }
+}
+
+/* The inputs a resource gives by their items' names: 'state/on', 'config/battery'; a
+   light's colour as 'state/colormode'. Numbers and yes or no alone. */
+export function inputsOf(resource) {
+    const out = {};
+
+    for (const part of ['state', 'config']) {
+        for (const [k, v] of Object.entries((resource && resource[part]) || {})) {
+            if (typeof v === 'number' || typeof v === 'boolean')
+                out[part + '/' + k] = v;
+        }
+    }
+
+    const colour = resource && resource.state ? colourOf(resource.state) : null;
+
+    if (colour)
+        out['state/colormode'] = colour;
+
+    return out;
+}
+
+/* The calls an event of an instance asks for, of the resources it follows as they are:
+   [{path, body}]. toggle, on and off a light's; anything else none. */
+export function callsOf(event, resources, known) {
+    const calls = [];
+
+    for (const address of resources) {
+        const resource = known.get(address);
+
+        if (!address.startsWith('/lights/') || !resource)
+            continue;
+
+        const on = resource.state && resource.state.on === true;
+
+        if (event.name === 'toggle')
+            calls.push({path: address + '/state', body: {on: !on}});
+        else if (event.name === 'on' || event.name === 'off')
+            calls.push({path: address + '/state', body: {on: event.name === 'on'}});
+    }
+
+    return calls;
+}
+
+/* A change of legacy's stream to a light or a sensor: {address, state, config}; null for
+   any other event. */
+export function changeOf(json) {
+    if (!json || json.t !== 'event' || json.e !== 'changed' || (json.r !== 'lights' && json.r !== 'sensors') ||
+        typeof json.id !== 'string' || !/^\d+$/.test(json.id))
+        return null;
+
+    return {address: '/' + json.r + '/' + json.id, state: json.state || null, config: json.config || null};
+}
+
+/* A resource with a change laid over it. */
+export function withChange(resource, change) {
+    return {...resource,
+            state: change.state ? {...(resource.state || {}), ...change.state} : resource.state,
+            config: change.config ? {...(resource.config || {}), ...change.config} : resource.config};
+}
+
+/* Legacy's event stream, its changes to lights and sensors handed on; reopened after
+   BACKOFF_MS while it is wanted. */
+export class ChangeStream {
+    constructor({url, WebSocket, setTimeout, clearTimeout, onChange}) {
+        Object.assign(this, {url, WebSocket, setTimeout, clearTimeout, onChange});
+        this.socket = null;
+        this.timer = null;
+        this.failures = 0;
+        this.stopped = true;
+    }
+
+    start() {
+        if (!this.stopped)
+            return;
+
+        this.stopped = false;
+        this.connect();
+    }
+
+    stop() {
+        this.stopped = true;
+        this.clearTimeout(this.timer);
+        this.timer = null;
+
+        if (this.socket) {
+            const socket = this.socket;
+            this.socket = null;
+            socket.close();
+        }
+    }
+
+    connect() {
+        const socket = new this.WebSocket(this.url);
+        this.socket = socket;
+
+        socket.onopen = () => {
+            this.failures = 0;
+        };
+
+        socket.onmessage = (message) => {
+            let json = null;
+
+            try {
+                json = JSON.parse(message.data);
+            } catch {
+                return;
+            }
+
+            const change = changeOf(json);
+
+            if (change)
+                this.onChange(change);
+        };
+
+        socket.onclose = () => {
+            if (this.socket !== socket || this.stopped)
+                return;
+
+            this.socket = null;
+            const wait = BACKOFF_MS[Math.min(this.failures, BACKOFF_MS.length - 1)];
+            this.failures++;
+            this.timer = this.setTimeout(() => this.connect(), wait);
+        };
+    }
+}

@@ -1228,6 +1228,46 @@ dd {
     padding-top: 0.25rem;
 }
 
+/* the floor plan: a canvas as wide as the page, on the well; what it shows said beside it
+   to a screen reader, and in sight while a key's focus is in that list */
+.plan-frame {
+    background: var(--well);
+    border-radius: 2px;
+}
+
+.plan-canvas {
+    display: block;
+    width: 100%;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.plan-note {
+    margin: 0 0 0.75rem;
+    color: var(--muted);
+}
+
+.plan-says {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.plan-says:focus-within {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    margin-top: 0.875rem;
+}
+
 /* the map's text is a drawing's, not to be selected */
 .net {
     user-select: none;

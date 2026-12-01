@@ -26,22 +26,34 @@ neighbours (none read for the first 20 s, a router's for 40, as after p4's start
 device's place on the map, kept while the preview runs, a device deleted, PUT /config's permitjoin, a command POSTed, which the sample's
 values then show as a light's reports would: on and off a second later, a brightness or
 a colour temperature in steps over three seconds.
+
+The Plan page's calls: GET /api/<key>/graphics/<kind>/<name>, the tree's graphics/ files;
+GET /lights, /sensors and /resourcelinks of made-up devices like the bench's, a door's and
+three windows' contacts beside them, each bound to its instance of plan/ground by a link of
+class 15001; PUT /lights/<id>/state's on and bri. Their changes go on the WebSocket on / as
+legacy's changed events: temperatures drifting, presence coming and going, the plug's
+power, the door and a window opening now and then, and a light switched.
 """
 
 import argparse
 import base64
+import copy
 import hashlib
 import http.server
 import json
 import math
 import pathlib
+import queue
 import random
+import re
 import socket
 import struct
 import threading
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2] / "webapp"
+GRAPHICS = ROOT.parent / "graphics"
+GRAPHIC_NAME = re.compile(r"^[a-z0-9-]+/[a-z0-9-]+$")
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8"}
 START = time.monotonic()
 
@@ -91,6 +103,102 @@ SUBDEVICES = {0: ["ZHATemperature", "ZHAHumidity", "ZHAPressure"], 1: ["On/Off p
               2: ["Color temperature light"], 3: ["Dimmable light"],
               4: ["Smart plug", "ZHAPower", "ZHAConsumption"], 5: []}
 LISTINGS = {(1, 0): SWITCH, (2, 0): {**SWITCH, **LEVEL, **COLOUR}, (3, 0): {**SWITCH, **LEVEL}, (4, 0): SWITCH}
+
+
+# the Plan page's made-up devices, like the bench's, and the contacts it lacks
+PLAN = {
+    "lights": {
+        "1": {"name": "Repeater", "type": "Range extender", "state": {"reachable": True}},
+        "4": {"name": "Plug", "type": "Smart plug", "state": {"on": True, "reachable": True}},
+        "5": {"name": "Reading light", "type": "Color temperature light",
+              "state": {"on": True, "bri": 180, "ct": 370, "colormode": "ct", "reachable": True}},
+        "6": {"name": "Corner light", "type": "Color temperature light",
+              "state": {"on": False, "bri": 120, "ct": 454, "colormode": "ct", "reachable": True}},
+        "8": {"name": "Ceiling light", "type": "Color light",
+              "state": {"on": True, "bri": 200, "xy": [0.458, 0.41], "ct": 370, "colormode": "xy", "reachable": True}},
+    },
+    "sensors": {
+        "2": {"name": "Plug energy", "type": "ZHAConsumption", "state": {"consumption": 18412}},
+        "3": {"name": "Plug power", "type": "ZHAPower", "state": {"power": 42}},
+        "4": {"name": "Shelf temperature", "type": "ZHATemperature", "state": {"temperature": 2150}},
+        "5": {"name": "Shelf humidity", "type": "ZHAHumidity", "state": {"humidity": 4800}},
+        "6": {"name": "Motion", "type": "ZHAPresence", "state": {"presence": False}},
+        "7": {"name": "Motion light level", "type": "ZHALightLevel", "state": {"lightlevel": 18000, "lux": 63}},
+        "8": {"name": "Motion temperature", "type": "ZHATemperature", "state": {"temperature": 2080}},
+        "9": {"name": "Wall temperature", "type": "ZHATemperature", "state": {"temperature": 2210}},
+        "10": {"name": "Wall humidity", "type": "ZHAHumidity", "state": {"humidity": 5100}},
+        "11": {"name": "Wall pressure", "type": "ZHAPressure", "state": {"pressure": 1009}},
+        "12": {"name": "Window light level", "type": "ZHALightLevel", "state": {"lightlevel": 22000, "lux": 158}},
+        "20": {"name": "Door", "type": "ZHAOpenClose", "state": {"open": False}},
+        "21": {"name": "Window left", "type": "ZHAOpenClose", "state": {"open": False}},
+        "22": {"name": "Window middle", "type": "ZHAOpenClose", "state": {"open": True}},
+        "23": {"name": "Window right", "type": "ZHAOpenClose", "state": {"open": False}},
+    },
+}
+PLAN_LINKS = {
+    str(n + 1): {"classid": 15001, "description": "", "name": f"plan/ground {inst}", "owner": KEY, "recycle": False,
+                 "type": "Link", "links": [f"/graphics/plan/ground/{inst}", *resources]}
+    for n, (inst, resources) in enumerate([
+        (208, ["/lights/8"]), (108, ["/lights/8"]), (205, ["/lights/5"]), (105, ["/lights/5"]),
+        (206, ["/lights/6"]), (106, ["/lights/6"]), (204, ["/lights/4", "/sensors/3", "/sensors/2"]),
+        (201, ["/lights/1"]), (306, ["/sensors/6", "/sensors/7", "/sensors/8"]),
+        (309, ["/sensors/9", "/sensors/10", "/sensors/11"]), (304, ["/sensors/4", "/sensors/5"]),
+        (312, ["/sensors/12"]), (404, ["/sensors/20"]), (401, ["/sensors/21"]), (402, ["/sensors/22"]),
+        (403, ["/sensors/23"])])
+}
+LISTENERS = []                          # each WebSocket's queue of legacy's changed events
+
+
+def changed(kind, rid, state):
+    """A change to a made-up resource, kept and sent to every socket."""
+    with LOCK:
+        PLAN[kind][rid]["state"].update(state)
+        event = {"e": "changed", "id": rid, "r": kind, "state": state, "t": "event"}
+        for q in LISTENERS:
+            q.put(event)
+
+
+def plan_weather():
+    """The made-up devices' changes, now and then, while the preview runs."""
+    tick = 0
+    while True:
+        time.sleep(1.0)
+        tick += 1
+        for rid in ("4", "8", "9"):
+            t = PLAN["sensors"][rid]["state"]["temperature"] + random.choice((-10, 0, 0, 10))
+            changed("sensors", rid, {"temperature": t})
+        if tick % 14 == 3:
+            changed("sensors", "6", {"presence": True})
+        if tick % 14 == 9:
+            changed("sensors", "6", {"presence": False})
+        if PLAN["lights"]["4"]["state"]["on"]:
+            changed("sensors", "3", {"power": max(5, PLAN["sensors"]["3"]["state"]["power"] + random.randint(-12, 12))})
+        if tick % 20 == 5:
+            changed("sensors", "20", {"open": not PLAN["sensors"]["20"]["state"]["open"]})
+        if tick % 26 == 13:
+            changed("sensors", "21", {"open": not PLAN["sensors"]["21"]["state"]["open"]})
+        if tick % 4 == 0:
+            level = int(20000 + 4000 * math.sin(tick / 30))
+            changed("sensors", "12", {"lightlevel": level, "lux": int(10 ** ((level - 1) / 10000))})
+
+
+def plan_rest(method, path, body):
+    """The Plan page's calls of the REST API, or None for any other."""
+    if method == "GET" and path in (["lights"], ["sensors"]):
+        with LOCK:
+            return 200, copy.deepcopy(PLAN[path[0]])
+    if method == "GET" and path == ["resourcelinks"]:
+        return 200, PLAN_LINKS
+    if method == "PUT" and len(path) == 3 and path[0] == "lights" and path[2] == "state" and path[1] in PLAN["lights"]:
+        if not isinstance(body, dict):
+            return 400, [{"error": {"address": "/lights/" + path[1] + "/state", "description": "body contains invalid JSON",
+                                    "type": 2}}]
+        state = {k: body[k] for k in ("on", "bri") if k in body}
+        if path[1] == "4" and state.get("on") is False:
+            changed("sensors", "3", {"power": 0})
+        changed("lights", path[1], state)
+        return 200, [{"success": {f"/lights/{path[1]}/state/{k}": v}} for k, v in state.items()]
+    return None
 
 
 MOVES = {}                              # (k, name): (from, to, start), a light on its way
@@ -207,6 +315,10 @@ def rest(method, parts, body):
 
     path = parts[2:]
     macs = {mac_of(d[0]): k for k, d in enumerate(DEVICES)}
+    plan = plan_rest(method, path, body)
+
+    if plan is not None:
+        return plan
 
     if method == "GET" and path == ["config"]:
         return 200, {"bridgeid": COORDINATOR[2:].upper(), "name": "deCONZ-p4 (sample)", "panid": 0x4237,
@@ -359,24 +471,31 @@ class Handler(http.server.BaseHTTPRequestHandler):
         conn = self.connection
         conn.settimeout(0.05)
         wanted = False
-        queue = []
+        playing = []
+        changes = queue.Queue()
+        with LOCK:
+            LISTENERS.append(changes)
         try:
             while True:
+                while not changes.empty():
+                    conn.sendall(ws_frame(json.dumps(changes.get(), separators=(",", ":"))))
                 text = ws_read(conn)
                 if text is not None:
                     try:
                         wanted = json.loads(text).get("aps") is True
                     except ValueError:
                         pass
-                    queue.clear()
-                if wanted and not queue:
+                    playing.clear()
+                if wanted and not playing:
                     time.sleep(random.uniform(0.15, 0.6))
-                    queue = [(time.monotonic() + wait, e) for wait, e in aps_events()]
-                for due, e in [q for q in queue if q[0] <= time.monotonic()]:
+                    playing = [(time.monotonic() + wait, e) for wait, e in aps_events()]
+                for due, e in [q for q in playing if q[0] <= time.monotonic()]:
                     conn.sendall(ws_frame(json.dumps(e, separators=(",", ":"))))
-                    queue.remove((due, e))
+                    playing.remove((due, e))
         except (ConnectionError, OSError):
             pass
+        with LOCK:
+            LISTENERS.remove(changes)
         self.close_connection = True
 
     def api(self, method):
@@ -412,6 +531,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?", 1)[0]
 
+        parts = path.strip("/").split("/")
+        if len(parts) == 5 and parts[0] == "api" and parts[1] == KEY and parts[2] == "graphics":
+            name = parts[3] + "/" + parts[4]
+            file = GRAPHICS / (name + ".grph")
+            if GRAPHIC_NAME.fullmatch(name) and file.is_file():
+                self.answer(200, file.read_bytes(), "application/octet-stream")
+            else:
+                self.answer(404, b"", "application/json")
+            return
+
         if path.startswith("/api/"):
             self.api("GET")
             return
@@ -445,6 +574,7 @@ def main():
     parser.add_argument("--bind", default="127.0.0.1")
     args = parser.parse_args()
     server = http.server.ThreadingHTTPServer((args.bind, args.port), Handler)
+    threading.Thread(target=plan_weather, daemon=True).start()
     print(f"http://{args.bind}:{args.port}/", flush=True)
     server.serve_forever()
 

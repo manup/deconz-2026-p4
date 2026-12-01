@@ -153,11 +153,16 @@ webapp/
   js/main.js        wiring: live → state → views; the shell drawn always, of the
                     pages only the one the address names, which keeps its scroll
   js/pages.js       the pages in the order of their tabs and their keys
-  js/pages/network.js, devices.js, stats.js
+  js/pages/network.js, plan.js, devices.js, stats.js
                     a page each: {id, title, create(root) → {update(state)}, badge?}
   js/values.js      pure: how a device's values read, by their items' names
   js/controls.js    pure: a sub-device's controls from the commands REST lists for it
-  js/api.js         the REST API with the key pasted: joining, a device, its commands
+  js/api.js         the REST API with the key pasted: joining, a device, its commands, a
+                    graphic's file, the lights, the sensors, the resource links
+  js/plan.js        pure but its stream: a plan's bindings, a resource's inputs, an event's
+                    calls, legacy's changes (graphics-plan.md)
+  js/grph.js, grph-pose.js, grph-paint.js
+                    a graphic's file, its pose, its painting on a canvas (graphics-plan.md)
   js/theme.js       pure: the theme shown, the one switched to or the system's
   js/theme-early.js a classic script in the head: the theme switched to, set before the page
                     is drawn
@@ -171,7 +176,7 @@ webapp/
   js/format.js      pure: digits grouped with a space, bytes as KiB and MiB, durations
   js/dom.js         h(tag, attrs, children): elements and textContent, never innerHTML
   js/views/status.js, joining.js, unlock.js, key.js, theme.js, traffic.js, tabs.js, map.js, memory.js,
-                    counters.js, devices.js, network.js
+                    counters.js, devices.js, network.js, plan.js
   js/views/device-controls.js
                     a device's switch and sliders, the Devices table's and the map panel's
   js/views/device-delete.js
@@ -237,7 +242,8 @@ it in headless Chrome, light, dark and at 375 px, each page named by its address
   address's hash, so a switch fetches nothing, the socket stays open and the APS
   line's minute is kept; back, forward and a bookmark work, and the address leaves
   room for what is a page's own (`#/devices/<ieee>`, a device's). The masthead, the
-  tabs and the tools are on every page. Map holds the network map; Devices the table,
+  tabs and the tools are on every page. Map holds the network map; Plan a floor plan
+  with its devices moving with their state (`graphics-plan.md`); Devices the table,
   as wide as the page, its heading above it; Stats the status line, the APS line, the
   memory and the counters. The tabs
   are links, the page shown marked `aria-current`, a title and nothing beside it (the

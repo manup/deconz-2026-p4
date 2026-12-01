@@ -1,0 +1,92 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {BACKOFF_MS, ChangeStream, LINK_CLASSID, bindingsOf, callsOf, changeOf, inputsOf, withChange} from '../js/plan.js';
+
+test('an instance\'s resources by its chain, of the plan named and the links of its class alone', () => {
+    const links = {
+        1: {classid: LINK_CLASSID, links: ['/graphics/plan/ground/208', '/lights/8']},
+        2: {classid: LINK_CLASSID, links: ['/graphics/plan/ground/17/4', '/sensors/6', '/sensors/7', '/groups/1']},
+        3: {classid: 3001, links: ['/graphics/plan/ground/9', '/lights/1']},
+        4: {classid: LINK_CLASSID, links: ['/graphics/plan/upstairs/5', '/lights/2']},
+        5: {classid: LINK_CLASSID, links: ['/graphics/plan/ground/x', '/lights/3']},
+        6: {classid: LINK_CLASSID, links: []},
+        7: null,
+    };
+    const bound = bindingsOf(links, 'plan/ground');
+    assert.deepEqual([...bound], [['208', ['/lights/8']], ['17/4', ['/sensors/6', '/sensors/7']]],
+                     'a group is no resource an instance follows');
+});
+
+test('a resource\'s inputs: its state\'s and config\'s numbers and yes or no, its colour by its mode', () => {
+    assert.deepEqual(inputsOf({state: {on: true, bri: 180, ct: 370, colormode: 'ct', alert: 'none'},
+                               config: {battery: 87, reachable: true}}),
+                     {'state/on': true, 'state/bri': 180, 'state/ct': 370, 'config/battery': 87,
+                      'config/reachable': true, 'state/colormode': {ct: 370}});
+    assert.deepEqual(inputsOf({state: {xy: [0.4, 0.4], colormode: 'xy'}})['state/colormode'], {xy: [0.4, 0.4]});
+    assert.deepEqual(inputsOf({state: {hue: 1000, sat: 200, colormode: 'hs'}})['state/colormode'], {hs: [1000, 200]});
+    assert.equal(inputsOf({state: {colormode: 'xy'}})['state/colormode'], undefined);
+    assert.deepEqual(inputsOf(undefined), {});
+});
+
+test('toggle switches a light the instance follows; a sensor and other events ask nothing', () => {
+    const known = new Map([['/lights/8', {state: {on: true}}], ['/lights/4', {state: {on: false}}],
+                           ['/sensors/3', {state: {power: 4}}]]);
+    assert.deepEqual(callsOf({name: 'toggle'}, ['/lights/8', '/sensors/3'], known),
+                     [{path: '/lights/8/state', body: {on: false}}]);
+    assert.deepEqual(callsOf({name: 'toggle'}, ['/lights/4'], known), [{path: '/lights/4/state', body: {on: true}}]);
+    assert.deepEqual(callsOf({name: 'on'}, ['/lights/8'], known), [{path: '/lights/8/state', body: {on: true}}]);
+    assert.deepEqual(callsOf({name: 'button', value: 1002}, ['/lights/8'], known), []);
+    assert.deepEqual(callsOf({name: 'toggle'}, ['/lights/99'], known), []);
+});
+
+test('a change of legacy\'s stream, laid over what was heard', () => {
+    assert.deepEqual(changeOf({t: 'event', e: 'changed', r: 'sensors', id: '6', state: {presence: true}}),
+                     {address: '/sensors/6', state: {presence: true}, config: null});
+    assert.equal(changeOf({t: 'event', e: 'changed', r: 'groups', id: '1', state: {}}), null);
+    assert.equal(changeOf({t: 'event', e: 'added', r: 'lights', id: '1'}), null);
+    assert.equal(changeOf({t: 'event', e: 'changed', r: 'lights', id: '../1'}), null);
+    assert.deepEqual(withChange({name: 'A', state: {on: true, bri: 3}}, {state: {bri: 9}, config: null}),
+                     {name: 'A', state: {on: true, bri: 9}, config: undefined});
+});
+
+test('the stream hands on changes and opens again after its backoff', () => {
+    const sockets = [];
+    const timers = [];
+    const changes = [];
+    class FakeSocket {
+        constructor(url) {
+            this.url = url;
+            sockets.push(this);
+        }
+        close() {
+            this.closed = true;
+        }
+    }
+    const stream = new ChangeStream({url: 'ws://h/', WebSocket: FakeSocket, setTimeout: (run, ms) => timers.push([run, ms]),
+                                     clearTimeout() {}, onChange: (c) => changes.push(c)});
+    stream.start();
+    sockets[0].onopen();
+    sockets[0].onmessage({data: '{"t":"event","e":"changed","r":"lights","id":"8","state":{"on":false}}'});
+    sockets[0].onmessage({data: 'not json'});
+    assert.deepEqual(changes, [{address: '/lights/8', state: {on: false}, config: null}]);
+
+    sockets[0].onclose();
+    assert.equal(timers[0][1], BACKOFF_MS[0]);
+    timers[0][0]();
+    assert.equal(sockets.length, 2);
+    sockets[1].onclose();
+    assert.equal(timers[1][1], BACKOFF_MS[1]);
+
+    stream.stop();
+    assert.ok(sockets[1].closed === undefined || sockets[1].closed);
+});
