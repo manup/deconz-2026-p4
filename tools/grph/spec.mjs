@@ -16,7 +16,8 @@
    enumerations, the flags, the properties, and a small file laid out octet by octet;
    --check writes nothing and fails when the page is not what it would write. stills
    renders each figure the page's settings name, its graphic at the inputs they give, as the
-   PNG the page shows where no script runs. */
+   PNG the page shows where no script runs; a file a graphic names is the page's own under
+   example/, else the library's. */
 
 import {spawnSync} from 'node:child_process';
 import {readFileSync, writeFileSync} from 'node:fs';
@@ -225,7 +226,8 @@ function stills(page) {
         for (const [chain, given] of Object.entries(figure.instances || {}))
             inputs.push(...Object.entries(given).map(([input, value]) => [`${chain}:${input}`, value]));
         const args = [join(here, 'grph.mjs'), 'render', fileOf(figure.file), join(OWN, name + '.png'),
-                      '--size', figure.size.join('x'), '--time', String(figure.time || 0)];
+                      '--size', figure.size.join('x'), '--time', String(figure.time || 0),
+                      '--root', OWN, '--root', LIBRARY];
         if (figure.symbol)
             args.push('--symbol', figure.symbol);
         for (const [input, value] of inputs)

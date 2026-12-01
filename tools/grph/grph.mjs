@@ -12,7 +12,7 @@
      node tools/grph/grph.mjs decompile <file.grph> <text.json>
      node tools/grph/grph.mjs check <file.grph>...
      node tools/grph/grph.mjs render <file.grph> <out.png> [--symbol <name>] [--input [<chain>:]<name>=<value>]...
-                                     [--time <ms>] [--size <w>x<h>] [--dark] [--root <dir>]
+                                     [--time <ms>] [--size <w>x<h>] [--dark] [--root <dir>]...
      node tools/grph/grph.mjs put <file.grph> <name> --host <host:port> --key-file <file>
      node tools/grph/grph.mjs get <name> <file.grph> --host <host:port> --key-file <file>
 
@@ -21,7 +21,7 @@
    that instance alone.
    render paints with the web app's own painter in headless Chrome (CHROME names it), so
    the picture is what the page shows; --root is where another file an instance names is
-   found, the tree's graphics/ when not given; the pose is made in Node first, so a file
+   found, the first that holds it of each given, the tree's graphics/ when none is; the pose is made in Node first, so a file
    that cannot be drawn fails here, not in a blank picture. put checks a file as p4 will
    and its references as p4 does not before it sends it. A key is read from its file, of
    mode 600, never from the command line, and never written out. */
@@ -55,12 +55,14 @@ function fail(message) {
 }
 
 function options(args) {
-    const out = {inputs: [], rest: []};
+    const out = {inputs: [], roots: [], rest: []};
 
     for (let i = 0; i < args.length; i++) {
         const a = args[i];
         if (a === '--input')
             out.inputs.push(args[++i]);
+        else if (a === '--root')
+            out.roots.push(args[++i]);
         else if (a === '--dark')
             out.dark = true;
         else if (a.startsWith('--'))
@@ -100,15 +102,16 @@ function readFile(path) {
     return read(new Uint8Array(readFileSync(path)));
 }
 
-/* Every file the instances of `doc` name, and theirs, read from `root`: {name: bytes}. */
-function nested(doc, root) {
+/* Every file the instances of `doc` name, and theirs, each read from the first of `roots`
+   that holds it: {name: bytes}. */
+export function nested(doc, roots) {
     const out = {};
     const todo = [doc];
 
     while (todo.length > 0) {
         for (const inst of todo.pop().instances) {
-            const path = join(root, inst.file + '.grph');
-            if (inst.file && isName(inst.file) && !out[inst.file] && existsSync(path)) {
+            const path = roots.map((root) => join(root, inst.file + '.grph')).find((p) => existsSync(p));
+            if (inst.file && isName(inst.file) && !out[inst.file] && path) {
                 out[inst.file] = readFileSync(path);
                 todo.push(read(new Uint8Array(out[inst.file])));
             }
@@ -124,7 +127,7 @@ function drawsItself(doc) {
 }
 
 function render(file, out, opts) {
-    const root = resolve(opts.root || join(tree, 'graphics'));
+    const roots = (opts.roots.length > 0 ? opts.roots : [join(tree, 'graphics')]).map((r) => resolve(r));
     const [w, h] = (opts.size || '480x480').split('x').map(Number);
     const inputs = opts.inputs.map((pair) => {
         const at = pair.indexOf('=');
@@ -133,7 +136,7 @@ function render(file, out, opts) {
     });
     const bytes = readFileSync(file);
     const doc = read(new Uint8Array(bytes));
-    const files = nested(doc, root);
+    const files = nested(doc, roots);
     const docs = new Map(Object.entries(files).map(([k, v]) => [k, read(new Uint8Array(v))]));
     const time = Number(opts.time || 0);
     const symbolName = opts.symbol || (drawsItself(doc) ? null : doc.symbols[0]?.name);
