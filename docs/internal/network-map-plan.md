@@ -147,6 +147,15 @@ The owner, 2026-11-26:
   or its mark, as chosen; the panel drawing the chosen device's graphic
   (`graphics-plan.md` §8).
 
+- On the plan and the map, 2026-12-01: asked what stays in sync when a device is moved on
+  the plan, the owner chose "One place, map and plan": each device has one place, the map
+  drawn over the plan, a device dragged on the Plan where the Map shows it and back, kept
+  in `device_gui` as the pins are, the packets drawn alike on both; and "the background of
+  the plan should be transparent so basically page background (also on the map)". So with a
+  plan the map's frame is the plan's, a device bound to an instance of it placed there
+  unless pinned, and the coordinator where the plan's gateway mark is rather than at the
+  centre (`graphics-plan.md` §13); the map's ground is the page's.
+
 So step 4 of §4 becomes: the socket's commands (the http actor reading a client's text
 frames, a socket's event kinds), the frame events on deCONZ v2's stream to the sockets that
 asked, their rate.
