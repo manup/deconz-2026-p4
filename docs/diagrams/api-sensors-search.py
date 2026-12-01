@@ -23,7 +23,7 @@ SYMBOLS = ['API_WRITE_SEARCH_S', 'RestSensors_New', 'RestSensors_Found', 'lastsc
 
 def build():
     f = figure.Fig(W, 560, 'A SEARCH FOR NEW SENSORS',
-                   'lastscan as GET /sensors/new tells it; not to scale: the loop plays the 60 s in 6')
+                   'lastscan as GET /sensors/new tells it')
     row = f.top + 110
     X = {'none': 160, 'active': 520, 'closed': 880}
     sm = motion.States(f)

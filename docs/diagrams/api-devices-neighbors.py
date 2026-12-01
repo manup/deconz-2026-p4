@@ -25,7 +25,7 @@ NW, NH = 190, 50
 
 def build():
     f = figure.Fig(W, 640, 'THE ROUND OF NEIGHBOUR TABLES',
-                   'one table a minute, in turn; not to scale: the loop plays minutes in seconds')
+                   'one table a minute, in turn')
     cy = f.top + 140
     N = {'coord': (140, cy, 'coordinator', 'its own, by loopback'),
          'r1': (430, cy - 92, 'router 1', 'reachable'),

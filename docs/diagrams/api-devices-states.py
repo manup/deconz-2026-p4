@@ -26,7 +26,7 @@ SYMBOLS = ['STATE_CHANGE_CALL', 'STATE_CHANGE_READ', 'STATE_CHANGE_SENDING', 'ST
 
 def build():
     f = figure.Fig(W, 760, 'AN OPEN REQUEST\'S STATES',
-                   'played through an off whose report was lost: the 5 s wait at its length, the rest not to scale')
+                   'what moves an open request from one state to the next')
     row1 = f.top + 124
     row2 = row1 + 130
     X = {'queued': 190, 'sending': 440, 'verifying': 690, 'end': 960}
