@@ -30,7 +30,7 @@ The DDF arena is the exception to rewinding. It takes the generic items at start
 
 **A library's own heap** is a static block handed to SQLite at start-up. SQLite allocates and frees in it as it likes. Only the store thread uses it.
 
-**Lent memory** goes from one thread to another for one piece of work. A body slot holds a request's body for its handler, the answer store holds an answer until it is sent, and a store job holds an actor's data while the store reads or writes it. The borrower reaches it by a slot number or an id. The owner doesn't touch it until it is given back. The figure follows a body slot and a save.
+**Lent memory** goes from one thread to another for one piece of work. A body slot holds a request's body for its handler, the answer store holds an answer until it is sent, and a store job holds an actor's data while the store reads or writes it. The borrower reaches it by a slot number or an id. The owner doesn't touch it until it is given back.
 
 ![Two timelines, each with a lender's lane above a borrower's. A body slot: the io thread fills it with the body, lends it with HTTP_M_REQUEST, which carries the slot's number, and does not touch it while the core thread's REST actor copies it out and parses it, highlighted; HTTP_M_ANSWER gives the slot back and it is the io thread's again. A save: the core thread fills it with rows and items, lends it with STORE_M_JOB, which carries the job's address, and does not touch it while the store writes it in its job, highlighted; STORE_M_JOB_DONE, sent after the commit, gives it back. The point: lent memory has one owner at a time, and the messages carry a number or an address, never the bytes.](../images/memory-lent.png)
 
