@@ -139,10 +139,10 @@ dd {
     white-space: nowrap;
 }
 
-/* The page: one column, as wide as a device table needs, centred. */
+/* The page: one column, centred, as wide as a laptop's window gives the plan and the map. */
 
 .page {
-    max-width: 82rem;
+    max-width: 120rem;
     margin: 0 auto;
     padding: 2.5rem var(--gutter) 4rem;
 }
@@ -1242,8 +1242,9 @@ dd {
     -webkit-user-select: none;
 }
 
-/* the plan's column: the plan, the tools under it */
-.plan-figure {
+/* the plan's column, and beside it its tools above the panel */
+.plan-figure,
+.plan-side {
     min-width: 0;
 }
 
@@ -1251,7 +1252,12 @@ dd {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    margin-top: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+/* the plan reaching down near the window's end */
+.page:has(> [data-page="plan"]:not([hidden])) {
+    padding-bottom: 1rem;
 }
 
 .plan-body {
@@ -1803,6 +1809,14 @@ dd {
 
     .net-panel {
         margin-top: 1.5rem;
+    }
+
+    .plan-side {
+        margin-top: 0.75rem;
+    }
+
+    .plan-side .net-panel {
+        margin-top: 0;
     }
 }
 

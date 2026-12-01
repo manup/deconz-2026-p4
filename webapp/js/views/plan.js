@@ -54,7 +54,7 @@ import {Playback} from '../aps.js';
 
 const EASE_MS = 450;
 const LOOP_MS = 33;                     /* a loop alone turns at 30 frames a second */
-const PAD = 24;                         /* px around the plan */
+const PAD = 12;                         /* px around the plan */
 const BELOW = 8;                        /* px left free under the page's end in the window */
 const MIN_HEIGHT = 260;                 /* px: no smaller on a short window */
 const MIN_WIDTH = 640;                  /* px: narrower, its marks and their labels would crowd */
@@ -91,7 +91,9 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
     const note = h('p', {class: 'plan-note', role: 'status', hidden: true});
     const tools = h('div', {class: 'plan-tools'});
     const panel = h('aside', {class: 'net-panel plan-panel', 'aria-label': 'Plan details'});
-    root.append(note, h('div', {class: 'net-body plan-body'}, h('div', {class: 'plan-figure'}, frameBox, tools), panel), says);
+    const layout = h('div', {class: 'net-body plan-body'}, h('div', {class: 'plan-figure'}, frameBox),
+                     h('div', {class: 'plan-side'}, tools, panel));
+    root.append(note, layout, says);
 
     const ctx = canvas.getContext('2d');
     const runners = new Map();          /* an instance's chain, '17/4' → its runner */
@@ -169,9 +171,10 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
         const r = ratio;
         const isNarrow = frameBox.clientWidth < MIN_WIDTH;
         const w = Math.max(MIN_WIDTH, frameBox.clientWidth);
-        /* the window's height less what is above the frame and what the page has below it */
+        /* the window's height less what is above the frame and what the page has below the
+           plan's row; a panel taller than the plan beside it scrolls rather than shrink it */
         const frame = frameBox.getBoundingClientRect();
-        const below = Math.max(0, document.body.getBoundingClientRect().bottom - frame.bottom);
+        const below = Math.max(0, document.body.getBoundingClientRect().bottom - layout.getBoundingClientRect().bottom);
         const room = Math.max(MIN_HEIGHT, window.innerHeight - (frame.top + window.scrollY) - below - BELOW);
         const bw = Math.max(1, box[2] - box[0]);
         const bh = Math.max(1, box[3] - box[1]);
@@ -744,7 +747,7 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
                 first.focus();
         },
 
-        /* Where the page puts the chosen device's panel, and its tools under the plan. */
+        /* Where the page puts the chosen device's panel, and its tools above it. */
         panel,
         tools,
 
