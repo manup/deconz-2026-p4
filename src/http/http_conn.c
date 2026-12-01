@@ -59,6 +59,7 @@ void HttpConn_Init(HttpConn *conn, uint64_t nowMs)
     conn->closeAfter = 0;
     conn->holdsHeads = 0;
     conn->streamLeft = 0;
+    conn->wantsShutdown = 0;
     conn->isFragmented = 0;
     conn->hasPong = 0;
     conn->hasPing = 0;
@@ -80,8 +81,12 @@ uint8_t *HttpConn_InSpace(HttpConn *conn, uint32_t *cap)
     if (conn->state == HTTP_CONN_SOCKET && conn->closeCode != 0)
         return 0;
 
+    /* what is drained is dropped as it comes */
+    if (conn->state == HTTP_CONN_DRAIN)
+        conn->inLength = 0;
+
     if (conn->state != HTTP_CONN_HEAD && conn->state != HTTP_CONN_BODY && conn->state != HTTP_CONN_SOCKET &&
-        conn->state != HTTP_CONN_STREAM)
+        conn->state != HTTP_CONN_STREAM && conn->state != HTTP_CONN_DRAIN)
         return 0;
 
     *cap = HTTP_CONN_IN_MAX - conn->inLength;
@@ -95,6 +100,19 @@ uint8_t *HttpConn_InSpace(HttpConn *conn, uint32_t *cap)
 void HttpConn_Received(HttpConn *conn, uint32_t count, uint64_t nowMs)
 {
     (void)nowMs;
+
+    /* drained: dropped, and once all of the body has come, nothing more to wait for */
+    if (conn->state == HTTP_CONN_DRAIN)
+    {
+        conn->inLength = 0;
+
+        if (count >= conn->streamLeft)
+            conn->state = HTTP_CONN_CLOSED;
+        else
+            conn->streamLeft -= count;
+
+        return;
+    }
 
     if (count > HTTP_CONN_IN_MAX - conn->inLength)
         count = HTTP_CONN_IN_MAX - conn->inLength;
@@ -117,7 +135,7 @@ void HttpConn_PeerClosed(HttpConn *conn)
     /* a request under way is still answered; one not read whole is dropped, as is a
        WebSocket, which has no one left to send to */
     if (conn->state == HTTP_CONN_HEAD || conn->state == HTTP_CONN_BODY || conn->state == HTTP_CONN_SOCKET ||
-        conn->state == HTTP_CONN_STREAM)
+        conn->state == HTTP_CONN_STREAM || conn->state == HTTP_CONN_DRAIN)
         conn->state = HTTP_CONN_CLOSED;
     else
         conn->closeAfter = 1;
@@ -139,6 +157,7 @@ static void httpConnRefuse(HttpConn *conn, uint16_t status, uint64_t nowMs)
 
     httpConnNoBody(conn);
     conn->closeAfter = 1;
+    conn->streamLeft = 0;
     conn->stats.refused++;
     httpConnEnter(conn, HTTP_CONN_WRITING, nowMs);
 }
@@ -212,19 +231,25 @@ static int httpConnHeadDone(HttpConn *conn, uint64_t nowMs)
     return 1;
 }
 
-/* The first count octets of the input gone, the rest moved down. */
-static void httpConnConsume(HttpConn *conn, uint32_t count)
+/* count octets of the input at at gone, those after them moved down. */
+static void httpConnCut(HttpConn *conn, uint32_t at, uint32_t count)
 {
     uint32_t i;
 
-    if (count > conn->inLength)
-        count = conn->inLength;
+    if (count > conn->inLength - at)
+        count = conn->inLength - at;
 
     /* forward, as the octets move down */
-    for (i = count; i < conn->inLength; i++)
+    for (i = at + count; i < conn->inLength; i++)
         conn->in[i - count] = conn->in[i];
 
     conn->inLength -= count;
+}
+
+/* The first count octets of the input gone. */
+static void httpConnConsume(HttpConn *conn, uint32_t count)
+{
+    httpConnCut(conn, 0, count);
 }
 
 static int httpConnInFlight(const HttpConn *conn)
@@ -514,7 +539,6 @@ const uint8_t *HttpConn_TakeStreamed(const HttpConn *conn, uint32_t *length)
 void HttpConn_Streamed(HttpConn *conn, uint32_t count, uint64_t nowMs)
 {
     uint32_t head = conn->request.headLength;
-    uint32_t i;
 
     if (conn->state != HTTP_CONN_STREAM || conn->inLength < head)
         return;
@@ -526,10 +550,7 @@ void HttpConn_Streamed(HttpConn *conn, uint32_t count, uint64_t nowMs)
         count = (uint32_t)conn->streamLeft;
 
     /* the octets after them move down to the head's end, which the request's views keep */
-    for (i = head + count; i < conn->inLength; i++)
-        conn->in[i - count] = conn->in[i];
-
-    conn->inLength -= count;
+    httpConnCut(conn, head, count);
     conn->streamLeft -= count;
 
     if (conn->streamLeft == 0)
@@ -548,9 +569,21 @@ static DcStatus httpConnAnswer(HttpConn *conn, const HttpAnswer *answer, const u
     if (conn->state != HTTP_CONN_WAITING && conn->state != HTTP_CONN_HELD)
         return DC_ERR_STATE;
 
-    /* a body never read cannot be told from the next request */
+    /* a body never read cannot be told from the next request: drained once the answer is
+       sent, what of it came already counted */
     if (conn->state == HTTP_CONN_HELD)
+    {
         conn->closeAfter = 1;
+        conn->streamLeft = conn->request.contentLength;
+
+        if (conn->inLength - conn->request.headLength < conn->streamLeft)
+            conn->streamLeft -= conn->inLength - conn->request.headLength;
+        else
+            conn->streamLeft = 0;
+
+        if (conn->streamLeft > HTTP_CONN_DRAIN_MAX)
+            conn->streamLeft = HTTP_CONN_DRAIN_MAX;
+    }
 
     head = *answer;
     head.keepAlive = answer->keepAlive && conn->request.keepAlive && !conn->closeAfter;
@@ -709,6 +742,14 @@ const uint8_t *HttpConn_Pending(const HttpConn *conn, uint32_t *length)
 /* The answer sent whole: the request leaves the input, and the next one is read. */
 static void httpConnFinish(HttpConn *conn, uint64_t nowMs)
 {
+    if (conn->closeAfter && conn->streamLeft > 0)
+    {
+        conn->wantsShutdown = 1;
+        conn->inLength = 0;
+        httpConnEnter(conn, HTTP_CONN_DRAIN, nowMs);
+        return;
+    }
+
     if (conn->closeAfter)
     {
         conn->state = HTTP_CONN_CLOSED;
@@ -817,6 +858,9 @@ uint32_t HttpConn_Deadline(const HttpConn *conn, uint64_t *sinceMs)
 
     if (conn->state == HTTP_CONN_STREAM)
         return HTTP_CONN_STREAM_MS;
+
+    if (conn->state == HTTP_CONN_DRAIN)
+        return HTTP_CONN_DRAIN_MS;
 
     if (conn->state == HTTP_CONN_WRITING)
         return HTTP_CONN_WRITE_MS;

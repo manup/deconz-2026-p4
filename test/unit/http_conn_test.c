@@ -647,7 +647,7 @@ static void testHeld(void)
     CHECK(HttpConn_Next(&s_conn, 5) == 1 && DcStr_Equal(s_conn.request.path, DC_STR("/n")),
           "the request that came right after the body read next");
 
-    /* refused while held: the body never read, the connection closed */
+    /* refused while held: the body never read, drained, the connection closed */
     testReset(0);
     s_conn.holdsHeads = 1;
     testFeed("PUT /f HTTP/1.1\r\nHost: p4\r\nContent-Length: 500000\r\n\r\nxx", 0);
@@ -655,7 +655,44 @@ static void testHeld(void)
     testAnswer(403, "", 1);
     CHECK(strstr((const char *)s_conn.out, "Connection: close") != 0, "a refusal says close");
     testSendAll(1);
-    CHECK(s_conn.state == HTTP_CONN_CLOSED, "and closes: the body cannot be told from what follows");
+    CHECK(s_conn.state == HTTP_CONN_DRAIN && s_conn.wantsShutdown && s_conn.streamLeft == 500000 - 2,
+          "and drains the rest of the body, what came already counted, its side to be shut");
+    CHECK(HttpConn_Deadline(&s_conn, &since) == HTTP_CONN_DRAIN_MS && since == 1, "for two seconds at most");
+    testFeed("abc", 2);
+    CHECK(s_conn.state == HTTP_CONN_DRAIN && s_conn.inLength == 0 && s_conn.streamLeft == 500000 - 5 &&
+              HttpConn_Next(&s_conn, 2) == 0 && HttpConn_Pending(&s_conn, &cap) == 0,
+          "what comes dropped, nothing read from it, nothing to send");
+    HttpConn_PeerClosed(&s_conn);
+    CHECK(s_conn.state == HTTP_CONN_CLOSED, "closed once the client is gone");
+
+    testReset(0);
+    s_conn.holdsHeads = 1;
+    testFeed("PUT /f HTTP/1.1\r\nHost: p4\r\nContent-Length: 4\r\n\r\nx", 0);
+    (void)HttpConn_Next(&s_conn, 0);
+    testAnswer(413, "", 1);
+    testSendAll(1);
+    testFeed("yz", 2);
+    CHECK(s_conn.state == HTTP_CONN_DRAIN, "drained");
+    testFeed("w", 2);
+    CHECK(s_conn.state == HTTP_CONN_CLOSED, "until the whole body has come");
+
+    testReset(0);
+    s_conn.holdsHeads = 1;
+    testFeed("PUT /f HTTP/1.1\r\nHost: p4\r\nContent-Length: 99999999999\r\n\r\n", 0);
+    (void)HttpConn_Next(&s_conn, 0);
+    testAnswer(413, "", 1);
+    testSendAll(1);
+    CHECK(s_conn.streamLeft == HTTP_CONN_DRAIN_MAX, "no more drained than HTTP_CONN_DRAIN_MAX");
+    CHECK(HttpConn_Expire(&s_conn, 1 + HTTP_CONN_DRAIN_MS) == 1 && s_conn.state == HTTP_CONN_CLOSED,
+          "nor for longer than HTTP_CONN_DRAIN_MS");
+
+    testReset(0);
+    s_conn.holdsHeads = 1;
+    testFeed("PUT /f HTTP/1.1\r\nHost: p4\r\nContent-Length: 2\r\n\r\n{}", 0);
+    (void)HttpConn_Next(&s_conn, 0);
+    testAnswer(403, "", 1);
+    testSendAll(1);
+    CHECK(s_conn.state == HTTP_CONN_CLOSED && !s_conn.wantsShutdown, "a body all come already: closed at once");
 
     testReset(0);
     s_conn.holdsHeads = 1;

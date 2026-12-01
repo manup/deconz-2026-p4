@@ -26,6 +26,10 @@
                answer, the connection closed after it; only where the caller holds heads
      STREAM    its body handed out as it comes (HttpConn_TakeStreamed), not kept; once all
                is, WAITING, the request's body empty
+     DRAIN     a HELD request's refusal sent: the rest of its body read and dropped until
+               the client closes or it has all come, so that closing on octets unread
+               resets no connection before the client reads the answer; the caller shuts
+               its side for writing on the way in (wantsShutdown)
 
    Requests are answered in turn: the next one is read once the last answer is sent,
    so pipelined requests keep their order. A malformed request is answered here, with
@@ -33,7 +37,8 @@
 
    A state's deadline runs from the state's start, never restarted by an octet:
    HTTP_CONN_HEAD_MS for a whole head, and between requests, HTTP_CONN_BODY_MS for a
-   body, HTTP_CONN_STREAM_MS for one streamed, HTTP_CONN_WRITE_MS to send an answer.
+   body, HTTP_CONN_STREAM_MS for one streamed, HTTP_CONN_WRITE_MS to send an answer,
+   HTTP_CONN_DRAIN_MS to drain at most HTTP_CONN_DRAIN_MAX octets.
    WAITING and HELD have none here: their caller arms its own (a 504). The answer's body is the caller's, sent from where it lies, and must
    stay there until the connection leaves WRITING.
 
@@ -60,6 +65,8 @@
 #define HTTP_CONN_WRITE_MS 30000u
 #define HTTP_CONN_FRAME_MS HTTP_CONN_WRITE_MS /* a WebSocket frame: a slow reader holds no other back */
 #define HTTP_CONN_PING_MS 30000u            /* a proxy closes an idle socket after 60 s, nginx's */
+#define HTTP_CONN_DRAIN_MS 2000u            /* nginx's lingering timeout, near enough */
+#define HTTP_CONN_DRAIN_MAX (4u * 1024 * 1024) /* past it the client is reset, as before */
 
 typedef enum HttpConnState
 {
@@ -70,7 +77,8 @@ typedef enum HttpConnState
     HTTP_CONN_CLOSED = 4,
     HTTP_CONN_SOCKET = 5,
     HTTP_CONN_HELD = 6,
-    HTTP_CONN_STREAM = 7
+    HTTP_CONN_STREAM = 7,
+    HTTP_CONN_DRAIN = 8
 } HttpConnState;
 
 typedef struct HttpConnStats
@@ -101,7 +109,8 @@ typedef struct HttpConn
     uint8_t isPieced;               /* the body given in pieces as they are asked for */
     int closeAfter;                 /* the connection ends once the answer is sent */
     uint8_t holdsHeads;             /* the caller's choice: a head with a body is HELD for it */
-    uint64_t streamLeft;            /* STREAM: the body's octets not handed out yet */
+    uint64_t streamLeft;            /* STREAM: the body's octets not handed out yet; DRAIN: not dropped yet */
+    uint8_t wantsShutdown;          /* DRAIN entered: the caller shuts its side for writing, and clears it */
     int isFragmented;               /* a WebSocket message begun, its continuation awaited */
     int hasPong;
     int hasPing;
