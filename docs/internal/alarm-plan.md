@@ -106,6 +106,11 @@ Home Assistant's deCONZ integration.
 2. **The rows of §3 marked fixed**, each a deviation in `http-parity.md` or
    `answer-parity.md`. Proposed: as §3 says.
 
+The owner, 2026-12-01, to both: "lets proceed in proper named feature branch and implement as
+you suggest, as usual afterwards also documentation and review". So the code is OpenSSL's,
+opened at run time, and every row of §3 marked fixed is fixed; the work is on
+`feature/alarmsystems`.
+
 ## 5. Steps
 
 Each step ends with its suites green in the three builds, its parity rows in
