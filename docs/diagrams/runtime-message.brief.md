@@ -8,4 +8,6 @@ Boxes:     the sender's thread: take a message, fill it, send it; the message po
            receiver's queue; the receiver's thread: take the next copy, call the actor
 Arrows:    pool -> take -> fill -> send -> queue -> take the next -> callback; send -> pool, at once
 Highlight: the receiver's queue, holding the copy
+Motion:    one loop of 11 s, not to scale: the message from the pool through each step,
+           1.3 s apart, and the pool's message back at Rt_Send
 Left out:  the locks, the ring's layout, message sizes, request tracking, subscriptions

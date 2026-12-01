@@ -10,7 +10,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
-from figure import MX, S2, S4  # noqa: E402
+import motion  # noqa: E402
+from figure import MX, S2, S3, S4  # noqa: E402
 
 BW, G, C, BH, PAD = 140, 24, 68, 56, 12      # steps, gaps in a thread, gaps across, height
 X = [MX + PAD]
@@ -57,6 +58,28 @@ def build():
     f.text(X[3], rt + BH + 36, 'Rt_Send says so, and counts it', 'f-sub')
     f.text(X[5], rt + BH + PAD + 22, 'the next message', 'f-sub')
     f.text(X[5], rt + BH + PAD + 36, 'overwrites the copy', 'f-sub')
+
+    # on the site: the message taken from the pool, along the steps; the pool's back at Rt_Send
+    m = motion.Motion(f, 'runtime-message', period=11)
+    names = [('Rt_NewMessage', 'takes one'), ('msg_put_*', 'fills it in'), ('Rt_Send', 'hands it over'),
+             ('its queue', 'a copy of the bytes'), ('AM_Tick', 'takes the next copy'),
+             ('the actor', 'reads it in place')]
+
+    def lit(i):
+        return (motion.rect(X[i], rt, BW, BH, 'f-now') +
+                motion.text(X[i] + S3, rt + BH / 2.0 - 3, names[i][0], 'f-aid') +
+                motion.text(X[i] + S3, rt + BH / 2.0 + 13, names[i][1], 'f-asub'))
+
+    m.travel([(xa, rb - 1), (xa, rt + BH + 2)], 0.4, 0.9)
+    t = 0.9
+    for i in range(6):
+        m.at(t, t + 1.3, lit(i))
+        if i < 5:
+            m.travel([(X[i] + BW + 1, ym), (X[i + 1] - 2, ym)], t + 0.9, t + 1.3)
+        if i == 2:
+            m.travel([(xs, rt + BH + 1), (xs, rb - 2)], t + 0.9, t + 1.5)
+        t += 1.3
+    m.end()
 
     ly = f.legend(rb + BH + 40, [('amb', 'the only copy the receiver sees'), ('blk', 'a step'),
                                  ('band', 'the thread it runs on'), ('out', 'the message'),
