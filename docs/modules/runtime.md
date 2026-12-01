@@ -60,7 +60,7 @@ The supervisor starts the components one at a time and waits for each to answer 
 
 The order is `app_setup.c`'s, store first and network 0 last.
 
-Where the stops begin depends on how and when a component failed. The next figure shows three cases.
+Where the stops begin depends on how and when a component failed, because the stops must reach every component that may hold something.
 
 ![Three rows of the six components, each a case. In the first, store, model and rest have started and http answers FAILED: the stops go to rest, model and store, numbered 1 to 3, and http gets none. In the second, http does not answer in time: it gets the first stop, then rest, model and store. In the third, every component runs and http fails: all six are stopped, network 0 first and the store last. The point: a stop runs down from the last component that may hold something, and a component that reported FAILED while starting is not told to stop.](../images/runtime-order.png)
 
