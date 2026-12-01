@@ -28,6 +28,10 @@ doesn't exist is reported; with --strict the build then fails, so CI can run it 
 --public leaves internal/ out of the site: a link into it points to the repository, as a link
 out of docs/ does, and without --repo it is reported like a dangling link.
 
+A file a page links to or shows is copied beside the page. So is a src, or a <link>'s href, in a
+raw HTML block. One out of docs/, such as a script of the project's own, is copied under _repo/ at
+its path in the repository, with the modules it imports by a relative static import.
+
 The Markdown is the subset the guides use: headings, paragraphs, lists, tables, fenced code,
 block quotes, rules, images, links, code spans, bold and italics.
 """
@@ -42,6 +46,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP_DIRS = ('diagrams', 'site')
 LAST_GROUP = 'internal'
 CODE_GROUPS = ('modules',)          # pages named after code: listed by file name, linked from figures
+REPO_DIR = '_repo'                  # where files from out of docs/ go, at their path in the repository
+IMPORT = re.compile(r'''(?:\bfrom|\bimport)\s*\(?\s*['"](\.{1,2}/[^'"]+)['"]''')   # a relative module
 API_GROUPS = ('api',)               # API docs: each call drawn as a unit, see api_calls()
 GROUP_NAMES = {'api': 'API'}        # a folder whose heading isn't its name capitalized
 LINKABLE = re.compile(r'(?:<rect class="f-[a-z]+"[^>]*/>\n)?<text class="f-(?:id|aid|bid)"[^>]*>([^<]+)</text>'
@@ -198,7 +204,7 @@ class Blocks(object):
                 j = i
                 while j < len(lines) and lines[j].strip():
                     j += 1
-                out.append('\n'.join(lines[i:j]))
+                out.append(self.page.raw('\n'.join(lines[i:j])))
                 i = j
                 continue
             j = i + 1
@@ -457,15 +463,16 @@ class Page(object):
         return os.path.normpath(os.path.join(os.path.dirname(self.src), path)).replace(os.sep, '/')
 
     def hidden(self, rel):
-        """Whether a path relative to docs/ is in internal/ and the site leaves it out."""
-        return self.site.public and (rel + '/').startswith(LAST_GROUP + '/')
+        return self.site.hidden(rel)
 
     def check(self, rel, target):
         """Notes a link or image whose file doesn't exist, or a .md that isn't published."""
         if rel is None:
             return
         exists = os.path.exists(os.path.join(self.site.docs, rel))
-        if self.hidden(rel):
+        if os.path.normpath(os.path.join('docs', rel)).startswith('..'):
+            bad = True                                      # out of the repository
+        elif self.hidden(rel):
             bad = not self.site.repo or not exists
         else:
             bad = not exists or rel.endswith('.md') and not rel.startswith('../') and rel not in self.site.by_src
@@ -486,16 +493,37 @@ class Page(object):
             page = self.site.by_src.get(rel)
             if page:
                 return self.root() + page.out + anchor
+        else:
+            self.site.assets.add(rel)                       # a file linked for download
         return target
 
     def asset(self, target):
+        """A file the page shows or runs. One in docs/ is copied to the same place; one out of
+        docs/ is copied under _repo/ at its path in the repository, and the target points there."""
         rel = self.resolve(target)
         self.check(rel, target)
-        if rel and self.hidden(rel):                        # left out: no copy, and not a repo link
+        if rel is None or (self.src, target) in self.site.dangling:
+            return target
+        src = os.path.normpath(os.path.join(self.site.docs, rel))
+        if self.hidden(rel) or not os.path.isfile(src):     # left out: no copy, and not a repo link
             self.site.dangling.add((self.src, target))
-        elif rel and not rel.startswith('../'):
-            self.site.assets.add(rel)
+            return target
+        if rel.startswith('../'):
+            path = self.site.outside(src)
+            return self.root() + path + ('#' + target.split('#', 1)[1] if '#' in target else '')
+        self.site.assets.add(rel)
         return target
+
+    def raw(self, block):
+        """A raw HTML block, its src and href resolved: a src, or a <link>'s href, like an image,
+        and any other href like a Markdown link."""
+        def one(tag, m):
+            value = html.unescape(m.group(2))
+            value = self.asset(value) if m.group(1) == 'src' or tag == 'link' else self.link(value)
+            return '%s="%s"' % (m.group(1), attr(value))
+        return re.sub(r'<([a-zA-Z][\w-]*)\b[^>]*>',
+                      lambda t: re.sub(r'\b(src|href)="([^"]*)"', lambda m: one(t.group(1).lower(), m),
+                                       t.group(0)), block)
 
     def figure(self, alt, target):
         rel = self.resolve(target)
@@ -584,7 +612,8 @@ m.onclick=function(){{var o=d.classList.toggle("nav-open");m.setAttribute("aria-
 class Site(object):
     def __init__(self, docs, out, title, repo, public=False):
         self.docs, self.out, self.title, self.repo, self.public = docs, out, title, repo, public
-        self.assets = set()
+        self.assets = set()                                 # files in docs/ to copy, relative to it
+        self.copies = {}                                    # _repo/ path: a file out of docs/
         self.dangling = set()                               # (page, target) whose file is missing
         self.pages = []
         for base, dirs, names in os.walk(docs):
@@ -699,6 +728,50 @@ class Site(object):
         with open(path, 'w', encoding='utf-8') as f:
             f.write(page)
 
+    def hidden(self, rel):
+        """Whether a path in docs/ is one the site leaves out: diagrams/, site/, a folder starting
+        with _ or ., and internal/ with --public."""
+        if rel.startswith('../'):
+            return False
+        parts = rel.split('/')
+        if self.public and parts[0] == LAST_GROUP:
+            return True
+        return any(p in SKIP_DIRS or p[0] in '._' for p in parts[:-1])
+
+    def outside(self, src):
+        """A file out of docs/, copied under _repo/ at its path in the repository."""
+        path = REPO_DIR + '/' + os.path.relpath(src, os.path.dirname(self.docs)).replace(os.sep, '/')
+        self.copies[path] = src
+        return path
+
+    def imports(self):
+        """Adds the modules the copied scripts import, by their relative static imports, so a
+        script out of docs/ runs with its own modules beside it. An import from a script in docs/
+        that leaves docs/ is reported, since it would point above the site."""
+        todo = [(rel, os.path.join(self.docs, rel)) for rel in self.assets if rel.endswith('.js')]
+        todo += [(path, src) for path, src in self.copies.items() if src.endswith('.js')]
+        seen = set()
+        while todo:
+            path, src = todo.pop()
+            if path in seen or not os.path.isfile(src):
+                continue
+            seen.add(path)
+            with open(src, encoding='utf-8') as f:
+                code = re.sub(r'/\*.*?\*/|^\s*//.*$', '', f.read(), flags=re.S | re.M)
+            for spec in IMPORT.findall(code):
+                dep = os.path.normpath(os.path.join(os.path.dirname(src), spec))
+                dest = os.path.normpath(os.path.join(os.path.dirname(path), spec)).replace(os.sep, '/')
+                top = os.path.dirname(self.docs)
+                if (not os.path.isfile(dep) or dest.startswith('..') or os.path.commonpath([top, dep]) != top
+                        or not dest.startswith(REPO_DIR + '/') and self.hidden(dest)):
+                    self.dangling.add((path, spec))
+                elif dest.startswith(REPO_DIR + '/'):
+                    self.copies[dest] = dep
+                    todo.append((dest, dep))
+                else:
+                    self.assets.add(dest)
+                    todo.append((dest, dep))
+
     def build(self):
         if os.path.isdir(self.out):
             shutil.rmtree(self.out)
@@ -708,8 +781,10 @@ class Site(object):
             self.write(p.out, p.body(), title)
         if not self.index:
             self.write('index.html', self.landing(), self.title)
-        for rel in sorted(self.assets):
-            src = os.path.join(self.docs, rel)
+        self.imports()
+        files = dict((rel, os.path.join(self.docs, rel)) for rel in self.assets)
+        files.update(self.copies)
+        for rel, src in sorted(files.items()):
             if os.path.isfile(src):
                 os.makedirs(os.path.dirname(os.path.join(self.out, rel)), exist_ok=True)
                 shutil.copyfile(src, os.path.join(self.out, rel))

@@ -1,13 +1,12 @@
-# Builds docs/ into the site and publishes it on GitHub Pages, on every push to main that
-# changes docs/. Copy to .github/workflows/pages.yml and set Settings > Pages > Source to
-# "GitHub Actions". The build is the same command as on a laptop; nothing is installed.
-# --public leaves docs/internal/ out: links into it point to the repository.
+# Builds docs/ into the site and publishes it on GitHub Pages, on every push to main, since a
+# page may run a script from outside docs/. --public leaves docs/internal/ out; links into it
+# point to the repository. Copy to .github/workflows/pages.yml and set Settings > Pages > Source
+# to "GitHub Actions". The build is the same command as on a laptop; nothing is installed.
 name: docs
 
 on:
   push:
     branches: [main]
-    paths: ['docs/**']
   workflow_dispatch:
 
 permissions:
