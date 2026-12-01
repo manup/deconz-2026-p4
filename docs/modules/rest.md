@@ -72,6 +72,7 @@ core_actor hands rest_actor the APS indications and requests only while a socket
 - Every request gets exactly one answer, even an error. The answer also hands back the body slot the http actor lent.
 - Answers and errors keep deCONZ v2's JSON, because existing apps parse it.
 - p4 only adds rows to the `auth` table and keeps deCONZ v2's columns, so deCONZ v2 can still read the API keys.
+- An API key is made only for a request from this host whose Host is `localhost` or `127.0.0.1`, or from any host while `PUT /config`'s `unlock` holds.
 - An API key is never logged.
 - rest starts before the http actor and reports started only once the API keys are loaded. The other way round, the port opens with no API keys and every request is refused.
 
