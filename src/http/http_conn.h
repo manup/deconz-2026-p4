@@ -21,6 +21,11 @@
      WRITING   the answer being sent; once all is, HEAD again, or CLOSED
      SOCKET    upgraded to a WebSocket (HttpConn_Upgrade): frames both ways
      CLOSED    nothing more: the caller closes the socket
+     HELD      a request's head with a body held for its caller to choose: the body read
+               (HttpConn_ReadBody), streamed out (HttpConn_StreamBody), or refused by an
+               answer, the connection closed after it; only where the caller holds heads
+     STREAM    its body handed out as it comes (HttpConn_TakeStreamed), not kept; once all
+               is, WAITING, the request's body empty
 
    Requests are answered in turn: the next one is read once the last answer is sent,
    so pipelined requests keep their order. A malformed request is answered here, with
@@ -28,8 +33,8 @@
 
    A state's deadline runs from the state's start, never restarted by an octet:
    HTTP_CONN_HEAD_MS for a whole head, and between requests, HTTP_CONN_BODY_MS for a
-   body, HTTP_CONN_WRITE_MS to send an answer. WAITING has none here: its caller arms
-   its own (a 504). The answer's body is the caller's, sent from where it lies, and must
+   body, HTTP_CONN_STREAM_MS for one streamed, HTTP_CONN_WRITE_MS to send an answer.
+   WAITING and HELD have none here: their caller arms its own (a 504). The answer's body is the caller's, sent from where it lies, and must
    stay there until the connection leaves WRITING.
 
    As a WebSocket it reads the client's frames, answers a ping and a close, and refuses
@@ -51,6 +56,7 @@
 #define HTTP_CONN_OUT_MAX 2048u             /* an answer's head, and a 100 Continue */
 #define HTTP_CONN_HEAD_MS 10000u            /* legacy's idle timeout */
 #define HTTP_CONN_BODY_MS 30000u
+#define HTTP_CONN_STREAM_MS 120000u         /* a MiB over a slow link */
 #define HTTP_CONN_WRITE_MS 30000u
 #define HTTP_CONN_FRAME_MS HTTP_CONN_WRITE_MS /* a WebSocket frame: a slow reader holds no other back */
 #define HTTP_CONN_PING_MS 30000u            /* a proxy closes an idle socket after 60 s, nginx's */
@@ -62,7 +68,9 @@ typedef enum HttpConnState
     HTTP_CONN_WAITING = 2,
     HTTP_CONN_WRITING = 3,
     HTTP_CONN_CLOSED = 4,
-    HTTP_CONN_SOCKET = 5
+    HTTP_CONN_SOCKET = 5,
+    HTTP_CONN_HELD = 6,
+    HTTP_CONN_STREAM = 7
 } HttpConnState;
 
 typedef struct HttpConnStats
@@ -92,6 +100,8 @@ typedef struct HttpConn
     uint32_t pieceLength;
     uint8_t isPieced;               /* the body given in pieces as they are asked for */
     int closeAfter;                 /* the connection ends once the answer is sent */
+    uint8_t holdsHeads;             /* the caller's choice: a head with a body is HELD for it */
+    uint64_t streamLeft;            /* STREAM: the body's octets not handed out yet */
     int isFragmented;               /* a WebSocket message begun, its continuation awaited */
     int hasPong;
     int hasPing;
@@ -125,13 +135,29 @@ int HttpConn_TakeText(HttpConn *conn, DcStr *text);
 void HttpConn_PeerClosed(HttpConn *conn);
 
 /* 1 and the request, its body in conn->body, when a whole one is there: the connection
-   is then WAITING. A malformed one is answered and refused here, and 0 returned. A
-   WebSocket's frames that are there are read and answered, and 0 returned. */
+   is then WAITING. 2 when a head with a body is HELD, holdsHeads set. A malformed one is
+   answered and refused here, and 0 returned. A WebSocket's frames that are there are
+   read and answered, and 0 returned. */
 int HttpConn_Next(HttpConn *conn, uint64_t nowMs);
 
-/* The answer to the request WAITING: head and body (body 0 for none, or a HEAD's
-   answer, which carries the length alone). DC_ERR_STATE when no request waits,
-   DC_ERR_NO_SPACE when the head does not fit. */
+/* A HELD request's body read and kept, as one not held is: 413 when it does not fit.
+   DC_ERR_STATE unless HELD. */
+DcStatus HttpConn_ReadBody(HttpConn *conn, uint64_t nowMs);
+
+/* A HELD request's body streamed: STREAM, a 100 Continue sent first that the client asked
+   for. DC_ERR_STATE unless HELD. */
+DcStatus HttpConn_StreamBody(HttpConn *conn, uint64_t nowMs);
+
+/* STREAM: the body's octets there now, a view into conn, 0 when none are. */
+const uint8_t *HttpConn_TakeStreamed(const HttpConn *conn, uint32_t *length);
+
+/* count of them handed out and gone; the last makes the request WAITING. */
+void HttpConn_Streamed(HttpConn *conn, uint32_t count, uint64_t nowMs);
+
+/* The answer to the request WAITING or HELD: head and body (body 0 for none, or a HEAD's
+   answer, which carries the length alone); a HELD one's body never read, the connection
+   closes after it. DC_ERR_STATE when no request waits, DC_ERR_NO_SPACE when the head does
+   not fit. */
 DcStatus HttpConn_Answer(HttpConn *conn, const HttpAnswer *answer, const uint8_t *body, uint64_t nowMs);
 
 /* The same, its body of answer->contentLength octets given in pieces: each when

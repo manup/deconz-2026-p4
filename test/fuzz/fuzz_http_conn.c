@@ -14,9 +14,12 @@
    Held: the input never holds more than its room; what is pending to send lies in the
    machine's buffer or in the answer's body; a request handed out is WAITING, its body
    inside the input; a closed connection reads, sends and hands out nothing; time
-   alone ends every state but WAITING, a WebSocket's too once its peer reads nothing.
+   alone ends every state but WAITING and HELD, a WebSocket's too once its peer reads
+   nothing.
    A WebSocket handshake is among the pieces, and a quarter of the runs start from a
-   socket it opened, so replay reaches the client's frames. */
+   socket it opened, so replay reaches the client's frames. Half the others hold heads:
+   a held one is read, streamed or refused as the input says, a streamed body handed out
+   in pieces never past its length nor into the next request. */
 
 #include <string.h>
 #include "fuzz.h"
@@ -31,6 +34,7 @@ static void fuzzFeed(FuzzInput *in, uint64_t nowMs)
 {
     static const char *const pieces[] = {"GET / HTTP/1.1\r\nHost: p4\r\n\r\n", "GET /a HTTP/1.0\r\n\r\n", "HEAD /x HTTP/1.1\r\nHost: a\r\n\r\n",
                                          "PUT /b HTTP/1.1\r\nHost: a\r\nContent-Length: 4\r\n\r\n", "body",
+                                         "PUT /f HTTP/1.1\r\nHost: a\r\nContent-Length: 40000\r\n\r\n",
                                          "PUT /c HTTP/1.1\r\nHost: a\r\nExpect: 100-continue\r\nContent-Length: 2\r\n\r\n",
                                          "Connection: close\r\n", "GET / HTTP/1.1\r\n", "\r\n", "x", "Host : bad\r\n",
                                          "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n",
@@ -123,6 +127,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     Fuzz_Begin(&in, data, size);
     HttpConn_Init(&s_conn, nowMs);
 
+    s_conn.holdsHeads = (uint8_t)(size > 0 && (data[0] & 0x04) != 0);
+
     if (size > 0 && (data[0] & 0x03) == 0)
     {
         memcpy(s_conn.in, s_handshake, sizeof(s_handshake) - 1);
@@ -171,7 +177,30 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
                 FUZZ_REQUIRE(HttpConn_SendFrame(&s_conn, HTTP_WS_OP_TEXT, s_body, 1, nowMs) == DC_ERR_STATE);
             break;
         case 2:
-            if (HttpConn_Next(&s_conn, nowMs))
+            if (s_conn.state == HTTP_CONN_STREAM)
+            {
+                const uint8_t *streamed = HttpConn_TakeStreamed(&s_conn, &length);
+                uint64_t left = s_conn.streamLeft;
+
+                FUZZ_REQUIRE(!streamed || (length > 0 && length <= left && streamed == s_conn.in + s_conn.request.headLength));
+                if (streamed)
+                {
+                    length = 1u + Fuzz_Byte(&in) % length;
+                    HttpConn_Streamed(&s_conn, length, nowMs);
+                    FUZZ_REQUIRE(s_conn.streamLeft == left - length);
+                    FUZZ_REQUIRE(s_conn.streamLeft > 0 || s_conn.state == HTTP_CONN_WAITING);
+                }
+            }
+            else if (HttpConn_Next(&s_conn, nowMs) == 2)
+            {
+                FUZZ_REQUIRE(s_conn.state == HTTP_CONN_HELD && s_conn.holdsHeads);
+                length = Fuzz_Byte(&in) % 3;
+                if (length == 0)
+                    FUZZ_REQUIRE(HttpConn_ReadBody(&s_conn, nowMs) == DC_OK);
+                else if (length == 1)
+                    FUZZ_REQUIRE(HttpConn_StreamBody(&s_conn, nowMs) == DC_OK && s_conn.state == HTTP_CONN_STREAM);
+            }
+            else if (s_conn.state == HTTP_CONN_WAITING)
             {
                 FUZZ_REQUIRE(s_conn.state == HTTP_CONN_WAITING);
                 FUZZ_REQUIRE(s_conn.body.length == 0 || ((const uint8_t *)s_conn.body.text >= s_conn.in &&
@@ -213,10 +242,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         fuzzCheck();
     }
 
-    /* time alone ends every state but a request's wait for its answer */
-    if (s_conn.state != HTTP_CONN_WAITING)
+    /* time alone ends every state but a request's wait for its answer or its caller's choice */
+    if (s_conn.state != HTTP_CONN_WAITING && s_conn.state != HTTP_CONN_HELD)
     {
-        for (steps = 0; steps < 4 && s_conn.state != HTTP_CONN_CLOSED; steps++)
+        for (steps = 0; steps < 8 && s_conn.state != HTTP_CONN_CLOSED; steps++)
         {
             nowMs += HTTP_CONN_WRITE_MS;
 

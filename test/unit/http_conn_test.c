@@ -580,6 +580,113 @@ static void testSocketTexts(void)
           "one too long, a binary one, a fragmented one: ignored, the socket open");
 }
 
+/* The body streamed out, piece by piece as it comes, into out. */
+static uint32_t testDrain(char *out, uint32_t at, uint64_t nowMs)
+{
+    uint32_t length;
+    const uint8_t *data = HttpConn_TakeStreamed(&s_conn, &length);
+
+    if (!data)
+        return at;
+
+    memcpy(out + at, data, length);
+    HttpConn_Streamed(&s_conn, length, nowMs);
+    return at + length;
+}
+
+static void testHeld(void)
+{
+    char body[64];
+    uint32_t at = 0;
+    uint32_t cap;
+    uint64_t since;
+
+    /* not held unless asked: as before */
+    testReset(0);
+    testFeed("PUT /a HTTP/1.1\r\nHost: p4\r\nContent-Length: 2\r\n\r\n{}", 0);
+    CHECK(HttpConn_Next(&s_conn, 0) == 1, "a connection that holds no heads reads the body as ever");
+
+    /* held, then read as one not held */
+    testReset(0);
+    s_conn.holdsHeads = 1;
+    testFeed("PUT /a HTTP/1.1\r\nHost: p4\r\nContent-Length: 2\r\n\r\n", 0);
+    CHECK(HttpConn_Next(&s_conn, 0) == 2 && s_conn.state == HTTP_CONN_HELD, "a head with a body held");
+    CHECK(HttpConn_InSpace(&s_conn, &cap) == 0 && HttpConn_Deadline(&s_conn, &since) == 0,
+          "nothing read while held, no deadline here");
+    CHECK(HttpConn_ReadBody(&s_conn, 1) == DC_OK && s_conn.state == HTTP_CONN_BODY, "chosen to be read");
+    testFeed("{}", 2);
+    CHECK(HttpConn_Next(&s_conn, 2) == 1 && DcStr_Equal(s_conn.body, DC_STR("{}")), "read and kept");
+
+    testReset(0);
+    s_conn.holdsHeads = 1;
+    testFeed("GET /a HTTP/1.1\r\nHost: p4\r\n\r\n", 0);
+    CHECK(HttpConn_Next(&s_conn, 0) == 1, "one of no body is not held");
+    CHECK(HttpConn_StreamBody(&s_conn, 0) == DC_ERR_STATE && HttpConn_ReadBody(&s_conn, 0) == DC_ERR_STATE,
+          "nor streamed nor read: nothing held");
+
+    /* streamed, with the next request behind it; 100 Continue only once chosen */
+    testReset(0);
+    s_conn.holdsHeads = 1;
+    testFeed("PUT /f HTTP/1.1\r\nHost: p4\r\nExpect: 100-continue\r\nContent-Length: 11\r\n\r\n", 0);
+    CHECK(HttpConn_Next(&s_conn, 0) == 2 && HttpConn_Pending(&s_conn, &cap) == 0, "held: no 100 Continue yet");
+    CHECK(HttpConn_StreamBody(&s_conn, 1) == DC_OK && s_conn.state == HTTP_CONN_STREAM, "chosen to be streamed");
+    testSendAll(1);
+    CHECK(strcmp(s_sent, "HTTP/1.1 100 Continue\r\n\r\n") == 0, "and now the client is asked to go on");
+    testFeed("hello", 2);
+    at = testDrain(body, at, 2);
+    CHECK(at == 5 && s_conn.state == HTTP_CONN_STREAM && s_conn.inLength == s_conn.request.headLength,
+          "a piece handed out and gone, the head kept");
+    testFeed(" worldGET /n HTTP/1.1\r\nHost: p4\r\n\r\n", 3);
+    at = testDrain(body, at, 3);
+    body[at] = '\0';
+    CHECK(strcmp(body, "hello world") == 0 && s_conn.state == HTTP_CONN_WAITING && s_conn.body.length == 0,
+          "the rest handed out to its end, not past it: the request waits, its body empty");
+    CHECK(HttpConn_Next(&s_conn, 3) == 1 && DcStr_Equal(s_conn.request.path, DC_STR("/f")), "the streamed request's head kept");
+    testAnswer(200, "ok", 4);
+    testSendAll(4);
+    CHECK(HttpConn_Next(&s_conn, 5) == 1 && DcStr_Equal(s_conn.request.path, DC_STR("/n")),
+          "the request that came right after the body read next");
+
+    /* refused while held: the body never read, the connection closed */
+    testReset(0);
+    s_conn.holdsHeads = 1;
+    testFeed("PUT /f HTTP/1.1\r\nHost: p4\r\nContent-Length: 500000\r\n\r\nxx", 0);
+    CHECK(HttpConn_Next(&s_conn, 0) == 2, "a body past the room is held too");
+    testAnswer(403, "", 1);
+    CHECK(strstr((const char *)s_conn.out, "Connection: close") != 0, "a refusal says close");
+    testSendAll(1);
+    CHECK(s_conn.state == HTTP_CONN_CLOSED, "and closes: the body cannot be told from what follows");
+
+    testReset(0);
+    s_conn.holdsHeads = 1;
+    testFeed("PUT /f HTTP/1.1\r\nHost: p4\r\nContent-Length: 500000\r\n\r\n", 0);
+    (void)HttpConn_Next(&s_conn, 0);
+    (void)HttpConn_ReadBody(&s_conn, 0);
+    testSendAll(0);
+    CHECK(strncmp(s_sent, "HTTP/1.1 413 ", 13) == 0, "read when it does not fit: 413");
+
+    /* the peer gone mid-body; a slow body past its deadline */
+    testReset(0);
+    s_conn.holdsHeads = 1;
+    testFeed("PUT /f HTTP/1.1\r\nHost: p4\r\nContent-Length: 9\r\n\r\nabc", 0);
+    (void)HttpConn_Next(&s_conn, 0);
+    (void)HttpConn_StreamBody(&s_conn, 0);
+    HttpConn_PeerClosed(&s_conn);
+    CHECK(s_conn.state == HTTP_CONN_CLOSED, "the peer gone mid-body: closed");
+
+    testReset(0);
+    s_conn.holdsHeads = 1;
+    testFeed("PUT /f HTTP/1.1\r\nHost: p4\r\nContent-Length: 9\r\n\r\nabc", 10);
+    (void)HttpConn_Next(&s_conn, 10);
+    (void)HttpConn_StreamBody(&s_conn, 10);
+    CHECK(HttpConn_Deadline(&s_conn, &since) == HTTP_CONN_STREAM_MS && since == 10, "a streamed body's deadline");
+    CHECK(HttpConn_Expire(&s_conn, 10 + HTTP_CONN_STREAM_MS - 1) == 0 &&
+              HttpConn_Expire(&s_conn, 10 + HTTP_CONN_STREAM_MS) == 1,
+          "two minutes for a MiB, then 408");
+    testSendAll(10 + HTTP_CONN_STREAM_MS);
+    CHECK(strncmp(s_sent, "HTTP/1.1 408 ", 13) == 0, "408 sent");
+}
+
 int main(void)
 {
     testOneRequest();
@@ -595,5 +702,6 @@ int main(void)
     testSocketTime();
     testSocketTexts();
     testPieced();
+    testHeld();
     return Harness_Finish("http_conn");
 }
