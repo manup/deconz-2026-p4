@@ -14,7 +14,7 @@ import {readdirSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {CHUNKS, GrphError, checkReferences, checkStructure, read, recordSize, write} from '../js/grph.js';
 import {createRunner, labelText, lengthOf, lightColour, pose, segmentsOf, trackValue} from '../js/grph-pose.js';
-import {boundsOf, colourOf, fit, rampColour, THEME_LIGHT} from '../js/grph-paint.js';
+import {boundsOf, colourOf, fit, paint, rampColour, THEME_LIGHT} from '../js/grph-paint.js';
 
 const GRAPHICS = new URL('../../graphics/', import.meta.url).pathname;
 
@@ -475,4 +475,31 @@ test('an arc\'s box under a turned frame holds the arc', () => {
     const box = boundsOf([{kind: 'path', matrix: turn, clips: [], segments: [{type: 'M', x: r, y: 0}, arc],
                            style: {width: 0}}]);
     assert.ok(box[3] >= r - 1e-6, 'its middle, turned to straight down, is inside');
+});
+
+test('a line of no width is the theme\'s hairline wide, a pixel when it names none', () => {
+    const doc = switchDoc();
+    const ops = pose(doc, {symbol: doc.symbols[0]}, null, 0).filter((o) => o.kind === 'path');
+    const op = {...ops[0], style: {...ops[0].style, width: 0, line: 'solid', stroke: {index: 1}, fillKind: 'none'}};
+    const widths = [];
+    const ctx = new Proxy({}, {
+        get: (target, name) => (name in target ? target[name] : () => {}),
+        set: (target, name, value) => {
+            if (name === 'lineWidth')
+                widths.push(value);
+            target[name] = value;
+            return true;
+        },
+    });
+    const had = globalThis.Path2D;
+    globalThis.Path2D = function Path2D() {
+        return new Proxy({}, {get: () => () => {}});
+    };
+    try {
+        paint(ctx, [op], [2, 0, 0, 2, 0, 0], {...THEME_LIGHT, hairline: 3});
+        paint(ctx, [op], [2, 0, 0, 2, 0, 0], THEME_LIGHT);
+    } finally {
+        globalThis.Path2D = had;
+    }
+    assert.deepEqual(widths.map((w) => w * 2 * Math.hypot(op.matrix[0], op.matrix[1])), [3, 1]);
 });

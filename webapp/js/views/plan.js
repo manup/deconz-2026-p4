@@ -43,7 +43,7 @@ const MIN_HEIGHT = 260;                 /* px: no smaller on a short window */
 const MIN_WIDTH = 640;                  /* px: narrower, its marks and their labels would crowd */
 const MARK_PX = 11;                     /* a mark's radius on the screen */
 const MARK_UNITS = 100;                 /* its radius in its file, 10 mm */
-const LABEL_GAP = 1.75;                 /* its name below it, in its radii: past its rays */
+const LABEL_GAP = 2;                    /* its name below it, in its radii: past its rays at their reach */
 const NAMES = {'mark/gateway': 'Coordinator'};  /* a mark no device's state labels */
 
 /* The token each colour number takes: 0, the default, and 1 are both the ink. */
@@ -74,10 +74,9 @@ export function create(root, {onEvent, reducedMotion}) {
     let hovered = null;
     let pressed = null;
     let theme = null;
-    let marks = new Set();              /* the plan's instances of marks, by id */
-    let labels = new Map();             /* a mark's chain → {name, state} */
-
-    const ratio = () => window.devicePixelRatio || 1;
+    let marks = new Map();              /* each mark's chain, '17/4', → its file, as the last pose met them */
+    let labels = new Map();             /* a mark's chain → {name, state, attention} */
+    let ratio = window.devicePixelRatio || 1;   /* the backing store's, as size() made it */
 
     const still = () => Boolean(reducedMotion && reducedMotion.matches);
 
@@ -85,7 +84,7 @@ export function create(root, {onEvent, reducedMotion}) {
         const style = getComputedStyle(root);
         const token = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
         theme = {colours: TOKENS.map((t, i) => token(t, THEME_LIGHT.colours[i])),
-                 ramps: THEME_LIGHT.ramps, font: token('--sans', THEME_LIGHT.font), hairline: ratio(),
+                 ramps: THEME_LIGHT.ramps, font: token('--sans', THEME_LIGHT.font), hairline: ratio,
                  mono: token('--mono', 'monospace'), faint: token('--faint', THEME_LIGHT.colours[2])};
     }
 
@@ -115,13 +114,17 @@ export function create(root, {onEvent, reducedMotion}) {
         return runners.get(key);
     }
 
-    /* The canvas as wide as its frame, as tall as the plan's shape asks within the window's
-       height below it, in device pixels. */
+    /* The canvas as wide as its frame, MIN_WIDTH at least, as tall as the plan's shape asks
+       within the window's height below it, in device pixels at the window's ratio now. */
     function size() {
         if (!box)
             return;
 
-        const r = ratio();
+        ratio = window.devicePixelRatio || 1;
+        if (theme)
+            theme.hairline = ratio;
+
+        const r = ratio;
         const isNarrow = frameBox.clientWidth < MIN_WIDTH;
         const w = Math.max(MIN_WIDTH, frameBox.clientWidth);
         const top = frameBox.getBoundingClientRect().top + window.scrollY;
@@ -139,23 +142,41 @@ export function create(root, {onEvent, reducedMotion}) {
         view = fit(box, canvas.width, canvas.height, PAD * r);
     }
 
-    /* A mark at its file's point, at the scale that keeps it MARK_PX on the screen; any other
-       instance as its file says. */
+    /* A mark, at any depth, at its file's point and at the scale that keeps it MARK_PX on the
+       screen however the frames around it scale; any other instance as its file says. Each
+       mark met is noted. */
     function place(chain, item) {
-        if (chain.length !== 1 || !marks.has(item.id) || !view)
+        if (!item.file.startsWith('mark/'))
             return null;
 
-        return {scale: MARK_PX * ratio() / (view[0] * MARK_UNITS)};
+        marks.set(chain.join('/'), item.file);
+        return view ? {scale: MARK_PX * ratio / (view[0] * MARK_UNITS)} : null;
+    }
+
+    /* The chain of the mark an op was drawn through, or null. */
+    function markOf(op) {
+        for (let n = op.instance.length; n > 0; n--) {
+            const key = op.instance.slice(0, n).join('/');
+            if (marks.has(key))
+                return key;
+        }
+        return null;
     }
 
     /* The plan's bounds, its marks left out: they keep their size, so the plan alone is fitted. */
     function planBounds(drawn) {
-        return boundsOf(drawn.filter((op) => !(op.instance.length > 0 && marks.has(op.instance[0]))));
+        return boundsOf(drawn.filter((op) => !markOf(op)));
     }
 
-    function pointOf(id) {
-        const p = doc.points.find((q) => q.id === id);
-        return p ? [p.x, p.y] : null;
+    /* Where each mark is in the plan's frame: the origin of what it painted. */
+    function markPlaces(drawn) {
+        const at = new Map();
+        for (const op of drawn) {
+            const key = markOf(op);
+            if (key && !at.has(key) && op.instance.join('/') === key)
+                at.set(key, [op.matrix[4], op.matrix[5]]);
+        }
+        return at;
     }
 
     function onScreen(p) {
@@ -164,25 +185,26 @@ export function create(root, {onEvent, reducedMotion}) {
 
     /* Text knocked out of what is under it by the page's colour, so it reads over a wall. */
     function knockout(text, x, y) {
-        ctx.lineWidth = 3 * ratio();
+        ctx.lineWidth = 3 * ratio;
         ctx.lineJoin = 'round';
         ctx.strokeStyle = theme.colours[4];
         ctx.strokeText(text, x, y);
         ctx.fillText(text, x, y);
     }
 
-    /* Each mark's name and state under it; each room's name in its corner. */
+    /* Each mark's name and state under it, a state that asks to be looked at in ochre and
+       bold, as the map's; each room's name in its corner. */
     function drawLabels(drawn) {
-        const r = ratio();
+        const r = ratio;
 
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
 
-        for (const item of doc.instances) {
-            const label = labels.get(String(item.id)) || (NAMES[item.file] && {name: NAMES[item.file], state: ''});
-            const at = marks.has(item.id) && label && pointOf(item.position);
-            if (!at)
+        for (const [key, at] of markPlaces(drawn)) {
+            const file = marks.get(key);
+            const label = labels.get(key) || (NAMES[file] && {name: NAMES[file], state: '', attention: false});
+            if (!label)
                 continue;
 
             const [x, y] = onScreen(at);
@@ -191,8 +213,8 @@ export function create(root, {onEvent, reducedMotion}) {
             ctx.fillStyle = theme.colours[1];
             knockout(label.name, x, y0);
             if (label.state) {
-                ctx.font = `500 ${11 * r}px ${theme.font}`;
-                ctx.fillStyle = theme.colours[2];
+                ctx.font = `${label.attention ? 700 : 500} ${11 * r}px ${theme.font}`;
+                ctx.fillStyle = label.attention ? theme.colours[7] : theme.colours[2];
                 knockout(label.state, x, y0 + 15 * r);
             }
         }
@@ -243,6 +265,9 @@ export function create(root, {onEvent, reducedMotion}) {
         paint(ctx, ops, view, theme);
         drawLabels(ops);
 
+        /* the marks again over the labels, so a label's knockout never cuts into one */
+        paint(ctx, ops.filter((op) => markOf(op)), view, theme);
+
         if (still())
             return;
 
@@ -268,8 +293,8 @@ export function create(root, {onEvent, reducedMotion}) {
         if (!view || canvas.clientWidth === 0)
             return null;
 
-        const ratio = canvas.width / canvas.clientWidth;
-        const hit = hitTest(ctx, ops, view, event.offsetX * ratio, event.offsetY * ratio, theme);
+        const k = canvas.width / canvas.clientWidth;
+        const hit = hitTest(ctx, ops, view, event.offsetX * k, event.offsetY * k, theme);
 
         if (!hit || hit.instance.length === 0)
             return null;
@@ -350,13 +375,27 @@ export function create(root, {onEvent, reducedMotion}) {
             }
         }).observe(frameBox);
 
-    /* a window made taller or shorter fits the plan again */
-    window.addEventListener('resize', () => {
+    /* a window made taller or shorter, zoomed or moved to a display of another ratio, fits
+       the plan again; a ratio's change is not always told by a resize */
+    const refit = () => {
         if (shown) {
             size();
             request();
         }
-    });
+    };
+
+    window.addEventListener('resize', refit);
+
+    function watchRatio() {
+        if (!window.matchMedia)
+            return;
+        window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`).addEventListener('change', () => {
+            refit();
+            watchRatio();
+        }, {once: true});
+    }
+
+    watchRatio();
 
     if (typeof IntersectionObserver === 'function')
         new IntersectionObserver((entries) => {
@@ -388,7 +427,7 @@ export function create(root, {onEvent, reducedMotion}) {
         load(planDoc, resolveFile) {
             doc = planDoc;
             resolve = resolveFile;
-            marks = new Set(doc.instances.filter((i) => i.file.startsWith('mark/')).map((i) => i.id));
+            marks = new Map();
             runners.clear();
             pending.clear();
             box = null;
