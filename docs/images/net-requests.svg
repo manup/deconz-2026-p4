@@ -50,9 +50,7 @@
 <text class="f-msg" x="686" y="202">TIMEOUT</text>
 <text class="f-msg" x="686" y="219">STOPPED</text>
 <text class="f-sub" x="686" y="237">from either</text>
-<rect class="f-amb" x="274" y="286" width="656" height="48" rx="2"/>
-<text class="f-aid" x="286" y="307">exactly one confirm per request</text>
-<text class="f-asub" x="286" y="323">its status says which way the request left</text>
+<g class="mo-net-requests-still"><rect class="f-amb" x="274" y="286" width="656" height="48" rx="2"/><text class="f-aid" x="286" y="307">exactly one confirm per request</text><text class="f-asub" x="286" y="323">its status says which way the request left</text></g>
 <path class="f-out" d="M273 310 L126 310" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="136" y="303">NET_M_DATA_CONFIRM</text>
 <text class="f-sub" x="136" y="325">with that tag</text>
@@ -66,4 +64,67 @@
 <text class="f-sub" x="405.92" y="374">a request moves</text>
 <path class="f-back" d="M509.12 371 L527.12 371"/>
 <text class="f-sub" x="535.12" y="374">the stack answers</text>
+<g class="mo-net-requests mo-net-requests-0"><rect class="f-blk" x="274" y="286" width="656" height="48" rx="2"/><text class="f-id" x="286" y="307">exactly one confirm per request</text><text class="f-sub" x="286" y="323">its status says which way the request left</text></g>
+<g class="mo-net-requests mo-net-requests-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-net-requests mo-net-requests-2"><rect class="f-amb" x="274" y="112" width="160" height="56" rx="2"/><text class="f-aid" x="286" y="137">decode</text><text class="f-asub" x="286" y="153">then Net_Request</text></g>
+<g class="mo-net-requests mo-net-requests-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-net-requests mo-net-requests-4"><rect class="f-amb" x="498" y="112" width="160" height="56" rx="2"/><text class="f-aid" x="510" y="137">queued</text><text class="f-asub" x="510" y="153">waits for its turn</text></g>
+<g class="mo-net-requests mo-net-requests-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-net-requests mo-net-requests-6"><rect class="f-amb" x="770" y="112" width="160" height="56" rx="2"/><text class="f-aid" x="782" y="137">sent</text><text class="f-asub" x="782" y="153">holds a stack tag</text></g>
+<g class="mo-net-requests mo-net-requests-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-net-requests mo-net-requests-8"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-net-requests mo-net-requests-9"><path d="M834 170 L834 284" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-net-requests mo-net-requests-10"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-net-requests mo-net-requests-11"><rect class="f-amb" x="274" y="286" width="656" height="48" rx="2"/><text class="f-aid" x="286" y="307">exactly one confirm per request</text><text class="f-asub" x="286" y="323">its status says which way the request left</text></g>
+<g class="mo-net-requests mo-net-requests-12"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-net-requests mo-net-requests-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-net-requests mo-net-requests-14"><rect class="f-amb" x="274" y="112" width="160" height="56" rx="2"/><text class="f-aid" x="286" y="137">decode</text><text class="f-asub" x="286" y="153">then Net_Request</text></g>
+<g class="mo-net-requests mo-net-requests-15"><path d="M290 170 L290 284" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-net-requests mo-net-requests-16"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-net-requests mo-net-requests-17"><rect class="f-amb" x="274" y="286" width="656" height="48" rx="2"/><text class="f-aid" x="286" y="307">exactly one confirm per request</text><text class="f-asub" x="286" y="323">its status says which way the request left</text></g>
+<g class="mo-net-requests mo-net-requests-18"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<style>.mo-net-requests { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-net-requests { animation-duration: 12s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-net-requests { animation-play-state: paused; }
+figure.diagram .mo-net-requests-still { opacity: 0; }
+figure.diagram .mo-net-requests-0 { animation-name: mo-net-requests-0; }
+figure.diagram .mo-net-requests-1 { animation-name: mo-net-requests-1; }
+figure.diagram .mo-net-requests-2 { animation-name: mo-net-requests-2; }
+figure.diagram .mo-net-requests-3 { animation-name: mo-net-requests-3; }
+figure.diagram .mo-net-requests-4 { animation-name: mo-net-requests-4; }
+figure.diagram .mo-net-requests-5 { animation-name: mo-net-requests-5; }
+figure.diagram .mo-net-requests-6 { animation-name: mo-net-requests-6; }
+figure.diagram .mo-net-requests-7 { animation-name: mo-net-requests-7; }
+figure.diagram .mo-net-requests-8 { animation-name: mo-net-requests-8; }
+figure.diagram .mo-net-requests-9 { animation-name: mo-net-requests-9; }
+figure.diagram .mo-net-requests-10 { animation-name: mo-net-requests-10; }
+figure.diagram .mo-net-requests-11 { animation-name: mo-net-requests-11; }
+figure.diagram .mo-net-requests-12 { animation-name: mo-net-requests-12; }
+figure.diagram .mo-net-requests-13 { animation-name: mo-net-requests-13; }
+figure.diagram .mo-net-requests-14 { animation-name: mo-net-requests-14; }
+figure.diagram .mo-net-requests-15 { animation-name: mo-net-requests-15; }
+figure.diagram .mo-net-requests-16 { animation-name: mo-net-requests-16; }
+figure.diagram .mo-net-requests-17 { animation-name: mo-net-requests-17; }
+figure.diagram .mo-net-requests-18 { animation-name: mo-net-requests-18; }
+}
+@keyframes mo-net-requests-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.750% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-requests-1 { 0.000% { opacity: 0; transform: translate(125px, 132px) } 1.833% { opacity: 0; transform: translate(125px, 132px) } 2.500% { opacity: 1; transform: translate(125px, 132px) } 7.500% { opacity: 1; transform: translate(272px, 132px) } 8.167% { opacity: 0; transform: translate(272px, 132px) } 100.000% { opacity: 0; transform: translate(272px, 132px) } }
+@keyframes mo-net-requests-2 { 0.000% { opacity: 0 } 6.750% { opacity: 0 } 8.250% { opacity: 1 } 12.583% { opacity: 1 } 14.083% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-requests-3 { 0.000% { opacity: 0; transform: translate(435px, 132px) } 12.667% { opacity: 0; transform: translate(435px, 132px) } 13.333% { opacity: 1; transform: translate(435px, 132px) } 16.667% { opacity: 1; transform: translate(496px, 132px) } 17.333% { opacity: 0; transform: translate(496px, 132px) } 100.000% { opacity: 0; transform: translate(496px, 132px) } }
+@keyframes mo-net-requests-4 { 0.000% { opacity: 0 } 15.917% { opacity: 0 } 17.417% { opacity: 1 } 25.917% { opacity: 1 } 27.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-requests-5 { 0.000% { opacity: 0; transform: translate(659px, 132px) } 26.000% { opacity: 0; transform: translate(659px, 132px) } 26.667% { opacity: 1; transform: translate(659px, 132px) } 30.000% { opacity: 1; transform: translate(768px, 132px) } 30.667% { opacity: 0; transform: translate(768px, 132px) } 100.000% { opacity: 0; transform: translate(768px, 132px) } }
+@keyframes mo-net-requests-6 { 0.000% { opacity: 0 } 29.250% { opacity: 0 } 30.750% { opacity: 1 } 45.917% { opacity: 1 } 47.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-requests-7 { 0.000% { opacity: 0; transform: translate(931px, 132px) } 29.333% { opacity: 0; transform: translate(931px, 132px) } 30.000% { opacity: 1; transform: translate(931px, 132px) } 34.167% { opacity: 1; transform: translate(984px, 132px) } 34.833% { opacity: 0; transform: translate(984px, 132px) } 100.000% { opacity: 0; transform: translate(984px, 132px) } }
+@keyframes mo-net-requests-8 { 0.000% { opacity: 0; transform: translate(985px, 154px) } 41.000% { opacity: 0; transform: translate(985px, 154px) } 41.667% { opacity: 1; transform: translate(985px, 154px) } 45.833% { opacity: 1; transform: translate(932px, 154px) } 46.500% { opacity: 0; transform: translate(932px, 154px) } 100.000% { opacity: 0; transform: translate(932px, 154px) } }
+@keyframes mo-net-requests-9 { 0.000% { opacity: 0 } 45.917% { opacity: 0 } 47.417% { opacity: 1 } 50.083% { opacity: 1 } 51.583% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-requests-10 { 0.000% { opacity: 0; transform: translate(834px, 170px) } 46.000% { opacity: 0; transform: translate(834px, 170px) } 46.667% { opacity: 1; transform: translate(834px, 170px) } 50.833% { opacity: 1; transform: translate(834px, 284px) } 51.500% { opacity: 0; transform: translate(834px, 284px) } 100.000% { opacity: 0; transform: translate(834px, 284px) } }
+@keyframes mo-net-requests-11 { 0.000% { opacity: 0 } 50.083% { opacity: 0 } 51.583% { opacity: 1 } 59.250% { opacity: 1 } 60.750% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-requests-12 { 0.000% { opacity: 0; transform: translate(273px, 310px) } 54.333% { opacity: 0; transform: translate(273px, 310px) } 55.000% { opacity: 1; transform: translate(273px, 310px) } 60.000% { opacity: 1; transform: translate(126px, 310px) } 60.667% { opacity: 0; transform: translate(126px, 310px) } 100.000% { opacity: 0; transform: translate(126px, 310px) } }
+@keyframes mo-net-requests-13 { 0.000% { opacity: 0; transform: translate(125px, 132px) } 66.000% { opacity: 0; transform: translate(125px, 132px) } 66.667% { opacity: 1; transform: translate(125px, 132px) } 71.667% { opacity: 1; transform: translate(272px, 132px) } 72.333% { opacity: 0; transform: translate(272px, 132px) } 100.000% { opacity: 0; transform: translate(272px, 132px) } }
+@keyframes mo-net-requests-14 { 0.000% { opacity: 0 } 70.917% { opacity: 0 } 72.417% { opacity: 1 } 75.917% { opacity: 1 } 77.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-requests-15 { 0.000% { opacity: 0 } 75.917% { opacity: 0 } 77.417% { opacity: 1 } 80.083% { opacity: 1 } 81.583% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-requests-16 { 0.000% { opacity: 0; transform: translate(290px, 170px) } 76.000% { opacity: 0; transform: translate(290px, 170px) } 76.667% { opacity: 1; transform: translate(290px, 170px) } 80.833% { opacity: 1; transform: translate(290px, 284px) } 81.500% { opacity: 0; transform: translate(290px, 284px) } 100.000% { opacity: 0; transform: translate(290px, 284px) } }
+@keyframes mo-net-requests-17 { 0.000% { opacity: 0 } 80.083% { opacity: 0 } 81.583% { opacity: 1 } 95.917% { opacity: 1 } 97.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-requests-18 { 0.000% { opacity: 0; transform: translate(273px, 310px) } 84.333% { opacity: 0; transform: translate(273px, 310px) } 85.000% { opacity: 1; transform: translate(273px, 310px) } 90.000% { opacity: 1; transform: translate(126px, 310px) } 90.667% { opacity: 0; transform: translate(126px, 310px) } 100.000% { opacity: 0; transform: translate(126px, 310px) } }</style>
 </svg>
