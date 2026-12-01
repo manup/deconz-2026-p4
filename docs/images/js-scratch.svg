@@ -1,0 +1,95 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="446" viewBox="-24 0 1120 446"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A RUN'S MEMORY</text>
+<text class="f-lead" x="24" y="54">all a run makes is in the caller's scratch arena, and gone at its rewind: the result too (not to scale)</text>
+<text class="f-cap" x="1048" y="98" text-anchor="end">THE DDF ARENA</text>
+<rect class="f-amb" x="184" y="108" width="330" height="48" rx="2"/>
+<text class="f-aid" x="196" y="129">JsProgram</text>
+<text class="f-asub" x="196" y="145">its tree and strings, kept with the DDF</text>
+<rect class="f-gap" x="24" y="108" width="150" height="48" rx="2"/>
+<rect class="f-gap" x="524" y="108" width="524" height="48" rx="2"/>
+<text class="f-cap" x="1048" y="236" text-anchor="end">THE SCRATCH ARENA, DEVICE_SCRATCH_BYTES</text>
+<rect class="f-gap" x="24" y="246" width="1024" height="48" rx="2"/>
+<rect class="f-blk" x="24" y="246" width="120" height="48" rx="2"/>
+<text class="f-sub" x="36" y="274">before</text>
+<path class="f-out" d="M144 240 L144 300"/>
+<text class="f-msg" x="144" y="314" text-anchor="middle">Arena_Mark</text>
+<path class="f-out" d="M724 328 L146 328" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="732" y="332">Arena_Rewind, once the caller has what it needs</text>
+<path class="f-out" d="M204 244 L204 186 L384 186 L384 158" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="392" y="178">a name, a constant string: pointed at, not copied</text>
+<text class="f-lab" x="24" y="368">one run</text>
+<text class="f-sub" x="82.568" y="368">Js_Run(program, host, scratch)</text>
+<path class="f-rule" d="M24 375 L1048 375"/>
+<g class="mo-js-scratch-still"><rect class="f-blk" x="144" y="246" width="150" height="48" rx="2"/><text class="f-id" x="156" y="267">globals</text><text class="f-sub" x="156" y="283">its variables</text><rect class="f-blk" x="294" y="246" width="150" height="48" rx="2"/><text class="f-id" x="306" y="267">"21.5"</text><text class="f-sub" x="306" y="283">a string it made</text><rect class="f-blk" x="444" y="246" width="130" height="48" rx="2"/><text class="f-id" x="456" y="267">an object</text><text class="f-sub" x="456" y="283">it made</text><rect class="f-blk" x="574" y="246" width="150" height="48" rx="2"/><text class="f-id" x="586" y="267">result</text><text class="f-sub" x="586" y="283">what Js_Run gives</text></g>
+<g class="mo-js-scratch-still"><text class="f-msg" x="24" y="402">a caller that needs the result or the error message later copies it out before the rewind</text></g>
+<g class="mo-js-scratch-still"><text class="f-sub" x="24" y="422">the program must outlive every run, since a run's strings may point into it</text></g>
+<g class="mo-js-scratch mo-js-scratch-0"><text class="f-msg" x="24" y="402">Arena_Mark</text></g>
+<g class="mo-js-scratch mo-js-scratch-1"><text class="f-sub" x="24" y="422">the caller marks the scratch arena</text></g>
+<g class="mo-js-scratch mo-js-scratch-2"><rect class="f-now" x="142" y="240" width="4" height="60" rx="0"/></g>
+<g class="mo-js-scratch mo-js-scratch-3"><rect class="f-blk" x="144" y="246" width="150" height="48" rx="2"/><text class="f-id" x="156" y="267">globals</text><text class="f-sub" x="156" y="283">its variables</text></g>
+<g class="mo-js-scratch mo-js-scratch-4"><text class="f-msg" x="24" y="402">Js_Run · globals</text></g>
+<g class="mo-js-scratch mo-js-scratch-5"><text class="f-sub" x="24" y="422">the script's own variables</text></g>
+<g class="mo-js-scratch mo-js-scratch-6"><rect class="f-blk" x="294" y="246" width="150" height="48" rx="2"/><text class="f-id" x="306" y="267">"21.5"</text><text class="f-sub" x="306" y="283">a string it made</text></g>
+<g class="mo-js-scratch mo-js-scratch-7"><text class="f-msg" x="24" y="402">Js_Run · "21.5"</text></g>
+<g class="mo-js-scratch mo-js-scratch-8"><text class="f-sub" x="24" y="422">a string the run made</text></g>
+<g class="mo-js-scratch mo-js-scratch-9"><rect class="f-blk" x="444" y="246" width="130" height="48" rx="2"/><text class="f-id" x="456" y="267">an object</text><text class="f-sub" x="456" y="283">it made</text></g>
+<g class="mo-js-scratch mo-js-scratch-10"><text class="f-msg" x="24" y="402">Js_Run · an object</text></g>
+<g class="mo-js-scratch mo-js-scratch-11"><text class="f-sub" x="24" y="422">an object the run made</text></g>
+<g class="mo-js-scratch mo-js-scratch-12"><rect class="f-blk" x="574" y="246" width="150" height="48" rx="2"/><text class="f-id" x="586" y="267">result</text><text class="f-sub" x="586" y="283">what Js_Run gives</text></g>
+<g class="mo-js-scratch mo-js-scratch-13"><text class="f-msg" x="24" y="402">Js_Run · result</text></g>
+<g class="mo-js-scratch mo-js-scratch-14"><text class="f-sub" x="24" y="422">the completion value, in the arena too</text></g>
+<g class="mo-js-scratch mo-js-scratch-15"><rect class="f-now" x="574" y="246" width="150" height="48" rx="2"/><text class="f-aid" x="586" y="267">result</text><text class="f-asub" x="586" y="283">read by the caller</text></g>
+<g class="mo-js-scratch mo-js-scratch-16"><text class="f-msg" x="24" y="402">the caller reads the result</text></g>
+<g class="mo-js-scratch mo-js-scratch-17"><text class="f-sub" x="24" y="422">and copies out what it keeps: an item's value, a payload</text></g>
+<g class="mo-js-scratch mo-js-scratch-18"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-js-scratch mo-js-scratch-19"><text class="f-msg" x="24" y="402">Arena_Rewind</text></g>
+<g class="mo-js-scratch mo-js-scratch-20"><text class="f-sub" x="24" y="422">the arena as it was: nothing of the run is left</text></g>
+<style>.mo-js-scratch { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-js-scratch { animation-duration: 12s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-js-scratch { animation-play-state: paused; }
+figure.diagram .mo-js-scratch-still { opacity: 0; }
+figure.diagram .mo-js-scratch-0 { animation-name: mo-js-scratch-0; }
+figure.diagram .mo-js-scratch-1 { animation-name: mo-js-scratch-1; }
+figure.diagram .mo-js-scratch-2 { animation-name: mo-js-scratch-2; }
+figure.diagram .mo-js-scratch-3 { animation-name: mo-js-scratch-3; }
+figure.diagram .mo-js-scratch-4 { animation-name: mo-js-scratch-4; }
+figure.diagram .mo-js-scratch-5 { animation-name: mo-js-scratch-5; }
+figure.diagram .mo-js-scratch-6 { animation-name: mo-js-scratch-6; }
+figure.diagram .mo-js-scratch-7 { animation-name: mo-js-scratch-7; }
+figure.diagram .mo-js-scratch-8 { animation-name: mo-js-scratch-8; }
+figure.diagram .mo-js-scratch-9 { animation-name: mo-js-scratch-9; }
+figure.diagram .mo-js-scratch-10 { animation-name: mo-js-scratch-10; }
+figure.diagram .mo-js-scratch-11 { animation-name: mo-js-scratch-11; }
+figure.diagram .mo-js-scratch-12 { animation-name: mo-js-scratch-12; }
+figure.diagram .mo-js-scratch-13 { animation-name: mo-js-scratch-13; }
+figure.diagram .mo-js-scratch-14 { animation-name: mo-js-scratch-14; }
+figure.diagram .mo-js-scratch-15 { animation-name: mo-js-scratch-15; }
+figure.diagram .mo-js-scratch-16 { animation-name: mo-js-scratch-16; }
+figure.diagram .mo-js-scratch-17 { animation-name: mo-js-scratch-17; }
+figure.diagram .mo-js-scratch-18 { animation-name: mo-js-scratch-18; }
+figure.diagram .mo-js-scratch-19 { animation-name: mo-js-scratch-19; }
+figure.diagram .mo-js-scratch-20 { animation-name: mo-js-scratch-20; }
+}
+@keyframes mo-js-scratch-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 10.000% { opacity: 1 } 10.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-scratch-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 10.000% { opacity: 1 } 10.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-scratch-2 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.750% { opacity: 1 } 9.250% { opacity: 1 } 10.750% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-scratch-3 { 0.000% { opacity: 0 } 9.167% { opacity: 0 } 10.833% { opacity: 1 } 74.167% { opacity: 1 } 75.833% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-scratch-4 { 0.000% { opacity: 0 } 10.000% { opacity: 0 } 10.001% { opacity: 1 } 21.667% { opacity: 1 } 21.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-scratch-5 { 0.000% { opacity: 0 } 10.000% { opacity: 0 } 10.001% { opacity: 1 } 21.667% { opacity: 1 } 21.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-scratch-6 { 0.000% { opacity: 0 } 20.833% { opacity: 0 } 22.500% { opacity: 1 } 74.167% { opacity: 1 } 75.833% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-scratch-7 { 0.000% { opacity: 0 } 21.667% { opacity: 0 } 21.668% { opacity: 1 } 33.333% { opacity: 1 } 33.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-scratch-8 { 0.000% { opacity: 0 } 21.667% { opacity: 0 } 21.668% { opacity: 1 } 33.333% { opacity: 1 } 33.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-scratch-9 { 0.000% { opacity: 0 } 32.500% { opacity: 0 } 34.167% { opacity: 1 } 74.167% { opacity: 1 } 75.833% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-scratch-10 { 0.000% { opacity: 0 } 33.333% { opacity: 0 } 33.334% { opacity: 1 } 45.000% { opacity: 1 } 45.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-scratch-11 { 0.000% { opacity: 0 } 33.333% { opacity: 0 } 33.334% { opacity: 1 } 45.000% { opacity: 1 } 45.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-scratch-12 { 0.000% { opacity: 0 } 44.167% { opacity: 0 } 45.833% { opacity: 1 } 74.167% { opacity: 1 } 75.833% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-scratch-13 { 0.000% { opacity: 0 } 45.000% { opacity: 0 } 45.001% { opacity: 1 } 56.667% { opacity: 1 } 56.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-scratch-14 { 0.000% { opacity: 0 } 45.000% { opacity: 0 } 45.001% { opacity: 1 } 56.667% { opacity: 1 } 56.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-scratch-15 { 0.000% { opacity: 0 } 55.917% { opacity: 0 } 57.417% { opacity: 1 } 74.250% { opacity: 1 } 75.750% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-scratch-16 { 0.000% { opacity: 0 } 56.667% { opacity: 0 } 56.668% { opacity: 1 } 75.000% { opacity: 1 } 75.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-scratch-17 { 0.000% { opacity: 0 } 56.667% { opacity: 0 } 56.668% { opacity: 1 } 75.000% { opacity: 1 } 75.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-scratch-18 { 0.000% { opacity: 0; transform: translate(724px, 328px) } 74.333% { opacity: 0; transform: translate(724px, 328px) } 75.000% { opacity: 1; transform: translate(724px, 328px) } 80.000% { opacity: 1; transform: translate(146px, 328px) } 80.667% { opacity: 0; transform: translate(146px, 328px) } 100.000% { opacity: 0; transform: translate(146px, 328px) } }
+@keyframes mo-js-scratch-19 { 0.000% { opacity: 0 } 80.000% { opacity: 0 } 80.001% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-scratch-20 { 0.000% { opacity: 0 } 80.000% { opacity: 0 } 80.001% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

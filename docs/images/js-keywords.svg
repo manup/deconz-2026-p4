@@ -1,0 +1,88 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="458" viewBox="-24 0 1120 458"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">THE LANGUAGE A DDF WRITES</text>
+<text class="f-lead" x="24" y="54">ES5 without functions: a keyword the DDFs never use is refused when the DDF is compiled</text>
+<text class="f-lab" x="24" y="98">taken</text>
+<text class="f-sub" x="68.12" y="98">'let' and 'const' declare as 'var' does</text>
+<path class="f-rule" d="M24 105 L1048 105"/>
+<rect class="f-tag" x="24" y="116" width="39.478" height="24" rx="1"/>
+<text class="f-id" x="32" y="132.5">var</text>
+<rect class="f-tag" x="71.478" y="116" width="39.478" height="24" rx="1"/>
+<text class="f-id" x="79.478" y="132.5">let</text>
+<rect class="f-tag" x="118.956" y="116" width="55.13" height="24" rx="1"/>
+<text class="f-id" x="126.956" y="132.5">const</text>
+<rect class="f-tag" x="182.086" y="116" width="31.652" height="24" rx="1"/>
+<text class="f-id" x="190.086" y="132.5">if</text>
+<rect class="f-tag" x="221.738" y="116" width="47.304" height="24" rx="1"/>
+<text class="f-id" x="229.738" y="132.5">else</text>
+<rect class="f-tag" x="277.042" y="116" width="39.478" height="24" rx="1"/>
+<text class="f-id" x="285.042" y="132.5">for</text>
+<rect class="f-tag" x="324.52" y="116" width="55.13" height="24" rx="1"/>
+<text class="f-id" x="332.52" y="132.5">while</text>
+<rect class="f-tag" x="387.65" y="116" width="62.956" height="24" rx="1"/>
+<text class="f-id" x="395.65" y="132.5">switch</text>
+<rect class="f-tag" x="458.606" y="116" width="47.304" height="24" rx="1"/>
+<text class="f-id" x="466.606" y="132.5">case</text>
+<rect class="f-tag" x="513.91" y="116" width="70.782" height="24" rx="1"/>
+<text class="f-id" x="521.91" y="132.5">default</text>
+<rect class="f-tag" x="592.692" y="116" width="55.13" height="24" rx="1"/>
+<text class="f-id" x="600.692" y="132.5">break</text>
+<rect class="f-tag" x="655.822" y="116" width="55.13" height="24" rx="1"/>
+<text class="f-id" x="663.822" y="132.5">throw</text>
+<rect class="f-tag" x="718.952" y="116" width="39.478" height="24" rx="1"/>
+<text class="f-id" x="726.952" y="132.5">new</text>
+<rect class="f-tag" x="766.43" y="116" width="47.304" height="24" rx="1"/>
+<text class="f-id" x="774.43" y="132.5">true</text>
+<rect class="f-tag" x="821.734" y="116" width="55.13" height="24" rx="1"/>
+<text class="f-id" x="829.734" y="132.5">false</text>
+<rect class="f-tag" x="884.864" y="116" width="47.304" height="24" rx="1"/>
+<text class="f-id" x="892.864" y="132.5">null</text>
+<rect class="f-tag" x="940.168" y="116" width="31.652" height="24" rx="1"/>
+<text class="f-id" x="948.168" y="132.5">in</text>
+<text class="f-lab" x="24" y="180">refused</text>
+<text class="f-sub" x="82.568" y="180">after JS_KW_UNSUPPORTED: a syntax error at its position, never read as a name</text>
+<path class="f-rule" d="M24 187 L1048 187"/>
+<rect class="f-gap" x="24.75" y="198.75" width="30.152" height="22.5" rx="1"/>
+<text class="f-id" x="32" y="214.5">do</text>
+<rect class="f-gap" x="64.402" y="198.75" width="77.108" height="22.5" rx="1"/>
+<text class="f-id" x="71.652" y="214.5">continue</text>
+<rect class="f-gap" x="151.01" y="198.75" width="77.108" height="22.5" rx="1"/>
+<text class="f-id" x="158.26" y="214.5">function</text>
+<rect class="f-gap" x="237.618" y="198.75" width="61.456" height="22.5" rx="1"/>
+<text class="f-id" x="244.868" y="214.5">return</text>
+<rect class="f-gap" x="308.574" y="198.75" width="37.978" height="22.5" rx="1"/>
+<text class="f-id" x="315.824" y="214.5">try</text>
+<rect class="f-gap" x="356.052" y="198.75" width="53.63" height="22.5" rx="1"/>
+<text class="f-id" x="363.302" y="214.5">catch</text>
+<rect class="f-gap" x="419.182" y="198.75" width="69.282" height="22.5" rx="1"/>
+<text class="f-id" x="426.432" y="214.5">finally</text>
+<rect class="f-gap" x="497.964" y="198.75" width="61.456" height="22.5" rx="1"/>
+<text class="f-id" x="505.214" y="214.5">typeof</text>
+<rect class="f-gap" x="568.92" y="198.75" width="92.76" height="22.5" rx="1"/>
+<text class="f-id" x="576.17" y="214.5">instanceof</text>
+<rect class="f-gap" x="671.18" y="198.75" width="61.456" height="22.5" rx="1"/>
+<text class="f-id" x="678.43" y="214.5">delete</text>
+<rect class="f-gap" x="742.136" y="198.75" width="45.804" height="22.5" rx="1"/>
+<text class="f-id" x="749.386" y="214.5">void</text>
+<rect class="f-gap" x="797.44" y="198.75" width="45.804" height="22.5" rx="1"/>
+<text class="f-id" x="804.69" y="214.5">this</text>
+<rect class="f-gap" x="852.744" y="198.75" width="45.804" height="22.5" rx="1"/>
+<text class="f-id" x="859.994" y="214.5">with</text>
+<rect class="f-gap" x="908.048" y="198.75" width="53.63" height="22.5" rx="1"/>
+<text class="f-id" x="915.298" y="214.5">class</text>
+<rect class="f-gap" x="24.75" y="232.75" width="77.108" height="22.5" rx="1"/>
+<text class="f-id" x="32" y="248.5">debugger</text>
+<text class="f-lab" x="24" y="304">when it fails</text>
+<path class="f-rule" d="M24 311 L1048 311"/>
+<rect class="f-blk" x="24" y="326" width="492" height="60" rx="2"/>
+<text class="f-id" x="36" y="353">function f() { ... }</text>
+<text class="f-sub" x="36" y="369">Js_Compile: the DDF loads without that program</text>
+<rect class="f-blk" x="556" y="326" width="492" height="60" rx="2"/>
+<text class="f-id" x="568" y="353">R.item('x').val.toLowerCase()</text>
+<text class="f-sub" x="568" y="369">compiles; a missing built-in fails when called</text>
+<text class="f-cap" x="24" y="406">at the DDF's compile, once</text>
+<text class="f-cap" x="556" y="406">at each run that reaches it, a TypeError</text>
+<rect class="f-tag" x="24" y="433" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="442">a keyword the DDFs use</text>
+<rect class="f-gap" x="190.16" y="433" width="18" height="12" rx="1"/>
+<text class="f-sub" x="216.16" y="442">a keyword refused</text>
+</svg>

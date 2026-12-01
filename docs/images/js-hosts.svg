@@ -1,0 +1,81 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="492" viewBox="-24 0 1120 492"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">WHAT A RUN HAS</text>
+<text class="f-lead" x="24" y="54">the device layer gives each run the host objects of what it runs for; a name it lacks is a ReferenceError</text>
+<text class="f-lab" x="296" y="96" text-anchor="middle">R</text>
+<text class="f-lab" x="400" y="96" text-anchor="middle">Item</text>
+<text class="f-lab" x="504" y="96" text-anchor="middle">Attr</text>
+<text class="f-lab" x="608" y="96" text-anchor="middle">ZclFrame</text>
+<text class="f-lab" x="712" y="96" text-anchor="middle">Param</text>
+<text class="f-lab" x="772" y="96">its result</text>
+<path class="f-rule" d="M24 106 L1048 106"/>
+<text class="f-id" x="24" y="136">a matchexpr</text>
+<text class="f-sub" x="24" y="152">DeviceParse_MatchExpr</text>
+<rect class="f-blk" x="248" y="122" width="96" height="34" rx="2"/>
+<circle class="k-ink" cx="296" cy="139" r="4"/>
+<rect class="f-gap" x="352.75" y="122.75" width="94.5" height="32.5" rx="2"/>
+<rect class="f-gap" x="456.75" y="122.75" width="94.5" height="32.5" rx="2"/>
+<rect class="f-gap" x="560.75" y="122.75" width="94.5" height="32.5" rx="2"/>
+<rect class="f-gap" x="664.75" y="122.75" width="94.5" height="32.5" rx="2"/>
+<text class="f-sub" x="772" y="143">true or false: the DDF fits</text>
+<text class="f-id" x="24" y="186">an item's parse</text>
+<text class="f-sub" x="24" y="202">DeviceParse_Indication</text>
+<rect class="f-blk" x="248" y="172" width="96" height="34" rx="2"/>
+<circle class="k-ink" cx="296" cy="189" r="4"/>
+<rect class="f-blk" x="352" y="172" width="96" height="34" rx="2"/>
+<circle class="k-ink" cx="400" cy="189" r="4"/>
+<rect class="f-blk" x="456" y="172" width="96" height="34" rx="2"/>
+<text class="f-sub" x="504" y="193" text-anchor="middle">of an attribute</text>
+<rect class="f-blk" x="560" y="172" width="96" height="34" rx="2"/>
+<circle class="k-ink" cx="608" cy="189" r="4"/>
+<rect class="f-gap" x="664.75" y="172.75" width="94.5" height="32.5" rx="2"/>
+<text class="f-sub" x="772" y="193">not used: it sets Item.val</text>
+<text class="f-id" x="24" y="236">an item's write</text>
+<text class="f-sub" x="24" y="252">DeviceParse_WriteValue</text>
+<rect class="f-blk" x="248" y="222" width="96" height="34" rx="2"/>
+<circle class="k-ink" cx="296" cy="239" r="4"/>
+<rect class="f-blk" x="352" y="222" width="96" height="34" rx="2"/>
+<text class="f-sub" x="400" y="243" text-anchor="middle">its copy</text>
+<rect class="f-gap" x="456.75" y="222.75" width="94.5" height="32.5" rx="2"/>
+<rect class="f-gap" x="560.75" y="222.75" width="94.5" height="32.5" rx="2"/>
+<rect class="f-gap" x="664.75" y="222.75" width="94.5" height="32.5" rx="2"/>
+<text class="f-sub" x="772" y="243">the value written</text>
+<text class="f-id" x="24" y="286">a command's values</text>
+<text class="f-sub" x="24" y="302">DeviceParse_CommandTarget</text>
+<rect class="f-blk" x="248" y="272" width="96" height="34" rx="2"/>
+<circle class="k-ink" cx="296" cy="289" r="4"/>
+<rect class="f-blk" x="352" y="272" width="96" height="34" rx="2"/>
+<circle class="k-ink" cx="400" cy="289" r="4"/>
+<rect class="f-gap" x="456.75" y="272.75" width="94.5" height="32.5" rx="2"/>
+<rect class="f-gap" x="560.75" y="272.75" width="94.5" height="32.5" rx="2"/>
+<rect class="f-blk" x="664" y="272" width="96" height="34" rx="2"/>
+<circle class="k-ink" cx="712" cy="289" r="4"/>
+<text class="f-sub" x="772" y="293">a target's value, a payload</text>
+<text class="f-id" x="24" y="336">a function file's parse</text>
+<text class="f-sub" x="24" y="352">DeviceParse_Indication</text>
+<rect class="f-blk" x="248" y="322" width="96" height="34" rx="2"/>
+<circle class="k-ink" cx="296" cy="339" r="4"/>
+<rect class="f-gap" x="352.75" y="322.75" width="94.5" height="32.5" rx="2"/>
+<rect class="f-blk" x="456" y="322" width="96" height="34" rx="2"/>
+<text class="f-sub" x="504" y="343" text-anchor="middle">it sets it</text>
+<rect class="f-blk" x="560" y="322" width="96" height="34" rx="2"/>
+<text class="f-sub" x="608" y="343" text-anchor="middle">+ length, value</text>
+<rect class="f-blk" x="664" y="322" width="96" height="34" rx="2"/>
+<circle class="k-ink" cx="712" cy="339" r="4"/>
+<text class="f-sub" x="772" y="343">not used: it sets Attr</text>
+<text class="f-id" x="24" y="386">its read or write frame</text>
+<text class="f-sub" x="24" y="402">DeviceParse_ScriptedRead</text>
+<rect class="f-blk" x="248" y="372" width="96" height="34" rx="2"/>
+<circle class="k-ink" cx="296" cy="389" r="4"/>
+<rect class="f-gap" x="352.75" y="372.75" width="94.5" height="32.5" rx="2"/>
+<rect class="f-gap" x="456.75" y="372.75" width="94.5" height="32.5" rx="2"/>
+<rect class="f-gap" x="560.75" y="372.75" width="94.5" height="32.5" rx="2"/>
+<rect class="f-blk" x="664" y="372" width="96" height="34" rx="2"/>
+<circle class="k-ink" cx="712" cy="389" r="4"/>
+<text class="f-sub" x="772" y="393">the payload, as text</text>
+<path class="f-rule" d="M24 418 L1048 418"/>
+<text class="f-sub" x="24" y="440">R is every run's: R.item() of the resource, R.endpoints, R.hasCluster(); the built-ins too, Math and the string methods among them</text>
+<rect class="f-blk" x="24" y="467" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="476">the run has it</text>
+<rect class="f-gap" x="147.92" y="467" width="18" height="12" rx="1"/>
+<text class="f-sub" x="173.92" y="476">not there</text>
+</svg>
