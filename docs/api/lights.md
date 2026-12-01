@@ -236,7 +236,7 @@ A number given with a fraction, such as a `bri` of 99.6, is rounded to the neare
 
 ![Three rows. On top, the body of a PUT to light 7 as the client wrote it: alert select, ct 300, on true, xy 0.6 and 0.35, bri 200. In the middle, seven commands in a fixed order, left to right: on when true, bri or bri_inc, effect none, one colour of xy, ct, ct_inc or hue and sat, effect colorloop, alert, and off, a colour loop stopped first. Each key of the body sits over its command; ct sits over the colour too, dashed, not sent, because xy wins. At the bottom, the answer: a success for on, bri, xy and alert, in the commands' order. On the site each key drops from the body to its command, then the commands light up in turn with their successes.](../images/api-lights-commands.png)
 
-A colour, and `effect`, is refused while the light is off, unless the body also has `"on": true` or the light's `config.color.execute_if_off` is `true`.
+One colour is set at a time: `xy` before `ct`, before `ct_inc`, before `hue` and `sat`. A colour, and `effect`, is refused while the light is off, unless the body also has `"on": true` or the light's `config.color.execute_if_off` is `true`.
 
 ![A mired scale from 0 to 700, kelvin under it, warmer to the right, with the ct command's range of 153 to 500 shaded behind two lights. For the IKEA bulb, whose range is 250 to 454, a ct of 100 is sent as 250 and one of 600 as 454. For a light whose range isn't known yet, 100 is sent as 153 and 600 as 500: only the command's range applies.](../images/api-lights-ct.png)
 
