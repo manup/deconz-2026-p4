@@ -194,6 +194,14 @@ static int argsOne(int argc, char **argv, int i, AppArgs *args)
         return argsNonEmpty(value);
     }
 
+    value = argsValue(arg, "--graphics-root");
+
+    if (value)
+    {
+        args->graphicsRoot = value;
+        return argsNonEmpty(value);
+    }
+
     value = argsValue(arg, "--channel");
 
     if (value)

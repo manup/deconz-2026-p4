@@ -34,6 +34,7 @@
 #include "ddf_functions.h"
 #include "ddf_quirks.h"
 #include "rest_actor.h"
+#include "rest_graphics_api.h"
 #include "supervisor.h"
 #include "args.h"
 #include "app_setup.h"
@@ -81,6 +82,8 @@ static const char s_usage[] =
     "                    by default, none for no network\n"
     "  --ddf-root=<dir>  the DDFs that come with the program; legacy deCONZ's place by default.\n"
     "                    The user's own are <appdata>/devices and win over them\n"
+    "  --graphics-root=<dir>  the graphic files that come with the program; none by default.\n"
+    "                    Those uploaded are <appdata>/graphics and win over them\n"
     "  --channel=<n>     a new network's channel, 11 to 26; a kept network keeps its own\n"
     "  --pan=<0xnnnn>    a new network's PAN, 0x0001 to 0xfffe; drawn by default, a kept one keeps its own\n"
     "  --permit-join=<s> joining open for s seconds once the network is up, 0 to 254; closed by default\n"
@@ -396,6 +399,9 @@ static DcStatus mainStartRuntime(void)
 
     if (status == DC_OK && s_setup.hasWebapp)
         status = mainStartWebapp();
+
+    if (status == DC_OK && s_setup.hasRest)
+        RestGraphicsApi_Init(s_setup.graphicsRoot, s_setup.graphicsUploads);
 
     if (status == DC_OK && s_setup.hasRest)
         status = RestActor_Init(s_setup.httpPort, DC_STR(DECONZ_VERSION),

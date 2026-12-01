@@ -9,11 +9,9 @@
  */
 
 #include "dc_mem.h"
-#include "json_parse.h"
 #include "u_sstream_ex.h"
 #include "rest_aps.h"
 
-#define REST_APS_TOKENS_MAX 8u
 #define REST_APS_WINDOW_MS 1000u
 
 void RestAps_Init(RestAps *events)
@@ -114,32 +112,4 @@ void RestAps_Event(const CoreAps *aps, uint32_t startMs, JsonWrite *out)
     JsonWrite_Key(out, DC_STR("t"));
     JsonWrite_String(out, DC_STR("event"));
     JsonWrite_ObjectEnd(out);
-}
-
-int RestAps_Command(DcStr text, uint8_t *kinds)
-{
-    JsonParseToken tokens[REST_APS_TOKENS_MAX];
-    JsonParseRef ref;
-    int isOn;
-    JsonParse json;
-
-    if (JsonParse_Document(&json, text.text, text.length, tokens, REST_APS_TOKENS_MAX) != DC_OK ||
-        !JsonParse_IsObject(&json, 0))
-        return 0;
-
-    ref = JsonParse_Member(&json, 0, "aps");
-
-    if (ref == JSON_PARSE_NONE)
-        return 0;
-
-    /* true or false, nothing else */
-    if (!JsonParse_Bool(&json, ref, &isOn))
-        return 0;
-
-    *kinds = 0;
-
-    if (isOn)
-        *kinds = REST_KIND_APS;
-
-    return 1;
 }

@@ -18,6 +18,7 @@
 #include "dc_digest.h"
 #include "http_msg.h"
 #include "json_write.h"
+#include "pl.h"
 #include "rest_route.h"
 #include "api_write.h"
 
@@ -47,11 +48,17 @@
 #define REST_ERR_BRIDGE_BUSY 951
 
 /* One call's answer: its status and its JSON, written into the room the actor gives. */
+#define REST_ANSWER_ETAG_MAX 48
+
 typedef struct RestAnswer
 {
     uint16_t status;
     int isEmpty;                    /* no body */
     JsonWrite json;
+    char file[PL_PATH_MAX];         /* a held body's file to write (status HTTP_MSG_TAKE), or the
+                                       file the body is sent from; empty: the JSON */
+    char etag[REST_ANSWER_ETAG_MAX];  /* the file's */
+    uint32_t fileLength;
 } RestAnswer;
 
 #define REST_READS_ZONE_MAX 64
@@ -71,6 +78,16 @@ typedef struct RestReads
     uint64_t searchStartMs;
 } RestReads;
 
+/* A request's body as the http actor holds it (http_msg.h): not read yet, of length, or
+   in its file; tag its connection's. */
+typedef struct RestUpload
+{
+    int isHeld;
+    DcStr file;                     /* empty: none */
+    uint32_t length;
+    uint32_t tag;
+} RestUpload;
+
 typedef struct RestCall
 {
     const RestRoute *route;
@@ -80,6 +97,7 @@ typedef struct RestCall
     ApiWrite *write;         /* a write's workspace, the actor's */
     const ApiWriteInputs *in;     /* what a write reads and acts through */
     const RestReads *reads;         /* what a GET reads */
+    const RestUpload *upload;       /* the body held or in a file; 0: in body */
 } RestCall;
 
 /* What a resource made of a call. */

@@ -34,8 +34,10 @@
 #include "rest_groups_api.h"
 #include "rest_rules_api.h"
 #include "rest_resourcelinks_api.h"
+#include "rest_graphics_api.h"
 #include "rest_schedules_api.h"
 #include "rest_aps.h"
+#include "rest_socket.h"
 #include "rest_keys.h"
 #include "rest_route.h"
 #include "rt.h"
@@ -123,6 +125,7 @@ typedef struct RestEvent
 {
     uint32_t madeMs;
     uint8_t stream;                 /* the sockets it goes to: the requests', or legacy's */
+    uint8_t wants;                  /* the kind a socket must take for it, 0 for none (http_msg.h) */
     uint32_t length;
     char text[REST_EVENT_BYTES];
 } RestEvent;
@@ -140,6 +143,10 @@ static RestTold s_told[REST_TOLD_MAX];
 static char s_apsText[REST_APS_TEXT_MAX];
 static JsonWrite s_eventOut;              /* the event being written */
 static char s_body[REST_BODY_MAX];
+
+static RestSockets s_sockets;                /* each socket's kinds of event, as its commands named them */
+
+DC_STATIC_ASSERT(rest_actor_sockets, REST_SOCKETS_MAX == HTTP_ACTOR_CONN_MAX);
 static JsonParseToken s_tokens[REST_TOKENS_MAX];
 
 static DcStatus restLoadJob(SqlDb *db, void *context)
@@ -292,6 +299,7 @@ typedef struct RestRouteRow
 static const RestRouteRow s_resources[] = {
     { "config", RestConfigApi_Call, 0 },
     { "devices", RestDevicesApi_Call, RestDevicesApi_Stream },
+    { "graphics", RestGraphicsApi_Call, 0 },
     { "groups", RestGroupsApi_Call, 0 },
     { "lights", RestLightsApi_Call, 0 },
     { "resourcelinks", RestResourceLinksApi_Call, 0 },
@@ -345,6 +353,7 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
     const RestRouteRow *resource;
     RestCallResult result = REST_CALL_NO_PATH;
     RestRoute route;
+    RestUpload upload;
     RestCall call;
 
     RestRoute_Parse(request->path, (HttpMethod)request->method, &route);
@@ -392,6 +401,12 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
 
     if (resource)
     {
+        Dc_memset(&call, 0, sizeof(call));
+        upload.isHeld = request->isHeld;
+        upload.file = request->bodyFile;
+        upload.length = request->bodyLength;
+        upload.tag = request->tag;
+        call.upload = &upload;
         call.route = &route;
         call.method = (HttpMethod)request->method;
         call.body = DcStr_Make(s_body, bodyLength);
@@ -443,6 +458,31 @@ static void restAnswerSite(const HttpMsgRequest *request, uint16_t status, uint3
 {
     restAnswerOf(request, status, object, HTTP_MSG_STREAM_SITE);
 }
+
+/* An answer of a file: a held body's to write (HTTP_MSG_TAKE), or one to send from it. */
+static void restAnswerFile(const HttpMsgRequest *request, const RestAnswer *answer)
+{
+    HttpMsgAnswer out;
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_REST, RT_ACTOR_HTTP, HTTP_M_ANSWER);
+
+    if (!msg)
+        return;
+
+    Dc_memset(&out, 0, sizeof(out));
+    out.tag = request->tag;
+    out.slot = request->slot;
+    out.status = answer->status;
+    out.object = HTTP_STORE_NONE;
+    out.contentType = DC_STR("application/octet-stream");
+    out.cacheControl = DC_STR("no-cache");
+    out.stream = HTTP_MSG_STREAM_SITE;
+    out.file = DcStr_Bounded(answer->file, sizeof(answer->file));
+    out.etag = DcStr_Bounded(answer->etag, sizeof(answer->etag));
+    out.fileLength = answer->fileLength;
+    HttpMsg_PutAnswer(msg, &out);
+    (void)Rt_Send(msg);
+}
+
 
 /* A handshake: on a path of a resource's stream, /api/<key>/devices/requests, with a key
    known, a socket of that stream; with a key not known, legacy's unauthorized user's
@@ -527,7 +567,7 @@ static void restSendAps(void)
         return;
     }
 
-    HttpMsg_PutEvent(msg, s_rest.eventPlace, object, HTTP_MSG_EVENT_DROPPABLE, REST_STREAM_LEGACY, REST_KIND_APS);
+    HttpMsg_PutEvent(msg, s_rest.eventPlace, object, HTTP_MSG_EVENT_DROPPABLE, REST_STREAM_LEGACY, REST_SOCKET_APS);
 
     if (Rt_Send(msg) != DC_OK)
     {
@@ -585,7 +625,7 @@ static void restSendEvent(void)
         return;
     }
 
-    HttpMsg_PutEvent(msg, s_rest.eventPlace, object, HTTP_MSG_EVENT_QUEUED, event->stream, 0);
+    HttpMsg_PutEvent(msg, s_rest.eventPlace, object, HTTP_MSG_EVENT_QUEUED, event->stream, event->wants);
 
     if (Rt_Send(msg) != DC_OK)
     {
@@ -609,6 +649,7 @@ static RestEvent *restNextEvent(JsonWrite *out, uint8_t stream)
 
     entry = &s_events[(s_rest.eventHead + s_rest.eventCount) % REST_EVENTS_MAX];
     entry->stream = stream;
+    entry->wants = 0;
     JsonWrite_Init(out, entry->text, sizeof(entry->text));
     return entry;
 }
@@ -623,7 +664,7 @@ static int restIsQueued(const RestEvent *entry, DcStr text)
     {
         queued = &s_events[(s_rest.eventHead + i) % REST_EVENTS_MAX];
 
-        if (queued->stream == entry->stream && queued->length == text.length &&
+        if (queued->stream == entry->stream && queued->wants == entry->wants && queued->length == text.length &&
             Dc_memcmp(queued->text, text.text, text.length) == 0)
             return 1;
     }
@@ -656,6 +697,27 @@ static void restQueueEvent(RestEvent *entry, JsonWrite *out)
     }
 
     restQueueText(entry, text);
+}
+
+/* The graphic files' event a call made, queued to legacy's stream's sockets that asked
+   for graphics' events alone. */
+static void restTellGraphics(void)
+{
+    char text[256];
+    JsonWrite out;
+    JsonWrite unused;
+    RestEvent *entry;
+    DcStr made;
+
+    JsonWrite_Init(&out, text, sizeof(text));
+
+    if (!RestGraphicsApi_TakeEvent(&out) || JsonWrite_Finish(&out, &made) != DC_OK)
+        return;
+
+    entry = restNextEvent(&unused, REST_STREAM_LEGACY);
+    entry->wants = REST_SOCKET_GRAPHICS;
+    Dc_memcpy(entry->text, made.text, made.length);
+    restQueueText(entry, DcStr_Make(entry->text, made.length));
 }
 
 /* The device layer's events: a request's end written as its handled event while the
@@ -998,17 +1060,21 @@ static void restOnAps(void *context, const CoreAps *aps)
         restSendEvent();
 }
 
-/* A socket's client's text: a command naming its kinds of event, told to the http actor;
-   any other text is ignored. */
+/* A socket's client's text: a command turning its kinds of event on or off, those it had
+   kept, told to the http actor; any other text is ignored. */
 static void restOnSocketText(struct am_message *msg)
 {
     struct am_message *out;
     uint32_t tag;
+    uint8_t on;
+    uint8_t off;
     uint8_t kinds;
     DcStr text;
 
-    if (HttpMsg_GetSocketText(msg, &tag, &text) != DC_OK || !RestAps_Command(text, &kinds))
+    if (HttpMsg_GetSocketText(msg, &tag, &text) != DC_OK || !RestSocket_Command(text, &on, &off))
         return;
+
+    kinds = RestSockets_Apply(&s_sockets, tag, on, off);
 
     out = Rt_NewMessage(RT_ACTOR_REST, RT_ACTOR_HTTP, HTTP_M_SOCKET_KINDS);
 
@@ -1027,10 +1093,10 @@ static void restOnKindsWanted(struct am_message *msg)
     if (HttpMsg_GetKindsWanted(msg, &kinds) != DC_OK)
         return;
 
-    if ((kinds & REST_KIND_APS) == 0)
+    if ((kinds & REST_SOCKET_APS) == 0)
         RestAps_Init(&s_rest.aps);
 
-    CoreActor_WantAps((kinds & REST_KIND_APS) != 0);
+    CoreActor_WantAps((kinds & REST_SOCKET_APS) != 0);
 }
 
 static void restOnRequest(struct am_message *msg)
@@ -1083,9 +1149,12 @@ static void restOnRequest(struct am_message *msg)
     {
         (void)HttpStore_Commit(store, 0, 1);
         s_rest.isAnswering = 0;
+        restTellGraphics();
         restSendEvent();
 
-        if (status == DC_ERR_NO_SPACE)
+        if (answer.file[0] != '\0' && status == DC_OK)
+            restAnswerFile(&request, &answer);
+        else if (status == DC_ERR_NO_SPACE)
             restAnswerSite(&request, 503, HTTP_STORE_NONE);
         else if (status != DC_OK)
             restAnswerSite(&request, 500, HTTP_STORE_NONE);
@@ -1097,6 +1166,7 @@ static void restOnRequest(struct am_message *msg)
 
     object = HttpStore_Commit(store, text.length, 1);
     s_rest.isAnswering = 0;
+    restTellGraphics();
     restSendEvent();
 
     if (object == HTTP_STORE_NONE)

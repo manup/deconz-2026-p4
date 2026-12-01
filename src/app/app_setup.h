@@ -48,6 +48,8 @@ typedef struct AppSetup
     char database[APP_PATH_MAX];
     char ddfRoot[APP_PATH_MAX];     /* the DDFs that come with the program, when hasDdfRoot */
     char ddfUser[APP_PATH_MAX];     /* the user's own, <appdata>/devices */
+    char graphicsRoot[APP_PATH_MAX];    /* the graphic files that come with the program; empty: none */
+    char graphicsUploads[APP_PATH_MAX]; /* those uploaded, <appdata>/graphics */
     int hasDdfRoot;
     char device[NET_RCP_PATH_MAX];
     char radioName[32];             /* the RCP's, as legacy names it: a ConBee's kind, else RaspBee */

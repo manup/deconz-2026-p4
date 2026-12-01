@@ -42,6 +42,7 @@
 #include "ddf_items.h"
 #include "http_actor.h"
 #include "rest_actor.h"
+#include "rest_graphics_api.h"
 #include "harness_atoms.h"
 #include "http_msg.h"
 
@@ -72,6 +73,7 @@ typedef struct Test
 
 static Test s_test;
 static char s_reply[16384];
+static char s_uploads[PL_PATH_MAX];
 
 /* the probe last: once it starts, every component before it has */
 static const SupervisorComponent s_components[5] = {
@@ -261,6 +263,7 @@ static int testStart(const char *path)
     config.sites[1].handler = RT_ACTOR_REST;
     config.sites[1].isApi = 1;
     config.sites[1].eventSlots = 1;
+    config.sites[1].takesFile = RestGraphicsApi_TakesFile;
 
     if (Rt_Init() != DC_OK)
         return 0;
@@ -297,10 +300,10 @@ static int testWait(PlSocket *socket, uint8_t wants)
     return Pl_Poll(&entry, 1, 5000, &ready) == DC_OK && ready == 1;
 }
 
-/* One request on a connection of its own, the answer whole in s_reply; its body, or 0. */
-static const char *testAsk(const char *host, uint16_t port, const char *request)
+/* One request of length octets on a connection of its own, the answer whole in s_reply;
+   its body, or 0. */
+static const char *testAskOctets(const char *host, uint16_t port, const char *request, uint32_t length)
 {
-    uint32_t length = (uint32_t)strlen(request);
     uint32_t have = 0;
     uint32_t got;
     uint32_t sent;
@@ -345,6 +348,11 @@ static const char *testAsk(const char *host, uint16_t port, const char *request)
         return 0;
 
     return end + 4;
+}
+
+static const char *testAsk(const char *host, uint16_t port, const char *request)
+{
+    return testAskOctets(host, port, request, (uint32_t)strlen(request));
 }
 
 /* 1 when text is in the length octets at octets, zeros among them. */
@@ -1111,6 +1119,137 @@ static void testGroups(uint16_t port)
     CHECK(testIs(body, "HTTP/1.1 200", "{}"), "a deleted group not listed");
 }
 
+/* A socket on legacy's stream, its 101 read. */
+static int testLegacySocket(uint16_t port, PlSocket *socket)
+{
+    static const char request[] = "GET / HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                                  "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n";
+    char reply[256];
+    uint32_t have = 0;
+    uint32_t got;
+    uint32_t sent;
+    PlAddress address;
+
+    reply[0] = '\0';
+
+    if (Pl_AddressParse("127.0.0.1", 9, port, &address) != DC_OK || Pl_TcpConnect(socket, &address) != DC_OK ||
+        !testWait(socket, PL_POLL_WRITE) || Pl_TcpConnected(socket) != DC_OK ||
+        Pl_TcpWrite(socket, (const uint8_t *)request, (uint32_t)strlen(request), &sent) != DC_OK)
+        return 0;
+
+    while (!strstr(reply, "\r\n\r\n") && have < sizeof(reply) - 1 && testWait(socket, PL_POLL_READ) &&
+           Pl_TcpRead(socket, (uint8_t *)reply + have, 1, &got) == DC_OK && got == 1)
+    {
+        have++;
+        reply[have] = '\0';
+    }
+
+    return strncmp(reply, "HTTP/1.1 101", 12) == 0;
+}
+
+/* A client's text frame, masked as a client's must be. */
+static int testSendText(PlSocket *socket, const char *text)
+{
+    static const uint8_t mask[4] = {1, 2, 3, 4};
+    uint8_t frame[64];
+    uint32_t length = (uint32_t)strlen(text);
+    uint32_t sent;
+    uint32_t i;
+
+    frame[0] = 0x81;
+    frame[1] = (uint8_t)(0x80u | length);
+    memcpy(frame + 2, mask, 4);
+
+    for (i = 0; i < length; i++)
+        frame[6 + i] = (uint8_t)text[i] ^ mask[i % 4];
+
+    return Pl_TcpWrite(socket, frame, 6 + length, &sent) == DC_OK && sent == 6 + length;
+}
+
+/* A graphic file of HEAD and STRS alone, 36 octets, into out after a PUT's head of name. */
+static uint32_t testGraphicPut(char *out, const char *key, const char *name, uint32_t length)
+{
+    static const uint8_t file[36] = {'R', 'I', 'F', 'F', 28, 0, 0, 0, 'G', 'R', 'P', 'H', 'H', 'E', 'A', 'D', 4, 0, 0, 0,
+                                     0, 0, 0, 0, 'S', 'T', 'R', 'S', 4, 0, 0, 0, 0, 0, 0, 0};
+    int head = snprintf(out, 512, "PUT /api/%s/graphics/%s HTTP/1.1\r\nHost: localhost\r\nContent-Length: %u\r\n\r\n",
+                        key, name, length);
+
+    memcpy(out + head, file, sizeof(file));
+    return (uint32_t)head + (uint32_t)sizeof(file);
+}
+
+static void testGraphics(uint16_t port)
+{
+    static char events[4096];
+    static char quiet[4096];
+    char request[640];
+    char conditional[256];
+    char etag[64];
+    const char *body;
+    const char *at;
+    PlSocket asked;
+    PlSocket other;
+    uint32_t n;
+
+    CHECK(testLegacySocket(port, &asked) && testLegacySocket(port, &other), "two sockets on legacy's stream");
+    CHECK(testSendText(&asked, "{\"graphics\": true}"), "one asks for the graphic files' changes");
+    U_thread_msleep(100);
+
+    n = testGraphicPut(request, TEST_KEY, "plan/test", 36);
+    body = testAskOctets("127.0.0.1", port, request, n);
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && strstr(body, "\"/graphics/plan/test\":{\"hash\":\"") &&
+              strstr(body, "\"size\":36}"),
+          "a graphic uploaded: taken, written, checked and put in place; its hash and size told");
+    (void)testStream(&asked, 500, events, sizeof(events));
+    (void)testStream(&other, 200, quiet, sizeof(quiet));
+    CHECK(strstr(events, "{\"e\":\"added\",\"hash\":\"") && strstr(events, "\"id\":\"plan/test\",\"r\":\"graphics\",\"t\":\"event\"}"),
+          "the socket that asked told it was added");
+    CHECK(!strstr(quiet, "graphics"), "the other told nothing of it: legacy's clients never see it");
+
+    body = testCall(port, "GET", "/graphics", "");
+    CHECK(body && strstr(body, "\"plan/test\":{\"hash\":\"") && strstr(body, "\"shipped\":false,\"size\":36,\"uploaded\":true"),
+          "listed");
+
+    body = testCall(port, "GET", "/graphics/plan/test", "");
+    at = strstr(s_reply, "ETag: ");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && strstr(s_reply, "Content-Length: 36\r\n") &&
+              strstr(s_reply, "Content-Type: application/octet-stream") && at && memcmp(body, "RIFF", 4) == 0,
+          "read back, sent from its file, its hash the etag");
+    if (at)
+    {
+        snprintf(etag, sizeof(etag), "%.42s", at + 6);
+        snprintf(conditional, sizeof(conditional),
+                 "GET /api/" TEST_KEY "/graphics/plan/test HTTP/1.1\r\nHost: localhost\r\nIf-None-Match: %s\r\n\r\n", etag);
+        (void)testAsk("127.0.0.1", port, conditional);
+        CHECK(strncmp(s_reply, "HTTP/1.1 304", 12) == 0, "304 to a client that has it");
+    }
+
+    n = testGraphicPut(request, "NOTAKEY0001", "plan/test", 36);
+    (void)testAskOctets("127.0.0.1", port, request, n);
+    CHECK(strncmp(s_reply, "HTTP/1.1 403", 12) == 0 && strstr(s_reply, "\"type\":1"), "no key: 403 before a byte is written");
+    n = testGraphicPut(request, TEST_KEY, "Plan/x", 36);
+    (void)testAskOctets("127.0.0.1", port, request, n);
+    CHECK(strncmp(s_reply, "HTTP/1.1 400", 12) == 0, "a name not of the form: 400");
+    snprintf(request, sizeof(request),
+             "PUT /api/" TEST_KEY "/graphics/plan/big HTTP/1.1\r\nHost: localhost\r\nContent-Length: 2000000\r\n\r\n");
+    (void)testAsk("127.0.0.1", port, request);
+    CHECK(strncmp(s_reply, "HTTP/1.1 413", 12) == 0, "a body past a MiB: 413, nothing read");
+    n = testGraphicPut(request, TEST_KEY, "plan/bad", 36);
+    request[n - 36 + 12] = 'X';         /* HEAD's tag */
+    (void)testAskOctets("127.0.0.1", port, request, n);
+    CHECK(strncmp(s_reply, "HTTP/1.1 400", 12) == 0 && strstr(s_reply, "HEAD"), "a file its check refuses: 400, why told");
+
+    body = testCall(port, "DELETE", "/graphics/plan/test", "");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":\"/graphics/plan/test deleted.\"}]"), "removed");
+    (void)testStream(&asked, 500, events, sizeof(events));
+    CHECK(strstr(events, "{\"e\":\"deleted\",\"id\":\"plan/test\",\"r\":\"graphics\",\"t\":\"event\"}") != 0,
+          "and told so");
+    body = testCall(port, "DELETE", "/graphics/plan/test", "");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 404", 12) == 0, "then not there");
+    Pl_SocketClose(&asked);
+    Pl_SocketClose(&other);
+}
+
 int main(int argc, char **argv)
 {
     uint16_t port;
@@ -1119,6 +1258,12 @@ int main(int argc, char **argv)
 
     if (argc != 2)
         return Harness_Finish("integration.rest_actor");
+
+    /* the uploads beside its zll.db, none left of a run before */
+    snprintf(s_uploads, sizeof(s_uploads), "%s.graphics", argv[1]);
+    snprintf(s_reply, sizeof(s_reply), "%s/plan/test.grph", s_uploads);
+    (void)Pl_FileRemove(s_reply);
+    RestGraphicsApi_Init("", s_uploads);
 
     U_thread_semaphore_init(&s_test.started, 0);
     U_thread_semaphore_init(&s_test.done, 0);
@@ -1139,6 +1284,7 @@ int main(int argc, char **argv)
     testSwitchRule(port);
     testGroups(port);
     testResourceLinks(port);
+    testGraphics(port);
     Supervisor_RequestStop();
     U_thread_semaphore_wait(&s_test.done);
     Rt_Shutdown();

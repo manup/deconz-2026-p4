@@ -37,14 +37,15 @@ static void testDefaults(void)
 static void testOptions(void)
 {
     static const char *const argv[] = { "deconz", "--appdata=/tmp/d", "--dev=usb-serial:DE1948474", "--channel=25",
-                                        "--ddf-root=/opt/ddf" };
+                                        "--ddf-root=/opt/ddf", "--graphics-root=/opt/graphics" };
     static const char *const none[] = { "deconz", "--dev=none" };
 
-    CHECK(testParse(5, argv) == DC_OK, "the options are taken");
+    CHECK(testParse(6, argv) == DC_OK, "the options are taken");
     CHECK(strcmp(s_args.appdata, "/tmp/d") == 0, "--appdata names the data directory");
     CHECK(strcmp(s_args.dev, "usb-serial:DE1948474") == 0 && !s_args.hasNoNetwork, "--dev the RCP, as zbstack names one");
     CHECK(s_args.channel == 25, "--channel a new network's channel");
     CHECK(strcmp(s_args.ddfRoot, "/opt/ddf") == 0, "--ddf-root the DDFs that come with the program, as legacy names it");
+    CHECK(strcmp(s_args.graphicsRoot, "/opt/graphics") == 0, "--graphics-root the graphic files that come with it");
     CHECK(testParse(2, none) == DC_OK && s_args.hasNoNetwork, "--dev=none runs without a network");
 }
 

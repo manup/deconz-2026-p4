@@ -13,6 +13,7 @@
 #include "dc_mem.h"
 #include "discovery_ssdp.h"
 #include "pl.h"
+#include "rest_graphics_api.h"
 #include "rt_ids.h"
 #include "webapp_files.h"
 #include "zcl_server.h"
@@ -20,6 +21,7 @@
 
 #define APP_DATABASE_NAME "zll.db"
 #define APP_DDF_USER_NAME "devices"
+#define APP_GRAPHICS_NAME "graphics"
 #define APP_STORE_DEADLINE_MS 5000
 #define APP_NET_START_DEADLINE_MS 15000     /* an RCP's bring-up and the load before it */
 #define APP_NET_STOP_DEADLINE_MS 5000       /* the last save and the RCP's reset */
@@ -148,6 +150,19 @@ static void appEndpoint(NetConfig *config)
     config->endpointCount = 1;
 }
 
+/* The graphic files: those the program comes with when a root is named, and the uploads in
+   <appdata>/graphics. */
+static void appGraphics(const AppArgs *args, AppSetup *setup)
+{
+    if (args->graphicsRoot && appCopy(setup->graphicsRoot, APP_PATH_MAX, args->graphicsRoot))
+        appLog(DC_LOG_LEVEL_INFO, "graphics shipped in ", setup->graphicsRoot, "");
+    else
+        setup->graphicsRoot[0] = '\0';
+
+    if (Pl_PathJoin(setup->graphicsUploads, APP_PATH_MAX, setup->appdata, APP_GRAPHICS_NAME) != DC_OK)
+        setup->graphicsUploads[0] = '\0';
+}
+
 /* The DDF directories: the one named, or legacy's; none known is no error, devices are not matched. */
 static void appDdf(const AppArgs *args, AppSetup *setup)
 {
@@ -213,6 +228,7 @@ static void appHttp(const AppArgs *args, AppSetup *setup)
     http->sites[APP_SITE_API].handler = RT_ACTOR_REST;
     http->sites[APP_SITE_API].isApi = 1;
     http->sites[APP_SITE_API].eventSlots = 1;   /* legacy's events must all arrive: queued */
+    http->sites[APP_SITE_API].takesFile = RestGraphicsApi_TakesFile;
     http->sites[APP_SITE_DISCOVERY].handler = RT_ACTOR_DISCOVERY;
     http->sites[APP_SITE_DISCOVERY].path = DC_STR("/description.xml");
     http->sites[APP_SITE_DISCOVERY].eventSlots = 1;
@@ -314,6 +330,7 @@ DcStatus AppSetup_FromArgs(const AppArgs *args, AppSetup *setup)
         return status;
 
     appDdf(args, setup);
+    appGraphics(args, setup);
     appComponent(setup, "store", RT_ACTOR_STORE, APP_STORE_DEADLINE_MS, APP_STORE_DEADLINE_MS);
     appComponent(setup, "model", RT_ACTOR_MODEL, APP_MODEL_DEADLINE_MS, APP_MODEL_STOP_DEADLINE_MS);
     appHttp(args, setup);

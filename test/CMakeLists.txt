@@ -151,6 +151,7 @@ deconz_unit_test(api_state deconz_api_state)
 deconz_unit_test(api_write deconz_api_write)
 deconz_unit_test(api_write_resourcelink deconz_api_write)
 deconz_unit_test(rest_aps deconz_rest)
+deconz_unit_test(rest_socket deconz_rest)
 deconz_unit_test(ddf_index deconz_ddf)
 deconz_unit_test(ddf_quirks deconz_ddf_builtin)
 

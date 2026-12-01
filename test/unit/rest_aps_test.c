@@ -107,22 +107,9 @@ static void testEvents(void)
           "one sent to a group, not delivered");
 }
 
-static void testCommands(void)
-{
-    uint8_t kinds = 0xff;
-
-    CHECK(RestAps_Command(DC_STR("{\"aps\": true}"), &kinds) && kinds == REST_KIND_APS, "{\"aps\": true}: the APS events");
-    CHECK(RestAps_Command(DC_STR("{\"aps\":false}"), &kinds) && kinds == 0, "{\"aps\": false}: none");
-    CHECK(!RestAps_Command(DC_STR("{\"aps\": 1}"), &kinds) && !RestAps_Command(DC_STR("{\"aps\": \"true\"}"), &kinds) &&
-              !RestAps_Command(DC_STR("{\"other\": true}"), &kinds) && !RestAps_Command(DC_STR("aps"), &kinds) &&
-              !RestAps_Command(DC_STR("{\"aps\": tru}"), &kinds) && !RestAps_Command(DC_STR(""), &kinds),
-          "anything else: no command");
-}
-
 int main(void)
 {
     testRate();
     testEvents();
-    testCommands();
     return Harness_Finish("unit.rest_aps");
 }
