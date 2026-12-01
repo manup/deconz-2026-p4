@@ -115,12 +115,13 @@ export const FLAGS = {
     INSTANCE_MIRROR_Y: 2,
 };
 
-/* What a track keys, a drive sets: [code, name, the kind of object, its unit]. A unit of
-   'mm' is tenths of a millimetre in a file, 'deg' millidegrees, 'frac' thousandths, 'id' an
-   object's id, 'index' a colour's index, 'flag' 0 or 1. */
+/* What a track keys, a drive sets: [code, name, the kind of object, its unit]. A kind of
+   'placed' is a group or an instance, 'any' anything drawn. A unit of 'mm' is tenths of a
+   millimetre in a file, 'deg' millidegrees, 'frac' thousandths, 'id' an object's id, 'index'
+   a colour's index, 'flag' 0 or 1. */
 export const PROPERTIES = [
     [1, 'x', 'point', 'mm'], [2, 'y', 'point', 'mm'], [3, 'z', 'point', 'mm'],
-    [16, 'rotation', 'group', 'deg'], [17, 'scaleX', 'group', 'frac'], [18, 'scaleY', 'group', 'frac'],
+    [16, 'rotation', 'placed', 'deg'], [17, 'scaleX', 'placed', 'frac'], [18, 'scaleY', 'placed', 'frac'],
     [19, 'opacity', 'group', 'frac'],
     [32, 'trimStart', 'path', 'frac'], [33, 'trimEnd', 'path', 'frac'], [34, 'style', 'path', 'id'],
     [48, 'textStyle', 'text', 'id'],
@@ -135,6 +136,17 @@ export function propertyByCode(code) {
 
 export function propertyByName(name) {
     return PROPERTIES.find((p) => p[1] === name);
+}
+
+/* The kinds of object a property may be of. */
+export function propertyKinds(property) {
+    if (property[2] === 'any')
+        return ['path', 'group', 'text', 'instance'];
+
+    if (property[2] === 'placed')
+        return ['group', 'instance'];
+
+    return [property[2]];
 }
 
 function fourcc(view, at) {
@@ -680,8 +692,7 @@ export function checkReferences(doc) {
             if (!property)
                 problems.push(`timeline ${timeline.id}: a property ${track.property}`);
             else
-                ref(track.object, property[2] === 'any' ? ['path', 'group', 'text', 'instance'] : [property[2]],
-                    `timeline ${timeline.id}'s track`);
+                ref(track.object, propertyKinds(property), `timeline ${timeline.id}'s track`);
         }
     }
 
@@ -709,8 +720,7 @@ export function checkReferences(doc) {
         if (!property)
             problems.push(`a drive of property ${drive.property}`);
         else
-            ref(drive.object, property[2] === 'any' ? ['path', 'group', 'text', 'instance'] : [property[2]],
-                'a drive\'s object');
+            ref(drive.object, propertyKinds(property), 'a drive\'s object');
     }
 
     checkCycles(doc, problems);

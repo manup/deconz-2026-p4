@@ -599,9 +599,9 @@ The renderer keeps for each instance its own values, laid over the records it dr
 | 1 | `x` | a point | tenths of a mm |
 | 2 | `y` | a point | tenths of a mm |
 | 3 | `z` | a point | tenths of a mm |
-| 16 | `rotation` | a group | millidegrees |
-| 17 | `scaleX` | a group | thousandths |
-| 18 | `scaleY` | a group | thousandths |
+| 16 | `rotation` | a group or an instance | millidegrees |
+| 17 | `scaleX` | a group or an instance | thousandths |
+| 18 | `scaleY` | a group or an instance | thousandths |
 | 19 | `opacity` | a group | thousandths |
 | 32 | `trimStart` | a path | thousandths |
 | 33 | `trimEnd` | a path | thousandths |

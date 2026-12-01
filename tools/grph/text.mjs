@@ -43,7 +43,7 @@
                                                              "test": "equal", "a": 1,
                                                              "event": ["toggle", 0]}]}}}}} */
 
-import {ENUMS, FLAGS, GrphError, VERSION, propertyByCode, propertyByName} from '../../webapp/js/grph.js';
+import {ENUMS, FLAGS, GrphError, VERSION, propertyByCode, propertyByName, propertyKinds} from '../../webapp/js/grph.js';
 
 /* The keys each object may have. */
 const KEYS = {
@@ -290,7 +290,7 @@ export function compile(text) {
         for (const [input, object, property] of v.drives || []) {
             const p = propertyOf(property, `${what}'s drive`);
             doc.drives.push({input: inputOf(symbol, input, `${what}'s drive`),
-                             object: lookup(object, kindsOf(p), `${what}'s drive`), property: p[0]});
+                             object: lookup(object, propertyKinds(p), `${what}'s drive`), property: p[0]});
         }
 
         const timelines = new Map();
@@ -306,7 +306,7 @@ export function compile(text) {
                 symbol, length: tv.length || 0,
                 tracks: (tv.tracks || []).map(([object, property, keys]) => {
                     const p = propertyOf(property, where);
-                    return {object: lookup(object, kindsOf(p), where), property: p[0],
+                    return {object: lookup(object, propertyKinds(p), where), property: p[0],
                             keys: keys.map((k) => keyOf(k, p, lookup, where))};
                 }),
             });
@@ -402,13 +402,6 @@ function propertyOf(name, what) {
         throw new GrphError(`${what}: ${JSON.stringify(name)} is no property`);
 
     return p;
-}
-
-function kindsOf(p) {
-    if (p[2] === 'any')
-        return ['path', 'group', 'text', 'instance'];
-
-    return [p[2]];
 }
 
 const TO_FILE = {mm, deg, frac, flag: (v) => Number(v), index: (v) => v};

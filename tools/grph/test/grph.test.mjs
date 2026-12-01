@@ -111,3 +111,16 @@ test('an input\'s value on the command line', () => {
     assert.deepEqual(parseValue('hs:1000,200'), {hs: [1000, 200]});
     assert.throws(() => parseValue('warm'));
 });
+
+test('a track turns and scales an instance as it does a group, and nothing else of those', () => {
+    const turning = (object) => minimal({
+        groups: {g: {symbol: true}, room: {}},
+        instances: {lamp: {group: 'room', symbol: 's', at: 'o'}},
+        symbols: {s: {root: 'g', inputs: {'state/on': {kind: 'bool'}}},
+                  t: {root: 'room', timelines: {spin: {length: 1000, tracks: [[object, 'rotation', [[0, 0], [1000, 90]]]]}}}},
+    });
+
+    assert.deepEqual(checkReferences(read(write(compile(JSON.stringify(turning('lamp')))))), []);
+    assert.deepEqual(checkReferences(read(write(compile(JSON.stringify(turning('room')))))), []);
+    assert.throws(() => compile(JSON.stringify(turning('p'))), GrphError);
+});
