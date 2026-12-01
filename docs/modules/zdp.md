@@ -30,7 +30,7 @@ The device layer finds a response by its cluster and the sequence number it repe
 
 ![A sequence between the device layer and a router, beside the table it gathers. The device layer asks for the neighbour table from index 0; the answer says the table has 7 entries and carries the first 3. It asks from 3 and gets 3 more, then from 6 and gets the last one; at index 7 the round ends. On the right the 7 records stand in three brackets, one per answer.](../images/zdp-lqi.png)
 
-The binding table is read the same way, with Mgmt_Bind_req. A round also stops at an empty page, at 64 records or at 24 pages, so a device that lies about its table's size can't keep it going.
+A neighbour table's round also stops at an empty page, at 64 records or at 24 pages, so a router that lies about its table's size can't keep it going. The binding table is read the same way, with Mgmt_Bind_req, until its end or an empty page.
 
 ## Rules
 
