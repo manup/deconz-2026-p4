@@ -1,0 +1,193 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="1026" viewBox="-24 0 1120 1026"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<path class="f-life" d="M140 128 V952"/>
+<path class="f-life" d="M420 128 V952"/>
+<path class="f-life" d="M680 128 V952"/>
+<path class="f-life" d="M940 128 V952"/>
+<text class="f-title" x="24" y="34">A DEVICE JOINS</text>
+<text class="f-lead" x="24" y="54">its announcement starts the interview; a DDF matched starts the binding round; then it reports</text>
+<rect class="f-hd" x="55" y="86" width="170" height="40" rx="2"/>
+<text class="f-head" x="140" y="103" text-anchor="middle">device layer</text>
+<text class="f-sub" x="140" y="119" text-anchor="middle">core thread</text>
+<rect class="f-hd" x="335" y="86" width="170" height="40" rx="2"/>
+<text class="f-head" x="420" y="103" text-anchor="middle">net</text>
+<text class="f-sub" x="420" y="119" text-anchor="middle">network thread</text>
+<rect class="f-hd" x="595" y="86" width="170" height="40" rx="2"/>
+<text class="f-head" x="680" y="103" text-anchor="middle">phoscon_zbstack</text>
+<text class="f-sub" x="680" y="119" text-anchor="middle">and the RCP</text>
+<rect class="f-hd" x="855" y="86" width="170" height="40" rx="2"/>
+<text class="f-head" x="940" y="103" text-anchor="middle">the device</text>
+<text class="f-sub" x="940" y="119" text-anchor="middle">a new sensor</text>
+<text class="f-msg" x="928" y="158" text-anchor="end">joins</text>
+<path class="f-out" d="M938 164 L682 164" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="928" y="179" text-anchor="end">the stack lets it in, sends the key</text>
+<text class="f-msg" x="928" y="204" text-anchor="end">Device_annce</text>
+<path class="f-out" d="M938 210 L682 210" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="668" y="238" text-anchor="end">joined</text>
+<path class="f-back" d="M678 244 L422 244" marker-end="url(#a-line)"/>
+<text class="f-msg" x="408" y="272" text-anchor="end">NET_M_JOINED</text>
+<path class="f-back" d="M418 278 L142 278" marker-end="url(#a-line)"/>
+<path class="f-out" d="M142 306 L168 306 L168 320 L142 320" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="176" y="317">added; the interview starts</text>
+<text class="f-cap" x="156" y="356">THE INTERVIEW</text>
+<text class="f-msg" x="152" y="376">Node_Desc_req</text>
+<path class="f-out" d="M142 382 L938 382" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="928" y="410" text-anchor="end">Node_Desc_rsp</text>
+<path class="f-back" d="M938 416 L142 416" marker-end="url(#a-line)"/>
+<text class="f-msg" x="152" y="444">Active_EP_req</text>
+<path class="f-out" d="M142 450 L938 450" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="928" y="478" text-anchor="end">Active_EP_rsp</text>
+<path class="f-back" d="M938 484 L142 484" marker-end="url(#a-line)"/>
+<text class="f-msg" x="152" y="512">Simple_Desc_req</text>
+<path class="f-out" d="M142 518 L938 518" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="152" y="533">for each endpoint</text>
+<text class="f-msg" x="928" y="558" text-anchor="end">Simple_Desc_rsp</text>
+<path class="f-back" d="M938 564 L142 564" marker-end="url(#a-line)"/>
+<text class="f-msg" x="152" y="592">Read Attributes</text>
+<path class="f-out" d="M142 598 L938 598" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="152" y="613">Basic: manufacturer, model</text>
+<text class="f-msg" x="928" y="638" text-anchor="end">its response</text>
+<path class="f-back" d="M938 644 L142 644" marker-end="url(#a-line)"/>
+<path class="f-out" d="M142 672 L168 672 L168 686 L142 686" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="176" y="683">a DDF matched: its sub-devices made</text>
+<text class="f-cap" x="156" y="722">THE BINDING ROUND</text>
+<text class="f-msg" x="152" y="742">Bind_req</text>
+<path class="f-out" d="M142 748 L938 748" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="152" y="763">each binding the DDF asks for</text>
+<text class="f-msg" x="928" y="788" text-anchor="end">Bind_rsp</text>
+<path class="f-back" d="M938 794 L142 794" marker-end="url(#a-line)"/>
+<text class="f-msg" x="152" y="822">Configure Reporting</text>
+<path class="f-out" d="M142 828 L938 828" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="152" y="843">each attribute it should report</text>
+<text class="f-msg" x="928" y="868" text-anchor="end">its response</text>
+<path class="f-back" d="M938 874 L142 874" marker-end="url(#a-line)"/>
+<text class="f-msg" x="928" y="902" text-anchor="end">Report Attributes</text>
+<path class="f-back" d="M938 908 L142 908" marker-end="url(#a-line)"/>
+<rect class="f-now" x="166" y="901" width="8" height="14" rx="1"/>
+<text class="f-sub" x="928" y="923" text-anchor="end">from now on, by itself</text>
+<text class="f-sub" x="24" y="976">every frame between the device layer and the device crosses net and the stack, as Sending and Receiving show</text>
+<path class="f-out" d="M24 1007 L42 1007"/>
+<text class="f-sub" x="50" y="1010">a request, an announcement</text>
+<path class="f-back" d="M211.28 1007 L229.28 1007"/>
+<text class="f-sub" x="237.28" y="1010">an answer, a report</text>
+<rect class="f-now" x="364.6" y="1001" width="12" height="12" rx="2"/>
+<text class="f-sub" x="387.6" y="1010">what the round is for</text>
+<g class="mo-zigbee-join mo-zigbee-join-0"><path d="M938 164 L682 164" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-2"><path d="M938 210 L682 210" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-4"><path d="M678 244 L422 244" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-6"><path d="M418 278 L142 278" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-8"><path d="M142 306 L168 306 L168 320 L142 320" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-10"><path d="M142 382 L938 382" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-12"><path d="M938 416 L142 416" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-14"><path d="M142 450 L938 450" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-15"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-16"><path d="M938 484 L142 484" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-17"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-18"><path d="M142 518 L938 518" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-19"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-20"><path d="M938 564 L142 564" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-22"><path d="M142 598 L938 598" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-23"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-24"><path d="M938 644 L142 644" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-25"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-26"><path d="M142 672 L168 672 L168 686 L142 686" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-27"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-28"><path d="M142 748 L938 748" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-29"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-30"><path d="M938 794 L142 794" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-31"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-32"><path d="M142 828 L938 828" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-33"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-34"><path d="M938 874 L142 874" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-35"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-36"><path d="M938 908 L142 908" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-37"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<style>.mo-zigbee-join { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-zigbee-join { animation-duration: 21s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-zigbee-join { animation-play-state: paused; }
+figure.diagram .mo-zigbee-join-0 { animation-name: mo-zigbee-join-0; }
+figure.diagram .mo-zigbee-join-1 { animation-name: mo-zigbee-join-1; }
+figure.diagram .mo-zigbee-join-2 { animation-name: mo-zigbee-join-2; }
+figure.diagram .mo-zigbee-join-3 { animation-name: mo-zigbee-join-3; }
+figure.diagram .mo-zigbee-join-4 { animation-name: mo-zigbee-join-4; }
+figure.diagram .mo-zigbee-join-5 { animation-name: mo-zigbee-join-5; }
+figure.diagram .mo-zigbee-join-6 { animation-name: mo-zigbee-join-6; }
+figure.diagram .mo-zigbee-join-7 { animation-name: mo-zigbee-join-7; }
+figure.diagram .mo-zigbee-join-8 { animation-name: mo-zigbee-join-8; }
+figure.diagram .mo-zigbee-join-9 { animation-name: mo-zigbee-join-9; }
+figure.diagram .mo-zigbee-join-10 { animation-name: mo-zigbee-join-10; }
+figure.diagram .mo-zigbee-join-11 { animation-name: mo-zigbee-join-11; }
+figure.diagram .mo-zigbee-join-12 { animation-name: mo-zigbee-join-12; }
+figure.diagram .mo-zigbee-join-13 { animation-name: mo-zigbee-join-13; }
+figure.diagram .mo-zigbee-join-14 { animation-name: mo-zigbee-join-14; }
+figure.diagram .mo-zigbee-join-15 { animation-name: mo-zigbee-join-15; }
+figure.diagram .mo-zigbee-join-16 { animation-name: mo-zigbee-join-16; }
+figure.diagram .mo-zigbee-join-17 { animation-name: mo-zigbee-join-17; }
+figure.diagram .mo-zigbee-join-18 { animation-name: mo-zigbee-join-18; }
+figure.diagram .mo-zigbee-join-19 { animation-name: mo-zigbee-join-19; }
+figure.diagram .mo-zigbee-join-20 { animation-name: mo-zigbee-join-20; }
+figure.diagram .mo-zigbee-join-21 { animation-name: mo-zigbee-join-21; }
+figure.diagram .mo-zigbee-join-22 { animation-name: mo-zigbee-join-22; }
+figure.diagram .mo-zigbee-join-23 { animation-name: mo-zigbee-join-23; }
+figure.diagram .mo-zigbee-join-24 { animation-name: mo-zigbee-join-24; }
+figure.diagram .mo-zigbee-join-25 { animation-name: mo-zigbee-join-25; }
+figure.diagram .mo-zigbee-join-26 { animation-name: mo-zigbee-join-26; }
+figure.diagram .mo-zigbee-join-27 { animation-name: mo-zigbee-join-27; }
+figure.diagram .mo-zigbee-join-28 { animation-name: mo-zigbee-join-28; }
+figure.diagram .mo-zigbee-join-29 { animation-name: mo-zigbee-join-29; }
+figure.diagram .mo-zigbee-join-30 { animation-name: mo-zigbee-join-30; }
+figure.diagram .mo-zigbee-join-31 { animation-name: mo-zigbee-join-31; }
+figure.diagram .mo-zigbee-join-32 { animation-name: mo-zigbee-join-32; }
+figure.diagram .mo-zigbee-join-33 { animation-name: mo-zigbee-join-33; }
+figure.diagram .mo-zigbee-join-34 { animation-name: mo-zigbee-join-34; }
+figure.diagram .mo-zigbee-join-35 { animation-name: mo-zigbee-join-35; }
+figure.diagram .mo-zigbee-join-36 { animation-name: mo-zigbee-join-36; }
+figure.diagram .mo-zigbee-join-37 { animation-name: mo-zigbee-join-37; }
+}
+@keyframes mo-zigbee-join-0 { 0.000% { opacity: 0 } 2.429% { opacity: 0 } 3.286% { opacity: 1 } 7.190% { opacity: 1 } 8.048% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-join-1 { 0.000% { opacity: 0; transform: translate(938px, 164px) } 2.476% { opacity: 0; transform: translate(938px, 164px) } 2.857% { opacity: 1; transform: translate(938px, 164px) } 5.000% { opacity: 1; transform: translate(682px, 164px) } 5.381% { opacity: 0; transform: translate(682px, 164px) } 100.000% { opacity: 0; transform: translate(682px, 164px) } }
+@keyframes mo-zigbee-join-2 { 0.000% { opacity: 0 } 7.190% { opacity: 0 } 8.048% { opacity: 1 } 11.952% { opacity: 1 } 12.810% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-join-3 { 0.000% { opacity: 0; transform: translate(938px, 210px) } 7.238% { opacity: 0; transform: translate(938px, 210px) } 7.619% { opacity: 1; transform: translate(938px, 210px) } 9.762% { opacity: 1; transform: translate(682px, 210px) } 10.143% { opacity: 0; transform: translate(682px, 210px) } 100.000% { opacity: 0; transform: translate(682px, 210px) } }
+@keyframes mo-zigbee-join-4 { 0.000% { opacity: 0 } 11.952% { opacity: 0 } 12.810% { opacity: 1 } 16.714% { opacity: 1 } 17.571% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-join-5 { 0.000% { opacity: 0; transform: translate(678px, 244px) } 12.000% { opacity: 0; transform: translate(678px, 244px) } 12.381% { opacity: 1; transform: translate(678px, 244px) } 14.524% { opacity: 1; transform: translate(422px, 244px) } 14.905% { opacity: 0; transform: translate(422px, 244px) } 100.000% { opacity: 0; transform: translate(422px, 244px) } }
+@keyframes mo-zigbee-join-6 { 0.000% { opacity: 0 } 16.714% { opacity: 0 } 17.571% { opacity: 1 } 21.476% { opacity: 1 } 22.333% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-join-7 { 0.000% { opacity: 0; transform: translate(418px, 278px) } 16.762% { opacity: 0; transform: translate(418px, 278px) } 17.143% { opacity: 1; transform: translate(418px, 278px) } 19.286% { opacity: 1; transform: translate(142px, 278px) } 19.667% { opacity: 0; transform: translate(142px, 278px) } 100.000% { opacity: 0; transform: translate(142px, 278px) } }
+@keyframes mo-zigbee-join-8 { 0.000% { opacity: 0 } 21.476% { opacity: 0 } 22.333% { opacity: 1 } 26.238% { opacity: 1 } 27.095% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-join-9 { 0.000% { opacity: 0; transform: translate(142px, 306px) } 21.524% { opacity: 0; transform: translate(142px, 306px) } 21.905% { opacity: 1; transform: translate(142px, 306px) } 22.749% { opacity: 1; transform: translate(168px, 306px) } 23.203% { opacity: 1; transform: translate(168px, 320px) } 24.048% { opacity: 1; transform: translate(142px, 320px) } 24.429% { opacity: 0; transform: translate(142px, 320px) } 100.000% { opacity: 0; transform: translate(142px, 320px) } }
+@keyframes mo-zigbee-join-10 { 0.000% { opacity: 0 } 26.238% { opacity: 0 } 27.095% { opacity: 1 } 31.000% { opacity: 1 } 31.857% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-join-11 { 0.000% { opacity: 0; transform: translate(142px, 382px) } 26.286% { opacity: 0; transform: translate(142px, 382px) } 26.667% { opacity: 1; transform: translate(142px, 382px) } 28.810% { opacity: 1; transform: translate(938px, 382px) } 29.190% { opacity: 0; transform: translate(938px, 382px) } 100.000% { opacity: 0; transform: translate(938px, 382px) } }
+@keyframes mo-zigbee-join-12 { 0.000% { opacity: 0 } 31.000% { opacity: 0 } 31.857% { opacity: 1 } 35.762% { opacity: 1 } 36.619% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-join-13 { 0.000% { opacity: 0; transform: translate(938px, 416px) } 31.048% { opacity: 0; transform: translate(938px, 416px) } 31.429% { opacity: 1; transform: translate(938px, 416px) } 33.571% { opacity: 1; transform: translate(142px, 416px) } 33.952% { opacity: 0; transform: translate(142px, 416px) } 100.000% { opacity: 0; transform: translate(142px, 416px) } }
+@keyframes mo-zigbee-join-14 { 0.000% { opacity: 0 } 35.762% { opacity: 0 } 36.619% { opacity: 1 } 40.524% { opacity: 1 } 41.381% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-join-15 { 0.000% { opacity: 0; transform: translate(142px, 450px) } 35.810% { opacity: 0; transform: translate(142px, 450px) } 36.190% { opacity: 1; transform: translate(142px, 450px) } 38.333% { opacity: 1; transform: translate(938px, 450px) } 38.714% { opacity: 0; transform: translate(938px, 450px) } 100.000% { opacity: 0; transform: translate(938px, 450px) } }
+@keyframes mo-zigbee-join-16 { 0.000% { opacity: 0 } 40.524% { opacity: 0 } 41.381% { opacity: 1 } 45.286% { opacity: 1 } 46.143% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-join-17 { 0.000% { opacity: 0; transform: translate(938px, 484px) } 40.571% { opacity: 0; transform: translate(938px, 484px) } 40.952% { opacity: 1; transform: translate(938px, 484px) } 43.095% { opacity: 1; transform: translate(142px, 484px) } 43.476% { opacity: 0; transform: translate(142px, 484px) } 100.000% { opacity: 0; transform: translate(142px, 484px) } }
+@keyframes mo-zigbee-join-18 { 0.000% { opacity: 0 } 45.286% { opacity: 0 } 46.143% { opacity: 1 } 50.048% { opacity: 1 } 50.905% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-join-19 { 0.000% { opacity: 0; transform: translate(142px, 518px) } 45.333% { opacity: 0; transform: translate(142px, 518px) } 45.714% { opacity: 1; transform: translate(142px, 518px) } 47.857% { opacity: 1; transform: translate(938px, 518px) } 48.238% { opacity: 0; transform: translate(938px, 518px) } 100.000% { opacity: 0; transform: translate(938px, 518px) } }
+@keyframes mo-zigbee-join-20 { 0.000% { opacity: 0 } 50.048% { opacity: 0 } 50.905% { opacity: 1 } 54.810% { opacity: 1 } 55.667% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-join-21 { 0.000% { opacity: 0; transform: translate(938px, 564px) } 50.095% { opacity: 0; transform: translate(938px, 564px) } 50.476% { opacity: 1; transform: translate(938px, 564px) } 52.619% { opacity: 1; transform: translate(142px, 564px) } 53.000% { opacity: 0; transform: translate(142px, 564px) } 100.000% { opacity: 0; transform: translate(142px, 564px) } }
+@keyframes mo-zigbee-join-22 { 0.000% { opacity: 0 } 54.810% { opacity: 0 } 55.667% { opacity: 1 } 59.571% { opacity: 1 } 60.429% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-join-23 { 0.000% { opacity: 0; transform: translate(142px, 598px) } 54.857% { opacity: 0; transform: translate(142px, 598px) } 55.238% { opacity: 1; transform: translate(142px, 598px) } 57.381% { opacity: 1; transform: translate(938px, 598px) } 57.762% { opacity: 0; transform: translate(938px, 598px) } 100.000% { opacity: 0; transform: translate(938px, 598px) } }
+@keyframes mo-zigbee-join-24 { 0.000% { opacity: 0 } 59.571% { opacity: 0 } 60.429% { opacity: 1 } 64.333% { opacity: 1 } 65.190% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-join-25 { 0.000% { opacity: 0; transform: translate(938px, 644px) } 59.619% { opacity: 0; transform: translate(938px, 644px) } 60.000% { opacity: 1; transform: translate(938px, 644px) } 62.143% { opacity: 1; transform: translate(142px, 644px) } 62.524% { opacity: 0; transform: translate(142px, 644px) } 100.000% { opacity: 0; transform: translate(142px, 644px) } }
+@keyframes mo-zigbee-join-26 { 0.000% { opacity: 0 } 64.333% { opacity: 0 } 65.190% { opacity: 1 } 69.095% { opacity: 1 } 69.952% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-join-27 { 0.000% { opacity: 0; transform: translate(142px, 672px) } 64.381% { opacity: 0; transform: translate(142px, 672px) } 64.762% { opacity: 1; transform: translate(142px, 672px) } 65.606% { opacity: 1; transform: translate(168px, 672px) } 66.061% { opacity: 1; transform: translate(168px, 686px) } 66.905% { opacity: 1; transform: translate(142px, 686px) } 67.286% { opacity: 0; transform: translate(142px, 686px) } 100.000% { opacity: 0; transform: translate(142px, 686px) } }
+@keyframes mo-zigbee-join-28 { 0.000% { opacity: 0 } 69.095% { opacity: 0 } 69.952% { opacity: 1 } 73.857% { opacity: 1 } 74.714% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-join-29 { 0.000% { opacity: 0; transform: translate(142px, 748px) } 69.143% { opacity: 0; transform: translate(142px, 748px) } 69.524% { opacity: 1; transform: translate(142px, 748px) } 71.667% { opacity: 1; transform: translate(938px, 748px) } 72.048% { opacity: 0; transform: translate(938px, 748px) } 100.000% { opacity: 0; transform: translate(938px, 748px) } }
+@keyframes mo-zigbee-join-30 { 0.000% { opacity: 0 } 73.857% { opacity: 0 } 74.714% { opacity: 1 } 78.619% { opacity: 1 } 79.476% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-join-31 { 0.000% { opacity: 0; transform: translate(938px, 794px) } 73.905% { opacity: 0; transform: translate(938px, 794px) } 74.286% { opacity: 1; transform: translate(938px, 794px) } 76.429% { opacity: 1; transform: translate(142px, 794px) } 76.810% { opacity: 0; transform: translate(142px, 794px) } 100.000% { opacity: 0; transform: translate(142px, 794px) } }
+@keyframes mo-zigbee-join-32 { 0.000% { opacity: 0 } 78.619% { opacity: 0 } 79.476% { opacity: 1 } 83.381% { opacity: 1 } 84.238% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-join-33 { 0.000% { opacity: 0; transform: translate(142px, 828px) } 78.667% { opacity: 0; transform: translate(142px, 828px) } 79.048% { opacity: 1; transform: translate(142px, 828px) } 81.190% { opacity: 1; transform: translate(938px, 828px) } 81.571% { opacity: 0; transform: translate(938px, 828px) } 100.000% { opacity: 0; transform: translate(938px, 828px) } }
+@keyframes mo-zigbee-join-34 { 0.000% { opacity: 0 } 83.381% { opacity: 0 } 84.238% { opacity: 1 } 88.143% { opacity: 1 } 89.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-join-35 { 0.000% { opacity: 0; transform: translate(938px, 874px) } 83.429% { opacity: 0; transform: translate(938px, 874px) } 83.810% { opacity: 1; transform: translate(938px, 874px) } 85.952% { opacity: 1; transform: translate(142px, 874px) } 86.333% { opacity: 0; transform: translate(142px, 874px) } 100.000% { opacity: 0; transform: translate(142px, 874px) } }
+@keyframes mo-zigbee-join-36 { 0.000% { opacity: 0 } 88.143% { opacity: 0 } 89.000% { opacity: 1 } 92.905% { opacity: 1 } 93.762% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-join-37 { 0.000% { opacity: 0; transform: translate(938px, 908px) } 88.190% { opacity: 0; transform: translate(938px, 908px) } 88.571% { opacity: 1; transform: translate(938px, 908px) } 90.714% { opacity: 1; transform: translate(142px, 908px) } 91.095% { opacity: 0; transform: translate(142px, 908px) } 100.000% { opacity: 0; transform: translate(142px, 908px) } }</style>
+</svg>

@@ -1,0 +1,83 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="478" viewBox="-24 0 1120 478"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<path class="f-life" d="M120 128 V402"/>
+<path class="f-life" d="M360 128 V402"/>
+<path class="f-life" d="M600 128 V402"/>
+<path class="f-life" d="M900 128 V402"/>
+<text class="f-title" x="24" y="34">ONE SEQUENCE COUNTER</text>
+<text class="f-lead" x="24" y="54">every ZCL frame p4 starts takes the next number, so two answers from one device never mix</text>
+<rect class="f-hd" x="35" y="86" width="170" height="40" rx="2"/>
+<text class="f-head" x="120" y="103" text-anchor="middle">the counter</text>
+<text class="f-sub" x="120" y="119" text-anchor="middle">the device layer's</text>
+<rect class="f-hd" x="275" y="86" width="170" height="30" rx="2"/>
+<text class="f-head" x="360" y="105.5" text-anchor="middle">item read</text>
+<rect class="f-hd" x="515" y="86" width="170" height="40" rx="2"/>
+<text class="f-head" x="600" y="103" text-anchor="middle">a request</text>
+<text class="f-sub" x="600" y="119" text-anchor="middle">its commands</text>
+<rect class="f-hd" x="815" y="86" width="170" height="30" rx="2"/>
+<text class="f-head" x="900" y="105.5" text-anchor="middle">one light</text>
+<text class="f-msg" x="132" y="158">41</text>
+<path class="f-out" d="M122 164 L358 164" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="372" y="192">Read Attributes  seq 41</text>
+<path class="f-out" d="M362 198 L898 198" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="372" y="213">on/off, brightness</text>
+<text class="f-msg" x="132" y="238">42</text>
+<path class="f-out" d="M122 244 L598 244" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="612" y="272">Move to Level  seq 42</text>
+<path class="f-out" d="M602 278 L898 278" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="888" y="306" text-anchor="end">Default Response  seq 42</text>
+<path class="f-back" d="M898 312 L602 312" marker-end="url(#a-line)"/>
+<rect class="f-now" x="626" y="305" width="8" height="14" rx="1"/>
+<text class="f-sub" x="888" y="327" text-anchor="end">found by its number</text>
+<text class="f-msg" x="888" y="352" text-anchor="end">Read Attributes Response  seq 41</text>
+<path class="f-back" d="M898 358 L362 358" marker-end="url(#a-line)"/>
+<rect class="f-now" x="386" y="351" width="8" height="14" rx="1"/>
+<text class="f-sub" x="888" y="373" text-anchor="end">found by its number</text>
+<text class="f-sub" x="24" y="428">zcl_server's own frames take theirs from the same counter, through its sink; a Default Response repeats the frame's</text>
+<path class="f-out" d="M24 459 L42 459"/>
+<text class="f-sub" x="50" y="462">a number taken, a frame</text>
+<path class="f-back" d="M195.44 459 L213.44 459"/>
+<text class="f-sub" x="221.44" y="462">an answer</text>
+<rect class="f-now" x="295.96" y="453" width="12" height="12" rx="2"/>
+<text class="f-sub" x="318.96" y="462">an answer matched to its sender</text>
+<g class="mo-zigbee-seq mo-zigbee-seq-0"><path d="M122 164 L358 164" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-seq mo-zigbee-seq-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-seq mo-zigbee-seq-2"><path d="M362 198 L898 198" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-seq mo-zigbee-seq-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-seq mo-zigbee-seq-4"><path d="M122 244 L598 244" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-seq mo-zigbee-seq-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-seq mo-zigbee-seq-6"><path d="M602 278 L898 278" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-seq mo-zigbee-seq-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-seq mo-zigbee-seq-8"><path d="M898 312 L602 312" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-seq mo-zigbee-seq-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-seq mo-zigbee-seq-10"><path d="M898 358 L362 358" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-seq mo-zigbee-seq-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<style>.mo-zigbee-seq { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-zigbee-seq { animation-duration: 9s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-zigbee-seq { animation-play-state: paused; }
+figure.diagram .mo-zigbee-seq-0 { animation-name: mo-zigbee-seq-0; }
+figure.diagram .mo-zigbee-seq-1 { animation-name: mo-zigbee-seq-1; }
+figure.diagram .mo-zigbee-seq-2 { animation-name: mo-zigbee-seq-2; }
+figure.diagram .mo-zigbee-seq-3 { animation-name: mo-zigbee-seq-3; }
+figure.diagram .mo-zigbee-seq-4 { animation-name: mo-zigbee-seq-4; }
+figure.diagram .mo-zigbee-seq-5 { animation-name: mo-zigbee-seq-5; }
+figure.diagram .mo-zigbee-seq-6 { animation-name: mo-zigbee-seq-6; }
+figure.diagram .mo-zigbee-seq-7 { animation-name: mo-zigbee-seq-7; }
+figure.diagram .mo-zigbee-seq-8 { animation-name: mo-zigbee-seq-8; }
+figure.diagram .mo-zigbee-seq-9 { animation-name: mo-zigbee-seq-9; }
+figure.diagram .mo-zigbee-seq-10 { animation-name: mo-zigbee-seq-10; }
+figure.diagram .mo-zigbee-seq-11 { animation-name: mo-zigbee-seq-11; }
+}
+@keyframes mo-zigbee-seq-0 { 0.000% { opacity: 0 } 5.667% { opacity: 0 } 7.667% { opacity: 1 } 19.000% { opacity: 1 } 21.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-seq-1 { 0.000% { opacity: 0; transform: translate(122px, 164px) } 5.778% { opacity: 0; transform: translate(122px, 164px) } 6.667% { opacity: 1; transform: translate(122px, 164px) } 11.667% { opacity: 1; transform: translate(358px, 164px) } 12.556% { opacity: 0; transform: translate(358px, 164px) } 100.000% { opacity: 0; transform: translate(358px, 164px) } }
+@keyframes mo-zigbee-seq-2 { 0.000% { opacity: 0 } 19.000% { opacity: 0 } 21.000% { opacity: 1 } 32.333% { opacity: 1 } 34.333% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-seq-3 { 0.000% { opacity: 0; transform: translate(362px, 198px) } 19.111% { opacity: 0; transform: translate(362px, 198px) } 20.000% { opacity: 1; transform: translate(362px, 198px) } 25.000% { opacity: 1; transform: translate(898px, 198px) } 25.889% { opacity: 0; transform: translate(898px, 198px) } 100.000% { opacity: 0; transform: translate(898px, 198px) } }
+@keyframes mo-zigbee-seq-4 { 0.000% { opacity: 0 } 32.333% { opacity: 0 } 34.333% { opacity: 1 } 45.667% { opacity: 1 } 47.667% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-seq-5 { 0.000% { opacity: 0; transform: translate(122px, 244px) } 32.444% { opacity: 0; transform: translate(122px, 244px) } 33.333% { opacity: 1; transform: translate(122px, 244px) } 38.333% { opacity: 1; transform: translate(598px, 244px) } 39.222% { opacity: 0; transform: translate(598px, 244px) } 100.000% { opacity: 0; transform: translate(598px, 244px) } }
+@keyframes mo-zigbee-seq-6 { 0.000% { opacity: 0 } 45.667% { opacity: 0 } 47.667% { opacity: 1 } 59.000% { opacity: 1 } 61.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-seq-7 { 0.000% { opacity: 0; transform: translate(602px, 278px) } 45.778% { opacity: 0; transform: translate(602px, 278px) } 46.667% { opacity: 1; transform: translate(602px, 278px) } 51.667% { opacity: 1; transform: translate(898px, 278px) } 52.556% { opacity: 0; transform: translate(898px, 278px) } 100.000% { opacity: 0; transform: translate(898px, 278px) } }
+@keyframes mo-zigbee-seq-8 { 0.000% { opacity: 0 } 59.000% { opacity: 0 } 61.000% { opacity: 1 } 72.333% { opacity: 1 } 74.333% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-seq-9 { 0.000% { opacity: 0; transform: translate(898px, 312px) } 59.111% { opacity: 0; transform: translate(898px, 312px) } 60.000% { opacity: 1; transform: translate(898px, 312px) } 65.000% { opacity: 1; transform: translate(602px, 312px) } 65.889% { opacity: 0; transform: translate(602px, 312px) } 100.000% { opacity: 0; transform: translate(602px, 312px) } }
+@keyframes mo-zigbee-seq-10 { 0.000% { opacity: 0 } 72.333% { opacity: 0 } 74.333% { opacity: 1 } 85.667% { opacity: 1 } 87.667% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-seq-11 { 0.000% { opacity: 0; transform: translate(898px, 358px) } 72.444% { opacity: 0; transform: translate(898px, 358px) } 73.333% { opacity: 1; transform: translate(898px, 358px) } 78.333% { opacity: 1; transform: translate(362px, 358px) } 79.222% { opacity: 0; transform: translate(362px, 358px) } 100.000% { opacity: 0; transform: translate(362px, 358px) } }</style>
+</svg>

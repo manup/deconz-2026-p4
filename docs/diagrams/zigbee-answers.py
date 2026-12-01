@@ -10,6 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
+import motion  # noqa: E402
 from figure import S4  # noqa: E402
 
 PATHS = ['src/rest/rest_devices_api.c', 'src/rest/rest_actor.c', 'src/device/device_tag.h',
@@ -25,6 +26,7 @@ def build():
                          'core': (400, 'core thread', 'rest ' + figure.D + ' device'),
                          'net': (660, 'network thread', 'net ' + figure.D + ' phoscon_zbstack'),
                          'dev': (890, 'the device', 'over the air')}, f.top + 8, head_w=190)
+    seq = motion.Replay(seq)
 
     seq.label('A REQUEST OF COMMANDS, FROM REST', x=150)
     seq.skip(10)
@@ -49,6 +51,9 @@ def build():
 
     ly = f.legend(end + 30, [('out', 'sent'), ('back', 'an answer'),
                              ('now', 'the answer the sender waits for')])
+    m = motion.Motion(f, 'zigbee-answers', period=17)
+    seq.play(m, step=1.1)
+    m.end()
     f.h = ly + S4
     return f
 

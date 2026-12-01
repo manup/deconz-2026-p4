@@ -10,6 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
+import motion  # noqa: E402
 from figure import MX, S2, S4  # noqa: E402
 
 EW, BW, G, BH = 84, 146, 26, 52      # outside parties, steps, gaps, row height
@@ -64,6 +65,18 @@ def build():
     ly = f.legend(rb + BH + pad + 36, [('amb', 'the only crossing between the threads'),
                                        ('blk', 'a module'), ('band', 'the thread it runs on'),
                                        ('brd', 'hardware'), ('tag', 'outside')])
+
+    # played: a frame in along the top row, then a command out along the bottom row
+    m = motion.Motion(f, 'zigbee-overview', period=12)
+    yi, yo = rt + BH / 2.0, rb + BH / 2.0
+    m.travel([(MX + EW, yi), (X[4] + BW / 2.0, yi)], 0.4, 4.8)
+    m.travel([(XR, yo), (MX + EW, yo)], 6.0, 11.0)
+    for i, (x, y) in enumerate([(X[2], rt), (X[2], rb)]):
+        t = 0.4 + 4.4 * (X[2] + BW / 2.0 - MX - EW) / (X[4] + BW / 2.0 - MX - EW) if i == 0 else \
+            6.0 + 5.0 * (XR - X[2] - BW / 2.0) / (XR - MX - EW)
+        m.at(t - 0.5, t + 0.5, '<rect x="%g" y="%g" width="%g" height="%g" rx="3" style="fill: none; '
+             'stroke: var(--amber); stroke-width: 3"/>' % (x - 3, y - 3, BW + 6, BH + 6))
+    m.end()
     f.h = ly + S4
     return f
 
