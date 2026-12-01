@@ -11,12 +11,14 @@
      node tools/grph/grph.mjs compile <text.json> <file.grph>
      node tools/grph/grph.mjs decompile <file.grph> <text.json>
      node tools/grph/grph.mjs check <file.grph>...
-     node tools/grph/grph.mjs render <file.grph> <out.png> [--symbol <name>] [--input <name>=<value>]...
+     node tools/grph/grph.mjs render <file.grph> <out.png> [--symbol <name>] [--input [<chain>:]<name>=<value>]...
                                      [--time <ms>] [--size <w>x<h>] [--dark] [--root <dir>]
      node tools/grph/grph.mjs put <file.grph> <name> --host <host:port> --key-file <file>
      node tools/grph/grph.mjs get <name> <file.grph> --host <host:port> --key-file <file>
 
-   An input's value is a number, true or false, xy:<x>,<y>, ct:<mired> or hs:<hue>,<sat>.
+   An input's value is a number, true or false, xy:<x>,<y>, ct:<mired> or hs:<hue>,<sat>; it
+   is given to every instance that has the input, or with a chain, 17/4:state/on=1, to
+   that instance alone.
    render paints with the web app's own painter in headless Chrome (CHROME names it), so
    the picture is what the page shows; --root is where another file an instance names is
    found, the tree's graphics/ when not given; the pose is made in Node first, so a file
@@ -126,7 +128,8 @@ function render(file, out, opts) {
     const [w, h] = (opts.size || '480x480').split('x').map(Number);
     const inputs = opts.inputs.map((pair) => {
         const at = pair.indexOf('=');
-        return [pair.slice(0, at), parseValue(pair.slice(at + 1))];
+        const [chain, name] = pair.slice(0, at).includes(':') ? pair.slice(0, at).split(':') : [null, pair.slice(0, at)];
+        return [chain, name, parseValue(pair.slice(at + 1))];
     });
     const bytes = readFileSync(file);
     const doc = read(new Uint8Array(bytes));
@@ -140,15 +143,18 @@ function render(file, out, opts) {
         throw new Error(`no symbol ${symbolName}`);
 
     /* the page's pose, made here first */
-    const prepare = (runner) => {
-        for (const [n, v] of inputs)
-            runner.setInput(n, v, 0);
+    const prepare = (runner, chain) => {
+        for (const [c, n, v] of inputs) {
+            if (c === null || c === chain)
+                runner.setInput(n, v, 0);
+        }
         runner.tick(time);
         return runner;
     };
-    const options = {resolve: (name) => docs.get(name), runnerFor: (chain, inst, d, s) => prepare(createRunner(d, s, 0))};
+    const options = {resolve: (name) => docs.get(name),
+                     runnerFor: (chain, inst, d, s) => prepare(createRunner(d, s, 0), chain.join('/'))};
     if (symbol)
-        pose(doc, {symbol}, prepare(createRunner(doc, symbol, 0)), time, options);
+        pose(doc, {symbol}, prepare(createRunner(doc, symbol, 0), ''), time, options);
     else
         pose(doc, {drawing: true}, null, time, options);
 
@@ -166,11 +172,11 @@ const inputs = ${embed(inputs)};
 const time = ${time};
 const theme = ${opts.dark ? 'THEME_DARK' : 'THEME_LIGHT'};
 const symbol = doc.symbols.find((s) => s.name === ${embed(symbolName)});
-const prepare = (runner) => { for (const [n, v] of inputs) runner.setInput(n, v, 0); runner.tick(time); return runner; };
+const prepare = (runner, chain) => { for (const [c, n, v] of inputs) if (c === null || c === chain) runner.setInput(n, v, 0); runner.tick(time); return runner; };
 const runners = new Map();
 const options = {resolve: (name) => docs.get(name),
-                 runnerFor: (chain, inst, d, s) => { const k = chain.join('/'); if (!runners.has(k)) runners.set(k, prepare(createRunner(d, s, 0))); return runners.get(k); }};
-const ops = symbol ? pose(doc, {symbol}, prepare(createRunner(doc, symbol, 0)), time, options) :
+                 runnerFor: (chain, inst, d, s) => { const k = chain.join('/'); if (!runners.has(k)) runners.set(k, prepare(createRunner(d, s, 0), k)); return runners.get(k); }};
+const ops = symbol ? pose(doc, {symbol}, prepare(createRunner(doc, symbol, 0), ''), time, options) :
                      pose(doc, {drawing: true}, null, time, options);
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
