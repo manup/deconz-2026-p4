@@ -17,7 +17,7 @@ what act/ does perhaps find a better name to it", "ext/ is also not descriptive"
 | Layer | Holds | Sees not |
 | --- | --- | --- |
 | `zcl`, `zdp` | ZCL frames, and ZDP frames, bytes both ways, peers | anything above, and each other |
-| `model` | **all the data, passive:** resources of every kind (a device, a sub-device, a group, a virtual sensor, an alarm system, the config) and their items, each item with its definition, read from the item files (name, type, access, range, values); setters, change events, a read-only view | the network, DDFs, scripts, REST |
+| `model` | **all the data, passive:** resources of every kind (a device, a sub-device, a group, a virtual sensor, the config) and their items, each item with its definition, read from the item files (name, type, access, range, values); setters, change events, a read-only view | the network, DDFs, scripts, REST |
 | `aps_scheduler` | every request to a device: pacing, at most so many out at once and to one device, a sleeper's held until it is awake, priority. `net` stays the transport; the budgets now spread over the model (`DEVICE_REQUESTS_OUT_MAX`, `DEVICE_INTERVIEWS_AT_ONCE`, `DEVICE_BINDINGS_AT_ONCE`) move here | behaviour |
 | `aps_router` | every frame from a device given to the behaviours it concerns; a ZCL default response decided once all have had it | behaviour's state |
 | `api_path` | deCONZ v2's API paths: a path split as deCONZ v2 splits a request's, and what it names for a method, the one table a client's call and a rule's action are routed by | the model's data, behaviour |
@@ -122,7 +122,8 @@ call the model's actor, one function an intent (built 2026-11-28: `src/api_write
 between the behaviours and `core`, every write of the REST API's but `/devices`, a client's and a
 rule's or schedule's alike, through one sink the core gives; the runner gone, `rules-plan.md` §6;
 the paths of both routed by `api_path`'s one table, as deCONZ v2's rule actions are requests to the
-same handlers); `group`, `alarm`, `rule`, `schedule`,
+same handlers); `group`, `alarm` (built 2026-12-01: `src/alarm/`, holding the alarm system's own
+items, as deCONZ v2's alarm system is a resource of its own, `alarm-plan.md`), `rule`, `schedule`,
 `gateway` as behaviours on the model's events; `http_client` beside the http actor. deCONZ v2's
 couplings to keep in sight when they come (the survey of 2026-11-23): a set item's
 `lastupdated`, ETags and save; `config/group`'s bindings and groups; a group's

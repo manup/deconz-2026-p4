@@ -4,9 +4,9 @@
 
 This page lists deCONZ v2's REST API calls and says, for each one, whether deCONZ p4 serves it.
 
-![Eighteen blocks in two groups. Ten amber blocks on top are partly served: /api, where an API key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, renamed, switched, dimmed and given a colour; /sensors, whose sensors can be read, set, made and deleted; /groups, whose groups can be read, made, changed, deleted and switched; /schedules, whose schedules can be read, made, changed and deleted, and run their commands; /rules, whose rules can be read, made, changed and deleted, and run their actions; /resourcelinks, whose links can be read, made, changed and deleted; and the event stream, which tells lights', sensors' and groups' changes. Under them, eight dashed blocks are not served yet: every other deCONZ v2 resource.](images/rest-api-coverage.png)
+![Eighteen blocks in two groups. Eleven amber blocks on top are partly served: /api, where an API key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, renamed, switched, dimmed and given a colour; /sensors, whose sensors can be read, set, made and deleted; /groups, whose groups can be read, made, changed, deleted and switched; /schedules, whose schedules can be read, made, changed and deleted, and run their commands; /rules, whose rules can be read, made, changed and deleted, and run their actions; /resourcelinks, whose links can be read, made, changed and deleted; /alarmsystems, whose one alarm system can be read, configured, armed and given devices; and the event stream, which tells lights', sensors', groups' and the alarm system's changes. Under them, seven dashed blocks are not served yet: every other deCONZ v2 resource.](images/rest-api-coverage.png)
 
-A client can make an API key, open the network for joining, read devices, read, rename and switch lights, read, set, make and delete sensors, read, make, change, delete and switch groups, keep schedules, rules and resource links, and follow lights', sensors' and groups' changes on the event stream. Nothing else from deCONZ v2 works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
+A client can make an API key, open the network for joining, read devices, read, rename and switch lights, read, set, make and delete sensors, read, make, change, delete and switch groups, keep schedules, rules and resource links, run the alarm system, and follow lights', sensors', groups' and the alarm system's changes on the event stream. Nothing else from deCONZ v2 works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
 
 Paths below start with `/api/<apikey>` unless they are written out in full. PUT also means PATCH where deCONZ v2 takes both.
 
@@ -18,7 +18,7 @@ A call with an API key p4 doesn't know answers 403, error 1, but `GET /config`, 
 | --- | --- | --- |
 | `POST /api` | Make an API key | partly: only from the gateway itself, addressed as `localhost` or `127.0.0.1`; the link button doesn't work |
 | `GET /api/challenge` | Get a challenge to make an API key with | not served: 403, error 1 |
-| `GET /api/<apikey>` | Read everything at once | served: `config`, `groups`, `lights`, `resourcelinks`, `rules`, `schedules` and `sensors` |
+| `GET /api/<apikey>` | Read everything at once | served: `alarmsystems`, `config`, `groups`, `lights`, `resourcelinks`, `rules`, `schedules` and `sensors` |
 
 ## /config
 
@@ -102,17 +102,18 @@ A call with an API key p4 doesn't know answers 403, error 1, but `GET /config`, 
 | `GET /devices/<uniqueid>` | Read a device and its sub-devices | partly: no `productid` or `ddf_hash` |
 | `GET /devices/<uniqueid>/ddf`, `/ddffull` | Read the device's DDF | not served |
 | `PUT /devices/<uniqueid>/ddf/reload`, `/ddf/policy` | Reload the DDF, choose how it is picked | not served |
-| `GET /devices/<uniqueid>/introspect`, `GET /devices/<uniqueid>/<item>/introspect` | Describe the device or one item | not served |
+| `GET /devices/<uniqueid>/introspect`, `GET /devices/<uniqueid>/<item>/introspect` | Describe the device or one item | served: the device's `{"introspect": false}`, an item's type and range, a switch's buttons from its DDF |
 | `PUT /devices/<uniqueid>/installcode` | Add an install code | not served |
 
 ## /alarmsystems
 
 | Call | What it does | p4 |
 | --- | --- | --- |
-| `GET /alarmsystems`, `GET /alarmsystems/<id>` | Read alarm systems | not served |
-| `PUT /alarmsystems/<id>`, `/config` | Rename, configure | not served |
-| `PUT` and `DELETE /alarmsystems/<id>/device/<uniqueid>` | Add or remove a device | not served |
-| `PUT /alarmsystems/<id>/disarm`, `/arm_stay`, `/arm_night`, `/arm_away` | Arm or disarm | not served |
+| `GET /alarmsystems`, `GET /alarmsystems/<id>` | Read alarm systems | served: the one system, id 1 |
+| `POST /alarmsystems` | Make an alarm system | 501, as in deCONZ v2 |
+| `PUT /alarmsystems/<id>`, `/config` | Rename, configure | served; the code hashed by OpenSSL 3 or 4 |
+| `PUT` and `DELETE /alarmsystems/<id>/device/<uniqueid>` | Add or remove a device | served; at most 64 devices |
+| `PUT /alarmsystems/<id>/disarm`, `/arm_stay`, `/arm_night`, `/arm_away` | Arm or disarm | served |
 
 ## /ddf
 
@@ -134,7 +135,7 @@ A call with an API key p4 doesn't know answers 403, error 1, but `GET /config`, 
 
 | Call | What it does | p4 |
 | --- | --- | --- |
-| event stream, on `websocketport`, the REST port | Tells the client when lights, sensors, groups or alarm systems change, and when a scene is recalled | partly: lights', sensors' and groups' `changed` events, on any path but `/api/<apikey>/devices/requests`, no API key needed |
+| event stream, on `websocketport`, the REST port | Tells the client when lights, sensors, groups or alarm systems change, and when a scene is recalled | partly: lights', sensors', groups' and the alarm system's `changed` events, on any path but `/api/<apikey>/devices/requests`, no API key needed |
 
 ## New calls
 
@@ -160,4 +161,5 @@ These calls are new: deCONZ v2 has none of them. They are a draft, open for comm
 - [/sensors](api/sensors.md): reading sensors.
 - [/groups](api/groups.md): groups, switching them, and their scenes.
 - [/resourcelinks](api/resourcelinks.md): the links clients keep on the gateway.
+- [/alarmsystems](api/alarmsystems.md): the alarm system, its code, its devices and keypads.
 - [/graphics](api/graphics.md): floor plans and device pictures.

@@ -26,7 +26,7 @@ what the owner is asked, and the order it is built and tried in.
 | `PUT /alarmsystems/<id>` | `name`, 1 to 32 characters, else error 7 with status 404; any other key 404, 6 |
 | `PUT /alarmsystems/<id>/config` | `code0`, 4 to 16 characters, else 400, 7, the code in the error's text: hashed and kept, success at `config/configured` true; without OpenSSL 503, 901. Any other `config/` item but `armmode` and `configured` set, `alarmsystemid` too, which changes the system's id; an unknown key 404, 6; a value equal to the one held 503, 7, as nothing changes. The keys in their names' order, those before a fault set |
 | `PUT /alarmsystems/<id>/(disarm\|arm_stay\|arm_night\|arm_away)` | `code0` required (400, 5), checked against the kept hash (400, 7, the code in the error's text); success at `config/armmode`; arming to the mode already set changes nothing |
-| `PUT /alarmsystems/<id>/device/<uniqueid>` | a sensor or a light by its uniqueid, else 404, 3. A sensor with an IAS ACE client cluster is a keypad, its body may be `{}`; any other device needs `armmask` of `A`, `S`, `N` (missing 404, 5; bad 404, 7) and a trigger item: `trigger` if given (`state/presence`, `vibration`, `open`, `buttonevent`, `on`), else the first of those it has; the trigger is checked, never kept. `{"added": …}`. The entry is the device's, by its IEEE address: a second sub-device's PUT changes the first's entry, which keeps the first uniqueid |
+| `PUT /alarmsystems/<id>/device/<uniqueid>` | a sensor or a light by its uniqueid, else 404, 3. A sensor with an IAS ACE client cluster is a keypad, its body may be `{}`; any other device needs `armmask` of `A`, `S`, `N` (missing 404, 5; bad 404, 7); `trigger` (`state/presence`, `vibration`, `open`, `buttonevent`, `on`), or else the first of those it has, is looked up but refuses only a device of no flags, which an arm mask has given, and is never kept. `{"added": …}`. The entry is the device's, by its IEEE address: a second sub-device's PUT changes the first's entry, which keeps the first uniqueid |
 | `DELETE …/device/<uniqueid>` | `{"removed": …}`, by any sub-device's uniqueid; an unknown device 404, 3 |
 | The machine | disarmed, exit delay, arming, armed, entry delay, in alarm. A new arm mode: exit delay for the new mode's exit delay, then arming for one second and armed, or disarmed. Armed: an event of an added device whose arm mask holds the mode starts the entry delay, then in alarm for the trigger duration, then armed again. A one-second timer; `seconds_remaining` changed each second of a delay |
 | `armstate` | the IAS ACE panel status's name: `disarmed`, `armed_stay`, `armed_night`, `armed_away`, `exit_delay`, `entry_delay`, `not_ready`, `in_alarm`, `arming_stay`, `arming_night`, `arming_away`; `not_ready` before it starts, and a system made in this run starts only at its first arm, so a new gateway's shows `not_ready` until then |
@@ -97,7 +97,7 @@ Home Assistant's deCONZ integration.
 | A `seconds_remaining` event every second of a delay | kept: keypads and clients count down by it |
 | After a restart an armed system is armed at once, with no exit delay | kept: an armed house stays armed |
 | A system made in this run shows `not_ready` until its first arm | **fixed**: `disarmed` once made, as it shows after a restart |
-| `state/panel`'s item file lists no `in_alarm`, which the mirror sets | **fixed**: p4's definition of `state/panel` takes `in_alarm` |
+| `state/panel`'s item file lists no `in_alarm`, which the mirror sets | kept: p4 checks no item's list of values, so the keypad takes it as deCONZ v2's does |
 | A keypad made without a DDF joins system 1 at once | kept: a keypad with a DDF does not, as in deCONZ v2, and is added by REST |
 
 ## 4. Questions for the owner
@@ -121,31 +121,40 @@ first. The bench has no keypad.
 
 1. **Kept and served** (blocks the plugin's SecuritySystem). The alarm tables and the code's
    presence read at start; system 1 made where missing, as deCONZ v2 makes it; its items in
-   the model with their definitions; `GET /alarmsystems`, `GET /alarmsystems/<id>`, the full
-   state's `alarmsystems`.
-   - Suites: `unit.model` keep, `unit.rest`, `integration.rest_actor`.
+   `src/alarm/` (§2); `GET /alarmsystems`, `GET /alarmsystems/<id>`, the full state's
+   `alarmsystems`.
+   - Suites: `unit.model_keep`, `unit.rest_alarmsystems`, `unit.rest_config`,
+     `integration.rest_actor`.
    - Bench: `GET /alarmsystems` answers system 1, `default`, disarmed; Homebridge with the
      plugin shows a SecuritySystem accessory.
 2. **The machine.** `src/alarm/`: the arm operations with the code, `PUT` of name and
    config, `code0` set and checked through scrypt, the delays on the core's time, `changed`
    events, the rows written as deCONZ v2 writes them.
-   - Suites: `unit.alarm` (the machine's transitions on a clock of its own), `unit.alarm_code`
-     (a hash from deCONZ v2 checks, one made here checks in deCONZ v2's form),
-     `integration.rest_actor`.
+   - Suites: `unit.alarm` (the machine's transitions on a clock of its own), `unit.core_alarm`
+     (deCONZ v2's text of a code, made by Python's hashlib of the same salt, and checked),
+     `unit.tls` (RFC 7914's vector of deCONZ v2's parameters, on each OpenSSL),
+     `unit.rest_alarmsystems`, `integration.rest_actor` (armed through the actors and the
+     timer).
    - Bench: the code set to `0000`, the plugin's own; armed away by REST with delays of 5 s,
      the events seen through `exit_delay`, `arming_away`, `armed_away`; then disarmed.
      Through HAP, the plugin's SecuritySystem armed and disarmed.
 3. **Devices.** `PUT` and `DELETE …/device/<uniqueid>`, the table kept, their events as
    triggers, keypads' `state/panel` and `state/seconds_remaining` mirrored.
-   - Suites: `unit.alarm`, `sim.model` (a sensor's presence in an armed system).
+   - Suites: `unit.alarm` (the triggers, `Alarm_OnItem`, which the core hands each item set),
+     `unit.rest_alarmsystems`. The keypads' mirror is the core's and has no suite.
    - Bench: smart plug 4, off, added with arm mask `A`; the system armed away; the plug
      switched on: `entry_delay`, `in_alarm`, then `armed_away`. Then disarmed, the plug
      removed and switched off, the delays set back.
 4. **IAS ACE.** zcl_server's Arm and Get Panel Status answered from the system.
-   - Suites: `unit.zcl_server` ACE with a system; a simulated keypad, a new profile in
-     `test/devices/`.
+   - Suites: `unit.zcl_server` ACE with a system, `unit.alarm`. **Open:** a simulated keypad, a
+     new profile in `test/devices/`.
    - Bench: none until a keypad is paired.
-5. **Rules** on `/alarmsystems`, in `rules-plan.md` step 5's order.
+5. **Rules** on `/alarmsystems`: an action reaches the writes as a client's call does
+   (`unit.rest_alarmsystems`); a condition, in `rules-plan.md` step 5's order, is open.
+
+**Built** on `feature/alarmsystems`, 2026-12-01: steps 1 to 4 and a rule's action, every suite
+green in the plain, `address` and `thread` builds. One scrypt of deCONZ v2's parameters takes
+about 30 ms of the core thread on the bench Mac.
 
 After the bench runs, the code's `secrets` row, the devices' rows and the delays are set back
 as they were found, with p4 stopped where a row is removed.

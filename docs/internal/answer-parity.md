@@ -99,9 +99,11 @@ deCONZ v2's `ias_ace.cpp`, `IAS_IasAceClusterIndication`, without an alarm syste
 | Arm: its mode, code length, code, zone; answered with the Arm Response, server to client, default response disabled, its sequence number: 0x05 not ready without an alarm system, 0x04 for a code longer than the frame | The same | `unit.zcl_server` ACE |
 | An Arm shorter than two octets, or of a mode past 3, logged and not answered | **Deviation:** MALFORMED_COMMAND | `unit.zcl_server` ACE |
 | Get Panel Status: its response (0x05), `06 00 01 00` without an alarm system, its default response not disabled | **Deviation:** the same octets, its default response disabled, as R8 2.4.1.1.4 asks of a response | `unit.zcl_server` ACE |
-| Emergency, Fire and Panic: `state/action` set, not answered | Taken, a SUCCESS when asked for one. **Open:** `state/action`, with the alarm systems (`alarm-plan.md`) | `unit.zcl_server` ACE |
+| Emergency, Fire and Panic: `state/action` set, not answered; a trigger of the system the keypad is in, when its arm mask holds the mode armed | The same, a SUCCESS when asked for one | `unit.zcl_server` ACE |
 | Bypass and the zone lists: logged, a Default Response SUCCESS | **Deviation:** UNSUP_COMMAND, as they are not done | `unit.zcl_server` ACE |
-| With an alarm system: its codes, arm modes, delays and panel states | **Open:** `alarm-plan.md` | |
+| With an alarm system (`ias_ace.cpp`, `alarm_system.cpp`): an Arm from a keypad added checked by its code, the mode set and answered by its value; 0x04 for another code, 0x06 disarming what is disarmed, 0x05 from a keypad in no system; `state/action` set to the answer's name | The same (2026-12-01, `alarm-plan.md`) | `unit.zcl_server` ACE, `unit.alarm` |
+| Get Panel Status with an alarm system: its status, its seconds left in the exit or entry delay, audible notification 1, alarm status 3 in alarm | The same | `unit.zcl_server` ACE, `unit.alarm` |
+| An Arm's `state/action` event numbered by the mode asked, so an Arm night (2) or away (3) passes the filter of emergency, fire and panic and may start the entry delay | **Deviation** (the owner, 2026-12-01): only Emergency, Fire and Panic trigger | `unit.alarm` |
 
 ## Tuya's private cluster
 

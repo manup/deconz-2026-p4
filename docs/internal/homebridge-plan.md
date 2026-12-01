@@ -23,7 +23,7 @@ it in API version 1, as p4 does.
 | Every later poll, `GET /config`: `fwversion` `"0x00000000"` taken for "not ready", the poll stopped; `whitelist` missing taken for error 1 | `fwversion` of the radio, `whitelist` `{}` (step 1) | works |
 | The later polls' `GET /resourcelinks`, and its migration link's GET, POST, PUT and DELETE, outside any `try` | served | works |
 | `PUT /config {"unlock": 60}`, `POST /api` | works | |
-| The full state at the first poll and after an `added` or `deleted` event, `/alarmsystems` with it; then `/config`, `/lights`, `/sensors`, `/resourcelinks`, `/groups` when groups are shown, `/schedules` when schedules are | works but `/alarmsystems` (404, caught) | |
+| The full state at the first poll and after an `added` or `deleted` event, `/alarmsystems` with it; then `/config`, `/lights`, `/sensors`, `/resourcelinks`, `/groups` when groups are shown, `/schedules` when schedules are | works | |
 | The WebSocket on `websocketport`: `changed` with `state`, `config` or `attr`, `added`, `deleted` | works | |
 | `PUT /lights/<id>/state` with any of `on`, `bri`, `bri_inc`, `ct`, `xy`, `hue`, `sat`, `effect`, `colorloopspeed`, `alert`, `transitiontime` in one call; a scene's recall | works | |
 | `PUT /groups/<id>/action`, a light's keys in one call | every key, each command made with the first light offered it (step 2) | works |
@@ -34,7 +34,7 @@ it in API version 1, as p4 does.
 | A siren: `PUT …/state` `alert` `blink`, `select` or `lselect` with `ontime`, `none` to stop | built (step 4), not tried on air | **degrades**: built, not tried on air |
 | `GET /devices/<uniqueid>/state/buttonevent/introspect` of each `ZHASwitch` | served from the DDF's `buttonevents` (step 6) | **degrades**: a switch whose DDF lists none (81 of 98) and whose model is not in the plugin's own table shows no buttons |
 | With no host configured, SSDP and phoscon.de every 300 s: an SSDP answer kept by its `GWID.phoscon.de`, a host kept only if `/description.xml` answers | SSDP and `/description.xml` (step 5); phoscon.de not | works on a LAN, by SSDP |
-| `/alarmsystems/<id>` and its arm and disarm | 404, caught | **degrades**: no alarm system |
+| `/alarmsystems/<id>` and its arm and disarm | served (step 7) | works |
 | `GET /devices/<mac>/ddf` when an accessory is first added | 404, caught | a log line |
 | `DELETE /config/whitelist/<apikey>` at its reset, every error swallowed; `POST /config/restartapp` when the user asks | error 4 | unused unless asked |
 | `PUT /lights/<id> {name}`; `capabilities` events; `scene-called` | the name served (2026-12-01, for the web app); the events not sent | **unused**: the name write is commented out, the events are read by nothing |
@@ -144,7 +144,8 @@ Steps:
      deCONZ v2's shapes, a switch's buttons only in `unit.model`.
    - Bench: a paired switch's `state/buttonevent`.
    - Passes when its buttons and values match its DDF.
-7. **Alarm systems** (degrades). Planned in `alarm-plan.md` (2026-12-01), built as it says.
+7. **Alarm systems** (degrades). Planned in `alarm-plan.md` (2026-12-01), built as it says on
+   `feature/alarmsystems` (2026-12-01).
 8. **The rest, as parity**, each in its owner's order: a light's name,
    `DELETE /config/whitelist/<apikey>`, `restartapp`, `/devices/<mac>/ddf`, `capabilities`
    and `scene-called` events, HTTPS.

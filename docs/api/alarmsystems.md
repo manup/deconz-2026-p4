@@ -1,0 +1,273 @@
+# /alarmsystems
+
+## Overview
+
+An alarm system is armed by a code in one of three modes: away, stay or night. Once armed, it counts down the mode's exit delay. While it is armed, a device added to it can set it off: it then counts down the entry delay, is in alarm for the trigger duration, and is armed again. Keypads arm it too.
+
+The gateway has one alarm system, id 1, named `default` until it is renamed. A zll.db that deCONZ v2 kept is read as it is, its code among it. The calls answer as deCONZ v2 does ([coverage](../rest-api.md)), with a few fixes noted below.
+
+![A tree of the paths rooted at /api/<apikey>/alarmsystems, each with its method beside it. GET on /alarmsystems returns the system by its id. GET on /alarmsystems/<id> returns it, PUT renames it. PUT on /config sets its code and delays. PUT on /disarm, /arm_stay, /arm_night and /arm_away arms or disarms it by its code. PUT on /device/<uniqueid> adds a device, DELETE removes it. All paths are deCONZ v2's.](../images/api-alarmsystems-paths.png)
+
+## Calls
+
+### Get the alarm systems
+
+`GET /api/<apikey>/alarmsystems`
+
+The system by its id.
+
+**Example**
+
+```http
+GET /api/<apikey>/alarmsystems HTTP/1.1
+Host: localhost:8080
+```
+
+```json
+{"1": {"config": {"armed_away_entry_delay": 120, "armed_away_exit_delay": 120, "armed_away_trigger_duration": 120,
+                  "armed_night_entry_delay": 120, "armed_night_exit_delay": 120, "armed_night_trigger_duration": 120,
+                  "armed_stay_entry_delay": 120, "armed_stay_exit_delay": 120, "armed_stay_trigger_duration": 120,
+                  "armmode": "disarmed", "configured": true, "disarmed_entry_delay": 0, "disarmed_exit_delay": 0},
+       "devices": {"00:15:8d:00:01:aa:bb:cc-01-0501": {"armmask": "none"},
+                   "00:17:88:01:02:00:21:f4-02-0406": {"armmask": "AS"}},
+       "name": "default",
+       "state": {"armstate": "disarmed", "seconds_remaining": 0}}}
+```
+
+**Fields**
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `config.armmode` | string | The mode asked for: `disarmed`, `armed_stay`, `armed_night` or `armed_away`. |
+| `config.configured` | bool | A code is set. Without one, every arm is refused. |
+| `config.<mode>_entry_delay` | number | Seconds from a device setting it off to the alarm, 0 to 255. 120 for the armed modes and 0 for `disarmed` unless set. |
+| `config.<mode>_exit_delay` | number | Seconds from arming to armed, 0 to 255. Disarming takes `disarmed_exit_delay`. |
+| `config.armed_<mode>_trigger_duration` | number | Seconds in alarm, 0 to 255, before the system is armed again. |
+| `devices` | object | Each device added, by its uniqueid, with its `armmask`: the modes it sets the system off in, `A`, `S` and `N`, or `none` for a keypad. |
+| `name` | string | Up to 32 characters. |
+| `state.armstate` | string | Where the system is: `disarmed`, `exit_delay`, `arming_away`, `arming_stay`, `arming_night`, `armed_away`, `armed_stay`, `armed_night`, `entry_delay` or `in_alarm`. |
+| `state.seconds_remaining` | number | The seconds left of the exit or entry delay; 0 otherwise. |
+
+A system the gateway made is `disarmed` from the start; deCONZ v2 shows `not_ready` until its first arm.
+
+### Get the alarm system
+
+`GET /api/<apikey>/alarmsystems/1`
+
+The system, as in the list.
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 404 | 3, `resource, /alarmsystems/<id>, not available` | The id isn't 1. |
+
+### Rename it
+
+`PUT /api/<apikey>/alarmsystems/1`
+
+**Parameters**
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `name` | string | 1 to 32 characters. |
+
+**Example**
+
+```http
+PUT /api/<apikey>/alarmsystems/1 HTTP/1.1
+Host: localhost:8080
+Content-Type: application/json
+Content-Length: 16
+
+{"name": "Haus"}
+```
+
+```json
+[{"success": {"/alarmsystems/1/name": "Haus"}}]
+```
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 400 | 2, `body contains invalid JSON` | The body isn't a JSON object with a key. |
+| 400 | 7, `invalid value, <name>, for parameter, name` | The name is empty or longer than 32 characters. deCONZ v2 answers 404. |
+| 404 | 6, `parameter, <key>, not available` | Any key but `name`. Nothing is set then. |
+| 404 | 3, `resource, /alarmsystems/<id>, not available` | The id isn't 1. |
+
+### Set its code and delays
+
+`PUT /api/<apikey>/alarmsystems/1/config`
+
+Every key is checked before any is set. The answer has a success for each key, in the order of their names.
+
+**Parameters**
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `code0` | string | The code, 4 to 16 characters. It is kept hashed, as deCONZ v2 keeps it, so a code set in either gateway works in the other. Its success is `config/configured`. |
+| any delay of the fields above | number | 0 to 255 seconds. |
+
+`armmode`, `configured` and `alarmsystemid` can't be set.
+
+**Example**
+
+```http
+PUT /api/<apikey>/alarmsystems/1/config HTTP/1.1
+Host: localhost:8080
+Content-Type: application/json
+Content-Length: 46
+
+{"code0": "1234", "armed_away_exit_delay": 30}
+```
+
+```json
+[{"success": {"/alarmsystems/1/config/armed_away_exit_delay": 30}},
+ {"success": {"/alarmsystems/1/config/configured": true}}]
+```
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 400 | 2, `body contains invalid JSON` | The body isn't a JSON object with a key. |
+| 400 | 7, `invalid value for parameter, code0` | The code is shorter than 4 or longer than 16 characters. The answer leaves the code out; deCONZ v2 repeats it. |
+| 404 | 6, `parameter, <key>, not available` | A key that is no delay, `armmode`, `configured` and `alarmsystemid` among them. |
+| 503 | 7, `invalid value, <value>, for parameter, <key>` | A delay that isn't a number from 0 to 255. A delay set to the value it has is a success; deCONZ v2 answers this error. |
+| 503 | 901, `internal error, failed to set code, occured` | The gateway found no OpenSSL 3 or 4 to hash the code with. |
+
+### Arm or disarm it
+
+`PUT /api/<apikey>/alarmsystems/1/disarm`, `/arm_stay`, `/arm_night`, `/arm_away`
+
+Arms the system in a mode, or disarms it, by its code. A new mode starts the mode's exit delay: the system is in `exit_delay`, then `arming_<mode>` for a second, then `armed_<mode>`. Disarming passes through `exit_delay` for `disarmed_exit_delay`. Asking for the mode it has changes nothing.
+
+**Parameters**
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `code0` | string | Required. The system's code. |
+
+**Example**
+
+```http
+PUT /api/<apikey>/alarmsystems/1/arm_away HTTP/1.1
+Host: localhost:8080
+Content-Type: application/json
+Content-Length: 17
+
+{"code0": "1234"}
+```
+
+```json
+[{"success": {"/alarmsystems/1/config/armmode": "armed_away"}}]
+```
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 400 | 2, `body contains invalid JSON` | The body isn't a JSON object with a key. |
+| 400 | 5, `missing parameter, code0` | There's no `code0`. |
+| 400 | 7, `invalid value for parameter, code0` | The code isn't the system's, or no code is set. The answer leaves the code out. |
+
+### Add a device
+
+`PUT /api/<apikey>/alarmsystems/1/device/<uniqueid>`
+
+Adds a sensor or a light by its uniqueid. A device is added once, whichever of its sub-devices is named: another of its uniqueids changes its arm mask and keeps its first uniqueid.
+
+A keypad, a sensor whose endpoint sends IAS ACE, needs no parameter: its body may be `{}`. It arms the system by its code and mirrors the system's state in its own `state/panel` and `state/seconds_remaining`.
+
+Any other device needs an arm mask. It sets the system off when the system is armed in a mode of its mask and one of its items does what deCONZ v2 counts: a sensor's `state/presence`, `state/open` or `state/vibration` set true, any `state/buttonevent`, or a light's `state/on` turned true.
+
+**Parameters**
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `armmask` | string | The modes: `A` away, `S` stay, `N` night, in any order, such as `"AS"`. Required but for a keypad. |
+| `trigger` | string | Taken but neither kept nor used, as in deCONZ v2. |
+
+**Example**
+
+```http
+PUT /api/<apikey>/alarmsystems/1/device/00:17:88:01:02:00:21:f4-02-0406 HTTP/1.1
+Host: localhost:8080
+Content-Type: application/json
+Content-Length: 19
+
+{"armmask": "AS"}
+```
+
+```json
+[{"success": {"added": "/alarmsystems/1/device/00:17:88:01:02:00:21:f4-02-0406"}}]
+```
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 400 | 2, `body contains invalid JSON` | The body isn't JSON. |
+| 400 | 5, `missing parameter, armmask` | No arm mask for a device that is no keypad. deCONZ v2 answers 404. |
+| 400 | 7, `invalid value, <mask>, for parameter, armmask` | A mask of anything but `A`, `S` and `N`. deCONZ v2 answers 404. |
+| 404 | 3, `resource, /alarmsystems/1/device/<uniqueid>, not available` | No sensor or light has the uniqueid, or a device that is no keypad was sent without parameters. |
+| 503 | 901, `internal error, the alarm system's devices are full` | 64 devices are added already. |
+
+### Remove a device
+
+`DELETE /api/<apikey>/alarmsystems/1/device/<uniqueid>`
+
+Removes the device, by any of its sub-devices' uniqueids.
+
+```json
+[{"success": {"removed": "/alarmsystems/1/device/00:17:88:01:02:00:21:f4-02-0406"}}]
+```
+
+**Errors**
+
+| Status | Error | When |
+| --- | --- | --- |
+| 404 | 3, `resource, /alarmsystems/1/device/<uniqueid>, not available` | The device isn't in the system. |
+
+### Make an alarm system
+
+`POST /api/<apikey>/alarmsystems` answers 501 without a body, as in deCONZ v2.
+
+## Events
+
+A `changed` event on the event stream for each change, with the whole group the change is in: `state`, every second of a delay among them; `config`; or `attr`, the system's `id` and `name`.
+
+```json
+{"e": "changed", "id": "1", "r": "alarmsystems", "state": {"armstate": "exit_delay", "seconds_remaining": 29},
+ "t": "event"}
+```
+
+## Keypads
+
+A keypad added to the system arms it with IAS ACE's Arm command, by the system's code: it is answered with the mode, `invalid code`, `already disarmed`, or `not ready` from a keypad that isn't added. Its Get Panel Status is answered with the system's state, its seconds left in a delay, and an emergency in alarm. Its Emergency, Fire and Panic set the system off as any device of its arm mask does. Each sets the keypad's `state/action` to its name. deCONZ v2 also takes an Arm night or away from a keypad for an emergency; p4 doesn't.
+
+## Errors
+
+Errors come as a list, one entry for each:
+
+```json
+[{"error": {"address": "/alarmsystems/1", "description": "missing parameter, code0", "type": 5}}]
+```
+
+`address` is the path or the key the error is about. `type` is deCONZ v2's error number.
+
+Besides a call's own errors:
+
+| Status | Error | When |
+| --- | --- | --- |
+| 403 | 1, `unauthorized user` | The API key isn't known. |
+| 404 | 3, `resource, /alarmsystems/<id>, not available` | Any call of an id that isn't 1. |
+| 404 | 4, `method, <method>, not available for resource, <path>` | A method a path doesn't take, such as `DELETE /alarmsystems/1`. |
+| 503 | no body, `Retry-After: 1` | The gateway has no room for the answer right now. Ask again after a second. |
+
+## Related docs
+
+- [REST API coverage](../rest-api.md): every resource and what p4 serves of it.
+- [/sensors](sensors.md): a keypad's `state/panel`, `state/seconds_remaining` and `state/action`.
+- [rest](../modules/rest.md): how the server answers these calls.

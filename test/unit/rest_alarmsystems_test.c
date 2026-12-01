@@ -293,6 +293,17 @@ static void testArm(void)
               DcStr_EqualText(made, "{\"attr\":{\"id\":\"1\",\"name\":\"Haus\"},\"e\":\"changed\",\"id\":\"1\","
                                     "\"r\":\"alarmsystems\",\"t\":\"event\"}"),
           "its attr's: id and name");
+
+    CHECK(ApiWrite_Action(&s_write, &s_in, DC_STR("/api/KEY/alarmsystems/1/disarm"), DC_STR("PUT"),
+                          DC_STR("{\"code0\": \"1234\"}")) &&
+              s_alarm.mode == ALARM_MODE_DISARMED &&
+              !ApiWrite_Action(&s_write, &s_in, DC_STR("/alarmsystems/1/arm_away"), DC_STR("PUT"),
+                               DC_STR("{\"code0\": \"0000\"}")),
+          "a rule's action: disarmed by its code, answered 200; another code not");
+    CHECK(ApiWrite_Action(&s_write, &s_in, DC_STR("/alarmsystems/1/arm_away"), DC_STR("PUT"),
+                          DC_STR("{\"code0\": \"1234\"}")) &&
+              s_alarm.mode == ALARM_MODE_ARMED_AWAY,
+          "and armed again, without /api and a key");
 }
 
 static void testDevices(void)
