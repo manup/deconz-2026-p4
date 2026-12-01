@@ -131,7 +131,7 @@ needs, and is entered in `status.md` §3.
   (`http-plan.md` §8).
 - `--http-root` with Phoscon's files, and phoscon.de's discovery (§6.1).
 - `/capabilities`, `/info/timezones`,
-  `/userparameter`, `/alarmsystems` with its `changed` events (`zcl-server-plan.md` §4),
+  `/userparameter`, `/alarmsystems` with its `changed` events (`alarm-plan.md`),
   and webhooks with `http_client` (`rules-plan.md` §5).
 - `POST /config/restartapp`: deCONZ v2 exits with 41 for its supervisor. p4 tears its
   runtime down as at SIGTERM, the store written, and starts it again in the same process

@@ -51,7 +51,7 @@ it in API version 1, as p4 does.
 | Coverings and sirens | `lights-plan.md` step 7, `ddf-commands.md`, `release-plan.md` §2 |
 | Introspect | `release-plan.md` §1.2 (the compiler's `buttonevents`) and §4 |
 | Discovery | `release-plan.md` §1.8, `http-plan.md` §7 |
-| `/alarmsystems` | `release-plan.md` §4, `zcl-server-plan.md` §4 |
+| `/alarmsystems` | `alarm-plan.md` |
 | `/devices/<mac>/ddf` | `release-plan.md` §4 |
 | `DELETE /config/whitelist/<apikey>`, `POST /config/restartapp` | `release-plan.md` §1.6 and §4 |
 | `capabilities` events, `scene-called` | `http-parity.md`, `groups-plan.md` step 5 |
@@ -144,7 +144,7 @@ Steps:
      deCONZ v2's shapes, a switch's buttons only in `unit.model`.
    - Bench: a paired switch's `state/buttonevent`.
    - Passes when its buttons and values match its DDF.
-7. **Alarm systems** (degrades). A plan of their own first, then built as it says.
+7. **Alarm systems** (degrades). Planned in `alarm-plan.md` (2026-12-01), built as it says.
 8. **The rest, as parity**, each in its owner's order: a light's name,
    `DELETE /config/whitelist/<apikey>`, `restartapp`, `/devices/<mac>/ddf`, `capabilities`
    and `scene-called` events, HTTPS.

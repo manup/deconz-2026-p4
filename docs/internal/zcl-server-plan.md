@@ -74,7 +74,7 @@ function's and not this plan's.
 Without an alarm system, which a keypad must be added to by REST, every Arm draws "not
 ready" (0x05) and Get Panel Status `06 00 01 00`: what deCONZ v2 answers out of the box.
 The alarm systems (`/alarmsystems`, their codes, exit and entry delays, the panel's
-states) are `layers-plan.md`'s later `alarm` behaviour.
+states) are `layers-plan.md`'s `alarm` behaviour, planned in `alarm-plan.md`.
 
 ## 3. Steps
 
