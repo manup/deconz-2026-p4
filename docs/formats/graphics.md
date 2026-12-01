@@ -52,7 +52,7 @@ A RIFF header, then the chunks:
 | 8 | 4 | `GRPH`, the form |
 | 12 | | the chunks, each a four-letter tag, a `u32` size and its body, padded to an even size by one octet that its size does not count |
 
-`HEAD` comes first: its version, a `u16`, 0, and its flags, a `u16`, 0. A chunk comes once at most, 64 chunks at most, in any order after `HEAD`. A file holds nothing after its last chunk's padding.
+`HEAD` comes first, 4 octets at least: its version, a `u16`, 0, and its flags, a `u16`, 0, which a reader does not read. A chunk comes once at most, 64 chunks at most, `HEAD` and those a reader does not know counted, in any order after `HEAD`. A file ends with its last chunk's padding, when it has one, and holds nothing after it.
 
 `STRS` holds the texts: a `u32` count, then each text a `u16` length and that many octets of UTF-8. The first is index 1.
 
@@ -259,7 +259,7 @@ A closed path closes each of its outlines. A fill takes the non-zero rule, so a 
 
 ### Structure
 
-`GRUP`, a group: a frame of its own, placed at its `origin` point in the frame of its `parent` (0 the drawing's), turned by `rotation` and scaled; its members, the paths, labels, groups and instances that name it, are drawn in that frame, at its `opacity` times its parent's. With a `clip`, its members are drawn only inside that path, read in the frame the group is placed in, so one room's outline clips everything in the room wherever each thing's own origin is. With the symbol flag it is a symbol's root, drawn only where an instance places it.
+`GRUP`, a group: a frame of its own, placed at its `origin` point, at (0, 0) when it names none or one that is not there, in the frame of its `parent` (0 the drawing's), turned by `rotation` and scaled; its members, the paths, labels, groups and instances that name it, are drawn in that frame, at its `opacity` times its parent's. With a `clip`, its members are drawn only inside that path, read in the frame the group is placed in, so one room's outline clips everything in the room wherever each thing's own origin is. With the symbol flag it is a symbol's root, drawn only where an instance places it.
 
 <!-- grph:GRUP -->
 
@@ -296,7 +296,7 @@ A closed path closes each of its outlines. A fill takes the non-zero rule, so a 
 
 <!-- /grph:SYMB -->
 
-`INST`, an instance: a symbol drawn at its `position` in the frame of its `group`, turned, scaled and mirrored. It draws one of three:
+`INST`, an instance: a symbol drawn at its `position`, at (0, 0) when it names none or one that is not there, in the frame of its `group`, turned, scaled and mirrored. It draws one of three:
 
 - a symbol of this file, by `symbol`'s id, `file` empty;
 - a symbol of another file, by `file`, the file's name, and `symbolName`;
@@ -431,7 +431,7 @@ Each instance runs its symbol on its own: its inputs, its states, its timelines'
 
 | Mode | The timeline's place |
 | --- | --- |
-| once | the time since the state was entered, held at the end; then it goes to `next`, 0 to stay |
+| once | the time since the state was entered, held at the end; then it goes to `next`, 0 to stay; with no timeline it goes on at once |
 | loop | turning at `speed` in thousandths of the timeline's own pace, 0 read as 1000; with an `input`, times that input's place between its min and max, so a meter turns with the power |
 | scrub | the `input`'s place between its min and max, times the length: a door's angle with its contact |
 
@@ -570,7 +570,7 @@ A renderer draws a file's drawing, the members of group 0, or one symbol, its ro
 4. **A label**: its lines at its anchor.
 5. **An instance**: its symbol or its file drawn in its frame.
 
-A group inside itself and a symbol placed inside itself, at once or through other files, are drawn once and not entered again. What names an object that is not there draws nothing: a path's segment whose point is missing ends the path where it is.
+A group inside itself and a symbol placed inside itself, at once or through other files, are drawn once and not entered again. What names an object that is not there draws nothing of it: a path without its style or its start, a label without its style or its anchor, an instance without its symbol or its file; a segment whose point is missing ends the path where it is.
 
 **Colours.** A number names a colour as the page's design uses it; each theme, light and dark, says what each looks like:
 
@@ -615,7 +615,9 @@ The renderer keeps for each instance its own values, laid over the records it dr
 
 <!-- /grph:properties -->
 
-Moving a point moves every segment that names it. A path's trim draws its stroke from `trimStart` to `trimEnd` of its length, 0 and 1000 when no track sets them; its fill is whole.
+A property a record does not hold has its value until a track or a drive sets it: `visible` 1, `trimStart` 0, `trimEnd` 1000, a ramp's `place` 0. A state with no timeline sets nothing.
+
+Moving a point moves every segment that names it. A path's trim draws its stroke from `trimStart` to `trimEnd` of its length; its fill is whole.
 
 ![A door, open](graphics/door.png)
 
@@ -653,7 +655,7 @@ What a state entered or a transition taken sends goes to the page, with the inst
 
 ## Validity
 
-A reader refuses a file whose structure is not as above: no RIFF of form `GRPH` filling the file, a chunk past its end, `HEAD` not first or of another version, a chunk twice or more than 64, a known chunk not `8 + count × size` long or of a record shorter than this version's, `STRS` not walked to exactly its size, a text not UTF-8 or past `STRS`. p4 checks the same of a file it is given, 1 MiB at most.
+A reader refuses a file whose structure is not as above: no RIFF of form `GRPH` filling the file, a chunk past its end, `HEAD` not first or of another version, a chunk twice or more than 64, a known chunk not `8 + count × size` long or of a record shorter than this version's, though it holds none, `STRS` not walked to exactly its size, a text not UTF-8, a text field whose index is past the texts `STRS` holds, any index but 0 where there is no `STRS`. p4 checks the same of a file it is given, and takes one of 1 MiB at most.
 
 A writer checks besides what a reader does not: every id unique and not 0, every reference to an object of its kind, every run inside its chunk, no group its own parent, no symbol placed inside itself. The renderer draws nothing for what it does not find, so a file that breaks these draws less, never wrongly.
 
