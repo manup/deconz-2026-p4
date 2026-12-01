@@ -13,6 +13,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
+import motion  # noqa: E402
 from figure import D, S4  # noqa: E402
 
 PATHS = ['webapp/js/views/devices.js', 'webapp/js/views/joining.js', 'webapp/js/controls.js',
@@ -29,6 +30,7 @@ def build():
                          'snap': (680, 'stats actor', 'the snapshot'),
                          'dev': (930, 'the device', 'over the network')},
                      f.top + 8, head_w=190)
+    seq = motion.Replay(seq)
 
     y0 = seq.y
     seq.skip(30)
@@ -64,6 +66,9 @@ def build():
     ly = f.legend(end + 30, [('out', 'a request'), ('back', 'what comes back'),
                              ('now', 'the page holds what it asked for'),
                              ('alt', 'a step of its own')])
+    m = motion.Motion(f, 'webapp-controls', period=15)
+    seq.play(m)
+    m.end()
     f.h = ly + S4
     return f
 

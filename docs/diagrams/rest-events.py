@@ -10,6 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
+import motion  # noqa: E402
 from figure import S4  # noqa: E402
 
 PATHS = ['src/rest/rest_actor.c', 'src/rest/rest_devices_api.c', 'src/core/core_actor.h',
@@ -25,6 +26,7 @@ def build():
                          'http': (400, 'http actor', 'http thread'),
                          'rest': (700, 'rest_actor', 'core thread'),
                          'core': (980, 'core_actor', 'core thread')}, f.top + 8, head_w=190)
+    seq = motion.Replay(seq)
     seq.msg('client', 'http', 'GET …/devices/requests', 'a WebSocket handshake')
     seq.msg('http', 'rest', 'HTTP_M_REQUEST', 'an upgrade, its API key known')
     seq.msg('rest', 'http', 'HTTP_M_ANSWER', '101: a socket of the requests stream', back=True)
@@ -52,6 +54,9 @@ def build():
 
     ly = f.legend(end + 30, [('out', 'a message or a call'), ('back', 'an answer or an event'),
                              ('now', 'an event that has to wait')])
+    m = motion.Motion(f, 'rest-events', period=18)
+    seq.play(m)
+    m.end()
     f.h = ly + S4
     return f
 

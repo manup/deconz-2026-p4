@@ -12,5 +12,7 @@ Arrows:    once a device: its sub-devices and their commands listed, which decid
            back to the page, which lets the hold go. Joining: PUT /config, and
            the next snapshot says it is open
 Highlight: the hold on the page's lifeline
+Motion:    each message in turn, 1.1 s apart, a token along its arrow; a loop of 15 s, the order
+           alone, not the code's timing
 Left out:  the hold's timeout, the key-settle delay of the keyboard, request ids, the requests
            WebSocket the page does not use, error texts

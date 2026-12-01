@@ -8,4 +8,6 @@ Boxes:     REST client, http actor, http store, rest_actor, core_actor, as lifel
 Arrows:    the request in; route and key; the model read by a plain call; the answer written into the
            store; HTTP_M_ANSWER with its id; the http actor copying it out and letting it go; the reply
 Highlight: the answer written into the store
+Motion:    each message in turn, 1.1 s apart, a token along its arrow; a loop of 10 s, the order
+           alone, not the code's timing
 Left out:  error answers, the 504 and 503 cases, the body's size, the resources' paths, OPTIONS
