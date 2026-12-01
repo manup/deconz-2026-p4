@@ -1,0 +1,86 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="566" viewBox="-24 0 1120 566"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">REQUESTS AND THEIR RESPONSES</text>
+<text class="f-lead" x="24" y="54">a response's cluster is its request's with the top bit set, and it repeats the sequence number</text>
+<text class="f-lab" x="200" y="88">p4 sends, to endpoint 0</text>
+<text class="f-lab" x="560" y="88">the device answers</text>
+<rect class="f-amb" x="454" y="71" width="92" height="26" rx="2"/>
+<text class="f-aid" x="500" y="88.5" text-anchor="middle">| 0x8000</text>
+<text class="f-lab" x="24" y="114">the interview</text>
+<text class="f-sub" x="125.912" y="114">what the device is</text>
+<path class="f-rule" d="M24 121 L1048 121"/>
+<rect class="f-blk" x="200" y="126" width="240" height="30" rx="2"/>
+<text class="f-id" x="212" y="145.5">Node_Desc_req</text>
+<text class="f-num" x="428" y="145.5" text-anchor="end">0x0002</text>
+<path class="f-back" d="M441 141 L558 141" marker-end="url(#a-line)"/>
+<rect class="f-blk" x="560" y="126" width="240" height="30" rx="2"/>
+<text class="f-id" x="572" y="145.5">Node_Desc_rsp</text>
+<text class="f-num" x="788" y="145.5" text-anchor="end">0x8002</text>
+<text class="f-sub" x="808" y="145">its kind, its manufacturer code</text>
+<rect class="f-blk" x="200" y="162" width="240" height="30" rx="2"/>
+<text class="f-id" x="212" y="181.5">Active_EP_req</text>
+<text class="f-num" x="428" y="181.5" text-anchor="end">0x0005</text>
+<path class="f-back" d="M441 177 L558 177" marker-end="url(#a-line)"/>
+<rect class="f-blk" x="560" y="162" width="240" height="30" rx="2"/>
+<text class="f-id" x="572" y="181.5">Active_EP_rsp</text>
+<text class="f-num" x="788" y="181.5" text-anchor="end">0x8005</text>
+<text class="f-sub" x="808" y="181">its endpoints</text>
+<rect class="f-blk" x="200" y="198" width="240" height="30" rx="2"/>
+<text class="f-id" x="212" y="217.5">Simple_Desc_req</text>
+<text class="f-num" x="428" y="217.5" text-anchor="end">0x0004</text>
+<path class="f-back" d="M441 213 L558 213" marker-end="url(#a-line)"/>
+<rect class="f-blk" x="560" y="198" width="240" height="30" rx="2"/>
+<text class="f-id" x="572" y="217.5">Simple_Desc_rsp</text>
+<text class="f-num" x="788" y="217.5" text-anchor="end">0x8004</text>
+<text class="f-sub" x="808" y="217">one endpoint's clusters</text>
+<text class="f-lab" x="24" y="256">the binding round</text>
+<text class="f-sub" x="154.808" y="256">the DDF's bindings</text>
+<path class="f-rule" d="M24 263 L1048 263"/>
+<rect class="f-blk" x="200" y="268" width="240" height="30" rx="2"/>
+<text class="f-id" x="212" y="287.5">Bind_req</text>
+<text class="f-num" x="428" y="287.5" text-anchor="end">0x0021</text>
+<path class="f-back" d="M441 283 L558 283" marker-end="url(#a-line)"/>
+<rect class="f-blk" x="560" y="268" width="240" height="30" rx="2"/>
+<text class="f-id" x="572" y="287.5">Bind_rsp</text>
+<text class="f-num" x="788" y="287.5" text-anchor="end">0x8021</text>
+<text class="f-sub" x="808" y="287">a status</text>
+<rect class="f-blk" x="200" y="304" width="240" height="30" rx="2"/>
+<text class="f-id" x="212" y="323.5">Unbind_req</text>
+<text class="f-num" x="428" y="323.5" text-anchor="end">0x0022</text>
+<path class="f-back" d="M441 319 L558 319" marker-end="url(#a-line)"/>
+<rect class="f-blk" x="560" y="304" width="240" height="30" rx="2"/>
+<text class="f-id" x="572" y="323.5">Unbind_rsp</text>
+<text class="f-num" x="788" y="323.5" text-anchor="end">0x8022</text>
+<text class="f-sub" x="808" y="323">a status</text>
+<rect class="f-blk" x="200" y="340" width="240" height="30" rx="2"/>
+<text class="f-id" x="212" y="359.5">Mgmt_Bind_req</text>
+<text class="f-num" x="428" y="359.5" text-anchor="end">0x0033</text>
+<path class="f-back" d="M441 355 L558 355" marker-end="url(#a-line)"/>
+<rect class="f-blk" x="560" y="340" width="240" height="30" rx="2"/>
+<text class="f-id" x="572" y="359.5">Mgmt_Bind_rsp</text>
+<text class="f-num" x="788" y="359.5" text-anchor="end">0x8033</text>
+<text class="f-sub" x="808" y="359">the binding table, a page</text>
+<text class="f-lab" x="24" y="398">the network map</text>
+<text class="f-sub" x="140.36" y="398">who hears whom</text>
+<path class="f-rule" d="M24 405 L1048 405"/>
+<rect class="f-blk" x="200" y="410" width="240" height="30" rx="2"/>
+<text class="f-id" x="212" y="429.5">Mgmt_Lqi_req</text>
+<text class="f-num" x="428" y="429.5" text-anchor="end">0x0031</text>
+<path class="f-back" d="M441 425 L558 425" marker-end="url(#a-line)"/>
+<rect class="f-blk" x="560" y="410" width="240" height="30" rx="2"/>
+<text class="f-id" x="572" y="429.5">Mgmt_Lqi_rsp</text>
+<text class="f-num" x="788" y="429.5" text-anchor="end">0x8031</text>
+<text class="f-sub" x="808" y="429">the neighbour table, a page</text>
+<text class="f-lab" x="24" y="468">a delete</text>
+<text class="f-sub" x="89.792" y="468">the device leaves</text>
+<path class="f-rule" d="M24 475 L1048 475"/>
+<rect class="f-blk" x="200" y="480" width="240" height="30" rx="2"/>
+<text class="f-id" x="212" y="499.5">Mgmt_Leave_req</text>
+<text class="f-num" x="428" y="499.5" text-anchor="end">0x0034</text>
+<text class="f-sub" x="452" y="499">sent once; nothing waits for an answer</text>
+<rect class="f-blk" x="24" y="541" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="550">a request or a response</text>
+<path class="f-back" d="M195.44 547 L213.44 547"/>
+<text class="f-sub" x="221.44" y="550">its response</text>
+<rect class="f-amb" x="308.8" y="541" width="18" height="12" rx="1"/>
+<text class="f-sub" x="334.8" y="550">ZDP_RESPONSE, set in every response's cluster</text>
+</svg>

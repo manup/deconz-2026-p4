@@ -1,0 +1,179 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="442" viewBox="-24 0 1120 442"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A SIMPLE DESCRIPTOR, ASKED AND ANSWERED</text>
+<text class="f-lead" x="24" y="54">every response opens with sequence, status and address; a descriptor ends where its length says</text>
+<text class="f-lab" x="24" y="102">Simple_Desc_req</text>
+<text class="f-sub" x="140.36" y="102">cluster 0x0004, to the device's endpoint 0</text>
+<path class="f-rule" d="M24 109 L1048 109"/>
+<rect class="f-blk" x="24" y="136" width="56" height="44" rx="2"/>
+<text class="f-id" x="52" y="155" text-anchor="middle">2a</text>
+<text class="f-sub" x="52" y="171" text-anchor="middle">seq</text>
+<text class="f-bit" x="26" y="132">0</text>
+<rect class="f-blk" x="80" y="136" width="112" height="44" rx="2"/>
+<text class="f-id" x="136" y="155" text-anchor="middle">34 12</text>
+<text class="f-sub" x="136" y="171" text-anchor="middle">address</text>
+<text class="f-bit" x="82" y="132">1</text>
+<rect class="f-blk" x="192" y="136" width="56" height="44" rx="2"/>
+<text class="f-id" x="220" y="155" text-anchor="middle">01</text>
+<text class="f-sub" x="220" y="171" text-anchor="middle">endpoint</text>
+<text class="f-bit" x="194" y="132">3</text>
+<text class="f-lab" x="24" y="220">Simple_Desc_rsp</text>
+<text class="f-sub" x="140.36" y="220">cluster 0x8004, from the device</text>
+<path class="f-rule" d="M24 227 L1048 227"/>
+<rect class="f-blk" x="24" y="284" width="56" height="44" rx="2"/>
+<text class="f-id" x="52" y="303" text-anchor="middle">2a</text>
+<text class="f-sub" x="52" y="319" text-anchor="middle">seq</text>
+<text class="f-bit" x="26" y="280">0</text>
+<rect class="f-blk" x="80" y="284" width="56" height="44" rx="2"/>
+<text class="f-id" x="108" y="303" text-anchor="middle">00</text>
+<text class="f-sub" x="108" y="319" text-anchor="middle">status</text>
+<text class="f-bit" x="82" y="280">1</text>
+<rect class="f-blk" x="136" y="284" width="112" height="44" rx="2"/>
+<text class="f-id" x="192" y="303" text-anchor="middle">34 12</text>
+<text class="f-sub" x="192" y="319" text-anchor="middle">address</text>
+<text class="f-bit" x="138" y="280">2</text>
+<rect class="f-blk" x="248" y="284" width="56" height="44" rx="2"/>
+<text class="f-id" x="276" y="303" text-anchor="middle">14</text>
+<text class="f-sub" x="276" y="319" text-anchor="middle">length</text>
+<text class="f-bit" x="250" y="280">4</text>
+<rect class="f-blk" x="304" y="284" width="56" height="44" rx="2"/>
+<text class="f-id" x="332" y="303" text-anchor="middle">01</text>
+<text class="f-sub" x="332" y="319" text-anchor="middle">endpoint</text>
+<text class="f-bit" x="306" y="280">5</text>
+<rect class="f-blk" x="360" y="284" width="112" height="44" rx="2"/>
+<text class="f-id" x="416" y="303" text-anchor="middle">04 01</text>
+<text class="f-sub" x="416" y="319" text-anchor="middle">profile</text>
+<text class="f-bit" x="362" y="280">6</text>
+<rect class="f-blk" x="472" y="284" width="112" height="44" rx="2"/>
+<text class="f-id" x="528" y="303" text-anchor="middle">00 01</text>
+<text class="f-sub" x="528" y="319" text-anchor="middle">device</text>
+<text class="f-bit" x="474" y="280">8</text>
+<rect class="f-blk" x="584" y="284" width="56" height="44" rx="2"/>
+<text class="f-id" x="612" y="303" text-anchor="middle">01</text>
+<text class="f-sub" x="612" y="319" text-anchor="middle">version</text>
+<text class="f-bit" x="586" y="280">10</text>
+<rect class="f-blk" x="640" y="284" width="56" height="44" rx="2"/>
+<text class="f-id" x="668" y="303" text-anchor="middle">05</text>
+<text class="f-sub" x="668" y="319" text-anchor="middle">inputs</text>
+<text class="f-bit" x="642" y="280">11</text>
+<rect class="f-gap" x="696" y="284" width="168" height="44" rx="2"/>
+<text class="f-id" x="780" y="303" text-anchor="middle">00 00 03 00 …</text>
+<text class="f-sub" x="780" y="319" text-anchor="middle">5 clusters</text>
+<text class="f-bit" x="698" y="280">12</text>
+<rect class="f-blk" x="864" y="284" width="56" height="44" rx="2"/>
+<text class="f-id" x="892" y="303" text-anchor="middle">01</text>
+<text class="f-sub" x="892" y="319" text-anchor="middle">outputs</text>
+<text class="f-bit" x="866" y="280">22</text>
+<rect class="f-blk" x="920" y="284" width="112" height="44" rx="2"/>
+<text class="f-id" x="976" y="303" text-anchor="middle">19 00</text>
+<text class="f-sub" x="976" y="319" text-anchor="middle">1 cluster</text>
+<text class="f-bit" x="922" y="280">23</text>
+<path class="f-br" d="M24 266 V260 H248 V266"/>
+<text class="f-num" x="136" y="256" text-anchor="middle">every response</text>
+<path class="f-br" d="M304 266 V260 H1032 V266"/>
+<text class="f-num" x="668" y="256" text-anchor="middle">the descriptor: exactly length octets</text>
+<path class="f-br" d="M304 336 V342 H1032 V336"/>
+<text class="f-num" x="668" y="355" text-anchor="middle">what zll.db keeps, as deCONZ v2 keeps it</text>
+<g class="mo-zdp-frames-still"><text class="f-sub" x="24" y="386">read in order: the header first, then the descriptor, which must end exactly where its length says</text></g>
+<rect class="f-blk" x="24" y="417" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="426">a field, its octets as sent</text>
+<rect class="f-gap" x="216.56" y="417" width="18" height="12" rx="1"/>
+<text class="f-sub" x="242.56" y="426">elided</text>
+<path class="f-br" d="M307.24 417 H303.24 V429 H307.24"/>
+<text class="f-sub" x="324.24" y="426">read together</text>
+<g class="mo-zdp-frames mo-zdp-frames-0"><rect class="f-amb" x="24" y="136" width="56" height="44" rx="2"/><text class="f-aid" x="52" y="155" text-anchor="middle">2a</text><text class="f-asub" x="52" y="171" text-anchor="middle">seq</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-1"><text class="f-sub" x="24" y="386">written: its sequence number, which the response repeats</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-2"><rect class="f-amb" x="80" y="136" width="112" height="44" rx="2"/><text class="f-aid" x="136" y="155" text-anchor="middle">34 12</text><text class="f-asub" x="136" y="171" text-anchor="middle">address</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-3"><text class="f-sub" x="24" y="386">written: the device asked about, 0x1234, low octet first</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-4"><rect class="f-amb" x="192" y="136" width="56" height="44" rx="2"/><text class="f-aid" x="220" y="155" text-anchor="middle">01</text><text class="f-asub" x="220" y="171" text-anchor="middle">endpoint</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-5"><text class="f-sub" x="24" y="386">written: the endpoint asked about</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-6"><rect class="f-amb" x="24" y="284" width="56" height="44" rx="2"/><text class="f-aid" x="52" y="303" text-anchor="middle">2a</text><text class="f-asub" x="52" y="319" text-anchor="middle">seq</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-7"><text class="f-sub" x="24" y="386">read: sequence 0x2a: the request's, so the interview takes it as its answer</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-8"><rect class="f-amb" x="80" y="284" width="56" height="44" rx="2"/><text class="f-aid" x="108" y="303" text-anchor="middle">00</text><text class="f-asub" x="108" y="319" text-anchor="middle">status</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-9"><text class="f-sub" x="24" y="386">read: status 0x00: success; anything else carries no descriptor</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-10"><rect class="f-amb" x="136" y="284" width="112" height="44" rx="2"/><text class="f-aid" x="192" y="303" text-anchor="middle">34 12</text><text class="f-asub" x="192" y="319" text-anchor="middle">address</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-11"><text class="f-sub" x="24" y="386">read: the address it is about: 0x1234</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-12"><rect class="f-amb" x="248" y="284" width="56" height="44" rx="2"/><text class="f-aid" x="276" y="303" text-anchor="middle">14</text><text class="f-asub" x="276" y="319" text-anchor="middle">length</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-13"><text class="f-sub" x="24" y="386">read: length 20: the descriptor must be exactly 20 octets</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-14"><rect class="f-amb" x="304" y="284" width="56" height="44" rx="2"/><text class="f-aid" x="332" y="303" text-anchor="middle">01</text><text class="f-asub" x="332" y="319" text-anchor="middle">endpoint</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-15"><text class="f-sub" x="24" y="386">read: endpoint 1</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-16"><rect class="f-amb" x="360" y="284" width="112" height="44" rx="2"/><text class="f-aid" x="416" y="303" text-anchor="middle">04 01</text><text class="f-asub" x="416" y="319" text-anchor="middle">profile</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-17"><text class="f-sub" x="24" y="386">read: profile 0x0104, Home Automation</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-18"><rect class="f-amb" x="472" y="284" width="112" height="44" rx="2"/><text class="f-aid" x="528" y="303" text-anchor="middle">00 01</text><text class="f-asub" x="528" y="319" text-anchor="middle">device</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-19"><text class="f-sub" x="24" y="386">read: device 0x0100</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-20"><rect class="f-amb" x="584" y="284" width="56" height="44" rx="2"/><text class="f-aid" x="612" y="303" text-anchor="middle">01</text><text class="f-asub" x="612" y="319" text-anchor="middle">version</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-21"><text class="f-sub" x="24" y="386">read: version 1: only its low four bits</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-22"><rect class="f-amb" x="640" y="284" width="56" height="44" rx="2"/><text class="f-aid" x="668" y="303" text-anchor="middle">05</text><text class="f-asub" x="668" y="319" text-anchor="middle">inputs</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-23"><text class="f-sub" x="24" y="386">read: 5 input clusters follow, 2 octets each</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-24"><rect class="f-amb" x="696" y="284" width="168" height="44" rx="2"/><text class="f-aid" x="780" y="303" text-anchor="middle">00 00 03 00 …</text><text class="f-asub" x="780" y="319" text-anchor="middle">5 clusters</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-25"><text class="f-sub" x="24" y="386">read: Basic, Identify, Groups, Scenes, On/Off</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-26"><rect class="f-amb" x="864" y="284" width="56" height="44" rx="2"/><text class="f-aid" x="892" y="303" text-anchor="middle">01</text><text class="f-asub" x="892" y="319" text-anchor="middle">outputs</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-27"><text class="f-sub" x="24" y="386">read: 1 output cluster follows</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-28"><rect class="f-amb" x="920" y="284" width="112" height="44" rx="2"/><text class="f-aid" x="976" y="303" text-anchor="middle">19 00</text><text class="f-asub" x="976" y="319" text-anchor="middle">1 cluster</text></g>
+<g class="mo-zdp-frames mo-zdp-frames-29"><text class="f-sub" x="24" y="386">read: OTA: and here the 20 octets end, exactly</text></g>
+<style>.mo-zdp-frames { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-zdp-frames { animation-duration: 17s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-zdp-frames { animation-play-state: paused; }
+figure.diagram .mo-zdp-frames-still { opacity: 0; }
+figure.diagram .mo-zdp-frames-0 { animation-name: mo-zdp-frames-0; }
+figure.diagram .mo-zdp-frames-1 { animation-name: mo-zdp-frames-1; }
+figure.diagram .mo-zdp-frames-2 { animation-name: mo-zdp-frames-2; }
+figure.diagram .mo-zdp-frames-3 { animation-name: mo-zdp-frames-3; }
+figure.diagram .mo-zdp-frames-4 { animation-name: mo-zdp-frames-4; }
+figure.diagram .mo-zdp-frames-5 { animation-name: mo-zdp-frames-5; }
+figure.diagram .mo-zdp-frames-6 { animation-name: mo-zdp-frames-6; }
+figure.diagram .mo-zdp-frames-7 { animation-name: mo-zdp-frames-7; }
+figure.diagram .mo-zdp-frames-8 { animation-name: mo-zdp-frames-8; }
+figure.diagram .mo-zdp-frames-9 { animation-name: mo-zdp-frames-9; }
+figure.diagram .mo-zdp-frames-10 { animation-name: mo-zdp-frames-10; }
+figure.diagram .mo-zdp-frames-11 { animation-name: mo-zdp-frames-11; }
+figure.diagram .mo-zdp-frames-12 { animation-name: mo-zdp-frames-12; }
+figure.diagram .mo-zdp-frames-13 { animation-name: mo-zdp-frames-13; }
+figure.diagram .mo-zdp-frames-14 { animation-name: mo-zdp-frames-14; }
+figure.diagram .mo-zdp-frames-15 { animation-name: mo-zdp-frames-15; }
+figure.diagram .mo-zdp-frames-16 { animation-name: mo-zdp-frames-16; }
+figure.diagram .mo-zdp-frames-17 { animation-name: mo-zdp-frames-17; }
+figure.diagram .mo-zdp-frames-18 { animation-name: mo-zdp-frames-18; }
+figure.diagram .mo-zdp-frames-19 { animation-name: mo-zdp-frames-19; }
+figure.diagram .mo-zdp-frames-20 { animation-name: mo-zdp-frames-20; }
+figure.diagram .mo-zdp-frames-21 { animation-name: mo-zdp-frames-21; }
+figure.diagram .mo-zdp-frames-22 { animation-name: mo-zdp-frames-22; }
+figure.diagram .mo-zdp-frames-23 { animation-name: mo-zdp-frames-23; }
+figure.diagram .mo-zdp-frames-24 { animation-name: mo-zdp-frames-24; }
+figure.diagram .mo-zdp-frames-25 { animation-name: mo-zdp-frames-25; }
+figure.diagram .mo-zdp-frames-26 { animation-name: mo-zdp-frames-26; }
+figure.diagram .mo-zdp-frames-27 { animation-name: mo-zdp-frames-27; }
+figure.diagram .mo-zdp-frames-28 { animation-name: mo-zdp-frames-28; }
+figure.diagram .mo-zdp-frames-29 { animation-name: mo-zdp-frames-29; }
+}
+@keyframes mo-zdp-frames-0 { 0.000% { opacity: 0 } 1.824% { opacity: 0 } 2.882% { opacity: 1 } 7.706% { opacity: 1 } 8.765% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-1 { 0.000% { opacity: 0 } 2.353% { opacity: 0 } 2.354% { opacity: 1 } 8.235% { opacity: 1 } 8.236% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-2 { 0.000% { opacity: 0 } 7.706% { opacity: 0 } 8.765% { opacity: 1 } 13.588% { opacity: 1 } 14.647% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-3 { 0.000% { opacity: 0 } 8.235% { opacity: 0 } 8.236% { opacity: 1 } 14.118% { opacity: 1 } 14.119% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-4 { 0.000% { opacity: 0 } 13.588% { opacity: 0 } 14.647% { opacity: 1 } 19.471% { opacity: 1 } 20.529% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-5 { 0.000% { opacity: 0 } 14.118% { opacity: 0 } 14.119% { opacity: 1 } 20.000% { opacity: 1 } 20.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-6 { 0.000% { opacity: 0 } 21.824% { opacity: 0 } 22.882% { opacity: 1 } 27.706% { opacity: 1 } 28.765% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-7 { 0.000% { opacity: 0 } 22.353% { opacity: 0 } 22.354% { opacity: 1 } 28.235% { opacity: 1 } 28.236% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-8 { 0.000% { opacity: 0 } 27.706% { opacity: 0 } 28.765% { opacity: 1 } 33.588% { opacity: 1 } 34.647% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-9 { 0.000% { opacity: 0 } 28.235% { opacity: 0 } 28.236% { opacity: 1 } 34.118% { opacity: 1 } 34.119% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-10 { 0.000% { opacity: 0 } 33.588% { opacity: 0 } 34.647% { opacity: 1 } 39.471% { opacity: 1 } 40.529% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-11 { 0.000% { opacity: 0 } 34.118% { opacity: 0 } 34.119% { opacity: 1 } 40.000% { opacity: 1 } 40.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-12 { 0.000% { opacity: 0 } 39.471% { opacity: 0 } 40.529% { opacity: 1 } 45.353% { opacity: 1 } 46.412% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-13 { 0.000% { opacity: 0 } 40.000% { opacity: 0 } 40.001% { opacity: 1 } 45.882% { opacity: 1 } 45.883% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-14 { 0.000% { opacity: 0 } 45.353% { opacity: 0 } 46.412% { opacity: 1 } 51.235% { opacity: 1 } 52.294% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-15 { 0.000% { opacity: 0 } 45.882% { opacity: 0 } 45.883% { opacity: 1 } 51.765% { opacity: 1 } 51.766% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-16 { 0.000% { opacity: 0 } 51.235% { opacity: 0 } 52.294% { opacity: 1 } 57.118% { opacity: 1 } 58.176% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-17 { 0.000% { opacity: 0 } 51.765% { opacity: 0 } 51.766% { opacity: 1 } 57.647% { opacity: 1 } 57.648% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-18 { 0.000% { opacity: 0 } 57.118% { opacity: 0 } 58.176% { opacity: 1 } 63.000% { opacity: 1 } 64.059% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-19 { 0.000% { opacity: 0 } 57.647% { opacity: 0 } 57.648% { opacity: 1 } 63.529% { opacity: 1 } 63.530% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-20 { 0.000% { opacity: 0 } 63.000% { opacity: 0 } 64.059% { opacity: 1 } 68.882% { opacity: 1 } 69.941% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-21 { 0.000% { opacity: 0 } 63.529% { opacity: 0 } 63.530% { opacity: 1 } 69.412% { opacity: 1 } 69.413% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-22 { 0.000% { opacity: 0 } 68.882% { opacity: 0 } 69.941% { opacity: 1 } 74.765% { opacity: 1 } 75.824% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-23 { 0.000% { opacity: 0 } 69.412% { opacity: 0 } 69.413% { opacity: 1 } 75.294% { opacity: 1 } 75.295% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-24 { 0.000% { opacity: 0 } 74.765% { opacity: 0 } 75.824% { opacity: 1 } 80.647% { opacity: 1 } 81.706% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-25 { 0.000% { opacity: 0 } 75.294% { opacity: 0 } 75.295% { opacity: 1 } 81.176% { opacity: 1 } 81.177% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-26 { 0.000% { opacity: 0 } 80.647% { opacity: 0 } 81.706% { opacity: 1 } 86.529% { opacity: 1 } 87.588% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-27 { 0.000% { opacity: 0 } 81.176% { opacity: 0 } 81.177% { opacity: 1 } 87.059% { opacity: 1 } 87.060% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-28 { 0.000% { opacity: 0 } 86.529% { opacity: 0 } 87.588% { opacity: 1 } 92.412% { opacity: 1 } 93.471% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-frames-29 { 0.000% { opacity: 0 } 87.059% { opacity: 0 } 87.060% { opacity: 1 } 92.941% { opacity: 1 } 92.942% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>
