@@ -50,17 +50,29 @@ Resources and items stay packed, so they move whenever a device before them in t
 
 ![Three character strips. A device's uniqueid is its mac, 23 characters of the IEEE address in lower case. A sub-device's is the same mac, then -01 for the endpoint and -0702 for the cluster, which is there only when the DDF states one. A group's is the mac of the device it was made for, then -1 for config/group's entry, from the second entry on; the first is the mac alone. The mac is highlighted in all three. A note says ModelUid_DeviceOf reads the device back from any of them.](../images/model-uid.png)
 
+A uniqueid is read in either case, as some of deCONZ v2's rows have it, and written in lower case.
+
 ![Two rows of ids 1 to 12, the same ones held in both, a gap at 4 and at 7 and 8. A new light takes the lowest id no row holds, filling the gap at 4; a new sensor takes the first free id above the largest held below 1000, 10, and leaves its gaps unfilled, as deCONZ v2 does. A deleted row's id counts as held, and a new id is written in a row of its own, so deCONZ v2 finds it too. On the site each draw walks to its id.](../images/model-rest-ids.png)
 
+No id from 1024 up is drawn, for a light or a sensor.
+
 ![config/group as the DDF gives it, "auto", "auto", "null", on the left; the groups in the middle; the list as zll.db keeps it on the right. Each "auto" becomes the group whose uniqueid is the device's mac, or the mac and its entry's number from the second entry on, made at the first id free from 20000, here 20001 and 20002; "null" is left alone. In every later run, in p4 or deCONZ v2, the group is found again by its uniqueid, so the device keeps its group ids.](../images/model-group.png)
+
+An id written in the list instead of "auto" names its group, which is made at that id if it is missing.
 
 ### Keeping
 
 ![Two rows between zll.db on the left and the tables on the right. On the left is a store-thread band, in the middle a core-queue band, and between them the two highlighted copies. The top row runs at the start, from zll.db to the tables. model_keep reads deCONZ v2's rows into one copy holding every kept device. The device layer adds and matches each device, and model_restore gives the items their values back. The bottom row runs the other way, while p4 runs and at the stop. model_restore picks what is due, and the core actor lends it to the store one device at a time. model_keep writes it to zll.db as deCONZ v2 would.](../images/model-keep.png)
 
+The tables never leave the core thread; only the two copies cross to the store's.
+
 ![zll.db's tables grouped by the one writer each has: the core actor's saves, through model_keep, write deCONZ v2's device, REST and alarm tables; network 0 writes its own net_ tables; the REST actor writes auth. All of them go through the store into the one file. Three of the network's tables are highlighted: model_keep reads them too, but only their IEEE addresses, never a key.](../images/model-zlldb.png)
 
+Every table has one writer, so no two actors write the same row.
+
 ![On the left, three jobs lent to the store in order: the model's save of a device, network 0's state and the REST actor's new API key. In the store thread's band, for one wake, BEGIN IMMEDIATE, then a SAVEPOINT for each job: the first writes and releases, the second, outlined red, fails and ROLLBACK TO job takes back its writes alone, the third writes and releases; then COMMIT, highlighted. Only after it do the answers go out on the right, STORE_M_JOB_DONE to each lender: DC_OK, an error, DC_OK. A note says a commit that fails answers every job DC_ERR_IO, so DC_OK means written. On the site the jobs run in turn, then the commit, then the three answers together.](../images/store-batch.png)
+
+This is the store's mechanism, not the model's: every actor's jobs are written this way, and a model's save is one job among them.
 
 ## Rules
 
