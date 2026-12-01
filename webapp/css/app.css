@@ -1242,6 +1242,51 @@ dd {
     -webkit-user-select: none;
 }
 
+/* the plan's column: the plan, the tools under it */
+.plan-figure {
+    min-width: 0;
+}
+
+.plan-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.plan-body {
+    margin-top: 0;
+}
+
+/* a device's name being changed in its panel */
+.net-name-form {
+    display: flex;
+    flex: 1;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.net-name-input {
+    flex: 1;
+    min-width: 0;
+    font: 600 15px/1.3 var(--sans);
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid var(--hair-strong);
+    border-radius: 2px;
+    padding: 0.3rem 0.5rem;
+}
+
+.net-name-input:focus-visible {
+    outline: 2px solid var(--amber-edge);
+    outline-offset: 1px;
+}
+
+.net-name-note {
+    margin-top: 0.25rem;
+    color: var(--err);
+}
+
 .plan-note {
     margin: 0 0 0.75rem;
     color: var(--muted);
@@ -1402,20 +1447,6 @@ dd {
     transition: none;
 }
 
-/* pinned where its user put it: a needle above the node */
-.node-pin {
-    display: none;
-    fill: var(--ink);
-    stroke: var(--ink);
-    stroke-width: 1.2;
-    pointer-events: none;
-}
-
-.node.is-pinned .node-pin,
-.node-pin.is-shown {
-    display: inline;
-}
-
 .node.is-dim {
     opacity: 0.3;
 }
@@ -1477,13 +1508,6 @@ dd {
 .node-ring.is-failed {
     stroke: var(--err);
     stroke-dasharray: 3 2;
-}
-
-.node text {
-    paint-order: stroke;
-    stroke: var(--well);
-    stroke-width: 4px;
-    stroke-linejoin: round;
 }
 
 .node-name {

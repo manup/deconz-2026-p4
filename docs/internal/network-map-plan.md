@@ -26,7 +26,8 @@ real frames.
 
 A **Network** page beside Stats and Devices, in the page's design (`webapp-plan.md` §5):
 
-- every device of the model, the coordinator at the centre; routers filled, end devices
+- every device of the model, the coordinator at the centre, or at a plan's gateway mark
+  (below, 2026-12-01); routers filled, end devices
   hollow, the unreachable faded; name and short address beside each;
 - its links: a router's neighbours as their tables say (with their LQI as the line's
   weight), an end device to its parent;
@@ -116,7 +117,7 @@ The owner, 2026-11-26:
   `…/devices/<uniqueid>/position` (`http-parity.md`); the panel's Place automatically
   lets it go. deCONZ v2's GUI never reads `flags`, so a bit of it marks a pin, and a node its
   GUI moves is placed by the map again. The coordinator stays at the centre, as it is no
-  device of the model. Names are drawn whole, the drawing fitted to them; a press on the
+  device of the model; on a plan, at its gateway mark (below, 2026-12-01). Names are drawn whole, the drawing fitted to them; a press on the
   map beside the nodes lets the chosen go. The places are read before the map is first
   drawn, so a pinned node comes in where it was put; the snapshot does not carry them, as
   it is held within one slot.
@@ -155,6 +156,11 @@ The owner, 2026-11-26:
   plan the map's frame is the plan's, a device bound to an instance of it placed there
   unless pinned, and the coordinator where the plan's gateway mark is rather than at the
   centre (`graphics-plan.md` §13); the map's ground is the page's.
+
+- On the map's marks, 2026-12-01: "on the map don't show the pins these are a bit
+  distracting with little value. another thing on the map some labels seem to have
+  shadows, remove the shadows since they look blurred". So a pinned node is drawn as any
+  other, its pin told in its panel alone; a label has no halo.
 
 So step 4 of §4 becomes: the socket's commands (the http actor reading a client's text
 frames, a socket's event kinds), the frame events on deCONZ v2's stream to the sockets that

@@ -25,8 +25,8 @@
    its user sees it, its values and its controls, and folded below them its addresses,
    its neighbours, each side's LQI and the table's age, and its Delete. Escape, or a press on the map
    beside the nodes, lets it go. A device's node dragged is pinned where it is dropped
-   (onPin), marked so, the others laid out around it; the panel's Place automatically
-   lets it go again (onUnpin). The coordinator stays at the centre.
+   (onPin), its pin told in its panel alone, the others laid out around it; the panel's Place automatically
+   lets it go again (onUnpin). The coordinator stays at the centre, or at a plan's gateway mark.
 
    With a plan (setGround) the plan is the map's ground, in its frame, a map unit a
    centimetre of it (places.js): its walls, windows and doors drawn faint under the links,
@@ -34,18 +34,19 @@
    nodes both; drawn again when the theme changes. */
 
 import {h, svg, setText, setClass} from '../dom.js';
-import {count, span} from '../format.js';
+import {count} from '../format.js';
 import {Playback} from '../aps.js';
 import {keyOf, linkLqi, macOfKey, neighboursOf, nwkText, otherEnd} from '../network.js';
-import {deviceReadings, deviceSummary} from '../values.js';
-import {createLoader, drawControls} from './device-controls.js';
-import {createDelete} from './device-delete.js';
+import {deviceSummary} from '../values.js';
+import {createLoader} from './device-controls.js';
+import {devicePanel} from './device-panel.js';
 import {pose} from '../grph-pose.js';
 import {boundsOf, fit, paint} from '../grph-paint.js';
 import {PLAN_PER_UNIT} from '../places.js';
 import {pageTheme} from './plan.js';
 
 const GROUND_PX = 3;                    /* the ground's pixels a map unit: sharp at the map's scale on a dense screen */
+const GROUND_PIXELS = 4e6;              /* at most: a large floor's image drawn coarser, within a phone's canvas limit */
 
 const TRAVEL_MS = 700;                  /* a dot along its way */
 const RING_MS = 700;                    /* a landing's ring */
@@ -76,15 +77,13 @@ function createKey() {
              item('kind-end', 'end device'),
              item('kind-unknown', 'type unknown'),
              item('kind-end is-quiet', 'not heard'),
-             item('', 'pinned', svg('g', {class: 'node-pin is-shown'}, svg('line', {x1: 0, x2: 0, y1: 7, y2: -2}),
-                                    svg('circle', {cy: -4, r: 2.4}))),
              item('', 'link, by LQI', svg('line', {class: 'link', x1: -8, y1: 0, x2: 8, y2: 0})),
              item('', 'route unknown', svg('line', {class: 'route', x1: -8, y1: 0, x2: 8, y2: 0})),
              item('', 'APS frame', svg('circle', {class: 'packet', r: 3})),
              item('', 'not delivered', svg('circle', {class: 'packet is-failed', r: 3})));
 }
 
-export function create(root, {api, onSelect, onPin, onUnpin, reducedMotion}) {
+export function create(root, {api, onSelect, onPin, onUnpin, onRenamed, reducedMotion}) {
     const layers = {links: svg('g', {class: 'links'}), routes: svg('g', {class: 'routes'}),
                     nodes: svg('g', {class: 'nodes'}), packets: svg('g', {class: 'packets'})};
     const ground = svg('image', {class: 'net-ground', 'aria-hidden': 'true'});
@@ -127,12 +126,11 @@ export function create(root, {api, onSelect, onPin, onUnpin, reducedMotion}) {
         const dot = svg('circle', {class: 'node-dot'});
         const halo = svg('circle', {class: 'node-halo'});
         const ring = svg('circle', {class: 'node-ring', opacity: 0});
-        const pin = svg('g', {class: 'node-pin'}, svg('line', {x1: 0, x2: 0}), svg('circle', {r: 2.4}));
         const name = svg('text', {class: 'node-name', y: -2});
         const addr = svg('text', {class: 'node-addr', y: 10});
         const title = svg('title');
-        const g = svg('g', {class: 'node', tabindex: 0, role: 'button'}, title, halo, ring, dot, pin, name, addr);
-        const el = {g, dot, halo, ring, pin, name, addr, title, at: null, from: null, to: null, moveAt: 0, revealAt: 0,
+        const g = svg('g', {class: 'node', tabindex: 0, role: 'button'}, title, halo, ring, dot, name, addr);
+        const el = {g, dot, halo, ring, name, addr, title, at: null, from: null, to: null, moveAt: 0, revealAt: 0,
                     flashAt: -1e9, flashFailed: false};
 
         g.addEventListener('click', () => {
@@ -174,9 +172,6 @@ export function create(root, {api, onSelect, onPin, onUnpin, reducedMotion}) {
 
         setClass(el.g, 'is-quiet', !heard);
         setClass(el.g, 'is-pinned', Boolean(p.isPinned));
-        el.pin.firstChild.setAttribute('y1', -(r + 1));
-        el.pin.firstChild.setAttribute('y2', -(r + 9));
-        el.pin.lastChild.setAttribute('cy', -(r + 10));
         el.dot.setAttribute('r', r);
         el.halo.setAttribute('r', r + 5);
         el.ring.setAttribute('r', r + 3);
@@ -357,9 +352,10 @@ export function create(root, {api, onSelect, onPin, onUnpin, reducedMotion}) {
         const canvas = document.createElement('canvas');
         const w = (b[2] - b[0]) / PLAN_PER_UNIT;
         const hgt = (b[3] - b[1]) / PLAN_PER_UNIT;
-        canvas.width = Math.ceil(w * GROUND_PX);
-        canvas.height = Math.ceil(hgt * GROUND_PX);
-        paint(canvas.getContext('2d'), ops, fit(b, canvas.width, canvas.height, 0), pageTheme(root, GROUND_PX * 0.8));
+        const px = Math.min(GROUND_PX, Math.sqrt(GROUND_PIXELS / Math.max(1, w * hgt)));
+        canvas.width = Math.ceil(w * px);
+        canvas.height = Math.ceil(hgt * px);
+        paint(canvas.getContext('2d'), ops, fit(b, canvas.width, canvas.height, 0), pageTheme(root, px * 0.8));
         ground.setAttribute('href', canvas.toDataURL());
         ground.setAttribute('x', (b[0] / PLAN_PER_UNIT).toFixed(1));
         ground.setAttribute('y', (b[1] / PLAN_PER_UNIT).toFixed(1));
@@ -532,13 +528,6 @@ export function create(root, {api, onSelect, onPin, onUnpin, reducedMotion}) {
         return devices.find((device) => keyOf(device.ieee) === node.key) || node.device;
     }
 
-    function seenText(device) {
-        if (!device || !Number.isFinite(device.lastheard) || !state || state.t === null)
-            return 'Not seen since p4 started';
-
-        return 'Seen ' + span(Math.max(state.t - device.lastheard, 0)) + ' ago';
-    }
-
     function framesText(device) {
         return count(device.rx) + ' · ' + count(device.tx) + (device.txFailed ? ' (' + count(device.txFailed) + ' failed)' : '');
     }
@@ -580,20 +569,14 @@ export function create(root, {api, onSelect, onPin, onUnpin, reducedMotion}) {
                 h('dl', {class: 'net-facts'}, rows.flatMap(([term, value]) => row(term, value, true)))];
     }
 
-    /* A device first as its user sees it: its name, what it is, when it was last heard,
-       its controls and its values; then, folded, what the map is drawn from. */
+    /* A device first as its user sees it (device-panel.js); then, folded, what the map is
+       drawn from. */
     function nodePanel(node) {
         const device = deviceNow(node);
-        const close = h('button', {type: 'button', class: 'button net-close'}, 'Close');
         const sub = node.kind === 'coordinator' ? 'Coordinator'
             : device ? [device.model, device.manufacturer].filter(Boolean).join(' · ') : '';
         const parts = {
             key: node.key,
-            seen: h('p', {class: 'net-seen'}),
-            interview: h('p', {class: 'net-interview'}),
-            controls: h('div', {class: 'net-controls'}),
-            readings: h('dl', {class: 'net-readings'}),
-            pin: h('p', {class: 'net-pin'}),
             summary: h('summary', {class: 'net-more-title'}),
             more: h('div', {class: 'net-more-body'}),
             frames: null,
@@ -605,34 +588,21 @@ export function create(root, {api, onSelect, onPin, onUnpin, reducedMotion}) {
             if (node.device)
                 moreOpen = details.open;
         });
-        close.addEventListener('click', () => {
-            const el = nodeEls.get(node.key);
-            choose(null);
 
-            if (el)
-                el.g.focus();
+        parts.panel = devicePanel({
+            api, loader,
+            model: {name: node.name, sub, device: node.device, isCoordinator: node.kind === 'coordinator', extra: [details]},
+            onClose() {
+                const el = nodeEls.get(node.key);
+                choose(null);
+                if (el)
+                    el.g.focus();
+            },
+            onUnpin: () => onUnpin && onUnpin(node.key),
+            onRenamed: (name) => onRenamed && onRenamed(node.key, name),
         });
-
         panelParts = parts;
-        parts.seen.hidden = node.kind === 'coordinator';
-        parts.controls.hidden = true;
-        parts.readings.hidden = true;
-        const release = h('button', {type: 'button', class: 'button'}, 'Place automatically');
-
-        release.addEventListener('click', () => {
-            if (onUnpin)
-                onUnpin(node.key);
-        });
-        parts.pin.append(h('span', {}, 'Pinned on the map'), release);
-        parts.pin.hidden = true;
-        parts.delete = node.device && api ? createDelete(api) : null;
-
-        if (parts.delete)
-            parts.delete.set(node.device.ieee);
-        return [h('div', {class: 'net-panel-head'}, h('h3', {class: 'net-panel-title'}, node.name), close),
-                sub ? h('p', {class: 'net-sub'}, sub) : null, parts.seen, parts.interview, parts.controls,
-                parts.readings, parts.pin, details,
-                parts.delete ? h('p', {class: 'net-delete'}, parts.delete.element) : null];
+        return parts.panel.elements;
     }
 
     /* The folded part, from the network as last built: its facts and its neighbours. */
@@ -680,31 +650,12 @@ export function create(root, {api, onSelect, onPin, onUnpin, reducedMotion}) {
     /* The device's state, from the latest snapshot: drawn again each time, changing only
        what changed. */
     function drawDevice(node, now) {
-        const parts = panelParts;
         const device = deviceNow(node);
-        const isDone = !device || device.state === 'done' || device.state === 'kept';
 
-        setText(parts.seen, seenText(device));
-        setText(parts.interview, isDone ? '' : 'Interview: ' + (device.state || '–'));
-        parts.interview.hidden = isDone;
+        if (panelParts.frames && device)
+            setText(panelParts.frames, framesText(device));
 
-        if (parts.frames)
-            setText(parts.frames, framesText(device));
-
-        if (!device)
-            return;
-
-        const covered = loader ? drawControls(parts.controls, api, device, loader.of(device), now) : new Set();
-        const readings = deviceReadings(device.values).filter((reading) => !covered.has(reading.name));
-        const drawn = JSON.stringify(readings);
-
-        if (parts.readings.drawn_ !== drawn) {
-            parts.readings.drawn_ = drawn;
-            parts.readings.replaceChildren(...readings.map((reading) => [
-                h('dt', {}, reading.label),
-                h('dd', {class: reading.attention ? 'mono is-attention' : 'mono'}, reading.text)]).flat());
-            parts.readings.hidden = readings.length === 0;
-        }
+        panelParts.panel.draw(now, device, state);
     }
 
     /* The panel built anew only when another node is chosen, so a control in it is not
@@ -739,7 +690,8 @@ export function create(root, {api, onSelect, onPin, onUnpin, reducedMotion}) {
 
         if (isNetworkNew) {
             drawMore(node);
-            panelParts.pin.hidden = !(positions.get(node.key) || {}).isPinned;
+            panelParts.panel.setPinned(Boolean((positions.get(node.key) || {}).isPinned));
+            panelParts.panel.setName(node.name);
         }
 
         drawDevice(node, performance.now());
