@@ -52,17 +52,25 @@ Every message ends with the same three steps, so a deadline a message moved or a
 
 ![A row left to right: a frame from network 0 goes to the device layer, whose items parse it, then to group, which takes a Groups answer, then to zcl_server, highlighted, which answers what the coordinator serves. Between each pair the arrow asks taken?: each behaviour is handed what the one before made of the frame. From zcl_server three outcomes fan out: ANSWERED, another reply was sent, so no Default Response; TAKEN, SUCCESS unless the frame disabled it; NOT_TAKEN, an error status even if disabled. Below, the two frames the site plays: a report of On/Off, which the device layer takes and zcl_server confirms with SUCCESS, and a Read Attributes of the Time cluster, which no item parses and zcl_server answers with the time.](../images/core-frame.png)
 
+All three see every frame, in this order, so zcl_server answers knowing whether the device layer or group took it.
+
 ### One item changed
 
 ![On the left, the device layer parses a report of state/on and sets it in the model, which tells MODEL_EVENT_ITEM_CHANGED through its one sink, the core actor, highlighted. From the core actor five numbered arrows fan out in order: 1, the REST actor's watch, which marks the light's part for a changed event told after the message; 2, rule, each rule it triggers checked and marked pending if every condition holds; 3, alarm, where one of its devices may set it off; 4, saving, the device marked due so its items go with its next save; 5, core_log, a line with the item and its new value. On the site a token runs from the device layer through the sink to each in turn. The point: the model only reports, and the core actor is the one place an event fans out.](../images/core-events.png)
+
+The model calls none of them: it only reports, and the core actor alone decides who hears of a change.
 
 ### One timer
 
 ![Six behaviours in a column, each with its next deadline, their lines joining into one: the earliest, highlighted, which the core actor arms its one timer for. On the site the six are compared in turn and the timer is then armed. The point: one timer serves every behaviour, set again after every message.](../images/core-deadlines.png)
 
+A deadline that hasn't moved sends the timer nothing, and with no deadline left the timer is stopped.
+
 ### Saving
 
 ![A row of device slots, some marked due, and below them one save, highlighted, lent to the store and answered; after the devices, the other rows, rule, schedule and the rest, one a save. On the site three due devices are lent one after another, each only once the one before is answered. The point: only one save is ever out, the first thing due.](../images/core-save.png)
+
+A device with more items due than one save writes stays due, and its next save writes the rest.
 
 ### Start and stop
 
