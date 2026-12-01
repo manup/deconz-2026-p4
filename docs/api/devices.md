@@ -56,6 +56,8 @@ Host: localhost
 
 Returns one device: its names at the top, then each of its sub-devices with their items.
 
+![A tree from one device to its three sub-devices, with arrows to the lists they are also in. The plug f0:d1:b8:ff:fe:00:00:01 holds its names, lastseen and lastannounced. Its sub-devices add their endpoint to that MAC address: f0:d1:b8:ff:fe:00:00:01-01, a smart plug with state/on, alert and reachable, is also a light in /lights; f0:d1:b8:ff:fe:00:00:01-01-0702, ZHAConsumption, and f0:d1:b8:ff:fe:00:00:01-01-0b04, ZHAPower, add their cluster too and are sensors in /sensors. A sub-device's uniqueid is what the commands path names.](../images/api-devices-subdevices.png)
+
 **Parameters**
 
 | Name | Type | Meaning |
@@ -365,7 +367,11 @@ Host: localhost
 
 `GET /api/<apikey>/devices/<uniqueid>/neighbors`
 
-Returns the neighbour table the device gave when it was last read. The gateway reads the coordinator's table and each reachable router's in turn, one a minute, so a table can be some minutes old. End devices keep no table: they show up in their parent's.
+Returns the neighbour table the device gave when it was last read.
+
+![A small mesh above a timeline. The coordinator links to routers 1 and 2, router 1 to an end device, router 2 to router 3, which is unreachable. On the timeline, after the network is up, the coordinator's table is read at 30 seconds, then a minute later router 1's, then router 2's, then the coordinator's again; router 3 is skipped and the end device keeps no table, showing up in its parent's. Each table replaces the last one read of its device, and GET of its neighbours shows it with lastread.](../images/api-devices-neighbors.png)
+
+So a table can be some minutes old, an unreachable router's older.
 
 **Origin**: new
 
@@ -546,7 +552,9 @@ Only the indications and requests of the gateway's own application show up; thos
 
 ![Four columns read left to right. On the left, a POST of commands either gets an id, which opens a request, or is refused at once with an error and makes no request. The open request is a shaded band holding the four states a GET can show: queued, sending, verifying and reading, with no order drawn between them; in the band, GET of the request reads it and DELETE cancels it. From the band, six arrows lead to the six results: finished, when every target is heard at its value; failed, when its timeout passes first; refused, when the device answers with an error; cancelled, by DELETE; replaced, by a later request of the same items or one that moves the same state; and gone, when the device leaves. All six lead to one highlighted box, the handled event, which comes once on the WebSocket. After it the request is forgotten, and GET and DELETE of it answer 404.](../images/api-devices-request.png)
 
-The open states come in no fixed order. A request goes back to `queued` when the device hasn't reached the value yet and something must be sent or read again.
+![A state machine inside a shaded band, the open request, where GET reads it and DELETE cancels it. A POST enters queued, where a send or a read is due; on its turn it moves to sending, and once the frame is confirmed to verifying, which waits up to 5 seconds for the values. Heard at its value, it leaves the band to finished. When the wait is over with a target not at its value, it goes back to queued: on its turn a read moves it to reading, and the read's confirm back to verifying. From anywhere in the band, 180 seconds after the POST, it ends failed. A sleeper is sent to only within 8 seconds of being heard. Under it, the GET answer: state queued, sending, verifying or reading, the target state/on with verified unknown; once the request has ended, 404, and its handled event has come with the result.](../images/api-devices-states.png)
+
+A target heard at another value is sent again, once a read has confirmed it.
 
 ## Errors
 

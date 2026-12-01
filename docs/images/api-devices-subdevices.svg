@@ -1,0 +1,40 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="396" viewBox="-24 0 1120 396"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A DEVICE AND ITS SUB-DEVICES</text>
+<text class="f-lead" x="24" y="54">one MAC address; each sub-device adds its endpoint, a sensor its cluster too</text>
+<text class="f-lab" x="24" y="96">/devices/&lt;uniqueid&gt;</text>
+<text class="f-lab" x="330" y="96">subdevices[], each with its items</text>
+<text class="f-lab" x="790" y="96">also listed in</text>
+<rect class="f-blk" x="24" y="190" width="250" height="54" rx="2"/>
+<text class="f-id" x="36" y="214">f0:d1:b8:ff:fe:00:00:01</text>
+<text class="f-sub" x="36" y="230">its names, lastseen, lastannounced</text>
+<path class="f-rule" d="M274 217 L304 217"/>
+<path class="f-rule" d="M304 141 L304 293"/>
+<path class="f-rule" d="M304 141 L329 141"/>
+<rect class="f-amb" x="330" y="114" width="380" height="54" rx="2"/>
+<text class="f-aid" x="342" y="138">f0:d1:b8:ff:fe:00:00:01-01</text>
+<text class="f-asub" x="342" y="154">Smart plug: state/on, alert, reachable</text>
+<path class="f-out" d="M712 141 L756 141 L756 141 L788 141" marker-end="url(#a-ink)"/>
+<path class="f-rule" d="M304 217 L329 217"/>
+<rect class="f-amb" x="330" y="190" width="380" height="54" rx="2"/>
+<text class="f-aid" x="342" y="214">f0:d1:b8:ff:fe:00:00:01-01-0702</text>
+<text class="f-asub" x="342" y="230">ZHAConsumption: state/consumption</text>
+<path class="f-out" d="M712 217 L756 217 L756 255 L788 255" marker-end="url(#a-ink)"/>
+<path class="f-rule" d="M304 293 L329 293"/>
+<rect class="f-amb" x="330" y="266" width="380" height="54" rx="2"/>
+<text class="f-aid" x="342" y="290">f0:d1:b8:ff:fe:00:00:01-01-0b04</text>
+<text class="f-asub" x="342" y="306">ZHAPower: current, power, voltage</text>
+<path class="f-out" d="M712 293 L756 293 L756 255 L788 255" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="790" y="114" width="258" height="54" rx="2"/>
+<text class="f-id" x="802" y="138">/lights/&lt;id&gt;</text>
+<text class="f-sub" x="802" y="154">a light: MAC and endpoint</text>
+<rect class="f-blk" x="790" y="228" width="258" height="54" rx="2"/>
+<text class="f-id" x="802" y="252">/sensors/&lt;id&gt;</text>
+<text class="f-sub" x="802" y="268">a sensor: MAC, endpoint, cluster</text>
+<text class="f-sub" x="330" y="346">the sub-device's uniqueid names it in …/subdevices/&lt;subdevice&gt;/commands</text>
+<rect class="f-amb" x="24" y="371" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="380">a sub-device, by its uniqueid</text>
+<rect class="f-blk" x="227.12" y="371" width="18" height="12" rx="1"/>
+<text class="f-sub" x="253.12" y="380">a device, or a list it is in</text>
+<path class="f-out" d="M424.96 377 L442.96 377"/>
+<text class="f-sub" x="450.96" y="380">the same, in another list</text>
+</svg>

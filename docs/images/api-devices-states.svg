@@ -1,0 +1,159 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="512" viewBox="-24 0 1120 512"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">AN OPEN REQUEST'S STATES</text>
+<text class="f-lead" x="24" y="54">played through an off whose report was lost: the 5 s wait at its length, the rest not to scale</text>
+<rect class="f-band" x="66" y="90" width="760" height="292" rx="3"/>
+<text class="f-cap" x="74" y="104">OPEN: GET READS IT, DELETE CANCELS IT</text>
+<rect class="f-blk" x="105" y="177" width="170" height="50" rx="25"/><text class="f-id" x="190" y="199" text-anchor="middle">queued</text><text class="f-sub" x="190" y="215" text-anchor="middle">a send or a read due</text>
+<rect class="f-blk" x="355" y="177" width="170" height="50" rx="25"/><text class="f-id" x="440" y="199" text-anchor="middle">sending</text><text class="f-sub" x="440" y="215" text-anchor="middle">its confirm awaited</text>
+<rect class="f-blk" x="605" y="177" width="170" height="50" rx="25"/><text class="f-id" x="690" y="199" text-anchor="middle">verifying</text><text class="f-sub" x="690" y="215" text-anchor="middle">values awaited, 5 s</text>
+<rect class="f-blk" x="355" y="307" width="170" height="50" rx="25"/><text class="f-id" x="440" y="329" text-anchor="middle">reading</text><text class="f-sub" x="440" y="345" text-anchor="middle">its confirm awaited</text>
+<rect class="f-blk" x="885" y="177" width="150" height="50" rx="25"/><text class="f-id" x="960" y="199" text-anchor="middle">finished</text><text class="f-sub" x="960" y="215" text-anchor="middle">every target heard</text>
+<rect class="f-blk" x="885" y="307" width="150" height="50" rx="25"/><text class="f-id" x="960" y="329" text-anchor="middle">failed</text><text class="f-sub" x="960" y="345" text-anchor="middle">180 s after the POST</text>
+<path class="f-out" d="M275 202 L355 202" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="315" y="194" text-anchor="middle">its turn</text>
+<path class="f-out" d="M525 202 L605 202" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="565" y="194" text-anchor="middle">confirmed</text>
+<path class="f-out" d="M775 202 L885 202" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="830" y="194" text-anchor="middle">at its value</text>
+<path class="f-out" d="M690 177 L690 146 L190 146 L190 177" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="202" y="140">the wait over, a target not at its value</text>
+<path class="f-out" d="M190 227 L190 332 L355 332" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="200" y="324">its turn</text>
+<path class="f-out" d="M525 332 L690 332 L690 227" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="678" y="324" text-anchor="end">confirmed</text>
+<path class="f-out" d="M826 332 L883 332" marker-end="url(#a-ink)"/>
+<circle class="k-ink" cx="61" cy="202" r="5"/>
+<path class="f-out" d="M61 202 L105 202" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="30" y="188">POST</text>
+<text class="f-sub" x="202" y="246">a sleeper: only within 8 s of being heard</text>
+<text class="f-lab" x="24" y="416">GET …/devices/requests/1</text>
+<text class="f-sub" x="205.376" y="416">what it answers</text>
+<path class="f-rule" d="M24 423 L1048 423"/>
+<g class="mo-api-devices-states-still"><text class="f-msg" x="24" y="446">{"id": 1, "state": "queued", "sending", "verifying" or "reading", "targets": [{"item": "state/on", "value": false, "verified": "unknown"}]}</text></g>
+<g class="mo-api-devices-states-still"><text class="f-sub" x="24" y="466">once it has ended: 404, and its handled event has come with the result</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-0"><rect class="f-now" x="105" y="177" width="170" height="50" rx="25"/><text class="f-aid" x="190" y="199" text-anchor="middle">queued</text><text class="f-asub" x="190" y="215" text-anchor="middle">a send or a read due</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-1"><text class="f-msg" x="24" y="446">{"id": 1, "state": "queued", "targets": [{"item": "state/on", "value": false, "verified": "unknown"}]}</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-2"><text class="f-sub" x="24" y="466">POST …/commands [{"command": "off"}]: id 1, its send due</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-3"><path d="M275 202 L355 202" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-devices-states mo-api-devices-states-4"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-devices-states mo-api-devices-states-5"><rect class="f-now" x="355" y="177" width="170" height="50" rx="25"/><text class="f-aid" x="440" y="199" text-anchor="middle">sending</text><text class="f-asub" x="440" y="215" text-anchor="middle">its confirm awaited</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-6"><text class="f-msg" x="24" y="446">{"id": 1, "state": "sending", "targets": [{"item": "state/on", "value": false, "verified": "unknown"}]}</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-7"><text class="f-sub" x="24" y="466">the Off frame sent, its confirm awaited</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-8"><path d="M525 202 L605 202" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-devices-states mo-api-devices-states-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-devices-states mo-api-devices-states-10"><rect class="f-now" x="605" y="177" width="170" height="50" rx="25"/><text class="f-aid" x="690" y="199" text-anchor="middle">verifying</text><text class="f-asub" x="690" y="215" text-anchor="middle">values awaited, 5 s</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-11"><text class="f-msg" x="24" y="446">{"id": 1, "state": "verifying", "targets": [{"item": "state/on", "value": false, "verified": "unknown"}]}</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-12"><text class="f-sub" x="24" y="466">the plug's report awaited: 5 s left</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-13"><text class="f-sub" x="24" y="466">the plug's report awaited: 4 s left</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-14"><text class="f-sub" x="24" y="466">the plug's report awaited: 3 s left</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-15"><text class="f-sub" x="24" y="466">the plug's report awaited: 2 s left</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-16"><text class="f-sub" x="24" y="466">the plug's report awaited: 1 s left</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-17"><path d="M690 177 L690 146 L190 146 L190 177" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-devices-states mo-api-devices-states-18"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-devices-states mo-api-devices-states-19"><rect class="f-now" x="105" y="177" width="170" height="50" rx="25"/><text class="f-aid" x="190" y="199" text-anchor="middle">queued</text><text class="f-asub" x="190" y="215" text-anchor="middle">a send or a read due</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-20"><text class="f-msg" x="24" y="446">{"id": 1, "state": "queued", "targets": [{"item": "state/on", "value": false, "verified": "unknown"}]}</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-21"><text class="f-sub" x="24" y="466">no report came: state/on is read</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-22"><path d="M190 227 L190 332 L355 332" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-devices-states mo-api-devices-states-23"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-devices-states mo-api-devices-states-24"><rect class="f-now" x="355" y="307" width="170" height="50" rx="25"/><text class="f-aid" x="440" y="329" text-anchor="middle">reading</text><text class="f-asub" x="440" y="345" text-anchor="middle">its confirm awaited</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-25"><text class="f-msg" x="24" y="446">{"id": 1, "state": "reading", "targets": [{"item": "state/on", "value": false, "verified": "unknown"}]}</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-26"><text class="f-sub" x="24" y="466">the read sent, its confirm awaited</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-27"><path d="M525 332 L690 332 L690 227" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-devices-states mo-api-devices-states-28"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-devices-states mo-api-devices-states-29"><rect class="f-now" x="605" y="177" width="170" height="50" rx="25"/><text class="f-aid" x="690" y="199" text-anchor="middle">verifying</text><text class="f-asub" x="690" y="215" text-anchor="middle">values awaited, 5 s</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-30"><text class="f-msg" x="24" y="446">{"id": 1, "state": "verifying", "targets": [{"item": "state/on", "value": false, "verified": "unknown"}]}</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-31"><text class="f-sub" x="24" y="466">the read's answer awaited</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-32"><path d="M775 202 L885 202" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-devices-states mo-api-devices-states-33"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-devices-states mo-api-devices-states-34"><rect class="f-now" x="885" y="177" width="150" height="50" rx="25"/><text class="f-aid" x="960" y="199" text-anchor="middle">finished</text><text class="f-asub" x="960" y="215" text-anchor="middle">every target heard</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-35"><text class="f-msg" x="24" y="446">404; on the socket: {"e": "handled", "id": 1, "result": "finished", ... "verified": "synced" ...}</text></g>
+<g class="mo-api-devices-states mo-api-devices-states-36"><text class="f-sub" x="24" y="466">state/on heard false: finished, its handled event sent once, the request forgotten</text></g>
+<rect class="f-blk" x="24" y="487" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="496">a state GET shows, or a result</text>
+<rect class="f-band" x="232.4" y="487" width="18" height="12" rx="1"/>
+<text class="f-sub" x="258.4" y="496">open</text>
+<rect class="f-now" x="306.52" y="487" width="12" height="12" rx="2"/>
+<text class="f-sub" x="329.52" y="496">where it is</text>
+<path class="f-out" d="M411.6 493 L429.6 493"/>
+<text class="f-sub" x="437.6" y="496">what moves it</text>
+<style>.mo-api-devices-states { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-api-devices-states { animation-duration: 15s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-api-devices-states { animation-play-state: paused; }
+figure.diagram .mo-api-devices-states-still { opacity: 0; }
+figure.diagram .mo-api-devices-states-0 { animation-name: mo-api-devices-states-0; }
+figure.diagram .mo-api-devices-states-1 { animation-name: mo-api-devices-states-1; }
+figure.diagram .mo-api-devices-states-2 { animation-name: mo-api-devices-states-2; }
+figure.diagram .mo-api-devices-states-3 { animation-name: mo-api-devices-states-3; }
+figure.diagram .mo-api-devices-states-4 { animation-name: mo-api-devices-states-4; }
+figure.diagram .mo-api-devices-states-5 { animation-name: mo-api-devices-states-5; }
+figure.diagram .mo-api-devices-states-6 { animation-name: mo-api-devices-states-6; }
+figure.diagram .mo-api-devices-states-7 { animation-name: mo-api-devices-states-7; }
+figure.diagram .mo-api-devices-states-8 { animation-name: mo-api-devices-states-8; }
+figure.diagram .mo-api-devices-states-9 { animation-name: mo-api-devices-states-9; }
+figure.diagram .mo-api-devices-states-10 { animation-name: mo-api-devices-states-10; }
+figure.diagram .mo-api-devices-states-11 { animation-name: mo-api-devices-states-11; }
+figure.diagram .mo-api-devices-states-12 { animation-name: mo-api-devices-states-12; }
+figure.diagram .mo-api-devices-states-13 { animation-name: mo-api-devices-states-13; }
+figure.diagram .mo-api-devices-states-14 { animation-name: mo-api-devices-states-14; }
+figure.diagram .mo-api-devices-states-15 { animation-name: mo-api-devices-states-15; }
+figure.diagram .mo-api-devices-states-16 { animation-name: mo-api-devices-states-16; }
+figure.diagram .mo-api-devices-states-17 { animation-name: mo-api-devices-states-17; }
+figure.diagram .mo-api-devices-states-18 { animation-name: mo-api-devices-states-18; }
+figure.diagram .mo-api-devices-states-19 { animation-name: mo-api-devices-states-19; }
+figure.diagram .mo-api-devices-states-20 { animation-name: mo-api-devices-states-20; }
+figure.diagram .mo-api-devices-states-21 { animation-name: mo-api-devices-states-21; }
+figure.diagram .mo-api-devices-states-22 { animation-name: mo-api-devices-states-22; }
+figure.diagram .mo-api-devices-states-23 { animation-name: mo-api-devices-states-23; }
+figure.diagram .mo-api-devices-states-24 { animation-name: mo-api-devices-states-24; }
+figure.diagram .mo-api-devices-states-25 { animation-name: mo-api-devices-states-25; }
+figure.diagram .mo-api-devices-states-26 { animation-name: mo-api-devices-states-26; }
+figure.diagram .mo-api-devices-states-27 { animation-name: mo-api-devices-states-27; }
+figure.diagram .mo-api-devices-states-28 { animation-name: mo-api-devices-states-28; }
+figure.diagram .mo-api-devices-states-29 { animation-name: mo-api-devices-states-29; }
+figure.diagram .mo-api-devices-states-30 { animation-name: mo-api-devices-states-30; }
+figure.diagram .mo-api-devices-states-31 { animation-name: mo-api-devices-states-31; }
+figure.diagram .mo-api-devices-states-32 { animation-name: mo-api-devices-states-32; }
+figure.diagram .mo-api-devices-states-33 { animation-name: mo-api-devices-states-33; }
+figure.diagram .mo-api-devices-states-34 { animation-name: mo-api-devices-states-34; }
+figure.diagram .mo-api-devices-states-35 { animation-name: mo-api-devices-states-35; }
+figure.diagram .mo-api-devices-states-36 { animation-name: mo-api-devices-states-36; }
+}
+@keyframes mo-api-devices-states-0 { 0.000% { opacity: 0 } 2.067% { opacity: 0 } 3.267% { opacity: 1 } 8.733% { opacity: 1 } 9.933% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-1 { 0.000% { opacity: 0 } 2.667% { opacity: 0 } 2.668% { opacity: 1 } 9.333% { opacity: 1 } 9.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-2 { 0.000% { opacity: 0 } 2.667% { opacity: 0 } 2.668% { opacity: 1 } 9.333% { opacity: 1 } 9.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-3 { 0.000% { opacity: 0 } 6.067% { opacity: 0 } 7.267% { opacity: 1 } 8.733% { opacity: 1 } 9.933% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-4 { 0.000% { opacity: 0; transform: translate(275px, 202px) } 6.133% { opacity: 0; transform: translate(275px, 202px) } 6.667% { opacity: 1; transform: translate(275px, 202px) } 9.333% { opacity: 1; transform: translate(355px, 202px) } 9.867% { opacity: 0; transform: translate(355px, 202px) } 100.000% { opacity: 0; transform: translate(355px, 202px) } }
+@keyframes mo-api-devices-states-5 { 0.000% { opacity: 0 } 8.733% { opacity: 0 } 9.933% { opacity: 1 } 14.067% { opacity: 1 } 15.267% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-6 { 0.000% { opacity: 0 } 9.333% { opacity: 0 } 9.334% { opacity: 1 } 14.667% { opacity: 1 } 14.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-7 { 0.000% { opacity: 0 } 9.333% { opacity: 0 } 9.334% { opacity: 1 } 14.667% { opacity: 1 } 14.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-8 { 0.000% { opacity: 0 } 11.400% { opacity: 0 } 12.600% { opacity: 1 } 14.067% { opacity: 1 } 15.267% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-9 { 0.000% { opacity: 0; transform: translate(525px, 202px) } 11.467% { opacity: 0; transform: translate(525px, 202px) } 12.000% { opacity: 1; transform: translate(525px, 202px) } 14.667% { opacity: 1; transform: translate(605px, 202px) } 15.200% { opacity: 0; transform: translate(605px, 202px) } 100.000% { opacity: 0; transform: translate(605px, 202px) } }
+@keyframes mo-api-devices-states-10 { 0.000% { opacity: 0 } 14.067% { opacity: 0 } 15.267% { opacity: 1 } 47.400% { opacity: 1 } 48.600% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-11 { 0.000% { opacity: 0 } 14.667% { opacity: 0 } 14.668% { opacity: 1 } 48.000% { opacity: 1 } 48.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-12 { 0.000% { opacity: 0 } 14.667% { opacity: 0 } 14.668% { opacity: 1 } 21.333% { opacity: 1 } 21.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-13 { 0.000% { opacity: 0 } 21.333% { opacity: 0 } 21.334% { opacity: 1 } 28.000% { opacity: 1 } 28.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-14 { 0.000% { opacity: 0 } 28.000% { opacity: 0 } 28.001% { opacity: 1 } 34.667% { opacity: 1 } 34.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-15 { 0.000% { opacity: 0 } 34.667% { opacity: 0 } 34.668% { opacity: 1 } 41.333% { opacity: 1 } 41.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-16 { 0.000% { opacity: 0 } 41.333% { opacity: 0 } 41.334% { opacity: 1 } 48.000% { opacity: 1 } 48.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-17 { 0.000% { opacity: 0 } 47.400% { opacity: 0 } 48.600% { opacity: 1 } 50.067% { opacity: 1 } 51.267% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-18 { 0.000% { opacity: 0; transform: translate(690px, 177px) } 47.467% { opacity: 0; transform: translate(690px, 177px) } 48.000% { opacity: 1; transform: translate(690px, 177px) } 48.147% { opacity: 1; transform: translate(690px, 146px) } 50.520% { opacity: 1; transform: translate(190px, 146px) } 50.667% { opacity: 1; transform: translate(190px, 177px) } 51.200% { opacity: 0; transform: translate(190px, 177px) } 100.000% { opacity: 0; transform: translate(190px, 177px) } }
+@keyframes mo-api-devices-states-19 { 0.000% { opacity: 0 } 50.067% { opacity: 0 } 51.267% { opacity: 1 } 54.067% { opacity: 1 } 55.267% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-20 { 0.000% { opacity: 0 } 50.667% { opacity: 0 } 50.668% { opacity: 1 } 54.667% { opacity: 1 } 54.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-21 { 0.000% { opacity: 0 } 50.667% { opacity: 0 } 50.668% { opacity: 1 } 54.667% { opacity: 1 } 54.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-22 { 0.000% { opacity: 0 } 54.067% { opacity: 0 } 55.267% { opacity: 1 } 56.733% { opacity: 1 } 57.933% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-23 { 0.000% { opacity: 0; transform: translate(190px, 227px) } 54.133% { opacity: 0; transform: translate(190px, 227px) } 54.667% { opacity: 1; transform: translate(190px, 227px) } 55.704% { opacity: 1; transform: translate(190px, 332px) } 57.333% { opacity: 1; transform: translate(355px, 332px) } 57.867% { opacity: 0; transform: translate(355px, 332px) } 100.000% { opacity: 0; transform: translate(355px, 332px) } }
+@keyframes mo-api-devices-states-24 { 0.000% { opacity: 0 } 56.733% { opacity: 0 } 57.933% { opacity: 1 } 62.067% { opacity: 1 } 63.267% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-25 { 0.000% { opacity: 0 } 57.333% { opacity: 0 } 57.334% { opacity: 1 } 62.667% { opacity: 1 } 62.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-26 { 0.000% { opacity: 0 } 57.333% { opacity: 0 } 57.334% { opacity: 1 } 62.667% { opacity: 1 } 62.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-27 { 0.000% { opacity: 0 } 62.067% { opacity: 0 } 63.267% { opacity: 1 } 64.733% { opacity: 1 } 65.933% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-28 { 0.000% { opacity: 0; transform: translate(525px, 332px) } 62.133% { opacity: 0; transform: translate(525px, 332px) } 62.667% { opacity: 1; transform: translate(525px, 332px) } 64.296% { opacity: 1; transform: translate(690px, 332px) } 65.333% { opacity: 1; transform: translate(690px, 227px) } 65.867% { opacity: 0; transform: translate(690px, 227px) } 100.000% { opacity: 0; transform: translate(690px, 227px) } }
+@keyframes mo-api-devices-states-29 { 0.000% { opacity: 0 } 64.733% { opacity: 0 } 65.933% { opacity: 1 } 70.067% { opacity: 1 } 71.267% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-30 { 0.000% { opacity: 0 } 65.333% { opacity: 0 } 65.334% { opacity: 1 } 70.667% { opacity: 1 } 70.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-31 { 0.000% { opacity: 0 } 65.333% { opacity: 0 } 65.334% { opacity: 1 } 70.667% { opacity: 1 } 70.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-32 { 0.000% { opacity: 0 } 70.067% { opacity: 0 } 71.267% { opacity: 1 } 72.733% { opacity: 1 } 73.933% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-33 { 0.000% { opacity: 0; transform: translate(775px, 202px) } 70.133% { opacity: 0; transform: translate(775px, 202px) } 70.667% { opacity: 1; transform: translate(775px, 202px) } 73.333% { opacity: 1; transform: translate(885px, 202px) } 73.867% { opacity: 0; transform: translate(885px, 202px) } 100.000% { opacity: 0; transform: translate(885px, 202px) } }
+@keyframes mo-api-devices-states-34 { 0.000% { opacity: 0 } 72.733% { opacity: 0 } 73.933% { opacity: 1 } 99.400% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-35 { 0.000% { opacity: 0 } 73.333% { opacity: 0 } 73.334% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-devices-states-36 { 0.000% { opacity: 0 } 73.333% { opacity: 0 } 73.334% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>
