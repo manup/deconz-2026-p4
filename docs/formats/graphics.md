@@ -731,6 +731,14 @@ A writer checks besides what a reader does not: every id unique and not 0, every
 - **A device's own.** A DDF bundle may carry one graphic, an `EXTF` chunk of type `GRPH` whose body is the file's octets.
 - **The text form.** `tools/grph` compiles a file from JSON, in millimetres, degrees and fractions, and back, checks one, renders one to a PNG, uploads one.
 
+![Every device picture of the library](graphics/library.png)
+
+[`example/library`](graphics/example/library.json): an instance of each device picture of the library by its symbol's name, among them [`sensor/climate-square`](../../graphics/sensor/climate-square.json), [`sensor/light-level`](../../graphics/sensor/light-level.json) and [`router/repeater`](../../graphics/router/repeater.json). A click on a bulb or on the meter switches it.
+
+![The marks a plan places on its devices](graphics/marks.png)
+
+[`example/marks`](graphics/example/marks.json): the library's marks, `mark/*`, the small glyphs in a circle that the web app's plan places on a device. Those with inputs have controls.
+
 ## What version 0 keeps but does not run
 
 - A transition's `crossfade` is kept in the file; a renderer replaces a state's values with the next state's at once.
@@ -777,6 +785,8 @@ A writer checks besides what a reader does not: every id unique and not 0, every
  "traffic": {"file": "example/traffic", "size": [480, 180], "time": 2400, "controls": [{"input": "out", "label": "Out of order"}]},
  "tests": {"file": "example/tests", "size": [640, 200], "inputs": {"value": 50}, "controls": [{"input": "value", "label": "Value"}]},
  "gestures": {"file": "example/gestures", "size": [360, 160], "controls": [{"input": "click", "label": "Click, as a gesture would"}]},
+ "library": {"file": "example/library", "size": [640, 640], "time": 300, "actions": true, "instances": {"1": {"state/on": 1, "state/bri": 220, "state/colormode": {"ct": 454}}, "2": {"state/on": 1, "state/bri": 254, "state/colormode": {"ct": 300}}, "3": {"state/on": 0, "state/bri": 254, "state/colormode": {"ct": 454}}, "4": {"state/on": 1, "state/power": 120}, "5": {"state/presence": 1, "state/temperature": 2150}, "6": {"state/temperature": 2150, "state/humidity": 4800}, "7": {"state/temperature": 1850, "state/humidity": 5500, "state/pressure": 1008}, "8": {"state/lightlevel": 22000, "state/lux": 160}, "10": {"state/open": 1}, "11": {"state/open": 1}}},
+ "marks": {"file": "example/marks", "size": [640, 300], "actions": true, "instances": {"1": {"state/on": 1, "state/bri": 220, "state/colormode": {"ct": 454}}, "2": {"state/on": 1}, "3": {"state/presence": 1}, "4": {"state/temperature": 2300}}, "controls": [{"instance": "1", "input": "state/on", "label": "Light on"}, {"instance": "2", "input": "state/on", "label": "Plug on"}, {"instance": "3", "input": "state/presence", "label": "Presence"}, {"instance": "4", "input": "state/temperature", "label": "Temperature", "divisor": 100, "unit": "°C"}]},
  "colours": {"file": "example/colours", "size": [640, 140]},
  "ramps": {"file": "example/ramps", "size": [640, 200], "inputs": {"place": 650}, "controls": [{"input": "place", "label": "Place, in thousandths"}]}}
 </script>
@@ -805,9 +815,19 @@ A writer checks besides what a reader does not: every id unique and not 0, every
 <link rel="preload" as="fetch" crossorigin href="graphics/example/traffic.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/tests.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/gestures.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/library.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/marks.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/colours.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/ramps.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/light/bulb-e14.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/light/bulb-gu10.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/climate-square.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/light-level.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/router/repeater.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/mark/gateway.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/mark/light-level.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/mark/motion.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/mark/plug.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/mark/repeater.grph">
 <link rel="stylesheet" href="figures.css">
 <script type="module" src="../../webapp/js/grph-figures.js"></script>
