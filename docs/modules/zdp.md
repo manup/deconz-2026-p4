@@ -12,7 +12,7 @@ The zdp module turns the frames of Zigbee's device profile into fields, and fiel
 
 ![Requests on the left, the responses that answer them on the right, grouped by who sends them. The interview sends Node_Desc_req, Active_EP_req and Simple_Desc_req and reads the device's kind, its endpoints and each endpoint's clusters. The binding round sends Bind_req, Unbind_req and Mgmt_Bind_req and reads a status or a page of the binding table. The network map sends Mgmt_Lqi_req and reads a page of the neighbour table. A delete sends Mgmt_Leave_req once, and nothing waits for an answer. Highlighted above the arrows: each response's cluster is its request's with the top bit, 0x8000, set.](../images/zdp-pairs.png)
 
-A Bind_req or an Unbind_req goes to a device's endpoint or to a group, as the binding round binds a groupcast binding.
+A Bind_req or an Unbind_req can name a device's endpoint or a group. The binding round uses a group for a groupcast binding.
 
 **zdp_spec** names the device profile's identifiers as the specification names them: the profile, its request and response clusters, status codes and a binding's address modes. Every module takes them from here.
 

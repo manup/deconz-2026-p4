@@ -70,7 +70,7 @@ Host: localhost:8080
 | `state` | object | `any_on` when one of its reachable lights is on, `all_on` when every one is. |
 | `type` | string | `LightGroup`, `Luminaire`, `Lightsource` or `Room`. |
 
-With no light reachable, both are false.
+When no light in the group is reachable, both are false.
 
 **Errors**
 
@@ -198,7 +198,7 @@ Switches all the group's lights at once.
 
 The commands go in deCONZ v2's order, on, bri, hue and sat, xy, ct_inc, bri_inc, ct, alert, effect, with off last. A command none of the group's lights takes, such as the colour loop to lights without one, isn't sent; its key is answered as the others. Each success gives the value asked.
 
-![A sequence between a client, the gateway and lights 5 and 6 of group 3. The PUT of on true is answered at once. The gateway sends one On to group 3's address, highlighted, which both lights hear. It waits 1.4 seconds: the transition, here none, 0.4 seconds for the groupcast, and one more. Then it reads light 5's state, which says on, and the group's changed event tells any_on true, all_on false; 250 milliseconds later it reads light 6, and the next event tells both true. On the site the messages play in order.](../images/api-groups-action.png)
+![A sequence between a client, the gateway and lights 5 and 6 of group 3. The PUT of on true is answered at once. The gateway sends one On to group 3's address, highlighted, which both lights hear. It waits 1.4 seconds. That is the transition, which is 0 here, plus 0.4 seconds for the groupcast and 1 second more. Then it reads light 5's state, which says on, and the group's changed event tells any_on true, all_on false; 250 milliseconds later it reads light 6, and the next event tells both true. On the site the messages play in order.](../images/api-groups-action.png)
 
 **Example**
 

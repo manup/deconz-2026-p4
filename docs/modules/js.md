@@ -48,7 +48,7 @@ Setting `Item.val` changes the item right away, so a script that fails later has
 
 ## Rules
 
-- Copy out what a run gave, its result or its error, before the scratch arena is rewound.
+- Copy out a run's result or error before the caller rewinds the scratch arena.
 - Anything new that loops must count steps, and anything new that nests must count depth. The limits keep a bad DDF from stalling the core queue or overflowing its stack. Raising the depth limit means checking that stack again.
 - The expected answers in `test/fixtures/js/` come from Duktape. When p4 disagrees, p4 is wrong; the files are never edited to match p4.
 

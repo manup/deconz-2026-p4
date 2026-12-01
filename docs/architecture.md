@@ -14,7 +14,7 @@ Each thread owns what it talks to, and threads only exchange messages. Everythin
 
 Each module is a library that links only the modules below it.
 
-**app** is the program itself. It reads the options, decides which actors run, and starts and stops them; between the two, main only waits for a stop signal.
+**app** is the program itself. It reads the options, decides which actors run, and starts and stops them. Between the start and the stop, main only waits for a stop signal.
 
 **rest** is the REST API. It runs on the core thread and reads the devices straight from the core actor, so there is no copy that can go out of date.
 

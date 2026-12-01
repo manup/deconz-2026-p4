@@ -391,7 +391,7 @@ Each key is answered at its own address, in the order of the keys' names, with t
 
 The gateway goes on after the answer until the light says it is at its values:
 
-![A state machine, its states named as GET of a request on /devices names them: the commands are queued, sent, then the value is waited for in verifying. Heard at its value, the change is finished, highlighted. Not heard so within 5 seconds, the value is read back; still not at its value 5 seconds after the read, the commands are sent again. A refusal ends it at once, and 180 seconds after its start it has failed. On the site two cases play in real time: a report lost and read back, and a light that missed the command and is sent it again.](../images/api-lights-statechange.png)
+![A state machine, its states named as GET of a request on /devices names them: the commands are queued, sent, then the value is waited for in verifying. When the light is heard at its value, the change is finished. The finished result is highlighted. Not heard so within 5 seconds, the value is read back; still not at its value 5 seconds after the read, the commands are sent again. A refusal ends it at once, and 180 seconds after its start it has failed. On the site two cases play in real time: a report lost and read back, and a light that missed the command and is sent it again.](../images/api-lights-statechange.png)
 
 A later PUT that sets the same state replaces a change still open. A change that ends refused or failed tells nothing of its own: GET keeps what the light said last.
 
