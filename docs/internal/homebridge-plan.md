@@ -34,7 +34,6 @@ it in API version 1, as p4 does.
 | A siren: `PUT …/state` `alert` `blink`, `select` or `lselect` with `ontime`, `none` to stop | built (step 4), not tried on air | **degrades**: built, not tried on air |
 | `GET /devices/<uniqueid>/state/buttonevent/introspect` of each `ZHASwitch` | served from the DDF's `buttonevents` (step 6) | **degrades**: a switch whose DDF lists none (81 of 98) and whose model is not in the plugin's own table shows no buttons |
 | With no host configured, SSDP and phoscon.de every 300 s: an SSDP answer kept by its `GWID.phoscon.de`, a host kept only if `/description.xml` answers | SSDP and `/description.xml` (step 5); phoscon.de not | works on a LAN, by SSDP |
-| HomeKit's hue and saturation on a light whose DDF gives a static gamut with blue at (0, 0), as IKEA's colour bulbs' do | the gamut answered as deCONZ v2 answers it | **degrades**, in deCONZ v2 too: the plugin's conversion throws and sends nothing |
 | `/alarmsystems/<id>` and its arm and disarm | 404, caught | **degrades**: no alarm system |
 | `GET /devices/<mac>/ddf` when an accessory is first added | 404, caught | a log line |
 | `DELETE /config/whitelist/<apikey>` at its reset, every error swallowed; `POST /config/restartapp` when the user asks | error 4 | unused unless asked |
@@ -169,9 +168,11 @@ written through HAP's insecure mode:
 - Tischlampe's brightness and colour temperature at once: the colour temperature at once, the
   brightness 11 s later after 4 sends (`groups-plan.md` §4.4); HomeKit showed the old
   brightness meanwhile.
-- A colour temperature replaced by the next request before it ended: the last report
-  mid-move (359 of 300) stayed the state, no read after.
-- Light 8's hue and saturation sent no request: the plugin's `hsvToXy` threw "r: not a number"
-  on the gamut its DDF's static items give, blue at (0, 0). deCONZ v2 answers the same gamut,
-  so it is the DDF's and the plugin's, not p4's.
+- A colour temperature replaced by the next request within 4 s: the state stayed the last
+  report mid-move (359 of 300), as a value is set by what the device reports, not by the PUT
+  (`http-parity.md`'s deviation of `setValue`).
+- Light 8's hue and saturation sent no request: the plugin at `0d82ea5` calls
+  `hsvToXy(h, s, gamut)`, while the hb-lib-tools it installs, 4.0.0-6 under homebridge-lib
+  9.0.0-0, takes `hsvToXy({h, s, v}, gamut)` and throws "r: not a number" for any gamut. Every
+  colour light fails so on any gateway; it is the plugin's prerelease, not p4's.
 - Then the lights were set back, the link and the key removed, the cache deleted.
