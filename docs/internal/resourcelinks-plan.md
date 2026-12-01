@@ -144,6 +144,10 @@ Ids are those `ModelRestId_Parse` reads, 1 to 65535, an id given in the run mark
 bitmap of 8 KiB, so no id bound follows from the count. Each refusal counted; the sizes
 checked against the budget with `memory-map.py`, at 100 and at a build's own count.
 
+The owner, 2026-12-01, of a graphic's links, one for each instance bound
+(`graphics-plan.md` §6): "we might need to raise the limits on desktop we have no memory
+issue". A desktop build's count is proposed at 1000, the pool then 1.25 MiB.
+
 ## 5. Steps
 
 Each with its suites, green in the three builds, and its rows in `http-parity.md`,

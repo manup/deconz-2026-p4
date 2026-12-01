@@ -140,6 +140,13 @@ The owner, 2026-11-26:
   a device that gives no value keep their network address; the address stays in the node's
   title and in the panel's network part.
 
+- On graphics on the map, 2026-12-01: "for now the current node position is used, we will
+  also add options to show just the generic node icon (as we have currently) in the device
+  details on the right side we can draw also the actual graphics". So a floor plan is the
+  map's ground, the nodes where the map places them; a node drawn as its device's graphic
+  or its mark, as chosen; the panel drawing the chosen device's graphic
+  (`graphics-plan.md` §7).
+
 So step 4 of §4 becomes: the socket's commands (the http actor reading a client's text
 frames, a socket's event kinds), the frame events on deCONZ v2's stream to the sockets that
 asked, their rate.
