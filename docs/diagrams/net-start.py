@@ -44,7 +44,7 @@ def build():
     seq.skip(26)
     seq.msg('actor', 'store', 'save job', 'when one is due')
     seq.msg('store', 'actor', 'job done', back=True)
-    seq.frame('actor', 'store', y0, 'WHILE UP', pad=66)
+    seq.frame('actor', 'store', y0, 'WHILE UP', pad=84)
 
     seq.skip(8)
     seq.msg('sup', 'actor', 'STOP')

@@ -48,8 +48,8 @@
 <text class="f-sub" x="572" y="541">when one is due</text>
 <text class="f-msg" x="958" y="566" text-anchor="end">job done</text>
 <path class="f-back" d="M968 572 L562 572" marker-end="url(#a-line)"/>
-<rect class="f-alt" x="494" y="486" width="542" height="106" rx="2"/>
-<text class="f-cap" x="502" y="500">WHILE UP</text>
+<rect class="f-alt" x="476" y="486" width="578" height="106" rx="2"/>
+<text class="f-cap" x="484" y="500">WHILE UP</text>
 <text class="f-msg" x="122" y="616">STOP</text>
 <path class="f-out" d="M112 622 L558 622" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="572" y="650">last save</text>

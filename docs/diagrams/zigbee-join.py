@@ -43,7 +43,7 @@ def build():
                       ('Read Attributes', 'its response', 'Basic: manufacturer, model')]:
         seq.msg('dev', 'zb', q, sub)
         seq.msg('zb', 'dev', r, back=True)
-    seq.self_msg('dev', 'a DDF matched: its sub-devices made')
+    seq.self_msg('dev', 'a DDF matched', 'its sub-devices made')
     seq.skip(6)
     seq.label('THE BINDING ROUND', x=156)
     seq.skip(4)
