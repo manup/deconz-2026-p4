@@ -148,8 +148,16 @@ def build():
     bri(254, 24.5, 27.0)
     say(24.5, 27.0, 'its report says 254: finished')
 
-    ly = f.legend(jy + 52, [('blk', 'a state, a result'), ('out', 'what moves it'), ('back', 'its send tried again'),
-                            ('amb', 'the result a request hopes for')])
+    keys = [('blk', 'a state, a result'), ('out', 'what moves it'), ('back', 'its send tried again')]
+    ly = f.legend(jy + 52, keys)
+    # amber is the hoped-for result in the still, the state it is in while it plays: one meaning at a time
+    lx = MX + sum(18 + S2 + figure.textW(w, 'f-sub') + figure.S5 for _, w in keys)
+
+    def key(cls, words):
+        return motion.rect(lx, ly - 9, 18, 12, cls, rx=1) + m.text(lx + 18 + S2, ly, words, 'f-sub')
+
+    m.still(key('f-amb', 'the result a request hopes for'))
+    m.at(0, m.period, key('f-now', 'the state it is in, then its result'))
     m.end()
     f.h = ly + S4
     return f
