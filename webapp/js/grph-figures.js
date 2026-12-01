@@ -19,9 +19,10 @@
    <kind>/<name>.grph. A symbol is played on its own, given `inputs`; a drawing's
    instances are given theirs by `instances`, by chain. A control is {input, label,
    instance, divisor, unit, values}: a bool a check box, a number a slider, a trigger a
-   button, a colour a choice of a few, and a number with `values` a button for each,
-   given again on each press. With `actions`, toggle, on and off sent by a gesture switch
-   the instance that sent them, as the web app switches the light it follows.
+   button, a colour a choice of a few of each colour mode, and a number with `values` a
+   button for each, given again on each press. The last few events the graphic sent are
+   said under it. With `actions`, toggle, on and off sent by a gesture switch the instance
+   that sent them, as the web app switches the light it follows.
 
    The canvas's text is the still's, then each control's value, so a screen reader hears
    what the picture shows now. Where a file cannot be fetched, a page opened from the
@@ -35,8 +36,13 @@ import {createPlayer} from './grph-play.js';
 
 const PAD = 16;                         /* px around a figure's graphic */
 
-const COLOURS = [['Warm white', {ct: 454}], ['White', {ct: 300}], ['Cool white', {ct: 175}],
-                 ['Red', {xy: [0.675, 0.322]}], ['Green', {xy: [0.17, 0.7]}], ['Blue', {xy: [0.167, 0.04]}]];
+const SENT = 4;                         /* the events said under a figure, the latest last */
+
+/* A colour of each mode a light gives: ct in mired, xy, hue and saturation. */
+export const COLOURS = [['Warm white, ct 454', {ct: 454}], ['White, ct 300', {ct: 300}], ['Cool white, ct 175', {ct: 175}],
+                 ['Red, xy 0.675 0.322', {xy: [0.675, 0.322]}], ['Green, xy 0.17 0.7', {xy: [0.17, 0.7]}],
+                 ['Blue, xy 0.167 0.04', {xy: [0.167, 0.04]}], ['Orange, hue 5000 sat 254', {hs: [5000, 254]}],
+                 ['Violet, hue 49000 sat 200', {hs: [49000, 200]}], ['Pale cyan, hue 32000 sat 90', {hs: [32000, 90]}]];
 
 /* Each graphic the page links, by its name: <kind>/<name> → its URL. */
 function linkedFiles() {
@@ -110,6 +116,7 @@ function play(img, settings, docs) {
     const values = new Map();           /* a control's key, chain and input, → its value as last given */
     const shown = new Map();            /* the same key → how its control shows a value */
     const said = [];                    /* each control's label and how its value is said */
+    const log = [];                     /* the events sent, as said */
     let ratio = window.devicePixelRatio || 1;
     let view = null;
     let ops = [];
@@ -188,10 +195,13 @@ function play(img, settings, docs) {
         describe();
     }
 
-    /* An event said under the canvas; toggle, on and off of a gesture applied as an action. */
+    /* An event said under the canvas after the last few; toggle, on and off of a gesture
+       applied as an action. */
     function onEvent(chain, event, isGesture) {
         const key = chain.join('/');
-        sent.textContent = `Sent ${event.name} ${event.value}`;
+        log.push(`${event.name} ${event.value}`);
+        log.splice(0, log.length - SENT);
+        sent.textContent = 'Sent ' + log.join(', ');
 
         if (!settings.actions || !isGesture || !['toggle', 'on', 'off'].includes(event.name))
             return;
@@ -352,4 +362,6 @@ async function main() {
     }
 }
 
-main();
+/* a page plays its figures; Node, reading the choices, does not */
+if (typeof document !== 'undefined')
+    main();

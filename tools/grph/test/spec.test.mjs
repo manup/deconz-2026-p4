@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import {existsSync, readdirSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {checkReferences, checkStructure, read, write} from '../../../webapp/js/grph.js';
+import {COLOURS} from '../../../webapp/js/grph-figures.js';
 import {symbolAt} from '../../../webapp/js/grph-pose.js';
 import {compile} from '../text.mjs';
 import {PAGE, figures, fileOf, smallDoc, written} from '../spec.mjs';
@@ -73,4 +74,17 @@ test('each figure has its still, each file it plays is linked by the page, and e
             assert.ok(symbol.inputs.some((i) => i.name === c.input), `${name}: ${c.input}`);
         }
     }
+});
+
+test('each colour a figure gives is one its control offers, and the choices hold each colour mode', () => {
+    const offered = new Set(COLOURS.map(([, v]) => JSON.stringify(v)));
+    const given = (inputs) => Object.values(inputs || {}).filter((v) => v && typeof v === 'object');
+
+    for (const [name, figure] of Object.entries(figures(page))) {
+        for (const colour of [given(figure.inputs), ...Object.values(figure.instances || {}).map(given)].flat())
+            assert.ok(offered.has(JSON.stringify(colour)), `${name}: ${JSON.stringify(colour)} is a choice`);
+    }
+
+    for (const mode of ['ct', 'xy', 'hs'])
+        assert.ok(COLOURS.some(([, v]) => mode in v), mode);
 });
