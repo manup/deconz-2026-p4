@@ -59,9 +59,10 @@ def build():
     bits(f, y2 - 6)
     f.block(X0, y2, 7 * U, 48, '0x7f', 'DEVICE_TAG_ANSWER', 'tag', center=True)
     f.block(X0 + 7 * U, y2, 9 * U, 48, 'index', 'the device\'s index', center=True)
+    f.text(X0, y2 + 48 + 20, 'on zcl_server\'s answers, a group command, a device asked to leave', 'f-sub')
 
     # the kinds
-    ky = y2 + 48 + 48
+    ky = y2 + 48 + 60
     f.group(MX, ky, W - 2 * MX, 'kind', 'which machine the confirm goes to')
     kinds = [('0', 'DEVICE_TAG_INTERVIEW'), ('1', 'DEVICE_TAG_BIND'), ('2', 'DEVICE_TAG_READ'),
              ('3', 'DEVICE_TAG_CHANGE'), ('4', 'DEVICE_TAG_NEIGHBORS'), ('5 6 7', 'free')]
@@ -74,17 +75,25 @@ def build():
         f.text(x + 44, y, name, 'f-lab' if name != 'free' else 'f-sub')
         kpos.append((x, y))
 
-    # how a confirm is read
+    # how a confirm is read: two confirms of the read come back while it waits at step 37
     ry = ky + 28 + 2 * 22 + 34
-    f.group(MX, ry, W - 2 * MX, 'a confirm', 'Device_OnConfirm reads its tag, DeviceTag_Read')
-    jx, jy = MX, ry + 34
+    f.group(MX, ry, W - 2 * MX, 'a confirm', 'Device_OnConfirm reads its tag, DeviceTag_Read; the read waits at step 37')
+    cw, ch = 200, 46
+    cy1 = ry + 24
+    cy2 = cy1 + ch + 14
+    f.block(MX, cy1, cw, ch, '0x0aa5', 'slot 5, kind 2, step 37', center=True)
+    f.block(MX, cy2, cw, ch, '0x0aa4', 'slot 5, kind 2, step 36', 'gap', center=True)
+    nx = MX + cw + 24
+    for y, line in ((cy1, 'the step it waits for: taken'),
+                    (cy2, 'a step behind, too late: counted, dropped, nothing moves')):
+        f.fits(line, 'f-sub', W - MX - nx, 'the confirm\'s note')
+        f.text(nx, y + ch / 2.0 + 4, line, 'f-sub')
+
+    jx, jy = MX, cy2 + ch + 40
     m = motion.Motion(f, 'device-tag', period=13)
     still1 = 'a step told apart from the 63 before it; eight kinds, five taken'
-    still2 = 'a confirm of an older step reaches its machine as one, and is counted and dropped'
     f.fits(still1, 'f-msg', W - 2 * MX, 'the still readout')
-    f.fits(still2, 'f-sub', W - 2 * MX, 'the still readout')
     m.still(motion.text(jx, jy, still1, 'f-msg'))
-    m.still(motion.text(jx, jy + 20, still2, 'f-sub'))
 
     def lit(i, t0, t1, name, sub):
         x, w = xs[i]
@@ -96,7 +105,18 @@ def build():
         m.at(t0, t1, m.text(jx, jy, mono, 'f-msg'), 0)
         m.at(t0, t1, m.text(jx, jy + 20, words, 'f-sub'), 0)
 
+    def confirm(y, name, sub, t0, t1):
+        m.at(t0, t1, motion.rect(MX, y, cw, ch, 'f-now'))
+        m.at(t0, t1, motion.text(MX + cw / 2.0, y + ch / 2.0 - 3, name, 'f-aid', 'middle'))
+        m.at(t0, t1, motion.text(MX + cw / 2.0, y + ch / 2.0 + 13, sub, 'f-asub', 'middle'))
+
+    # in motion the taken confirm is lit only while it is read
+    m.still(motion.rect(MX, cy1, cw, ch, 'f-amb') +
+            motion.text(MX + cw / 2.0, cy1 + ch / 2.0 - 3, '0x0aa5', 'f-aid', 'middle') +
+            motion.text(MX + cw / 2.0, cy1 + ch / 2.0 + 13, 'slot 5, kind 2, step 37', 'f-asub', 'middle'))
+
     say(0.0, 1.6, 'confirm · tag 0x0aa5 · SUCCESS', 'a read\'s confirm comes back from the network')
+    confirm(cy1, '0x0aa5', 'slot 5, kind 2, step 37', 0.0, 9.4)
     lit(0, 1.6, 4.0, 'slot', 'the device\'s index + 1')
     say(1.6, 4.0, 'slot 5 · not 0x7f', 'a machine\'s: the device in slot 5, index 4, its frames counted')
     lit(1, 4.0, 6.4, 'kind', 'the machine')
@@ -106,6 +126,7 @@ def build():
     say(4.0, 6.4, 'kind 2 · DeviceRead_Confirm', 'handed to the device\'s item read')
     lit(2, 6.4, 9.4, 'step', 'its low 6 bits')
     say(6.4, 9.4, 'step 37 · the read\'s step is 37', 'DeviceTag_IsStep: the read it waits for is confirmed')
+    confirm(cy2, '0x0aa4', 'slot 5, kind 2, step 36', 9.4, 13.0)
     lit(2, 9.4, 13.0, 'step', 'its low 6 bits')
     say(9.4, 13.0, 'step 36 · the read\'s step is 37', 'a confirm that came too late: counted, dropped, '
         'nothing moves')

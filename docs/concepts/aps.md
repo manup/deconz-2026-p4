@@ -20,9 +20,7 @@ The table doesn't know about devices, so below the device layer nothing stops on
 
 ![A sequence in two parts across four lifelines: a sender on the core thread, net, the stack with the RCP, and the device. Acknowledged, as for interviews, binding rounds, writes and OTA answers: the request goes to net, net hands it to the stack under its own tag, the frame reaches the device, the device's APS ack comes back, the stack reports delivered, and the sender's confirm of success, highlighted, means the device has the frame; an answer, if one is due, comes up like any other frame. Not acknowledged, as for item reads and commands: the stack reports the frame sent, the confirm of success means only that it left, and the device's answer, highlighted, is the only sign it arrived.](../images/aps-ack.png)
 
-**The tag** is a number the sender puts on its request, and the confirm carries it back.
-
-![The tag of an invented item read: a slot field naming the device, a kind field naming the sender, and a step field with the low six bits of the sender's step, drawn over the tag's sixteen bits. Below, the tag of an answer no sender waits for: 0x7f, which is no device's slot, and the device's index. At the bottom two confirms of the same read come back while it waits at step 13: the one of step 12 is late and ignored; the one of step 13, highlighted, is taken.](../images/aps-tag.png)
+**The tag** is a number the sender puts on its request, and the confirm carries it back. It names the device, the sender and the sender's step, as [the device module](../modules/device.md#one-step-of-a-machine) draws it. net never reads it: it gives the stack a tag of its own and hands this one back with the confirm.
 
 **The confirm** ends the request. It comes back once for every request, even one that never left: net confirms at once a request it can't take, its table confirms one it flushes or that runs out of time, and otherwise the stack's outcome does. Its status says which happened.
 
