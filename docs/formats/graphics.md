@@ -733,11 +733,83 @@ A writer checks besides what a reader does not: every id unique and not 0, every
 
 ![Every device picture of the library](graphics/library.png)
 
-[`example/library`](graphics/example/library.json): an instance of each device picture of the library by its symbol's name, among them [`sensor/climate-square`](../../graphics/sensor/climate-square.json), [`sensor/light-level`](../../graphics/sensor/light-level.json) and [`router/repeater`](../../graphics/router/repeater.json). A click on a bulb or on the meter switches it, and the controls play the window, the square thermometer and the light sensor.
+[`example/library`](graphics/example/library.json): the library's three bulbs, its meter plug, four of its sensors, its repeater, its door and its window, each an instance by its symbol's name, among them [`sensor/climate-square`](../../graphics/sensor/climate-square.json), [`sensor/light-level`](../../graphics/sensor/light-level.json) and [`router/repeater`](../../graphics/router/repeater.json). A click on a bulb or on the meter switches it, and the controls play the window, the square thermometer and the light sensor.
 
 ![The marks a plan places on its devices](graphics/marks.png)
 
 [`example/marks`](graphics/example/marks.json): the library's marks, `mark/*`, the small glyphs that the web app's plan places on a device. Those with inputs have controls.
+
+## Devices from the library
+
+Each picture below is a file of the library, shipped with p4, which the web app can show for a device of its kind. Its inputs are the items that a resource of that kind has in deCONZ v2, so a resource link binds it with nothing else to set. An item whose value is a text, such as `state/alert` or `config/mode`, cannot be an input, so a siren has no picture yet.
+
+![A venetian blind lowered, its slats half turned](graphics/device-venetian-blind.png)
+
+[`cover/venetian-blind`](../../graphics/cover/venetian-blind.json): drag Lift to lower the blind, and its slats leave the stack on the bottom rail one by one. Drag Tilt to turn the slats: one track moves the four points that every slat's outline shares.
+
+![A roller shutter, a third of the way down](graphics/device-roller-shutter.png)
+
+[`cover/roller-shutter`](../../graphics/cover/roller-shutter.json): drag Lift to let the shutter down. Its curtain is a group that slides inside a clip of the opening, so it comes out of the box rather than over it.
+
+![Curtains half drawn](graphics/device-curtain.png)
+
+[`cover/curtain`](../../graphics/cover/curtain.json): drag Lift to draw the curtains. Each panel is scaled from its outer edge, so its folds gather as it opens.
+
+![A window of two sashes, the right one open](graphics/device-casement.png)
+
+[`opening/casement`](../../graphics/opening/casement.json): a window seen from the room, for a contact on its sash. Tick Open: the handle turns first, then the sash swings in, and both turn to the warning colour.
+
+![The window with its roller shutter, part way down](graphics/device-casement-shutter.png)
+
+[`example/casement-shutter`](graphics/example/casement-shutter.json): the window and the roller shutter, each an instance of its own file, drawn to the same opening. Each instance follows its own resource, so the contact and the shutter have a control each.
+
+![A ceiling fan seen from below, turning at speed 2](graphics/device-fan.png)
+
+[`fan/ceiling`](../../graphics/fan/ceiling.json): drag Speed. A loop state turns the blades at a pace set by `state/speed`, so they stand still at 0. The four pips and the dashed sweep come from a second machine, which scrubs the same input.
+
+![A radiator valve set to 21 °C, its valve half open](graphics/device-radiator-valve.png)
+
+[`thermostat/radiator-valve`](../../graphics/thermostat/radiator-valve.json): the display shows `config/heatsetpoint` and the room's `state/temperature`. Drag Valve: the bar under them is trimmed to `state/valve`, the share the valve is open.
+
+![A wall thermostat heating, set to 21.5 °C](graphics/device-thermostat.png)
+
+[`thermostat/wall`](../../graphics/thermostat/wall.json): drag Setpoint to move the knob round the dial. Untick Heating, which is `state/on`, to put the flame out.
+
+![A door lock, unlocked](graphics/device-lock.png)
+
+[`lock/door`](../../graphics/lock/door.json): tick Locked, which is `config/lock`. The grip turns across, the hidden bolt slides into the frame and the shackle closes. Unlocked is the state to look at, so the ring and the word are in the warning colour.
+
+![A contact on a window, open](graphics/device-contact.png)
+
+[`sensor/contact`](../../graphics/sensor/contact.json): the sensor sits on the frame and its magnet on the sash. Tick Open: the sash moves away and the magnet turns to the warning colour.
+
+![A water leak sensor in a puddle](graphics/device-water-leak.png)
+
+[`sensor/water-leak`](../../graphics/sensor/water-leak.json): tick Water. A once state spreads the puddle and then hands over to a loop, in which drops fall from the pipe and the light blinks in the critical colour.
+
+![A smoke alarm sounding](graphics/device-smoke.png)
+
+[`sensor/smoke`](../../graphics/sensor/smoke.json): tick Fire. The rings of sound start one after another because their tracks are offset in one timeline, and the smoke rises beneath.
+
+![A vibration sensor shaking](graphics/device-vibration.png)
+
+[`sensor/vibration`](../../graphics/sensor/vibration.json): tick Vibration to shake the sensor on its surface, as a fast loop of small turns.
+
+![An air quality sensor, its air moderate](graphics/device-air-quality.png)
+
+[`sensor/air-quality`](../../graphics/sensor/air-quality.json): the display shows `state/pm2_5`. Drag tVOC, which is `state/airqualityppb`: three `within` and `above` tests choose the band, good up to 220 ppb, moderate up to 660 ppb and poor above.
+
+![A dimmer switch, its brighter key held](graphics/device-dimmer.png)
+
+[`switch/dimmer`](../../graphics/switch/dimmer.json): give a button event. A hold, such as 2001, keeps its key pulsing until another event comes, while a short or a long release, such as 2002 or 2003, flashes it once. A click on a key sends `button` and its short release.
+
+![A round button, pressed once](graphics/device-button.png)
+
+[`switch/button`](../../graphics/switch/button.json): give 1002, 1004 or 1001, a single press, a double press or a hold, and the button shows each its own way. 1003 ends the hold. A click on the button sends `button` 1002.
+
+![A power strip of three outlets, two on](graphics/device-power-strip.png)
+
+[`plug/power-strip`](../../graphics/plug/power-strip.json): each outlet is a resource of its own, so the strip places one symbol three times and each instance keeps its own `state/on`. Click an outlet to switch it, or tick it below.
 
 ## What version 0 keeps but does not run
 
@@ -788,7 +860,24 @@ A writer checks besides what a reader does not: every id unique and not 0, every
  "library": {"file": "example/library", "size": [640, 640], "time": 300, "actions": true, "instances": {"1": {"state/on": 1, "state/bri": 220, "state/colormode": {"ct": 454}}, "2": {"state/on": 1, "state/bri": 254, "state/colormode": {"ct": 300}}, "3": {"state/on": 0, "state/bri": 254, "state/colormode": {"ct": 454}}, "4": {"state/on": 1, "state/power": 120}, "5": {"state/presence": 1, "state/temperature": 2150}, "6": {"state/temperature": 2150, "state/humidity": 4800}, "7": {"state/temperature": 1850, "state/humidity": 5500, "state/pressure": 1008}, "8": {"state/lightlevel": 22000, "state/lux": 160}, "10": {"state/open": 1}, "11": {"state/open": 1}}, "controls": [{"instance": "11", "input": "state/open", "label": "Window open"}, {"instance": "7", "input": "state/temperature", "label": "Square thermometer", "divisor": 100, "unit": "°C"}, {"instance": "8", "input": "state/lightlevel", "label": "Light level"}]},
  "marks": {"file": "example/marks", "size": [640, 300], "actions": true, "instances": {"1": {"state/on": 1, "state/bri": 220, "state/colormode": {"ct": 454}}, "2": {"state/on": 1}, "3": {"state/presence": 1}, "4": {"state/temperature": 2300}}, "controls": [{"instance": "1", "input": "state/on", "label": "Light on"}, {"instance": "2", "input": "state/on", "label": "Plug on"}, {"instance": "3", "input": "state/presence", "label": "Presence"}, {"instance": "4", "input": "state/temperature", "label": "Temperature", "divisor": 100, "unit": "°C"}]},
  "colours": {"file": "example/colours", "size": [640, 140]},
- "ramps": {"file": "example/ramps", "size": [640, 200], "inputs": {"place": 650}, "controls": [{"input": "place", "label": "Place, in thousandths"}]}}
+ "ramps": {"file": "example/ramps", "size": [640, 200], "inputs": {"place": 650}, "controls": [{"input": "place", "label": "Place, in thousandths"}]},
+ "device-venetian-blind": {"file": "cover/venetian-blind", "size": [360, 400], "inputs": {"state/lift": 80, "state/tilt": 45}, "controls": [{"input": "state/lift", "label": "Lift", "unit": "%"}, {"input": "state/tilt", "label": "Tilt", "unit": "%"}]},
+ "device-roller-shutter": {"file": "cover/roller-shutter", "size": [360, 400], "inputs": {"state/lift": 35}, "controls": [{"input": "state/lift", "label": "Lift", "unit": "%"}]},
+ "device-curtain": {"file": "cover/curtain", "size": [360, 400], "inputs": {"state/lift": 50}, "controls": [{"input": "state/lift", "label": "Lift", "unit": "%"}]},
+ "device-casement": {"file": "opening/casement", "size": [360, 400], "inputs": {"state/open": 1}, "controls": [{"input": "state/open", "label": "Open"}]},
+ "device-casement-shutter": {"file": "example/casement-shutter", "size": [360, 400], "instances": {"1": {"state/open": 0}, "2": {"state/lift": 40}}, "controls": [{"instance": "1", "input": "state/open", "label": "Window open"}, {"instance": "2", "input": "state/lift", "label": "Shutter lift", "unit": "%"}]},
+ "device-fan": {"file": "fan/ceiling", "size": [360, 400], "time": 300, "inputs": {"state/speed": 2}, "controls": [{"input": "state/speed", "label": "Speed"}]},
+ "device-radiator-valve": {"file": "thermostat/radiator-valve", "size": [360, 400], "inputs": {"config/heatsetpoint": 2100, "state/temperature": 1950, "state/valve": 45}, "controls": [{"input": "config/heatsetpoint", "label": "Setpoint", "divisor": 100, "unit": "°C"}, {"input": "state/temperature", "label": "Room", "divisor": 100, "unit": "°C"}, {"input": "state/valve", "label": "Valve", "unit": "%"}]},
+ "device-thermostat": {"file": "thermostat/wall", "size": [360, 300], "inputs": {"config/heatsetpoint": 2150, "state/temperature": 1980, "state/humidity": 4600, "state/on": 1}, "controls": [{"input": "config/heatsetpoint", "label": "Setpoint", "divisor": 100, "unit": "°C"}, {"input": "state/temperature", "label": "Temperature", "divisor": 100, "unit": "°C"}, {"input": "state/on", "label": "Heating"}]},
+ "device-lock": {"file": "lock/door", "size": [360, 400], "inputs": {"config/lock": 0}, "controls": [{"input": "config/lock", "label": "Locked"}]},
+ "device-contact": {"file": "sensor/contact", "size": [360, 300], "inputs": {"state/open": 1}, "controls": [{"input": "state/open", "label": "Open"}]},
+ "device-water-leak": {"file": "sensor/water-leak", "size": [360, 300], "time": 1500, "inputs": {"state/water": 1}, "controls": [{"input": "state/water", "label": "Water"}]},
+ "device-smoke": {"file": "sensor/smoke", "size": [360, 260], "time": 300, "inputs": {"state/fire": 1}, "controls": [{"input": "state/fire", "label": "Fire"}]},
+ "device-vibration": {"file": "sensor/vibration", "size": [360, 240], "time": 45, "inputs": {"state/vibration": 1}, "controls": [{"input": "state/vibration", "label": "Vibration"}]},
+ "device-air-quality": {"file": "sensor/air-quality", "size": [360, 300], "inputs": {"state/pm2_5": 38, "state/airqualityppb": 480}, "controls": [{"input": "state/pm2_5", "label": "PM2.5", "unit": "µg/m³"}, {"input": "state/airqualityppb", "label": "tVOC", "unit": "ppb"}]},
+ "device-dimmer": {"file": "switch/dimmer", "size": [360, 300], "time": 100, "inputs": {"state/buttonevent": 2001}, "controls": [{"input": "state/buttonevent", "label": "Button event", "values": [1002, 2001, 2003, 3002, 4002]}]},
+ "device-button": {"file": "switch/button", "size": [360, 300], "time": 150, "inputs": {"state/buttonevent": 1002}, "controls": [{"input": "state/buttonevent", "label": "Button event", "values": [1002, 1004, 1001, 1003]}]},
+ "device-power-strip": {"file": "plug/power-strip", "size": [640, 240], "actions": true, "instances": {"1": {"state/on": 1}, "2": {"state/on": 0}, "3": {"state/on": 1}}, "controls": [{"instance": "1", "input": "state/on", "label": "Outlet 1"}, {"instance": "2", "input": "state/on", "label": "Outlet 2"}, {"instance": "3", "input": "state/on", "label": "Outlet 3"}]}}
 </script>
 <link rel="preload" as="fetch" crossorigin href="graphics/example/room.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/segments.grph">
@@ -829,5 +918,22 @@ A writer checks besides what a reader does not: every id unique and not 0, every
 <link rel="preload" as="fetch" crossorigin href="../../graphics/mark/motion.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/mark/plug.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/mark/repeater.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/cover/venetian-blind.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/cover/roller-shutter.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/cover/curtain.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/opening/casement.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/casement-shutter.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/fan/ceiling.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/thermostat/radiator-valve.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/thermostat/wall.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/lock/door.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/contact.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/water-leak.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/smoke.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/vibration.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/air-quality.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/switch/dimmer.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/switch/button.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/plug/power-strip.grph">
 <link rel="stylesheet" href="figures.css">
 <script type="module" src="../../webapp/js/grph-figures.js"></script>
