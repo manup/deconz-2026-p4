@@ -42,7 +42,7 @@ The **supervisor** starts and stops the module, and the **stats actor** also rea
 
 ### A connection
 
-http_conn runs each connection as a state machine. It takes one request at a time, and every state but one has a deadline of its own.
+A connection takes one request at a time. Every state but one has a deadline of its own, so a slow or silent client can't hold a connection for long.
 
 ![A state machine of six states. Top row, left to right: HEAD, a head in 10 s, the initial state; BODY, its body in 30 s; WAITING, highlighted, whose answer has no deadline here but the http actor's 504 after 2 s; SOCKET, frames, with a ping when idle 30 s. Bottom row: WRITING, sent in 30 s, and CLOSED. A head with a body leads to BODY and, all in, to WAITING; a head without one leads straight to WAITING. Answered, WAITING leads to WRITING, and once sent WRITING leads back to HEAD for the next request. A 101 leads from WAITING to SOCKET, and a close from SOCKET to CLOSED. From HEAD and BODY, a refusal, 400, 408, 413, 431, 501 or 505, leads into WRITING, its answer written by the connection itself, and WRITING then closes, after draining a body already begun. A note below adds that the handler keeps the body slot until its answer comes, however late.](../images/http-conn.png)
 
@@ -66,11 +66,9 @@ A slow handler costs its client a 504, but it must still answer, however late, b
 
 ### The store
 
-http_store keeps the bodies of answers and events in one fixed block of memory. The figure shows how it makes room for a new body.
+The store's block of memory can't grow. So when a writer begins, the store makes room by sliding the live bodies down over the room let go.
 
 ![The store's memory drawn four times, chunks from its start. First, four live objects A, B, C and D, each with its id, the top above D. Second, B and D let go by their last readers: their room is not taken back yet. Third, a writer begins: D, freed at the top, is let go, C slides down over B's room and keeps its id 5, and all the room above C, highlighted, is the writer's. Fourth, the writer commits five chunks as E, id 11.](../images/http-store.png)
-
-A handler writes a body on its own thread, and the http actor copies it out on the io thread, a piece at a time.
 
 ### Events to the WebSockets
 
