@@ -39,7 +39,7 @@ export const page = {
         let loadedFor = -1;             /* the key's version the plan was read with */
         let loading = 0;                /* counted up each load: a load overtaken drops what it read */
         let isLoaded = false;
-        let names = new Set();          /* the plan's and every file's it names */
+        let names = new Set([PLAN]);    /* the plan's and every file's it names; the plan's before it is read */
 
         const drawing = view.create(root.querySelector('#plan'), {
             reducedMotion: window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null,
@@ -135,12 +135,12 @@ export const page = {
             let level = [plan];
 
             while (level.length > 0) {
-                const names = [...new Set(level.flatMap((d) => d.instances.map((i) => i.file)))]
+                const wanted = [...new Set(level.flatMap((d) => d.instances.map((i) => i.file)))]
                     .filter((name) => isGraphicName(name) && !docs.has(name));
-                for (const name of names)
+                for (const name of wanted)
                     docs.set(name, null);
-                const found = await Promise.all(names.map((name) => api.graphic(name).then(read).catch(() => null)));
-                names.forEach((name, i) => docs.set(name, found[i]));
+                const found = await Promise.all(wanted.map((name) => api.graphic(name).then(read).catch(() => null)));
+                wanted.forEach((name, i) => docs.set(name, found[i]));
                 level = found.filter(Boolean);
             }
 
