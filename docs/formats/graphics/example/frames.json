@@ -1,0 +1,545 @@
+{
+ "grph": 0,
+ "points": {
+  "fo": [
+   50,
+   45
+  ],
+  "ax0": [
+   5,
+   45
+  ],
+  "ax1": [
+   95,
+   45
+  ],
+  "ay0": [
+   50,
+   0
+  ],
+  "ay1": [
+   50,
+   90
+  ],
+  "reachc": [
+   50,
+   45
+  ],
+  "reache": [
+   95,
+   45
+  ],
+  "t-origin": [
+   36,
+   46.5
+  ],
+  "gv0a": [
+   0,
+   0
+  ],
+  "gv0b": [
+   0,
+   20
+  ],
+  "gh0a": [
+   0,
+   0
+  ],
+  "gh0b": [
+   20,
+   0
+  ],
+  "gv1a": [
+   5,
+   0
+  ],
+  "gv1b": [
+   5,
+   20
+  ],
+  "gh1a": [
+   0,
+   5
+  ],
+  "gh1b": [
+   20,
+   5
+  ],
+  "gv2a": [
+   10,
+   0
+  ],
+  "gv2b": [
+   10,
+   20
+  ],
+  "gh2a": [
+   0,
+   10
+  ],
+  "gh2b": [
+   20,
+   10
+  ],
+  "gv3a": [
+   15,
+   0
+  ],
+  "gv3b": [
+   15,
+   20
+  ],
+  "gh3a": [
+   0,
+   15
+  ],
+  "gh3b": [
+   20,
+   15
+  ],
+  "gv4a": [
+   20,
+   0
+  ],
+  "gv4b": [
+   20,
+   20
+  ],
+  "gh4a": [
+   0,
+   20
+  ],
+  "gh4b": [
+   20,
+   20
+  ],
+  "x-axis0": [
+   0,
+   0
+  ],
+  "x-axis1": [
+   27,
+   0
+  ],
+  "y-axis0": [
+   0,
+   0
+  ],
+  "y-axis1": [
+   0,
+   27
+  ],
+  "x-head0": [
+   30,
+   0
+  ],
+  "x-head1": [
+   26,
+   -1.6
+  ],
+  "x-head2": [
+   26,
+   1.6
+  ],
+  "y-head0": [
+   0,
+   30
+  ],
+  "y-head1": [
+   1.6,
+   26
+  ],
+  "y-head2": [
+   -1.6,
+   26
+  ],
+  "t-x-name": [
+   33.5,
+   -1.8
+  ],
+  "t-y-name": [
+   0,
+   31.5
+  ],
+  "f0": [
+   6,
+   4
+  ],
+  "f1": [
+   16,
+   4
+  ],
+  "f2": [
+   16,
+   7
+  ],
+  "f3": [
+   9,
+   7
+  ],
+  "f4": [
+   9,
+   10
+  ],
+  "f5": [
+   14,
+   10
+  ],
+  "f6": [
+   14,
+   13
+  ],
+  "f7": [
+   9,
+   13
+  ],
+  "f8": [
+   9,
+   18
+  ],
+  "f9": [
+   6,
+   18
+  ]
+ },
+ "styles": {
+  "axis": {
+   "width": 0,
+   "stroke": 3,
+   "line": "dashed"
+  },
+  "grid": {
+   "width": 0,
+   "stroke": 3
+  },
+  "arrow": {
+   "width": 0.5,
+   "stroke": 1,
+   "cap": "round",
+   "join": "round"
+  },
+  "head": {
+   "fill": 1,
+   "fillKind": "solid",
+   "line": "none"
+  },
+  "mark": {
+   "width": 0,
+   "stroke": 1,
+   "fill": 5,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "room": {
+   "fillKind": "none",
+   "line": "none"
+  }
+ },
+ "textStyles": {
+  "note": {
+   "size": 3.2,
+   "colour": 2
+  },
+  "axis": {
+   "size": 3.4,
+   "colour": 1,
+   "weight": 600,
+   "align": "centre"
+  }
+ },
+ "groups": {
+  "figure": {
+   "symbol": true
+  },
+  "frame": {
+   "parent": "figure",
+   "origin": "fo",
+   "rotation": 20,
+   "order": 1
+  }
+ },
+ "paths": {
+  "ax": {
+   "group": "figure",
+   "style": "axis",
+   "start": "ax0",
+   "segments": [
+    [
+     "line",
+     "ax1"
+    ]
+   ]
+  },
+  "ay": {
+   "group": "figure",
+   "style": "axis",
+   "start": "ay0",
+   "segments": [
+    [
+     "line",
+     "ay1"
+    ]
+   ]
+  },
+  "reach": {
+   "group": "figure",
+   "style": "room",
+   "start": "reache",
+   "segments": [
+    [
+     "circle",
+     "reachc"
+    ]
+   ],
+   "closed": true
+  },
+  "grid": {
+   "group": "frame",
+   "style": "grid",
+   "start": "gv0a",
+   "segments": [
+    [
+     "line",
+     "gv0b"
+    ],
+    [
+     "move",
+     "gh0a"
+    ],
+    [
+     "line",
+     "gh0b"
+    ],
+    [
+     "move",
+     "gv1a"
+    ],
+    [
+     "line",
+     "gv1b"
+    ],
+    [
+     "move",
+     "gh1a"
+    ],
+    [
+     "line",
+     "gh1b"
+    ],
+    [
+     "move",
+     "gv2a"
+    ],
+    [
+     "line",
+     "gv2b"
+    ],
+    [
+     "move",
+     "gh2a"
+    ],
+    [
+     "line",
+     "gh2b"
+    ],
+    [
+     "move",
+     "gv3a"
+    ],
+    [
+     "line",
+     "gv3b"
+    ],
+    [
+     "move",
+     "gh3a"
+    ],
+    [
+     "line",
+     "gh3b"
+    ],
+    [
+     "move",
+     "gv4a"
+    ],
+    [
+     "line",
+     "gv4b"
+    ],
+    [
+     "move",
+     "gh4a"
+    ],
+    [
+     "line",
+     "gh4b"
+    ]
+   ]
+  },
+  "x-axis": {
+   "group": "frame",
+   "style": "arrow",
+   "start": "x-axis0",
+   "segments": [
+    [
+     "line",
+     "x-axis1"
+    ]
+   ],
+   "order": 1
+  },
+  "y-axis": {
+   "group": "frame",
+   "style": "arrow",
+   "start": "y-axis0",
+   "segments": [
+    [
+     "line",
+     "y-axis1"
+    ]
+   ],
+   "order": 1
+  },
+  "x-head": {
+   "group": "frame",
+   "style": "head",
+   "start": "x-head0",
+   "segments": [
+    [
+     "line",
+     "x-head1"
+    ],
+    [
+     "line",
+     "x-head2"
+    ]
+   ],
+   "closed": true,
+   "order": 1
+  },
+  "y-head": {
+   "group": "frame",
+   "style": "head",
+   "start": "y-head0",
+   "segments": [
+    [
+     "line",
+     "y-head1"
+    ],
+    [
+     "line",
+     "y-head2"
+    ]
+   ],
+   "closed": true,
+   "order": 1
+  },
+  "f": {
+   "group": "frame",
+   "style": "mark",
+   "start": "f0",
+   "segments": [
+    [
+     "line",
+     "f1"
+    ],
+    [
+     "line",
+     "f2"
+    ],
+    [
+     "line",
+     "f3"
+    ],
+    [
+     "line",
+     "f4"
+    ],
+    [
+     "line",
+     "f5"
+    ],
+    [
+     "line",
+     "f6"
+    ],
+    [
+     "line",
+     "f7"
+    ],
+    [
+     "line",
+     "f8"
+    ],
+    [
+     "line",
+     "f9"
+    ]
+   ],
+   "closed": true,
+   "order": 2
+  }
+ },
+ "texts": {
+  "origin": {
+   "group": "figure",
+   "style": "note",
+   "at": "t-origin",
+   "text": "origin"
+  },
+  "x-name": {
+   "group": "frame",
+   "style": "axis",
+   "at": "t-x-name",
+   "text": "x"
+  },
+  "y-name": {
+   "group": "frame",
+   "style": "axis",
+   "at": "t-y-name",
+   "text": "y"
+  }
+ },
+ "symbols": {
+  "frames": {
+   "root": "figure",
+   "inputs": {
+    "rotation": {
+     "kind": "number",
+     "min": -180000,
+     "max": 180000,
+     "initial": 20000
+    },
+    "sx": {
+     "kind": "number",
+     "min": 500,
+     "max": 1250,
+     "initial": 1000
+    },
+    "sy": {
+     "kind": "number",
+     "min": 500,
+     "max": 1250,
+     "initial": 1000
+    }
+   },
+   "drives": [
+    [
+     "rotation",
+     "frame",
+     "rotation"
+    ],
+    [
+     "sx",
+     "frame",
+     "scaleX"
+    ],
+    [
+     "sy",
+     "frame",
+     "scaleY"
+    ]
+   ]
+  }
+ }
+}

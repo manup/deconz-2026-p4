@@ -1,0 +1,268 @@
+{
+ "grph": 0,
+ "points": {
+  "outer-edge0": [
+   10,
+   6
+  ],
+  "outer-edge1": [
+   40,
+   6
+  ],
+  "outer-edge2": [
+   40,
+   36
+  ],
+  "outer-edge3": [
+   10,
+   36
+  ],
+  "inner-edge0": [
+   70,
+   6
+  ],
+  "inner-edge1": [
+   100,
+   6
+  ],
+  "inner-edge2": [
+   100,
+   36
+  ],
+  "inner-edge3": [
+   70,
+   36
+  ],
+  "outer0": [
+   10,
+   6
+  ],
+  "outer1": [
+   40,
+   6
+  ],
+  "outer2": [
+   40,
+   36
+  ],
+  "outer3": [
+   10,
+   36
+  ],
+  "inner0": [
+   70,
+   6
+  ],
+  "inner1": [
+   100,
+   6
+  ],
+  "inner2": [
+   100,
+   36
+  ],
+  "inner3": [
+   70,
+   36
+  ],
+  "t-outer-name": [
+   25,
+   40
+  ],
+  "t-outer-value": [
+   25,
+   44.5
+  ],
+  "t-inner-name": [
+   85,
+   40
+  ],
+  "t-inner-value": [
+   85,
+   44.5
+  ]
+ },
+ "styles": {
+  "ink": {
+   "fill": 1,
+   "fillKind": "solid",
+   "line": "none"
+  },
+  "edge": {
+   "width": 0,
+   "stroke": 3,
+   "line": "dashed"
+  }
+ },
+ "textStyles": {
+  "note": {
+   "size": 2.6,
+   "colour": 2,
+   "align": "centre"
+  },
+  "name": {
+   "size": 2.6,
+   "colour": 1,
+   "weight": 600,
+   "align": "centre"
+  }
+ },
+ "groups": {
+  "figure": {
+   "symbol": true
+  },
+  "parent": {
+   "parent": "figure",
+   "opacity": 0.6
+  },
+  "child": {
+   "parent": "parent",
+   "opacity": 0.5
+  }
+ },
+ "paths": {
+  "outer-edge": {
+   "group": "figure",
+   "style": "edge",
+   "start": "outer-edge0",
+   "segments": [
+    [
+     "line",
+     "outer-edge1"
+    ],
+    [
+     "line",
+     "outer-edge2"
+    ],
+    [
+     "line",
+     "outer-edge3"
+    ]
+   ],
+   "closed": true
+  },
+  "inner-edge": {
+   "group": "figure",
+   "style": "edge",
+   "start": "inner-edge0",
+   "segments": [
+    [
+     "line",
+     "inner-edge1"
+    ],
+    [
+     "line",
+     "inner-edge2"
+    ],
+    [
+     "line",
+     "inner-edge3"
+    ]
+   ],
+   "closed": true
+  },
+  "outer": {
+   "group": "parent",
+   "style": "ink",
+   "start": "outer0",
+   "segments": [
+    [
+     "line",
+     "outer1"
+    ],
+    [
+     "line",
+     "outer2"
+    ],
+    [
+     "line",
+     "outer3"
+    ]
+   ],
+   "closed": true
+  },
+  "inner": {
+   "group": "child",
+   "style": "ink",
+   "start": "inner0",
+   "segments": [
+    [
+     "line",
+     "inner1"
+    ],
+    [
+     "line",
+     "inner2"
+    ],
+    [
+     "line",
+     "inner3"
+    ]
+   ],
+   "closed": true
+  }
+ },
+ "texts": {
+  "outer-name": {
+   "group": "figure",
+   "style": "name",
+   "at": "t-outer-name",
+   "text": "in the parent"
+  },
+  "outer-value": {
+   "group": "figure",
+   "style": "note",
+   "at": "t-outer-value",
+   "text": "opacity {}",
+   "input": "parent",
+   "divisor": 1000,
+   "decimals": 2
+  },
+  "inner-name": {
+   "group": "figure",
+   "style": "name",
+   "at": "t-inner-name",
+   "text": "in the child"
+  },
+  "inner-value": {
+   "group": "figure",
+   "style": "note",
+   "at": "t-inner-value",
+   "text": "opacity {} of the parent's",
+   "input": "child",
+   "divisor": 1000,
+   "decimals": 2
+  }
+ },
+ "symbols": {
+  "opacity": {
+   "root": "figure",
+   "inputs": {
+    "parent": {
+     "kind": "number",
+     "min": 0,
+     "max": 1000,
+     "initial": 600
+    },
+    "child": {
+     "kind": "number",
+     "min": 0,
+     "max": 1000,
+     "initial": 500
+    }
+   },
+   "drives": [
+    [
+     "parent",
+     "parent",
+     "opacity"
+    ],
+    [
+     "child",
+     "child",
+     "opacity"
+    ]
+   ]
+  }
+ }
+}

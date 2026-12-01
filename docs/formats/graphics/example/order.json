@@ -1,0 +1,194 @@
+{
+ "grph": 0,
+ "points": {
+  "dp": [
+   45,
+   23
+  ],
+  "low0": [
+   10,
+   8
+  ],
+  "low1": [
+   50,
+   8
+  ],
+  "low2": [
+   50,
+   38
+  ],
+  "low3": [
+   10,
+   38
+  ],
+  "high0": [
+   70,
+   8
+  ],
+  "high1": [
+   110,
+   8
+  ],
+  "high2": [
+   110,
+   38
+  ],
+  "high3": [
+   70,
+   38
+  ],
+  "ballc": [
+   0,
+   0
+  ],
+  "balle": [
+   9,
+   0
+  ],
+  "t-ball-name": [
+   0,
+   -1.6
+  ],
+  "t-low-name": [
+   30,
+   41
+  ],
+  "t-high-name": [
+   90,
+   41
+  ]
+ },
+ "styles": {
+  "card": {
+   "width": 0.4,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "disc": {
+   "width": 0.4,
+   "stroke": 1,
+   "fill": 5,
+   "fillKind": "solid"
+  }
+ },
+ "textStyles": {
+  "note": {
+   "size": 2.6,
+   "colour": 2,
+   "align": "centre"
+  },
+  "on": {
+   "size": 2.6,
+   "colour": 1,
+   "weight": 600,
+   "align": "centre"
+  }
+ },
+ "groups": {
+  "figure": {
+   "symbol": true
+  },
+  "disc": {
+   "parent": "figure",
+   "origin": "dp",
+   "order": 1
+  }
+ },
+ "paths": {
+  "low": {
+   "group": "figure",
+   "style": "card",
+   "start": "low0",
+   "segments": [
+    [
+     "line",
+     "low1"
+    ],
+    [
+     "line",
+     "low2"
+    ],
+    [
+     "line",
+     "low3"
+    ]
+   ],
+   "closed": true
+  },
+  "high": {
+   "group": "figure",
+   "style": "card",
+   "start": "high0",
+   "segments": [
+    [
+     "line",
+     "high1"
+    ],
+    [
+     "line",
+     "high2"
+    ],
+    [
+     "line",
+     "high3"
+    ]
+   ],
+   "closed": true,
+   "order": 2
+  },
+  "ball": {
+   "group": "disc",
+   "style": "disc",
+   "start": "balle",
+   "segments": [
+    [
+     "circle",
+     "ballc"
+    ]
+   ],
+   "closed": true
+  }
+ },
+ "texts": {
+  "ball-name": {
+   "group": "disc",
+   "style": "on",
+   "at": "t-ball-name",
+   "text": "order 1"
+  },
+  "low-name": {
+   "group": "figure",
+   "style": "note",
+   "at": "t-low-name",
+   "text": "order 0"
+  },
+  "high-name": {
+   "group": "figure",
+   "style": "note",
+   "at": "t-high-name",
+   "text": "order 2"
+  }
+ },
+ "symbols": {
+  "order": {
+   "root": "figure",
+   "inputs": {
+    "x": {
+     "kind": "number",
+     "min": 200,
+     "max": 1000,
+     "initial": 450
+    }
+   },
+   "drives": [
+    [
+     "x",
+     "dp",
+     "x"
+    ]
+   ]
+  }
+ }
+}

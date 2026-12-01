@@ -1,0 +1,261 @@
+{
+ "grph": 0,
+ "points": {
+  "hub": [
+   24,
+   30
+  ],
+  "arc0": [
+   4,
+   30
+  ],
+  "arc1": [
+   44,
+   30
+  ],
+  "needle0": [
+   0,
+   0
+  ],
+  "needle1": [
+   -17,
+   0
+  ],
+  "hub-dotc": [
+   24,
+   30
+  ],
+  "hub-dote": [
+   25.8,
+   30
+  ],
+  "t-scrub-name": [
+   24,
+   35
+  ],
+  "track0": [
+   56,
+   26
+  ],
+  "track1": [
+   96,
+   26
+  ],
+  "bar0": [
+   56,
+   26
+  ],
+  "bar1": [
+   96,
+   26
+  ],
+  "t-drive-name": [
+   76,
+   35
+  ],
+  "t-value": [
+   116,
+   20
+  ],
+  "t-label-name": [
+   116,
+   35
+  ]
+ },
+ "styles": {
+  "scale": {
+   "width": 2.4,
+   "stroke": 3,
+   "cap": "butt"
+  },
+  "needle": {
+   "width": 0.8,
+   "stroke": 1,
+   "cap": "round"
+  },
+  "hub": {
+   "fill": 1,
+   "fillKind": "solid",
+   "line": "none"
+  },
+  "track": {
+   "width": 2.4,
+   "stroke": 3,
+   "cap": "butt"
+  },
+  "bar": {
+   "width": 2.4,
+   "stroke": 1,
+   "cap": "butt"
+  },
+  "tick": {
+   "width": 0,
+   "stroke": 2
+  }
+ },
+ "textStyles": {
+  "note": {
+   "size": 2.6,
+   "colour": 2,
+   "align": "centre"
+  },
+  "value": {
+   "size": 7,
+   "colour": 1,
+   "weight": 600,
+   "align": "centre"
+  }
+ },
+ "groups": {
+  "figure": {
+   "symbol": true
+  },
+  "needle-g": {
+   "parent": "figure",
+   "origin": "hub",
+   "order": 2
+  }
+ },
+ "paths": {
+  "scale": {
+   "group": "figure",
+   "style": "scale",
+   "start": "arc0",
+   "segments": [
+    [
+     "arc",
+     "arc1",
+     "hub"
+    ]
+   ]
+  },
+  "needle": {
+   "group": "needle-g",
+   "style": "needle",
+   "start": "needle0",
+   "segments": [
+    [
+     "line",
+     "needle1"
+    ]
+   ]
+  },
+  "hub-dot": {
+   "group": "figure",
+   "style": "hub",
+   "start": "hub-dote",
+   "segments": [
+    [
+     "circle",
+     "hub-dotc"
+    ]
+   ],
+   "closed": true,
+   "order": 3
+  },
+  "track": {
+   "group": "figure",
+   "style": "track",
+   "start": "track0",
+   "segments": [
+    [
+     "line",
+     "track1"
+    ]
+   ]
+  },
+  "bar": {
+   "group": "figure",
+   "style": "bar",
+   "start": "bar0",
+   "segments": [
+    [
+     "line",
+     "bar1"
+    ]
+   ],
+   "order": 1
+  }
+ },
+ "texts": {
+  "scrub-name": {
+   "group": "figure",
+   "style": "note",
+   "at": "t-scrub-name",
+   "text": "a scrub, eased"
+  },
+  "drive-name": {
+   "group": "figure",
+   "style": "note",
+   "at": "t-drive-name",
+   "text": "a drive, at once"
+  },
+  "value": {
+   "group": "figure",
+   "style": "value",
+   "at": "t-value",
+   "text": "{} %",
+   "input": "level",
+   "divisor": 10
+  },
+  "label-name": {
+   "group": "figure",
+   "style": "note",
+   "at": "t-label-name",
+   "text": "a label, at once"
+  }
+ },
+ "symbols": {
+  "eased": {
+   "root": "figure",
+   "inputs": {
+    "level": {
+     "kind": "number",
+     "min": 0,
+     "max": 1000,
+     "initial": 250
+    }
+   },
+   "drives": [
+    [
+     "level",
+     "bar",
+     "trimEnd"
+    ]
+   ],
+   "timelines": {
+    "turn": {
+     "length": 1000,
+     "tracks": [
+      [
+       "needle-g",
+       "rotation",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1000,
+         180
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "turn": {
+     "initial": "s",
+     "states": {
+      "s": {
+       "timeline": "turn",
+       "mode": "scrub",
+       "input": "level"
+      }
+     }
+    }
+   }
+  }
+ }
+}
