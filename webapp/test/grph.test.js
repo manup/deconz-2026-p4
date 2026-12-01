@@ -1,0 +1,300 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readdirSync, readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {CHUNKS, GrphError, checkReferences, checkStructure, read, recordSize, write} from '../js/grph.js';
+import {createRunner, labelText, lightColour, pose, trackValue} from '../js/grph-pose.js';
+import {boundsOf, colourOf, fit, rampColour, THEME_LIGHT} from '../js/grph-paint.js';
+
+const GRAPHICS = new URL('../../graphics/', import.meta.url).pathname;
+
+function libraryFiles() {
+    const out = [];
+    for (const kind of readdirSync(GRAPHICS)) {
+        for (const f of readdirSync(join(GRAPHICS, kind)).filter((n) => n.endsWith('.grph')))
+            out.push(join(GRAPHICS, kind, f));
+    }
+    return out;
+}
+
+/* A switch of two keys: a press flashes its key and sends its button, a second press of
+   the same button too; a click sends toggle. */
+function switchDoc() {
+    return {
+        version: 0,
+        points: [{id: 1, x: 0, y: 0, z: 0}, {id: 2, x: 100, y: 0, z: 0}, {id: 3, x: 100, y: 100, z: 0}],
+        styles: [{id: 4, width: 9, stroke: 1, fill: 4, fillKind: 1, line: 0, cap: 1, join: 1}],
+        textStyles: [{id: 5, size: 40, colour: 2, weight: 5, align: 1}],
+        paths: [{id: 6, group: 7, style: 4, start: 1, flags: 1, order: 0,
+                 segments: [{kind: 1, flags: 0, p1: 2, p2: 0, p3: 0}, {kind: 1, flags: 0, p1: 3, p2: 0, p3: 0}]}],
+        groups: [{id: 7, parent: 0, origin: 0, clip: 0, rotation: 0, scaleX: 1000, scaleY: 1000, opacity: 1000,
+                  order: 0, flags: 1}],
+        texts: [{id: 8, group: 7, style: 5, anchor: 1, maxWidth: 0, text: 'B{}', order: 1, decimals: 0, input: 10,
+                 divisor: 1000}],
+        symbols: [{id: 9, name: 'switch', root: 7, inputs: [
+            {id: 10, name: 'state/buttonevent', kind: 2, min: 0, max: 9999, initial: 0},
+            {id: 11, name: 'pressed', kind: 3, min: 0, max: 1, initial: 0}]}],
+        instances: [],
+        tags: [{object: 6, key: 'button', value: '1'}],
+        hits: [{object: 6, gesture: 3, input: 11}],
+        events: [{id: 12, name: 'button', value: 1002}, {id: 13, name: 'toggle', value: 0}],
+        timelines: [{id: 14, symbol: 9, length: 300, tracks: [
+            {object: 7, property: 19, keys: [{time: 0, value: 400, easing: 1, e1: 0, e2: 0, e3: 0, e4: 0},
+                                              {time: 300, value: 1000, easing: 1, e1: 0, e2: 0, e3: 0, e4: 0}]}]}],
+        machines: [{id: 15, symbol: 9, initial: 16,
+                    states: [{id: 16, timeline: 0, mode: 0, input: 0, speed: 0, next: 0, event: 0},
+                             {id: 17, timeline: 14, mode: 0, input: 0, speed: 0, next: 16, event: 0}],
+                    transitions: [{from: 0, to: 17, input: 10, test: 5, a: 1000, b: 1999, crossfade: 0, event: 12},
+                                  {from: 0, to: 16, input: 11, test: 6, a: 0, b: 0, crossfade: 0, event: 13}]}],
+        drives: [],
+    };
+}
+
+test('a document written and read again is the same, its runs nested', () => {
+    const doc = switchDoc();
+    const back = read(write(doc));
+    delete back.problems;
+    assert.deepEqual(back, doc);
+    assert.deepEqual(checkReferences(back), []);
+});
+
+test('the structure p4 checks: each fault refused, by a GrphError', () => {
+    const good = write(switchDoc());
+    const bad = (mutate, why) => {
+        const b = new Uint8Array(good);
+        const v = new DataView(b.buffer);
+        const out = mutate(b, v) || b;
+        assert.throws(() => checkStructure(out), GrphError, why);
+    };
+
+    assert.doesNotThrow(() => checkStructure(good));
+    bad((b) => { b[8] = 0x58; }, 'a form not GRPH');
+    bad((b, v) => { v.setUint32(4, v.getUint32(4, true) + 2, true); }, 'the RIFF\'s size not the file\'s');
+    bad((b) => b.slice(0, b.length - 2), 'cut short');
+    bad((b, v) => { v.setUint16(20, 1, true); }, 'a version not known');
+    bad((b) => { b.set([0x58, 0x58, 0x58, 0x58], 12); }, 'HEAD not first');
+
+    /* PNTS follows STRS: find it and break its count, its record size, its length */
+    const chunks = checkStructure(good);
+    const pnts = chunks.find((c) => c.tag === 'PNTS');
+    bad((b, v) => { v.setUint32(pnts.at, 99, true); }, 'a count not its size');
+    bad((b, v) => { v.setUint32(pnts.at + 4, recordSize('PNTS') - 4, true); }, 'a record shorter than this version\'s');
+    const strs = chunks.find((c) => c.tag === 'STRS');
+    bad((b, v) => { v.setUint32(strs.at, 9, true); }, 'STRS past its size');
+});
+
+test('a later version\'s longer records and its chunk of its own are read, their tails skipped', () => {
+    const doc = switchDoc();
+    const plain = write(doc);
+    const chunks = checkStructure(plain);
+    const parts = [plain.slice(12, chunks[0].at + chunks[0].size)];
+
+    /* every PNTS record 4 octets longer, and a chunk XTRA no reader knows */
+    for (const c of chunks.slice(1)) {
+        const head = plain.slice(c.at - 8, c.at);
+        let body = plain.slice(c.at, c.at + c.size);
+        if (c.tag === 'PNTS') {
+            const v = new DataView(body.buffer);
+            const count = v.getUint32(0, true);
+            const size = recordSize('PNTS');
+            const wide = new Uint8Array(8 + count * (size + 4));
+            const w = new DataView(wide.buffer);
+            w.setUint32(0, count, true);
+            w.setUint32(4, size + 4, true);
+            for (let i = 0; i < count; i++)
+                wide.set(body.slice(8 + i * size, 8 + (i + 1) * size), 8 + i * (size + 4));
+            body = wide;
+            new DataView(head.buffer).setUint32(4, body.length, true);
+        }
+        parts.push(head, body, new Uint8Array(body.length & 1));
+    }
+    parts.push(new Uint8Array([0x58, 0x54, 0x52, 0x41, 2, 0, 0, 0, 7, 7]));
+
+    const total = parts.reduce((n, p) => n + p.length, 0);
+    const file = new Uint8Array(12 + total);
+    file.set(plain.slice(0, 12));
+    new DataView(file.buffer).setUint32(4, 4 + total, true);
+    let at = 12;
+    for (const p of parts) {
+        file.set(p, at);
+        at += p.length;
+    }
+
+    const back = read(file);
+    assert.deepEqual(back.points, doc.points);
+    assert.deepEqual(back.paths, doc.paths);
+});
+
+test('references that do not resolve are listed, a run past its chunk read as empty', () => {
+    const doc = switchDoc();
+    doc.paths[0].style = 99;
+    doc.texts[0].input = 6;
+    doc.groups.push({...doc.groups[0]});
+    const problems = checkReferences(doc);
+    assert.ok(problems.some((p) => p.includes('style: 99')));
+    assert.ok(problems.some((p) => p.includes('input: 6 is no input')));
+    assert.ok(problems.some((p) => p.includes('id 7 given twice')));
+
+    const file = write(switchDoc());
+    const path = checkStructure(file).find((c) => c.tag === 'PATH');
+    new DataView(file.buffer).setUint32(path.at + 8 + 24, 50, true);
+    const broken = read(file);
+    assert.deepEqual(broken.paths[0].segments, []);
+    assert.equal(broken.problems.length, 1);
+});
+
+test('the library\'s files, cut and flipped at random, are read or refused, never more', () => {
+    let seed = 12345;
+    const random = () => {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        return seed / 0x7fffffff;
+    };
+    const files = libraryFiles().map((f) => new Uint8Array(readFileSync(f)));
+    assert.ok(files.length >= 9);
+
+    for (let i = 0; i < 4000; i++) {
+        const file = new Uint8Array(files[i % files.length]);
+        const n = 1 + Math.floor(random() * 4);
+        let bytes = file;
+        for (let k = 0; k < n; k++)
+            bytes[Math.floor(random() * bytes.length)] = Math.floor(random() * 256);
+        if (random() < 0.2)
+            bytes = bytes.slice(0, Math.floor(random() * bytes.length));
+
+        try {
+            const doc = read(bytes);
+            checkReferences(doc);
+            for (const symbol of doc.symbols) {
+                const runner = createRunner(doc, symbol, 0);
+                runner.setInput(symbol.inputs[0]?.name, 1, 0);
+                runner.tick(500);
+                pose(doc, {symbol}, runner, 500);
+            }
+        } catch (error) {
+            if (!(error instanceof GrphError))
+                throw error;
+        }
+    }
+});
+
+test('a transition is taken on each value given, a second press of one button too; a once state goes on', () => {
+    const doc = switchDoc();
+    const runner = createRunner(doc, doc.symbols[0], 0);
+
+    assert.deepEqual(runner.setInput('state/buttonevent', 1002, 0).map((e) => e.name), ['button']);
+    assert.deepEqual(runner.setInput('state/buttonevent', 1002, 100).map((e) => e.value), [1002]);
+    assert.deepEqual(runner.setInput('state/buttonevent', 2002, 150), [], 'button 2 is not within 1000 and 1999');
+    assert.ok(runner.isMoving());
+    assert.equal(runner.values(250).get('7:19'), 700, 'half way from 400 to 1000 after 150 of 300 ms');
+
+    runner.tick(450);
+    assert.ok(!runner.isMoving(), 'its timeline ended, the flash goes back to rest');
+    assert.equal(runner.values(450).get('7:19'), undefined);
+    assert.deepEqual(runner.setInput('pressed', 1, 500).map((e) => e.name), ['toggle']);
+    assert.deepEqual(runner.setInput('nothing', 1, 500), []);
+});
+
+test('a scrub follows its input, a loop turns at the input\'s rate, a drive sets its property', () => {
+    const files = Object.fromEntries(libraryFiles().map((f) => [f.slice(GRAPHICS.length, -5), read(new Uint8Array(readFileSync(f)))]));
+    const e27 = files['light/bulb-e27'];
+    const bulb = createRunner(e27, e27.symbols[0], 0);
+    const lit = e27.groups.find((g) => g.order === 2).id;
+
+    bulb.setInput('state/bri', 254, 0);
+    assert.equal(bulb.values(0).get(`${lit}:19`), 900, 'full brightness: the glass at 0.9');
+    bulb.setInput('state/bri', 1, 0);
+    assert.equal(bulb.values(0).get(`${lit}:19`), 300);
+    bulb.setInput('state/on', true, 0);
+    assert.equal(bulb.values(0).get(`${lit}:64`), 1, 'state/on drives the glass visible');
+    bulb.setInput('state/colormode', {ct: 370}, 0);
+    assert.ok([...bulb.values(0).values()].some((v) => v && v.ct === 370));
+
+    const plug = files['plug/eu-meter'];
+    const meter = createRunner(plug, plug.symbols[0], 0);
+    const rotor = plug.groups.find((g) => g.origin).id;
+    meter.tick(1000);
+    assert.equal(meter.values(1000).get(`${rotor}:16`), 0, 'no power, no turn');
+    assert.ok(!meter.isMoving());
+    meter.setInput('state/power', 150, 1000);
+    meter.tick(1500);
+    assert.equal(meter.values(1500).get(`${rotor}:16`), 90000, 'half of 300 W at twice the speed: 500 ms is a quarter turn');
+    assert.ok(meter.isMoving());
+});
+
+test('a key eases as it says; a colour never', () => {
+    const track = {keys: [{time: 0, value: 0, easing: 2, e1: 420, e2: 0, e3: 580, e4: 1000},
+                          {time: 100, value: 1000, easing: 0, e1: 0, e2: 0, e3: 0, e4: 0},
+                          {time: 200, value: 0, easing: 1}]};
+    assert.equal(trackValue(track, -5), 0);
+    assert.equal(trackValue(track, 50), 500, 'a symmetric curve is half way at half time');
+    assert.ok(trackValue(track, 20) < 200, 'and slow at its start');
+    assert.equal(trackValue(track, 150), 1000, 'a step holds');
+    assert.equal(trackValue(track, 250), 0);
+    assert.equal(trackValue({keys: [{time: 0, value: 3, easing: 1}, {time: 10, value: 5}]}, 5, true), 3);
+});
+
+test('a label, a light\'s colour, a ramp, the view', () => {
+    assert.equal(labelText({text: '{} °C', input: 1, divisor: 100, decimals: 1}, 2154), '21.5 °C');
+    assert.equal(labelText({text: '{} W', input: 1, divisor: 1, decimals: 0}, null), '{} W');
+    assert.equal(labelText({text: 'plain', input: 0}, 5), 'plain');
+
+    assert.deepEqual(lightColour({xy: [0.3127, 0.329]}), [255, 255, 255], 'D65 is white');
+    const warm = lightColour({ct: 454});
+    assert.ok(warm[0] === 255 && warm[2] < warm[1], '2200 K is warm');
+    assert.deepEqual(lightColour({hs: [0, 254]}), [255, 0, 0]);
+    assert.equal(lightColour({xy: [0.3, 0]}), null);
+
+    assert.equal(rampColour(['#000000', '#ffffff'], 0), '#000000');
+    assert.equal(rampColour(['#000000', '#ffffff'], 1), '#ffffff');
+    assert.equal(colourOf({index: 5}, THEME_LIGHT), THEME_LIGHT.colours[5]);
+    assert.equal(colourOf({index: 77}, THEME_LIGHT), THEME_LIGHT.colours[0]);
+    assert.equal(colourOf({rgb: [255, 0, 16]}, THEME_LIGHT), '#ff0010');
+
+    const doc = switchDoc();
+    const runner = createRunner(doc, doc.symbols[0], 0);
+    runner.setInput('state/buttonevent', 1002, 0);
+    const ops = pose(doc, {symbol: doc.symbols[0]}, runner, 0);
+    assert.deepEqual(ops.map((o) => o.kind), ['path', 'text']);
+    assert.equal(ops[1].text, 'B1');
+    const box = boundsOf(ops);
+    assert.deepEqual(box.map((v) => Math.round(v * 2) / 2), [-24, -4.5, 104.5, 104.5],
+                     'the square and half its stroke; the label\'s two letters guessed at 0.6 of its size each');
+    const view = fit(box, 257, 257, 0);
+    assert.equal(view[0], 2);
+});
+
+test('a group\'s clip, an instance\'s frame and a file it names', () => {
+    const doc = switchDoc();
+    doc.groups.push({id: 20, parent: 0, origin: 0, clip: 6, rotation: 90000, scaleX: 1000, scaleY: 1000, opacity: 500,
+                     order: 0, flags: 0});
+    doc.paths.push({...doc.paths[0], id: 21, group: 20});
+    doc.instances.push({id: 22, group: 0, symbol: 9, file: '', symbolName: '', position: 2, rotation: 0,
+                        scaleX: 2000, scaleY: 2000, flags: 1, order: 1});
+    doc.instances.push({id: 23, group: 0, symbol: 0, file: 'other/thing', symbolName: 'switch', position: 3,
+                        rotation: 0, scaleX: 1000, scaleY: 1000, flags: 0, order: 2});
+    const ops = pose(doc, {drawing: true}, null, 0, {resolve: (name) => (name === 'other/thing' ? switchDoc() : null)});
+
+    const clipped = ops.find((o) => o.id === 21);
+    assert.equal(clipped.clips.length, 1);
+    assert.equal(clipped.opacity, 0.5);
+    assert.ok(Math.abs(clipped.matrix[1] - 1) < 1e-9, 'turned a quarter clockwise');
+    const placed = ops.filter((o) => o.instance === 22 && o.kind === 'path')[0];
+    assert.deepEqual(placed.matrix.map((v) => Math.round(v)), [-2, 0, 0, 2, 100, 0], 'mirrored, doubled, at its point');
+    assert.ok(ops.some((o) => o.instance === 23), 'a symbol of another file by its name');
+    assert.ok(!ops.some((o) => o.id === 6 && !o.instance), 'a symbol\'s group is drawn only where placed');
+});
+
+test('every chunk\'s record has a size that is its fields\'', () => {
+    for (const tag of Object.keys(CHUNKS))
+        assert.ok(recordSize(tag) % 2 === 0, `${tag} keeps its fields aligned`);
+});

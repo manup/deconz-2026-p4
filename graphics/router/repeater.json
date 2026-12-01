@@ -1,0 +1,31 @@
+{
+  "grph": 0,
+  "points": {
+    "a": [-13, -18], "b": [13, -18], "bc": [13, -13], "c": [18, -13], "d": [18, 13], "dc": [13, 13],
+    "e": [13, 18], "f": [-13, 18], "fc": [-13, 13], "g": [-18, 13], "hh": [-18, -13], "hc": [-13, -13],
+    "sc": [0, 7], "ss": [1.8, 7],
+    "w1a": [-4.243, 2.757], "w1b": [4.243, 2.757],
+    "w2a": [-7.778, -0.778], "w2b": [7.778, -0.778],
+    "w3a": [-11.314, -4.314], "w3b": [11.314, -4.314]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "wave": {"width": 1.4, "stroke": 2, "cap": "round"},
+    "dot": {"fill": 2, "fillKind": "solid", "line": "none"}
+  },
+  "groups": {
+    "repeater": {"symbol": true}
+  },
+  "paths": {
+    "case": {"group": "repeater", "style": "body", "closed": true, "start": "a",
+             "segments": [["line", "b"], ["arc", "c", "bc", "cw"], ["line", "d"], ["arc", "e", "dc", "cw"],
+                          ["line", "f"], ["arc", "g", "fc", "cw"], ["line", "hh"], ["arc", "a", "hc", "cw"]]},
+    "waves": {"group": "repeater", "style": "wave", "order": 1, "start": "w1a",
+              "segments": [["arc", "w1b", "sc", "cw"], ["move", "w2a"], ["arc", "w2b", "sc", "cw"],
+                           ["move", "w3a"], ["arc", "w3b", "sc", "cw"]]},
+    "source": {"group": "repeater", "style": "dot", "order": 2, "start": "ss", "segments": [["circle", "sc"]]}
+  },
+  "symbols": {
+    "repeater": {"root": "repeater"}
+  }
+}

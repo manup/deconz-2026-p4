@@ -384,13 +384,15 @@ add_test(NAME audit.docs COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/docs
 add_test(NAME audit.site COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/docs/site/build.py ${PROJECT_SOURCE_DIR}/docs --public --strict --repo https://example.invalid/p4/blob/main/ --out ${CMAKE_CURRENT_BINARY_DIR}/site)
 set_tests_properties(audit.source audit.vendor audit.webapp audit.docs audit.site PROPERTIES LABELS audit)
 
-# ---- webapp: the page's own modules under Node's runner, where a Node is found
+# ---- webapp: the page's own modules under Node's runner, where a Node is found; the
+# graphic files' CLI and the library it makes with them
 
 find_program(DECONZ_NODE node)
 
 if(DECONZ_NODE)
     add_test(NAME webapp.js COMMAND ${DECONZ_NODE} --test ${PROJECT_SOURCE_DIR}/webapp/test/)
-    set_tests_properties(webapp.js PROPERTIES LABELS webapp TIMEOUT 60)
+    add_test(NAME tools.grph COMMAND ${DECONZ_NODE} --test ${PROJECT_SOURCE_DIR}/tools/grph/test/)
+    set_tests_properties(webapp.js tools.grph PROPERTIES LABELS webapp TIMEOUT 60)
 else()
-    message(STATUS "no node: the webapp suite is not run")
+    message(STATUS "no node: the webapp suite and the graphic files' CLI are not run")
 endif()

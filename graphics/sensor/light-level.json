@@ -1,0 +1,49 @@
+{
+  "grph": 0,
+  "points": {
+    "a": [-11, -20], "b": [11, -20], "bc": [11, -11], "c": [20, -11], "d": [20, 11], "dc": [11, 11],
+    "e": [11, 20], "f": [-11, 20], "fc": [-11, 11], "g": [-20, 11], "hh": [-20, -11], "hc": [-11, -11],
+    "dm": [0, -3], "ds": [9, -3],
+    "label": [0, 9]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "dome": {"fill": 3, "fillKind": "ramp", "line": "none"},
+    "edge": {"width": 0.9, "stroke": 1, "fillKind": "none"}
+  },
+  "textStyles": {
+    "value": {"size": 4.5, "colour": 2, "weight": 500, "align": "centre"}
+  },
+  "groups": {
+    "sensor": {"symbol": true}
+  },
+  "paths": {
+    "case": {"group": "sensor", "style": "body", "closed": true, "start": "a",
+             "segments": [["line", "b"], ["arc", "c", "bc", "cw"], ["line", "d"], ["arc", "e", "dc", "cw"],
+                          ["line", "f"], ["arc", "g", "fc", "cw"], ["line", "hh"], ["arc", "a", "hc", "cw"]]},
+    "dome-fill": {"group": "sensor", "style": "dome", "order": 1, "start": "ds", "segments": [["circle", "dm"]]},
+    "dome-edge": {"group": "sensor", "style": "edge", "order": 2, "start": "ds", "segments": [["circle", "dm"]]}
+  },
+  "texts": {
+    "lux": {"group": "sensor", "style": "value", "at": "label", "order": 3, "text": "{} lx", "input": "state/lux",
+            "divisor": 1, "decimals": 0}
+  },
+  "symbols": {
+    "light-level": {
+      "root": "sensor",
+      "inputs": {
+        "state/lightlevel": {"kind": "number", "min": 0, "max": 40000, "initial": 0},
+        "state/lux": {"kind": "number", "min": 0, "max": 100000, "initial": 0}
+      },
+      "timelines": {
+        "daylight": {"length": 1000, "tracks": [["dome", "place", [[0, 0], [1000, 1]]]]}
+      },
+      "machines": {
+        "light": {
+          "initial": "l",
+          "states": {"l": {"timeline": "daylight", "mode": "scrub", "input": "state/lightlevel"}}
+        }
+      }
+    }
+  }
+}

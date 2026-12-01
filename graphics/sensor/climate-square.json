@@ -1,0 +1,54 @@
+{
+  "grph": 0,
+  "points": {
+    "a": [-14, -18], "b": [14, -18], "bc": [14, -14], "c": [18, -14], "d": [18, 14], "dc": [14, 14],
+    "e": [14, 18], "f": [-14, 18], "fc": [-14, 14], "g": [-18, 14], "hh": [-18, -14], "hc": [-14, -14],
+    "t": [0, -12.5], "hu": [0, 0], "pr": [0, 5.5],
+    "s1": [-12, 12], "s2": [12, 12], "s3": [12, 14.5], "s4": [-12, 14.5]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "ramp": {"fill": 1, "fillKind": "ramp", "line": "none"}
+  },
+  "textStyles": {
+    "big": {"size": 8, "colour": 1, "weight": 600, "align": "centre"},
+    "small": {"size": 4.2, "colour": 2, "weight": 500, "align": "centre"}
+  },
+  "groups": {
+    "sensor": {"symbol": true}
+  },
+  "paths": {
+    "case": {"group": "sensor", "style": "body", "closed": true, "start": "a",
+             "segments": [["line", "b"], ["arc", "c", "bc", "cw"], ["line", "d"], ["arc", "e", "dc", "cw"],
+                          ["line", "f"], ["arc", "g", "fc", "cw"], ["line", "hh"], ["arc", "a", "hc", "cw"]]},
+    "stripe": {"group": "sensor", "style": "ramp", "order": 1, "closed": true, "start": "s1",
+               "segments": [["line", "s2"], ["line", "s3"], ["line", "s4"]]}
+  },
+  "texts": {
+    "temperature": {"group": "sensor", "style": "big", "at": "t", "order": 2, "text": "{}°",
+                    "input": "state/temperature", "divisor": 100, "decimals": 1},
+    "humidity": {"group": "sensor", "style": "small", "at": "hu", "order": 2, "text": "{} %",
+                 "input": "state/humidity", "divisor": 100, "decimals": 0},
+    "pressure": {"group": "sensor", "style": "small", "at": "pr", "order": 2, "text": "{} hPa",
+                 "input": "state/pressure", "divisor": 1, "decimals": 0}
+  },
+  "symbols": {
+    "climate-square": {
+      "root": "sensor",
+      "inputs": {
+        "state/temperature": {"kind": "number", "min": -1000, "max": 4000, "initial": 2000},
+        "state/humidity": {"kind": "number", "min": 0, "max": 10000, "initial": 5000},
+        "state/pressure": {"kind": "number", "min": 800, "max": 1100, "initial": 1013}
+      },
+      "timelines": {
+        "warmth": {"length": 1000, "tracks": [["ramp", "place", [[0, 0], [1000, 1]]]]}
+      },
+      "machines": {
+        "climate": {
+          "initial": "t",
+          "states": {"t": {"timeline": "warmth", "mode": "scrub", "input": "state/temperature"}}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "grph": 0,
+  "points": {
+    "o": [0, 0], "os": [18, 0], "is": [15.5, 0],
+    "t": [0, -8.5], "hu": [0, 2.5]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid"},
+    "ramp": {"fill": 1, "fillKind": "ramp", "line": "none"},
+    "edge": {"width": 0.9, "stroke": 1, "fillKind": "none"},
+    "inner": {"width": 0.5, "stroke": 3, "fillKind": "none"}
+  },
+  "textStyles": {
+    "big": {"size": 7, "colour": 1, "weight": 600, "align": "centre"},
+    "small": {"size": 4.2, "colour": 2, "weight": 500, "align": "centre"}
+  },
+  "groups": {
+    "sensor": {"symbol": true}
+  },
+  "paths": {
+    "case": {"group": "sensor", "style": "body", "start": "os", "segments": [["circle", "o"]]},
+    "ring": {"group": "sensor", "style": "ramp", "order": 1, "start": "os",
+             "segments": [["circle", "o"], ["move", "is"], ["circle", "o", "ccw"]]},
+    "rim": {"group": "sensor", "style": "edge", "order": 2, "start": "os", "segments": [["circle", "o"]]},
+    "face": {"group": "sensor", "style": "inner", "order": 2, "start": "is", "segments": [["circle", "o"]]}
+  },
+  "texts": {
+    "temperature": {"group": "sensor", "style": "big", "at": "t", "order": 3, "text": "{}°",
+                    "input": "state/temperature", "divisor": 100, "decimals": 1},
+    "humidity": {"group": "sensor", "style": "small", "at": "hu", "order": 3, "text": "{} %",
+                 "input": "state/humidity", "divisor": 100, "decimals": 0}
+  },
+  "symbols": {
+    "climate-round": {
+      "root": "sensor",
+      "inputs": {
+        "state/temperature": {"kind": "number", "min": -1000, "max": 4000, "initial": 2000},
+        "state/humidity": {"kind": "number", "min": 0, "max": 10000, "initial": 5000}
+      },
+      "timelines": {
+        "warmth": {"length": 1000, "tracks": [["ramp", "place", [[0, 0], [1000, 1]]]]}
+      },
+      "machines": {
+        "climate": {
+          "initial": "t",
+          "states": {"t": {"timeline": "warmth", "mode": "scrub", "input": "state/temperature"}}
+        }
+      }
+    }
+  }
+}
