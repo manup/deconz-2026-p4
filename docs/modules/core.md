@@ -58,19 +58,17 @@ Every message ends with the same three steps, so a deadline a message moved or a
 
 ### One timer
 
-![Six behaviours in a column, each with its next deadline as an example: the device layer, 120 ms, a request's retry or an interview step; group, 250 ms, its next Add or Remove Group; schedule, 60 minutes, a day ahead at most; rule, 1 s, the next tick; the alarm, none, drawn dashed because it counts nothing down; the Daylight sensor, 6.4 s. Their lines join into the earliest, highlighted: 120 ms, the device layer's. It goes to the timer as Timer_Start with a new id. Notes say the same time already armed sends nothing, and no deadline at all sends Timer_Stop. On the site the six are compared in turn, the earliest so far marked, then the timer is armed.](../images/core-deadlines.png)
-
-A call from outside the message handler that changes a deadline must arm the timer again, as the request and cancel calls do; otherwise nothing fires until the next message.
+![Six behaviours in a column, each with its next deadline, their lines joining into one: the earliest, highlighted, which the core actor arms its one timer for. On the site the six are compared in turn and the timer is then armed. The point: one timer serves every behaviour, set again after every message.](../images/core-deadlines.png)
 
 ### Saving
 
-![A row of device slots, A to F with two free slots dashed, each marked due by the events about it: A's items, C's rows and items, E's items. An arrow from A, the first due, leads to the save, highlighted, one device's rows and up to 64 items, lent to the store with Store_Submit; STORE_M_JOB_DONE comes back. Below, the other rows, one a save once no device is due, in order: rule, schedule, resource link, alarm, scene, group, the coordinator's place, sensor. A note says that at the stop every item is due and the stop is reported once the last save is answered. On the site A, C and E are lent one after another, each only once the one before is answered, then a rule's row.](../images/core-save.png)
+![A row of device slots, some marked due, and below them one save, highlighted, lent to the store and answered; after the devices, the other rows, rule, schedule and the rest, one a save. On the site three due devices are lent one after another, each only once the one before is answered. The point: only one save is ever out, the first thing due.](../images/core-save.png)
 
 ### Start and stop
 
 ![A sequence diagram with four lifelines: supervisor, core actor, store and network 0. The supervisor starts the core actor. The core actor sends the store a load job and, once it is done, restores every kept device before it reports started, which is highlighted. Only then does the supervisor start network 0, whose state "up" tells the core actor the coordinator. While running, save jobs go to the store one device at a time. At the stop, network 0 stops first. The core actor then saves every item due, one device at a time, and reports stopped, which is highlighted, only after the last save is answered. The store stops last.](../images/core-lifecycle.png)
 
-The supervisor starts its components in order, store first and network 0 last, and stops them in reverse. Because the core actor reports started only after the load, every kept device is known before network 0 starts, and none is taken for a new one. Because it reports stopped only after the last save, the store is still running when the final items are written.
+Because the core actor reports started only after the load, every kept device is known before network 0 starts, and none is taken for a new one. Because it reports stopped only after the last save, the store is still running when the final items are written.
 
 ### A rule
 
@@ -82,14 +80,14 @@ A rule fires at the core's next turn, never inside the event; a rule waiting on 
 
 ### A schedule
 
-![A state machine of a schedule. POST makes it waiting, enabled with its next time set. At its time it becomes due, highlighted, fired or missed when 5 s late. From due a line loops back to waiting: a weekly one for the next day it names, a timer with runs left for its last time plus its timeout. Once, a timer's last run, or a missed one that is not weekly go to disabled, no time but its row kept; the same with autodelete, the default, go to deleted, its row deleted. A PUT of status disabled moves waiting to disabled; status enabled or a new time moves disabled back to waiting, its time anew from now. DELETE goes to deleted from any state. Below, the case the site plays: a timer of R02/PT00:00:04 with autodelete false, which counts down 4 s, fires, counts down 4 s from its last time, fires its last run and is disabled, is enabled again, disabled by a PUT and deleted.](../images/schedule-life.png)
+![A state machine of a schedule: waiting, due, disabled and deleted. At its time a waiting schedule is due; a weekly one, or a timer with runs left, goes back to waiting, the timer from its last time; the rest end disabled, or deleted with autodelete, its default. A PUT moves it between waiting and disabled, and DELETE removes it from any state. On the site a timer with two runs is played in real seconds: it fires twice, is disabled, enabled again, disabled and deleted.](../images/schedule-life.png)
 
 A schedule's command goes through api_write, as a rule's actions do.
 
 ## Rules
 
+- A call from outside the message handler that changes a deadline must arm the timer again, as the request and cancel calls do; otherwise nothing fires until the next message.
 - Only the core thread touches the model and the device layer. An actor that calls `CoreActor_*` must run on that thread; one moved elsewhere has to send messages instead.
-- The store owns a load or save buffer from the moment the job is handed in until it answers. Saving one device at a time is what keeps a buffer from being overwritten.
 - Start and stop rely on the order of components in `app_setup.c`. Putting the model after network 0, or the store after the model, breaks them with no error.
 - The log never holds a key. A new log line must not print key material from network 0's messages.
 - There is one watcher of device events, set before the runtime runs. An event's pointers are valid only during the call, so a watcher copies what it keeps.

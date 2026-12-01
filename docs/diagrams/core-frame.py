@@ -64,7 +64,7 @@ def build():
 
     # the two cases the site plays
     cy = oys[2] + BH + 40
-    f.group(MX, cy, W - 2 * MX, 'two frames', 'as the site plays them')
+    f.group(MX, cy, W - 2 * MX, 'two frames', 'one taken, one answered')
     cases = [('a report of On/Off', 'the device layer parses state/on: TAKEN; group passes it on; '
               'zcl_server sends SUCCESS'),
              ('a Read Attributes of Time', 'no item parses it: NOT_TAKEN; group passes it on; zcl_server '

@@ -37,7 +37,7 @@
 <path class="f-out" d="M768 236 L784 236" marker-end="url(#a-ink)"/>
 <text class="f-axl" x="786" y="280">ZclCodec_DefaultStatus</text>
 <text class="f-lab" x="24" y="312">two frames</text>
-<text class="f-sub" x="104.24" y="312">as the site plays them</text>
+<text class="f-sub" x="104.24" y="312">one taken, one answered</text>
 <path class="f-rule" d="M24 319 L1048 319"/>
 <text class="f-msg" x="24" y="342">a report of On/Off</text>
 <text class="f-sub" x="254" y="342">the device layer parses state/on: TAKEN; group passes it on; zcl_server sends SUCCESS</text>

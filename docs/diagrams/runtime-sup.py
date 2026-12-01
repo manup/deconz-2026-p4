@@ -134,7 +134,7 @@ def build():
     m.at(t, 26, sm.hot('stopped'))
     say(t, 26, 'STOPPED', 'the supervisor reports done, and main shuts the runtime down')
 
-    ly = f.legend(ry + 52, [('blk', 'a state'), ('now', 'the state under way, and on the site its component'),
+    ly = f.legend(ry + 52, [('blk', 'a state'), ('now', 'the state under way'),
                             ('out', 'an event and what it does')])
     f.text(MX, ly + 22, 'not to scale: a start takes from a moment to seconds', 'f-sub')
     m.end()

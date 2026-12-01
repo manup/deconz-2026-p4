@@ -24,7 +24,6 @@ The overview shows which actor sits on which thread. Besides that:
 
 - **main** sets the runtime up and shuts it down.
 - The **supervisor and its components** speak lifecycle.
-- The **supervisor, the model and the stats actor** arm timers.
 - The **stats actor** asks the store, the network and http for their reports, and reads rt's own counters directly.
 
 ## How it works
@@ -47,7 +46,7 @@ After Rt_Send the sender's message is gone, so the sender never touches it again
 
 ### Starting and stopping
 
-![A state machine of the supervisor. IDLE goes to STARTING on START, or straight to STOPPED on a STOP before any start. STARTING, highlighted, loops on itself as each component reports STARTED and the next one starts, and goes to RUNNING when the last one has started. From STARTING two ways lead down to STOPPING: FAILED, which stops from the component below the failed one because it has let go, and a passed deadline, which stops from the component itself because it may hold something. From RUNNING, a STOP or any FAILED goes to STOPPING from the last component. STOPPING loops as each component reports STOPPED or its deadline passes, a component not in time given up, and goes to STOPPED once the first one is done. Under it, the six components in their order: store, model, rest, http, discovery, network 0. On the site a run is played: steps 1 to 6 start them store first, then steps 7 to 12 stop them network 0 first, each step lighting its component.](../images/runtime-sup.png)
+![A state machine of the supervisor, IDLE, STARTING, RUNNING, STOPPING and STOPPED, with the six components in their order under it. Starting loops once per component until the last has started; any failure leads down to stopping, which loops once per component in the reverse order until the first is done. A FAILED while starting stops from the component below, since it has let go; a missed deadline stops from the component itself, since it may hold something. On the site a run is played, steps 1 to 6 starting the components and steps 7 to 12 stopping them, each lighting its component.](../images/runtime-sup.png)
 
 Each command goes out with the step as its tag and its own deadline; a component only has to answer with the tag it got. The order is `app_setup.c`'s, store first and network 0 last.
 

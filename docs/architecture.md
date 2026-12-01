@@ -74,8 +74,6 @@ The radio is a ConBee I, II or III on USB, or a RaspBee on a UART.
 
 ![A timeline of the process across eight phases of main: options, setup, the DDF index, the runtime, the start, running, the stop and the shutdown. Under it, six thread lanes, core, timer, store, net0, io and discovery, each a bar from its actor's start in the runtime phase, the core's last, to its join at the shutdown. Running is highlighted: between the start and the stop main does nothing but wait for a signal. On the site a cursor walks the phases, each with a line on what main does in it. Not to scale.](images/arch-life.png)
 
-The DDF index and every actor exist before the first thread runs, and the shutdown joins every thread and gives back all the memory at once.
-
 ## Data flow
 
 ![A sequence across five lifelines, from the REST client through http, the core thread and net to the device. In the part marked now, the command goes in and its id comes straight back. In the part marked later, the frame goes out to the device, the device reports its new state, and the outcome reaches the client on a WebSocket. The client's two answers are highlighted: the id at once, the outcome later.](images/dataflow.png)
