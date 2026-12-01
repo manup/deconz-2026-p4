@@ -102,3 +102,6 @@ build by `audit.site`. The README was written again and reviewed. The owner's wo
 - Whether `api/devices.md` marks the answers p4 adds (the commands listing, a request, the
   handled event) as provisional until the owner confirms them; proposed: yes.
 - The repository's URL: the workflow passes it to the build itself, from GitHub.
+- The graphic format's specification, a page with live examples (`graphics-plan.md` §15):
+  its ask to suckless-docs, a page that names script and data files to copy from outside
+  `docs/`, and the workflow run on a change to them.
