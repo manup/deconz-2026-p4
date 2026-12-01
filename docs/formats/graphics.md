@@ -187,7 +187,7 @@ A closed path closes each of its outlines. A fill takes the non-zero rule, so a 
 
 <!-- /grph:SEGS -->
 
-![The five kinds of segment, their points marked](graphics/segments.png)
+![A line, an arc, a circle, a cubic and a move, their points marked](graphics/segments.png)
 
 [`example/segments`](graphics/example/segments.json): the points each segment names, marked; the dashed lines are an arc's radius and a cubic's control points. A click draws each path again, its trim growing, so the way each goes is seen.
 
@@ -212,7 +212,7 @@ A closed path closes each of its outlines. A fill takes the non-zero rule, so a 
 
 ![Three kinds of line, three caps and three joins](graphics/strokes.png)
 
-[`example/strokes`](graphics/example/strokes.json): each kind of `line`, then each `cap` and each `join`. Drag the width, which a drive sets into every style's `width`. The amber ticks are hairlines at the ends of each capped line: a butt cap stops at them, a round or a square cap goes half the width past.
+[`example/strokes`](graphics/example/strokes.json): each kind of `line`, then each `cap` and each `join`. Drag the width: a drive sets it into the `width` of each line's style. The amber ticks are hairlines at the ends of each capped line: a butt cap stops at them, a round or a square cap goes half the width past.
 
 | `fillKind` | Fills with |
 | --- | --- |
@@ -302,7 +302,7 @@ A closed path closes each of its outlines. A fill takes the non-zero rule, so a 
 
 ![A lamp's glow clipped by the wall of its room](graphics/clip.png)
 
-[`example/clip`](graphics/example/clip.json): the lamp's group is inside a group clipped by the outline of the room on the left. Move the lamp towards the wall: its glow stops there, though the lamp's own frame moves. The dashed circle, outside the clip, shows how far the glow reaches.
+[`example/clip`](graphics/example/clip.json): the lamp's group is inside a group clipped by the outline of the room on the left. Move the lamp towards the wall. The lamp's frame moves with it, but the clip stays with the room, so the glow stops at the wall. The dashed circle, outside the clip, shows how far the glow reaches.
 
 `SYMB`, a symbol: a `name`, its `root` group, and its inputs as a run of `INPT`.
 
@@ -413,7 +413,7 @@ Each instance runs its symbol on its own: its inputs, its states, its timelines'
 
 ![A fader, its bar trimmed to its level](graphics/drives.png)
 
-[`example/drives`](graphics/example/drives.json): three drives, each setting an input straight into a property: the level into the bar's `trimEnd`, the colour number into its style's `stroke`, and the bool into the `visible` of the word MUTED.
+[`example/drives`](graphics/example/drives.json): three drives, each setting an input straight into a property. The level goes into the bar's `trimEnd`, the colour number into its style's `stroke`, and the bool into the `visible` of the group that holds the word MUTED. Drag the level or the colour number, or tick Muted.
 
 `TIME`, a timeline of a symbol: its `length` and its tracks. `TRAK`, a track: one property of one object, keyed by its run of `KEYS`. `KEYS`, a key: the `value` at its `time`, eased to the next key's by its `easing`: step holds it, linear goes straight, cubic goes as CSS's `cubic-bezier(e1, e2, e3, e4)` with each parameter in thousandths. Before its first key a track has the first key's value, after its last the last's. A property whose unit is an id, a colour's number or a flag is never eased.
 
@@ -669,11 +669,11 @@ Moving a point moves every segment that names it. A path's trim draws its stroke
 
 ![A door, open](graphics/door.png)
 
-[`opening/door`](../../graphics/opening/door.json): a leaf in a group turning about its hinge, a timeline scrubbed by `state/open`; the swing a dashed arc whose trim grows with it; both in the warning colour once it opens, by stepped tracks of their styles' stroke.
+[`opening/door`](../../graphics/opening/door.json): the leaf is a group that turns about its hinge, and the swing is a dashed arc whose trim grows as the door opens. One timeline, scrubbed by `state/open`, moves both. Tracks of their styles' `stroke` turn both to the warning colour once the door opens. Drag Open.
 
 ![A bulb, lit in a warm white](graphics/light.png)
 
-[`light/bulb-e27`](../../graphics/light/bulb-e27.json): its glow and its lit glass filled with the light's colour by drives of the colour input, shown by drives of `state/on` to their groups' `visible`, their opacity scrubbed by `state/bri`. A click sends `toggle`.
+[`light/bulb-e27`](../../graphics/light/bulb-e27.json): drives of the colour input fill the glow and the lit glass with the light's colour. Drives of `state/on` show them through their groups' `visible`, and `state/bri` scrubs the groups' opacity. Change the colour or the brightness, or click the bulb: a click sends `toggle`.
 
 ![The library's three bulbs, each lit in a colour given in another mode](graphics/bulbs.png)
 
@@ -685,19 +685,19 @@ A machine starts in its initial state, which sends nothing, as nothing entered i
 
 ![The Hue motion sensor's mark, presence seen](graphics/presence.png)
 
-[`sensor/motion`](../../graphics/sensor/motion.json): presence enters a once state, a pulse, which goes on to a loop that breathes until presence ends; a second machine scrubs a ramp's place by the temperature, which a label shows.
+[`sensor/motion`](../../graphics/sensor/motion.json): presence enters a once state, a pulse, which goes on to a loop that breathes until presence ends. A second machine scrubs a ramp's place by the temperature, and a label shows the temperature. Untick Presence and tick it again, or drag the temperature.
 
 ![A meter, its disc turning](graphics/meter.png)
 
-[`plug/eu-meter`](../../graphics/plug/eu-meter.json): a disc in a loop at twice its timeline's pace times the place of `state/power` between 0 and 300 W, so it stands still at 0 W; a drive of `state/on` shows its LED. A click sends `toggle`.
+[`plug/eu-meter`](../../graphics/plug/eu-meter.json): a loop state turns the disc at twice its timeline's pace, times the place of `state/power` between 0 and 300 W, so the disc stands still at 0 W. A drive of `state/on` shows the LED. Drag the power, or click the plug: a click sends `toggle`.
 
 ![A round thermometer at 21.5 °C](graphics/thermometer.png)
 
-[`sensor/climate-round`](../../graphics/sensor/climate-round.json): a ramp fill's place scrubbed by `state/temperature`, and a label of each input, `{}°` and `{} %`.
+[`sensor/climate-round`](../../graphics/sensor/climate-round.json): `state/temperature` scrubs the place of a ramp fill, and a label shows each input, by the patterns `{}°` and `{} %`. Drag the temperature or the humidity.
 
 ![A traffic light, red and amber lit](graphics/traffic.png)
 
-[`example/traffic`](graphics/example/traffic.json): four once states, each going on to its `next` when its timeline has played, and each sending `phase` and its number as it is entered. Out of order is a transition to a loop that blinks amber, and back to red when it ends.
+[`example/traffic`](graphics/example/traffic.json): four once states, each going on to its `next` when its timeline has played, and each sending `phase` and its number, 1 to 4, as it is entered. Tick Out of order: a transition leads to a loop that blinks amber and sends `phase` 0. Untick it, and another transition leads back to red.
 
 ![Six tests of a transition on one value](graphics/tests.png)
 
@@ -737,7 +737,7 @@ A writer checks besides what a reader does not: every id unique and not 0, every
 
 ![The marks a plan places on its devices](graphics/marks.png)
 
-[`example/marks`](graphics/example/marks.json): the library's marks, `mark/*`, the small glyphs in a circle that the web app's plan places on a device. Those with inputs have controls.
+[`example/marks`](graphics/example/marks.json): the library's marks, `mark/*`, the small glyphs that the web app's plan places on a device. Those with inputs have controls.
 
 ## What version 0 keeps but does not run
 
