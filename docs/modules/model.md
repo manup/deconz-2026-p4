@@ -46,25 +46,25 @@ Resources and items stay packed, so they move whenever a device before them in t
 
 ### One gate for every value
 
-A value reaches an item only through model_item, which checks it against the item's type and range. The figure shows the three setters and the three answers they can get.
+A value reaches an item only through model_item. Because every setter meets the same check, no item ever holds a value its type forbids.
 
 ![Three setters on the left, a DDF script through the device layer, a REST request through CoreActor_SetItem, and a kept row from zll.db at the start, all lead into model_item, highlighted, which checks the value against its type and range. Three answers fan out on the right: MODEL_ITEM_REFUSED, not of its type or out of its range, which a script sees as a TypeError, a client as an error and the start as a row left out; MODEL_ITEM_SET, the same value again, told to the core actor as MODEL_EVENT_ITEM_SET; and MODEL_ITEM_CHANGED, another value, told as MODEL_EVENT_ITEM_CHANGED. A note says a kept row only sets the value, with no event. Below, three values: state/on true when it was false is CHANGED, true again is SET, a kept bri of "abc" is REFUSED.](../images/model-item.png)
 
 ### Ids
 
-p4 makes its ids as deCONZ v2 does, so a device keeps them under both programs. A uniqueid is built from the device's IEEE address.
+A uniqueid is built from the device's IEEE address, so it stays the same however often the device joins.
 
 ![Three character strips. A device's uniqueid is its mac, 23 characters of the IEEE address in lower case. A sub-device's is the same mac, then -01 for the endpoint and -0702 for the cluster, which is there only when the DDF states one. A group's is the mac of the device it was made for, then -1 for config/group's entry, from the second entry on; the first is the mac alone. The mac is highlighted in all three. A note says ModelUid_DeviceOf reads the device back from any of them.](../images/model-uid.png)
 
 Some of deCONZ v2's rows hold a uniqueid in upper case. p4 reads either case and writes lower case.
 
-A light or a sensor also has a REST id, the number in its path. The figure shows how a new one draws its id.
+A light or a sensor also has a REST id, the number in its path. A new one draws it as deCONZ v2 would, so both programs give it the same id.
 
 ![Two rows of ids 1 to 12, the same ones held in both, a gap at 4 and at 7 and 8. A new light takes the lowest id no row holds, filling the gap at 4; a new sensor takes the first free id above the largest held below 1000, 10, and leaves its gaps unfilled, as deCONZ v2 does. A deleted row's id counts as held, and a new id is written in a row of its own, so deCONZ v2 finds it too.](../images/model-rest-ids.png)
 
 A new light or sensor never gets an id of 1024 or more.
 
-A device's config/group item lists the groups it belongs to, as its DDF gives them. The figure shows how its entries become groups.
+A device's config/group item lists the groups it belongs to, as its DDF gives them. An "auto" entry becomes a group made for this device.
 
 ![config/group as the DDF gives it, "auto", "auto", "null", on the left; the groups in the middle; the list as zll.db keeps it on the right. Each "auto" becomes the group whose uniqueid is the device's mac, or the mac and its entry's number from the second entry on, made at the first id free from 20000, here 20001 and 20002; "null" is left alone. In every later run, in p4 or deCONZ v2, the group is found again by its uniqueid, so the device keeps its group ids.](../images/model-group.png)
 
