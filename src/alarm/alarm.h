@@ -29,7 +29,7 @@
 #define ALARM_UNIQUEID_MAX 31               /* deCONZ v2's AS_MAX_UNIQUEID_LENGTH */
 #define ALARM_CODE_MIN 4
 #define ALARM_CODE_MAX 16
-#define ALARM_HASH_MAX 191                  /* "$scrypt$N=1024$r=8$p=16$<salt>$<hash>", 134, and room */
+#define ALARM_HASH_MAX 191                  /* "$scrypt$N=1024$r=8$p=16$<salt>$<hash>", 133, and room */
 #define ALARM_TICK_MS 1000u
 #define ALARM_SUFFIX_MAX 40                 /* "config/armed_night_trigger_duration" */
 
