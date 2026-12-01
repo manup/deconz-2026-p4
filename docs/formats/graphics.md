@@ -1,0 +1,713 @@
+# Graphic files
+
+## Overview
+
+A graphic file holds a picture that moves with the devices' state: a floor plan, a door that opens with its contact, a light that shows its colour while it is on, a switch whose key lights when it is pressed. It is a RIFF file of form `GRPH`, named `.grph`. It holds geometry, how it is drawn, symbols placed as instances, and the timelines and state machines that move them; it holds no address of a device and no look of its own.
+
+This page is the format's specification, version 0, frozen: a reader, a writer or a renderer can be written from it alone. The web app's `grph.js` is the reference reader and writer, its `grph-pose.js` and `grph-paint.js` the reference renderer, and the pictures on this page are played by them: where the page runs its script each picture is live, its inputs under it.
+
+![A study: its walls, a door, a window, two lights and a thermometer](graphics/room.png)
+
+The study above is [`example/room`](graphics/example/room.json). It places five instances of four files of the library: [`opening/door`](../../graphics/opening/door.json), [`opening/window`](../../graphics/opening/window.json), [`mark/light`](../../graphics/mark/light.json) twice and [`mark/climate`](../../graphics/mark/climate.json). A click on a light toggles it.
+
+**What a file leaves to the page.** A colour is a number the page's theme maps, a fill or a line a kind, so one file looks at home in a light and a dark theme. Which device an instance follows is a resource link's, outside the file, so a plan moves between gateways unchanged.
+
+## Conventions
+
+**Octets.** Little-endian, as RIFF is. A field is one of these types:
+
+| Type | Octets | Holds |
+| --- | ---: | --- |
+| `u8`, `u16`, `u32` | 1, 2, 4 | an unsigned integer |
+| `i16`, `i32` | 2, 4 | a signed integer, two's complement |
+| a text | 4 | a `u32` index into `STRS`, from 1; 0 none |
+
+**Units.** Every number is an integer:
+
+| Of | Unit |
+| --- | --- |
+| a coordinate, a length, a width, a size | tenths of a millimetre, x to the right and y down |
+| an angle | millidegrees, clockwise on the screen |
+| a scale, an opacity, a trim, a ramp's place, a speed, an easing's parameter | thousandths, 1000 whole |
+| a time | milliseconds |
+
+A scale and an opacity of 0 are 0: a writer writes 1000 for an object drawn as it is.
+
+**Ids.** Every record that can be referenced starts with its `u32` id, unique within the file across every kind: a point, a style, a text style, a path, a group, a label, a symbol, an input, an instance, an event, a timeline, a machine, a state. 0 is none. An id holds within its file; another file is named by its name.
+
+**Runs.** A record that owns records of another chunk names them as a run: `first`, the place of the first in its chunk counted from 0, and `count`. A path's segments, a symbol's inputs, a timeline's tracks, a track's keys, a machine's states and its transitions are runs. A run past the end of its chunk is read as empty.
+
+**Order.** An object's `order` (`i16`) places it among the members of its group: the higher drawn later, over the lower; equal ones by id.
+
+**Points.** A point has no frame of its own: it is read in the frame of what names it. The origin of a group is read in the frame the group is placed in; the points of a path inside the group in the group's own.
+
+## The file
+
+A RIFF header, then the chunks:
+
+| Offset | Octets | Holds |
+| ---: | ---: | --- |
+| 0 | 4 | `RIFF` |
+| 4 | 4 | the size of what follows, the file's size less 8 |
+| 8 | 4 | `GRPH`, the form |
+| 12 | | the chunks, each a four-letter tag, a `u32` size and its body, padded to an even size by one octet that its size does not count |
+
+`HEAD` comes first: its version, a `u16`, 0, and its flags, a `u16`, 0. A chunk comes once at most, 64 chunks at most, in any order after `HEAD`. A file holds nothing after its last chunk's padding.
+
+`STRS` holds the texts: a `u32` count, then each text a `u16` length and that many octets of UTF-8. The first is index 1.
+
+Every other chunk is a `u32` count, a `u32` record size, then the records, so its size is `8 + count × record size`. A record is at least as long as this version's; a reader takes the fields it knows from its start and skips the rest of each record. A chunk whose tag a reader does not know is skipped whole.
+
+So a later version adds fields at a record's end and chunks of its own, and a reader of version 0 still reads the file; `HEAD`'s version changes only when a field's meaning does. The smallest file is 24 octets, a header and `HEAD` alone, and draws nothing. A line of 10 mm, laid out octet by octet as `grph.js` writes it:
+
+<!-- grph:hex -->
+
+```text
+   0  52 49 46 46                         RIFF
+   4  b8 00 00 00                         its size, 184: the octets after it
+   8  47 52 50 48                         GRPH, the form
+  12  48 45 41 44                         HEAD
+  16  04 00 00 00                         its size, 4
+  20  00 00                               version 0
+  22  00 00                               flags, 0
+  24  53 54 52 53                         STRS
+  28  04 00 00 00                         its size, 4
+  32  00 00 00 00                         0 texts
+  36  50 4e 54 53                         PNTS
+  40  28 00 00 00                         its size, 40
+  44  02 00 00 00                         2 records
+  48  10 00 00 00                         of 16 octets each
+  52  01 00 00 00                         id 1
+  56  00 00 00 00                         x 0
+  60  00 00 00 00                         y 0
+  64  00 00 00 00                         z 0
+  68  02 00 00 00                         id 2
+  72  64 00 00 00                         x 100
+  76  00 00 00 00                         y 0
+  80  00 00 00 00                         z 0
+  84  53 54 59 4c                         STYL
+  88  18 00 00 00                         its size, 24
+  92  01 00 00 00                         1 record
+  96  10 00 00 00                         of 16 octets each
+ 100  03 00 00 00                         id 3
+ 104  00 00 00 00                         width 0
+ 108  01 00                               stroke 1
+ 110  00 00                               fill 0
+ 112  00                                  fillKind 0, none
+ 113  00                                  line 0, solid
+ 114  01                                  cap 1, round
+ 115  01                                  join 1, round
+ 116  50 41 54 48                         PATH
+ 120  24 00 00 00                         its size, 36
+ 124  01 00 00 00                         1 record
+ 128  1c 00 00 00                         of 28 octets each
+ 132  04 00 00 00                         id 4
+ 136  00 00 00 00                         group 0
+ 140  03 00 00 00                         style 3
+ 144  01 00 00 00                         start 1
+ 148  00 00                               flags 0
+ 150  00 00                               order 0
+ 152  00 00 00 00                         first 0
+ 156  01 00 00 00                         count 1
+ 160  53 45 47 53                         SEGS
+ 164  18 00 00 00                         its size, 24
+ 168  01 00 00 00                         1 record
+ 172  10 00 00 00                         of 16 octets each
+ 176  01                                  kind 1, line
+ 177  00                                  flags 0
+ 178  00 00                               reserved
+ 180  02 00 00 00                         p1 2
+ 184  00 00 00 00                         p2 0
+ 188  00 00 00 00                         p3 0
+```
+
+<!-- /grph:hex -->
+
+## The chunks
+
+### Geometry
+
+`PNTS`, the points. `z` is 0 while drawings are flat; a renderer of 2D draws x and y.
+
+<!-- grph:PNTS -->
+
+| Offset | Field | Type |
+| ---: | --- | --- |
+| 0 | `id` | u32 |
+| 4 | `x` | i32 |
+| 8 | `y` | i32 |
+| 12 | `z` | i32 |
+
+16 octets.
+
+<!-- /grph:PNTS -->
+
+`PATH`, a path: its `start` point, then each segment of its run to its end point. `group` is the group it is drawn in, 0 the drawing's own; `style` how it is drawn; `flags` whether it is closed.
+
+<!-- grph:PATH -->
+
+| Offset | Field | Type |
+| ---: | --- | --- |
+| 0 | `id` | u32 |
+| 4 | `group` | u32 |
+| 8 | `style` | u32 |
+| 12 | `start` | u32 |
+| 16 | `flags` | u16 |
+| 18 | `order` | i16 |
+| 20 | `first` | u32 |
+| 24 | `count` | u32 |
+
+28 octets.
+
+<!-- /grph:PATH -->
+
+`SEGS`, the segments, in runs of the paths. A segment goes from where the last ended:
+
+| Kind | Goes |
+| --- | --- |
+| line | to `p1` |
+| move | to `p1` without drawing, starting another outline of the path: a ring's hole, a second wall |
+| arc | to `p1` about the centre `p2`, its radius the distance from where it starts to `p2`, clockwise when its flag says so; with the circle flag, a whole circle about `p2` back to where it starts, `p1` that point |
+| cubic | to `p3`, by the control points `p1` and `p2` |
+
+A closed path closes each of its outlines. A fill takes the non-zero rule, so a hole winds the other way round its outline.
+
+<!-- grph:SEGS -->
+
+| Offset | Field | Type |
+| ---: | --- | --- |
+| 0 | `kind` | u8 |
+| 1 | `flags` | u8 |
+| 2 | *reserved, 0* | u16 |
+| 4 | `p1` | u32 |
+| 8 | `p2` | u32 |
+| 12 | `p3` | u32 |
+
+16 octets.
+
+<!-- /grph:SEGS -->
+
+![The five kinds of segment, their points marked](graphics/segments.png)
+
+[`example/segments`](graphics/example/segments.json): the points each segment names, marked; the dashed lines are an arc's radius and a cubic's control points. A click draws each path again, its trim growing, so the way each goes is seen.
+
+`STYL`, how a path is drawn. `width` 0 is a hairline, one pixel wide at any scale. `stroke` and `fill` are colour numbers; a ramp fill's `fill` is a ramp's number. A path is filled unless its `fillKind` is none, and stroked unless its `line` is none.
+
+<!-- grph:STYL -->
+
+| Offset | Field | Type |
+| ---: | --- | --- |
+| 0 | `id` | u32 |
+| 4 | `width` | i32 |
+| 8 | `stroke` | u16 |
+| 10 | `fill` | u16 |
+| 12 | `fillKind` | u8 |
+| 13 | `line` | u8 |
+| 14 | `cap` | u8 |
+| 15 | `join` | u8 |
+
+16 octets.
+
+<!-- /grph:STYL -->
+
+| `fillKind` | Fills with |
+| --- | --- |
+| solid | its colour |
+| hatched | lines of its colour at 45° |
+| ramp | the colour at `place` along a ramp of the theme, a property that moves (below) |
+| glow | its colour fading from the middle of its box to nothing at its edge |
+
+### Labels
+
+`TSTY`, how a label is drawn: `size` the height of its letters, `weight` in hundreds, 4 a regular and 6 a semi-bold weight, 0 read as 4; `align` to its anchor.
+
+<!-- grph:TSTY -->
+
+| Offset | Field | Type |
+| ---: | --- | --- |
+| 0 | `id` | u32 |
+| 4 | `size` | i32 |
+| 8 | `colour` | u16 |
+| 10 | `weight` | u8 |
+| 11 | `align` | u8 |
+
+12 octets.
+
+<!-- /grph:TSTY -->
+
+`TEXT`, a label: its `text` at its `anchor`, the top of its first line, broken into lines at `maxWidth` when it is not 0 and at each line feed; a line 1.25 of its size below the last. With an `input`, one of the symbol it is drawn in, its text is a pattern whose first `{}` is the input's value divided by `divisor` (0 read as 1) and shown with `decimals` digits after the point: `{} °C` of `state/temperature` by 100 to one decimal shows `21.5 °C`.
+
+<!-- grph:TEXT -->
+
+| Offset | Field | Type |
+| ---: | --- | --- |
+| 0 | `id` | u32 |
+| 4 | `group` | u32 |
+| 8 | `style` | u32 |
+| 12 | `anchor` | u32 |
+| 16 | `maxWidth` | i32 |
+| 20 | `text` | u32, a text |
+| 24 | `order` | i16 |
+| 26 | `decimals` | u8 |
+| 27 | *reserved, 0* | u8 |
+| 28 | `input` | u32 |
+| 32 | `divisor` | i32 |
+
+36 octets.
+
+<!-- /grph:TEXT -->
+
+### Structure
+
+`GRUP`, a group: a frame of its own, placed at its `origin` point in the frame of its `parent` (0 the drawing's), turned by `rotation` and scaled; its members, the paths, labels, groups and instances that name it, are drawn in that frame, at its `opacity` times its parent's. With a `clip`, its members are drawn only inside that path, read in the frame the group is placed in, so one room's outline clips everything in the room wherever each thing's own origin is. With the symbol flag it is a symbol's root, drawn only where an instance places it.
+
+<!-- grph:GRUP -->
+
+| Offset | Field | Type |
+| ---: | --- | --- |
+| 0 | `id` | u32 |
+| 4 | `parent` | u32 |
+| 8 | `origin` | u32 |
+| 12 | `clip` | u32 |
+| 16 | `rotation` | i32 |
+| 20 | `scaleX` | i32 |
+| 24 | `scaleY` | i32 |
+| 28 | `opacity` | i32 |
+| 32 | `order` | i16 |
+| 34 | `flags` | u16 |
+
+36 octets.
+
+<!-- /grph:GRUP -->
+
+`SYMB`, a symbol: a `name`, its `root` group, and its inputs as a run of `INPT`.
+
+<!-- grph:SYMB -->
+
+| Offset | Field | Type |
+| ---: | --- | --- |
+| 0 | `id` | u32 |
+| 4 | `name` | u32, a text |
+| 8 | `root` | u32 |
+| 12 | `first` | u32 |
+| 16 | `count` | u32 |
+
+20 octets.
+
+<!-- /grph:SYMB -->
+
+`INST`, an instance: a symbol drawn at its `position` in the frame of its `group`, turned, scaled and mirrored. It draws one of three:
+
+- a symbol of this file, by `symbol`'s id, `file` empty;
+- a symbol of another file, by `file`, the file's name, and `symbolName`;
+- another file whole, its drawing, by `file` alone.
+
+Each instance runs its symbol on its own: its inputs, its states, its timelines' places. An instance inside another is addressed by the ids down to it, `17/4`: the instance 4 of the file that instance 17 draws.
+
+<!-- grph:INST -->
+
+| Offset | Field | Type |
+| ---: | --- | --- |
+| 0 | `id` | u32 |
+| 4 | `group` | u32 |
+| 8 | `symbol` | u32 |
+| 12 | `file` | u32, a text |
+| 16 | `symbolName` | u32, a text |
+| 20 | `position` | u32 |
+| 24 | `rotation` | i32 |
+| 28 | `scaleX` | i32 |
+| 32 | `scaleY` | i32 |
+| 36 | `flags` | u16 |
+| 38 | `order` | i16 |
+
+40 octets.
+
+<!-- /grph:INST -->
+
+`TAGS`, a meaning given to an object, a key and a value, both texts: `room` `Study` of a room's floor, `button` `3` of a switch's key, `kind` `door`. A page reads them; the renderer draws none.
+
+<!-- grph:TAGS -->
+
+| Offset | Field | Type |
+| ---: | --- | --- |
+| 0 | `object` | u32 |
+| 4 | `key` | u32, a text |
+| 8 | `value` | u32, a text |
+
+12 octets.
+
+<!-- /grph:TAGS -->
+
+### Behaviour
+
+`INPT`, a symbol's input: a `name`, a `kind`, its `min` and `max`, its `initial` value.
+
+- **An item's name**, `state/on`, `state/bri`, `state/open`, `state/buttonevent`, is given the value of that item of the device the instance follows: a bool 0 or 1, a number as the REST API has it.
+- **Any other name**, `pressed`, is given by a gesture (`HITS`) or by the page by its name.
+- **A trigger** is given 1 each time, its value of no meaning.
+- **A colour**, named `state/colormode`, is the light's colour, not a number: the page gives its colour mode and its `xy`, `ct` or `hue` and `sat`. It is never tested; a drive sets a style's stroke or fill to it.
+
+<!-- grph:INPT -->
+
+| Offset | Field | Type |
+| ---: | --- | --- |
+| 0 | `id` | u32 |
+| 4 | `name` | u32, a text |
+| 8 | `kind` | u8 |
+| 9 | *reserved, 0* | u8 |
+| 10 | *reserved, 0* | u16 |
+| 12 | `min` | i32 |
+| 16 | `max` | i32 |
+| 20 | `initial` | i32 |
+
+24 octets.
+
+<!-- /grph:INPT -->
+
+`DRIV`, a drive: an input's value set straight into one property of one object, with no timeline.
+
+<!-- grph:DRIV -->
+
+| Offset | Field | Type |
+| ---: | --- | --- |
+| 0 | `input` | u32 |
+| 4 | `object` | u32 |
+| 8 | `property` | u16 |
+| 10 | *reserved, 0* | u16 |
+
+12 octets.
+
+<!-- /grph:DRIV -->
+
+`TIME`, a timeline of a symbol: its `length` and its tracks. `TRAK`, a track: one property of one object, keyed by its run of `KEYS`. `KEYS`, a key: the `value` at its `time`, eased to the next key's by its `easing`: step holds it, linear goes straight, cubic goes as CSS's `cubic-bezier(e1, e2, e3, e4)` with each parameter in thousandths. Before its first key a track has the first key's value, after its last the last's. A property whose unit is an id, a colour's number or a flag is never eased.
+
+<!-- grph:TIME -->
+
+| Offset | Field | Type |
+| ---: | --- | --- |
+| 0 | `id` | u32 |
+| 4 | `symbol` | u32 |
+| 8 | `length` | u32 |
+| 12 | `first` | u32 |
+| 16 | `count` | u32 |
+
+20 octets.
+
+<!-- /grph:TIME -->
+
+<!-- grph:TRAK -->
+
+| Offset | Field | Type |
+| ---: | --- | --- |
+| 0 | `object` | u32 |
+| 4 | `property` | u16 |
+| 6 | *reserved, 0* | u16 |
+| 8 | `first` | u32 |
+| 12 | `count` | u32 |
+
+16 octets.
+
+<!-- /grph:TRAK -->
+
+<!-- grph:KEYS -->
+
+| Offset | Field | Type |
+| ---: | --- | --- |
+| 0 | `time` | u32 |
+| 4 | `value` | i32 |
+| 8 | `easing` | u8 |
+| 9 | *reserved, 0* | u8 |
+| 10 | *reserved, 0* | u16 |
+| 12 | `e1` | i16 |
+| 14 | `e2` | i16 |
+| 16 | `e3` | i16 |
+| 18 | `e4` | i16 |
+
+20 octets.
+
+<!-- /grph:KEYS -->
+
+`STMC`, a state machine of a symbol: its `initial` state, its states and its transitions. `STAT`, a state: it plays its `timeline` as its `mode` says, and sends its `event` when it is entered.
+
+| Mode | The timeline's place |
+| --- | --- |
+| once | the time since the state was entered, held at the end; then it goes to `next`, 0 to stay |
+| loop | turning at `speed` in thousandths of the timeline's own pace, 0 read as 1000; with an `input`, times that input's place between its min and max, so a meter turns with the power |
+| scrub | the `input`'s place between its min and max, times the length: a door's angle with its contact |
+
+`TRAN`, a transition: from the state `from` (0 any) to `to`, tested each time its `input` is given a value, a trigger's and a value given again included. `a` and `b` are its test's:
+
+| Test | Holds when the value is |
+| --- | --- |
+| equal, unequal | `a`, other than `a` |
+| below, above | less than `a`, more than `a` |
+| within | from `a` to `b`, both included |
+| any | anything: a second press of the same button is taken anew |
+
+<!-- grph:STMC -->
+
+| Offset | Field | Type |
+| ---: | --- | --- |
+| 0 | `id` | u32 |
+| 4 | `symbol` | u32 |
+| 8 | `initial` | u32 |
+| 12 | `first` | u32 |
+| 16 | `count` | u32 |
+| 20 | `firstTransition` | u32 |
+| 24 | `transitionCount` | u32 |
+
+28 octets.
+
+<!-- /grph:STMC -->
+
+<!-- grph:STAT -->
+
+| Offset | Field | Type |
+| ---: | --- | --- |
+| 0 | `id` | u32 |
+| 4 | `timeline` | u32 |
+| 8 | `mode` | u8 |
+| 9 | *reserved, 0* | u8 |
+| 10 | *reserved, 0* | u16 |
+| 12 | `input` | u32 |
+| 16 | `speed` | i32 |
+| 20 | `next` | u32 |
+| 24 | `event` | u32 |
+
+28 octets.
+
+<!-- /grph:STAT -->
+
+<!-- grph:TRAN -->
+
+| Offset | Field | Type |
+| ---: | --- | --- |
+| 0 | `from` | u32 |
+| 4 | `to` | u32 |
+| 8 | `input` | u32 |
+| 12 | `test` | u8 |
+| 13 | *reserved, 0* | u8 |
+| 14 | *reserved, 0* | u16 |
+| 16 | `a` | i32 |
+| 20 | `b` | i32 |
+| 24 | `crossfade` | u32 |
+| 28 | `event` | u32 |
+
+32 octets.
+
+<!-- /grph:TRAN -->
+
+`HITS`, a gesture taken: a press, a release, a click, the pointer entering or leaving `object`, given to `input` as a trigger. The object is a path, a label, or a group, which takes a gesture on anything drawn in it.
+
+<!-- grph:HITS -->
+
+| Offset | Field | Type |
+| ---: | --- | --- |
+| 0 | `object` | u32 |
+| 4 | `gesture` | u8 |
+| 5 | *reserved, 0* | u8 |
+| 6 | *reserved, 0* | u16 |
+| 8 | `input` | u32 |
+
+12 octets.
+
+<!-- /grph:HITS -->
+
+`EMIT`, an event a symbol sends out: a `name` and a `value`, named by the states and transitions that send it.
+
+<!-- grph:EMIT -->
+
+| Offset | Field | Type |
+| ---: | --- | --- |
+| 0 | `id` | u32 |
+| 4 | `name` | u32, a text |
+| 8 | `value` | i32 |
+
+12 octets.
+
+<!-- /grph:EMIT -->
+
+### Enumerations and flags
+
+<!-- grph:enums -->
+
+| Field | Values |
+| --- | --- |
+| `STYL` `fillKind` | 0 `none`, 1 `solid`, 2 `hatched`, 3 `ramp`, 4 `glow` |
+| `STYL` `line` | 0 `solid`, 1 `dashed`, 2 `dotted`, 3 `none` |
+| `STYL` `cap` | 0 `butt`, 1 `round`, 2 `square` |
+| `STYL` `join` | 0 `miter`, 1 `round`, 2 `bevel` |
+| `TSTY` `align` | 0 `left`, 1 `centre`, 2 `right` |
+| `SEGS` `kind` | 1 `line`, 2 `arc`, 3 `cubic`, 4 `move` |
+| `INPT` `kind` | 1 `bool`, 2 `number`, 3 `trigger`, 4 `colour` |
+| `HITS` `gesture` | 1 `press`, 2 `release`, 3 `click`, 4 `enter`, 5 `leave` |
+| `KEYS` `easing` | 0 `step`, 1 `linear`, 2 `cubic` |
+| `STAT` `mode` | 0 `once`, 1 `loop`, 2 `scrub` |
+| `TRAN` `test` | 1 `equal`, 2 `unequal`, 3 `below`, 4 `above`, 5 `within`, 6 `any` |
+
+<!-- /grph:enums -->
+
+<!-- grph:flags -->
+
+| Field | Bit | Means |
+| --- | ---: | --- |
+| `PATH` `flags` | 1 | the path is closed: each outline ends where it began |
+| `SEGS` `flags` of an arc | 1 | clockwise; counter-clockwise without it |
+| `SEGS` `flags` of an arc | 2 | a whole circle about `p2` back to where it starts, `p1` that point |
+| `GRUP` `flags` | 1 | a symbol's root: drawn only where an instance places it |
+| `INST` `flags` | 1 | mirrored across its y axis, x negated |
+| `INST` `flags` | 2 | mirrored across its x axis, y negated |
+
+<!-- /grph:flags -->
+
+## Drawing
+
+A renderer draws a file's drawing, the members of group 0, or one symbol, its root group. Each member in its order:
+
+1. **Not visible**, its `visible` 0: nothing of it is drawn.
+2. **A group**: its frame placed, its clip taken, its members drawn. A symbol's root is passed over unless an instance draws it.
+3. **A path**: filled, then stroked, in its group's frame and inside every clip around it.
+4. **A label**: its lines at its anchor.
+5. **An instance**: its symbol or its file drawn in its frame.
+
+A group inside itself and a symbol placed inside itself, at once or through other files, are drawn once and not entered again. What names an object that is not there draws nothing: a path's segment whose point is missing ends the path where it is.
+
+**Colours.** A number names a colour as the page's design uses it; each theme, light and dark, says what each looks like:
+
+| Number | Colour |
+| ---: | --- |
+| 0, 1 | the ink |
+| 2 | muted ink |
+| 3 | a hairline |
+| 4 | the page |
+| 5 | the accent, amber: where to look |
+| 6 | good |
+| 7 | warning |
+| 8 | critical |
+| 9 | a tint of the page |
+
+A ramp, by its number: 1 a temperature's, cold to warm; 2 humidity's, dry to wet; 3 light's, dark to bright. Its colours are mixed in OKLab, so its middle is as clear as its ends.
+
+## What moves
+
+The renderer keeps for each instance its own values, laid over the records it draws: what its drives set, then what its states' timelines set, a later machine's over an earlier one's. A track or a drive may set any of these:
+
+<!-- grph:properties -->
+
+| Code | Property | Of | Unit |
+| ---: | --- | --- | --- |
+| 1 | `x` | a point | tenths of a mm |
+| 2 | `y` | a point | tenths of a mm |
+| 3 | `z` | a point | tenths of a mm |
+| 16 | `rotation` | a group | millidegrees |
+| 17 | `scaleX` | a group | thousandths |
+| 18 | `scaleY` | a group | thousandths |
+| 19 | `opacity` | a group | thousandths |
+| 32 | `trimStart` | a path | thousandths |
+| 33 | `trimEnd` | a path | thousandths |
+| 34 | `style` | a path | a style's id |
+| 48 | `textStyle` | a label | a text style's id |
+| 64 | `visible` | a path, a group, a label or an instance | 0 or 1 |
+| 80 | `stroke` | a style | a colour's number |
+| 81 | `fill` | a style | a colour's number |
+| 82 | `width` | a style | tenths of a mm |
+| 83 | `place` | a style | thousandths |
+
+<!-- /grph:properties -->
+
+Moving a point moves every segment that names it. A path's trim draws its stroke from `trimStart` to `trimEnd` of its length, 0 and 1000 when no track sets them; its fill is whole.
+
+![A door, open](graphics/door.png)
+
+[`opening/door`](../../graphics/opening/door.json): a leaf in a group turning about its hinge, a timeline scrubbed by `state/open`; the swing a dashed arc whose trim grows with it; both in the warning colour once it opens, by stepped tracks of their styles' stroke.
+
+![A bulb, lit in a warm white](graphics/light.png)
+
+[`light/bulb-e27`](../../graphics/light/bulb-e27.json): its glow and its lit glass filled with the light's colour by drives of the colour input, shown by drives of `state/on` to their groups' `visible`, their opacity scrubbed by `state/bri`. A click sends `toggle`.
+
+## State machines
+
+A machine starts in its initial state, which sends nothing, as nothing entered it. When an input is given a value, each machine of its symbol takes the first of its transitions, in their order, whose input it is, whose `from` is 0 or its state, and whose test holds: the transition's event is sent, then the state it leads to is entered and sends its own. A once state goes to its `next` when its timeline has played, as though at that moment.
+
+![The Hue motion sensor's mark, presence seen](graphics/presence.png)
+
+[`sensor/motion`](../../graphics/sensor/motion.json): presence enters a once state, a pulse, which goes on to a loop that breathes until presence ends; a second machine scrubs a ramp's place by the temperature, which a label shows.
+
+![A meter, its disc turning](graphics/meter.png)
+
+[`plug/eu-meter`](../../graphics/plug/eu-meter.json): a disc in a loop at twice its timeline's pace times the place of `state/power` between 0 and 300 W, so it stands still at 0 W; a drive of `state/on` shows its LED. A click sends `toggle`.
+
+![A round thermometer at 21.5 °C](graphics/thermometer.png)
+
+[`sensor/climate-round`](../../graphics/sensor/climate-round.json): a ramp fill's place scrubbed by `state/temperature`, and a label of each input, `{}°` and `{} %`.
+
+## Gestures and events
+
+A symbol is interactive by its state machines alone. A gesture is found on what was painted, inside its clips and not transparent: the topmost path or label under the pointer, and the groups around it in its file. Each `HITS` of the symbol of the instance it was drawn through, on that path or label or on one of those groups, gives its input a trigger, and the machines take it as they take an item's value.
+
+What a state entered or a transition taken sends goes to the page, with the instance it came from. The web app applies `toggle`, `on` and `off` to the lights the instance follows, and only when a gesture sent it, so a file cannot switch a device by itself; a library file stays free of any address.
+
+![A switch of four keys, its third lit](graphics/switch.png)
+
+[`example/switch`](graphics/example/switch.json): each key tagged `button` and its number. `state/buttonevent` from 3000 to 3999 lights the third key, as a press of the device's button would; a click on a key lights it too and sends `button` `3002`, which the page may act on.
+
+## Validity
+
+A reader refuses a file whose structure is not as above: no RIFF of form `GRPH` filling the file, a chunk past its end, `HEAD` not first or of another version, a chunk twice or more than 64, a known chunk not `8 + count × size` long or of a record shorter than this version's, `STRS` not walked to exactly its size, a text not UTF-8 or past `STRS`. p4 checks the same of a file it is given, 1 MiB at most.
+
+A writer checks besides what a reader does not: every id unique and not 0, every reference to an object of its kind, every run inside its chunk, no group its own parent, no symbol placed inside itself. The renderer draws nothing for what it does not find, so a file that breaks these draws less, never wrongly.
+
+## Where graphics live
+
+- **Names.** A file is named `<kind>/<name>`: two parts of lower-case letters, digits and `-`, joined by one `/`, 64 characters at most: `light/bulb-e27`, `plan/ground`.
+- **The library.** The files p4 comes with, under `--graphics-root`; a file uploaded of the same name is served in place of one shipped ([`/graphics`](../api/graphics.md)).
+- **Bindings.** A resource link binds an instance to the resources it follows: its links the instance's address first, `/graphics/plan/ground/17`, then the resources, `/lights/8`; each input follows the item of its name.
+- **A device's own.** A DDF bundle may carry one graphic, an `EXTF` chunk of type `GRPH` whose body is the file's octets.
+- **The text form.** `tools/grph` compiles a file from JSON, in millimetres, degrees and fractions, and back, checks one, renders one to a PNG, uploads one.
+
+## Not settled
+
+- The `classid` that marks a graphic's resource link.
+- A transition's `crossfade` is kept in the file and not run: a state's values replace the last's at once.
+- A `HITS` whose object is an instance takes no gesture yet.
+- A graphic in a DDF bundle at 256 KiB at most, proposed.
+
+<script type="application/json" id="grph-figures">
+{"room": {"file": "example/room", "size": [640, 420], "actions": true,
+          "instances": {"10": {"state/open": 0}, "20": {"state/on": 1, "state/bri": 220}, "21": {"state/on": 0, "state/bri": 140}, "22": {"state/temperature": 2150}},
+          "controls": [{"instance": "10", "input": "state/open", "label": "Door open"},
+                       {"instance": "20", "input": "state/on", "label": "Ceiling light"},
+                       {"instance": "20", "input": "state/bri", "label": "Brightness"},
+                       {"instance": "21", "input": "state/on", "label": "Desk light"},
+                       {"instance": "22", "input": "state/temperature", "label": "Temperature", "divisor": 100, "unit": "°C"}]},
+ "segments": {"file": "example/segments", "size": [640, 200],
+              "controls": [{"input": "pressed", "label": "Draw again"}]},
+ "door": {"file": "opening/door", "size": [360, 300], "inputs": {"state/open": 1},
+          "controls": [{"input": "state/open", "label": "Open"}]},
+ "light": {"file": "light/bulb-e27", "size": [360, 300], "actions": true,
+           "inputs": {"state/on": 1, "state/bri": 220, "state/colormode": {"ct": 370}},
+           "controls": [{"input": "state/on", "label": "On"}, {"input": "state/bri", "label": "Brightness"},
+                        {"input": "state/colormode", "label": "Colour"}]},
+ "presence": {"file": "sensor/motion", "size": [360, 300], "time": 300, "inputs": {"state/presence": 1, "state/temperature": 2150},
+              "controls": [{"input": "state/presence", "label": "Presence"},
+                           {"input": "state/temperature", "label": "Temperature", "divisor": 100, "unit": "°C"}]},
+ "meter": {"file": "plug/eu-meter", "size": [360, 300], "time": 400, "actions": true, "inputs": {"state/on": 1, "state/power": 120},
+           "controls": [{"input": "state/on", "label": "On"}, {"input": "state/power", "label": "Power", "unit": "W"}]},
+ "thermometer": {"file": "sensor/climate-round", "size": [360, 300], "inputs": {"state/temperature": 2150, "state/humidity": 4800},
+                 "controls": [{"input": "state/temperature", "label": "Temperature", "divisor": 100, "unit": "°C"},
+                              {"input": "state/humidity", "label": "Humidity", "divisor": 100, "unit": "%"}]},
+ "switch": {"file": "example/switch", "size": [360, 300], "time": 100, "inputs": {"state/buttonevent": 3002},
+            "controls": [{"input": "state/buttonevent", "label": "Button event", "values": [1002, 2002, 3002, 4002]}]}}
+</script>
+<link rel="preload" as="fetch" crossorigin href="graphics/example/room.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/segments.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/switch.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/opening/door.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/opening/window.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/mark/light.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/mark/climate.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/light/bulb-e27.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/motion.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/plug/eu-meter.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/climate-round.grph">
+<script type="module" src="../../webapp/js/grph-figures.js"></script>

@@ -1,0 +1,736 @@
+{
+ "grph": 0,
+ "points": {
+  "o": [
+   0,
+   0
+  ],
+  "p0": [
+   -40,
+   -40
+  ],
+  "p1": [
+   40,
+   -40
+  ],
+  "p2": [
+   40,
+   40
+  ],
+  "p3": [
+   -40,
+   40
+  ],
+  "c1": [
+   -19.0,
+   -19.0
+  ],
+  "k10": [
+   -36,
+   -36
+  ],
+  "k11": [
+   -2,
+   -36
+  ],
+  "k12": [
+   -2,
+   -2
+  ],
+  "k13": [
+   -36,
+   -2
+  ],
+  "g10": [
+   -34.5,
+   -34.5
+  ],
+  "g11": [
+   -3.5,
+   -34.5
+  ],
+  "g12": [
+   -3.5,
+   -3.5
+  ],
+  "g13": [
+   -34.5,
+   -3.5
+  ],
+  "c2": [
+   19.0,
+   -19.0
+  ],
+  "k20": [
+   2,
+   -36
+  ],
+  "k21": [
+   36,
+   -36
+  ],
+  "k22": [
+   36,
+   -2
+  ],
+  "k23": [
+   2,
+   -2
+  ],
+  "g20": [
+   3.5,
+   -34.5
+  ],
+  "g21": [
+   34.5,
+   -34.5
+  ],
+  "g22": [
+   34.5,
+   -3.5
+  ],
+  "g23": [
+   3.5,
+   -3.5
+  ],
+  "c3": [
+   -19.0,
+   19.0
+  ],
+  "k30": [
+   -36,
+   2
+  ],
+  "k31": [
+   -2,
+   2
+  ],
+  "k32": [
+   -2,
+   36
+  ],
+  "k33": [
+   -36,
+   36
+  ],
+  "g30": [
+   -34.5,
+   3.5
+  ],
+  "g31": [
+   -3.5,
+   3.5
+  ],
+  "g32": [
+   -3.5,
+   34.5
+  ],
+  "g33": [
+   -34.5,
+   34.5
+  ],
+  "c4": [
+   19.0,
+   19.0
+  ],
+  "k40": [
+   2,
+   2
+  ],
+  "k41": [
+   36,
+   2
+  ],
+  "k42": [
+   36,
+   36
+  ],
+  "k43": [
+   2,
+   36
+  ],
+  "g40": [
+   3.5,
+   3.5
+  ],
+  "g41": [
+   34.5,
+   3.5
+  ],
+  "g42": [
+   34.5,
+   34.5
+  ],
+  "g43": [
+   3.5,
+   34.5
+  ]
+ },
+ "styles": {
+  "plate": {
+   "width": 0.8,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "key": {
+   "width": 0,
+   "stroke": 1,
+   "fill": 9,
+   "fillKind": "solid"
+  },
+  "lit": {
+   "fill": 5,
+   "fillKind": "solid",
+   "line": "none"
+  }
+ },
+ "textStyles": {
+  "number": {
+   "size": 6,
+   "colour": 2,
+   "weight": 600,
+   "align": "centre"
+  }
+ },
+ "groups": {
+  "switch": {
+   "symbol": true
+  },
+  "key1": {
+   "parent": "switch",
+   "order": 1
+  },
+  "lit1": {
+   "parent": "key1",
+   "order": 1,
+   "opacity": 0
+  },
+  "key2": {
+   "parent": "switch",
+   "order": 1
+  },
+  "lit2": {
+   "parent": "key2",
+   "order": 1,
+   "opacity": 0
+  },
+  "key3": {
+   "parent": "switch",
+   "order": 1
+  },
+  "lit3": {
+   "parent": "key3",
+   "order": 1,
+   "opacity": 0
+  },
+  "key4": {
+   "parent": "switch",
+   "order": 1
+  },
+  "lit4": {
+   "parent": "key4",
+   "order": 1,
+   "opacity": 0
+  }
+ },
+ "paths": {
+  "plate": {
+   "start": "p0",
+   "closed": true,
+   "segments": [
+    [
+     "line",
+     "p1"
+    ],
+    [
+     "line",
+     "p2"
+    ],
+    [
+     "line",
+     "p3"
+    ]
+   ],
+   "group": "switch",
+   "style": "plate",
+   "order": 0
+  },
+  "glow1": {
+   "start": "g10",
+   "closed": true,
+   "segments": [
+    [
+     "line",
+     "g11"
+    ],
+    [
+     "line",
+     "g12"
+    ],
+    [
+     "line",
+     "g13"
+    ]
+   ],
+   "group": "lit1",
+   "style": "lit",
+   "order": 0
+  },
+  "glow2": {
+   "start": "g20",
+   "closed": true,
+   "segments": [
+    [
+     "line",
+     "g21"
+    ],
+    [
+     "line",
+     "g22"
+    ],
+    [
+     "line",
+     "g23"
+    ]
+   ],
+   "group": "lit2",
+   "style": "lit",
+   "order": 0
+  },
+  "glow3": {
+   "start": "g30",
+   "closed": true,
+   "segments": [
+    [
+     "line",
+     "g31"
+    ],
+    [
+     "line",
+     "g32"
+    ],
+    [
+     "line",
+     "g33"
+    ]
+   ],
+   "group": "lit3",
+   "style": "lit",
+   "order": 0
+  },
+  "glow4": {
+   "start": "g40",
+   "closed": true,
+   "segments": [
+    [
+     "line",
+     "g41"
+    ],
+    [
+     "line",
+     "g42"
+    ],
+    [
+     "line",
+     "g43"
+    ]
+   ],
+   "group": "lit4",
+   "style": "lit",
+   "order": 0
+  },
+  "face1": {
+   "start": "k10",
+   "closed": true,
+   "segments": [
+    [
+     "line",
+     "k11"
+    ],
+    [
+     "line",
+     "k12"
+    ],
+    [
+     "line",
+     "k13"
+    ]
+   ],
+   "group": "key1",
+   "style": "key",
+   "order": 0
+  },
+  "face2": {
+   "start": "k20",
+   "closed": true,
+   "segments": [
+    [
+     "line",
+     "k21"
+    ],
+    [
+     "line",
+     "k22"
+    ],
+    [
+     "line",
+     "k23"
+    ]
+   ],
+   "group": "key2",
+   "style": "key",
+   "order": 0
+  },
+  "face3": {
+   "start": "k30",
+   "closed": true,
+   "segments": [
+    [
+     "line",
+     "k31"
+    ],
+    [
+     "line",
+     "k32"
+    ],
+    [
+     "line",
+     "k33"
+    ]
+   ],
+   "group": "key3",
+   "style": "key",
+   "order": 0
+  },
+  "face4": {
+   "start": "k40",
+   "closed": true,
+   "segments": [
+    [
+     "line",
+     "k41"
+    ],
+    [
+     "line",
+     "k42"
+    ],
+    [
+     "line",
+     "k43"
+    ]
+   ],
+   "group": "key4",
+   "style": "key",
+   "order": 0
+  }
+ },
+ "texts": {
+  "n1": {
+   "group": "key1",
+   "style": "number",
+   "at": [
+    -19.0,
+    -22.0
+   ],
+   "text": "1",
+   "order": 2
+  },
+  "n2": {
+   "group": "key2",
+   "style": "number",
+   "at": [
+    19.0,
+    -22.0
+   ],
+   "text": "2",
+   "order": 2
+  },
+  "n3": {
+   "group": "key3",
+   "style": "number",
+   "at": [
+    -19.0,
+    16.0
+   ],
+   "text": "3",
+   "order": 2
+  },
+  "n4": {
+   "group": "key4",
+   "style": "number",
+   "at": [
+    19.0,
+    16.0
+   ],
+   "text": "4",
+   "order": 2
+  }
+ },
+ "tags": [
+  [
+   "key1",
+   "button",
+   "1"
+  ],
+  [
+   "key2",
+   "button",
+   "2"
+  ],
+  [
+   "key3",
+   "button",
+   "3"
+  ],
+  [
+   "key4",
+   "button",
+   "4"
+  ]
+ ],
+ "symbols": {
+  "switch": {
+   "root": "switch",
+   "inputs": {
+    "state/buttonevent": {
+     "kind": "number",
+     "min": 0,
+     "max": 9999,
+     "initial": 0
+    },
+    "press1": {
+     "kind": "trigger"
+    },
+    "press2": {
+     "kind": "trigger"
+    },
+    "press3": {
+     "kind": "trigger"
+    },
+    "press4": {
+     "kind": "trigger"
+    }
+   },
+   "hits": [
+    [
+     "key1",
+     "click",
+     "press1"
+    ],
+    [
+     "key2",
+     "click",
+     "press2"
+    ],
+    [
+     "key3",
+     "click",
+     "press3"
+    ],
+    [
+     "key4",
+     "click",
+     "press4"
+    ]
+   ],
+   "timelines": {
+    "flash1": {
+     "length": 700,
+     "tracks": [
+      [
+       "lit1",
+       "opacity",
+       [
+        [
+         0,
+         1
+        ],
+        [
+         150,
+         1
+        ],
+        [
+         700,
+         0
+        ]
+       ]
+      ]
+     ]
+    },
+    "flash2": {
+     "length": 700,
+     "tracks": [
+      [
+       "lit2",
+       "opacity",
+       [
+        [
+         0,
+         1
+        ],
+        [
+         150,
+         1
+        ],
+        [
+         700,
+         0
+        ]
+       ]
+      ]
+     ]
+    },
+    "flash3": {
+     "length": 700,
+     "tracks": [
+      [
+       "lit3",
+       "opacity",
+       [
+        [
+         0,
+         1
+        ],
+        [
+         150,
+         1
+        ],
+        [
+         700,
+         0
+        ]
+       ]
+      ]
+     ]
+    },
+    "flash4": {
+     "length": 700,
+     "tracks": [
+      [
+       "lit4",
+       "opacity",
+       [
+        [
+         0,
+         1
+        ],
+        [
+         150,
+         1
+        ],
+        [
+         700,
+         0
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "keys": {
+     "initial": "rest",
+     "states": {
+      "rest": {},
+      "flash1": {
+       "timeline": "flash1",
+       "mode": "once",
+       "next": "rest"
+      },
+      "flash2": {
+       "timeline": "flash2",
+       "mode": "once",
+       "next": "rest"
+      },
+      "flash3": {
+       "timeline": "flash3",
+       "mode": "once",
+       "next": "rest"
+      },
+      "flash4": {
+       "timeline": "flash4",
+       "mode": "once",
+       "next": "rest"
+      }
+     },
+     "transitions": [
+      {
+       "from": "*",
+       "to": "flash1",
+       "input": "press1",
+       "test": "any",
+       "event": [
+        "button",
+        1002
+       ]
+      },
+      {
+       "from": "*",
+       "to": "flash1",
+       "input": "state/buttonevent",
+       "test": "within",
+       "a": 1000,
+       "b": 1999
+      },
+      {
+       "from": "*",
+       "to": "flash2",
+       "input": "press2",
+       "test": "any",
+       "event": [
+        "button",
+        2002
+       ]
+      },
+      {
+       "from": "*",
+       "to": "flash2",
+       "input": "state/buttonevent",
+       "test": "within",
+       "a": 2000,
+       "b": 2999
+      },
+      {
+       "from": "*",
+       "to": "flash3",
+       "input": "press3",
+       "test": "any",
+       "event": [
+        "button",
+        3002
+       ]
+      },
+      {
+       "from": "*",
+       "to": "flash3",
+       "input": "state/buttonevent",
+       "test": "within",
+       "a": 3000,
+       "b": 3999
+      },
+      {
+       "from": "*",
+       "to": "flash4",
+       "input": "press4",
+       "test": "any",
+       "event": [
+        "button",
+        4002
+       ]
+      },
+      {
+       "from": "*",
+       "to": "flash4",
+       "input": "state/buttonevent",
+       "test": "within",
+       "a": 4000,
+       "b": 4999
+      }
+     ]
+    }
+   }
+  }
+ }
+}

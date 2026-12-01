@@ -1,0 +1,345 @@
+{
+ "grph": 0,
+ "points": {
+  "wt0": [
+   -100,
+   -100
+  ],
+  "wt1": [
+   1500,
+   -100
+  ],
+  "wt2": [
+   1500,
+   0
+  ],
+  "wt3": [
+   -100,
+   0
+  ],
+  "wu0": [
+   2500,
+   -100
+  ],
+  "wu1": [
+   4100,
+   -100
+  ],
+  "wu2": [
+   4100,
+   0
+  ],
+  "wu3": [
+   2500,
+   0
+  ],
+  "wl0": [
+   -100,
+   0
+  ],
+  "wl1": [
+   0,
+   0
+  ],
+  "wl2": [
+   0,
+   3000
+  ],
+  "wl3": [
+   -100,
+   3000
+  ],
+  "wr0": [
+   4000,
+   0
+  ],
+  "wr1": [
+   4100,
+   0
+  ],
+  "wr2": [
+   4100,
+   3000
+  ],
+  "wr3": [
+   4000,
+   3000
+  ],
+  "wb0": [
+   -100,
+   3000
+  ],
+  "wb1": [
+   600,
+   3000
+  ],
+  "wb2": [
+   600,
+   3100
+  ],
+  "wb3": [
+   -100,
+   3100
+  ],
+  "wc0": [
+   1480,
+   3000
+  ],
+  "wc1": [
+   4100,
+   3000
+  ],
+  "wc2": [
+   4100,
+   3100
+  ],
+  "wc3": [
+   1480,
+   3100
+  ],
+  "f0": [
+   0,
+   0
+  ],
+  "f1": [
+   4000,
+   0
+  ],
+  "f2": [
+   4000,
+   3000
+  ],
+  "f3": [
+   0,
+   3000
+  ],
+  "window": [
+   1500,
+   0
+  ],
+  "door": [
+   600,
+   3000
+  ],
+  "ceiling": [
+   2000,
+   1400
+  ],
+  "desk": [
+   3300,
+   2300
+  ],
+  "climate": [
+   600,
+   700
+  ],
+  "label": [
+   150,
+   150
+  ]
+ },
+ "styles": {
+  "wall": {
+   "fill": 1,
+   "fillKind": "solid",
+   "line": "none"
+  },
+  "space": {
+   "fillKind": "none",
+   "line": "none"
+  }
+ },
+ "textStyles": {
+  "room": {
+   "size": 110,
+   "colour": 2,
+   "weight": 600
+  }
+ },
+ "groups": {
+  "openings": {
+   "order": 3
+  },
+  "devices": {
+   "order": 4
+  }
+ },
+ "paths": {
+  "floor": {
+   "style": "space",
+   "order": -1,
+   "closed": true,
+   "start": "f0",
+   "segments": [
+    [
+     "line",
+     "f1"
+    ],
+    [
+     "line",
+     "f2"
+    ],
+    [
+     "line",
+     "f3"
+    ]
+   ]
+  },
+  "walls": {
+   "style": "wall",
+   "order": 2,
+   "closed": true,
+   "start": "wt0",
+   "segments": [
+    [
+     "line",
+     "wt1"
+    ],
+    [
+     "line",
+     "wt2"
+    ],
+    [
+     "line",
+     "wt3"
+    ],
+    [
+     "move",
+     "wu0"
+    ],
+    [
+     "line",
+     "wu1"
+    ],
+    [
+     "line",
+     "wu2"
+    ],
+    [
+     "line",
+     "wu3"
+    ],
+    [
+     "move",
+     "wl0"
+    ],
+    [
+     "line",
+     "wl1"
+    ],
+    [
+     "line",
+     "wl2"
+    ],
+    [
+     "line",
+     "wl3"
+    ],
+    [
+     "move",
+     "wr0"
+    ],
+    [
+     "line",
+     "wr1"
+    ],
+    [
+     "line",
+     "wr2"
+    ],
+    [
+     "line",
+     "wr3"
+    ],
+    [
+     "move",
+     "wb0"
+    ],
+    [
+     "line",
+     "wb1"
+    ],
+    [
+     "line",
+     "wb2"
+    ],
+    [
+     "line",
+     "wb3"
+    ],
+    [
+     "move",
+     "wc0"
+    ],
+    [
+     "line",
+     "wc1"
+    ],
+    [
+     "line",
+     "wc2"
+    ],
+    [
+     "line",
+     "wc3"
+    ]
+   ]
+  }
+ },
+ "texts": {
+  "name": {
+   "style": "room",
+   "at": "label",
+   "text": "STUDY",
+   "order": 1
+  }
+ },
+ "instances": {
+  "window": {
+   "id": 11,
+   "group": "openings",
+   "file": "opening/window",
+   "symbol": "window",
+   "at": "window"
+  },
+  "door": {
+   "id": 10,
+   "group": "openings",
+   "file": "opening/door",
+   "symbol": "door",
+   "at": "door",
+   "mirror": "y"
+  },
+  "ceiling": {
+   "id": 20,
+   "group": "devices",
+   "file": "mark/light",
+   "symbol": "light",
+   "at": "ceiling",
+   "scale": 12
+  },
+  "desk": {
+   "id": 21,
+   "group": "devices",
+   "file": "mark/light",
+   "symbol": "light",
+   "at": "desk",
+   "scale": 12
+  },
+  "climate": {
+   "id": 22,
+   "group": "devices",
+   "file": "mark/climate",
+   "symbol": "climate",
+   "at": "climate",
+   "scale": 12
+  }
+ },
+ "tags": [
+  [
+   "floor",
+   "room",
+   "Study"
+  ]
+ ]
+}

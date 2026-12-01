@@ -1,0 +1,620 @@
+{
+ "grph": 0,
+ "points": {
+  "l0": [
+   5,
+   40
+  ],
+  "l1": [
+   40,
+   10
+  ],
+  "a0": [
+   60,
+   40
+  ],
+  "ac": [
+   75,
+   40
+  ],
+  "a1": [
+   90,
+   40
+  ],
+  "c0": [
+   140,
+   30
+  ],
+  "cc": [
+   125,
+   30
+  ],
+  "b0": [
+   155,
+   40
+  ],
+  "b1": [
+   160,
+   5
+  ],
+  "b2": [
+   190,
+   55
+  ],
+  "b3": [
+   195,
+   15
+  ],
+  "m0": [
+   205,
+   5
+  ],
+  "m1": [
+   245,
+   5
+  ],
+  "m2": [
+   245,
+   45
+  ],
+  "m3": [
+   205,
+   45
+  ],
+  "h0": [
+   215,
+   15
+  ],
+  "h1": [
+   215,
+   35
+  ],
+  "h2": [
+   235,
+   35
+  ],
+  "h3": [
+   235,
+   15
+  ],
+  "d0": [
+   6.2,
+   40
+  ],
+  "d1": [
+   41.2,
+   10
+  ],
+  "d2": [
+   61.2,
+   40
+  ],
+  "d3": [
+   76.2,
+   40
+  ],
+  "d4": [
+   91.2,
+   40
+  ],
+  "d5": [
+   141.2,
+   30
+  ],
+  "d6": [
+   126.2,
+   30
+  ],
+  "d7": [
+   156.2,
+   40
+  ],
+  "d8": [
+   161.2,
+   5
+  ],
+  "d9": [
+   191.2,
+   55
+  ],
+  "d10": [
+   196.2,
+   15
+  ],
+  "d11": [
+   206.2,
+   5
+  ],
+  "d12": [
+   216.2,
+   15
+  ]
+ },
+ "styles": {
+  "shape": {
+   "width": 0.8,
+   "stroke": 1,
+   "cap": "round",
+   "join": "round"
+  },
+  "guide": {
+   "width": 0,
+   "stroke": 3,
+   "line": "dashed"
+  },
+  "filled": {
+   "width": 0.8,
+   "stroke": 1,
+   "fill": 3,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "dot": {
+   "fill": 5,
+   "fillKind": "solid",
+   "width": 0.3,
+   "stroke": 1
+  }
+ },
+ "textStyles": {
+  "caption": {
+   "size": 4,
+   "colour": 2,
+   "weight": 500,
+   "align": "centre"
+  }
+ },
+ "groups": {
+  "figure": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "line": {
+   "group": "figure",
+   "style": "shape",
+   "order": 2,
+   "start": "l0",
+   "segments": [
+    [
+     "line",
+     "l1"
+    ]
+   ]
+  },
+  "arc": {
+   "group": "figure",
+   "style": "shape",
+   "order": 2,
+   "start": "a0",
+   "segments": [
+    [
+     "arc",
+     "a1",
+     "ac"
+    ]
+   ]
+  },
+  "circle": {
+   "group": "figure",
+   "style": "shape",
+   "order": 2,
+   "start": "c0",
+   "segments": [
+    [
+     "circle",
+     "cc"
+    ]
+   ]
+  },
+  "cubic": {
+   "group": "figure",
+   "style": "shape",
+   "order": 2,
+   "start": "b0",
+   "segments": [
+    [
+     "cubic",
+     "b1",
+     "b2",
+     "b3"
+    ]
+   ]
+  },
+  "handles": {
+   "group": "figure",
+   "style": "guide",
+   "order": 1,
+   "start": "b0",
+   "segments": [
+    [
+     "line",
+     "b1"
+    ],
+    [
+     "move",
+     "b3"
+    ],
+    [
+     "line",
+     "b2"
+    ]
+   ]
+  },
+  "radius": {
+   "group": "figure",
+   "style": "guide",
+   "order": 1,
+   "start": "ac",
+   "segments": [
+    [
+     "line",
+     "a0"
+    ],
+    [
+     "move",
+     "cc"
+    ],
+    [
+     "line",
+     "c0"
+    ]
+   ]
+  },
+  "move": {
+   "group": "figure",
+   "style": "filled",
+   "order": 2,
+   "closed": true,
+   "start": "m0",
+   "segments": [
+    [
+     "line",
+     "m1"
+    ],
+    [
+     "line",
+     "m2"
+    ],
+    [
+     "line",
+     "m3"
+    ],
+    [
+     "move",
+     "h0"
+    ],
+    [
+     "line",
+     "h1"
+    ],
+    [
+     "line",
+     "h2"
+    ],
+    [
+     "line",
+     "h3"
+    ]
+   ]
+  },
+  "dot-0": {
+   "group": "figure",
+   "style": "dot",
+   "order": 3,
+   "start": "d0",
+   "segments": [
+    [
+     "circle",
+     "l0"
+    ]
+   ]
+  },
+  "dot-1": {
+   "group": "figure",
+   "style": "dot",
+   "order": 3,
+   "start": "d1",
+   "segments": [
+    [
+     "circle",
+     "l1"
+    ]
+   ]
+  },
+  "dot-2": {
+   "group": "figure",
+   "style": "dot",
+   "order": 3,
+   "start": "d2",
+   "segments": [
+    [
+     "circle",
+     "a0"
+    ]
+   ]
+  },
+  "dot-3": {
+   "group": "figure",
+   "style": "dot",
+   "order": 3,
+   "start": "d3",
+   "segments": [
+    [
+     "circle",
+     "ac"
+    ]
+   ]
+  },
+  "dot-4": {
+   "group": "figure",
+   "style": "dot",
+   "order": 3,
+   "start": "d4",
+   "segments": [
+    [
+     "circle",
+     "a1"
+    ]
+   ]
+  },
+  "dot-5": {
+   "group": "figure",
+   "style": "dot",
+   "order": 3,
+   "start": "d5",
+   "segments": [
+    [
+     "circle",
+     "c0"
+    ]
+   ]
+  },
+  "dot-6": {
+   "group": "figure",
+   "style": "dot",
+   "order": 3,
+   "start": "d6",
+   "segments": [
+    [
+     "circle",
+     "cc"
+    ]
+   ]
+  },
+  "dot-7": {
+   "group": "figure",
+   "style": "dot",
+   "order": 3,
+   "start": "d7",
+   "segments": [
+    [
+     "circle",
+     "b0"
+    ]
+   ]
+  },
+  "dot-8": {
+   "group": "figure",
+   "style": "dot",
+   "order": 3,
+   "start": "d8",
+   "segments": [
+    [
+     "circle",
+     "b1"
+    ]
+   ]
+  },
+  "dot-9": {
+   "group": "figure",
+   "style": "dot",
+   "order": 3,
+   "start": "d9",
+   "segments": [
+    [
+     "circle",
+     "b2"
+    ]
+   ]
+  },
+  "dot-10": {
+   "group": "figure",
+   "style": "dot",
+   "order": 3,
+   "start": "d10",
+   "segments": [
+    [
+     "circle",
+     "b3"
+    ]
+   ]
+  },
+  "dot-11": {
+   "group": "figure",
+   "style": "dot",
+   "order": 3,
+   "start": "d11",
+   "segments": [
+    [
+     "circle",
+     "m0"
+    ]
+   ]
+  },
+  "dot-12": {
+   "group": "figure",
+   "style": "dot",
+   "order": 3,
+   "start": "d12",
+   "segments": [
+    [
+     "circle",
+     "h0"
+    ]
+   ]
+  }
+ },
+ "texts": {
+  "line": {
+   "group": "figure",
+   "style": "caption",
+   "at": [
+    22.5,
+    52
+   ],
+   "text": "line"
+  },
+  "arc": {
+   "group": "figure",
+   "style": "caption",
+   "at": [
+    75,
+    52
+   ],
+   "text": "arc"
+  },
+  "circle": {
+   "group": "figure",
+   "style": "caption",
+   "at": [
+    125,
+    52
+   ],
+   "text": "circle"
+  },
+  "cubic": {
+   "group": "figure",
+   "style": "caption",
+   "at": [
+    175,
+    52
+   ],
+   "text": "cubic"
+  },
+  "move": {
+   "group": "figure",
+   "style": "caption",
+   "at": [
+    225,
+    52
+   ],
+   "text": "move"
+  }
+ },
+ "symbols": {
+  "segments": {
+   "root": "figure",
+   "inputs": {
+    "pressed": {
+     "kind": "trigger"
+    }
+   },
+   "hits": [
+    [
+     "figure",
+     "click",
+     "pressed"
+    ]
+   ],
+   "timelines": {
+    "draw": {
+     "length": 1600,
+     "tracks": [
+      [
+       "line",
+       "trimEnd",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1600,
+         1
+        ]
+       ]
+      ],
+      [
+       "arc",
+       "trimEnd",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1600,
+         1
+        ]
+       ]
+      ],
+      [
+       "circle",
+       "trimEnd",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1600,
+         1
+        ]
+       ]
+      ],
+      [
+       "cubic",
+       "trimEnd",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1600,
+         1
+        ]
+       ]
+      ],
+      [
+       "move",
+       "trimEnd",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1600,
+         1
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "m": {
+     "initial": "drawn",
+     "states": {
+      "drawn": {},
+      "drawing": {
+       "timeline": "draw",
+       "mode": "once",
+       "next": "drawn"
+      }
+     },
+     "transitions": [
+      {
+       "from": "*",
+       "to": "drawing",
+       "input": "pressed",
+       "test": "any"
+      }
+     ]
+    }
+   }
+  }
+ }
+}
