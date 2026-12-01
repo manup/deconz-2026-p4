@@ -29,10 +29,9 @@
    rounds (the owner, 2026-11-19: "indeed this should be exponatial backoff"), where
    legacy tries again each tick: a device switched off is asked every 5 s no more. A
    round done, or the device announcing itself again, starts the back-off over at the
-   tick; being
-   heard does not, so a device that reports but refuses a step is not asked each tick
-   either. A device whose receiver sleeps starts a round only when it is heard, as
-   legacy starts one when it is awake.
+   tick; being heard does not, so a device that reports but refuses a step is not asked
+   each tick either. A device whose receiver sleeps starts a round only when it is
+   heard, as legacy starts one when it is awake.
 
    The bindings are the DDF's, merged as legacy's Device::addBinding merges them (its
    isSame): one a cluster and source endpoint, a unicast one apart from a groupcast one
