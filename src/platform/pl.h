@@ -109,6 +109,8 @@ DcStatus Pl_FileOpen(PlFile *file, const char *path);
 DcStatus Pl_FileRead(PlFile *file, uint8_t *out, uint32_t cap, uint32_t *count);
 /* All length octets of data at the file's end; DC_ERR_IO when any is not written. */
 DcStatus Pl_FileWrite(PlFile *file, const uint8_t *data, uint32_t length);
+/* Its size as it is now; DC_ERR_IO when it cannot be told. */
+DcStatus Pl_FileSize(PlFile *file, uint64_t *size);
 /* What was written, on the disk before it returns; DC_ERR_IO when it is not. */
 DcStatus Pl_FileSync(PlFile *file);
 /* Closed, its handle -1; a file closed already is left. */
@@ -118,6 +120,9 @@ void Pl_FileClose(PlFile *file);
 DcStatus Pl_FileRename(const char *from, const char *to);
 /* The file at path removed; DC_ERR_NOT_FOUND when none is there, DC_ERR_IO when it cannot be. */
 DcStatus Pl_FileRemove(const char *path);
+/* The names in the directory at path, a file moved or removed there among them, on the disk
+   before it returns; DC_ERR_IO when they are not. */
+DcStatus Pl_DirSync(const char *path);
 
 /* Numbers for the DDF JavaScript, the C library's behind this layer
    (pl_math.c, the same on every platform). Decimal text is read and written in the C

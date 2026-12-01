@@ -90,6 +90,8 @@ DcStatus Pl_TcpRead(PlSocket *socket, uint8_t *out, uint32_t cap, uint32_t *got)
 /* As much of data as the system takes now: DC_OK and *sent of at least 1, perhaps short of
    length; DC_ERR_WOULD_BLOCK when it takes none; DC_ERR_CLOSED when the peer is gone. */
 DcStatus Pl_TcpWrite(PlSocket *socket, const uint8_t *data, uint32_t length, uint32_t *sent);
+/* The socket's sending ended, what was written still sent and the peer told: it reads on. */
+void Pl_TcpShutdownWrite(PlSocket *socket);
 /* A UDP socket bound to address, port 0 for one the system picks, which other sockets may bind
    too, as every SSDP listener of a host binds 1900: DC_ERR_IO when it cannot be bound. */
 DcStatus Pl_UdpOpen(PlSocket *out, const PlAddress *address);

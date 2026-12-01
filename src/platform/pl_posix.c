@@ -438,6 +438,19 @@ DcStatus Pl_FileWrite(PlFile *file, const uint8_t *data, uint32_t length)
     return DC_OK;
 }
 
+DcStatus Pl_FileSize(PlFile *file, uint64_t *size)
+{
+    struct stat st;
+
+    *size = 0;
+
+    if (fstat((int)file->handle, &st) != 0)
+        return DC_ERR_IO;
+
+    *size = (uint64_t)st.st_size;
+    return DC_OK;
+}
+
 DcStatus Pl_FileSync(PlFile *file)
 {
     if (fsync((int)file->handle) != 0)
@@ -474,6 +487,23 @@ DcStatus Pl_FileRemove(const char *path)
         return DC_ERR_NOT_FOUND;
 
     return DC_ERR_IO;
+}
+
+DcStatus Pl_DirSync(const char *path)
+{
+    int fd = open(path, O_RDONLY);
+    int status;
+
+    if (fd < 0)
+        return DC_ERR_IO;
+
+    status = fsync(fd);
+    close(fd);
+
+    if (status != 0)
+        return DC_ERR_IO;
+
+    return DC_OK;
 }
 
 DcStatus Pl_LibraryOpen(PlLibrary *out, const char *path)

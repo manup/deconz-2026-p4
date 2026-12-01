@@ -86,6 +86,11 @@ DcStatus Pl_TcpWrite(PlSocket *socket, const uint8_t *data, uint32_t length, uin
     return DC_ERR_UNSUPPORTED;
 }
 
+void Pl_TcpShutdownWrite(PlSocket *socket)
+{
+    (void)socket;
+}
+
 void Pl_SocketClose(PlSocket *socket)
 {
     socket->isOpen = 0;

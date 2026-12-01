@@ -114,6 +114,13 @@ DcStatus Pl_FileWrite(PlFile *file, const uint8_t *data, uint32_t length)
     return DC_ERR_UNSUPPORTED;
 }
 
+DcStatus Pl_FileSize(PlFile *file, uint64_t *size)
+{
+    (void)file;
+    *size = 0;
+    return DC_ERR_UNSUPPORTED;
+}
+
 DcStatus Pl_FileSync(PlFile *file)
 {
     (void)file;
@@ -133,6 +140,12 @@ DcStatus Pl_FileRename(const char *from, const char *to)
 }
 
 DcStatus Pl_FileRemove(const char *path)
+{
+    (void)path;
+    return DC_ERR_UNSUPPORTED;
+}
+
+DcStatus Pl_DirSync(const char *path)
 {
     (void)path;
     return DC_ERR_UNSUPPORTED;

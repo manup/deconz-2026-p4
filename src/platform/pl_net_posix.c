@@ -462,6 +462,12 @@ DcStatus Pl_TcpWrite(PlSocket *socket, const uint8_t *data, uint32_t length, uin
     return DC_ERR_IO;
 }
 
+void Pl_TcpShutdownWrite(PlSocket *socket)
+{
+    if (socket->isOpen)
+        (void)shutdown(plFd(socket), SHUT_WR);
+}
+
 void Pl_SocketClose(PlSocket *socket)
 {
     if (!socket->isOpen)
