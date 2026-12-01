@@ -4,15 +4,17 @@ deCONZ prototype 4 is one process. It runs a Zigbee network through a ConBee or 
 
 ## Overview
 
+The process is a handful of threads, each with its own job. The figure shows what each thread owns and what lies outside the process.
+
 ![Threads stacked as bands between what lies outside the process: clients on the LAN above, the radio and the database below, the device descriptions feeding in, indexed at start and each compiled when a device asks for it. Beside the io thread, the discovery thread answers SSDP and asks the REST API for the gateway's identity. The core actor on the core thread is highlighted: it holds everything known about the devices. Every arrow between threads is a message, named by its header; the only plain function calls are the REST API and the stats page reading the core actor, on its own thread. The platform layer runs under every thread, POSIX on one side and a Windows stub on the other.](images/overview.png)
 
 Each thread owns what it talks to, and threads only exchange messages. Everything known about the devices lives in one place, the core actor.
 
 ## Modules
 
-![The modules in rows, each linking only the rows below it, with the vendored libraries beside the modules that use them. One rule, above the platform row, is the only place where src/ reaches the system, and the only place the code splits per OS.](images/layers.png)
+Each module is a library that links only the modules below it. The figure shows the modules in their rows.
 
-Each module is a library that links only the modules below it.
+![The modules in rows, each linking only the rows below it, with the vendored libraries beside the modules that use them. One rule, above the platform row, is the only place where src/ reaches the system, and the only place the code splits per OS.](images/layers.png)
 
 **app** is the program itself. It reads the options, decides which actors run, and starts and stops them. Between the start and the stop, main only waits for a stop signal.
 
@@ -26,25 +28,25 @@ Each module is a library that links only the modules below it.
 
 **zcl_server** answers a device as the coordinator: its endpoint's servers, such as OTA, and the Default Response each frame is due.
 
-**group** keeps each light's groups on the light: it sends Add Group and Remove Group, and reads a light's membership now and then. It also keeps a group's scenes.
+**group** keeps each light's groups on the light. It sends Add Group and Remove Group, and reads a light's membership now and then. It also keeps a group's scenes.
 
 **schedule** runs a client's commands at their times: once, on weekdays, or after a timer.
 
-**alarm** runs the alarm system: armed by a code, it counts down its delays and goes into alarm when a device added to it fires.
+**alarm** runs the alarm system. Once armed by a code, it counts down its delays and goes into alarm when a device added to it fires.
 
 **rule** runs a client's actions when items change as its conditions say.
 
 **api_write** carries out every write of the REST API, such as `PUT /lights/5/state`, for a client's call and a rule's or schedule's action alike.
 
-**api_state** is what the API reads of the core, and finds in it the light, sensor, group, scene, rule or schedule a path names, for REST's GETs and the rules alike.
+**api_state** finds in the core the light, sensor, group, scene, rule or schedule a path names. REST's GETs and the rules both read the core through it.
 
-**api_path** reads deCONZ v2's API paths: what a path such as `/lights/5/state` names for a method, for REST and the rules alike.
+**api_path** reads deCONZ v2's API paths. It tells what a path such as `/lights/5/state` names for a given method, for REST and the rules alike.
 
-**model** is the data about the devices, and what of it is saved in zll.db. It is plain data: it reports what changed and sends nothing itself.
+**model** is the data about the devices, and what of it is saved in zll.db. It is plain data. It reports what changed and sends nothing itself.
 
 **net** runs one Zigbee network. It owns the Zigbee stack and the radio and knows nothing about devices. It saves the network's state in zll.db, so the network comes back after a restart.
 
-**zcl** and **zdp** turn frames into fields and back: zcl the Cluster Library's, which read, write and report a device's attributes and carry its commands; zdp the device profile's, which describe a device and bind it. Both keep nothing and send nothing.
+**zcl** and **zdp** turn frames into fields and back. zcl handles the Cluster Library's frames, which read, write and report a device's attributes and carry its commands. zdp handles the device profile's frames, which describe a device and bind it. Both keep nothing and send nothing.
 
 **ddf** indexes the device description files at start and compiles one the first time a device needs it. A description says what a device is and how to talk to it, partly in JavaScript, which **js** runs.
 
@@ -52,7 +54,7 @@ Each module is a library that links only the modules below it.
 
 **discovery** lets a client on the LAN find the gateway, by SSDP and `/description.xml`, on a thread of its own.
 
-**graphics** keeps the graphic files, floor plans and device pictures: it checks each file as it is uploaded and keeps the library of them, which the REST API serves.
+**graphics** keeps the graphic files, floor plans and device pictures. It checks each file as it is uploaded and keeps the library of them, which the REST API serves.
 
 **http** handles every socket: HTTP/1.1 and WebSockets. It has no routes of its own and passes each request to the module that serves it.
 
@@ -74,15 +76,19 @@ The radio is a ConBee I, II or III on USB, or a RaspBee on a UART.
 
 ## Data flow
 
+A REST command shows how the threads work together. The figure follows one from the client to the device and back.
+
 ![A sequence across five lifelines, from the REST client through http, the core thread and net to the device. In the part marked now, the command goes in and its id comes straight back. In the part marked later, the frame goes out to the device, the device reports its new state, and the outcome reaches the client on a WebSocket. The client's two answers are highlighted: the id at once, the outcome later.](images/dataflow.png)
 
 A command is answered as soon as the model has taken it. Whether it reached the device is known only when the device reports its new state, and the client learns that on a WebSocket.
 
 ## Principles
 
-- **The logic stays pure.** net, model and device know no threads, messages or clocks. Keep it that way, or the tests can no longer drive them by hand.
+- **The logic stays pure.** net, model and device know no threads, messages or clocks. The actors call them and pass in the time. Keep it that way, or the tests can no longer drive them by hand.
 - **No heap.** Everything lives in static storage and arenas. Even SQLite and the actor service draw from fixed memory set aside at start.
 - **Stay compatible with deCONZ v2.** zll.db uses deCONZ v2's own tables, extended but never migrated, so the same file works with both programs. The REST API writes JSON exactly as deCONZ v2 does, so existing clients keep working.
+
+The first principle is what lets a unit suite drive the layers. The figure shows the same calls made by the core actor and by a test.
 
 ![Two columns side by side. In the process, on the core thread: the core actor, with a message from its queue, calls Device_OnIndication and Device_Turn on the device layer and the model, highlighted, handing in now, read once per message from Pl_MonotonicMs; what the layers ask goes through the DeviceSink out as messages, a NET_M_DATA_REQUEST to network 0. In a unit suite, with no thread at all: the test, with a frame it made up, makes the same calls with its own time, moved on by hand, and its own sink keeps what was asked, to check. The point: the layers cannot tell an actor from a test.](images/arch-pure.png)
 
