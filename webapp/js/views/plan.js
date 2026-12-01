@@ -24,6 +24,11 @@
    plan's frame, and a drag is no click. The page says where marks are in place of their
    files' points (setPlaces).
 
+   A press on a mark's name, or on a mark that takes no gesture of its own, chooses it,
+   onSelect told its chain, and the chosen mark is ringed; a press beside the marks lets it
+   go, onSelect told null, as Escape does. The names are shown or hidden (setNames), the
+   state moving up to the mark as they go, eased, at once with reduced motion asked for.
+
    The APS events the page hands on, from one mark to another, are played as the map plays
    them, in the order of their time a moment late (aps.js): a dot from the source's mark to
    the destination's, whose ring flashes as it lands, red when it was not delivered; an
@@ -61,6 +66,8 @@ const DRAG_PX = 4;                      /* a press that moves less is a click */
 const TRAVEL_MS = 700;                  /* a packet along its way, as on the map */
 const RING_MS = 700;                    /* a landing's ring */
 const DOT_PX = 3.5;
+const NAMES_MS = 220;                   /* the names going or coming, the state moving with them */
+const NAME_PX = 15;                     /* the state's line below the name's */
 
 /* The token each colour number takes: 0, the default, and 1 are both the ink. */
 const TOKENS = ['--ink', '--ink', '--muted', '--hair-strong', '--page', '--amber', '--ok', '--ochre', '--err', '--well'];
@@ -77,12 +84,14 @@ export function pageTheme(el, hairline) {
             faint: token('--faint', THEME_LIGHT.colours[2])};
 }
 
-export function create(root, {onEvent, onPlace, reducedMotion}) {
+export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
     const canvas = h('canvas', {class: 'plan-canvas', role: 'img', 'aria-label': 'Floor plan'});
     const frameBox = h('div', {class: 'plan-frame'}, canvas);
     const says = h('ul', {class: 'plan-says', 'aria-label': 'On the plan'});
     const note = h('p', {class: 'plan-note', role: 'status', hidden: true});
-    root.append(note, frameBox, says);
+    const tools = h('div', {class: 'plan-tools'});
+    const panel = h('aside', {class: 'net-panel plan-panel', 'aria-label': 'Chosen device'});
+    root.append(note, h('div', {class: 'net-body plan-body'}, h('div', {class: 'plan-figure'}, frameBox, tools), panel), says);
 
     const ctx = canvas.getContext('2d');
     const runners = new Map();          /* an instance's chain, '17/4' → its runner */
@@ -105,6 +114,10 @@ export function create(root, {onEvent, onPlace, reducedMotion}) {
     let places = new Map();             /* a mark's chain → its point in place of its file's, as the page says */
     let draggable = new Set();          /* the chains of the marks a drag moves */
     let drag = null;                    /* {key, x, y, at, isMoving}: a press on a draggable mark */
+    let selected = null;                /* the chosen mark's chain */
+    let labelBoxes = new Map();         /* a mark's chain → its label's box on the canvas, [x0, y0, x1, y1] */
+    let namesShown = true;
+    let namesAt = -1e9;                 /* when the names last went or came */
     const playback = new Playback();
     let flights = [];                   /* {from, to, startAt, isOk}: packets under way, to null for a flash alone */
     let rings = [];                     /* {key, at, isOk}: landings flashing */
@@ -224,31 +237,61 @@ export function create(root, {onEvent, onPlace, reducedMotion}) {
         ctx.fillText(text, x, y);
     }
 
+    /* How far the names are shown, 0 to 1, as they go or come. */
+    function namesShare(now) {
+        const k = still() ? 1 : Math.min(1, Math.max(0, (now - namesAt) / NAMES_MS));
+        const e = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k);
+        return namesShown ? e : 1 - e;
+    }
+
     /* Each mark's name and state under it, a state that asks to be looked at in ochre and
-       bold, as the map's; each room's name in its corner. */
-    function drawLabels(drawn) {
+       bold, as the map's, the state moving up to the mark as the names go; the chosen mark
+       ringed; each room's name in its corner. Each label's box kept, for a press to find. */
+    function drawLabels(drawn, now) {
         const r = ratio;
+        const shown = namesShare(now);
 
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
+        labelBoxes = new Map();
 
         for (const [key, at] of markPlaces(drawn)) {
             const file = marks.get(key);
             const label = labels.get(key) || (NAMES[file] && {name: NAMES[file], state: '', attention: false});
+            const [x, y] = onScreen(at);
+
+            if (key === selected) {
+                ctx.beginPath();
+                ctx.arc(x, y, MARK_PX * r * 1.45, 0, 2 * Math.PI);
+                ctx.lineWidth = 1.5 * r;
+                ctx.strokeStyle = theme.colours[1];
+                ctx.stroke();
+            }
+
             if (!label)
                 continue;
 
-            const [x, y] = onScreen(at);
             const y0 = y + LABEL_GAP * MARK_PX * r;
+            let width = 0;
             ctx.font = `600 ${12 * r}px ${theme.font}`;
-            ctx.fillStyle = theme.colours[1];
-            knockout(label.name, x, y0);
+            if (shown > 0) {
+                ctx.globalAlpha = shown;
+                ctx.fillStyle = theme.colours[1];
+                knockout(label.name, x, y0);
+                ctx.globalAlpha = 1;
+                width = ctx.measureText(label.name).width * shown;
+            }
+            const yState = y0 + NAME_PX * r * shown;
             if (label.state) {
                 ctx.font = `${label.attention ? 700 : 500} ${11 * r}px ${theme.font}`;
                 ctx.fillStyle = label.attention ? theme.colours[7] : theme.colours[2];
-                knockout(label.state, x, y0 + 15 * r);
+                knockout(label.state, x, yState);
+                width = Math.max(width, ctx.measureText(label.state).width);
             }
+            const bottom = label.state ? yState + 14 * r : y0 + 14 * r * shown;
+            if (width > 0)
+                labelBoxes.set(key, [x - width / 2 - 3 * r, y0 - 3 * r, x + width / 2 + 3 * r, bottom + 3 * r]);
         }
 
         ctx.textAlign = 'left';
@@ -295,7 +338,7 @@ export function create(root, {onEvent, onPlace, reducedMotion}) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         paint(ctx, ops, view, theme);
-        drawLabels(ops);
+        drawLabels(ops, now);
 
         /* the marks again over the labels, so a label's knockout never cuts into one */
         paint(ctx, ops.filter((op) => markOf(op)), view, theme);
@@ -303,7 +346,7 @@ export function create(root, {onEvent, onPlace, reducedMotion}) {
 
         const motions = [...runners.values()].map((r) => r.motion());
 
-        if (flights.length > 0 || rings.length > 0)
+        if (flights.length > 0 || rings.length > 0 || (!still() && now - namesAt < NAMES_MS))
             request();
         else if (playback.next() !== null)
             wakeForPackets();
@@ -371,7 +414,7 @@ export function create(root, {onEvent, onPlace, reducedMotion}) {
                 return false;
             const [x, y] = onScreen(at.get(ring.key));
             ctx.beginPath();
-            ctx.arc(x, y, MARK_PX * r * (1.1 + 0.8 * k), 0, 2 * Math.PI);
+            ctx.arc(x, y, MARK_PX * r * (still() ? 1.4 : 1.1 + 0.8 * k), 0, 2 * Math.PI);
             ctx.globalAlpha = 1 - k;
             ctx.lineWidth = 1.5 * r;
             ctx.strokeStyle = ring.isOk ? theme.colours[7] : theme.colours[8];
@@ -434,7 +477,7 @@ export function create(root, {onEvent, onPlace, reducedMotion}) {
             hovered = target;
         }
 
-        canvas.style.cursor = target && target.hits.some((x) => ['click', 'press'].includes(ENUMS.gesture[x.gesture])) ?
+        canvas.style.cursor = labelAt(event) || (target && target.hits.some((x) => ['click', 'press'].includes(ENUMS.gesture[x.gesture]))) ?
             'pointer' : markAt(event) ? 'grab' : '';
     });
 
@@ -450,6 +493,39 @@ export function create(root, {onEvent, onPlace, reducedMotion}) {
         return [(event.offsetX * k - view[4]) / view[0], (event.offsetY * k - view[5]) / view[3]];
     }
 
+    /* The mark whose label is under the pointer, by its chain; null for none. */
+    function labelAt(event) {
+        const k = canvas.width / canvas.clientWidth;
+        const x = event.offsetX * k;
+        const y = event.offsetY * k;
+
+        for (const [key, b] of labelBoxes) {
+            if (x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3])
+                return key;
+        }
+
+        return null;
+    }
+
+    /* The mark under the pointer, any, by its chain; null for none. */
+    function anyMarkAt(event) {
+        if (!view || canvas.clientWidth === 0)
+            return null;
+
+        const k = canvas.width / canvas.clientWidth;
+        const hit = hitTest(ctx, ops, view, event.offsetX * k, event.offsetY * k, theme);
+        return hit ? markOf(hit) : null;
+    }
+
+    function choose(key) {
+        if (key === selected)
+            return;
+        selected = key;
+        request();
+        if (onSelect)
+            onSelect(key);
+    }
+
     /* The draggable mark under the pointer, by its chain; null for none. */
     function markAt(event) {
         if (!view || canvas.clientWidth === 0)
@@ -463,7 +539,7 @@ export function create(root, {onEvent, onPlace, reducedMotion}) {
 
     canvas.addEventListener('pointerdown', (event) => {
         const key = markAt(event);
-        drag = key ? {key, x: event.offsetX, y: event.offsetY, isMoving: false} : null;
+        drag = key ? {key, x: event.offsetX, y: event.offsetY, isMoving: false, before: places.get(key)} : null;
         pressed = targetAt(event);
         if ((pressed || drag) && canvas.setPointerCapture)
             canvas.setPointerCapture(event.pointerId);
@@ -489,21 +565,44 @@ export function create(root, {onEvent, onPlace, reducedMotion}) {
         const moved = drag && drag.isMoving ? drag : null;
         gesture(pressed, 'release');
 
+        const named = moved ? null : labelAt(event);
+
         if (moved)
             onPlace && onPlace(moved.key, places.get(moved.key));
+        else if (named)
+            choose(named);
         else if (pressed && target && pressed.key === target.key)
             gesture(target, 'click');
+        else
+            choose(anyMarkAt(event));
 
         pressed = null;
         drag = null;
         canvas.style.cursor = '';
     });
 
+    /* a drag the browser took back: the mark where it was */
     canvas.addEventListener('pointercancel', () => {
         gesture(pressed, 'release');
+        if (drag && drag.isMoving) {
+            if (drag.before)
+                places.set(drag.key, drag.before);
+            else
+                places.delete(drag.key);
+            request();
+        }
         pressed = null;
         drag = null;
+        canvas.style.cursor = '';
     });
+
+    /* a touch on a mark that moves drags it, not the page */
+    canvas.addEventListener('touchstart', (event) => {
+        const touch = event.touches[0];
+        const box = canvas.getBoundingClientRect();
+        if (touch && markAt({offsetX: touch.clientX - box.left, offsetY: touch.clientY - box.top}))
+            event.preventDefault();
+    }, {passive: false});
 
     if (typeof ResizeObserver === 'function')
         new ResizeObserver(() => {
@@ -512,6 +611,11 @@ export function create(root, {onEvent, onPlace, reducedMotion}) {
                 request();
             }
         }).observe(frameBox);
+
+    root.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && selected !== null)
+            choose(null);
+    });
 
     /* a window made taller or shorter, zoomed or moved to a display of another ratio, fits
        the plan again; a ratio's change is not always told by a resize */
@@ -601,6 +705,9 @@ export function create(root, {onEvent, onPlace, reducedMotion}) {
         /* An APS event between marks, by their chains: {at, from, to, isOk}, to null for one
            of the source's mark alone; played in the order of at, a moment late. */
         play(event) {
+            /* out of sight nothing is drawn: none is kept to play all at once later */
+            if (!inSight || !shown)
+                return;
             playback.add(event, performance.now());
             wakeForPackets();
         },
@@ -609,6 +716,28 @@ export function create(root, {onEvent, onPlace, reducedMotion}) {
         replay() {
             playback.reset();
         },
+
+        /* The names shown or hidden, eased. */
+        setNames(isShown) {
+            if (isShown === namesShown)
+                return;
+            const now = performance.now();
+            /* turned back midway: from where it is */
+            const share = namesShare(now);
+            namesShown = isShown;
+            namesAt = now - (isShown ? share : 1 - share) * NAMES_MS;
+            request();
+        },
+
+        /* The mark chosen by the page, by chain, or none. */
+        select(key) {
+            selected = key;
+            request();
+        },
+
+        /* Where the page puts the chosen device's panel, and its tools under the plan. */
+        panel,
+        tools,
 
         /* Each mark's name and state, by its chain: {name, state}. */
         setLabels(next) {

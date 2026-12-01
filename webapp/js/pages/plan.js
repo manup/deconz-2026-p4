@@ -28,7 +28,12 @@
    While the page is shown, and its browser tab is not in the background, a socket asks for
    the APS events, as the map's does, and each is played from the mark of its source's
    device to its destination's, by their network addresses in the snapshot, the
-   coordinator's the gateway mark's. */
+   coordinator's the gateway mark's.
+
+   A mark chosen on the plan shows its device's panel beside it, the map's (device-panel.js):
+   its state, its controls, its name to change, its pin to let go; with none chosen the panel
+   counts the plan's devices. The names on the plan are shown or hidden by a toggle under
+   it, kept in the browser. */
 
 import * as view from '../views/plan.js';
 import {read} from '../grph.js';
@@ -36,6 +41,29 @@ import {ChangeStream, bindingsOf, callsOf, inputsOf, isSwitchable, planFiles, su
 import {markDevices, marksOf, toMap, toPlan} from '../places.js';
 import {ApsStream} from '../aps.js';
 import {addressOf, keyOf} from '../network.js';
+import {h, setText} from '../dom.js';
+import {count} from '../format.js';
+import {createLoader} from '../views/device-controls.js';
+import {devicePanel} from '../views/device-panel.js';
+
+const NAMES_KEY = 'p4.plan.names';
+
+/* The browser's stored choice of names; true when it keeps none or cannot be read. */
+function namesStored() {
+    try {
+        return window.localStorage.getItem(NAMES_KEY) !== 'hidden';
+    } catch {
+        return true;
+    }
+}
+
+function storeNames(isShown) {
+    try {
+        window.localStorage.setItem(NAMES_KEY, isShown ? 'shown' : 'hidden');
+    } catch {
+        /* a private window: the choice lasts the page */
+    }
+}
 
 export const PLAN = 'plan/ground';
 
@@ -56,7 +84,13 @@ export const page = {
         let gateway = null;             /* the gateway mark's chain */
         let snapshot = null;            /* the snapshot's devices, their network addresses */
         let byNwk = new Map();          /* a network address → the chain of its device's mark */
+        let lastState = null;
         let shown = false;
+        let chosen = null;              /* the chosen mark's chain */
+        let panel = null;               /* its device's panel, null for the plan's counts */
+        let places = new Map();         /* the marks' pins as last read, by chain */
+        const dropped = new Map();      /* marks dropped whose PUT is not answered yet: their points, by chain */
+        const loader = createLoader(api);
 
         const drawing = view.create(root.querySelector('#plan'), {
             reducedMotion: window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null,
@@ -66,11 +100,37 @@ export const page = {
                 for (const call of callsOf(event, bindings.get(chain.join('/')) || [], known))
                     api.put(call.path, call.body).catch((error) => say(error.message));
             },
+            /* pinned where it is dropped, kept over any read until the PUT is answered; put
+               back where it was when the PUT fails, as the map puts a node back */
             onPlace(chain, point) {
                 const key = devices.get(chain);
                 const p = toMap(point);
-                if (key)
-                    api.pin(key, Math.round(p.x), Math.round(p.y)).catch((error) => say(error.message));
+                if (!key)
+                    return;
+
+                const before = places.get(chain);
+                places.set(chain, point);
+                dropped.set(chain, point);
+                drawPanel();
+                api.pin(key, Math.round(p.x), Math.round(p.y))
+                    .catch((error) => {
+                        if (before)
+                            places.set(chain, before);
+                        else
+                            places.delete(chain);
+                        say('Plan: ' + error.message);
+                    })
+                    .finally(() => {
+                        if (dropped.get(chain) === point)
+                            dropped.delete(chain);
+                        drawing.setPlaces(places);
+                        drawPanel();
+                    });
+            },
+            onSelect(chain) {
+                chosen = chain;
+                panel = null;
+                drawPanel();
             },
         });
 
@@ -123,21 +183,94 @@ export const page = {
 
         /* Each bound device's pin, as the plan's marks' places; a device not pinned at its
            mark's point. */
-        async function readPlaces() {
-            const places = new Map();
+        async function readPlaces(isCurrent = () => true) {
+            const read = new Map();
 
+            /* a device whose place cannot be read keeps the one it had */
             for (const [chain, key] of devices) {
                 try {
                     const p = await api.position(key);
                     if (p && p.pinned && Number.isFinite(p.x) && Number.isFinite(p.y))
-                        places.set(chain, toPlan(p));
-                } catch (failed) {
-                    if (failed.status !== 404)
-                        throw failed;
+                        read.set(chain, toPlan(p));
+                } catch {
+                    if (places.has(chain))
+                        read.set(chain, places.get(chain));
                 }
             }
 
+            if (!isCurrent())
+                return;
+
+            for (const [chain, point] of dropped)
+                read.set(chain, point);
+
+            places = read;
             drawing.setPlaces(places);
+            drawPanel();
+        }
+
+        /* the names' toggle under the plan */
+        const namesButton = h('button', {type: 'button', class: 'tool', 'aria-pressed': 'true'},
+                              h('span', {class: 'tool-mark', 'aria-hidden': 'true'}), 'Names');
+        namesButton.addEventListener('click', () => {
+            const isShown = namesButton.getAttribute('aria-pressed') !== 'true';
+            namesButton.setAttribute('aria-pressed', String(isShown));
+            drawing.setNames(isShown);
+            storeNames(isShown);
+        });
+        drawing.tools.append(namesButton);
+        namesButton.setAttribute('aria-pressed', String(namesStored()));
+        drawing.setNames(namesStored());
+
+        function deviceOf(key) {
+            return (snapshot || []).find((device) => keyOf(device.ieee) === key) || null;
+        }
+
+        /* The plan's counts: its devices, those of them heard, the lights on. */
+        function countsPanel() {
+            const lights = [...new Set([...bindings.values()].flat())].filter((r) => r.startsWith('/lights/') && known.has(r));
+            const on = lights.filter((r) => known.get(r).state && known.get(r).state.on === true).length;
+            const row = (term, value) => [h('dt', {}, term), h('dd', {class: 'mono'}, value)];
+            return [h('h3', {class: 'net-panel-title'}, 'The plan'),
+                    h('dl', {class: 'net-facts'}, row('Devices', count(devices.size)), row('Lights on', count(on)))];
+        }
+
+        /* The chosen mark's device's panel, built when another is chosen and drawn again with
+           each snapshot; the plan's counts with none chosen. */
+        function drawPanel() {
+            const key = chosen ? devices.get(chosen) : null;
+            const isGateway = chosen !== null && chosen === gateway;
+
+            if (!chosen || (!key && !isGateway)) {
+                if (!chosen || !isLoaded)
+                    drawing.panel.replaceChildren(...countsPanel());
+                panel = null;
+                return;
+            }
+
+            if (!panel) {
+                const said = summaryOf(bindings.get(chosen) || [], known);
+                const device = key ? deviceOf(key) : null;
+                panel = devicePanel({
+                    api, loader,
+                    model: {name: isGateway ? 'Coordinator' : (said && said.name) || '', isCoordinator: isGateway, device,
+                            sub: isGateway ? 'Coordinator' : device ? [device.model, device.manufacturer].filter(Boolean).join(' · ') : ''},
+                    onClose() {
+                        chosen = null;
+                        panel = null;
+                        drawing.select(null);
+                        drawPanel();
+                    },
+                    onUnpin() {
+                        api.unpin(key).then(() => readPlaces()).catch((error) => say(error.message));
+                    },
+                    onRenamed: () => refresh(),
+                });
+                drawing.panel.replaceChildren(...panel.elements);
+            }
+
+            panel.setPinned(places.has(chosen));
+            panel.draw(performance.now(), key ? deviceOf(key) : null, {t: lastState ? lastState.t : null});
         }
 
         /* Each network address the snapshot knows, by its device, to that device's mark. */
@@ -246,10 +379,15 @@ export const page = {
                 devices = markDevices(plan, bindings, known);
                 gateway = (marksOf(plan).find((m) => m.item.file === 'mark/gateway') || {}).chain || null;
                 index();
+
+                /* the places read before the plan is drawn, so no mark jumps to its pin */
+                await readPlaces(() => mine === loading);
+                if (mine !== loading)
+                    return;
+
                 drawing.say('');
                 drawing.load(plan, resolve);
                 drawing.setDraggable(devices.keys());
-                await readPlaces();
                 isLoaded = true;
                 feed();
             } catch (error) {
@@ -261,9 +399,11 @@ export const page = {
 
         return {
             update(state) {
+                lastState = state;
                 if (state && state.devices !== snapshot) {
                     snapshot = state.devices;
                     index();
+                    drawPanel();
                 }
                 if (loadedFor !== api.version())
                     load();
