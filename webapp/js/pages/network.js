@@ -263,8 +263,11 @@ export const page = {
                             else
                                 pins.delete(key);
                         } catch (failed) {
-                            if (failed.status !== 404)
+                            /* asked again in its turn */
+                            if (failed.status !== 404) {
+                                pinAsked.delete(key);
                                 throw failed;
+                            }
                         }
                     }
 
@@ -299,7 +302,16 @@ export const page = {
                 if (node.device && !nameAsked.has(node.key))
                     return async () => {
                         nameAsked.add(node.key);
-                        const device = await api.device(node.device.ieee);
+                        let device;
+
+                        try {
+                            device = await api.device(node.device.ieee);
+                        } catch (failed) {
+                            /* asked again in its turn */
+                            if (failed.status !== 404)
+                                nameAsked.delete(node.key);
+                            throw failed;
+                        }
 
                         if (device && typeof device.name === 'string' && device.name !== '')
                             names.set(node.key, device.name);

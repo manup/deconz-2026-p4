@@ -10,7 +10,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createApi, isKey, KEY_STORAGE, macOf} from '../js/api.js';
+import {createApi, isKey, KEY_STORAGE, macOf, RETRIES, RETRY_MS} from '../js/api.js';
 
 function fakeStorage(initial) {
     const map = new Map(Object.entries(initial || {}));
@@ -97,4 +97,27 @@ test('a key set is kept; one that is no key is refused and none kept', () => {
     assert.equal(api.hasKey(), false);
     assert.equal(api.setKey('ABCDEF0123'), true);
     assert.equal(storage.map.get(KEY_STORAGE), 'ABCDEF0123');
+});
+
+test('a GET answered 503 is asked again after a second, RETRIES times; a write is not', async () => {
+    const waits = [];
+    const wait = async (ms) => { waits.push(ms); };
+    const storage = fakeStorage({[KEY_STORAGE]: 'ABCDEF0123'});
+    let {fetch, calls} = fakeFetch([{status: 503, json: null}, {status: 503, json: null}, {status: 200, json: {1: {name: 'a'}}}]);
+    let api = createApi({fetch, storage, wait});
+
+    assert.deepEqual(await api.lights(), {1: {name: 'a'}}, 'the third answer, the gateway no longer busy');
+    assert.equal(calls.length, 1 + RETRIES);
+    assert.deepEqual(waits, [RETRY_MS, RETRY_MS]);
+
+    ({fetch, calls} = fakeFetch([{status: 503, json: null}, {status: 503, json: null}, {status: 503, json: null},
+                                 {status: 200, json: {}}]));
+    api = createApi({fetch, storage, wait});
+    await assert.rejects(api.sensors(), (error) => error.status === 503, 'busy each time: the 503 is the caller\'s');
+    assert.equal(calls.length, 1 + RETRIES);
+
+    ({fetch, calls} = fakeFetch([{status: 503, json: null}, {status: 200, json: []}]));
+    api = createApi({fetch, storage, wait});
+    await assert.rejects(api.permitJoin(60), (error) => error.status === 503, 'a write is not sent twice');
+    assert.equal(calls.length, 1);
 });
