@@ -2,11 +2,9 @@
 
 ## Overview
 
-A resource link is a named list of addresses that a client keeps on the gateway, to find its own setup again: the Phoscon App keeps one for each switch it set up, homebridge-deconz one listing what it shows.
+A resource link is a named list of addresses that a client keeps on the gateway, to find its own setup again. The Phoscon App keeps one for each switch it set up, and homebridge-deconz keeps one listing what it shows. The gateway stores a link and never acts on it. When a light that a link lists is deleted, the link still lists it.
 
-The gateway stores a link and never acts on it. When a light that a link lists is deleted, the link still lists it.
-
-The calls answer as deCONZ v2 does ([coverage](../rest-api.md)).
+The calls answer as deCONZ v2 does ([coverage](../rest-api.md)). These are the paths, each with its methods:
 
 ![A tree of the paths rooted at /api/<apikey>/resourcelinks, each with its method beside it. GET on /resourcelinks returns every link by its id, POST on it makes a link. GET on /resourcelinks/<id> returns one link, PUT changes its keys, DELETE deletes it. All paths are deCONZ v2's.](../images/api-resourcelinks-paths.png)
 
@@ -16,9 +14,9 @@ The calls answer as deCONZ v2 does ([coverage](../rest-api.md)).
 
 `POST /api/<apikey>/resourcelinks`
 
-Makes a link at the lowest id from 1 not given since the gateway started.
+Makes a link at the lowest id from 1 not given since the gateway started. A deleted link's id is not given again until the gateway restarts, as these five calls show:
 
-![Five calls down the left, each with the ids 1 to 5 after it. POST three links gives ids 1, 2 and 3. DELETE of link 2 leaves its id not given again for the run. The next POST gets id 4, not 2. After the gateway restarts, zll.db holds 1, 3 and 4, and 2 is free again; the next POST gets id 2.](../images/api-resourcelinks-ids.png)
+![Five calls down the left, each with the ids 1 to 5 after it, and the ids each call touched highlighted. POST of three links gives ids 1, 2 and 3. DELETE of link 2 keeps its id from being given again in this run. The next POST gets id 4, not 2. After the gateway restarts, zll.db holds 1, 3 and 4, and 2 is free again. The next POST gets id 2.](../images/api-resourcelinks-ids.png)
 
 **Parameters**
 

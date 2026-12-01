@@ -4,7 +4,9 @@
 
 `/groups` lists the gateway's groups by their ids and shows each one. A client can make a group, rename it and choose its lights, switch all its lights at once, and make, store, recall and delete its scenes. Every path starts with `/api/<apikey>`.
 
-A group is a Zigbee group: its id is its group address, and each light keeps its own list of the groups it is in.
+A group is a Zigbee group. Its id is its group address, and each light keeps its own list of the groups it is in. The gateway sends a light Add Group or Remove Group when a client changes the group's lights, and checks now and then that each light still has its groups. A switch of the group is one message to the group's address, which every light in it hears. Afterwards, the gateway reads back what each light did.
+
+These are the paths, each with its methods:
 
 ![A tree of the paths rooted at /api/<apikey>/groups, each with its method beside it. GET on /groups returns every group by its id, POST on it makes a group. GET on /groups/<id> returns one group, /groups/0 the All group; PUT changes its name, lights, class and hidden; DELETE deletes it. PUT on /groups/<id>/action switches its lights at once. GET on /groups/<id>/scenes returns its scenes by their id, POST makes a scene of its lights. GET on /groups/<id>/scenes/<sid> returns one scene with each light's state, PUT renames it, DELETE deletes it. PUT on …/store takes its lights' state anew, PUT on …/recall recalls it, next and prev too. All paths are deCONZ v2's.](../images/api-groups-paths.png)
 
@@ -151,9 +153,9 @@ Host: localhost:8080
 | 200 | 302, ` Could not add <name> to group. Group capacity of the device is reached.` | The light is in 16 groups already. |
 | 400 | 7, `invalid value, …` | A value of the wrong type. Nothing is changed. |
 
-The success comes at once; each light is then told on its own:
+The success comes at once. The gateway then sends each new light Add Group on its own, and checks later that the light has kept it:
 
-![Two lanes, light 5 and light 6, along moments not to scale. Light 5 is sent Add Group 3 at 0 seconds and answers SUCCESS. Light 6 is sent Add Group 3 at 0.25 seconds, again at 10.25 and at 20.25, never answering, and is given up at 30.25. At its next check, within 30 minutes, each light is asked Get Group Membership: light 5 lists group 3, so nothing is done; light 6 lists group 1 but not 3, so it is sent Add Group 3 again and answers SUCCESS.](../images/api-groups-membership.png)
+![Two lanes, light 5 and light 6, on a time line not to scale. Light 5 is sent Add Group 3 at 0 seconds and answers SUCCESS. Light 6 is sent Add Group 3 at 0.25 seconds, again at 10.25 and at 20.25, never answering, and is given up at 30.25. At its next check, within 30 minutes, each light is asked Get Group Membership: light 5 lists group 3, so nothing is done; light 6 lists group 1 but not 3, so it is sent Add Group 3 again and answers SUCCESS.](../images/api-groups-membership.png)
 
 A light that isn't reachable is told once it is heard again. Taking a light out sends Remove Group the same way.
 
@@ -198,7 +200,9 @@ Switches all the group's lights at once.
 
 The commands go in deCONZ v2's order, on, bri, hue and sat, xy, ct_inc, bri_inc, ct, alert, effect, with off last. A command none of the group's lights takes, such as the colour loop to lights without one, isn't sent; its key is answered as the others. Each success gives the value asked.
 
-![A sequence between a client, the gateway and lights 5 and 6 of group 3. The PUT of on true is answered at once. The gateway sends one On to group 3's address, highlighted, which both lights hear. It waits 1.4 seconds. That is the transition, which is 0 here, plus 0.4 seconds for the groupcast and 1 second more. Then it reads light 5's state, which says on, and the group's changed event tells any_on true, all_on false; 250 milliseconds later it reads light 6, and the next event tells both true. On the site the messages play in order.](../images/api-groups-action.png)
+Each command is one message to the group's address, which every light in the group hears. Afterwards, each light that is reachable is read back, so its state shows what the light did. Here, group 3 is switched on:
+
+![A sequence between a client, the gateway and lights 5 and 6 of group 3. The PUT of on true is answered at once. The gateway sends one On to the address of group 3, and both lights hear it. This one message is highlighted. The gateway then waits 1.4 seconds. That is the transition, which is 0 here, plus 0.4 seconds for the groupcast and 1 second more. Then it reads the state of light 5, which says on, and a changed event of the group tells any_on true and all_on false. 250 milliseconds later it reads light 6, and the next event tells both true.](../images/api-groups-action.png)
 
 **Example**
 
@@ -217,13 +221,13 @@ Host: localhost:8080
 
 | Status | Error | When |
 | --- | --- | --- |
-| 404 | 3, `resource, /groups/<id>/action, not available` | No group has the id, or it is the All group, by `0` or by its own id. |
 | 400 | 2, `body contains invalid JSON` | The body isn't a JSON object. |
-| 503 | 901, `Internal error, 951` | The gateway couldn't take the commands just now. Nothing is sent; ask again. |
 | 400 | 6, `parameter, <key>, not available` | A key deCONZ v2 doesn't take either, such as `scene`. Nothing is sent. |
 | 400 | 7, `invalid value, <value>, for parameter, <key>` | A value of the wrong type, or out of range. Nothing is sent. |
 | 400 | 8, `parameter, ct_inc, is not modifiable. ct was specified.` | `ct_inc` beside `ct`. Nothing is sent. |
 | 400 | 5, `missing parameter to set group action` | No key that sends anything. |
+| 404 | 3, `resource, /groups/<id>/action, not available` | No group has the id, or it is the All group, by `0` or by its own id. |
+| 503 | 901, `Internal error, 951` | The gateway couldn't take the commands just now. Nothing is sent; ask again. |
 
 ### List a group's scenes
 
@@ -252,9 +256,9 @@ Returns one scene: its name, and each light's state in it.
 
 `POST /api/<apikey>/groups/<id>/scenes`
 
-Makes a scene of the group's lights as they are now.
+Makes a scene of the group's lights as they are now. Each light that is reachable stores its own state for the scene, and the gateway keeps a copy for Get a scene. The figure shows a scene made, and then recalled:
 
-![A sequence between a client, the gateway and lights 5 and 6 of group 3, in two framed calls. Make: the client POSTs a scene named Evening; the gateway copies each reachable light's state, then sends two messages to group 3's address, highlighted: an empty Add Scene that carries only the scene's transition time of 1 second, and Store Scene, at which each light stores what it shows; then it answers the scene's id. Recall: the client PUTs recall; one Recall Scene to the group's address sends each light to its own state; the answer comes, and 2 seconds later, the transition time and one more, each light is read back, 250 milliseconds apart. On the site the messages play in order.](../images/api-groups-scenes.png)
+![A sequence between a client, the gateway and lights 5 and 6 of group 3, in two framed calls. In the first, the client POSTs a scene named Evening. The gateway copies the state of each reachable light. Then it sends two messages to the address of group 3, both highlighted. The first is an empty Add Scene that carries only the transition time of the scene, 1 second. The second is Store Scene, at which each light stores what it shows. The gateway then answers with the id of the scene. In the second call, the client PUTs recall. One Recall Scene to the address of the group sends each light to its own state, and the answer comes. 2 seconds later, the transition time and 1 second more, each light is read back, 250 milliseconds apart.](../images/api-groups-scenes.png)
 
 **Body**
 
@@ -285,7 +289,7 @@ Takes the lights' state anew into the scene. `transitiontime`, in tenths of a se
 
 `PUT /api/<apikey>/groups/<id>/scenes/<sid>/recall`
 
-Recalls the scene. `next` and `prev` in place of `<sid>` step through the group's scenes from the one recalled last.
+Recalls the scene, with one message to the group's address. `next` and `prev` in place of `<sid>` step through the group's scenes from the one recalled last. Afterwards, each light that is reachable is read back.
 
 **Example**
 

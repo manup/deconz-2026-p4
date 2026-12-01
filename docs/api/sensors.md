@@ -4,9 +4,11 @@
 
 `/sensors` lists the gateway's sensors by their ids and shows each one. A client can also rename a sensor, change its settings, set a switch's button event, search for new sensors, make and set virtual sensors and delete a sensor. Every path starts with `/api/<apikey>`.
 
-![Three rows, one per kind of sensor, each with who makes it and who sets its state. A device's sensor is made by its DDF when the device joins and set by the device's reports; only a switch's buttonevent may also be set by PUT. The Daylight sensor is the gateway's, its uniqueid the coordinator's MAC and -01, set every 10 seconds from the sun at the config's lat and long. A CLIP sensor is made by a client with POST and set by it with PUT.](../images/api-sensors-kinds.png)
+Besides the sensors of its devices, the gateway has virtual sensors that belong to no device. The Daylight sensor tells the sun's phase at the place its `lat` and `long` give. A CLIP sensor is made by a client to keep a value of its own, such as a flag or a status, that rules can read. The three kinds differ in who makes them and who sets their state:
 
-A CLIP sensor keeps a value of the client's own, a flag or a status, that rules can read.
+![Three rows, one for each kind of sensor, with who makes it and who sets its state. A device's sensor is made by its DDF when the device joins, and the device's reports set its state; only a switch's buttonevent may also be set by PUT. The Daylight sensor is made by the gateway, with the coordinator's MAC and -01 as its uniqueid. The gateway sets it every 10 seconds from the sun at the lat and long of the config. A CLIP sensor is made by a client with POST, and the client sets its state with PUT.](../images/api-sensors-kinds.png)
+
+These are the paths, each with its methods:
 
 ![A tree of the paths rooted at /api/<apikey>/sensors, each with its method beside it. GET on /sensors returns every sensor by its id, POST on it searches or makes a virtual sensor. GET on /sensors/<id> returns one sensor, by its id or its uniqueid, PUT renames it and DELETE deletes it. PUT on /sensors/<id>/config changes its settings, PUT on /sensors/<id>/state sets its state. GET on /sensors/new returns the sensors the search found. All paths are deCONZ v2's.](../images/api-sensors-paths.png)
 
@@ -190,7 +192,9 @@ The first such key's error comes alone, and nothing is changed.
 
 Changes one or more of the sensor's `config` fields. Each key gets its own success or error, in the order of the keys' names, and the answer is 200 either way.
 
-![A sequence across the client, the gateway and a sleeping motion sensor. A setting the device keeps: PUT of config with delay 60 makes a request, as its DDF has a write for it, and is answered with success at once, while the sensor has nothing yet. The sensor sleeps and the write waits; once a report is heard, the gateway sends Write Attributes within 8 seconds, gets its response, and, with no report within 5 seconds, reads the value back; its answer, 60, changes config/delay, and the client gets the sensor's changed event with its config. A setting the gateway keeps: PUT of config with offset 50 sends no frame; its success and its changed event come at once. The two events are where the client learns the setting is taken.](../images/api-sensors-config.png)
+A field the sensor's device keeps, such as a motion sensor's `delay`, is written to the device. The answer comes before the device has taken it, and the sensor's events tell when it has. A field only the gateway keeps, such as `offset`, changes at once. Here are both, for a motion sensor that sleeps:
+
+![A sequence between the client, the gateway and a sleeping motion sensor, in two parts. First, a setting the device keeps. The PUT of config with delay 60 makes a request, as the DDF has a write for it, and is answered with success at once, while the sensor has nothing yet. The sensor sleeps, and the write waits. Once a report of it is heard, the gateway sends Write Attributes within 8 seconds and gets its response. With no report within 5 seconds, it reads the value back. The answer, 60, changes config/delay, and the client gets a changed event of the sensor with its config. Second, a setting the gateway keeps. The PUT of config with offset 50 sends no frame, and its success and its changed event come at once. The two events are highlighted, as where the client learns that the setting is taken.](../images/api-sensors-config.png)
 
 **Parameters**
 
@@ -350,8 +354,6 @@ With a reset: `[{"success": {"/sensors/5/reset": true}}]`.
 
 Returns the sensors that joined since the last search began, by their ids, and when that search was.
 
-![A state machine of lastscan's three values. From the start it is "none", no search yet; POST /sensors makes it "active", the network open for 60 seconds, and a sensor joining meanwhile brings its added event and is listed by its id; when the 60 seconds have passed it is the time the search began, in UTC, the sensors found still listed; another POST makes it "active" again and forgets what the last search found. Under it, the answer of GET /sensors/new, such as Switch 7 by its id with lastscan active.](../images/api-sensors-search.png)
-
 ```json
 {"7": {"name": "Switch 7"}, "lastscan": "active"}
 ```
@@ -361,11 +363,15 @@ Returns the sensors that joined since the last search began, by their ids, and w
 | each id | object | A sensor that joined, with its `name`. |
 | `lastscan` | string | `"active"` while the search is open, the time it began in UTC once it closed, or `"none"` before any search. |
 
+A search, begun by POST to `/sensors`, moves `lastscan` through its values:
+
+![A state machine of the three values of lastscan. At the start it is "none": no search yet. POST /sensors makes it "active", which is highlighted, and the network is open for 60 seconds. A sensor that joins meanwhile brings its added event and is listed by its id. When the 60 seconds have passed, lastscan is the time the search began, in UTC, and the sensors found are still listed. Another POST makes it "active" again and forgets what the last search found. Under the machine is an answer of GET /sensors/new: Switch 7 by its id, with lastscan active.](../images/api-sensors-search.png)
+
 ## Events
 
-On deCONZ v2's event stream, each sensor's changes come as `changed` events, the whole group a change is in: `state`, `config` or `attr`.
+On the event stream, as on deCONZ v2's, a sensor's changes come as `changed` events. Each event carries the whole group the change is in: `state`, `config` or `attr`. A sensor's state is sent each time the device reports it, even when nothing changed, so a switch pressed twice the same way gives two events. Its `config` and `attr` are sent only when they change:
 
-![A grid of five reports, each with what it was against the item's value and what reaches the event stream. Switch 5's state/buttonevent 1002, a press, gives a changed event with the whole state; the same press again gives one again. Temperature 4's state/temperature 2350, as it was, still gives a state event. Its config/battery 100, as it was, gives none; config/battery 90, changed, gives a config event with the whole config. What one frame sets comes as one event of each group; a light's state too, but only when it changed.](../images/api-sensors-events.png)
+![A grid of five reports. For each, it shows the report, how it compares with the value the item had, and what reaches the event stream. A press of switch 5, state/buttonevent 1002, gives a changed event with the whole state. The same press again, highlighted, gives one again. state/temperature 2350 of temperature sensor 4, unchanged, still gives a state event. Its config/battery 100, unchanged, gives none, and config/battery 90, changed, gives a config event with the whole config. A line under the grid says that what one frame sets comes as one event for each group, and so does a light's state, but only when it changed.](../images/api-sensors-events.png)
 
 The temperature sensor's report:
 
