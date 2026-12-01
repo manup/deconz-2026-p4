@@ -58,7 +58,7 @@ def build():
                        at=(X['socket'] - 10, (R1 + R2) / 2.0 - 2), anchor='end', room=160)
     e['last'] = sm.edge('writing', 'closed', 'e', 'w', label='close after', at=(X['writing'] + 95, R2 - 8),
                         room=130)
-    f.text(X['writing'] + 95, R2 + 16, 'or not sent in time', 'f-sub')
+    f.text(X['writing'] + 95, R2 + 16, 'a body begun drained first', 'f-sub')
 
     # the readout
     ry = R2 + 76

@@ -42,7 +42,7 @@ Nothing is gathered until someone waits for a snapshot, so a process with no pag
 
 ### The link
 
-![A state machine of five states: connecting, the initial state; open, a frame each second; closed, waiting to try again; GET /stats, asking whether p4 is up; and polling, highlighted, a GET each second. A socket that opens leads to open; one that closes leads to closed, its failures back to 0; one that never opened leads to closed with one more failure. From closed the page asks a socket again after 1 s, or 2 s after one failure. After two failures it sends the GET instead: answered means a proxy drops the upgrade, and the page polls for good; not answered means p4 is down, and a socket is asked again in 5 s. On the site the machine plays a page behind a proxy that ends up polling, then a socket closed by a restart and opened again a second later.](../images/webapp-live.png)
+![A state machine of five states: connecting, the initial state; open, a frame each second; closed, waiting to try again; GET /stats, asking whether p4 is up; and polling, highlighted, a GET each second. A socket that opens leads to open; one that opens sets its failures back to 0; one that closes leads to closed; one that never opened leads to closed with one more failure. From closed the page asks a socket again after 1 s, or 2 s after one failure. After two failures it sends the GET instead: answered means a proxy drops the upgrade, and the page polls for good; not answered means p4 is down, and a socket is asked again in 5 s. On the site the machine plays a page behind a proxy that ends up polling, then a socket closed by a restart and opened again a second later.](../images/webapp-live.png)
 
 ### A control
 

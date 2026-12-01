@@ -9,13 +9,14 @@
 <circle class="k-ink" cx="65" cy="190" r="5"/>
 <path class="f-out" d="M65 190 L105 190" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M275 190 L435 190" marker-end="url(#a-ink)"/>
-<text class="f-msg" x="288" y="182">it opens</text>
+<text class="f-msg" x="288" y="168">it opens</text>
+<text class="f-sub" x="288" y="182">failures back to 0</text>
 <path class="f-out" d="M220 215 L220 275 L310 275 L310 335" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="228" y="253">never opened</text>
 <text class="f-sub" x="228" y="267">one more failure</text>
 <path class="f-out" d="M520 215 L520 275 L400 275 L400 335" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="528" y="253">it closes</text>
-<text class="f-sub" x="528" y="267">failures back to 0</text>
+<text class="f-sub" x="528" y="267">it had opened: 1 s</text>
 <path class="f-out" d="M265 360 L150 360 L150 215" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="110" y="400">after 1 s, or 2 s after one failure</text>
 <path class="f-out" d="M445 360 L600 360" marker-end="url(#a-ink)"/>

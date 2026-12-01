@@ -19,7 +19,7 @@ XC, CW = MX + LW + 24, 162
 RH, RG = 50, 10
 
 PATHS = ['src/rest/rest_actor.c', 'src/rest/rest_socket.h', 'src/rest/rest_aps.h', 'src/rest/rest_graphics_api.h']
-SYMBOLS = ['REST_STREAM_LEGACY', 'REST_DEVICES_STREAM_REQUESTS', 'REST_SOCKET_APS', 'REST_SOCKET_GRAPHICS',
+SYMBOLS = ['REST_DEVICES_STREAM_REQUESTS', 'REST_SOCKET_APS', 'REST_SOCKET_GRAPHICS',
            'HTTP_MSG_EVENT_QUEUED', 'HTTP_MSG_EVENT_DROPPABLE']
 
 COLS = [('handled', "a request's end"), ('changes', 'changed, added, deleted'),

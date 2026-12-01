@@ -46,7 +46,7 @@ The answer is never copied between threads. rest_actor writes it into the http a
 
 ![Callers on the left, a REST call and, below it, a rule's action or a schedule's command, both routed by ApiRoute_Of to the path's kind and id. A GET goes to ApiState_Find, which finds the object in the core, and the resource writes its JSON, 200; an object not there is resource not available. A write goes to ApiWrite_Call, highlighted, which carries it out as deCONZ v2 does: its effects go to the sink, the core's calls, and its answers to RestApi_WriteAnswers, which writes them as a list of successes and errors; an action takes only whether it is 200. On the site a PUT of a light's state, a GET of the light and a rule's action on a group each travel their path.](../images/rest-call.png)
 
-`/devices` and `/graphics` are p4's own and answer their calls themselves.
+`/devices` and `/graphics` answer their calls themselves.
 
 ### Change events
 

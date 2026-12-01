@@ -34,7 +34,8 @@ def build():
     sm.start('connecting', 'w', 40)
 
     e = {}
-    e['opens'] = sm.edge('connecting', 'open', 'e', 'w', label='it opens', at=(X['connecting'] + 98, R1 - 8), room=150)
+    e['opens'] = sm.edge('connecting', 'open', 'e', 'w', label='it opens', sub='failures back to 0',
+                         at=(X['connecting'] + 98, R1 - 22), room=150)
     rm = (R1 + R2) / 2.0
     e['never'] = sm.edge('connecting', 'closed', 's', 'n', off=(30, -45), via=[(X['connecting'] + 30, rm),
                                                                                (X['closed'] - 45, rm)])
@@ -42,7 +43,7 @@ def build():
     f.text(X['connecting'] + 38, rm - 8, 'one more failure', 'f-sub')
     e['closes'] = sm.edge('open', 'closed', 's', 'n', off=(0, 45), via=[(X['open'], rm), (X['closed'] + 45, rm)])
     f.text(X['open'] + 8, rm - 22, 'it closes', 'f-msg')
-    f.text(X['open'] + 8, rm - 8, 'failures back to 0', 'f-sub')
+    f.text(X['open'] + 8, rm - 8, 'it had opened: 1 s', 'f-sub')
     e['again'] = sm.edge('closed', 'connecting', 'w', 's', off=(0, -40), via=[(X['connecting'] - 40, R2)])
     f.text(X['connecting'] - 80, R2 + 40, 'after 1 s, or 2 s after one failure', 'f-sub')
     e['ask'] = sm.edge('closed', 'probe', 'e', 'w', label='2 failed', at=(X['closed'] + 98, R2 - 8), room=60)
