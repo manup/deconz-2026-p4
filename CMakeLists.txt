@@ -131,6 +131,11 @@ target_link_libraries(deconz_http PUBLIC deconz_runtime deconz_json u_streams)
 deconz_target_rules(deconz_http)
 
 # SSDP and /description.xml, an actor of their own
+add_library(deconz_graphics STATIC src/graphics/graphics_check.c)
+target_include_directories(deconz_graphics PUBLIC src/graphics)
+target_link_libraries(deconz_graphics PUBLIC deconz_platform deconz_base)
+deconz_target_rules(deconz_graphics)
+
 add_library(deconz_discovery STATIC src/discovery/discovery_ssdp.c src/discovery/discovery_msg.c src/discovery/discovery_actor.c)
 target_include_directories(deconz_discovery PUBLIC src/discovery)
 target_link_libraries(deconz_discovery PUBLIC deconz_http)

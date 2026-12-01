@@ -26,6 +26,7 @@
    holds its string. Pure: no DOM, no clock. */
 
 export const VERSION = 0;
+export const CHUNKS_MAX = 64;           /* p4's check keeps each chunk's tag, so many at most */
 
 export class GrphError extends Error {}
 
@@ -142,9 +143,9 @@ function fourcc(view, at) {
 
 /* The chunks of a GRPH file, each {tag, at, size}, its body at `at`; the structure p4
    checks as a body streams: a RIFF of form GRPH filling the octets exactly, every chunk
-   inside it, HEAD first and of a version known, no chunk twice, every chunk known
-   `8 + count × size` long with a record no shorter than this version's, STRS walked to
-   exactly its size. */
+   inside it, HEAD first and of a version known, no chunk twice nor more than CHUNKS_MAX,
+   every chunk known `8 + count × size` long with a record no shorter than this version's,
+   STRS walked to exactly its size. */
 export function checkStructure(bytes) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
@@ -174,6 +175,8 @@ export function checkStructure(bytes) {
 
         if (seen.has(tag))
             throw new GrphError(`${tag} twice`);
+        if (seen.size === CHUNKS_MAX)
+            throw new GrphError(`more than ${CHUNKS_MAX} chunks`);
         seen.add(tag);
 
         checkChunk(view, tag, body, size);
