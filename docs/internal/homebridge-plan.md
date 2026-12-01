@@ -34,6 +34,7 @@ it in API version 1, as p4 does.
 | A siren: `PUT …/state` `alert` `blink`, `select` or `lselect` with `ontime`, `none` to stop | built (step 4), not tried on air | **degrades**: built, not tried on air |
 | `GET /devices/<uniqueid>/state/buttonevent/introspect` of each `ZHASwitch` | served from the DDF's `buttonevents` (step 6) | **degrades**: a switch whose DDF lists none (81 of 98) and whose model is not in the plugin's own table shows no buttons |
 | With no host configured, SSDP and phoscon.de every 300 s: an SSDP answer kept by its `GWID.phoscon.de`, a host kept only if `/description.xml` answers | SSDP and `/description.xml` (step 5); phoscon.de not | works on a LAN, by SSDP |
+| HomeKit's hue and saturation on a light whose DDF gives a static gamut with blue at (0, 0), as IKEA's colour bulbs' do | the gamut answered as deCONZ v2 answers it | **degrades**, in deCONZ v2 too: the plugin's conversion throws and sends nothing |
 | `/alarmsystems/<id>` and its arm and disarm | 404, caught | **degrades**: no alarm system |
 | `GET /devices/<mac>/ddf` when an accessory is first added | 404, caught | a log line |
 | `DELETE /config/whitelist/<apikey>` at its reset, every error swallowed; `POST /config/restartapp` when the user asks | error 4 | unused unless asked |
@@ -156,3 +157,21 @@ Homebridge itself is run against p4 after step 2, as the owner allowed. In that 
 - its host is configured, so it never asks phoscon.de;
 - its Search is not used, as it opens joining;
 - the zll.db is copied first, and the API key and link it makes are removed after.
+
+On the bench (a0e5bf5, 2026-12-01), Homebridge 2.5.1 with the plugin at `0d82ea5`, its host
+`127.0.0.1:5037`, stealth, HAP bound to loopback and left unpaired, its characteristics
+written through HAP's insecure mode:
+- It took an API key by `POST /api`, made its migration link, and exposed 8 accessories for
+  10 devices (15 resources) with no expose error; the WebSocket's `changed` events reached
+  them. Each light's `/devices/<mac>/ddf` and `/alarmsystems` answered 404, caught.
+- Tischlampe's brightness and colour temperature, light 6's on and off, light 8's brightness:
+  each one PUT, taken and reported.
+- Tischlampe's brightness and colour temperature at once: the colour temperature at once, the
+  brightness 11 s later after 4 sends (`groups-plan.md` §4.4); HomeKit showed the old
+  brightness meanwhile.
+- A colour temperature replaced by the next request before it ended: the last report
+  mid-move (359 of 300) stayed the state, no read after.
+- Light 8's hue and saturation sent no request: the plugin's `hsvToXy` threw "r: not a number"
+  on the gamut its DDF's static items give, blue at (0, 0). deCONZ v2 answers the same gamut,
+  so it is the DDF's and the plugin's, not p4's.
+- Then the lights were set back, the link and the key removed, the cache deleted.
