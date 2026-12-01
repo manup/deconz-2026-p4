@@ -32,7 +32,7 @@ The overview shows which actor sits on which thread. Besides that:
 
 ### One queue, one thread
 
-Each queue has one thread, and every actor on that queue runs on it. The figure shows the core queue, which carries four actors.
+The actors of a queue take turns on its one thread, so two of them never run at the same time. The core queue carries four.
 
 ![The core queue across the top, three messages waiting in it oldest first, a network indication for the model, an HTTP request for the REST API and a timer expiry for the supervisor, then a free slot drawn dashed. Below, in the core thread's band, AM_WaitMessageQueue sleeps until a message comes and hands over to AM_Tick, which takes the oldest message and calls the callback of the actor it is for: supervisor, model, rest or stats, with the model highlighted. Then the thread waits again. The point: the actors of a queue take turns on its one thread, so while one callback runs every message behind it waits.](../images/runtime-queue.png)
 
@@ -58,7 +58,7 @@ The supervisor starts the components one at a time and waits for each to answer 
 
 ![A state machine of the supervisor, IDLE, STARTING, RUNNING, STOPPING and STOPPED, with the six components in their order under it. Starting loops once per component until the last has started; any failure leads down to stopping, which loops once per component in the reverse order until the first is done. A FAILED while starting stops from the component below, since it has let go; a missed deadline stops from the component itself, since it may hold something.](../images/runtime-sup.png)
 
-Each command goes out with the step as its tag and with a deadline of its own. A component only has to answer each command with the tag it got. The order is `app_setup.c`'s, store first and network 0 last.
+The order is `app_setup.c`'s, store first and network 0 last.
 
 Where the stops begin depends on how and when a component failed. The next figure shows three cases.
 
@@ -66,7 +66,7 @@ Where the stops begin depends on how and when a component failed. The next figur
 
 ### A start and its deadline
 
-The supervisor arms a timer for every command it sends. The figure shows a start answered in time and a start never answered.
+A start may take seconds, and a component may never answer. So each command has a deadline of its own, a timer under the step's number.
 
 ![A sequence with four lifelines: supervisor, timer, a component, and the next component. The supervisor sends the component LIFECYCLE_M_START with tag 4 and arms TIMER_M_START with id 4 as its deadline. The component starts, which may take seconds. In the first alternative, it answers in time with LIFECYCLE_M_STATE 4, STARTED. The supervisor then sends LIFECYCLE_M_START with tag 5 to the next component, stops timer 4 and arms timer 5. A TIMER_M_EXPIRED with id 4 still arrives, highlighted, and is ignored because it isn't step 5. In the second alternative, the component never answers. Timer 4 expires while step 4 is current, and the start counts as failed.](../images/runtime-deadline.png)
 
