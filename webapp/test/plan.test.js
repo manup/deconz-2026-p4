@@ -10,7 +10,8 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BACKOFF_MS, ChangeStream, LINK_CLASSID, bindingsOf, callsOf, changeOf, inputsOf, withChange} from '../js/plan.js';
+import {BACKOFF_MS, ChangeStream, LINK_CLASSID, bindingsOf, callsOf, changeOf, inputsOf, isGraphicName, isSwitchable,
+        withChange} from '../js/plan.js';
 
 test('an instance\'s resources by its chain, of the plan named and the links of its class alone', () => {
     const links = {
@@ -47,6 +48,17 @@ test('toggle switches a light the instance follows; a sensor and other events as
     assert.deepEqual(callsOf({name: 'on'}, ['/lights/8'], known), [{path: '/lights/8/state', body: {on: true}}]);
     assert.deepEqual(callsOf({name: 'button', value: 1002}, ['/lights/8'], known), []);
     assert.deepEqual(callsOf({name: 'toggle'}, ['/lights/99'], known), []);
+
+    known.set('/lights/1', {state: {reachable: true}});
+    assert.ok(!isSwitchable(known.get('/lights/1')), 'a range extender has no on');
+    assert.deepEqual(callsOf({name: 'toggle'}, ['/lights/1'], known), []);
+});
+
+test('a file an instance names is asked for only by a name of the library\'s form', () => {
+    assert.ok(isGraphicName('light/glow'));
+    assert.ok(!isGraphicName('../..'));
+    assert.ok(!isGraphicName('light/glow?x=1'));
+    assert.ok(!isGraphicName(''));
 });
 
 test('a change of legacy\'s stream, laid over what was heard', () => {
@@ -72,8 +84,9 @@ test('the stream hands on changes and opens again after its backoff', () => {
             this.closed = true;
         }
     }
+    let reopened = 0;
     const stream = new ChangeStream({url: 'ws://h/', WebSocket: FakeSocket, setTimeout: (run, ms) => timers.push([run, ms]),
-                                     clearTimeout() {}, onChange: (c) => changes.push(c)});
+                                     clearTimeout() {}, onChange: (c) => changes.push(c), onReopen: () => reopened++});
     stream.start();
     sockets[0].onopen();
     sockets[0].onmessage({data: '{"t":"event","e":"changed","r":"lights","id":"8","state":{"on":false}}'});
@@ -84,9 +97,16 @@ test('the stream hands on changes and opens again after its backoff', () => {
     assert.equal(timers[0][1], BACKOFF_MS[0]);
     timers[0][0]();
     assert.equal(sockets.length, 2);
+    assert.equal(reopened, 0);
+    sockets[1].onopen();
+    assert.equal(reopened, 1, 'opened again after one closed: changes went by unheard');
     sockets[1].onclose();
-    assert.equal(timers[1][1], BACKOFF_MS[1]);
+    assert.equal(timers[1][1], BACKOFF_MS[0], 'one that opened starts the backoff again');
+    timers[1][0]();
+    sockets[2].onclose();
+    assert.equal(timers[2][1], BACKOFF_MS[1], 'one that never opened waits longer');
 
+    timers[2][0]();
     stream.stop();
-    assert.ok(sockets[1].closed === undefined || sockets[1].closed);
+    assert.ok(sockets[3].closed, 'stopped, its socket is closed');
 });

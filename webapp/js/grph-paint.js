@@ -346,22 +346,18 @@ export function hitTest(ctx, ops, view, x, y, theme) {
     return null;
 }
 
-/* The angles an arc's box is made of: its ends, and each quarter it passes. */
-function arcExtremes(s) {
-    let from = s.a0;
+/* The angles an arc's box is made of: its ends and 16 steps a quarter between them,
+   placed one by one, so its box holds under any turn or skew of its frame. */
+function arcAngles(s) {
     let to = s.a1;
 
-    if (s.cw && to < from)
+    if (s.cw && to < s.a0)
         to += 2 * Math.PI;
-    if (!s.cw && to > from)
+    if (!s.cw && to > s.a0)
         to -= 2 * Math.PI;
-    if (to < from)
-        [from, to] = [to, from];
 
-    const out = [from, to];
-    for (let k = Math.ceil(from / (Math.PI / 2)); k * Math.PI / 2 < to; k++)
-        out.push(k * Math.PI / 2);
-    return out;
+    const steps = Math.max(1, Math.ceil(Math.abs(to - s.a0) / (Math.PI / 32)));
+    return Array.from({length: steps + 1}, (_, i) => s.a0 + (to - s.a0) * (i / steps));
 }
 
 /* The box of segments placed by `m`, widened by `pad`: [x0, y0, x1, y1]. */
@@ -377,7 +373,7 @@ function boxOf(m, segments, pad) {
 
     for (const s of segments) {
         if (s.type === 'A') {
-            for (const a of arcExtremes(s)) {
+            for (const a of arcAngles(s)) {
                 add(s.cx + (s.r + pad) * Math.cos(a), s.cy + (s.r + pad) * Math.sin(a));
                 add(s.cx + Math.max(0, s.r - pad) * Math.cos(a), s.cy + Math.max(0, s.r - pad) * Math.sin(a));
             }

@@ -8,15 +8,27 @@
  *
  */
 
-/* The Plan page's world without a browser (docs/internal/graphics-plan.md): which
-   resources each instance of a plan follows, the inputs a resource gives, the calls an
-   event asks for, and legacy's stream of changes. Pure but for the stream, whose socket
-   and timers are passed in. */
+/* The Plan page's world without a browser: which resources each instance of a plan
+   follows, the inputs a resource gives, the calls an event asks for, and legacy's stream
+   of changes. Pure but for the stream, whose socket and timers are passed in. */
 
 /* A resource link of a graphic: its links an instance's address, then the resources it
    follows. p4's own class, proposed. */
 export const LINK_CLASSID = 15001;
 export const BACKOFF_MS = [1000, 2000, 5000];
+
+const NAME = /^[a-z0-9-]+\/[a-z0-9-]+$/;
+
+/* A graphic's name as the library gives them: two parts of lower-case letters, digits and
+   '-', 64 characters at most; a file named otherwise is not asked for. */
+export function isGraphicName(text) {
+    return typeof text === 'string' && text.length <= 64 && NAME.test(text);
+}
+
+/* Whether a resource is a light with an on and off to switch: a range extender is not. */
+export function isSwitchable(resource) {
+    return Boolean(resource && resource.state && typeof resource.state.on === 'boolean');
+}
 
 /* Each bound instance of the plan `name` by its chain, '108' or '17/4': the resources
    it follows, '/lights/8', in their links' order. */
@@ -51,7 +63,9 @@ function colourOf(state) {
 }
 
 /* The inputs a resource gives by their items' names: 'state/on', 'config/battery'; a
-   light's colour as 'state/colormode'. Numbers and yes or no alone. */
+   light's colour as 'state/colormode'. Numbers and yes or no alone. An instance bound to
+   several resources takes them in their links' order, a later one's item of a name over
+   an earlier's. */
 export function inputsOf(resource) {
     const out = {};
 
@@ -71,14 +85,14 @@ export function inputsOf(resource) {
 }
 
 /* The calls an event of an instance asks for, of the resources it follows as they are:
-   [{path, body}]. toggle, on and off a light's; anything else none. */
+   [{path, body}]. toggle, on and off a light's that has an on; anything else none. */
 export function callsOf(event, resources, known) {
     const calls = [];
 
     for (const address of resources) {
         const resource = known.get(address);
 
-        if (!address.startsWith('/lights/') || !resource)
+        if (!address.startsWith('/lights/') || !isSwitchable(resource))
             continue;
 
         const on = resource.state && resource.state.on === true;
@@ -110,10 +124,12 @@ export function withChange(resource, change) {
 }
 
 /* Legacy's event stream, its changes to lights and sensors handed on; reopened after
-   BACKOFF_MS while it is wanted. */
+   BACKOFF_MS while it is wanted, onReopen told when a socket opens after one closed, as
+   changes were missed between them. */
 export class ChangeStream {
-    constructor({url, WebSocket, setTimeout, clearTimeout, onChange}) {
-        Object.assign(this, {url, WebSocket, setTimeout, clearTimeout, onChange});
+    constructor({url, WebSocket, setTimeout, clearTimeout, onChange, onReopen}) {
+        Object.assign(this, {url, WebSocket, setTimeout, clearTimeout, onChange, onReopen});
+        this.hasClosed = false;
         this.socket = null;
         this.timer = null;
         this.failures = 0;
@@ -146,6 +162,8 @@ export class ChangeStream {
 
         socket.onopen = () => {
             this.failures = 0;
+            if (this.hasClosed && this.onReopen)
+                this.onReopen();
         };
 
         socket.onmessage = (message) => {
@@ -168,6 +186,7 @@ export class ChangeStream {
                 return;
 
             this.socket = null;
+            this.hasClosed = true;
             const wait = BACKOFF_MS[Math.min(this.failures, BACKOFF_MS.length - 1)];
             this.failures++;
             this.timer = this.setTimeout(() => this.connect(), wait);

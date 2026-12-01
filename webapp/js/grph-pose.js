@@ -103,11 +103,17 @@ function holds(t, value) {
 
    With `easeMs`, a number's change is eased over that long where it moves something, a
    scrub's place and a loop's rate, so values that arrive in steps still move smoothly; a
-   transition tests the value as given, a label shows it, and a drive sets it at once. */
+   transition tests the value as given, a label shows it, and a drive sets it at once.
+   easing(ms) changes it later, as when reduced motion is asked for. */
 export function createRunner(doc, symbol, now, easeMs = 0) {
     const inputs = new Map(symbol.inputs.map((i) => [i.id, i.kind === COLOUR ? null : i.initial]));
     const eased = new Map();            /* input id → {from, to, start} while easing */
     const byId = new Map(symbol.inputs.map((i) => [i.id, i]));
+    const machinesOf = doc.machines.filter((m) => m.symbol === symbol.id);
+
+    /* the inputs a scrub or a loop reads: the only ones whose change moves something */
+    const moves = new Set(machinesOf.flatMap((m) => m.states)
+        .filter((st) => ['scrub', 'loop'].includes(ENUMS.mode[st.mode]) && st.input).map((st) => st.input));
 
     /* the input's value as it moves things at `at` */
     const moving = (id, at) => {
@@ -122,7 +128,7 @@ export function createRunner(doc, symbol, now, easeMs = 0) {
         return e.from + (e.to - e.from) * (1 - Math.pow(1 - f, 3));
     };
     const timelines = new Map(doc.timelines.filter((t) => t.symbol === symbol.id).map((t) => [t.id, t]));
-    const machines = doc.machines.filter((m) => m.symbol === symbol.id).map((m) => ({
+    const machines = machinesOf.map((m) => ({
         machine: m,
         state: m.states.find((s) => s.id === m.initial),
         since: now,
@@ -166,8 +172,7 @@ export function createRunner(doc, symbol, now, easeMs = 0) {
 
             const number = typeof value === 'boolean' ? Number(value) : value;
 
-            if (easeMs > 0 && typeof number === 'number' && typeof inputs.get(input.id) === 'number' &&
-                input.kind !== ENUMS.inputKind.indexOf('trigger'))
+            if (easeMs > 0 && moves.has(input.id) && typeof number === 'number' && number !== inputs.get(input.id))
                 eased.set(input.id, {from: moving(input.id, at), to: number, start: at});
 
             inputs.set(input.id, number);
@@ -212,20 +217,55 @@ export function createRunner(doc, symbol, now, easeMs = 0) {
             return sent;
         },
 
-        /* Whether a frame is wanted: a loop turning, a once state playing or about to go on. */
-        isMoving() {
-            if (eased.size > 0)
-                return true;
+        /* The frames wanted: 'busy' while an input eases or a once state plays or is about
+           to go on, 'loop' while only a loop turns, 'none' while nothing moves. */
+        motion() {
+            for (const [id, e] of eased) {
+                if (last - e.start >= easeMs)
+                    eased.delete(id);
+            }
 
-            return machines.some((m) => {
+            let turning = false;
+
+            for (const m of machines) {
                 const mode = m.state && ENUMS.mode[m.state.mode];
                 const timeline = m.state && timelines.get(m.state.timeline);
                 if (mode === 'loop')
-                    return rate(m.state, last) > 0;
-                if (mode !== 'once')
-                    return false;
-                return timeline ? last - m.since < timeline.length : m.state.next !== 0;
-            });
+                    turning = turning || rate(m.state, last) > 0;
+                else if (mode === 'once' && (timeline ? last - m.since < timeline.length : m.state.next !== 0))
+                    return 'busy';
+            }
+
+            if (eased.size > 0)
+                return 'busy';
+
+            return turning ? 'loop' : 'none';
+        },
+
+        isMoving() {
+            return runner.motion() !== 'none';
+        },
+
+        /* Every once state played to its end and gone on, for a picture that does not move. */
+        settle(at) {
+            const sent = [];
+
+            for (const m of machines) {
+                for (let n = 0; n < m.machine.states.length && m.state && ENUMS.mode[m.state.mode] === 'once' &&
+                     m.state.next; n++)
+                    enter(m, m.machine.states.find((st) => st.id === m.state.next), at, sent);
+                if (m.state && ENUMS.mode[m.state.mode] === 'once')
+                    m.since = at - (timelines.get(m.state.timeline)?.length || 0);
+            }
+
+            eased.clear();
+            return sent;
+        },
+
+        easing(ms) {
+            easeMs = ms;
+            if (ms === 0)
+                eased.clear();
         },
 
         values(at) {

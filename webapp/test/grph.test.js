@@ -415,3 +415,45 @@ test('an eased input moves a scrub smoothly, its transition tested at once on th
     runner.tick(400);
     assert.ok(!runner.isMoving(), 'eased, nothing moves');
 });
+
+test('an input a drive alone reads is not eased, so nothing waits on it; a loop asks fewer frames', () => {
+    const files = Object.fromEntries(libraryFiles().map((f) => [f.slice(GRAPHICS.length, -5), read(new Uint8Array(readFileSync(f)))]));
+    const glow = files['light/glow'];
+    const runner = createRunner(glow, glow.symbols[0], 0, 450);
+    runner.setInput('state/on', true, 0);
+    runner.tick(16);
+    assert.equal(runner.motion(), 'none', 'state/on drives the glow visible: nothing eases');
+    runner.setInput('state/bri', 100, 16);
+    runner.tick(32);
+    assert.equal(runner.motion(), 'busy', 'state/bri scrubs its opacity: eased');
+    runner.tick(500);
+    assert.equal(runner.motion(), 'none', 'eased, it stops by time alone');
+    runner.setInput('state/bri', 100, 600);
+    assert.equal(runner.motion(), 'none', 'the same value again eases nothing');
+
+    const plug = files['plug/eu-meter'];
+    const meter = createRunner(plug, plug.symbols[0], 0, 0);
+    meter.setInput('state/power', 100, 0);
+    meter.tick(16);
+    assert.equal(meter.motion(), 'loop');
+});
+
+test('settled, a once state is at its end and gone on', () => {
+    const files = Object.fromEntries(libraryFiles().map((f) => [f.slice(GRAPHICS.length, -5), read(new Uint8Array(readFileSync(f)))]));
+    const motion = files['sensor/motion'];
+    const runner = createRunner(motion, motion.symbols[0], 0, 0);
+    runner.setInput('state/presence', true, 0);
+    assert.equal(runner.motion(), 'busy', 'the pulse plays');
+    runner.settle(0);
+    runner.tick(0);
+    assert.equal(runner.motion(), 'loop', 'settled: in the present state, its loop the only motion');
+});
+
+test('an arc\'s box under a turned frame holds the arc', () => {
+    const r = 100;
+    const arc = {type: 'A', cx: 0, cy: 0, r, a0: 0, a1: Math.PI / 2, cw: true, x: 0, y: r};
+    const turn = [Math.cos(Math.PI / 4), Math.sin(Math.PI / 4), -Math.sin(Math.PI / 4), Math.cos(Math.PI / 4), 0, 0];
+    const box = boundsOf([{kind: 'path', matrix: turn, clips: [], segments: [{type: 'M', x: r, y: 0}, arc],
+                           style: {width: 0}}]);
+    assert.ok(box[3] >= r - 1e-6, 'its middle, turned to straight down, is inside');
+});

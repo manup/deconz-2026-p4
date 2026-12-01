@@ -8,18 +8,21 @@
  *
  */
 
-/* A floor plan, its devices moving with their state (docs/internal/graphics-plan.md).
+/* A floor plan, its devices moving with their state.
 
    While the page is shown and the key holds, it reads the plan's file of the REST API
    and every file it names, the resource links that bind its instances, the lights and
    the sensors; then legacy's stream keeps each bound instance's inputs as its resources
-   change. An event an instance sends from the user's gesture is asked of the REST API as
-   its action says, a click on a light's picture switching the light; one a device's
-   state sent asks nothing. Hidden, the stream is closed and no frame is painted. */
+   change. Shown again, or the stream opened again after it closed, the lights and the
+   sensors are read again, as changes went by unheard. An event an instance sends from the
+   user's gesture is asked of the REST API as its action says, a click on a light's
+   picture switching the light; one a device's state sent asks nothing. Hidden, the stream
+   is closed and no frame is painted. */
 
 import * as view from '../views/plan.js';
 import {read} from '../grph.js';
-import {ChangeStream, bindingsOf, callsOf, inputsOf, withChange} from '../plan.js';
+import {ChangeStream, bindingsOf, callsOf, inputsOf, isGraphicName, isSwitchable, withChange} from '../plan.js';
+import {deviceSummary} from '../values.js';
 
 export const PLAN = 'plan/ground';
 
@@ -33,6 +36,8 @@ export const page = {
         const known = new Map();        /* '/lights/8' → the resource as last heard */
         let bindings = new Map();       /* an instance's chain → the resources it follows */
         let loadedFor = -1;             /* the key's version the plan was read with */
+        let loading = 0;                /* counted up each load: a load overtaken drops what it read */
+        let isLoaded = false;
 
         const drawing = view.create(root.querySelector('#plan'), {
             reducedMotion: window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null,
@@ -46,27 +51,57 @@ export const page = {
 
         const inputsFor = (resources) => Object.assign({}, ...resources.map((r) => inputsOf(known.get(r))));
 
+        /* One row a set of resources, a light's picture and its glow being one: its name, its
+           state in the few words the map uses, and a light's switch. */
         function describe() {
-            drawing.describe([...bindings].map(([key, resources]) => {
-                const first = known.get(resources[0]);
-                const light = resources.find((r) => r.startsWith('/lights/'));
-                const on = light && known.get(light)?.state?.on;
-                const words = resources.map((r) => known.get(r)).filter(Boolean).map((r) => {
-                    const s = r.state || {};
-                    if (typeof s.on === 'boolean')
-                        return s.on ? 'on' : 'off';
-                    if (Number.isFinite(s.temperature))
-                        return (s.temperature / 100).toFixed(1) + ' °C';
-                    if (typeof s.presence === 'boolean')
-                        return s.presence ? 'presence' : 'no presence';
-                    if (typeof s.open === 'boolean')
-                        return s.open ? 'open' : 'closed';
-                    return null;
-                }).filter(Boolean);
-                return {key, text: [(first && first.name) || key, ...words].join(', '),
-                        action: light ? (on ? 'Switch off' : 'Switch on') : null,
-                        onAction: light ? () => api.put(light + '/state', {on: !on}).catch((e) => say(e.message)) : null};
-            }));
+            const rows = new Map();
+
+            for (const resources of bindings.values()) {
+                const key = resources.join(' ');
+                const heard = resources.map((r) => known.get(r)).filter(Boolean);
+                if (rows.has(key) || heard.length === 0)
+                    continue;
+
+                const name = heard[0].name || resources[0];
+                const pairs = heard.map((r) => Object.entries(inputsOf(r)).filter(([, v]) => typeof v !== 'object'));
+                const summary = deviceSummary(pairs);
+                const light = resources.find((r) => r.startsWith('/lights/') && isSwitchable(known.get(r)));
+                const on = light && known.get(light).state.on;
+                const action = light ? (on ? 'Switch off' : 'Switch on') : null;
+
+                rows.set(key, {key, text: summary ? name + ', ' + summary.text : name, action,
+                               label: action ? action + ' ' + name : null,
+                               onAction: light ? () => api.put(light + '/state', {on: !on}).catch((e) => say(e.message)) : null});
+            }
+
+            drawing.describe([...rows.values()]);
+        }
+
+        function feed() {
+            for (const [key, resources] of bindings)
+                drawing.setInputs(key, inputsFor(resources));
+            describe();
+        }
+
+        /* The lights and the sensors as they are now. */
+        async function hear() {
+            const [lights, sensors] = await Promise.all([api.lights(), api.sensors()]);
+            known.clear();
+            for (const [id, light] of Object.entries(lights || {}))
+                known.set('/lights/' + id, light);
+            for (const [id, sensor] of Object.entries(sensors || {}))
+                known.set('/sensors/' + id, sensor);
+        }
+
+        async function refresh() {
+            if (!isLoaded)
+                return;
+            try {
+                await hear();
+                feed();
+            } catch (error) {
+                say(error.message);
+            }
         }
 
         const stream = new ChangeStream({
@@ -74,6 +109,7 @@ export const page = {
             WebSocket,
             setTimeout: (run, ms) => setTimeout(run, ms),
             clearTimeout: (id) => clearTimeout(id),
+            onReopen: refresh,
             onChange(change) {
                 if (!known.has(change.address))
                     return;
@@ -86,31 +122,29 @@ export const page = {
             },
         });
 
-        /* The plan and every file it names, those to any depth. */
+        /* The plan and every file it names, those to any depth, a level at a time. */
         async function files() {
             const docs = new Map();
             const plan = read(await api.graphic(PLAN));
-            const todo = [plan];
+            let level = [plan];
 
-            while (todo.length > 0) {
-                for (const inst of todo.pop().instances) {
-                    if (inst.file && !docs.has(inst.file)) {
-                        docs.set(inst.file, null);
-                        try {
-                            docs.set(inst.file, read(await api.graphic(inst.file)));
-                            todo.push(docs.get(inst.file));
-                        } catch {
-                            /* drawn without it */
-                        }
-                    }
-                }
+            while (level.length > 0) {
+                const names = [...new Set(level.flatMap((d) => d.instances.map((i) => i.file)))]
+                    .filter((name) => isGraphicName(name) && !docs.has(name));
+                for (const name of names)
+                    docs.set(name, null);
+                const found = await Promise.all(names.map((name) => api.graphic(name).then(read).catch(() => null)));
+                names.forEach((name, i) => docs.set(name, found[i]));
+                level = found.filter(Boolean);
             }
 
             return {plan, resolve: (name) => docs.get(name) || null};
         }
 
         async function load() {
+            const mine = ++loading;
             loadedFor = api.version();
+            isLoaded = false;
 
             if (!api.hasKey()) {
                 drawing.say('The plan is read with the REST API’s key.');
@@ -119,22 +153,21 @@ export const page = {
 
             try {
                 const {plan, resolve} = await files();
-                const [links, lights, sensors] = await Promise.all([api.resourceLinks(), api.lights(), api.sensors()]);
+                const links = await api.resourceLinks();
+                await hear();
 
-                known.clear();
-                for (const [id, light] of Object.entries(lights || {}))
-                    known.set('/lights/' + id, light);
-                for (const [id, sensor] of Object.entries(sensors || {}))
-                    known.set('/sensors/' + id, sensor);
+                if (mine !== loading)
+                    return;
 
                 bindings = bindingsOf(links, PLAN);
                 drawing.say('');
                 drawing.load(plan, resolve);
-                for (const [key, resources] of bindings)
-                    drawing.setInputs(key, inputsFor(resources));
-                describe();
+                isLoaded = true;
+                feed();
             } catch (error) {
-                drawing.say(error.status === 404 ? 'No plan is kept yet.' : 'The plan could not be read: ' + error.message);
+                if (mine === loading)
+                    drawing.say(error.status === 404 ? 'This gateway keeps no plan yet.' :
+                        'The plan could not be read: ' + error.message);
             }
         }
 
@@ -148,6 +181,8 @@ export const page = {
                 stream.start();
                 if (loadedFor !== api.version())
                     load();
+                else
+                    refresh();
             },
             hide() {
                 drawing.hide();
