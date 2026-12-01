@@ -675,6 +675,10 @@ Moving a point moves every segment that names it. A path's trim draws its stroke
 
 [`light/bulb-e27`](../../graphics/light/bulb-e27.json): its glow and its lit glass filled with the light's colour by drives of the colour input, shown by drives of `state/on` to their groups' `visible`, their opacity scrubbed by `state/bri`. A click sends `toggle`.
 
+![The library's three bulbs, each lit in a colour given in another mode](graphics/bulbs.png)
+
+[`example/bulbs`](graphics/example/bulbs.json): [`light/bulb-e27`](../../graphics/light/bulb-e27.json), [`light/bulb-e14`](../../graphics/light/bulb-e14.json) and [`light/bulb-gu10`](../../graphics/light/bulb-gu10.json), each given its colour input as `ct`, as `xy`, or as hue and saturation. Choose any colour for any bulb: a file draws a colour in whichever mode it is given.
+
 ## State machines
 
 A machine starts in its initial state, which sends nothing, as nothing entered it. When an input is given a value, each machine of its symbol takes the first of its transitions, in their order, whose input it is, whose `from` is 0 or its state, and whose test holds: the transition's event is sent, then the state it leads to is entered and sends its own. A once state goes to its `next` when its timeline has played, as though at that moment.
@@ -757,6 +761,7 @@ A writer checks besides what a reader does not: every id unique and not 0, every
  "house": {"file": "example/house", "size": [640, 380], "actions": true, "instances": {"1/20": {"state/on": 1, "state/bri": 220}, "1/21": {"state/on": 0, "state/bri": 140}, "1/22": {"state/temperature": 2150}, "2/20": {"state/on": 0, "state/bri": 220}, "2/21": {"state/on": 1, "state/bri": 160}, "2/22": {"state/temperature": 1900}, "2/10": {"state/open": 1}}, "controls": [{"instance": "1/20", "input": "state/on", "label": "Ceiling light 1/20"}, {"instance": "2/20", "input": "state/on", "label": "Ceiling light 2/20"}, {"instance": "2/10", "input": "state/open", "label": "Door 2/10 open"}]},
  "drives": {"file": "example/drives", "size": [640, 160], "inputs": {"level": 650, "colour": 5, "muted": 0}, "controls": [{"input": "level", "label": "Level", "divisor": 10, "unit": "%"}, {"input": "colour", "label": "Colour number"}, {"input": "muted", "label": "Muted"}]},
  "easing": {"file": "example/easing", "size": [640, 280], "time": 700, "controls": [{"input": "again", "label": "Play again"}, {"input": "time", "label": "Time", "unit": "ms"}]},
+ "bulbs": {"file": "example/bulbs", "size": [640, 300], "actions": true, "instances": {"1": {"state/on": 1, "state/bri": 254, "state/colormode": {"ct": 454}}, "2": {"state/on": 1, "state/bri": 254, "state/colormode": {"xy": [0.675, 0.322]}}, "3": {"state/on": 1, "state/bri": 254, "state/colormode": {"hs": [5000, 254]}}}, "controls": [{"instance": "1", "input": "state/on", "label": "E27 on"}, {"instance": "1", "input": "state/colormode", "label": "E27 colour"}, {"instance": "2", "input": "state/on", "label": "E14 on"}, {"instance": "2", "input": "state/colormode", "label": "E14 colour"}, {"instance": "3", "input": "state/on", "label": "GU10 on"}, {"instance": "3", "input": "state/colormode", "label": "GU10 colour"}]},
  "colours": {"file": "example/colours", "size": [640, 140]},
  "ramps": {"file": "example/ramps", "size": [640, 200], "inputs": {"place": 650}, "controls": [{"input": "place", "label": "Place, in thousandths"}]}}
 </script>
@@ -781,7 +786,10 @@ A writer checks besides what a reader does not: every id unique and not 0, every
 <link rel="preload" as="fetch" crossorigin href="graphics/example/house.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/drives.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/easing.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/bulbs.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/colours.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/ramps.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/light/bulb-e14.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/light/bulb-gu10.grph">
 <link rel="stylesheet" href="figures.css">
 <script type="module" src="../../webapp/js/grph-figures.js"></script>
