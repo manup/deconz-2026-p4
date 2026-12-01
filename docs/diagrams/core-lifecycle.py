@@ -10,6 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
+import motion  # noqa: E402
 from figure import S4  # noqa: E402
 
 W = 1072
@@ -28,6 +29,7 @@ def build():
                          'core': (400, 'core actor', 'core thread'),
                          'store': (680, 'store', 'zll.db, its thread'),
                          'net': (950, 'network 0', 'its thread')}, f.top + 8, head_w=170)
+    seq = motion.Replay(seq)
 
     seq.msg('sup', 'core', 'START', 'the store has started already')
     seq.msg('core', 'store', 'load job', 'the kept devices, groups, nodes')
@@ -56,6 +58,9 @@ def build():
 
     ly = f.legend(end + 30, [('out', 'a command or a request'), ('back', 'an answer or a report'),
                              ('now', 'what the supervisor waits for'), ('alt', 'repeated while running')])
+    m = motion.Motion(f, 'core-lifecycle', period=22)
+    seq.play(m, step=1.15)
+    m.end()
     f.h = ly + S4
     return f
 

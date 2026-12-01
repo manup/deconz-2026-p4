@@ -38,7 +38,7 @@
 <g class="mo-alarm-phases mo-alarm-phases-0"><rect class="f-now" x="25" y="171" width="150" height="50" rx="25"/><text class="f-aid" x="100" y="193" text-anchor="middle">disarmed</text><text class="f-asub" x="100" y="209" text-anchor="middle">nothing watched</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-1"><text class="f-msg" x="24" y="486">{"armstate": "disarmed", "seconds_remaining": 0}</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-2"><text class="f-sub" x="24" y="506">disarmed; the away delays are set to 5 s, its trigger duration to 3 s</text></g>
-<g class="mo-alarm-phases mo-alarm-phases-3"><path d="M175 186 L312 186" style="fill: none; stroke: var(--amber); stroke-width: 4"/></g>
+<g class="mo-alarm-phases mo-alarm-phases-3"><path d="M175 186 L312 186" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-alarm-phases mo-alarm-phases-4"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-alarm-phases mo-alarm-phases-5"><text class="f-sub" x="24" y="506">PUT /alarmsystems/1/arm_away with the code: the away delays are taken, the exit delay begins</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-6"><rect class="f-now" x="312" y="171" width="176" height="50" rx="25"/><text class="f-aid" x="400" y="193" text-anchor="middle">exit_delay</text><text class="f-asub" x="400" y="209" text-anchor="middle">counts down, 1 s ticks</text></g>
@@ -47,7 +47,7 @@
 <g class="mo-alarm-phases mo-alarm-phases-9"><text class="f-msg" x="24" y="486">{"armstate": "exit_delay", "seconds_remaining": 2}</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-10"><text class="f-msg" x="24" y="486">{"armstate": "exit_delay", "seconds_remaining": 1}</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-11"><text class="f-msg" x="24" y="486">{"armstate": "exit_delay", "seconds_remaining": 0}</text></g>
-<g class="mo-alarm-phases mo-alarm-phases-12"><path d="M488 196 L560 196" style="fill: none; stroke: var(--amber); stroke-width: 4"/></g>
+<g class="mo-alarm-phases mo-alarm-phases-12"><path d="M488 196 L560 196" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-alarm-phases mo-alarm-phases-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-alarm-phases mo-alarm-phases-14"><rect class="f-now" x="560" y="171" width="160" height="50" rx="25"/><text class="f-aid" x="640" y="193" text-anchor="middle">arming_&lt;mode&gt;</text><text class="f-asub" x="640" y="209" text-anchor="middle">one tick</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-15"><text class="f-msg" x="24" y="486">{"armstate": "arming_away", "seconds_remaining": 0}</text></g>
@@ -55,7 +55,7 @@
 <g class="mo-alarm-phases mo-alarm-phases-17"><rect class="f-now" x="775" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="860" y="193" text-anchor="middle">armed_&lt;mode&gt;</text><text class="f-asub" x="860" y="209" text-anchor="middle">its devices watched</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-18"><text class="f-msg" x="24" y="486">{"armstate": "armed_away", "seconds_remaining": 0}</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-19"><text class="f-sub" x="24" y="506">one tick in arming_away, then armed_away: its devices of mask A are watched</text></g>
-<g class="mo-alarm-phases mo-alarm-phases-20"><path d="M890 221 L890 305" style="fill: none; stroke: var(--amber); stroke-width: 4"/></g>
+<g class="mo-alarm-phases mo-alarm-phases-20"><path d="M890 221 L890 305" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-alarm-phases mo-alarm-phases-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-alarm-phases mo-alarm-phases-22"><text class="f-sub" x="24" y="506">a door contact of mask A reports state/open true: the entry delay begins</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-23"><rect class="f-now" x="780" y="305" width="160" height="50" rx="25"/><text class="f-aid" x="860" y="327" text-anchor="middle">entry_delay</text><text class="f-asub" x="860" y="343" text-anchor="middle">counts down, 1 s ticks</text></g>
@@ -68,17 +68,17 @@
 <g class="mo-alarm-phases mo-alarm-phases-30"><rect class="f-now" x="560" y="305" width="160" height="50" rx="25"/><text class="f-aid" x="640" y="327" text-anchor="middle">in_alarm</text><text class="f-asub" x="640" y="343" text-anchor="middle">for the trigger duration</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-31"><text class="f-msg" x="24" y="486">{"armstate": "in_alarm", "seconds_remaining": 0}</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-32"><text class="f-sub" x="24" y="506">in alarm for the trigger duration; a keypad added shows it, its panel in alarm</text></g>
-<g class="mo-alarm-phases mo-alarm-phases-33"><path d="M600 305 L600 263 L820 263 L820 221" style="fill: none; stroke: var(--amber); stroke-width: 4"/></g>
+<g class="mo-alarm-phases mo-alarm-phases-33"><path d="M600 305 L600 263 L820 263 L820 221" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-alarm-phases mo-alarm-phases-34"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-alarm-phases mo-alarm-phases-35"><rect class="f-now" x="775" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="860" y="193" text-anchor="middle">armed_&lt;mode&gt;</text><text class="f-asub" x="860" y="209" text-anchor="middle">its devices watched</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-36"><text class="f-msg" x="24" y="486">{"armstate": "armed_away", "seconds_remaining": 0}</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-37"><text class="f-sub" x="24" y="506">armed again, still watching</text></g>
-<g class="mo-alarm-phases mo-alarm-phases-38"><path d="M860 171 L860 118 L430 118 L430 171" style="fill: none; stroke: var(--amber); stroke-width: 4"/></g>
+<g class="mo-alarm-phases mo-alarm-phases-38"><path d="M860 171 L860 118 L430 118 L430 171" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-alarm-phases mo-alarm-phases-39"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-alarm-phases mo-alarm-phases-40"><rect class="f-now" x="312" y="171" width="176" height="50" rx="25"/><text class="f-aid" x="400" y="193" text-anchor="middle">exit_delay</text><text class="f-asub" x="400" y="209" text-anchor="middle">counts down, 1 s ticks</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-41"><text class="f-msg" x="24" y="486">{"armstate": "exit_delay", "seconds_remaining": 0}</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-42"><text class="f-sub" x="24" y="506">PUT /alarmsystems/1/disarm with the code: disarmed_exit_delay, 0 s, runs out at the next tick</text></g>
-<g class="mo-alarm-phases mo-alarm-phases-43"><path d="M312 208 L175 208" style="fill: none; stroke: var(--amber); stroke-width: 4"/></g>
+<g class="mo-alarm-phases mo-alarm-phases-43"><path d="M312 208 L175 208" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-alarm-phases mo-alarm-phases-44"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-alarm-phases mo-alarm-phases-45"><rect class="f-now" x="25" y="171" width="150" height="50" rx="25"/><text class="f-aid" x="100" y="193" text-anchor="middle">disarmed</text><text class="f-asub" x="100" y="209" text-anchor="middle">nothing watched</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-46"><text class="f-msg" x="24" y="486">{"armstate": "disarmed", "seconds_remaining": 0}</text></g>

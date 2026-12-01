@@ -20,6 +20,9 @@ figure.
     m.travel(pts, 1.6, 2.0)                 # a token along an edge
     m.still(svgText)                        # shown only when nothing moves
     m.end()                                 # the style, last
+
+A state machine is laid out by States, its state lit by hot(), an edge's points returned for a
+token; a sequence drawn through Replay is played message by message.
 """
 
 import math
@@ -210,4 +213,49 @@ class States(object):
 def hotEdge(pts):
     """An edge lit while a token travels it: a wide amber stroke under the token."""
     d = 'M%g %g ' % pts[0] + ' '.join('L%g %g' % p for p in pts[1:])
-    return '<path d="%s" style="fill: none; stroke: var(--amber); stroke-width: 4"/>' % d
+    return '<path d="%s" style="fill: none; stroke: var(--amber); stroke-width: 3"/>' % d
+
+
+# ---------------------------------------------------------------- a sequence played
+
+class Replay(object):
+    """A sequence played: each message lit in turn, a token running along its arrow.
+
+    It stands in for a figure.Seq while the figure is drawn: msg and self_msg draw as the Seq does
+    and keep each arrow's points; the rest is the Seq's. play() then lights them in order.
+    """
+
+    def __init__(self, seq):
+        self.seq = seq
+        self.arrows = []
+
+    def __getattr__(self, name):
+        return getattr(self.seq, name)
+
+    def msg(self, a, b, name, sub=None, **kw):
+        y = self.seq.msg(a, b, name, sub, **kw)
+        xa, xb = self.seq.x[a], self.seq.x[b]
+        k = 2 if xb > xa else -2
+        self.arrows.append([(xa + k, y), (xb - k, y)])
+        return y
+
+    def self_msg(self, a, name, sub=None, side='right'):
+        y = self.seq.self_msg(a, name, sub, side)
+        x = self.seq.x[a]
+        k, e = (28, 2) if side == 'right' else (-28, -2)
+        self.arrows.append([(x + e, y), (x + k, y), (x + k, y + 14), (x + e, y + 14)])
+        return y
+
+    def play(self, m, t0=0.6, step=1.1, run=0.45, only=None):
+        """Each message from t0, `step` seconds apart, lit while it is the one under way, a token
+        along it; `only` picks the arrows by their order. Returns the time the last token arrives."""
+        picked = self.arrows if only is None else [self.arrows[i] for i in only]
+        t = t0
+        for pts in picked:
+            m.at(t, t + step, hotEdge(pts))
+            m.travel(pts, t, t + run)
+            t += step
+        if t - step + run > m.period - 0.6:
+            raise SystemExit('motion: %d messages need %.1f s, the loop is %.1f s'
+                             % (len(picked), t - step + run + 0.6, m.period))
+        return t - step + run
