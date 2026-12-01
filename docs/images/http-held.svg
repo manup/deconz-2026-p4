@@ -1,0 +1,169 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="532" viewBox="-24 0 1120 532"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A BODY TO A FILE</text>
+<text class="f-lead" x="24" y="54">its head goes to the handler first; taken, the body streams to a file; refused, it is drained</text>
+<rect class="f-blk" x="40" y="151" width="160" height="50" rx="25"/><text class="f-id" x="120" y="173" text-anchor="middle">HEAD</text><text class="f-sub" x="120" y="189" text-anchor="middle">a head in 10 s</text>
+<rect class="f-blk" x="280" y="151" width="190" height="50" rx="25"/><text class="f-id" x="375" y="173" text-anchor="middle">HELD</text><text class="f-sub" x="375" y="189" text-anchor="middle">its head at the handler</text>
+<rect class="f-blk" x="550" y="151" width="180" height="50" rx="25"/><text class="f-id" x="640" y="173" text-anchor="middle">STREAM</text><text class="f-sub" x="640" y="189" text-anchor="middle">into its file, 120 s</text>
+<rect class="f-blk" x="820" y="151" width="180" height="50" rx="25"/><text class="f-id" x="910" y="173" text-anchor="middle">WAITING</text><text class="f-sub" x="910" y="189" text-anchor="middle">its body in the file</text>
+<rect class="f-blk" x="280" y="331" width="190" height="50" rx="25"/><text class="f-id" x="375" y="353" text-anchor="middle">WRITING</text><text class="f-sub" x="375" y="369" text-anchor="middle">the refusal, 30 s</text>
+<rect class="f-blk" x="550" y="331" width="180" height="50" rx="25"/><text class="f-id" x="640" y="353" text-anchor="middle">DRAIN</text><text class="f-sub" x="640" y="369" text-anchor="middle">2 s, 4 MiB at most</text>
+<rect class="f-blk" x="820" y="331" width="180" height="50" rx="25"/><text class="f-id" x="910" y="353" text-anchor="middle">CLOSED</text><text class="f-sub" x="910" y="369" text-anchor="middle">the socket closed</text>
+<circle class="k-ink" cx="120" cy="115" r="5"/>
+<path class="f-out" d="M120 115 L120 151" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M200 176 L280 176" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="208" y="154">a PUT of</text>
+<text class="f-sub" x="208" y="168">/graphics/…</text>
+<path class="f-out" d="M470 176 L550 176" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="478" y="154">taken</text>
+<text class="f-sub" x="478" y="168">100 Continue</text>
+<path class="f-out" d="M730 176 L820 176" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="738" y="154">all in</text>
+<text class="f-sub" x="738" y="168">synced</text>
+<path class="f-out" d="M375 201 L375 331" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="385" y="262">refused</text>
+<text class="f-sub" x="385" y="276">400 · 403 · 413 · 503 · 507</text>
+<path class="f-out" d="M590 201 L590 296 L425 296 L425 331" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="598" y="270">not all in time: 408</text>
+<text class="f-sub" x="598" y="284">the part file removed</text>
+<path class="f-out" d="M470 356 L550 356" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="478" y="348">sent</text>
+<path class="f-out" d="M730 356 L820 356" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="738" y="334">all come</text>
+<text class="f-sub" x="738" y="348">or time is up</text>
+<text class="f-sub" x="910" y="222" text-anchor="middle">then answered as any request</text>
+<text class="f-lab" x="24" y="432">now</text>
+<text class="f-sub" x="53.672" y="432">played on the site: an upload taken, then one refused</text>
+<path class="f-rule" d="M24 439 L1048 439"/>
+<g class="mo-http-held-still"><rect class="f-now" x="550" y="331" width="180" height="50" rx="25"/><text class="f-aid" x="640" y="353" text-anchor="middle">DRAIN</text><text class="f-asub" x="640" y="369" text-anchor="middle">2 s, 4 MiB at most</text></g>
+<g class="mo-http-held-still"><text class="f-msg" x="24" y="462">a refusal closes the connection, but only once the client can read it</text></g>
+<g class="mo-http-held-still"><text class="f-sub" x="24" y="480">closing on octets unread would reset the connection before the answer is read</text></g>
+<g class="mo-http-held mo-http-held-0"><rect class="f-now" x="40" y="151" width="160" height="50" rx="25"/><text class="f-aid" x="120" y="173" text-anchor="middle">HEAD</text><text class="f-asub" x="120" y="189" text-anchor="middle">a head in 10 s</text></g>
+<g class="mo-http-held mo-http-held-1"><text class="f-msg" x="24" y="462">PUT /api/&lt;apikey&gt;/graphics/plan/house</text></g>
+<g class="mo-http-held mo-http-held-2"><text class="f-sub" x="24" y="480">Content-Length: 2048, Expect: 100-continue</text></g>
+<g class="mo-http-held mo-http-held-3"><path d="M200 176 L280 176" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-http-held mo-http-held-4"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-http-held mo-http-held-5"><rect class="f-now" x="280" y="151" width="190" height="50" rx="25"/><text class="f-aid" x="375" y="173" text-anchor="middle">HELD</text><text class="f-asub" x="375" y="189" text-anchor="middle">its head at the handler</text></g>
+<g class="mo-http-held mo-http-held-6"><text class="f-msg" x="24" y="462">held</text></g>
+<g class="mo-http-held mo-http-held-7"><text class="f-sub" x="24" y="480">its head to the REST actor, not an octet of its body read</text></g>
+<g class="mo-http-held mo-http-held-8"><path d="M470 176 L550 176" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-http-held mo-http-held-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-http-held mo-http-held-10"><rect class="f-now" x="550" y="151" width="180" height="50" rx="25"/><text class="f-aid" x="640" y="173" text-anchor="middle">STREAM</text><text class="f-asub" x="640" y="189" text-anchor="middle">into its file, 120 s</text></g>
+<g class="mo-http-held mo-http-held-11"><text class="f-msg" x="24" y="462">taken, with a file</text></g>
+<g class="mo-http-held mo-http-held-12"><text class="f-sub" x="24" y="480">100 Continue sent; the body written to in-&lt;tag&gt;.part as it comes</text></g>
+<g class="mo-http-held mo-http-held-13"><path d="M730 176 L820 176" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-http-held mo-http-held-14"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-http-held mo-http-held-15"><rect class="f-now" x="820" y="151" width="180" height="50" rx="25"/><text class="f-aid" x="910" y="173" text-anchor="middle">WAITING</text><text class="f-asub" x="910" y="189" text-anchor="middle">its body in the file</text></g>
+<g class="mo-http-held mo-http-held-16"><text class="f-msg" x="24" y="462">all in, synced</text></g>
+<g class="mo-http-held mo-http-held-17"><text class="f-sub" x="24" y="480">the request to the handler again, its body in the file, now the handler's</text></g>
+<g class="mo-http-held mo-http-held-18"><rect class="f-now" x="40" y="151" width="160" height="50" rx="25"/><text class="f-aid" x="120" y="173" text-anchor="middle">HEAD</text><text class="f-asub" x="120" y="189" text-anchor="middle">a head in 10 s</text></g>
+<g class="mo-http-held mo-http-held-19"><text class="f-msg" x="24" y="462">PUT /api/&lt;apikey&gt;/graphics/Plan/House</text></g>
+<g class="mo-http-held mo-http-held-20"><text class="f-sub" x="24" y="480">Content-Length: 2048</text></g>
+<g class="mo-http-held mo-http-held-21"><path d="M200 176 L280 176" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-http-held mo-http-held-22"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-http-held mo-http-held-23"><rect class="f-now" x="280" y="151" width="190" height="50" rx="25"/><text class="f-aid" x="375" y="173" text-anchor="middle">HELD</text><text class="f-asub" x="375" y="189" text-anchor="middle">its head at the handler</text></g>
+<g class="mo-http-held mo-http-held-24"><path d="M375 201 L375 331" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-http-held mo-http-held-25"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-http-held mo-http-held-26"><rect class="f-now" x="280" y="331" width="190" height="50" rx="25"/><text class="f-aid" x="375" y="353" text-anchor="middle">WRITING</text><text class="f-asub" x="375" y="369" text-anchor="middle">the refusal, 30 s</text></g>
+<g class="mo-http-held mo-http-held-27"><text class="f-msg" x="24" y="462">400</text></g>
+<g class="mo-http-held mo-http-held-28"><text class="f-sub" x="24" y="480">not a name of the library's: refused, and closed after the answer</text></g>
+<g class="mo-http-held mo-http-held-29"><path d="M470 356 L550 356" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-http-held mo-http-held-30"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-http-held mo-http-held-31"><rect class="f-now" x="550" y="331" width="180" height="50" rx="25"/><text class="f-aid" x="640" y="353" text-anchor="middle">DRAIN</text><text class="f-asub" x="640" y="369" text-anchor="middle">2 s, 4 MiB at most</text></g>
+<g class="mo-http-held mo-http-held-32"><text class="f-msg" x="24" y="462">drained</text></g>
+<g class="mo-http-held mo-http-held-33"><text class="f-sub" x="24" y="480">what of the body comes read and dropped, 2 s at most; the writing side shut</text></g>
+<g class="mo-http-held mo-http-held-34"><path d="M730 356 L820 356" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-http-held mo-http-held-35"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-http-held mo-http-held-36"><rect class="f-now" x="820" y="331" width="180" height="50" rx="25"/><text class="f-aid" x="910" y="353" text-anchor="middle">CLOSED</text><text class="f-asub" x="910" y="369" text-anchor="middle">the socket closed</text></g>
+<g class="mo-http-held mo-http-held-37"><text class="f-msg" x="24" y="462">closed</text></g>
+<g class="mo-http-held mo-http-held-38"><text class="f-sub" x="24" y="480">the client has read its answer</text></g>
+<rect class="f-blk" x="24" y="507" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="516">a state</text>
+<rect class="f-now" x="113.96" y="507" width="12" height="12" rx="2"/>
+<text class="f-sub" x="136.96" y="516">DRAIN: why a refusal is read</text>
+<path class="f-out" d="M308.8 513 L326.8 513"/>
+<text class="f-sub" x="334.8" y="516">what moves it on</text>
+<style>.mo-http-held { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-http-held { animation-duration: 19s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-http-held { animation-play-state: paused; }
+figure.diagram .mo-http-held-still { opacity: 0; }
+figure.diagram .mo-http-held-0 { animation-name: mo-http-held-0; }
+figure.diagram .mo-http-held-1 { animation-name: mo-http-held-1; }
+figure.diagram .mo-http-held-2 { animation-name: mo-http-held-2; }
+figure.diagram .mo-http-held-3 { animation-name: mo-http-held-3; }
+figure.diagram .mo-http-held-4 { animation-name: mo-http-held-4; }
+figure.diagram .mo-http-held-5 { animation-name: mo-http-held-5; }
+figure.diagram .mo-http-held-6 { animation-name: mo-http-held-6; }
+figure.diagram .mo-http-held-7 { animation-name: mo-http-held-7; }
+figure.diagram .mo-http-held-8 { animation-name: mo-http-held-8; }
+figure.diagram .mo-http-held-9 { animation-name: mo-http-held-9; }
+figure.diagram .mo-http-held-10 { animation-name: mo-http-held-10; }
+figure.diagram .mo-http-held-11 { animation-name: mo-http-held-11; }
+figure.diagram .mo-http-held-12 { animation-name: mo-http-held-12; }
+figure.diagram .mo-http-held-13 { animation-name: mo-http-held-13; }
+figure.diagram .mo-http-held-14 { animation-name: mo-http-held-14; }
+figure.diagram .mo-http-held-15 { animation-name: mo-http-held-15; }
+figure.diagram .mo-http-held-16 { animation-name: mo-http-held-16; }
+figure.diagram .mo-http-held-17 { animation-name: mo-http-held-17; }
+figure.diagram .mo-http-held-18 { animation-name: mo-http-held-18; }
+figure.diagram .mo-http-held-19 { animation-name: mo-http-held-19; }
+figure.diagram .mo-http-held-20 { animation-name: mo-http-held-20; }
+figure.diagram .mo-http-held-21 { animation-name: mo-http-held-21; }
+figure.diagram .mo-http-held-22 { animation-name: mo-http-held-22; }
+figure.diagram .mo-http-held-23 { animation-name: mo-http-held-23; }
+figure.diagram .mo-http-held-24 { animation-name: mo-http-held-24; }
+figure.diagram .mo-http-held-25 { animation-name: mo-http-held-25; }
+figure.diagram .mo-http-held-26 { animation-name: mo-http-held-26; }
+figure.diagram .mo-http-held-27 { animation-name: mo-http-held-27; }
+figure.diagram .mo-http-held-28 { animation-name: mo-http-held-28; }
+figure.diagram .mo-http-held-29 { animation-name: mo-http-held-29; }
+figure.diagram .mo-http-held-30 { animation-name: mo-http-held-30; }
+figure.diagram .mo-http-held-31 { animation-name: mo-http-held-31; }
+figure.diagram .mo-http-held-32 { animation-name: mo-http-held-32; }
+figure.diagram .mo-http-held-33 { animation-name: mo-http-held-33; }
+figure.diagram .mo-http-held-34 { animation-name: mo-http-held-34; }
+figure.diagram .mo-http-held-35 { animation-name: mo-http-held-35; }
+figure.diagram .mo-http-held-36 { animation-name: mo-http-held-36; }
+figure.diagram .mo-http-held-37 { animation-name: mo-http-held-37; }
+figure.diagram .mo-http-held-38 { animation-name: mo-http-held-38; }
+}
+@keyframes mo-http-held-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.474% { opacity: 1 } 6.895% { opacity: 1 } 7.842% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 7.368% { opacity: 1 } 7.369% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-2 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 7.368% { opacity: 1 } 7.369% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-3 { 0.000% { opacity: 0 } 6.895% { opacity: 0 } 7.842% { opacity: 1 } 10.053% { opacity: 1 } 11.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-4 { 0.000% { opacity: 0; transform: translate(200px, 176px) } 6.947% { opacity: 0; transform: translate(200px, 176px) } 7.368% { opacity: 1; transform: translate(200px, 176px) } 9.474% { opacity: 1; transform: translate(280px, 176px) } 9.895% { opacity: 0; transform: translate(280px, 176px) } 100.000% { opacity: 0; transform: translate(280px, 176px) } }
+@keyframes mo-http-held-5 { 0.000% { opacity: 0 } 9.000% { opacity: 0 } 9.947% { opacity: 1 } 17.421% { opacity: 1 } 18.368% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-6 { 0.000% { opacity: 0 } 7.368% { opacity: 0 } 7.369% { opacity: 1 } 17.895% { opacity: 1 } 17.896% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-7 { 0.000% { opacity: 0 } 7.368% { opacity: 0 } 7.369% { opacity: 1 } 17.895% { opacity: 1 } 17.896% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-8 { 0.000% { opacity: 0 } 17.421% { opacity: 0 } 18.368% { opacity: 1 } 20.579% { opacity: 1 } 21.526% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-9 { 0.000% { opacity: 0; transform: translate(470px, 176px) } 17.474% { opacity: 0; transform: translate(470px, 176px) } 17.895% { opacity: 1; transform: translate(470px, 176px) } 20.000% { opacity: 1; transform: translate(550px, 176px) } 20.421% { opacity: 0; transform: translate(550px, 176px) } 100.000% { opacity: 0; transform: translate(550px, 176px) } }
+@keyframes mo-http-held-10 { 0.000% { opacity: 0 } 19.526% { opacity: 0 } 20.474% { opacity: 1 } 33.211% { opacity: 1 } 34.158% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-11 { 0.000% { opacity: 0 } 17.895% { opacity: 0 } 17.896% { opacity: 1 } 33.684% { opacity: 1 } 33.685% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-12 { 0.000% { opacity: 0 } 17.895% { opacity: 0 } 17.896% { opacity: 1 } 33.684% { opacity: 1 } 33.685% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-13 { 0.000% { opacity: 0 } 33.211% { opacity: 0 } 34.158% { opacity: 1 } 36.368% { opacity: 1 } 37.316% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-14 { 0.000% { opacity: 0; transform: translate(730px, 176px) } 33.263% { opacity: 0; transform: translate(730px, 176px) } 33.684% { opacity: 1; transform: translate(730px, 176px) } 35.789% { opacity: 1; transform: translate(820px, 176px) } 36.211% { opacity: 0; transform: translate(820px, 176px) } 100.000% { opacity: 0; transform: translate(820px, 176px) } }
+@keyframes mo-http-held-15 { 0.000% { opacity: 0 } 35.316% { opacity: 0 } 36.263% { opacity: 1 } 45.842% { opacity: 1 } 46.789% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-16 { 0.000% { opacity: 0 } 33.684% { opacity: 0 } 33.685% { opacity: 1 } 46.316% { opacity: 1 } 46.317% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-17 { 0.000% { opacity: 0 } 33.684% { opacity: 0 } 33.685% { opacity: 1 } 46.316% { opacity: 1 } 46.317% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-18 { 0.000% { opacity: 0 } 49.000% { opacity: 0 } 49.947% { opacity: 1 } 55.316% { opacity: 1 } 56.263% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-19 { 0.000% { opacity: 0 } 49.474% { opacity: 0 } 49.475% { opacity: 1 } 55.789% { opacity: 1 } 55.790% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-20 { 0.000% { opacity: 0 } 49.474% { opacity: 0 } 49.475% { opacity: 1 } 55.789% { opacity: 1 } 55.790% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-21 { 0.000% { opacity: 0 } 55.316% { opacity: 0 } 56.263% { opacity: 1 } 58.474% { opacity: 1 } 59.421% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-22 { 0.000% { opacity: 0; transform: translate(200px, 176px) } 55.368% { opacity: 0; transform: translate(200px, 176px) } 55.789% { opacity: 1; transform: translate(200px, 176px) } 57.895% { opacity: 1; transform: translate(280px, 176px) } 58.316% { opacity: 0; transform: translate(280px, 176px) } 100.000% { opacity: 0; transform: translate(280px, 176px) } }
+@keyframes mo-http-held-23 { 0.000% { opacity: 0 } 57.421% { opacity: 0 } 58.368% { opacity: 1 } 62.684% { opacity: 1 } 63.632% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-24 { 0.000% { opacity: 0 } 62.684% { opacity: 0 } 63.632% { opacity: 1 } 65.842% { opacity: 1 } 66.789% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-25 { 0.000% { opacity: 0; transform: translate(375px, 201px) } 62.737% { opacity: 0; transform: translate(375px, 201px) } 63.158% { opacity: 1; transform: translate(375px, 201px) } 65.263% { opacity: 1; transform: translate(375px, 331px) } 65.684% { opacity: 0; transform: translate(375px, 331px) } 100.000% { opacity: 0; transform: translate(375px, 331px) } }
+@keyframes mo-http-held-26 { 0.000% { opacity: 0 } 64.789% { opacity: 0 } 65.737% { opacity: 1 } 71.105% { opacity: 1 } 72.053% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-27 { 0.000% { opacity: 0 } 55.789% { opacity: 0 } 55.790% { opacity: 1 } 71.579% { opacity: 1 } 71.580% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-28 { 0.000% { opacity: 0 } 55.789% { opacity: 0 } 55.790% { opacity: 1 } 71.579% { opacity: 1 } 71.580% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-29 { 0.000% { opacity: 0 } 71.105% { opacity: 0 } 72.053% { opacity: 1 } 74.263% { opacity: 1 } 75.211% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-30 { 0.000% { opacity: 0; transform: translate(470px, 356px) } 71.158% { opacity: 0; transform: translate(470px, 356px) } 71.579% { opacity: 1; transform: translate(470px, 356px) } 73.684% { opacity: 1; transform: translate(550px, 356px) } 74.105% { opacity: 0; transform: translate(550px, 356px) } 100.000% { opacity: 0; transform: translate(550px, 356px) } }
+@keyframes mo-http-held-31 { 0.000% { opacity: 0 } 73.211% { opacity: 0 } 74.158% { opacity: 1 } 83.737% { opacity: 1 } 84.684% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-32 { 0.000% { opacity: 0 } 71.579% { opacity: 0 } 71.580% { opacity: 1 } 84.211% { opacity: 1 } 84.212% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-33 { 0.000% { opacity: 0 } 71.579% { opacity: 0 } 71.580% { opacity: 1 } 84.211% { opacity: 1 } 84.212% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-34 { 0.000% { opacity: 0 } 83.737% { opacity: 0 } 84.684% { opacity: 1 } 86.895% { opacity: 1 } 87.842% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-35 { 0.000% { opacity: 0; transform: translate(730px, 356px) } 83.789% { opacity: 0; transform: translate(730px, 356px) } 84.211% { opacity: 1; transform: translate(730px, 356px) } 86.316% { opacity: 1; transform: translate(820px, 356px) } 86.737% { opacity: 0; transform: translate(820px, 356px) } 100.000% { opacity: 0; transform: translate(820px, 356px) } }
+@keyframes mo-http-held-36 { 0.000% { opacity: 0 } 85.842% { opacity: 0 } 86.789% { opacity: 1 } 97.421% { opacity: 1 } 98.368% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-37 { 0.000% { opacity: 0 } 84.211% { opacity: 0 } 84.212% { opacity: 1 } 97.895% { opacity: 1 } 97.896% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-38 { 0.000% { opacity: 0 } 84.211% { opacity: 0 } 84.212% { opacity: 1 } 97.895% { opacity: 1 } 97.896% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

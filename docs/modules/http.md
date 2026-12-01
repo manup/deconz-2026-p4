@@ -40,21 +40,41 @@ The **supervisor** starts and stops the module, and the **stats actor** also rea
 
 ## How it works
 
+### A connection
+
+![A state machine of six states. Top row, left to right: HEAD, a head in 10 s, the initial state; BODY, its body in 30 s; WAITING, highlighted, whose answer has no deadline here but the http actor's 504 after 2 s; SOCKET, frames, with a ping when idle 30 s. Bottom row: WRITING, sent in 30 s, and CLOSED. A head with a body leads to BODY and, all in, to WAITING; a head without one leads straight to WAITING. Answered, WAITING leads to WRITING, and once sent WRITING leads back to HEAD for the next request. A 101 leads from WAITING to SOCKET, and a close from SOCKET to CLOSED. From HEAD and BODY, a refusal, 400, 408, 413, 431, 501 or 505, leads into WRITING, its answer written by the connection itself, and WRITING then closes. On the site the machine plays two requests kept alive on one connection, a WebSocket opened and closed, and a chunked POST refused.](../images/http-conn.png)
+
+The connection reads nothing while a request waits for its answer, so pipelined requests are answered in order. A malformed or late request never reaches a handler.
+
 ### A request's way
 
 ![A sequence with four lifelines: client, http actor on the io thread, store, and handler on the core thread. It is split into three framed cases. First, a built-in file: the client's GET is answered by the http actor alone, with a 200, or a 304 if the client already has the file. Second, any other request: the http actor lends a body slot and copies the body into it, then sends the handler a request with a tag, the slot and the path. The handler writes its answer's body into the store and gets an id back. It then answers with the tag, the slot, the status and the id, which gives the slot back. The http actor reads the body from the store piece by piece, sends it to the client, and lets it go once all of it is sent. Third, no answer in time: the client gets a 504, but the slot stays the handler's. Only the late answer, highlighted, frees the slot, and its body is let go unsent.](../images/http-request.png)
 
-Files never leave the io thread. Everything else crosses to the handler and back as two messages, while the bodies wait in the slot and the store. A slow handler costs the client a 504, but the slot is only free again once the handler answers, so a handler must answer every request, however late. Slots are few. A WebSocket handshake goes the same way: the handler accepts it by answering 101.
+Files never leave the io thread. Everything else crosses to the handler and back as two messages, while the bodies wait in the slot and the store. A WebSocket handshake goes the same way: the handler accepts it by answering 101.
+
+### The body slots
+
+![Four lanes, slot 0 to slot 3, over three seconds, and a lane of what the clients were answered. Requests a to h lend a slot each while their handler works. Request b's handler is slow: at 2.2 s, two seconds after it came, its client is answered 504, but its slot, highlighted, stays lent until the late answer at 2.9 s frees it. At 1.1 s all four slots are lent, so request h is answered 503 with Retry-After: 1, and a second later h comes again and gets slot 0. On the site a playhead runs across at the real pace, lighting each request and answer as it comes.](../images/http-slots.png)
+
+A handler must answer every request, however late: the slot is free again only then.
+
+### The store
+
+![The store's memory drawn four times, chunks from its start. First, four live objects A, B, C and D, each with its id, the top above D. Second, B and D let go by their last readers: their room is not taken back yet. Third, a writer begins: D, freed at the top, is let go, C slides down over B's room and keeps its id 5, and all the room above C, highlighted, is the writer's. Fourth, the writer commits five chunks as E, id 11. On the site each row plays in turn, C sliding down from the second row to the third.](../images/http-store.png)
+
+A handler writes a body on its own thread and the http actor copies it out on the io thread, a piece at a time.
 
 ### Events to the WebSockets
 
 ![A handler on the left exchanges two messages with "the place lent": the http actor tells it to send the next event, and the handler sends one event into that place. From there the path forks into three highlighted kinds. A queued event, which is the REST API's kind, goes into every socket's own queue and is sent oldest first. A socket whose queue is full is closed. A latest event, which is the web app's snapshot, replaces the last. Each socket holds the one it is sending and the newest waiting. A socket that keeps up just sends the newest. A slow socket is still sending an old one, while the one waiting has been replaced twice, so it skips ahead. A droppable event, the map's APS events, goes only to a socket whose client sent {"aps": true}; once that socket's queue is half full, the next is dropped and the socket stays open. A socket whose client did not ask gets none.](../images/http-events.png)
 
-A handler sends one event at a time, and only when the http actor asks for it. The REST API's events must all arrive, so a socket that falls too far behind is closed. The web app only needs its newest snapshot, so a slow socket simply skips the old ones. A droppable event is for a client that asked for it and can do without some: a socket's whole text frame goes to the handler, at most one every 250 ms and the latest winning, so no client floods the handler's queue; the handler names the kinds of event the socket takes, and the http actor tells the handler whenever the kinds any socket takes change, so it makes none nobody wants.
+A handler sends one event at a time, and only when the http actor asks for it. A socket's whole text frame goes to the handler, at most one every 250 ms, the latest winning, so no client floods the handler's queue. The handler names the kinds of event the socket takes, and is told whenever the kinds any socket takes change, so it makes none nobody wants.
 
 ### Bodies to files
 
-A site may name the requests whose bodies go to a file, as the REST API names a graphic's upload, and the most octets such a body may be: a longer one is answered 413 at once. Such a request's head goes to the handler held, its body not read yet. The handler checks what it can, the key, the name, the length, and either refuses it, or takes it with the name of a new file. A refusal is sent, the rest of the body read and dropped for two seconds at most, so that the client reads the answer before the connection closes. The http actor then sends a `100 Continue` if the client asked for one, writes the body to that file as it comes, syncs it, and sends the request to the handler again, its body in the file, which is the handler's from then on. At most two bodies go to files at once. A connection gone before its body's end removes its file.
+![A state machine of seven states. Top row: HEAD, the initial state; HELD, its head at the handler; STREAM, into its file within 120 s; WAITING, its body in the file, then answered as any request. Bottom row: WRITING, the refusal; DRAIN, highlighted, 2 s and 4 MiB at most; CLOSED. A PUT of a graphic leads from HEAD to HELD. Taken, with a 100 Continue, HELD leads to STREAM, and all in and synced, STREAM leads to WAITING. Refused, with 400, 403, 413, 503 or 507, HELD leads to WRITING, and so does a body not all in time from STREAM, with 408 and its part file removed. Sent, WRITING leads to DRAIN, and once all has come or the time is up, DRAIN leads to CLOSED. On the site the machine plays an upload taken, then one refused for its name.](../images/http-held.png)
+
+A site names the requests whose bodies go to a file, as the REST API names a graphic's upload, and the most octets such a body may be: a longer one is answered 413 at once. At most two bodies go to files at once, 503 past them. A connection gone before its body's end removes its file.
 
 An answer may name a file in place of a body in the store: the http actor sends it in pieces from the file, or answers 304 when the request names the file's etag.
 
@@ -63,7 +83,6 @@ An answer may name a file in place of a body in the store: the http actor sends 
 - A handler fills every event place it is lent, or gives it back empty. Until it does, its site's sockets get no more events.
 - No message of the actor model may be shorter than three octets; a message of a single octet is refused on its way.
 - A write to the store that has begun must be committed, even with nothing in it. The store takes one writer at a time.
-- A body in the store is reached by its id, never by a pointer kept across calls, because freeing room moves the bodies.
 - Each body is let go exactly once: by the http actor once it is sent, or by the handler if its answer never got out.
 - The web app takes only its one exact path, so a new path for it ends up at the REST API unless the site is changed too.
 - A request counts as local only from the loopback address and without proxy forwarding headers. The REST actor hands out API keys to local requests, so loosening this check is a security hole.
