@@ -15,6 +15,7 @@ import {join} from 'node:path';
 import {CHUNKS, GrphError, checkReferences, checkStructure, read, recordSize, write} from '../js/grph.js';
 import {createRunner, labelText, lengthOf, lightColour, pose, segmentsOf, symbolAt, trackValue} from '../js/grph-pose.js';
 import {boundsOf, colourOf, fit, paint, rampColour, THEME_LIGHT} from '../js/grph-paint.js';
+import {lastEvents} from '../js/grph-figures.js';
 
 const GRAPHICS = new URL('../../graphics/', import.meta.url).pathname;
 
@@ -527,4 +528,11 @@ test('the thermometer\'s column inside its glass, filled to its top at the warme
     assert.ok(column[1] >= glass[1] && column[3] <= glass[3] && column[0] >= glass[0] && column[2] <= glass[2],
               'inside: ' + column + ' in ' + glass);
     assert.ok(column[1] - glass[1] < 30, 'at its top: a tube\'s width from the glass\'s top at most');
+});
+
+test('a figure says its last four events, the latest last', () => {
+    let said = [];
+    for (const [name, value] of [['enter', 1], ['press', 1], ['release', 1], ['click', 1], ['leave', 1]])
+        said = lastEvents(said, {name, value});
+    assert.deepEqual(said, ['press 1', 'release 1', 'click 1', 'leave 1']);
 });
