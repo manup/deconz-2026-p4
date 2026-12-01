@@ -9,4 +9,5 @@ Arrows:    for `Item.val = Math.round(Attr.val / 10)`: Js_Run in; Attr.val out t
            value back; Math.round answered by js_native; Item.val = out to itemSet, which may
            refuse; the result back to the caller, which reads it and rewinds scratch
 Highlight: the two host callbacks
+Motion:    each message lit in turn by Replay, 1.1 s apart, in a loop of 16 s
 Left out:  hoisting, the division, steps and depth counting, the other kinds of run

@@ -1,0 +1,183 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="420" viewBox="-24 0 1120 420"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A SCRIPT COMPILED ONCE</text>
+<text class="f-lead" x="24" y="54">when its DDF is compiled: the text cut into tokens, the tokens built into a tree; every run walks that tree</text>
+<text class="f-cap" x="24" y="90">THE SOURCE, AN ITEM'S PARSE EVAL</text>
+<text class="f-id" x="24" y="112">Item.val = Math.round(Attr.val / 10)</text>
+<text class="f-lab" x="24" y="162">js_lex</text>
+<text class="f-sub" x="75.344" y="162">JsLex_Next: the next token, its type, where a line ended before it</text>
+<path class="f-rule" d="M24 169 L1048 169"/>
+<rect class="f-tag" x="24" y="188" width="47.304" height="28" rx="1"/>
+<text class="f-id" x="47.652" y="207" text-anchor="middle">Item</text>
+<text class="f-bit" x="47.652" y="232" text-anchor="middle">NAME</text>
+<rect class="f-tag" x="77.304" y="188" width="38.1" height="28" rx="1"/>
+<text class="f-id" x="96.354" y="207" text-anchor="middle">.</text>
+<text class="f-bit" x="96.354" y="232" text-anchor="middle">PUNCT</text>
+<rect class="f-tag" x="121.404" y="188" width="39.478" height="28" rx="1"/>
+<text class="f-id" x="141.143" y="207" text-anchor="middle">val</text>
+<text class="f-bit" x="141.143" y="232" text-anchor="middle">NAME</text>
+<rect class="f-tag" x="166.882" y="188" width="38.1" height="28" rx="1"/>
+<text class="f-id" x="185.932" y="207" text-anchor="middle">=</text>
+<text class="f-bit" x="185.932" y="232" text-anchor="middle">PUNCT</text>
+<rect class="f-tag" x="210.982" y="188" width="47.304" height="28" rx="1"/>
+<text class="f-id" x="234.634" y="207" text-anchor="middle">Math</text>
+<text class="f-bit" x="234.634" y="232" text-anchor="middle">NAME</text>
+<rect class="f-tag" x="264.286" y="188" width="38.1" height="28" rx="1"/>
+<text class="f-id" x="283.336" y="207" text-anchor="middle">.</text>
+<text class="f-bit" x="283.336" y="232" text-anchor="middle">PUNCT</text>
+<rect class="f-tag" x="308.386" y="188" width="55.13" height="28" rx="1"/>
+<text class="f-id" x="335.951" y="207" text-anchor="middle">round</text>
+<text class="f-bit" x="335.951" y="232" text-anchor="middle">NAME</text>
+<rect class="f-tag" x="369.516" y="188" width="38.1" height="28" rx="1"/>
+<text class="f-id" x="388.566" y="207" text-anchor="middle">(</text>
+<text class="f-bit" x="388.566" y="232" text-anchor="middle">PUNCT</text>
+<rect class="f-tag" x="413.616" y="188" width="47.304" height="28" rx="1"/>
+<text class="f-id" x="437.268" y="207" text-anchor="middle">Attr</text>
+<text class="f-bit" x="437.268" y="232" text-anchor="middle">NAME</text>
+<rect class="f-tag" x="466.92" y="188" width="38.1" height="28" rx="1"/>
+<text class="f-id" x="485.97" y="207" text-anchor="middle">.</text>
+<text class="f-bit" x="485.97" y="232" text-anchor="middle">PUNCT</text>
+<rect class="f-tag" x="511.02" y="188" width="39.478" height="28" rx="1"/>
+<text class="f-id" x="530.759" y="207" text-anchor="middle">val</text>
+<text class="f-bit" x="530.759" y="232" text-anchor="middle">NAME</text>
+<rect class="f-tag" x="556.498" y="188" width="38.1" height="28" rx="1"/>
+<text class="f-id" x="575.548" y="207" text-anchor="middle">/</text>
+<text class="f-bit" x="575.548" y="232" text-anchor="middle">PUNCT</text>
+<rect class="f-tag" x="600.598" y="188" width="44.12" height="28" rx="1"/>
+<text class="f-id" x="622.658" y="207" text-anchor="middle">10</text>
+<text class="f-bit" x="622.658" y="232" text-anchor="middle">NUMBER</text>
+<rect class="f-tag" x="650.718" y="188" width="38.1" height="28" rx="1"/>
+<text class="f-id" x="669.768" y="207" text-anchor="middle">)</text>
+<text class="f-bit" x="669.768" y="232" text-anchor="middle">PUNCT</text>
+<rect class="f-tag" x="694.818" y="188" width="39.478" height="28" rx="1"/>
+<text class="f-id" x="714.557" y="207" text-anchor="middle">END</text>
+<text class="f-bit" x="714.557" y="232" text-anchor="middle">END</text>
+<text class="f-lab" x="24" y="268">js_parse</text>
+<text class="f-sub" x="89.792" y="268">Js_Compile: a tree of JsNode, or a syntax error at its position</text>
+<path class="f-rule" d="M24 275 L1048 275"/>
+<rect class="f-amb" x="24" y="294" width="300" height="60" rx="2"/>
+<text class="f-aid" x="36" y="321">JsProgram</text>
+<text class="f-asub" x="36" y="337">12 nodes, in the DDF arena</text>
+<text class="f-sub" x="24" y="374">made once, read-only from then on</text>
+<path class="f-out" d="M326 324 L402 324" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="364" y="316" text-anchor="middle">each run</text>
+<rect class="f-blk" x="404" y="294" width="300" height="60" rx="2"/>
+<text class="f-id" x="416" y="321">Js_Run</text>
+<text class="f-sub" x="416" y="337">walks it, the device layer as host</text>
+<rect class="f-blk" x="744" y="294" width="304" height="60" rx="2"/>
+<text class="f-id" x="756" y="321">scratch arena</text>
+<text class="f-sub" x="756" y="337">the run's values</text>
+<path class="f-out" d="M706 324 L742 324" marker-end="url(#a-ink)"/>
+<g class="mo-js-pipeline mo-js-pipeline-0"><rect class="f-now" x="23" y="97" width="33.304" height="20" rx="1"/><text class="f-aid" x="24" y="112">Item</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-1"><rect class="f-now" x="24" y="188" width="47.304" height="28" rx="1"/><text class="f-aid" x="47.652" y="207" text-anchor="middle">Item</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-2"><rect class="f-now" x="54.304" y="97" width="9.826" height="20" rx="1"/><text class="f-aid" x="55.304" y="112">.</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-3"><rect class="f-now" x="77.304" y="188" width="38.1" height="28" rx="1"/><text class="f-aid" x="96.354" y="207" text-anchor="middle">.</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-4"><rect class="f-now" x="62.13" y="97" width="25.478" height="20" rx="1"/><text class="f-aid" x="63.13" y="112">val</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-5"><rect class="f-now" x="121.404" y="188" width="39.478" height="28" rx="1"/><text class="f-aid" x="141.143" y="207" text-anchor="middle">val</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-6"><rect class="f-now" x="93.434" y="97" width="9.826" height="20" rx="1"/><text class="f-aid" x="94.434" y="112">=</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-7"><rect class="f-now" x="166.882" y="188" width="38.1" height="28" rx="1"/><text class="f-aid" x="185.932" y="207" text-anchor="middle">=</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-8"><rect class="f-now" x="109.086" y="97" width="33.304" height="20" rx="1"/><text class="f-aid" x="110.086" y="112">Math</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-9"><rect class="f-now" x="210.982" y="188" width="47.304" height="28" rx="1"/><text class="f-aid" x="234.634" y="207" text-anchor="middle">Math</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-10"><rect class="f-now" x="140.39" y="97" width="9.826" height="20" rx="1"/><text class="f-aid" x="141.39" y="112">.</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-11"><rect class="f-now" x="264.286" y="188" width="38.1" height="28" rx="1"/><text class="f-aid" x="283.336" y="207" text-anchor="middle">.</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-12"><rect class="f-now" x="148.216" y="97" width="41.13" height="20" rx="1"/><text class="f-aid" x="149.216" y="112">round</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-13"><rect class="f-now" x="308.386" y="188" width="55.13" height="28" rx="1"/><text class="f-aid" x="335.951" y="207" text-anchor="middle">round</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-14"><rect class="f-now" x="187.346" y="97" width="9.826" height="20" rx="1"/><text class="f-aid" x="188.346" y="112">(</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-15"><rect class="f-now" x="369.516" y="188" width="38.1" height="28" rx="1"/><text class="f-aid" x="388.566" y="207" text-anchor="middle">(</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-16"><rect class="f-now" x="195.172" y="97" width="33.304" height="20" rx="1"/><text class="f-aid" x="196.172" y="112">Attr</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-17"><rect class="f-now" x="413.616" y="188" width="47.304" height="28" rx="1"/><text class="f-aid" x="437.268" y="207" text-anchor="middle">Attr</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-18"><rect class="f-now" x="226.476" y="97" width="9.826" height="20" rx="1"/><text class="f-aid" x="227.476" y="112">.</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-19"><rect class="f-now" x="466.92" y="188" width="38.1" height="28" rx="1"/><text class="f-aid" x="485.97" y="207" text-anchor="middle">.</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-20"><rect class="f-now" x="234.302" y="97" width="25.478" height="20" rx="1"/><text class="f-aid" x="235.302" y="112">val</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-21"><rect class="f-now" x="511.02" y="188" width="39.478" height="28" rx="1"/><text class="f-aid" x="530.759" y="207" text-anchor="middle">val</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-22"><rect class="f-now" x="265.606" y="97" width="9.826" height="20" rx="1"/><text class="f-aid" x="266.606" y="112">/</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-23"><rect class="f-now" x="556.498" y="188" width="38.1" height="28" rx="1"/><text class="f-aid" x="575.548" y="207" text-anchor="middle">/</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-24"><rect class="f-now" x="281.258" y="97" width="17.652" height="20" rx="1"/><text class="f-aid" x="282.258" y="112">10</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-25"><rect class="f-now" x="600.598" y="188" width="44.12" height="28" rx="1"/><text class="f-aid" x="622.658" y="207" text-anchor="middle">10</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-26"><rect class="f-now" x="296.91" y="97" width="9.826" height="20" rx="1"/><text class="f-aid" x="297.91" y="112">)</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-27"><rect class="f-now" x="650.718" y="188" width="38.1" height="28" rx="1"/><text class="f-aid" x="669.768" y="207" text-anchor="middle">)</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-28"><rect class="f-now" x="694.818" y="188" width="39.478" height="28" rx="1"/><text class="f-aid" x="714.557" y="207" text-anchor="middle">END</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-29"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-js-pipeline mo-js-pipeline-30"><rect class="f-now" x="21" y="291" width="306" height="66" rx="3"/></g>
+<g class="mo-js-pipeline mo-js-pipeline-31"><text class="f-aid" x="36" y="321">JsProgram</text><text class="f-asub" x="36" y="337">12 nodes, in the DDF arena</text></g>
+<g class="mo-js-pipeline mo-js-pipeline-32"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-js-pipeline mo-js-pipeline-33"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<rect class="f-tag" x="24" y="395" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="404">a token</text>
+<rect class="f-amb" x="110.96" y="395" width="18" height="12" rx="1"/>
+<text class="f-sub" x="136.96" y="404">the program, kept with its DDF</text>
+<rect class="f-blk" x="319.36" y="395" width="18" height="12" rx="1"/>
+<text class="f-sub" x="345.36" y="404">what each run uses</text>
+<style>.mo-js-pipeline { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-js-pipeline { animation-duration: 13s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-js-pipeline { animation-play-state: paused; }
+figure.diagram .mo-js-pipeline-0 { animation-name: mo-js-pipeline-0; }
+figure.diagram .mo-js-pipeline-1 { animation-name: mo-js-pipeline-1; }
+figure.diagram .mo-js-pipeline-2 { animation-name: mo-js-pipeline-2; }
+figure.diagram .mo-js-pipeline-3 { animation-name: mo-js-pipeline-3; }
+figure.diagram .mo-js-pipeline-4 { animation-name: mo-js-pipeline-4; }
+figure.diagram .mo-js-pipeline-5 { animation-name: mo-js-pipeline-5; }
+figure.diagram .mo-js-pipeline-6 { animation-name: mo-js-pipeline-6; }
+figure.diagram .mo-js-pipeline-7 { animation-name: mo-js-pipeline-7; }
+figure.diagram .mo-js-pipeline-8 { animation-name: mo-js-pipeline-8; }
+figure.diagram .mo-js-pipeline-9 { animation-name: mo-js-pipeline-9; }
+figure.diagram .mo-js-pipeline-10 { animation-name: mo-js-pipeline-10; }
+figure.diagram .mo-js-pipeline-11 { animation-name: mo-js-pipeline-11; }
+figure.diagram .mo-js-pipeline-12 { animation-name: mo-js-pipeline-12; }
+figure.diagram .mo-js-pipeline-13 { animation-name: mo-js-pipeline-13; }
+figure.diagram .mo-js-pipeline-14 { animation-name: mo-js-pipeline-14; }
+figure.diagram .mo-js-pipeline-15 { animation-name: mo-js-pipeline-15; }
+figure.diagram .mo-js-pipeline-16 { animation-name: mo-js-pipeline-16; }
+figure.diagram .mo-js-pipeline-17 { animation-name: mo-js-pipeline-17; }
+figure.diagram .mo-js-pipeline-18 { animation-name: mo-js-pipeline-18; }
+figure.diagram .mo-js-pipeline-19 { animation-name: mo-js-pipeline-19; }
+figure.diagram .mo-js-pipeline-20 { animation-name: mo-js-pipeline-20; }
+figure.diagram .mo-js-pipeline-21 { animation-name: mo-js-pipeline-21; }
+figure.diagram .mo-js-pipeline-22 { animation-name: mo-js-pipeline-22; }
+figure.diagram .mo-js-pipeline-23 { animation-name: mo-js-pipeline-23; }
+figure.diagram .mo-js-pipeline-24 { animation-name: mo-js-pipeline-24; }
+figure.diagram .mo-js-pipeline-25 { animation-name: mo-js-pipeline-25; }
+figure.diagram .mo-js-pipeline-26 { animation-name: mo-js-pipeline-26; }
+figure.diagram .mo-js-pipeline-27 { animation-name: mo-js-pipeline-27; }
+figure.diagram .mo-js-pipeline-28 { animation-name: mo-js-pipeline-28; }
+figure.diagram .mo-js-pipeline-29 { animation-name: mo-js-pipeline-29; }
+figure.diagram .mo-js-pipeline-30 { animation-name: mo-js-pipeline-30; }
+figure.diagram .mo-js-pipeline-31 { animation-name: mo-js-pipeline-31; }
+figure.diagram .mo-js-pipeline-32 { animation-name: mo-js-pipeline-32; }
+figure.diagram .mo-js-pipeline-33 { animation-name: mo-js-pipeline-33; }
+}
+@keyframes mo-js-pipeline-0 { 0.000% { opacity: 0 } 4.615% { opacity: 0 } 4.616% { opacity: 1 } 9.231% { opacity: 1 } 9.232% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-1 { 0.000% { opacity: 0 } 4.615% { opacity: 0 } 4.616% { opacity: 1 } 9.231% { opacity: 1 } 9.232% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-2 { 0.000% { opacity: 0 } 9.231% { opacity: 0 } 9.232% { opacity: 1 } 13.846% { opacity: 1 } 13.847% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-3 { 0.000% { opacity: 0 } 9.231% { opacity: 0 } 9.232% { opacity: 1 } 13.846% { opacity: 1 } 13.847% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-4 { 0.000% { opacity: 0 } 13.846% { opacity: 0 } 13.847% { opacity: 1 } 18.462% { opacity: 1 } 18.463% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-5 { 0.000% { opacity: 0 } 13.846% { opacity: 0 } 13.847% { opacity: 1 } 18.462% { opacity: 1 } 18.463% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-6 { 0.000% { opacity: 0 } 18.462% { opacity: 0 } 18.463% { opacity: 1 } 23.077% { opacity: 1 } 23.078% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-7 { 0.000% { opacity: 0 } 18.462% { opacity: 0 } 18.463% { opacity: 1 } 23.077% { opacity: 1 } 23.078% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-8 { 0.000% { opacity: 0 } 23.077% { opacity: 0 } 23.078% { opacity: 1 } 27.692% { opacity: 1 } 27.693% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-9 { 0.000% { opacity: 0 } 23.077% { opacity: 0 } 23.078% { opacity: 1 } 27.692% { opacity: 1 } 27.693% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-10 { 0.000% { opacity: 0 } 27.692% { opacity: 0 } 27.693% { opacity: 1 } 32.308% { opacity: 1 } 32.309% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-11 { 0.000% { opacity: 0 } 27.692% { opacity: 0 } 27.693% { opacity: 1 } 32.308% { opacity: 1 } 32.309% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-12 { 0.000% { opacity: 0 } 32.308% { opacity: 0 } 32.309% { opacity: 1 } 36.923% { opacity: 1 } 36.924% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-13 { 0.000% { opacity: 0 } 32.308% { opacity: 0 } 32.309% { opacity: 1 } 36.923% { opacity: 1 } 36.924% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-14 { 0.000% { opacity: 0 } 36.923% { opacity: 0 } 36.924% { opacity: 1 } 41.538% { opacity: 1 } 41.539% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-15 { 0.000% { opacity: 0 } 36.923% { opacity: 0 } 36.924% { opacity: 1 } 41.538% { opacity: 1 } 41.539% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-16 { 0.000% { opacity: 0 } 41.538% { opacity: 0 } 41.539% { opacity: 1 } 46.154% { opacity: 1 } 46.155% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-17 { 0.000% { opacity: 0 } 41.538% { opacity: 0 } 41.539% { opacity: 1 } 46.154% { opacity: 1 } 46.155% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-18 { 0.000% { opacity: 0 } 46.154% { opacity: 0 } 46.155% { opacity: 1 } 50.769% { opacity: 1 } 50.770% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-19 { 0.000% { opacity: 0 } 46.154% { opacity: 0 } 46.155% { opacity: 1 } 50.769% { opacity: 1 } 50.770% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-20 { 0.000% { opacity: 0 } 50.769% { opacity: 0 } 50.770% { opacity: 1 } 55.385% { opacity: 1 } 55.386% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-21 { 0.000% { opacity: 0 } 50.769% { opacity: 0 } 50.770% { opacity: 1 } 55.385% { opacity: 1 } 55.386% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-22 { 0.000% { opacity: 0 } 55.385% { opacity: 0 } 55.386% { opacity: 1 } 60.000% { opacity: 1 } 60.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-23 { 0.000% { opacity: 0 } 55.385% { opacity: 0 } 55.386% { opacity: 1 } 60.000% { opacity: 1 } 60.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-24 { 0.000% { opacity: 0 } 60.000% { opacity: 0 } 60.001% { opacity: 1 } 64.615% { opacity: 1 } 64.616% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-25 { 0.000% { opacity: 0 } 60.000% { opacity: 0 } 60.001% { opacity: 1 } 64.615% { opacity: 1 } 64.616% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-26 { 0.000% { opacity: 0 } 64.615% { opacity: 0 } 64.616% { opacity: 1 } 69.231% { opacity: 1 } 69.232% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-27 { 0.000% { opacity: 0 } 64.615% { opacity: 0 } 64.616% { opacity: 1 } 69.231% { opacity: 1 } 69.232% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-28 { 0.000% { opacity: 0 } 69.231% { opacity: 0 } 69.232% { opacity: 1 } 73.846% { opacity: 1 } 73.847% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-29 { 0.000% { opacity: 0; transform: translate(64px, 248px) } 73.231% { opacity: 0; transform: translate(64px, 248px) } 73.846% { opacity: 1; transform: translate(64px, 248px) } 77.692% { opacity: 1; transform: translate(64px, 292px) } 78.308% { opacity: 0; transform: translate(64px, 292px) } 100.000% { opacity: 0; transform: translate(64px, 292px) } }
+@keyframes mo-js-pipeline-30 { 0.000% { opacity: 0 } 76.538% { opacity: 0 } 78.846% { opacity: 1 } 89.615% { opacity: 1 } 91.923% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-31 { 0.000% { opacity: 0 } 76.538% { opacity: 0 } 78.846% { opacity: 1 } 89.615% { opacity: 1 } 91.923% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-js-pipeline-32 { 0.000% { opacity: 0; transform: translate(326px, 324px) } 90.154% { opacity: 0; transform: translate(326px, 324px) } 90.769% { opacity: 1; transform: translate(326px, 324px) } 94.615% { opacity: 1; transform: translate(402px, 324px) } 95.231% { opacity: 0; transform: translate(402px, 324px) } 100.000% { opacity: 0; transform: translate(402px, 324px) } }
+@keyframes mo-js-pipeline-33 { 0.000% { opacity: 0; transform: translate(326px, 324px) } 96.308% { opacity: 0; transform: translate(326px, 324px) } 96.923% { opacity: 1; transform: translate(326px, 324px) } 100.000% { opacity: 1; transform: translate(402px, 324px) } 100.000% { opacity: 0; transform: translate(402px, 324px) } 100.000% { opacity: 0; transform: translate(402px, 324px) } }</style>
+</svg>

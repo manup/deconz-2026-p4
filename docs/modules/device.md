@@ -10,23 +10,19 @@ The core actor turns the layer, and everything the layer wants sent leaves throu
 
 ## Parts
 
-**device** is the set of entry points. It finds the device an event belongs to, adds a device it hears for the first time, and hands the event to every part that waits for it. It also wakes the machines whose deadlines are due.
+**device** is the set of entry points. It finds the device an event belongs to, adds a device it hears for the first time, and hands the event on. It also wakes the machines whose deadlines are due.
 
-**interview** asks a new device what it is: its endpoints and clusters, and its manufacturer and model names.
+**interview** asks a new device what it is. **device_match** then picks its DDF, by its manufacturer, its model and the DDF's match expression.
 
-**device_match** picks a device's DDF, by its manufacturer and model and by the DDF's match expression.
+**bind_round** sets up the bindings and the reporting the DDF asks for, and checks them again every hour.
 
-**bind_round** sets up the bindings and the reporting the DDF asks for, checks them again from time to time, and removes those the DDF no longer names. A device that stops answering is asked less and less often.
+**item_read** reads the items whose values are stale, so the REST API shows current values.
 
-**item_read** reads the items whose values are stale, so the REST API shows current values. A sleeping device is read when it wakes up.
-
-**device_request** carries out a REST command. It checks the whole request before it sends anything, so a request is either taken whole or refused with a reason.
-
-**state_change** sees a request through. It sends the frames and watches the items until the device shows the new values; if they don't arrive, it reads them back or sends again. A request with nothing to watch, such as an identify, is done once its frames are sent.
+**device_request** checks a whole REST command before it sends anything, so a request is either taken whole or refused with a reason. **state_change** then sees it through until the device shows the new values.
 
 **device_neighbors** reads the coordinator's and each reachable router's neighbour table in turn, one a minute, page by page with ZDP's Mgmt_Lqi_req. The coordinator answers its own through the stack's loopback. A table replaces the old one in the model only once it is read whole.
 
-**device_parse** runs the DDF's scripts. A frame from a device sets its items through their parse functions, and the DDF's match expressions, writes and command values run through it too.
+**device_parse** runs the DDF's scripts: the parse functions a frame sets items through, the match expressions, the writes and the command values.
 
 ## Interface
 
@@ -38,13 +34,45 @@ The Overview shows what crosses to the core actor and the REST API. The one thin
 
 ![Stages left to right. A device that announces itself, or is heard for the first time, is interviewed. Once answered, it goes to the match, which is highlighted. A match with a DDF leads to resources, made from the DDF; from resources three things run side by side: binding rounds, reads and requests. A device kept whole in zll.db goes straight to the match; one kept in part is interviewed. A failed interview is asked again when the device is next heard. A match without a DDF ends in a dashed dead end: no resources, nothing more runs. A new OTA version leads from resources back to the match. A device that leaves, at any stage, is released and its requests end.](../images/device-life.png)
 
-A device only gets resources from a DDF match, and nothing binds, reads or takes a request before it has them. A device without a DDF stays known, but the layer does nothing more with it.
+### A frame from a device
+
+![A chain of twelve calls in a snake of three rows, which every frame from a device passes in the same order. First the device is found and counted as heard; then come the answers a machine may be waiting for, the items set by their parse functions, highlighted, and the open requests' verdicts; last, because a device heard is awake, whatever waited for it goes. A dashed exit early on: a device without resources goes no further, unless its interview awaits the frame. On the site an attribute report from a plug plays through, and most steps pass it by.](../images/device-indication.png)
 
 ### One step of a machine
 
-![A sequence with four lifelines: a machine, the device layer, the network and the device. The machine returns an action to send, step 7. The layer sends a data request tagged with the device, the machine and step 7, and the network puts the frame on the air. The confirm comes back with the same tag, and the layer hands it to that device's machine as confirmed, step 7; the machine waits for the answer. The device's answer comes in as an indication, matched by its sequence number, and goes to the machine as the answer to step 7; the machine sends step 8. A dashed alternative replaces everything from the first confirm on: no confirm comes by the machine's deadline, so the machine sends the same question again as step 8. When the confirm of step 7 then arrives late, it is counted and dropped. Amber marks the tag on the request and on the confirm, and the dropped confirm.](../images/device-step.png)
+![A sequence with four lifelines: a machine, the device layer, the network and the device. The machine returns an action to send, step 7. The layer sends a data request tagged with the device, the machine and step 7, and the network puts the frame on the air. The confirm comes back with the same tag, and the layer hands it to that device's machine as confirmed, step 7; the machine waits for the answer. The device's answer comes in as an indication, matched by its sequence number, and goes to the machine as the answer to step 7; the machine sends step 8. A dashed alternative replaces everything from the first confirm on: no confirm comes by the machine's deadline, so the machine sends the same question again as step 8. When the confirm of step 7 then arrives late, it is counted and dropped. Amber marks the tag on the request and on the confirm, and the dropped confirm. On the site the messages play in order.](../images/device-step.png)
 
-Interview, bind round, item read and state change all work like this. A machine never sees a frame: its glue turns frames, confirms and deadlines into the machine's events, and the machine's actions into requests. The step in the tag means a confirm that comes too late can't move a machine on.
+Interview, bind round, item read and state change all work like this. A machine never sees a frame: its glue turns frames, confirms and deadlines into the machine's events, and the machine's actions into requests.
+
+![Two 16-bit layouts, bit 15 on the left. A machine's request: seven bits of slot, the device's index plus one; three bits of kind, the machine; six bits of step. An example below reads slot 5, kind 2 for a read, step 37. An answer to a device, for which no machine waits, has 0x7f in the slot's bits and the device's index in the other nine. A key lists the five kinds, interview, bind, read, change and neighbours, and three free. On the site a confirm's tag is read field by field: the device, then the machine it goes to, then the step, which matches; then a late confirm whose step is one behind, which is dropped.](../images/device-tag.png)
+
+### The interview
+
+![The interview's states as rounded boxes in two rows. Along the top: IDLE, then NODE_DESC, ACTIVE_EP and SIMPLE_DESC, each asking one ZDP question; along the bottom, right to left: BASIC, READ and DONE, which is highlighted. SIMPLE_DESC loops once per endpoint and READ once per item a matchexpr reads. Three shortcuts lead straight to DONE: no endpoints, no endpoint serving Basic, nothing to read. In any state that asks, the third failed attempt leads to FAILED, and a START from FAILED begins at NODE_DESC again. On the site it plays a device with two endpoints whose first simple descriptor answer is lost: the state asks again under a new step, and the interview goes on to DONE.](../images/device-interview.png)
+
+A full network costs no attempt: the interview tries the same step again a second later.
+
+### Binding rounds
+
+![A binding round as a state machine that loops back to READY. A round reads the device's binding table, then a shaded band repeats for each binding: it is made only when missing or over 30 minutes old, then its reports are read back and configured until they are as the DDF has them. After the last binding a stray binding is removed, which starts a new round at once; otherwise the round is done and the next comes in an hour. A dashed line from the band back to READY: any step that fails ends the whole round, tried again in 5 seconds, then later each time, up to an hour. On the site it plays a first round of two bindings with one stray, and the short round the removal starts.](../images/device-bind-round.png)
+
+![A bar chart on a log scale: the wait after the first to the twelfth failure in a row, 5 seconds doubling each time, until the eleventh and twelfth reach the cap of one hour, drawn dashed. Below, two columns: binding rounds count failed rounds and start over when a round is done; reads count visits with nothing answered and start over at any frame from the device. On the site the bars rise one by one, then the count falls back to the first when the device is heard.](../images/device-backoff.png)
+
+A device whose receiver sleeps starts a round only when it is heard.
+
+### Reads
+
+![A timeline in seconds since the network came up, with four lanes: two devices whose receivers are on, a sleeping sensor, and a light that is not reachable. Nothing is read in the first 8 seconds. From then on the tick comes each second and goes to the next device in turn: the first light's visit reads two items while the tick waits for it; the plug's visit reads one; the sensor is passed over asleep, the unreachable light too, and devices with nothing due spend their tick. Between ticks the sensor is heard, and its items are read as it wakes. On the site a playhead sweeps the timeline at the real pace.](../images/device-read-tick.png)
+
+![A visit's states: IDLE; SENT, its confirm awaited up to 20 seconds; ANSWER, the answer awaited 2 seconds, or 8 for a sleeper; and WAIT, after the network was full. Items due lead from IDLE to SENT; confirmed leads to ANSWER; an answer goes back to SENT for the next item, none in time sends the same item again. A loop on SENT: an answer before its confirm moves on, a failed confirm tries again. Busy leads to WAIT and costs an attempt; its deadline sends again. A dashed line back to IDLE: the last read, or an item given up with nothing in the visit answered. Below, the visit's queue of three items. On the site the head item is lit as it is read, one read tried twice and one sent after the network was full.](../images/device-item-read.png)
+
+### Requests
+
+![A state change's states. CALL, a write due, leads on its turn to WRITING, its confirm awaited; another target due, or a write not sent, goes back to CALL; the last write confirmed leads to SYNC, the values awaited 5 seconds. From SYNC, a target heard not at its value is written again through CALL; a target not heard at all goes to READ, then READING, and back to SYNC. A command's frames go out from CALL through SENDING first. Below, the four results, reached from any state: FINISHED, highlighted, when every target is heard at its value; FAILED 180 seconds after the start; REFUSED when the device answers with an error; cancelled, replaced or gone, from outside. On the site a brightness write plays at the real pace: a report from before the write arrives, the target is written again, and the next report finishes it.](../images/device-state-change.png)
+
+A request with nothing to watch, such as an identify, is done once its frames are confirmed.
+
+![A sequence with three lifelines: the REST API, the device layer and a plug that is off. A POST of toggle gives state/on the target true. The layer sends On/Off Toggle and waits for the values. The plug reports on false, sent before the toggle took. After 5 seconds the layer reads the attribute back, highlighted, instead of sending the toggle again; the answer says on true, and the request is handled as finished. A dashed alternative: the answer says false too, and only after the next 5 seconds are the sends sent again, highlighted. On the site the messages play in order.](../images/device-command-verify.png)
 
 ## Rules
 

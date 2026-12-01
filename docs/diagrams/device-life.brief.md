@@ -9,6 +9,7 @@ Arrows:    announced or first heard -> interview -> match -> resources -> the th
            zll.db -> match when kept whole, -> interview when kept in part;
            interview failed: asked again when heard; match without a DDF: nothing more;
            OTA version changed: back to match, resources made again; left: released
-Highlight: the match
+Highlight: the match; on the site, a new device's way along the main row, a token from the announcement to the three that run side by side
+Motion:    one loop of 10 s, not to scale
 Left out:  the interview's steps, how many run at once, timings, the network having to be up,
            a device announcing again, the coordinator having to be known

@@ -1,0 +1,174 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="554" viewBox="-24 0 1120 554"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">THE TAG OF A REQUEST</text>
+<text class="f-lead" x="24" y="54">16 bits its confirm brings back: the device, the machine that asked, and the step it asked at</text>
+<text class="f-cap" x="24" y="96">A MACHINE'S REQUEST, DeviceTag_Make</text>
+<text class="f-bit" x="1014" y="112" text-anchor="middle">0</text>
+<text class="f-bit" x="954" y="112" text-anchor="middle">1</text>
+<text class="f-bit" x="894" y="112" text-anchor="middle">2</text>
+<text class="f-bit" x="834" y="112" text-anchor="middle">3</text>
+<text class="f-bit" x="774" y="112" text-anchor="middle">4</text>
+<text class="f-bit" x="714" y="112" text-anchor="middle">5</text>
+<text class="f-bit" x="654" y="112" text-anchor="middle">6</text>
+<text class="f-bit" x="594" y="112" text-anchor="middle">7</text>
+<text class="f-bit" x="534" y="112" text-anchor="middle">8</text>
+<text class="f-bit" x="474" y="112" text-anchor="middle">9</text>
+<text class="f-bit" x="414" y="112" text-anchor="middle">10</text>
+<text class="f-bit" x="354" y="112" text-anchor="middle">11</text>
+<text class="f-bit" x="294" y="112" text-anchor="middle">12</text>
+<text class="f-bit" x="234" y="112" text-anchor="middle">13</text>
+<text class="f-bit" x="174" y="112" text-anchor="middle">14</text>
+<text class="f-bit" x="114" y="112" text-anchor="middle">15</text>
+<rect class="f-blk" x="84" y="118" width="420" height="48" rx="2"/>
+<text class="f-id" x="294" y="139" text-anchor="middle">slot</text>
+<text class="f-sub" x="294" y="155" text-anchor="middle">the device's index + 1</text>
+<rect class="f-blk" x="504" y="118" width="180" height="48" rx="2"/>
+<text class="f-id" x="594" y="139" text-anchor="middle">kind</text>
+<text class="f-sub" x="594" y="155" text-anchor="middle">the machine</text>
+<rect class="f-blk" x="684" y="118" width="360" height="48" rx="2"/>
+<text class="f-id" x="864" y="139" text-anchor="middle">step</text>
+<text class="f-sub" x="864" y="155" text-anchor="middle">its low 6 bits</text>
+<text class="f-num" x="114" y="190" text-anchor="middle">0</text>
+<text class="f-num" x="174" y="190" text-anchor="middle">0</text>
+<text class="f-num" x="234" y="190" text-anchor="middle">0</text>
+<text class="f-num" x="294" y="190" text-anchor="middle">0</text>
+<text class="f-num" x="354" y="190" text-anchor="middle">1</text>
+<text class="f-num" x="414" y="190" text-anchor="middle">0</text>
+<text class="f-num" x="474" y="190" text-anchor="middle">1</text>
+<text class="f-num" x="534" y="190" text-anchor="middle">0</text>
+<text class="f-num" x="594" y="190" text-anchor="middle">1</text>
+<text class="f-num" x="654" y="190" text-anchor="middle">0</text>
+<text class="f-num" x="714" y="190" text-anchor="middle">1</text>
+<text class="f-num" x="774" y="190" text-anchor="middle">0</text>
+<text class="f-num" x="834" y="190" text-anchor="middle">0</text>
+<text class="f-num" x="894" y="190" text-anchor="middle">1</text>
+<text class="f-num" x="954" y="190" text-anchor="middle">0</text>
+<text class="f-num" x="1014" y="190" text-anchor="middle">1</text>
+<text class="f-sub" x="24" y="190">e.g.</text>
+<text class="f-sub" x="294" y="210" text-anchor="middle">5: device 4</text>
+<text class="f-sub" x="594" y="210" text-anchor="middle">2: a read</text>
+<text class="f-sub" x="864" y="210" text-anchor="middle">37</text>
+<text class="f-cap" x="24" y="252">AN ANSWER TO A DEVICE, DeviceTag_Answer: NO MACHINE WAITS</text>
+<text class="f-bit" x="1014" y="268" text-anchor="middle">0</text>
+<text class="f-bit" x="954" y="268" text-anchor="middle">1</text>
+<text class="f-bit" x="894" y="268" text-anchor="middle">2</text>
+<text class="f-bit" x="834" y="268" text-anchor="middle">3</text>
+<text class="f-bit" x="774" y="268" text-anchor="middle">4</text>
+<text class="f-bit" x="714" y="268" text-anchor="middle">5</text>
+<text class="f-bit" x="654" y="268" text-anchor="middle">6</text>
+<text class="f-bit" x="594" y="268" text-anchor="middle">7</text>
+<text class="f-bit" x="534" y="268" text-anchor="middle">8</text>
+<text class="f-bit" x="474" y="268" text-anchor="middle">9</text>
+<text class="f-bit" x="414" y="268" text-anchor="middle">10</text>
+<text class="f-bit" x="354" y="268" text-anchor="middle">11</text>
+<text class="f-bit" x="294" y="268" text-anchor="middle">12</text>
+<text class="f-bit" x="234" y="268" text-anchor="middle">13</text>
+<text class="f-bit" x="174" y="268" text-anchor="middle">14</text>
+<text class="f-bit" x="114" y="268" text-anchor="middle">15</text>
+<rect class="f-tag" x="84" y="274" width="420" height="48" rx="2"/>
+<text class="f-id" x="294" y="295" text-anchor="middle">0x7f</text>
+<text class="f-sub" x="294" y="311" text-anchor="middle">DEVICE_TAG_ANSWER</text>
+<rect class="f-blk" x="504" y="274" width="540" height="48" rx="2"/>
+<text class="f-id" x="774" y="295" text-anchor="middle">index</text>
+<text class="f-sub" x="774" y="311" text-anchor="middle">the device's index</text>
+<text class="f-lab" x="24" y="370">kind</text>
+<text class="f-sub" x="60.896" y="370">which machine the confirm goes to</text>
+<path class="f-rule" d="M24 377 L1048 377"/>
+<text class="f-num" x="24" y="398">0</text>
+<text class="f-lab" x="68" y="398">DEVICE_TAG_INTERVIEW</text>
+<text class="f-num" x="365.333" y="398">1</text>
+<text class="f-lab" x="409.333" y="398">DEVICE_TAG_BIND</text>
+<text class="f-num" x="706.667" y="398">2</text>
+<text class="f-lab" x="750.667" y="398">DEVICE_TAG_READ</text>
+<text class="f-num" x="24" y="420">3</text>
+<text class="f-lab" x="68" y="420">DEVICE_TAG_CHANGE</text>
+<text class="f-num" x="365.333" y="420">4</text>
+<text class="f-lab" x="409.333" y="420">DEVICE_TAG_NEIGHBORS</text>
+<text class="f-num" x="706.667" y="420">5 6 7</text>
+<text class="f-sub" x="750.667" y="420">free</text>
+<text class="f-lab" x="24" y="476">a confirm</text>
+<text class="f-sub" x="97.016" y="476">Device_OnConfirm reads its tag, DeviceTag_Read</text>
+<path class="f-rule" d="M24 483 L1048 483"/>
+<g class="mo-device-tag-still"><text class="f-msg" x="24" y="510">a step told apart from the 63 before it; eight kinds, five taken</text></g>
+<g class="mo-device-tag-still"><text class="f-sub" x="24" y="530">a confirm of an older step reaches its machine as one, and is counted and dropped</text></g>
+<g class="mo-device-tag mo-device-tag-0"><text class="f-msg" x="24" y="510">confirm · tag 0x0aa5 · SUCCESS</text></g>
+<g class="mo-device-tag mo-device-tag-1"><text class="f-sub" x="24" y="530">a read's confirm comes back from the network</text></g>
+<g class="mo-device-tag mo-device-tag-2"><rect class="f-now" x="84" y="118" width="420" height="48" rx="2"/></g>
+<g class="mo-device-tag mo-device-tag-3"><text class="f-aid" x="294" y="139" text-anchor="middle">slot</text></g>
+<g class="mo-device-tag mo-device-tag-4"><text class="f-asub" x="294" y="155" text-anchor="middle">the device's index + 1</text></g>
+<g class="mo-device-tag mo-device-tag-5"><text class="f-msg" x="24" y="510">slot 5 · not 0x7f</text></g>
+<g class="mo-device-tag mo-device-tag-6"><text class="f-sub" x="24" y="530">a machine's: the device in slot 5, index 4, its frames counted</text></g>
+<g class="mo-device-tag mo-device-tag-7"><rect class="f-now" x="504" y="118" width="180" height="48" rx="2"/></g>
+<g class="mo-device-tag mo-device-tag-8"><text class="f-aid" x="594" y="139" text-anchor="middle">kind</text></g>
+<g class="mo-device-tag mo-device-tag-9"><text class="f-asub" x="594" y="155" text-anchor="middle">the machine</text></g>
+<g class="mo-device-tag mo-device-tag-10"><rect class="f-now" x="702.667" y="384" width="333.333" height="20" rx="2"/></g>
+<g class="mo-device-tag mo-device-tag-11"><text class="f-aid" x="706.667" y="398">2</text></g>
+<g class="mo-device-tag mo-device-tag-12"><text class="f-aid" x="750.667" y="398">DEVICE_TAG_READ</text></g>
+<g class="mo-device-tag mo-device-tag-13"><text class="f-msg" x="24" y="510">kind 2 · DeviceRead_Confirm</text></g>
+<g class="mo-device-tag mo-device-tag-14"><text class="f-sub" x="24" y="530">handed to the device's item read</text></g>
+<g class="mo-device-tag mo-device-tag-15"><rect class="f-now" x="684" y="118" width="360" height="48" rx="2"/></g>
+<g class="mo-device-tag mo-device-tag-16"><text class="f-aid" x="864" y="139" text-anchor="middle">step</text></g>
+<g class="mo-device-tag mo-device-tag-17"><text class="f-asub" x="864" y="155" text-anchor="middle">its low 6 bits</text></g>
+<g class="mo-device-tag mo-device-tag-18"><text class="f-msg" x="24" y="510">step 37 · the read's step is 37</text></g>
+<g class="mo-device-tag mo-device-tag-19"><text class="f-sub" x="24" y="530">DeviceTag_IsStep: the read it waits for is confirmed</text></g>
+<g class="mo-device-tag mo-device-tag-20"><rect class="f-now" x="684" y="118" width="360" height="48" rx="2"/></g>
+<g class="mo-device-tag mo-device-tag-21"><text class="f-aid" x="864" y="139" text-anchor="middle">step</text></g>
+<g class="mo-device-tag mo-device-tag-22"><text class="f-asub" x="864" y="155" text-anchor="middle">its low 6 bits</text></g>
+<g class="mo-device-tag mo-device-tag-23"><text class="f-msg" x="24" y="510">step 36 · the read's step is 37</text></g>
+<g class="mo-device-tag mo-device-tag-24"><text class="f-sub" x="24" y="530">a confirm that came too late: counted, dropped, nothing moves</text></g>
+<style>.mo-device-tag { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-device-tag { animation-duration: 13s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-device-tag { animation-play-state: paused; }
+figure.diagram .mo-device-tag-still { opacity: 0; }
+figure.diagram .mo-device-tag-0 { animation-name: mo-device-tag-0; }
+figure.diagram .mo-device-tag-1 { animation-name: mo-device-tag-1; }
+figure.diagram .mo-device-tag-2 { animation-name: mo-device-tag-2; }
+figure.diagram .mo-device-tag-3 { animation-name: mo-device-tag-3; }
+figure.diagram .mo-device-tag-4 { animation-name: mo-device-tag-4; }
+figure.diagram .mo-device-tag-5 { animation-name: mo-device-tag-5; }
+figure.diagram .mo-device-tag-6 { animation-name: mo-device-tag-6; }
+figure.diagram .mo-device-tag-7 { animation-name: mo-device-tag-7; }
+figure.diagram .mo-device-tag-8 { animation-name: mo-device-tag-8; }
+figure.diagram .mo-device-tag-9 { animation-name: mo-device-tag-9; }
+figure.diagram .mo-device-tag-10 { animation-name: mo-device-tag-10; }
+figure.diagram .mo-device-tag-11 { animation-name: mo-device-tag-11; }
+figure.diagram .mo-device-tag-12 { animation-name: mo-device-tag-12; }
+figure.diagram .mo-device-tag-13 { animation-name: mo-device-tag-13; }
+figure.diagram .mo-device-tag-14 { animation-name: mo-device-tag-14; }
+figure.diagram .mo-device-tag-15 { animation-name: mo-device-tag-15; }
+figure.diagram .mo-device-tag-16 { animation-name: mo-device-tag-16; }
+figure.diagram .mo-device-tag-17 { animation-name: mo-device-tag-17; }
+figure.diagram .mo-device-tag-18 { animation-name: mo-device-tag-18; }
+figure.diagram .mo-device-tag-19 { animation-name: mo-device-tag-19; }
+figure.diagram .mo-device-tag-20 { animation-name: mo-device-tag-20; }
+figure.diagram .mo-device-tag-21 { animation-name: mo-device-tag-21; }
+figure.diagram .mo-device-tag-22 { animation-name: mo-device-tag-22; }
+figure.diagram .mo-device-tag-23 { animation-name: mo-device-tag-23; }
+figure.diagram .mo-device-tag-24 { animation-name: mo-device-tag-24; }
+}
+@keyframes mo-device-tag-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 12.308% { opacity: 1 } 12.309% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 12.308% { opacity: 1 } 12.309% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-2 { 0.000% { opacity: 0 } 11.615% { opacity: 0 } 13.000% { opacity: 1 } 30.077% { opacity: 1 } 31.462% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-3 { 0.000% { opacity: 0 } 11.615% { opacity: 0 } 13.000% { opacity: 1 } 30.077% { opacity: 1 } 31.462% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-4 { 0.000% { opacity: 0 } 11.615% { opacity: 0 } 13.000% { opacity: 1 } 30.077% { opacity: 1 } 31.462% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-5 { 0.000% { opacity: 0 } 12.308% { opacity: 0 } 12.309% { opacity: 1 } 30.769% { opacity: 1 } 30.770% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-6 { 0.000% { opacity: 0 } 12.308% { opacity: 0 } 12.309% { opacity: 1 } 30.769% { opacity: 1 } 30.770% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-7 { 0.000% { opacity: 0 } 30.077% { opacity: 0 } 31.462% { opacity: 1 } 48.538% { opacity: 1 } 49.923% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-8 { 0.000% { opacity: 0 } 30.077% { opacity: 0 } 31.462% { opacity: 1 } 48.538% { opacity: 1 } 49.923% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-9 { 0.000% { opacity: 0 } 30.077% { opacity: 0 } 31.462% { opacity: 1 } 48.538% { opacity: 1 } 49.923% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-10 { 0.000% { opacity: 0 } 30.000% { opacity: 0 } 31.538% { opacity: 1 } 48.462% { opacity: 1 } 50.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-11 { 0.000% { opacity: 0 } 30.077% { opacity: 0 } 31.462% { opacity: 1 } 48.538% { opacity: 1 } 49.923% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-12 { 0.000% { opacity: 0 } 30.077% { opacity: 0 } 31.462% { opacity: 1 } 48.538% { opacity: 1 } 49.923% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-13 { 0.000% { opacity: 0 } 30.769% { opacity: 0 } 30.770% { opacity: 1 } 49.231% { opacity: 1 } 49.232% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-14 { 0.000% { opacity: 0 } 30.769% { opacity: 0 } 30.770% { opacity: 1 } 49.231% { opacity: 1 } 49.232% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-15 { 0.000% { opacity: 0 } 48.538% { opacity: 0 } 49.923% { opacity: 1 } 71.615% { opacity: 1 } 73.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-16 { 0.000% { opacity: 0 } 48.538% { opacity: 0 } 49.923% { opacity: 1 } 71.615% { opacity: 1 } 73.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-17 { 0.000% { opacity: 0 } 48.538% { opacity: 0 } 49.923% { opacity: 1 } 71.615% { opacity: 1 } 73.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-18 { 0.000% { opacity: 0 } 49.231% { opacity: 0 } 49.232% { opacity: 1 } 72.308% { opacity: 1 } 72.309% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-19 { 0.000% { opacity: 0 } 49.231% { opacity: 0 } 49.232% { opacity: 1 } 72.308% { opacity: 1 } 72.309% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-20 { 0.000% { opacity: 0 } 71.615% { opacity: 0 } 73.000% { opacity: 1 } 99.308% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-21 { 0.000% { opacity: 0 } 71.615% { opacity: 0 } 73.000% { opacity: 1 } 99.308% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-22 { 0.000% { opacity: 0 } 71.615% { opacity: 0 } 73.000% { opacity: 1 } 99.308% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-23 { 0.000% { opacity: 0 } 72.308% { opacity: 0 } 72.309% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-24 { 0.000% { opacity: 0 } 72.308% { opacity: 0 } 72.309% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

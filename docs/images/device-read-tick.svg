@@ -1,0 +1,193 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="478" viewBox="-24 0 1120 478"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">THE DEVICE TICK</text>
+<text class="f-lead" x="24" y="54">each second the next device in turn; a visit holds the tick until it is done, a sleeper is read when it is heard</text>
+<path class="f-rule" d="M210 98 L1042 98"/>
+<path class="f-rule" d="M210 94 L210 102"/>
+<text class="f-axl" x="210" y="88" text-anchor="middle">0</text>
+<path class="f-rule" d="M258.941 94 L258.941 102"/>
+<path class="f-rule" d="M307.882 94 L307.882 102"/>
+<text class="f-axl" x="307.882" y="88" text-anchor="middle">2</text>
+<path class="f-rule" d="M356.824 94 L356.824 102"/>
+<path class="f-rule" d="M405.765 94 L405.765 102"/>
+<text class="f-axl" x="405.765" y="88" text-anchor="middle">4</text>
+<path class="f-rule" d="M454.706 94 L454.706 102"/>
+<path class="f-rule" d="M503.647 94 L503.647 102"/>
+<text class="f-axl" x="503.647" y="88" text-anchor="middle">6</text>
+<path class="f-rule" d="M552.588 94 L552.588 102"/>
+<path class="f-rule" d="M601.529 94 L601.529 102"/>
+<text class="f-axl" x="601.529" y="88" text-anchor="middle">8</text>
+<path class="f-rule" d="M650.471 94 L650.471 102"/>
+<text class="f-axl" x="650.471" y="88" text-anchor="middle">9</text>
+<path class="f-rule" d="M699.412 94 L699.412 102"/>
+<text class="f-axl" x="699.412" y="88" text-anchor="middle">10</text>
+<path class="f-rule" d="M748.353 94 L748.353 102"/>
+<text class="f-axl" x="748.353" y="88" text-anchor="middle">11</text>
+<path class="f-rule" d="M797.294 94 L797.294 102"/>
+<text class="f-axl" x="797.294" y="88" text-anchor="middle">12</text>
+<path class="f-rule" d="M846.235 94 L846.235 102"/>
+<text class="f-axl" x="846.235" y="88" text-anchor="middle">13</text>
+<path class="f-rule" d="M895.176 94 L895.176 102"/>
+<text class="f-axl" x="895.176" y="88" text-anchor="middle">14</text>
+<path class="f-rule" d="M944.118 94 L944.118 102"/>
+<text class="f-axl" x="944.118" y="88" text-anchor="middle">15</text>
+<path class="f-rule" d="M993.059 94 L993.059 102"/>
+<text class="f-axl" x="993.059" y="88" text-anchor="middle">16</text>
+<path class="f-rule" d="M1042 94 L1042 102"/>
+<text class="f-axl" x="1042" y="88" text-anchor="middle">17</text>
+<text class="f-sub" x="24" y="102">seconds since up</text>
+<text class="f-lab" x="24" y="137">the tick</text>
+<rect class="f-gap" x="210" y="120" width="387.529" height="28" rx="2"/>
+<text class="f-id" x="403.765" y="138.5" text-anchor="middle">first visit 8 s after up</text>
+<circle class="k-ink" cx="601.529" cy="134" r="4"/>
+<circle class="k-ink" cx="650.471" cy="134" r="4"/>
+<circle class="k-ink" cx="699.412" cy="134" r="4"/>
+<circle class="k-ink" cx="748.353" cy="134" r="4"/>
+<circle class="k-ink" cx="797.294" cy="134" r="4"/>
+<circle class="k-ink" cx="846.235" cy="134" r="4"/>
+<circle class="k-ink" cx="895.176" cy="134" r="4"/>
+<circle class="k-ink" cx="944.118" cy="134" r="4"/>
+<circle class="k-ink" cx="993.059" cy="134" r="4"/>
+<rect class="f-band" x="210" y="170" width="832" height="40" rx="2"/>
+<text class="f-id" x="24" y="187">light 1</text>
+<text class="f-sub" x="24" y="203">receiver on</text>
+<rect class="f-band" x="210" y="220" width="832" height="40" rx="2"/>
+<text class="f-id" x="24" y="237">plug 2</text>
+<text class="f-sub" x="24" y="253">receiver on</text>
+<rect class="f-band" x="210" y="270" width="832" height="40" rx="2"/>
+<text class="f-id" x="24" y="287">sensor 3</text>
+<text class="f-sub" x="24" y="303">asleep</text>
+<rect class="f-band" x="210" y="320" width="832" height="40" rx="2"/>
+<text class="f-id" x="24" y="337">light 4</text>
+<text class="f-sub" x="24" y="353">not reachable</text>
+<path class="f-life" d="M601.529 140 V175"/>
+<path class="f-life" d="M748.353 140 V225"/>
+<path class="f-life" d="M797.294 140 V279"/>
+<circle class="f-blk" cx="797.294" cy="283" r="4"/>
+<text class="f-sub" x="797.294" y="304" text-anchor="middle">asleep</text>
+<path class="f-life" d="M846.235 140 V329"/>
+<circle class="f-blk" cx="846.235" cy="333" r="4"/>
+<text class="f-sub" x="846.235" y="354" text-anchor="middle">unreachable</text>
+<path class="f-life" d="M895.176 140 V179"/>
+<circle class="f-blk" cx="895.176" cy="183" r="4"/>
+<text class="f-sub" x="895.176" y="204" text-anchor="middle">nothing due</text>
+<path class="f-life" d="M944.118 140 V229"/>
+<circle class="f-blk" cx="944.118" cy="233" r="4"/>
+<text class="f-sub" x="944.118" y="254" text-anchor="middle">nothing due</text>
+<path class="f-life" d="M993.059 140 V279"/>
+<circle class="f-blk" cx="993.059" cy="283" r="4"/>
+<text class="f-sub" x="993.059" y="304" text-anchor="middle">asleep</text>
+<rect class="f-blk" x="601.529" y="175" width="122.353" height="30" rx="2"/>
+<text class="f-id" x="662.706" y="194.5" text-anchor="middle">2 reads</text>
+<rect class="f-blk" x="748.353" y="225" width="39.1529" height="30" rx="2"/>
+<text class="f-id" x="767.929" y="244.5" text-anchor="middle">1</text>
+<rect class="f-blk" x="865.812" y="275" width="78.3059" height="30" rx="2"/>
+<text class="f-id" x="904.965" y="294.5" text-anchor="middle">awake</text>
+<text class="f-sub" x="674.941" y="164" text-anchor="middle">visit runs</text>
+<text class="f-lab" x="24" y="400">the tick</text>
+<text class="f-sub" x="89.792" y="400">DeviceRead_Tick, at the real pace</text>
+<path class="f-rule" d="M24 407 L1048 407"/>
+<g class="mo-device-read-tick-still"><text class="f-msg" x="24" y="434">no visit while 4 requests await their confirm; a visit not done in 10 s is passed by</text></g>
+<g class="mo-device-read-tick-still"><text class="f-sub" x="24" y="454">a device with nothing due, asleep or not reachable spends its tick and the next waits</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-0"><path d="M0 0 V262" style="fill: none; stroke: var(--amber); stroke-width: 2"/></g>
+<g class="mo-device-read-tick mo-device-read-tick-1"><text class="f-msg" x="24" y="434">the network is up</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-2"><text class="f-sub" x="24" y="454">the tick starts 8 s later, DEVICE_READ_BOOT_MS</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-3"><circle class="f-now" cx="601.529" cy="134" r="6"/></g>
+<g class="mo-device-read-tick mo-device-read-tick-4"><text class="f-msg" x="24" y="434">tick 8 s · light 1 · visit</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-5"><text class="f-sub" x="24" y="454">its items due read, one after another</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-6"><circle class="f-now" cx="650.471" cy="134" r="6"/></g>
+<g class="mo-device-read-tick mo-device-read-tick-7"><text class="f-msg" x="24" y="434">tick 9 s · light 1 · waits</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-8"><text class="f-sub" x="24" y="454">the visit is not done: the tick waits</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-9"><circle class="f-now" cx="699.412" cy="134" r="6"/></g>
+<g class="mo-device-read-tick mo-device-read-tick-10"><text class="f-msg" x="24" y="434">tick 10 s · light 1 · waits</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-11"><text class="f-sub" x="24" y="454">the visit is not done: the tick waits</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-12"><circle class="f-now" cx="748.353" cy="134" r="6"/></g>
+<g class="mo-device-read-tick mo-device-read-tick-13"><text class="f-msg" x="24" y="434">tick 11 s · plug 2 · visit</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-14"><text class="f-sub" x="24" y="454">its items due read, one after another</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-15"><circle class="f-now" cx="797.294" cy="134" r="6"/></g>
+<g class="mo-device-read-tick mo-device-read-tick-16"><text class="f-msg" x="24" y="434">tick 12 s · sensor 3 · asleep</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-17"><text class="f-sub" x="24" y="454">its receiver sleeps: passed over, the tick spent</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-18"><circle class="f-now" cx="846.235" cy="134" r="6"/></g>
+<g class="mo-device-read-tick mo-device-read-tick-19"><text class="f-msg" x="24" y="434">tick 13 s · light 4 · unreachable</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-20"><text class="f-sub" x="24" y="454">not reachable: passed over</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-21"><circle class="f-now" cx="895.176" cy="134" r="6"/></g>
+<g class="mo-device-read-tick mo-device-read-tick-22"><text class="f-msg" x="24" y="434">tick 14 s · light 1 · nothing due</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-23"><text class="f-sub" x="24" y="454">every item read or heard within its interval: no visit</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-24"><circle class="f-now" cx="944.118" cy="134" r="6"/></g>
+<g class="mo-device-read-tick mo-device-read-tick-25"><text class="f-msg" x="24" y="434">tick 15 s · plug 2 · nothing due</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-26"><text class="f-sub" x="24" y="454">every item read or heard within its interval: no visit</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-27"><circle class="f-now" cx="993.059" cy="134" r="6"/></g>
+<g class="mo-device-read-tick mo-device-read-tick-28"><text class="f-msg" x="24" y="434">tick 16 s · sensor 3 · asleep</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-29"><text class="f-sub" x="24" y="454">its receiver sleeps: passed over, the tick spent</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-30"><text class="f-msg" x="24" y="434">sensor 3 heard · awake</text></g>
+<g class="mo-device-read-tick mo-device-read-tick-31"><text class="f-sub" x="24" y="454">DeviceRead_Heard: a sleeper's visit as it wakes, beside the tick</text></g>
+<style>.mo-device-read-tick { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-device-read-tick { animation-duration: 17.6s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-device-read-tick { animation-play-state: paused; }
+figure.diagram .mo-device-read-tick-still { opacity: 0; }
+figure.diagram .mo-device-read-tick-0 { animation-name: mo-device-read-tick-0; }
+figure.diagram .mo-device-read-tick-1 { animation-name: mo-device-read-tick-1; }
+figure.diagram .mo-device-read-tick-2 { animation-name: mo-device-read-tick-2; }
+figure.diagram .mo-device-read-tick-3 { animation-name: mo-device-read-tick-3; }
+figure.diagram .mo-device-read-tick-4 { animation-name: mo-device-read-tick-4; }
+figure.diagram .mo-device-read-tick-5 { animation-name: mo-device-read-tick-5; }
+figure.diagram .mo-device-read-tick-6 { animation-name: mo-device-read-tick-6; }
+figure.diagram .mo-device-read-tick-7 { animation-name: mo-device-read-tick-7; }
+figure.diagram .mo-device-read-tick-8 { animation-name: mo-device-read-tick-8; }
+figure.diagram .mo-device-read-tick-9 { animation-name: mo-device-read-tick-9; }
+figure.diagram .mo-device-read-tick-10 { animation-name: mo-device-read-tick-10; }
+figure.diagram .mo-device-read-tick-11 { animation-name: mo-device-read-tick-11; }
+figure.diagram .mo-device-read-tick-12 { animation-name: mo-device-read-tick-12; }
+figure.diagram .mo-device-read-tick-13 { animation-name: mo-device-read-tick-13; }
+figure.diagram .mo-device-read-tick-14 { animation-name: mo-device-read-tick-14; }
+figure.diagram .mo-device-read-tick-15 { animation-name: mo-device-read-tick-15; }
+figure.diagram .mo-device-read-tick-16 { animation-name: mo-device-read-tick-16; }
+figure.diagram .mo-device-read-tick-17 { animation-name: mo-device-read-tick-17; }
+figure.diagram .mo-device-read-tick-18 { animation-name: mo-device-read-tick-18; }
+figure.diagram .mo-device-read-tick-19 { animation-name: mo-device-read-tick-19; }
+figure.diagram .mo-device-read-tick-20 { animation-name: mo-device-read-tick-20; }
+figure.diagram .mo-device-read-tick-21 { animation-name: mo-device-read-tick-21; }
+figure.diagram .mo-device-read-tick-22 { animation-name: mo-device-read-tick-22; }
+figure.diagram .mo-device-read-tick-23 { animation-name: mo-device-read-tick-23; }
+figure.diagram .mo-device-read-tick-24 { animation-name: mo-device-read-tick-24; }
+figure.diagram .mo-device-read-tick-25 { animation-name: mo-device-read-tick-25; }
+figure.diagram .mo-device-read-tick-26 { animation-name: mo-device-read-tick-26; }
+figure.diagram .mo-device-read-tick-27 { animation-name: mo-device-read-tick-27; }
+figure.diagram .mo-device-read-tick-28 { animation-name: mo-device-read-tick-28; }
+figure.diagram .mo-device-read-tick-29 { animation-name: mo-device-read-tick-29; }
+figure.diagram .mo-device-read-tick-30 { animation-name: mo-device-read-tick-30; }
+figure.diagram .mo-device-read-tick-31 { animation-name: mo-device-read-tick-31; }
+}
+@keyframes mo-device-read-tick-0 { 0.000% { opacity: 0; transform: translate(210px, 98px) } 0.001% { opacity: 0; transform: translate(210px, 98px) } 0.002% { opacity: 1; transform: translate(210px, 98px) } 96.591% { opacity: 1; transform: translate(1042px, 98px) } 97.045% { opacity: 0; transform: translate(1042px, 98px) } 100.000% { opacity: 0; transform: translate(1042px, 98px) } }
+@keyframes mo-device-read-tick-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 45.455% { opacity: 1 } 45.456% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-2 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 45.455% { opacity: 1 } 45.456% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-3 { 0.000% { opacity: 0 } 44.943% { opacity: 0 } 45.966% { opacity: 1 } 47.784% { opacity: 1 } 48.807% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-4 { 0.000% { opacity: 0 } 45.455% { opacity: 0 } 45.456% { opacity: 1 } 51.136% { opacity: 1 } 51.137% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-5 { 0.000% { opacity: 0 } 45.455% { opacity: 0 } 45.456% { opacity: 1 } 51.136% { opacity: 1 } 51.137% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-6 { 0.000% { opacity: 0 } 50.625% { opacity: 0 } 51.648% { opacity: 1 } 53.466% { opacity: 1 } 54.489% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-7 { 0.000% { opacity: 0 } 51.136% { opacity: 0 } 51.137% { opacity: 1 } 56.818% { opacity: 1 } 56.819% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-8 { 0.000% { opacity: 0 } 51.136% { opacity: 0 } 51.137% { opacity: 1 } 56.818% { opacity: 1 } 56.819% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-9 { 0.000% { opacity: 0 } 56.307% { opacity: 0 } 57.330% { opacity: 1 } 59.148% { opacity: 1 } 60.170% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-10 { 0.000% { opacity: 0 } 56.818% { opacity: 0 } 56.819% { opacity: 1 } 62.500% { opacity: 1 } 62.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-11 { 0.000% { opacity: 0 } 56.818% { opacity: 0 } 56.819% { opacity: 1 } 62.500% { opacity: 1 } 62.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-12 { 0.000% { opacity: 0 } 61.989% { opacity: 0 } 63.011% { opacity: 1 } 64.830% { opacity: 1 } 65.852% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-13 { 0.000% { opacity: 0 } 62.500% { opacity: 0 } 62.501% { opacity: 1 } 68.182% { opacity: 1 } 68.183% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-14 { 0.000% { opacity: 0 } 62.500% { opacity: 0 } 62.501% { opacity: 1 } 68.182% { opacity: 1 } 68.183% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-15 { 0.000% { opacity: 0 } 67.670% { opacity: 0 } 68.693% { opacity: 1 } 70.511% { opacity: 1 } 71.534% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-16 { 0.000% { opacity: 0 } 68.182% { opacity: 0 } 68.183% { opacity: 1 } 73.864% { opacity: 1 } 73.865% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-17 { 0.000% { opacity: 0 } 68.182% { opacity: 0 } 68.183% { opacity: 1 } 73.864% { opacity: 1 } 73.865% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-18 { 0.000% { opacity: 0 } 73.352% { opacity: 0 } 74.375% { opacity: 1 } 76.193% { opacity: 1 } 77.216% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-19 { 0.000% { opacity: 0 } 73.864% { opacity: 0 } 73.865% { opacity: 1 } 76.136% { opacity: 1 } 76.137% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-20 { 0.000% { opacity: 0 } 73.864% { opacity: 0 } 73.865% { opacity: 1 } 76.136% { opacity: 1 } 76.137% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-21 { 0.000% { opacity: 0 } 79.034% { opacity: 0 } 80.057% { opacity: 1 } 81.875% { opacity: 1 } 82.898% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-22 { 0.000% { opacity: 0 } 79.545% { opacity: 0 } 79.546% { opacity: 1 } 85.227% { opacity: 1 } 85.228% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-23 { 0.000% { opacity: 0 } 79.545% { opacity: 0 } 79.546% { opacity: 1 } 85.227% { opacity: 1 } 85.228% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-24 { 0.000% { opacity: 0 } 84.716% { opacity: 0 } 85.739% { opacity: 1 } 87.557% { opacity: 1 } 88.580% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-25 { 0.000% { opacity: 0 } 85.227% { opacity: 0 } 85.228% { opacity: 1 } 90.909% { opacity: 1 } 90.910% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-26 { 0.000% { opacity: 0 } 85.227% { opacity: 0 } 85.228% { opacity: 1 } 90.909% { opacity: 1 } 90.910% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-27 { 0.000% { opacity: 0 } 90.398% { opacity: 0 } 91.420% { opacity: 1 } 93.239% { opacity: 1 } 94.261% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-28 { 0.000% { opacity: 0 } 90.909% { opacity: 0 } 90.910% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-29 { 0.000% { opacity: 0 } 90.909% { opacity: 0 } 90.910% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-30 { 0.000% { opacity: 0 } 76.136% { opacity: 0 } 76.137% { opacity: 1 } 79.545% { opacity: 1 } 79.546% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-31 { 0.000% { opacity: 0 } 76.136% { opacity: 0 } 76.137% { opacity: 1 } 79.545% { opacity: 1 } 79.546% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

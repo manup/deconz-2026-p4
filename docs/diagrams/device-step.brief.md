@@ -13,4 +13,5 @@ Arrows:    SEND -> a tagged data request -> the frame; the confirm, by its tag -
            confirm, late, dropped (item_read and state_change wait less for a confirm than the
            network takes to give up; the interview waits longer, so it never sees this)
 Highlight: the tag on the request and the confirm, and the stale confirm dropped
+Motion:    each message lit in turn by Replay, 1.1 s apart, in a loop of 19 s
 Left out:  the tag's bit layout, attempts and timeouts, which codec frames what, the busy case

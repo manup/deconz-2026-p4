@@ -1,0 +1,279 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="508" viewBox="-24 0 1120 508"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A FRAME FROM A DEVICE</text>
+<text class="f-lead" x="24" y="54">Device_OnIndication hands it to every part that waits on the device, always in this order</text>
+<rect class="f-blk" x="24" y="118" width="232" height="52" rx="2"/>
+<text class="f-id" x="36" y="141">Model_ByAddress</text>
+<text class="f-sub" x="36" y="157">its device, by the address</text>
+<rect class="f-blk" x="288" y="118" width="232" height="52" rx="2"/>
+<text class="f-id" x="300" y="141">DeviceRead_Heard</text>
+<text class="f-sub" x="300" y="157">heard: reachable, reads' rest over</text>
+<rect class="f-blk" x="552" y="118" width="232" height="52" rx="2"/>
+<text class="f-id" x="564" y="141">DeviceMatch_OtaFrame</text>
+<text class="f-sub" x="564" y="157">a new OTA version: matched again</text>
+<rect class="f-blk" x="816" y="118" width="232" height="52" rx="2"/>
+<text class="f-id" x="828" y="141">DeviceInterview_Handle</text>
+<text class="f-sub" x="828" y="157">the answer an interview awaits</text>
+<rect class="f-blk" x="816" y="226" width="232" height="52" rx="2"/>
+<text class="f-id" x="828" y="249">DeviceBind_Answer</text>
+<text class="f-sub" x="828" y="265">the answer a round awaits</text>
+<rect class="f-blk" x="552" y="226" width="232" height="52" rx="2"/>
+<text class="f-id" x="564" y="249">DeviceParse_Indication</text>
+<text class="f-sub" x="564" y="265">its items set by their parse</text>
+<rect class="f-blk" x="288" y="226" width="232" height="52" rx="2"/>
+<text class="f-id" x="300" y="249">DeviceRead_Answer</text>
+<text class="f-sub" x="300" y="265">the answer a read awaits</text>
+<rect class="f-blk" x="24" y="226" width="232" height="52" rx="2"/>
+<text class="f-id" x="36" y="249">DeviceRequest_Answer</text>
+<text class="f-sub" x="36" y="265">the open requests' verdicts</text>
+<rect class="f-blk" x="24" y="334" width="232" height="52" rx="2"/>
+<text class="f-id" x="36" y="357">DeviceBind_Tell</text>
+<text class="f-sub" x="36" y="373">awake: a round that waited starts</text>
+<rect class="f-blk" x="288" y="334" width="232" height="52" rx="2"/>
+<text class="f-id" x="300" y="357">DeviceRequest_Turn</text>
+<text class="f-sub" x="300" y="373">awake: a request that waited goes</text>
+<rect class="f-blk" x="552" y="334" width="232" height="52" rx="2"/>
+<text class="f-id" x="564" y="357">DeviceRead_Heard</text>
+<text class="f-sub" x="564" y="373">awake: its items due read now</text>
+<rect class="f-blk" x="816" y="334" width="232" height="52" rx="2"/>
+<text class="f-id" x="828" y="357">Device_SyncAll</text>
+<text class="f-sub" x="828" y="373">the devices' own items up to date</text>
+<text class="f-sub" x="24" y="104">an indication in</text>
+<path class="f-out" d="M258 144 L286 144" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M522 144 L550 144" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M786 144 L814 144" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M932 172 L932 224" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M814 252 L786 252" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M550 252 L522 252" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M286 252 L258 252" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M140 280 L140 332" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M258 360 L286 360" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M522 360 L550 360" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M786 360 L814 360" marker-end="url(#a-ink)"/>
+<path class="f-back" d="M800 144 L800 198 L740 198" marker-end="url(#a-line)"/>
+<text class="f-sub" x="734" y="202" text-anchor="end">no resources yet, and no interview's answer: nothing more</text>
+<text class="f-lab" x="24" y="430">an attribute report</text>
+<text class="f-sub" x="169.256" y="430">state/on true, from a plug a toggle was sent to</text>
+<path class="f-rule" d="M24 437 L1048 437"/>
+<g class="mo-device-indication-still"><text class="f-msg" x="24" y="464">one report sets the items, and gives a request its verdict, in the same turn</text></g>
+<g class="mo-device-indication-still"><text class="f-sub" x="24" y="484">a sleeper heard is awake: what waited for it, a round, a request, its reads, goes now</text></g>
+<g class="mo-device-indication-still"><rect class="f-amb" x="552" y="226" width="232" height="52" rx="2"/><text class="f-aid" x="564" y="249">DeviceParse_Indication</text><text class="f-asub" x="564" y="265">its items set by their parse</text></g>
+<g class="mo-device-indication mo-device-indication-0"><rect class="f-now" x="24" y="118" width="232" height="52" rx="2"/></g>
+<g class="mo-device-indication mo-device-indication-1"><text class="f-aid" x="36" y="141">Model_ByAddress</text></g>
+<g class="mo-device-indication mo-device-indication-2"><text class="f-asub" x="36" y="157">its device, by the address</text></g>
+<g class="mo-device-indication mo-device-indication-3"><text class="f-msg" x="24" y="464">Model_ByAddress</text></g>
+<g class="mo-device-indication mo-device-indication-4"><text class="f-sub" x="24" y="484">plug 2, by its network address</text></g>
+<g class="mo-device-indication mo-device-indication-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-indication mo-device-indication-6"><rect class="f-now" x="288" y="118" width="232" height="52" rx="2"/></g>
+<g class="mo-device-indication mo-device-indication-7"><text class="f-aid" x="300" y="141">DeviceRead_Heard</text></g>
+<g class="mo-device-indication mo-device-indication-8"><text class="f-asub" x="300" y="157">heard: reachable, reads' rest over</text></g>
+<g class="mo-device-indication mo-device-indication-9"><text class="f-msg" x="24" y="464">DeviceRead_Heard</text></g>
+<g class="mo-device-indication mo-device-indication-10"><text class="f-sub" x="24" y="484">heard: its reads' rest, if any, is over</text></g>
+<g class="mo-device-indication mo-device-indication-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-indication mo-device-indication-12"><rect class="f-now" x="552" y="118" width="232" height="52" rx="2"/></g>
+<g class="mo-device-indication mo-device-indication-13"><text class="f-aid" x="564" y="141">DeviceMatch_OtaFrame</text></g>
+<g class="mo-device-indication mo-device-indication-14"><text class="f-asub" x="564" y="157">a new OTA version: matched again</text></g>
+<g class="mo-device-indication mo-device-indication-15"><text class="f-msg" x="24" y="464">DeviceMatch_OtaFrame</text></g>
+<g class="mo-device-indication mo-device-indication-16"><text class="f-sub" x="24" y="484">no OTA frame: passed</text></g>
+<g class="mo-device-indication mo-device-indication-17"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-indication mo-device-indication-18"><rect class="f-now" x="816" y="118" width="232" height="52" rx="2"/></g>
+<g class="mo-device-indication mo-device-indication-19"><text class="f-aid" x="828" y="141">DeviceInterview_Handle</text></g>
+<g class="mo-device-indication mo-device-indication-20"><text class="f-asub" x="828" y="157">the answer an interview awaits</text></g>
+<g class="mo-device-indication mo-device-indication-21"><text class="f-msg" x="24" y="464">DeviceInterview_Handle</text></g>
+<g class="mo-device-indication mo-device-indication-22"><text class="f-sub" x="24" y="484">no interview runs: passed</text></g>
+<g class="mo-device-indication mo-device-indication-23"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-indication mo-device-indication-24"><rect class="f-now" x="816" y="226" width="232" height="52" rx="2"/></g>
+<g class="mo-device-indication mo-device-indication-25"><text class="f-aid" x="828" y="249">DeviceBind_Answer</text></g>
+<g class="mo-device-indication mo-device-indication-26"><text class="f-asub" x="828" y="265">the answer a round awaits</text></g>
+<g class="mo-device-indication mo-device-indication-27"><text class="f-msg" x="24" y="464">DeviceBind_Answer</text></g>
+<g class="mo-device-indication mo-device-indication-28"><text class="f-sub" x="24" y="484">no round runs: passed</text></g>
+<g class="mo-device-indication mo-device-indication-29"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-indication mo-device-indication-30"><rect class="f-now" x="552" y="226" width="232" height="52" rx="2"/></g>
+<g class="mo-device-indication mo-device-indication-31"><text class="f-aid" x="564" y="249">DeviceParse_Indication</text></g>
+<g class="mo-device-indication mo-device-indication-32"><text class="f-asub" x="564" y="265">its items set by their parse</text></g>
+<g class="mo-device-indication mo-device-indication-33"><text class="f-msg" x="24" y="464">DeviceParse_Indication</text></g>
+<g class="mo-device-indication mo-device-indication-34"><text class="f-sub" x="24" y="484">state/on set to true by its parse</text></g>
+<g class="mo-device-indication mo-device-indication-35"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-indication mo-device-indication-36"><rect class="f-now" x="288" y="226" width="232" height="52" rx="2"/></g>
+<g class="mo-device-indication mo-device-indication-37"><text class="f-aid" x="300" y="249">DeviceRead_Answer</text></g>
+<g class="mo-device-indication mo-device-indication-38"><text class="f-asub" x="300" y="265">the answer a read awaits</text></g>
+<g class="mo-device-indication mo-device-indication-39"><text class="f-msg" x="24" y="464">DeviceRead_Answer</text></g>
+<g class="mo-device-indication mo-device-indication-40"><text class="f-sub" x="24" y="484">no read awaited: passed</text></g>
+<g class="mo-device-indication mo-device-indication-41"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-indication mo-device-indication-42"><rect class="f-now" x="24" y="226" width="232" height="52" rx="2"/></g>
+<g class="mo-device-indication mo-device-indication-43"><text class="f-aid" x="36" y="249">DeviceRequest_Answer</text></g>
+<g class="mo-device-indication mo-device-indication-44"><text class="f-asub" x="36" y="265">the open requests' verdicts</text></g>
+<g class="mo-device-indication mo-device-indication-45"><text class="f-msg" x="24" y="464">DeviceRequest_Answer</text></g>
+<g class="mo-device-indication mo-device-indication-46"><text class="f-sub" x="24" y="484">a toggle's target heard at its value: FINISHED</text></g>
+<g class="mo-device-indication mo-device-indication-47"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-indication mo-device-indication-48"><rect class="f-now" x="24" y="334" width="232" height="52" rx="2"/></g>
+<g class="mo-device-indication mo-device-indication-49"><text class="f-aid" x="36" y="357">DeviceBind_Tell</text></g>
+<g class="mo-device-indication mo-device-indication-50"><text class="f-asub" x="36" y="373">awake: a round that waited starts</text></g>
+<g class="mo-device-indication mo-device-indication-51"><text class="f-msg" x="24" y="464">DeviceBind_Tell</text></g>
+<g class="mo-device-indication mo-device-indication-52"><text class="f-sub" x="24" y="484">its receiver is on: nothing waited</text></g>
+<g class="mo-device-indication mo-device-indication-53"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-indication mo-device-indication-54"><rect class="f-now" x="288" y="334" width="232" height="52" rx="2"/></g>
+<g class="mo-device-indication mo-device-indication-55"><text class="f-aid" x="300" y="357">DeviceRequest_Turn</text></g>
+<g class="mo-device-indication mo-device-indication-56"><text class="f-asub" x="300" y="373">awake: a request that waited goes</text></g>
+<g class="mo-device-indication mo-device-indication-57"><text class="f-msg" x="24" y="464">DeviceRequest_Turn</text></g>
+<g class="mo-device-indication mo-device-indication-58"><text class="f-sub" x="24" y="484">nothing waits to be sent</text></g>
+<g class="mo-device-indication mo-device-indication-59"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-indication mo-device-indication-60"><rect class="f-now" x="552" y="334" width="232" height="52" rx="2"/></g>
+<g class="mo-device-indication mo-device-indication-61"><text class="f-aid" x="564" y="357">DeviceRead_Heard</text></g>
+<g class="mo-device-indication mo-device-indication-62"><text class="f-asub" x="564" y="373">awake: its items due read now</text></g>
+<g class="mo-device-indication mo-device-indication-63"><text class="f-msg" x="24" y="464">DeviceRead_Heard</text></g>
+<g class="mo-device-indication mo-device-indication-64"><text class="f-sub" x="24" y="484">a report is no awake frame: no visit</text></g>
+<g class="mo-device-indication mo-device-indication-65"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-indication mo-device-indication-66"><rect class="f-now" x="816" y="334" width="232" height="52" rx="2"/></g>
+<g class="mo-device-indication mo-device-indication-67"><text class="f-aid" x="828" y="357">Device_SyncAll</text></g>
+<g class="mo-device-indication mo-device-indication-68"><text class="f-asub" x="828" y="373">the devices' own items up to date</text></g>
+<g class="mo-device-indication mo-device-indication-69"><text class="f-msg" x="24" y="464">Device_SyncAll</text></g>
+<g class="mo-device-indication mo-device-indication-70"><text class="f-sub" x="24" y="484">lastupdated and the rest, for the REST API</text></g>
+<style>.mo-device-indication { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-device-indication { animation-duration: 16.4s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-device-indication { animation-play-state: paused; }
+figure.diagram .mo-device-indication-still { opacity: 0; }
+figure.diagram .mo-device-indication-0 { animation-name: mo-device-indication-0; }
+figure.diagram .mo-device-indication-1 { animation-name: mo-device-indication-1; }
+figure.diagram .mo-device-indication-2 { animation-name: mo-device-indication-2; }
+figure.diagram .mo-device-indication-3 { animation-name: mo-device-indication-3; }
+figure.diagram .mo-device-indication-4 { animation-name: mo-device-indication-4; }
+figure.diagram .mo-device-indication-5 { animation-name: mo-device-indication-5; }
+figure.diagram .mo-device-indication-6 { animation-name: mo-device-indication-6; }
+figure.diagram .mo-device-indication-7 { animation-name: mo-device-indication-7; }
+figure.diagram .mo-device-indication-8 { animation-name: mo-device-indication-8; }
+figure.diagram .mo-device-indication-9 { animation-name: mo-device-indication-9; }
+figure.diagram .mo-device-indication-10 { animation-name: mo-device-indication-10; }
+figure.diagram .mo-device-indication-11 { animation-name: mo-device-indication-11; }
+figure.diagram .mo-device-indication-12 { animation-name: mo-device-indication-12; }
+figure.diagram .mo-device-indication-13 { animation-name: mo-device-indication-13; }
+figure.diagram .mo-device-indication-14 { animation-name: mo-device-indication-14; }
+figure.diagram .mo-device-indication-15 { animation-name: mo-device-indication-15; }
+figure.diagram .mo-device-indication-16 { animation-name: mo-device-indication-16; }
+figure.diagram .mo-device-indication-17 { animation-name: mo-device-indication-17; }
+figure.diagram .mo-device-indication-18 { animation-name: mo-device-indication-18; }
+figure.diagram .mo-device-indication-19 { animation-name: mo-device-indication-19; }
+figure.diagram .mo-device-indication-20 { animation-name: mo-device-indication-20; }
+figure.diagram .mo-device-indication-21 { animation-name: mo-device-indication-21; }
+figure.diagram .mo-device-indication-22 { animation-name: mo-device-indication-22; }
+figure.diagram .mo-device-indication-23 { animation-name: mo-device-indication-23; }
+figure.diagram .mo-device-indication-24 { animation-name: mo-device-indication-24; }
+figure.diagram .mo-device-indication-25 { animation-name: mo-device-indication-25; }
+figure.diagram .mo-device-indication-26 { animation-name: mo-device-indication-26; }
+figure.diagram .mo-device-indication-27 { animation-name: mo-device-indication-27; }
+figure.diagram .mo-device-indication-28 { animation-name: mo-device-indication-28; }
+figure.diagram .mo-device-indication-29 { animation-name: mo-device-indication-29; }
+figure.diagram .mo-device-indication-30 { animation-name: mo-device-indication-30; }
+figure.diagram .mo-device-indication-31 { animation-name: mo-device-indication-31; }
+figure.diagram .mo-device-indication-32 { animation-name: mo-device-indication-32; }
+figure.diagram .mo-device-indication-33 { animation-name: mo-device-indication-33; }
+figure.diagram .mo-device-indication-34 { animation-name: mo-device-indication-34; }
+figure.diagram .mo-device-indication-35 { animation-name: mo-device-indication-35; }
+figure.diagram .mo-device-indication-36 { animation-name: mo-device-indication-36; }
+figure.diagram .mo-device-indication-37 { animation-name: mo-device-indication-37; }
+figure.diagram .mo-device-indication-38 { animation-name: mo-device-indication-38; }
+figure.diagram .mo-device-indication-39 { animation-name: mo-device-indication-39; }
+figure.diagram .mo-device-indication-40 { animation-name: mo-device-indication-40; }
+figure.diagram .mo-device-indication-41 { animation-name: mo-device-indication-41; }
+figure.diagram .mo-device-indication-42 { animation-name: mo-device-indication-42; }
+figure.diagram .mo-device-indication-43 { animation-name: mo-device-indication-43; }
+figure.diagram .mo-device-indication-44 { animation-name: mo-device-indication-44; }
+figure.diagram .mo-device-indication-45 { animation-name: mo-device-indication-45; }
+figure.diagram .mo-device-indication-46 { animation-name: mo-device-indication-46; }
+figure.diagram .mo-device-indication-47 { animation-name: mo-device-indication-47; }
+figure.diagram .mo-device-indication-48 { animation-name: mo-device-indication-48; }
+figure.diagram .mo-device-indication-49 { animation-name: mo-device-indication-49; }
+figure.diagram .mo-device-indication-50 { animation-name: mo-device-indication-50; }
+figure.diagram .mo-device-indication-51 { animation-name: mo-device-indication-51; }
+figure.diagram .mo-device-indication-52 { animation-name: mo-device-indication-52; }
+figure.diagram .mo-device-indication-53 { animation-name: mo-device-indication-53; }
+figure.diagram .mo-device-indication-54 { animation-name: mo-device-indication-54; }
+figure.diagram .mo-device-indication-55 { animation-name: mo-device-indication-55; }
+figure.diagram .mo-device-indication-56 { animation-name: mo-device-indication-56; }
+figure.diagram .mo-device-indication-57 { animation-name: mo-device-indication-57; }
+figure.diagram .mo-device-indication-58 { animation-name: mo-device-indication-58; }
+figure.diagram .mo-device-indication-59 { animation-name: mo-device-indication-59; }
+figure.diagram .mo-device-indication-60 { animation-name: mo-device-indication-60; }
+figure.diagram .mo-device-indication-61 { animation-name: mo-device-indication-61; }
+figure.diagram .mo-device-indication-62 { animation-name: mo-device-indication-62; }
+figure.diagram .mo-device-indication-63 { animation-name: mo-device-indication-63; }
+figure.diagram .mo-device-indication-64 { animation-name: mo-device-indication-64; }
+figure.diagram .mo-device-indication-65 { animation-name: mo-device-indication-65; }
+figure.diagram .mo-device-indication-66 { animation-name: mo-device-indication-66; }
+figure.diagram .mo-device-indication-67 { animation-name: mo-device-indication-67; }
+figure.diagram .mo-device-indication-68 { animation-name: mo-device-indication-68; }
+figure.diagram .mo-device-indication-69 { animation-name: mo-device-indication-69; }
+figure.diagram .mo-device-indication-70 { animation-name: mo-device-indication-70; }
+}
+@keyframes mo-device-indication-0 { 0.000% { opacity: 0 } 3.110% { opacity: 0 } 4.207% { opacity: 1 } 10.427% { opacity: 1 } 11.524% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-1 { 0.000% { opacity: 0 } 3.110% { opacity: 0 } 4.207% { opacity: 1 } 10.427% { opacity: 1 } 11.524% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-2 { 0.000% { opacity: 0 } 3.110% { opacity: 0 } 4.207% { opacity: 1 } 10.427% { opacity: 1 } 11.524% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-3 { 0.000% { opacity: 0 } 3.659% { opacity: 0 } 3.660% { opacity: 1 } 10.976% { opacity: 1 } 10.977% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-4 { 0.000% { opacity: 0 } 3.659% { opacity: 0 } 3.660% { opacity: 1 } 10.976% { opacity: 1 } 10.977% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-5 { 0.000% { opacity: 0; transform: translate(258px, 144px) } 8.354% { opacity: 0; transform: translate(258px, 144px) } 8.841% { opacity: 1; transform: translate(258px, 144px) } 10.976% { opacity: 1; transform: translate(286px, 144px) } 11.463% { opacity: 0; transform: translate(286px, 144px) } 100.000% { opacity: 0; transform: translate(286px, 144px) } }
+@keyframes mo-device-indication-6 { 0.000% { opacity: 0 } 10.427% { opacity: 0 } 11.524% { opacity: 1 } 17.744% { opacity: 1 } 18.841% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-7 { 0.000% { opacity: 0 } 10.427% { opacity: 0 } 11.524% { opacity: 1 } 17.744% { opacity: 1 } 18.841% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-8 { 0.000% { opacity: 0 } 10.427% { opacity: 0 } 11.524% { opacity: 1 } 17.744% { opacity: 1 } 18.841% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-9 { 0.000% { opacity: 0 } 10.976% { opacity: 0 } 10.977% { opacity: 1 } 18.293% { opacity: 1 } 18.294% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-10 { 0.000% { opacity: 0 } 10.976% { opacity: 0 } 10.977% { opacity: 1 } 18.293% { opacity: 1 } 18.294% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-11 { 0.000% { opacity: 0; transform: translate(522px, 144px) } 15.671% { opacity: 0; transform: translate(522px, 144px) } 16.159% { opacity: 1; transform: translate(522px, 144px) } 18.293% { opacity: 1; transform: translate(550px, 144px) } 18.780% { opacity: 0; transform: translate(550px, 144px) } 100.000% { opacity: 0; transform: translate(550px, 144px) } }
+@keyframes mo-device-indication-12 { 0.000% { opacity: 0 } 17.744% { opacity: 0 } 18.841% { opacity: 1 } 25.061% { opacity: 1 } 26.159% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-13 { 0.000% { opacity: 0 } 17.744% { opacity: 0 } 18.841% { opacity: 1 } 25.061% { opacity: 1 } 26.159% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-14 { 0.000% { opacity: 0 } 17.744% { opacity: 0 } 18.841% { opacity: 1 } 25.061% { opacity: 1 } 26.159% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-15 { 0.000% { opacity: 0 } 18.293% { opacity: 0 } 18.294% { opacity: 1 } 25.610% { opacity: 1 } 25.611% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-16 { 0.000% { opacity: 0 } 18.293% { opacity: 0 } 18.294% { opacity: 1 } 25.610% { opacity: 1 } 25.611% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-17 { 0.000% { opacity: 0; transform: translate(786px, 144px) } 22.988% { opacity: 0; transform: translate(786px, 144px) } 23.476% { opacity: 1; transform: translate(786px, 144px) } 25.610% { opacity: 1; transform: translate(814px, 144px) } 26.098% { opacity: 0; transform: translate(814px, 144px) } 100.000% { opacity: 0; transform: translate(814px, 144px) } }
+@keyframes mo-device-indication-18 { 0.000% { opacity: 0 } 25.061% { opacity: 0 } 26.159% { opacity: 1 } 32.378% { opacity: 1 } 33.476% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-19 { 0.000% { opacity: 0 } 25.061% { opacity: 0 } 26.159% { opacity: 1 } 32.378% { opacity: 1 } 33.476% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-20 { 0.000% { opacity: 0 } 25.061% { opacity: 0 } 26.159% { opacity: 1 } 32.378% { opacity: 1 } 33.476% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-21 { 0.000% { opacity: 0 } 25.610% { opacity: 0 } 25.611% { opacity: 1 } 32.927% { opacity: 1 } 32.928% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-22 { 0.000% { opacity: 0 } 25.610% { opacity: 0 } 25.611% { opacity: 1 } 32.927% { opacity: 1 } 32.928% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-23 { 0.000% { opacity: 0; transform: translate(932px, 172px) } 30.305% { opacity: 0; transform: translate(932px, 172px) } 30.793% { opacity: 1; transform: translate(932px, 172px) } 32.927% { opacity: 1; transform: translate(932px, 224px) } 33.415% { opacity: 0; transform: translate(932px, 224px) } 100.000% { opacity: 0; transform: translate(932px, 224px) } }
+@keyframes mo-device-indication-24 { 0.000% { opacity: 0 } 32.378% { opacity: 0 } 33.476% { opacity: 1 } 39.695% { opacity: 1 } 40.793% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-25 { 0.000% { opacity: 0 } 32.378% { opacity: 0 } 33.476% { opacity: 1 } 39.695% { opacity: 1 } 40.793% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-26 { 0.000% { opacity: 0 } 32.378% { opacity: 0 } 33.476% { opacity: 1 } 39.695% { opacity: 1 } 40.793% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-27 { 0.000% { opacity: 0 } 32.927% { opacity: 0 } 32.928% { opacity: 1 } 40.244% { opacity: 1 } 40.245% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-28 { 0.000% { opacity: 0 } 32.927% { opacity: 0 } 32.928% { opacity: 1 } 40.244% { opacity: 1 } 40.245% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-29 { 0.000% { opacity: 0; transform: translate(814px, 252px) } 37.622% { opacity: 0; transform: translate(814px, 252px) } 38.110% { opacity: 1; transform: translate(814px, 252px) } 40.244% { opacity: 1; transform: translate(786px, 252px) } 40.732% { opacity: 0; transform: translate(786px, 252px) } 100.000% { opacity: 0; transform: translate(786px, 252px) } }
+@keyframes mo-device-indication-30 { 0.000% { opacity: 0 } 39.695% { opacity: 0 } 40.793% { opacity: 1 } 47.012% { opacity: 1 } 48.110% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-31 { 0.000% { opacity: 0 } 39.695% { opacity: 0 } 40.793% { opacity: 1 } 47.012% { opacity: 1 } 48.110% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-32 { 0.000% { opacity: 0 } 39.695% { opacity: 0 } 40.793% { opacity: 1 } 47.012% { opacity: 1 } 48.110% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-33 { 0.000% { opacity: 0 } 40.244% { opacity: 0 } 40.245% { opacity: 1 } 47.561% { opacity: 1 } 47.562% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-34 { 0.000% { opacity: 0 } 40.244% { opacity: 0 } 40.245% { opacity: 1 } 47.561% { opacity: 1 } 47.562% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-35 { 0.000% { opacity: 0; transform: translate(550px, 252px) } 44.939% { opacity: 0; transform: translate(550px, 252px) } 45.427% { opacity: 1; transform: translate(550px, 252px) } 47.561% { opacity: 1; transform: translate(522px, 252px) } 48.049% { opacity: 0; transform: translate(522px, 252px) } 100.000% { opacity: 0; transform: translate(522px, 252px) } }
+@keyframes mo-device-indication-36 { 0.000% { opacity: 0 } 47.012% { opacity: 0 } 48.110% { opacity: 1 } 54.329% { opacity: 1 } 55.427% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-37 { 0.000% { opacity: 0 } 47.012% { opacity: 0 } 48.110% { opacity: 1 } 54.329% { opacity: 1 } 55.427% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-38 { 0.000% { opacity: 0 } 47.012% { opacity: 0 } 48.110% { opacity: 1 } 54.329% { opacity: 1 } 55.427% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-39 { 0.000% { opacity: 0 } 47.561% { opacity: 0 } 47.562% { opacity: 1 } 54.878% { opacity: 1 } 54.879% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-40 { 0.000% { opacity: 0 } 47.561% { opacity: 0 } 47.562% { opacity: 1 } 54.878% { opacity: 1 } 54.879% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-41 { 0.000% { opacity: 0; transform: translate(286px, 252px) } 52.256% { opacity: 0; transform: translate(286px, 252px) } 52.744% { opacity: 1; transform: translate(286px, 252px) } 54.878% { opacity: 1; transform: translate(258px, 252px) } 55.366% { opacity: 0; transform: translate(258px, 252px) } 100.000% { opacity: 0; transform: translate(258px, 252px) } }
+@keyframes mo-device-indication-42 { 0.000% { opacity: 0 } 54.329% { opacity: 0 } 55.427% { opacity: 1 } 61.646% { opacity: 1 } 62.744% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-43 { 0.000% { opacity: 0 } 54.329% { opacity: 0 } 55.427% { opacity: 1 } 61.646% { opacity: 1 } 62.744% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-44 { 0.000% { opacity: 0 } 54.329% { opacity: 0 } 55.427% { opacity: 1 } 61.646% { opacity: 1 } 62.744% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-45 { 0.000% { opacity: 0 } 54.878% { opacity: 0 } 54.879% { opacity: 1 } 62.195% { opacity: 1 } 62.196% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-46 { 0.000% { opacity: 0 } 54.878% { opacity: 0 } 54.879% { opacity: 1 } 62.195% { opacity: 1 } 62.196% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-47 { 0.000% { opacity: 0; transform: translate(140px, 280px) } 59.573% { opacity: 0; transform: translate(140px, 280px) } 60.061% { opacity: 1; transform: translate(140px, 280px) } 62.195% { opacity: 1; transform: translate(140px, 332px) } 62.683% { opacity: 0; transform: translate(140px, 332px) } 100.000% { opacity: 0; transform: translate(140px, 332px) } }
+@keyframes mo-device-indication-48 { 0.000% { opacity: 0 } 61.646% { opacity: 0 } 62.744% { opacity: 1 } 68.963% { opacity: 1 } 70.061% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-49 { 0.000% { opacity: 0 } 61.646% { opacity: 0 } 62.744% { opacity: 1 } 68.963% { opacity: 1 } 70.061% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-50 { 0.000% { opacity: 0 } 61.646% { opacity: 0 } 62.744% { opacity: 1 } 68.963% { opacity: 1 } 70.061% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-51 { 0.000% { opacity: 0 } 62.195% { opacity: 0 } 62.196% { opacity: 1 } 69.512% { opacity: 1 } 69.513% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-52 { 0.000% { opacity: 0 } 62.195% { opacity: 0 } 62.196% { opacity: 1 } 69.512% { opacity: 1 } 69.513% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-53 { 0.000% { opacity: 0; transform: translate(258px, 360px) } 66.890% { opacity: 0; transform: translate(258px, 360px) } 67.378% { opacity: 1; transform: translate(258px, 360px) } 69.512% { opacity: 1; transform: translate(286px, 360px) } 70.000% { opacity: 0; transform: translate(286px, 360px) } 100.000% { opacity: 0; transform: translate(286px, 360px) } }
+@keyframes mo-device-indication-54 { 0.000% { opacity: 0 } 68.963% { opacity: 0 } 70.061% { opacity: 1 } 76.280% { opacity: 1 } 77.378% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-55 { 0.000% { opacity: 0 } 68.963% { opacity: 0 } 70.061% { opacity: 1 } 76.280% { opacity: 1 } 77.378% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-56 { 0.000% { opacity: 0 } 68.963% { opacity: 0 } 70.061% { opacity: 1 } 76.280% { opacity: 1 } 77.378% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-57 { 0.000% { opacity: 0 } 69.512% { opacity: 0 } 69.513% { opacity: 1 } 76.829% { opacity: 1 } 76.830% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-58 { 0.000% { opacity: 0 } 69.512% { opacity: 0 } 69.513% { opacity: 1 } 76.829% { opacity: 1 } 76.830% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-59 { 0.000% { opacity: 0; transform: translate(522px, 360px) } 74.207% { opacity: 0; transform: translate(522px, 360px) } 74.695% { opacity: 1; transform: translate(522px, 360px) } 76.829% { opacity: 1; transform: translate(550px, 360px) } 77.317% { opacity: 0; transform: translate(550px, 360px) } 100.000% { opacity: 0; transform: translate(550px, 360px) } }
+@keyframes mo-device-indication-60 { 0.000% { opacity: 0 } 76.280% { opacity: 0 } 77.378% { opacity: 1 } 83.598% { opacity: 1 } 84.695% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-61 { 0.000% { opacity: 0 } 76.280% { opacity: 0 } 77.378% { opacity: 1 } 83.598% { opacity: 1 } 84.695% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-62 { 0.000% { opacity: 0 } 76.280% { opacity: 0 } 77.378% { opacity: 1 } 83.598% { opacity: 1 } 84.695% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-63 { 0.000% { opacity: 0 } 76.829% { opacity: 0 } 76.830% { opacity: 1 } 84.146% { opacity: 1 } 84.147% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-64 { 0.000% { opacity: 0 } 76.829% { opacity: 0 } 76.830% { opacity: 1 } 84.146% { opacity: 1 } 84.147% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-65 { 0.000% { opacity: 0; transform: translate(786px, 360px) } 81.524% { opacity: 0; transform: translate(786px, 360px) } 82.012% { opacity: 1; transform: translate(786px, 360px) } 84.146% { opacity: 1; transform: translate(814px, 360px) } 84.634% { opacity: 0; transform: translate(814px, 360px) } 100.000% { opacity: 0; transform: translate(814px, 360px) } }
+@keyframes mo-device-indication-66 { 0.000% { opacity: 0 } 83.598% { opacity: 0 } 84.695% { opacity: 1 } 90.915% { opacity: 1 } 92.012% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-67 { 0.000% { opacity: 0 } 83.598% { opacity: 0 } 84.695% { opacity: 1 } 90.915% { opacity: 1 } 92.012% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-68 { 0.000% { opacity: 0 } 83.598% { opacity: 0 } 84.695% { opacity: 1 } 90.915% { opacity: 1 } 92.012% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-69 { 0.000% { opacity: 0 } 84.146% { opacity: 0 } 84.147% { opacity: 1 } 91.463% { opacity: 1 } 91.464% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-indication-70 { 0.000% { opacity: 0 } 84.146% { opacity: 0 } 84.147% { opacity: 1 } 91.463% { opacity: 1 } 91.464% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

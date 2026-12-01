@@ -10,6 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
+import motion  # noqa: E402
 from figure import MX, S2, S3, S4  # noqa: E402
 
 W = 1120
@@ -36,7 +37,7 @@ def build():
     f.block(X[1], yt, BW, BH, '1 it names the device', 'model exact; maker, ASCII case aside')
     f.block(X[2], yt, BW, BH, '2 its status is enabled', 'the program enables Gold only')
     f.block(X[3], yt, BW, BH, '3 its matchexpr holds', 'or it has none')
-    ym = yt + BH / 2.0
+    ym = ym0 = yt + BH / 2.0
     for a, b in zip(X, X[1:]):
         f.arrow([(a + BW + 2, ym), (b - 2, ym)])
     xa = X[3] + BW / 2.0
@@ -60,6 +61,34 @@ def build():
 
     ly = f.legend(yc + BH + 40, [('amb', 'the DDF chosen'), ('blk', 'a test, a candidate'),
                                  ('tag', 'outside ddf')])
+
+    # the three candidates found in turn, the choice moving to the user's
+    m = motion.Motion(f, 'ddf-match', period=14)
+
+    def card(x, name, sub, kind):
+        box, tn, ts = figure.KIND[kind]
+        return (motion.rect(x, yc, cw, BH, box) + motion.text(x + 12, yc + BH / 2.0 - 3, name, tn) +
+                motion.text(x + 12, yc + BH / 2.0 + 13, sub, ts))
+
+    cards = [("deCONZ v2's, Gold", 'read first: chosen so far'),
+             ("deCONZ v2's, Gold", 'no better than the first: passed over'),
+             ("the user's, Gold", "the user's over deCONZ v2's: chosen")]
+    t = 0.4
+    for i in range(3):
+        if i == 2:
+            m.at(0, t + 3 * 0.45 + 0.4, card(cx[2], cards[2][0], cards[2][1], 'blk'), 0)
+        for a, b in zip(X, X[1:]):
+            m.travel([(a + BW + 2, ym0), (b - 2, ym0)], t, t + 0.4)
+            t += 0.45
+        m.travel([(xa, yt + BH + 2), (xa, yg + 5)], t, t + 0.3)
+        t += 0.4
+        if i == 0:
+            m.at(t, t + 2 * 2.95, card(cx[0], cards[0][0], cards[0][1], 'amb'), 0)
+        elif i == 1:
+            m.at(t, t + 1.4, motion.rect(cx[1] - 3, yc - 3, cw + 6, BH + 6, 'f-now'), 0.3)
+            m.at(t, t + 1.4, card(cx[1], cards[1][0], cards[1][1], 'blk'), 0)
+        t += 1.2
+    m.end()
     f.h = ly + S4
     return f
 

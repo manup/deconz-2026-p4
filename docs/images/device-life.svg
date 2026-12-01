@@ -60,4 +60,72 @@
 <text class="f-sub" x="435.12" y="477">kept</text>
 <rect class="f-gap" x="480.24" y="468" width="18" height="12" rx="1"/>
 <text class="f-sub" x="506.24" y="477">a dead end</text>
+<g class="mo-device-life mo-device-life-0"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-life mo-device-life-1"><rect class="f-now" x="170" y="228" width="170" height="56" rx="2"/></g>
+<g class="mo-device-life mo-device-life-2"><text class="f-aid" x="182" y="253">interview</text></g>
+<g class="mo-device-life mo-device-life-3"><text class="f-asub" x="182" y="269">what it is: ZDP, Basic</text></g>
+<g class="mo-device-life mo-device-life-4"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-life mo-device-life-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-life mo-device-life-6"><rect class="f-now" x="622" y="228" width="160" height="56" rx="2"/></g>
+<g class="mo-device-life mo-device-life-7"><text class="f-aid" x="634" y="253">resources</text></g>
+<g class="mo-device-life mo-device-life-8"><text class="f-asub" x="634" y="269">made from the DDF</text></g>
+<g class="mo-device-life mo-device-life-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-life mo-device-life-10"><rect class="f-now" x="838" y="175" width="210" height="46" rx="2"/></g>
+<g class="mo-device-life mo-device-life-11"><text class="f-aid" x="850" y="195">binding rounds</text></g>
+<g class="mo-device-life mo-device-life-12"><text class="f-asub" x="850" y="211">made, then checked again</text></g>
+<g class="mo-device-life mo-device-life-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-life mo-device-life-14"><rect class="f-now" x="838" y="233" width="210" height="46" rx="2"/></g>
+<g class="mo-device-life mo-device-life-15"><text class="f-aid" x="850" y="253">reads</text></g>
+<g class="mo-device-life mo-device-life-16"><text class="f-asub" x="850" y="269">due items, on the tick</text></g>
+<g class="mo-device-life mo-device-life-17"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-device-life mo-device-life-18"><rect class="f-now" x="838" y="291" width="210" height="46" rx="2"/></g>
+<g class="mo-device-life mo-device-life-19"><text class="f-aid" x="850" y="311">requests</text></g>
+<g class="mo-device-life mo-device-life-20"><text class="f-asub" x="850" y="327">REST commands, seen through</text></g>
+<style>.mo-device-life { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-device-life { animation-duration: 10s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-device-life { animation-play-state: paused; }
+figure.diagram .mo-device-life-0 { animation-name: mo-device-life-0; }
+figure.diagram .mo-device-life-1 { animation-name: mo-device-life-1; }
+figure.diagram .mo-device-life-2 { animation-name: mo-device-life-2; }
+figure.diagram .mo-device-life-3 { animation-name: mo-device-life-3; }
+figure.diagram .mo-device-life-4 { animation-name: mo-device-life-4; }
+figure.diagram .mo-device-life-5 { animation-name: mo-device-life-5; }
+figure.diagram .mo-device-life-6 { animation-name: mo-device-life-6; }
+figure.diagram .mo-device-life-7 { animation-name: mo-device-life-7; }
+figure.diagram .mo-device-life-8 { animation-name: mo-device-life-8; }
+figure.diagram .mo-device-life-9 { animation-name: mo-device-life-9; }
+figure.diagram .mo-device-life-10 { animation-name: mo-device-life-10; }
+figure.diagram .mo-device-life-11 { animation-name: mo-device-life-11; }
+figure.diagram .mo-device-life-12 { animation-name: mo-device-life-12; }
+figure.diagram .mo-device-life-13 { animation-name: mo-device-life-13; }
+figure.diagram .mo-device-life-14 { animation-name: mo-device-life-14; }
+figure.diagram .mo-device-life-15 { animation-name: mo-device-life-15; }
+figure.diagram .mo-device-life-16 { animation-name: mo-device-life-16; }
+figure.diagram .mo-device-life-17 { animation-name: mo-device-life-17; }
+figure.diagram .mo-device-life-18 { animation-name: mo-device-life-18; }
+figure.diagram .mo-device-life-19 { animation-name: mo-device-life-19; }
+figure.diagram .mo-device-life-20 { animation-name: mo-device-life-20; }
+}
+@keyframes mo-device-life-0 { 0.000% { opacity: 0; transform: translate(24px, 256px) } 3.200% { opacity: 0; transform: translate(24px, 256px) } 4.000% { opacity: 1; transform: translate(24px, 256px) } 12.000% { opacity: 1; transform: translate(168px, 256px) } 12.800% { opacity: 0; transform: translate(168px, 256px) } 100.000% { opacity: 0; transform: translate(168px, 256px) } }
+@keyframes mo-device-life-1 { 0.000% { opacity: 0 } 11.100% { opacity: 0 } 12.900% { opacity: 1 } 29.100% { opacity: 1 } 30.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-life-2 { 0.000% { opacity: 0 } 11.100% { opacity: 0 } 12.900% { opacity: 1 } 29.100% { opacity: 1 } 30.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-life-3 { 0.000% { opacity: 0 } 11.100% { opacity: 0 } 12.900% { opacity: 1 } 29.100% { opacity: 1 } 30.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-life-4 { 0.000% { opacity: 0; transform: translate(342px, 256px) } 29.200% { opacity: 0; transform: translate(342px, 256px) } 30.000% { opacity: 1; transform: translate(342px, 256px) } 35.000% { opacity: 1; transform: translate(394px, 256px) } 35.800% { opacity: 0; transform: translate(394px, 256px) } 100.000% { opacity: 0; transform: translate(394px, 256px) } }
+@keyframes mo-device-life-5 { 0.000% { opacity: 0; transform: translate(568px, 256px) } 45.200% { opacity: 0; transform: translate(568px, 256px) } 46.000% { opacity: 1; transform: translate(568px, 256px) } 51.000% { opacity: 1; transform: translate(620px, 256px) } 51.800% { opacity: 0; transform: translate(620px, 256px) } 100.000% { opacity: 0; transform: translate(620px, 256px) } }
+@keyframes mo-device-life-6 { 0.000% { opacity: 0 } 50.100% { opacity: 0 } 51.900% { opacity: 1 } 63.100% { opacity: 1 } 64.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-life-7 { 0.000% { opacity: 0 } 50.100% { opacity: 0 } 51.900% { opacity: 1 } 63.100% { opacity: 1 } 64.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-life-8 { 0.000% { opacity: 0 } 50.100% { opacity: 0 } 51.900% { opacity: 1 } 63.100% { opacity: 1 } 64.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-life-9 { 0.000% { opacity: 0; transform: translate(784px, 256px) } 63.200% { opacity: 0; transform: translate(784px, 256px) } 64.000% { opacity: 1; transform: translate(784px, 256px) } 65.600% { opacity: 1; transform: translate(806px, 256px) } 69.818% { opacity: 1; transform: translate(806px, 198px) } 72.000% { opacity: 1; transform: translate(836px, 198px) } 72.800% { opacity: 0; transform: translate(836px, 198px) } 100.000% { opacity: 0; transform: translate(836px, 198px) } }
+@keyframes mo-device-life-10 { 0.000% { opacity: 0 } 71.100% { opacity: 0 } 72.900% { opacity: 1 } 95.100% { opacity: 1 } 96.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-life-11 { 0.000% { opacity: 0 } 71.100% { opacity: 0 } 72.900% { opacity: 1 } 95.100% { opacity: 1 } 96.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-life-12 { 0.000% { opacity: 0 } 71.100% { opacity: 0 } 72.900% { opacity: 1 } 95.100% { opacity: 1 } 96.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-life-13 { 0.000% { opacity: 0; transform: translate(784px, 256px) } 63.200% { opacity: 0; transform: translate(784px, 256px) } 64.000% { opacity: 1; transform: translate(784px, 256px) } 67.385% { opacity: 1; transform: translate(806px, 256px) } 67.386% { opacity: 1; transform: translate(806px, 256px) } 72.000% { opacity: 1; transform: translate(836px, 256px) } 72.800% { opacity: 0; transform: translate(836px, 256px) } 100.000% { opacity: 0; transform: translate(836px, 256px) } }
+@keyframes mo-device-life-14 { 0.000% { opacity: 0 } 71.100% { opacity: 0 } 72.900% { opacity: 1 } 95.100% { opacity: 1 } 96.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-life-15 { 0.000% { opacity: 0 } 71.100% { opacity: 0 } 72.900% { opacity: 1 } 95.100% { opacity: 1 } 96.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-life-16 { 0.000% { opacity: 0 } 71.100% { opacity: 0 } 72.900% { opacity: 1 } 95.100% { opacity: 1 } 96.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-life-17 { 0.000% { opacity: 0; transform: translate(784px, 256px) } 63.200% { opacity: 0; transform: translate(784px, 256px) } 64.000% { opacity: 1; transform: translate(784px, 256px) } 65.600% { opacity: 1; transform: translate(806px, 256px) } 69.818% { opacity: 1; transform: translate(806px, 314px) } 72.000% { opacity: 1; transform: translate(836px, 314px) } 72.800% { opacity: 0; transform: translate(836px, 314px) } 100.000% { opacity: 0; transform: translate(836px, 314px) } }
+@keyframes mo-device-life-18 { 0.000% { opacity: 0 } 71.100% { opacity: 0 } 72.900% { opacity: 1 } 95.100% { opacity: 1 } 96.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-life-19 { 0.000% { opacity: 0 } 71.100% { opacity: 0 } 72.900% { opacity: 1 } 95.100% { opacity: 1 } 96.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-life-20 { 0.000% { opacity: 0 } 71.100% { opacity: 0 } 72.900% { opacity: 1 } 95.100% { opacity: 1 } 96.900% { opacity: 0 } 100.000% { opacity: 0 } }</style>
 </svg>
