@@ -1,0 +1,587 @@
+{
+  "grph": 0,
+  "points": {
+    "reach.c": [0, 0], "reach.s": [36, 0], "ripple1.c": [0, 0], "ripple1.s": [25, 0], "ripple2.c": [0, 0],
+    "ripple2.s": [25, 0], "case.c": [0, 0], "case.s": [24, 0], "face.c": [0, 0], "face.s": [18, 0], "lit.c": [0, 0],
+    "lit.s": [18, 0], "dot.c": [0, 0], "dot.s": [3.2, 0], "label": [0, 42]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "detail": {"width": 0.6, "stroke": 2, "cap": "round", "join": "round"},
+    "detail-fill": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "fine": {"width": 0.45, "stroke": 3, "cap": "round", "join": "round"},
+    "amber": {"fill": 5, "fillKind": "solid", "line": "none"},
+    "none": {"fillKind": "none", "line": "none"},
+    "ripple": {"width": 1.0, "stroke": 7, "cap": "round"},
+    "dot": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid"}
+  },
+  "textStyles": {
+    "value": {"size": 5.2, "colour": 2, "weight": 500, "align": "centre"},
+    "gesture": {"size": 5.2, "colour": 1, "weight": 600, "align": "centre"}
+  },
+  "groups": {
+    "button": {"symbol": true},
+    "ripple1": {"parent": "button", "order": 1, "opacity": 0},
+    "ripple2": {"parent": "button", "order": 1, "opacity": 0},
+    "face-g": {"parent": "button", "order": 3},
+    "lit": {"parent": "face-g", "order": 1, "opacity": 0}
+  },
+  "paths": {
+    "reach": {"group": "button", "style": "none", "start": "reach.s", "segments": [["circle", "reach.c"]]},
+    "ripple1": {"group": "ripple1", "style": "ripple", "start": "ripple1.s", "segments": [["circle", "ripple1.c"]]},
+    "ripple2": {"group": "ripple2", "style": "ripple", "start": "ripple2.s", "segments": [["circle", "ripple2.c"]]},
+    "case": {"group": "button", "style": "body", "order": 2, "start": "case.s", "segments": [["circle", "case.c"]]},
+    "face": {"group": "face-g", "style": "detail-fill", "start": "face.s", "segments": [["circle", "face.c"]]},
+    "lit": {"group": "lit", "style": "amber", "start": "lit.s", "segments": [["circle", "lit.c"]]},
+    "dot": {"group": "face-g", "style": "dot", "order": 2, "start": "dot.s", "segments": [["circle", "dot.c"]]}
+  },
+  "texts": {
+    "single": {"group": "button", "style": "gesture", "at": "label", "text": "single press"},
+    "double": {"group": "button", "style": "gesture", "at": "label", "text": "double press"},
+    "hold": {"group": "button", "style": "gesture", "at": "label", "text": "hold"},
+    "event": {"group": "button", "style": "value", "at": "label", "text": "event {}", "input": "state/buttonevent", "divisor": 1, "decimals": 0}
+  },
+  "tags": [["face-g", "button", "1"]],
+  "symbols": {
+    "button": {
+      "root": "button",
+      "inputs": {
+        "state/buttonevent": {
+          "kind": "number",
+          "min": 0,
+          "max": 9999,
+          "initial": 0
+        },
+        "pressed": {
+          "kind": "trigger"
+        }
+      },
+      "hits": [
+        [
+          "face-g",
+          "click",
+          "pressed"
+        ]
+      ],
+      "timelines": {
+        "rest": {
+          "length": 1,
+          "tracks": [
+            [
+              "single",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              "double",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              "hold",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              "event",
+              "visible",
+              [
+                [
+                  0,
+                  1
+                ]
+              ]
+            ]
+          ]
+        },
+        "single": {
+          "length": 1400,
+          "tracks": [
+            [
+              "single",
+              "visible",
+              [
+                [
+                  0,
+                  1
+                ]
+              ]
+            ],
+            [
+              "double",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              "hold",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              "event",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              "ripple1",
+              "opacity",
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  650,
+                  0
+                ]
+              ]
+            ],
+            [
+              "ripple1",
+              "scaleX",
+              [
+                [
+                  0,
+                  1,
+                  "cubic",
+                  [
+                    0.2,
+                    0,
+                    0.3,
+                    1
+                  ]
+                ],
+                [
+                  650,
+                  1.42
+                ]
+              ]
+            ],
+            [
+              "ripple1",
+              "scaleY",
+              [
+                [
+                  0,
+                  1,
+                  "cubic",
+                  [
+                    0.2,
+                    0,
+                    0.3,
+                    1
+                  ]
+                ],
+                [
+                  650,
+                  1.42
+                ]
+              ]
+            ],
+            [
+              "lit",
+              "opacity",
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  120,
+                  1
+                ],
+                [
+                  500,
+                  0
+                ]
+              ]
+            ]
+          ]
+        },
+        "double": {
+          "length": 1400,
+          "tracks": [
+            [
+              "single",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              "double",
+              "visible",
+              [
+                [
+                  0,
+                  1
+                ]
+              ]
+            ],
+            [
+              "hold",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              "event",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              "ripple1",
+              "opacity",
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  650,
+                  0
+                ]
+              ]
+            ],
+            [
+              "ripple1",
+              "scaleX",
+              [
+                [
+                  0,
+                  1,
+                  "cubic",
+                  [
+                    0.2,
+                    0,
+                    0.3,
+                    1
+                  ]
+                ],
+                [
+                  650,
+                  1.42
+                ]
+              ]
+            ],
+            [
+              "ripple1",
+              "scaleY",
+              [
+                [
+                  0,
+                  1,
+                  "cubic",
+                  [
+                    0.2,
+                    0,
+                    0.3,
+                    1
+                  ]
+                ],
+                [
+                  650,
+                  1.42
+                ]
+              ]
+            ],
+            [
+              "ripple2",
+              "opacity",
+              [
+                [
+                  260,
+                  1
+                ],
+                [
+                  910,
+                  0
+                ]
+              ]
+            ],
+            [
+              "ripple2",
+              "scaleX",
+              [
+                [
+                  260,
+                  1,
+                  "cubic",
+                  [
+                    0.2,
+                    0,
+                    0.3,
+                    1
+                  ]
+                ],
+                [
+                  910,
+                  1.42
+                ]
+              ]
+            ],
+            [
+              "ripple2",
+              "scaleY",
+              [
+                [
+                  260,
+                  1,
+                  "cubic",
+                  [
+                    0.2,
+                    0,
+                    0.3,
+                    1
+                  ]
+                ],
+                [
+                  910,
+                  1.42
+                ]
+              ]
+            ],
+            [
+              "lit",
+              "opacity",
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  120,
+                  1
+                ],
+                [
+                  200,
+                  0.2
+                ],
+                [
+                  260,
+                  1
+                ],
+                [
+                  380,
+                  1
+                ],
+                [
+                  760,
+                  0
+                ]
+              ]
+            ]
+          ]
+        },
+        "hold": {
+          "length": 1600,
+          "tracks": [
+            [
+              "single",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              "double",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              "hold",
+              "visible",
+              [
+                [
+                  0,
+                  1
+                ]
+              ]
+            ],
+            [
+              "event",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              "lit",
+              "opacity",
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  800,
+                  0.55
+                ],
+                [
+                  1600,
+                  1
+                ]
+              ]
+            ],
+            [
+              "ripple1",
+              "opacity",
+              [
+                [
+                  0,
+                  0.8
+                ],
+                [
+                  800,
+                  0.25
+                ],
+                [
+                  1600,
+                  0.8
+                ]
+              ]
+            ],
+            [
+              "ripple1",
+              "scaleX",
+              [
+                [
+                  0,
+                  1.16
+                ]
+              ]
+            ],
+            [
+              "ripple1",
+              "scaleY",
+              [
+                [
+                  0,
+                  1.16
+                ]
+              ]
+            ]
+          ]
+        }
+      },
+      "machines": {
+        "gesture": {
+          "initial": "rest",
+          "states": {
+            "rest": {
+              "timeline": "rest",
+              "mode": "once"
+            },
+            "single": {
+              "timeline": "single",
+              "mode": "once",
+              "next": "rest"
+            },
+            "double": {
+              "timeline": "double",
+              "mode": "once",
+              "next": "rest"
+            },
+            "hold": {
+              "timeline": "hold",
+              "mode": "loop"
+            }
+          },
+          "transitions": [
+            {
+              "from": "*",
+              "to": "single",
+              "input": "pressed",
+              "test": "any",
+              "event": [
+                "button",
+                1002
+              ]
+            },
+            {
+              "from": "*",
+              "to": "single",
+              "input": "state/buttonevent",
+              "test": "equal",
+              "a": 1002
+            },
+            {
+              "from": "*",
+              "to": "double",
+              "input": "state/buttonevent",
+              "test": "equal",
+              "a": 1004
+            },
+            {
+              "from": "*",
+              "to": "hold",
+              "input": "state/buttonevent",
+              "test": "equal",
+              "a": 1001
+            },
+            {
+              "from": "*",
+              "to": "rest",
+              "input": "state/buttonevent",
+              "test": "equal",
+              "a": 1003
+            }
+          ]
+        }
+      }
+    }
+  }
+}
