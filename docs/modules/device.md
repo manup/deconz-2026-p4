@@ -36,7 +36,7 @@ The Overview shows what crosses to the core actor and the REST API. The one thin
 
 ### A frame from a device
 
-![A chain of twelve calls in a snake of three rows, which every frame from a device passes in the same order. First the device is found and counted as heard; then come the answers a machine may be waiting for, the items set by their parse functions, highlighted, and the open requests' verdicts; last, because a device heard is awake, whatever waited for it goes. A dashed exit early on: a device without resources goes no further, unless its interview awaits the frame. On the site an attribute report from a plug plays through, and most steps pass it by.](../images/device-indication.png)
+![A chain of twelve calls in a snake of three rows, which every frame from a device passes in the same order. First the device is found and counted as heard; then come the answers a machine may be waiting for, the items set by their parse functions, highlighted, and the open requests' verdicts; last, because a device heard is awake, a round or a request that waited for it goes, and its reads on a frame that marks it awake. A dashed exit early on: a device without resources goes no further, unless its interview awaits the frame. On the site an attribute report from a plug plays through, and most steps pass it by.](../images/device-indication.png)
 
 ### One step of a machine
 

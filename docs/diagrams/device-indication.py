@@ -33,7 +33,7 @@ ST = [  # name, what it does, what it does for the report played
      'FINISHED'),
     ('DeviceBind_Tell', 'awake: a round that waited starts', 'its receiver is on: nothing waited'),
     ('DeviceRequest_Turn', 'awake: a request that waited goes', 'nothing waits to be sent'),
-    ('DeviceRead_Heard', 'awake: its items due read now', 'a report is no awake frame: no visit'),
+    ('DeviceRead_Heard', 'an awake frame: items due read', 'a report is no awake frame: no visit'),
     ('Device_SyncAll', 'the devices\' own items up to date', 'lastupdated and the rest, for the REST API'),
 ]
 
@@ -78,7 +78,7 @@ def build():
     jx, jy = MX, ry + 34
     m = motion.Motion(f, 'device-indication', period=len(ST) * 1.2 + 2.0)
     still1 = 'one report sets the items, and gives a request its verdict, in the same turn'
-    still2 = 'a sleeper heard is awake: what waited for it, a round, a request, its reads, goes now'
+    still2 = 'a sleeper heard is awake: a round or a request that waited goes now, its reads on an awake frame'
     f.fits(still1, 'f-msg', W - 2 * MX, 'the still readout')
     f.fits(still2, 'f-sub', W - 2 * MX, 'the still readout')
     m.still(motion.text(jx, jy, still1, 'f-msg'))
