@@ -153,7 +153,7 @@ Host: localhost:8080
 
 The success comes at once; each light is then told on its own:
 
-![Two lanes, light 5 and light 6, along moments not to scale. Light 5 is sent Add Group 3 at 0 seconds and answers SUCCESS. Light 6 is sent Add Group 3 at 0.25 seconds, again at 10.25 and at 20.25, never answering, and is given up at 30.25. Thirty minutes later each light is asked Get Group Membership: light 5 lists group 3, so nothing is done; light 6 lists group 1 but not 3, so it is sent Add Group 3 again and answers SUCCESS.](../images/api-groups-membership.png)
+![Two lanes, light 5 and light 6, along moments not to scale. Light 5 is sent Add Group 3 at 0 seconds and answers SUCCESS. Light 6 is sent Add Group 3 at 0.25 seconds, again at 10.25 and at 20.25, never answering, and is given up at 30.25. At its next check, within 30 minutes, each light is asked Get Group Membership: light 5 lists group 3, so nothing is done; light 6 lists group 1 but not 3, so it is sent Add Group 3 again and answers SUCCESS.](../images/api-groups-membership.png)
 
 A light that isn't reachable is told once it is heard again. Taking a light out sends Remove Group the same way.
 

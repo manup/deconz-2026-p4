@@ -27,9 +27,9 @@ STEP = 78
 # (question, its no: outcome name, outcome line, kind)
 ROWS = [
     ('a path under /api?', '404, error 3', 'resource not available, when no file of the web app either', 'gap'),
-    ('an API key in it?', 'POST /api: a key made', 'any other method: 404, error 4', 'blk'),
+    ('an API key in it?', 'POST /api: a key', 'from this host or while unlocked; other methods: 404, error 4', 'blk'),
     ('the key known?', 'GET /api/<any>/config', 'the short configuration; else 403, error 1', 'blk'),
-    ('a resource named?', 'GET /api/<apikey>', 'everything at once', 'blk'),
+    ('a resource named?', 'GET /api/<apikey>', 'everything at once; any other method: 404, error 4', 'blk'),
     ('one p4 serves?', '404', 'error 3 for a GET, error 4 for any other', 'gap'),
 ]
 
@@ -87,7 +87,7 @@ def build():
     t = run(0.4, down[:6])
     lit(QX, yc, QW, 'its call', 'the resource answers', t, 4.4)
 
-    say(4.6, 8.8, 'GET /api/config, without an API key: the short configuration')
+    say(4.6, 8.8, 'GET /api/config: config sits where a key goes, no key is named so: the short configuration')
     t = run(4.8, down[:3] + [right[2]])
     lit(OX, ys[2], OW, ROWS[2][1], ROWS[2][2], t, 8.8)
 

@@ -391,7 +391,7 @@ Each key is answered at its own address, in the order of the keys' names, with t
 
 The gateway goes on after the answer until the light says it is at its values:
 
-![A state machine of five states and three ends. CALL, a send due, goes to SENDING on the light's turn; SENDING goes back to CALL if the frame isn't sent or no confirm comes in 20 seconds, and on to SYNC once confirmed. In SYNC, highlighted, the gateway waits for the value; heard at its value, at any time, the change is FINISHED. After 5 seconds without it, READ and READING read the value back and return to SYNC; if 5 seconds after a read it is still not at its value, the commands are sent again from CALL. From any state a response other than SUCCESS ends it REFUSED, and 180 seconds after its start FAILED. On the site two cases play in real time: a report lost and read back, and a light that missed the command and is sent it again.](../images/api-lights-statechange.png)
+![A state machine: the commands are sent, then the value is waited for in SYNC, highlighted. Heard at its value, the change is finished. Not heard so within 5 seconds, the value is read back; still not at its value 5 seconds after the read, the commands are sent again. A refusal ends it at once, and 180 seconds after its start it has failed. On the site two cases play in real time: a report lost and read back, and a light that missed the command and is sent it again.](../images/api-lights-statechange.png)
 
 A later PUT that sets the same state replaces a change still open. A change that ends REFUSED or FAILED tells nothing of its own: GET keeps what the light said last.
 

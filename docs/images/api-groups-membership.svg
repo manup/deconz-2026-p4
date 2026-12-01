@@ -39,7 +39,7 @@
 <path class="f-tick" d="M684 310 L684 315"/>
 <text class="f-axl" x="684" y="329">30.25 s</text>
 <path class="f-tick" d="M824 310 L824 315"/>
-<text class="f-axl" x="824" y="329">30 min later</text>
+<text class="f-axl" x="824" y="329">its next check</text>
 <path class="f-br" d="M804 316 L810 304 M810 316 L816 304"/>
 <text class="f-sub" x="120" y="352">not to scale: one command each 250 ms, an answer waited for 10 s, three tries; every 30 minutes each light heard in the last 5 is asked what it holds</text>
 <rect class="f-tag" x="24" y="375" width="18" height="12" rx="1"/>

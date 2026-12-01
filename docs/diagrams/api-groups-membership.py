@@ -21,7 +21,7 @@ PATHS = ['src/group/group.c', 'src/group/group.h', 'src/api_write/api_write_grou
 SYMBOLS = ['Group_AddLight', 'Group_Turn', 'GROUP_OP_ADD', 'GROUP_OP_READ', 'GROUP_PACE_MS', 'GROUP_RETRY_MS',
            'GROUP_TRIES_MAX', 'GROUP_READ_EVERY_MS', 'GROUP_READ_HEARD_MS']
 
-MOMENTS = ['0 s', '0.25 s', '10.25 s', '20.25 s', '30.25 s', '30 min later']
+MOMENTS = ['0 s', '0.25 s', '10.25 s', '20.25 s', '30.25 s', 'its next check']
 
 # per light: (column, command, outcome, kind of outcome)
 LANES = [

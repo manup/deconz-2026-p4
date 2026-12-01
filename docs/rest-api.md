@@ -10,13 +10,13 @@ A client can make an API key, open the network for joining, read devices, read, 
 
 Paths below start with `/api/<apikey>` unless they are written out in full. PUT also means PATCH where deCONZ v2 takes both.
 
-![A column of five questions a request meets in order, each with its answer to the right for a no. Not a path under /api, and no file of the web app either: 404, error 3. No API key in it: POST /api makes a key, any other method gets 404, error 4. The key not known: GET of its config gives the short configuration, anything else 403, error 1. No resource named: GET /api/<apikey> gives everything at once. A resource p4 doesn't serve: 404, error 3 for a GET, error 4 for any other method. Past all five, highlighted, the resource's call answers; a path or method it lacks goes back to that same 404. On the site four requests play in turn: a known light, the short configuration, a key not known, and a resource not served.](images/rest-api-route.png)
+![A column of five questions a request meets in order, each with an answer to its right for a no: a path under /api, an API key in it, the key known, a resource named, one p4 serves. Only a request past all five reaches the resource's call, highlighted; an unknown key gets 403 but for the short configuration, and a resource, path or method p4 lacks gets 404, error 3 for a GET and 4 for any other. On the site four requests play through it in turn.](images/rest-api-route.png)
 
 ## API keys: /api
 
 | Call | What it does | p4 |
 | --- | --- | --- |
-| `POST /api` | Make an API key | served: from the gateway itself, addressed as `localhost` or `127.0.0.1`, or from any host while `PUT /config`'s `unlock` holds |
+| `POST /api` | Make an API key | partly: from the gateway itself, addressed as `localhost` or `127.0.0.1`, or from any host while `PUT /config`'s `unlock` holds |
 | `GET /api/challenge` | Get a challenge to make an API key with | not served: 403, error 1 |
 | `GET /api/<apikey>` | Read everything at once | served: `alarmsystems`, `config`, `groups`, `lights`, `resourcelinks`, `rules`, `schedules` and `sensors` |
 
@@ -26,7 +26,7 @@ Paths below start with `/api/<apikey>` unless they are written out in full. PUT 
 | --- | --- | --- |
 | `GET /config` | Read the configuration | partly: the keys a client needs, `bridgeid`, `devicename`, `fwversion`, `websocketport`, the network's channel and PAN among them |
 | `GET /api/config`, `GET /api/<anything>/config` | Read the short configuration, without an API key | served, but `mac` |
-| `PUT /config` | Change the configuration | partly: only `permitjoin`, 0 to 254 seconds, and `unlock`, 0 to 600, and only by PUT |
+| `PUT /config` | Change the configuration | partly: only `permitjoin`, 0 to 254 seconds, and `unlock`, 0 to 600 |
 | `DELETE /config/whitelist/<apikey>` | Delete an API key | not served |
 | `PUT /config/password` | Change the password | not served |
 | `DELETE /api/config/password` | Reset the password | not served: 403, error 1 |

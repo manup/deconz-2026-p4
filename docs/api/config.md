@@ -115,7 +115,7 @@ Content-Length: 17
 [{"success": {"/config/permitjoin": 0}}]
 ```
 
-![A time line of 16 seconds with three rows. On top, four PUTs with their seconds: 4 at 1 s, 4 at 7 s, 5 at 9 s and 0 at 12 s. In the middle, joining is open from 1 s to 5 s, when the first window runs out, and from 7 s to 12 s: the PUT of 5 at 9 s replaces the 2 seconds left, and the PUT of 0 closes it at once. At the bottom, GET /config's permitjoin in each second: 4, 3, 2, 1 in the first window, 0 between, then 4, 3, then 5, 4, 3, and 0 from 12 s. On the site a playhead runs the line in real time.](../images/api-config-permitjoin.png)
+![A time line of 16 seconds: PUTs above, the open windows in the middle, GET's permitjoin in each second below. A window counts down a second at a time to 0; a new PUT replaces the seconds left, and a PUT of 0 closes it at once. On the site a playhead runs the line in real time.](../images/api-config-permitjoin.png)
 
 The answer gives back the seconds as sent, once the gateway has asked the network to open or close. No event tells the seconds left; GET /config's `permitjoin` does.
 

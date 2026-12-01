@@ -19,8 +19,8 @@
 <path class="f-out" d="M336 267 L558 267" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="346" y="260">no</text>
 <rect class="f-blk" x="560" y="244" width="488" height="46" rx="2"/>
-<text class="f-id" x="572" y="264">POST /api: a key made</text>
-<text class="f-sub" x="572" y="280">any other method: 404, error 4</text>
+<text class="f-id" x="572" y="264">POST /api: a key</text>
+<text class="f-sub" x="572" y="280">from this host or while unlocked; other methods: 404, error 4</text>
 <path class="f-out" d="M199 292 L199 320" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="207" y="310">yes</text>
 <rect class="f-blk" x="64" y="322" width="270" height="46" rx="2"/>
@@ -38,7 +38,7 @@
 <text class="f-sub" x="346" y="416">no</text>
 <rect class="f-blk" x="560" y="400" width="488" height="46" rx="2"/>
 <text class="f-id" x="572" y="420">GET /api/&lt;apikey&gt;</text>
-<text class="f-sub" x="572" y="436">everything at once</text>
+<text class="f-sub" x="572" y="436">everything at once; any other method: 404, error 4</text>
 <path class="f-out" d="M199 448 L199 476" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="207" y="466">yes</text>
 <rect class="f-blk" x="64" y="478" width="270" height="46" rx="2"/>
@@ -70,7 +70,7 @@
 <g class="mo-rest-api-route mo-rest-api-route-11"><path d="M199 526 L199 554" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-rest-api-route mo-rest-api-route-12"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-rest-api-route mo-rest-api-route-13"><rect class="f-now" x="64" y="556" width="270" height="46" rx="2"/><text class="f-aid" x="76" y="576">its call</text><text class="f-asub" x="76" y="592">the resource answers</text></g>
-<g class="mo-rest-api-route mo-rest-api-route-14"><text class="f-sub" x="24" y="636">GET /api/config, without an API key: the short configuration</text></g>
+<g class="mo-rest-api-route mo-rest-api-route-14"><text class="f-sub" x="24" y="636">GET /api/config: config sits where a key goes, no key is named so: the short configuration</text></g>
 <g class="mo-rest-api-route mo-rest-api-route-15"><path d="M199 138 L199 164" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-rest-api-route mo-rest-api-route-16"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-rest-api-route mo-rest-api-route-17"><path d="M199 214 L199 242" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
