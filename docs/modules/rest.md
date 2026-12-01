@@ -34,7 +34,7 @@ The Overview shows each neighbour and what goes each way. A REST client can get 
 
 ### A request
 
-Every request crosses from the http actor to rest_actor and back as two messages. The figure follows a GET.
+Every request crosses from the http actor to rest_actor and back as two messages.
 
 ![A sequence with five lifelines from left to right: REST client, http actor, http store, rest_actor and core_actor. The client sends a GET for a path under /api/<apikey>/ to the http actor. The http actor passes it to rest_actor as HTTP_M_REQUEST, with the body in a slot it lends until the answer. rest_actor routes the path, checks the API key (an unknown API key gets 403) and calls the resource. The resource reads the model with a plain call to core_actor. rest_actor writes the answer's JSON straight into the http store; this step is highlighted. It then sends HTTP_M_ANSWER back with the status and the answer's id, which also returns the slot. The http actor copies the answer out of the store in pieces, lets it go, and sends 200 and the JSON to the client.](../images/rest-request.png)
 
@@ -76,9 +76,9 @@ Each WebSocket gets only the kinds of event it is for. The path it opened on dec
 
 ![A grid: four WebSockets as rows, four kinds of event as columns. A socket on /devices/requests gets every handled event and nothing else. A socket on any other path is deCONZ v2's stream, for which no API key is asked: it gets every change, changed, added or deleted, and nothing else. The same socket after its client sent {"aps": true} also gets the APS events, and after {"graphics": true} the graphic files' events; these two cells are highlighted as p4's own kinds, sent only once asked.](../images/rest-streams.png)
 
-p4's own kinds go only to a socket that asked for them, because a deCONZ v2 client, homebridge-deconz among them, doesn't know them.
+p4's own kinds go only to a socket that asked for them, because a deCONZ v2 client, homebridge-deconz among them, doesn't know them. APS events are droppable, and the graphic files' events are queued.
 
-A client that sends `{"aps": true}` gets an event for each APS indication the model receives and each APS request it sends, for the web app's network map. core_actor hands rest_actor these only while a socket wants them. At most 20 a second become events, sent after any events that must arrive, and only while the store has room to spare. The rest are dropped and counted.
+A client on deCONZ v2's stream that sends `{"aps": true}` gets an event for each APS indication the model receives and each APS request it sends, for the web app's network map. core_actor hands rest_actor these only while a socket wants them. At most 20 a second become events, sent after any events that must arrive, and only while the store has room to spare. The rest are dropped and counted.
 
 ## Rules
 
