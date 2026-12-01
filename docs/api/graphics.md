@@ -1,5 +1,11 @@
 # /graphics
 
+## The library
+
+These are the graphics the gateway ships, its library, which it serves by the calls on this page. Each one plays here on its own, stepping through states that a device of its kind reports. The [format's specification](../formats/graphics.md#devices-from-the-library) says how a file draws and moves, and lets you play each device by hand.
+
+![The library's twenty device pictures in a grid, each named under it: a curtain, a roller shutter and a venetian blind, a ceiling fan, two bulbs, a door lock, a casement window, a door seen from above, a metering plug and a power strip, six sensors for air quality, climate, light, motion, smoke and water, a dimmer switch, a radiator valve and a wall thermostat.](graphics/showcase.png)
+
 ## Overview
 
 A graphic is a picture that moves with the devices' state: a floor plan, a door that opens with its contact, a lamp that shows its light's colour when it is on. Each is a file of p4's own format ([its specification](../formats/graphics.md)), made with the tool `tools/grph`. The gateway keeps the files, checks each one as it comes, and serves them to the web app and any other client. It never draws one and never reads what one shows.
@@ -102,3 +108,89 @@ A socket on the event stream that sends `{"graphics": true}` gets an event each 
 ## Related docs
 
 - [REST API coverage](../rest-api.md): every resource and how far it is served.
+
+<script type="application/json" id="grph-figures">
+{"showcase": {"size": [300, 260], "cell": 130, "ease": 1400, "grid": [
+  {"file": "cover/curtain", "label": "A curtain drawn shut and open again",
+   "cycle": {"every": [11000, 8000, 9000, 8000], "offset": 2130,
+             "steps": [{"state/lift": 20}, {"state/lift": 100}, {"state/lift": 60}, {"state/lift": 0}]}},
+  {"file": "cover/roller-shutter", "label": "A roller shutter lowered and raised",
+   "cycle": {"every": [10000, 9000, 8000, 9000], "offset": 5020,
+             "steps": [{"state/lift": 35}, {"state/lift": 100}, {"state/lift": 70}, {"state/lift": 0}]}},
+  {"file": "cover/venetian-blind", "label": "A venetian blind lowered, its slats tilted shut and open, then raised",
+   "cycle": {"every": [10000, 8000, 9000, 9000], "offset": 9000,
+             "steps": [{"state/lift": 80, "state/tilt": 45}, {"state/lift": 80, "state/tilt": 100}, {"state/lift": 80, "state/tilt": 10}, {"state/lift": 0, "state/tilt": 0}]}},
+  {"file": "fan/ceiling", "label": "A ceiling fan speeding up and slowing down",
+   "cycle": {"every": [7000, 6000, 7000, 5000, 5000, 6000], "offset": 850,
+             "steps": [{"state/speed": 2}, {"state/speed": 3}, {"state/speed": 4}, {"state/speed": 2}, {"state/speed": 1}, {"state/speed": 0}]}},
+  {"file": "light/bulb-e27", "label": "A bulb dimmed, switched off, and lit again in another colour",
+   "cycle": {"every": [8000, 7000, 3000, 8000, 7000, 3000], "offset": 350,
+             "steps": [{"state/on": 1, "state/bri": 254, "state/colormode": {"ct": 454}}, {"state/on": 1, "state/bri": 90, "state/colormode": {"ct": 454}}, {"state/on": 0, "state/bri": 90, "state/colormode": {"ct": 454}}, {"state/on": 1, "state/bri": 220, "state/colormode": {"hs": [49000, 200]}}, {"state/on": 1, "state/bri": 80, "state/colormode": {"hs": [49000, 200]}}, {"state/on": 0, "state/bri": 80, "state/colormode": {"hs": [49000, 200]}}]}},
+  {"file": "light/bulb-gu10", "label": "A spot dimmed, switched off, and lit again a cooler white",
+   "cycle": {"every": [9000, 8000, 3000, 12000, 4000], "offset": 1700,
+             "steps": [{"state/on": 1, "state/bri": 230, "state/colormode": {"ct": 300}}, {"state/on": 1, "state/bri": 60, "state/colormode": {"ct": 300}}, {"state/on": 0, "state/bri": 60, "state/colormode": {"ct": 300}}, {"state/on": 1, "state/bri": 254, "state/colormode": {"ct": 175}}, {"state/on": 0, "state/bri": 254, "state/colormode": {"ct": 175}}]}},
+  {"file": "lock/door", "label": "A door lock locking and unlocking",
+   "cycle": {"every": [18000, 18000], "offset": 1350,
+             "steps": [{"config/lock": 1}, {"config/lock": 0}]}},
+  {"file": "opening/casement", "label": "A casement window opened and closed",
+   "cycle": {"every": [19000, 17000], "offset": 5680,
+             "steps": [{"state/open": 1}, {"state/open": 0}]}},
+  {"file": "opening/door", "label": "A door, seen from above, swung open and shut",
+   "cycle": {"every": [17000, 19000], "offset": 3000,
+             "steps": [{"state/open": 1}, {"state/open": 0}]}},
+  {"file": "plug/eu-meter", "label": "A metering plug, its meter turning faster as the power drawn rises, then switched off",
+   "cycle": {"every": [10000, 9000, 10000, 7000], "offset": 2410,
+             "steps": [{"state/on": 1, "state/power": 120}, {"state/on": 1, "state/power": 260}, {"state/on": 1, "state/power": 40}, {"state/on": 0, "state/power": 0}]}},
+  {"file": "plug/power-strip", "label": "A power strip switching its outlets on and off one by one",
+   "cycle": {"every": [6000, 6000, 6000, 6000, 6000, 6000], "offset": 4350,
+             "steps": [{"1": {"state/on": 1}, "2": {"state/on": 0}, "3": {"state/on": 1}}, {"1": {"state/on": 1}, "2": {"state/on": 1}, "3": {"state/on": 1}}, {"1": {"state/on": 0}, "2": {"state/on": 1}, "3": {"state/on": 1}}, {"1": {"state/on": 0}, "2": {"state/on": 1}, "3": {"state/on": 0}}, {"1": {"state/on": 0}, "2": {"state/on": 0}, "3": {"state/on": 0}}, {"1": {"state/on": 1}, "2": {"state/on": 0}, "3": {"state/on": 0}}]}},
+  {"file": "sensor/air-quality", "label": "An air quality sensor as the air grows stale and clears again",
+   "cycle": {"every": [10000, 8000, 9000, 9000], "offset": 4710,
+             "steps": [{"state/airqualityppb": 150, "state/pm2_5": 6}, {"state/airqualityppb": 900, "state/pm2_5": 30}, {"state/airqualityppb": 2600, "state/pm2_5": 80}, {"state/airqualityppb": 700, "state/pm2_5": 20}]}},
+  {"file": "sensor/climate-round", "label": "A thermometer as the room warms and cools",
+   "cycle": {"every": [9000, 9000, 9000, 9000], "offset": 8670,
+             "steps": [{"state/temperature": 2150, "state/humidity": 4800}, {"state/temperature": 2240, "state/humidity": 5100}, {"state/temperature": 2310, "state/humidity": 5600}, {"state/temperature": 2060, "state/humidity": 4500}]}},
+  {"file": "sensor/light-level", "label": "A light sensor from a lit room to daylight and dusk",
+   "cycle": {"every": [9000, 9000, 9000, 9000], "offset": 5340,
+             "steps": [{"state/lightlevel": 22042, "state/lux": 160}, {"state/lightlevel": 33011, "state/lux": 2000}, {"state/lightlevel": 39032, "state/lux": 8000}, {"state/lightlevel": 6991, "state/lux": 5}]}},
+  {"file": "sensor/motion", "label": "A motion sensor seeing someone, then no one",
+   "cycle": {"every": [14000, 22000], "offset": 4010,
+             "steps": [{"state/presence": 1, "state/temperature": 2150}, {"state/presence": 0, "state/temperature": 2150}]}},
+  {"file": "sensor/smoke", "label": "A smoke alarm, quiet, then ringing for a while",
+   "cycle": {"every": [28000, 8000], "offset": 6680,
+             "steps": [{"state/fire": 0}, {"state/fire": 1}]}},
+  {"file": "sensor/water-leak", "label": "A water leak sensor, dry, then water spreading around it",
+   "cycle": {"every": [20000, 16000], "offset": 3670,
+             "steps": [{"state/water": 0}, {"state/water": 1}]}},
+  {"file": "switch/dimmer", "label": "A dimmer switch, its keys lit as they are pressed and held",
+   "cycle": {"every": [8000, 5000, 9000, 7000, 7000], "offset": 7600,
+             "steps": [{"state/buttonevent": 1002}, {"state/buttonevent": 2001}, {"state/buttonevent": 2003}, {"state/buttonevent": 3002}, {"state/buttonevent": 4002}]}},
+  {"file": "thermostat/radiator-valve", "label": "A radiator valve opening as its setpoint is raised, closing as it is lowered",
+   "cycle": {"every": [9000, 9000, 9000, 9000], "offset": 7020,
+             "steps": [{"config/heatsetpoint": 2100, "state/temperature": 1950, "state/valve": 45}, {"config/heatsetpoint": 2300, "state/temperature": 1980, "state/valve": 80}, {"config/heatsetpoint": 2300, "state/temperature": 2180, "state/valve": 35}, {"config/heatsetpoint": 1800, "state/temperature": 2120, "state/valve": 0}]}},
+  {"file": "thermostat/wall", "label": "A wall thermostat, its setpoint moved up and down",
+   "cycle": {"every": [9000, 9000, 9000, 9000], "offset": 8100,
+             "steps": [{"config/heatsetpoint": 2150, "state/temperature": 1980, "state/humidity": 4600, "state/on": 1}, {"config/heatsetpoint": 2250, "state/temperature": 2040, "state/humidity": 4600, "state/on": 1}, {"config/heatsetpoint": 2250, "state/temperature": 2210, "state/humidity": 4700, "state/on": 0}, {"config/heatsetpoint": 1900, "state/temperature": 2150, "state/humidity": 4700, "state/on": 0}]}}]}}
+</script>
+<link rel="preload" as="fetch" crossorigin href="../../graphics/cover/curtain.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/cover/roller-shutter.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/cover/venetian-blind.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/fan/ceiling.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/light/bulb-e27.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/light/bulb-gu10.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/lock/door.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/opening/casement.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/opening/door.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/plug/eu-meter.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/plug/power-strip.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/air-quality.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/climate-round.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/light-level.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/motion.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/smoke.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/water-leak.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/switch/dimmer.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/thermostat/radiator-valve.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/thermostat/wall.grph">
+<link rel="stylesheet" href="../formats/figures.css">
+<script type="module" src="../../webapp/js/grph-figures.js"></script>
