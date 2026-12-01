@@ -141,7 +141,29 @@ void HttpConn_PeerClosed(HttpConn *conn)
         conn->closeAfter = 1;
 }
 
-/* An answer of status and no body, written here; the connection closes after it. */
+/* The octets of the request's body still to come from the client, when its head is read
+   and its body is not, or not wholly; at most HTTP_CONN_DRAIN_MAX, what is drained. */
+static uint64_t httpConnUnread(const HttpConn *conn)
+{
+    uint64_t there = conn->inLength - conn->request.headLength;
+    uint64_t left = conn->request.contentLength;
+
+    if (conn->state == HTTP_CONN_STREAM)
+        left = conn->streamLeft;
+    else if (conn->state != HTTP_CONN_HELD && conn->state != HTTP_CONN_BODY)
+        return 0;
+
+    if (there >= left)
+        return 0;
+
+    if (left - there > HTTP_CONN_DRAIN_MAX)
+        return HTTP_CONN_DRAIN_MAX;
+
+    return left - there;
+}
+
+/* An answer of status and no body, written here; the connection closes after it, the
+   rest of a body begun drained. */
 static void httpConnRefuse(HttpConn *conn, uint16_t status, uint64_t nowMs)
 {
     HttpAnswer answer;
@@ -157,7 +179,7 @@ static void httpConnRefuse(HttpConn *conn, uint16_t status, uint64_t nowMs)
 
     httpConnNoBody(conn);
     conn->closeAfter = 1;
-    conn->streamLeft = 0;
+    conn->streamLeft = httpConnUnread(conn);
     conn->stats.refused++;
     httpConnEnter(conn, HTTP_CONN_WRITING, nowMs);
 }
@@ -192,8 +214,10 @@ static void httpConnContinue(HttpConn *conn)
 /* A body to read and keep: 0 and refused when it does not fit. */
 static int httpConnToBody(HttpConn *conn, uint64_t nowMs)
 {
+    /* refused as a body being read, so what of it comes is drained */
     if (conn->request.contentLength > HTTP_CONN_IN_MAX - conn->request.headLength)
     {
+        conn->state = HTTP_CONN_BODY;
         httpConnRefuse(conn, 413, nowMs);
         return 0;
     }
@@ -574,15 +598,7 @@ static DcStatus httpConnAnswer(HttpConn *conn, const HttpAnswer *answer, const u
     if (conn->state == HTTP_CONN_HELD)
     {
         conn->closeAfter = 1;
-        conn->streamLeft = conn->request.contentLength;
-
-        if (conn->inLength - conn->request.headLength < conn->streamLeft)
-            conn->streamLeft -= conn->inLength - conn->request.headLength;
-        else
-            conn->streamLeft = 0;
-
-        if (conn->streamLeft > HTTP_CONN_DRAIN_MAX)
-            conn->streamLeft = HTTP_CONN_DRAIN_MAX;
+        conn->streamLeft = httpConnUnread(conn);
     }
 
     head = *answer;
@@ -699,6 +715,11 @@ void HttpConn_GivePiece(HttpConn *conn, const uint8_t *piece, uint32_t length)
     conn->answerBody = piece;
     conn->pieceOffset = offset;
     conn->pieceLength = length;
+}
+
+void HttpConn_Lost(HttpConn *conn)
+{
+    conn->state = HTTP_CONN_CLOSED;
 }
 
 void HttpConn_Close(HttpConn *conn, uint16_t code, uint64_t nowMs)

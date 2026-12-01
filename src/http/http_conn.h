@@ -26,10 +26,11 @@
                answer, the connection closed after it; only where the caller holds heads
      STREAM    its body handed out as it comes (HttpConn_TakeStreamed), not kept; once all
                is, WAITING, the request's body empty
-     DRAIN     a HELD request's refusal sent: the rest of its body read and dropped until
-               the client closes or it has all come, so that closing on octets unread
-               resets no connection before the client reads the answer; the caller shuts
-               its side for writing on the way in (wantsShutdown)
+     DRAIN     a refusal sent of a request whose body was held or had begun: the rest of
+               the body read and dropped until the client closes or it has all come, so
+               that closing on octets unread resets no connection before the client reads
+               the answer; the caller shuts its side for writing on the way in
+               (wantsShutdown)
 
    Requests are answered in turn: the next one is read once the last answer is sent,
    so pipelined requests keep their order. A malformed request is answered here, with
@@ -202,6 +203,10 @@ void HttpConn_GivePiece(HttpConn *conn, const uint8_t *piece, uint32_t length);
 /* A WebSocket closed with code once the frame being sent ends; any other connection
    at once. */
 void HttpConn_Close(HttpConn *conn, uint16_t code, uint64_t nowMs);
+
+/* Its socket failed to send: CLOSED at once, whatever it was doing, as nothing more can
+   reach the client. */
+void HttpConn_Lost(HttpConn *conn);
 
 /* The octets to send next and their count, 0 for none. */
 const uint8_t *HttpConn_Pending(const HttpConn *conn, uint32_t *length);

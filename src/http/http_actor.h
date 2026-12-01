@@ -62,8 +62,8 @@
    (http_conn.h). Taken with HTTP_MSG_TAKE and a file, the body is written to that new
    file as it comes, synced, and the request sent to the handler again, its body in the
    file; the handler owns the file from then on. Refused with any other status, or longer
-   than the site's fileBytesMax, the answer is sent and the connection closed, the body
-   never read. At most
+   than the site's fileBytesMax, 0 refusing every body, the answer is sent, the body drained
+   and the connection closed. At most
    HTTP_ACTOR_FILES_AT_ONCE bodies go to files at once, 503 past them; a connection gone
    before its body's end removes the file. An answer may name a file in place of an
    object: sent from it in pieces, or 304 when the request names its etag.

@@ -163,7 +163,9 @@ static void testBody(void)
     testFeed("PUT /api/x HTTP/1.1\r\nHost: p4\r\nContent-Length: 99999\r\n\r\n", 0);
     CHECK(HttpConn_Next(&s_conn, 0) == 0, "a body past the room");
     testSendAll(0);
-    CHECK(strncmp(s_sent, "HTTP/1.1 413 ", 13) == 0 && s_conn.state == HTTP_CONN_CLOSED, "413, closed");
+    CHECK(strncmp(s_sent, "HTTP/1.1 413 ", 13) == 0 && s_conn.state == HTTP_CONN_DRAIN, "413, its body drained");
+    HttpConn_PeerClosed(&s_conn);
+    CHECK(s_conn.state == HTTP_CONN_CLOSED, "then closed");
 
     testReset(0);
     testFeed("POST /api HTTP/1.1\r\nHost: p4\r\nTransfer-Encoding: chunked\r\n\r\n", 0);
@@ -700,7 +702,15 @@ static void testHeld(void)
     (void)HttpConn_Next(&s_conn, 0);
     (void)HttpConn_ReadBody(&s_conn, 0);
     testSendAll(0);
-    CHECK(strncmp(s_sent, "HTTP/1.1 413 ", 13) == 0, "read when it does not fit: 413");
+    CHECK(strncmp(s_sent, "HTTP/1.1 413 ", 13) == 0 && s_conn.state == HTTP_CONN_DRAIN && s_conn.streamLeft == 500000,
+          "read when it does not fit: 413, and the body drained");
+
+    testReset(0);
+    testFeed("PUT /f HTTP/1.1\r\nHost: p4\r\nContent-Length: 20000\r\n\r\nab", 0);
+    (void)HttpConn_Next(&s_conn, 0);
+    testSendAll(0);
+    CHECK(strncmp(s_sent, "HTTP/1.1 413 ", 13) == 0 && s_conn.state == HTTP_CONN_DRAIN && s_conn.streamLeft == 20000 - 2,
+          "a body too large where no head is held: 413 and drained too");
 
     /* the peer gone mid-body; a slow body past its deadline */
     testReset(0);
@@ -721,7 +731,15 @@ static void testHeld(void)
               HttpConn_Expire(&s_conn, 10 + HTTP_CONN_STREAM_MS) == 1,
           "two minutes for a MiB, then 408");
     testSendAll(10 + HTTP_CONN_STREAM_MS);
-    CHECK(strncmp(s_sent, "HTTP/1.1 408 ", 13) == 0, "408 sent");
+    CHECK(strncmp(s_sent, "HTTP/1.1 408 ", 13) == 0 && s_conn.state == HTTP_CONN_DRAIN && s_conn.streamLeft == 6,
+          "408 sent, the rest of the body drained");
+
+    testReset(0);
+    testFeed("GET / HTTP/1.1\r\nHost: p4\r\n\r\n", 0);
+    (void)HttpConn_Next(&s_conn, 0);
+    testAnswer(200, "ok", 0);
+    HttpConn_Lost(&s_conn);
+    CHECK(s_conn.state == HTTP_CONN_CLOSED && HttpConn_Pending(&s_conn, &cap) == 0, "a send failed: closed at once");
 }
 
 int main(void)

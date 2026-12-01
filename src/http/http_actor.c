@@ -977,7 +977,17 @@ static void httpTurnClient(HttpClient *client, uint8_t ready, uint64_t nowMs)
 
         pending = HttpConn_Pending(&client->conn, &length);
 
-        if (!pending || Pl_TcpWrite(&client->socket, pending, length, &count) != DC_OK)
+        if (!pending)
+            break;
+
+        status = Pl_TcpWrite(&client->socket, pending, length, &count);
+
+        /* a client gone sends nothing more: closed now, not when the answer's time runs out,
+           as a poll would wake for its error on every turn till then */
+        if (status != DC_OK && status != DC_ERR_WOULD_BLOCK)
+            HttpConn_Lost(&client->conn);
+
+        if (status != DC_OK)
             break;
 
         HttpConn_Sent(&client->conn, count, nowMs);
