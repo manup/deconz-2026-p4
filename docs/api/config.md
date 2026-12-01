@@ -2,7 +2,7 @@
 
 ## Overview
 
-`/config` tells a client about the gateway, opens the Zigbee network so new devices can join, and unlocks the gateway so a client on another host can get an API key.
+`/config` tells a client about the gateway, opens the Zigbee network so new devices can join, and unlocks the gateway so a client on another host can get an API key. It has three calls, on two paths:
 
 ![A tree of three paths under /api, each with its method beside it. GET on /api/config returns the short configuration without an API key. GET on /api/<apikey>/config returns the whole configuration, or the short one for an API key the gateway doesn't know. PUT on /api/<apikey>/config opens or closes joining and unlocks the gateway. All three are deCONZ v2's.](../images/api-config-paths.png)
 
@@ -72,7 +72,7 @@ The fields are those of Read the configuration. deCONZ v2 also gives the host's 
 
 `PUT /api/<apikey>/config`
 
-Opens the network for joining for a number of seconds, or closes it with 0. Unlike deCONZ v2, only the gateway opens, not its routers, so a new device has to join within reach of the gateway.
+Opens the network for joining for a number of seconds, or closes it with 0. It also unlocks the gateway for new API keys. Unlike deCONZ v2, only the gateway opens, not its routers, so a new device has to join within reach of the gateway.
 
 **Parameters**
 
@@ -115,11 +115,17 @@ Content-Length: 17
 [{"success": {"/config/permitjoin": 0}}]
 ```
 
-![A time line of 16 seconds: PUTs above, the open windows in the middle, GET's permitjoin in each second below. A window counts down a second at a time to 0; a new PUT replaces the seconds left, and a PUT of 0 closes it at once. On the site a playhead runs the line in real time.](../images/api-config-permitjoin.png)
+The answer gives back the seconds as sent. A success means the gateway has asked the network to open or close.
 
-The answer gives back the seconds as sent, once the gateway has asked the network to open or close. No event tells the seconds left; GET /config's `permitjoin` does.
+While joining is open, `permitjoin` in Read the configuration counts the seconds down. Here is how a window opens, is replaced and closes:
 
-![A decision from POST /api to its answer. The request first meets the question this host?: a client on the gateway's own loopback, addressed as localhost or 127.0.0.1, gets a key at once. Any other client meets the question unlocked?, which reads the window PUT /config's unlock opened, while linkbutton is true. Inside it the client gets a key; outside it the answer is 403 with error 101, link button not pressed. On the site three requests play in turn: one from the gateway itself, one from a phone inside the 60 seconds of an unlock, one after them.](../images/api-config-unlock.png)
+![A time line of 16 seconds. The PUTs of permitjoin are on top, the windows in which joining is open in the middle, and the permitjoin that GET gives in each second at the bottom. A window counts down a second at a time to 0. A new PUT replaces the seconds left, and a PUT of 0 closes the window at once.](../images/api-config-permitjoin.png)
+
+No event tells the seconds left, so a client that shows a countdown reads `permitjoin` again, or counts on its own.
+
+`unlock` opens a window of its own, for API keys. While it lasts, `linkbutton` is `true`, and `POST /api` gives a key to a client on any host, as it does on deCONZ v2 once unlocked. A client on the gateway itself gets a key at any time:
+
+![A decision from POST /api to its answer, with two questions. The first asks whether the client is on the gateway's own host, addressed as localhost or 127.0.0.1. If so, it gets a key at once. If not, the second asks whether the gateway is unlocked, which it is while linkbutton is true, for the seconds a PUT of unlock gave. Then the client gets a key too. Otherwise the answer is 403 with error 101, link button not pressed.](../images/api-config-unlock.png)
 
 **Errors**
 
