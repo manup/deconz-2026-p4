@@ -1,0 +1,100 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="500" viewBox="-24 0 1120 500"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">CONFIG/GROUP, ALLOCATED</text>
+<text class="f-lead" x="24" y="54">"auto" becomes the group whose uniqueid is the device's, made at the first free id from 20000</text>
+<text class="f-lab" x="24" y="376">config/group</text>
+<text class="f-sub" x="118.688" y="376">as the DDF gives it</text>
+<rect class="f-blk" x="24" y="312" width="96" height="44" rx="2"/>
+<text class="f-id" x="72" y="331" text-anchor="middle">"auto"</text>
+<text class="f-sub" x="72" y="347" text-anchor="middle">entry 0</text>
+<rect class="f-blk" x="120" y="312" width="96" height="44" rx="2"/>
+<text class="f-id" x="168" y="331" text-anchor="middle">"auto"</text>
+<text class="f-sub" x="168" y="347" text-anchor="middle">entry 1</text>
+<rect class="f-blk" x="216" y="312" width="96" height="44" rx="2"/>
+<text class="f-id" x="264" y="331" text-anchor="middle">"null"</text>
+<text class="f-sub" x="264" y="347" text-anchor="middle">entry 2</text>
+<text class="f-lab" x="382" y="102">the groups</text>
+<text class="f-sub" x="462.24" y="102">by id and uniqueid</text>
+<path class="f-rule" d="M382 109 L642 109"/>
+<rect class="f-blk" x="382" y="118" width="260" height="44" rx="2"/>
+<text class="f-id" x="394" y="144.5">20000</text>
+<text class="f-sub" x="472" y="144">another device's</text>
+<rect class="f-gap" x="382" y="170" width="260" height="44" rx="2"/>
+<text class="f-id" x="394" y="196.5">20001</text>
+<text class="f-sub" x="472" y="196">&lt;mac&gt;</text>
+<rect class="f-gap" x="382" y="222" width="260" height="44" rx="2"/>
+<text class="f-id" x="394" y="248.5">20002</text>
+<text class="f-sub" x="472" y="248">&lt;mac&gt;-1</text>
+<text class="f-lab" x="712" y="102">config/group</text>
+<text class="f-sub" x="806.688" y="102">as zll.db keeps it</text>
+<path class="f-rule" d="M712 109 L1000 109"/>
+<rect class="f-blk" x="712" y="118" width="96" height="44" rx="2"/>
+<text class="f-id" x="760" y="137" text-anchor="middle">20001</text>
+<text class="f-sub" x="760" y="153" text-anchor="middle">entry 0</text>
+<rect class="f-blk" x="808" y="118" width="96" height="44" rx="2"/>
+<text class="f-id" x="856" y="137" text-anchor="middle">20002</text>
+<text class="f-sub" x="856" y="153" text-anchor="middle">entry 1</text>
+<rect class="f-blk" x="904" y="118" width="96" height="44" rx="2"/>
+<text class="f-id" x="952" y="137" text-anchor="middle">"null"</text>
+<text class="f-sub" x="952" y="153" text-anchor="middle">entry 2</text>
+<path class="f-out" d="M72 311 L72 192 L380 192" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M643 192 L760 192 L760 164" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M168 311 L168 244 L380 244" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M643 244 L856 244 L856 164" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="264" y="286" text-anchor="middle">left alone</text>
+<text class="f-sub" x="24" y="412">The first entry's uniqueid is the mac, each later one's the mac and "-i". In every later run, in p4 or deCONZ v2, a group</text>
+<text class="f-sub" x="24" y="428">of that uniqueid is found again, so the device keeps its ids; a group missing for an id is made at it.</text>
+<g class="mo-model-group-still"><rect class="f-now" x="382" y="170" width="260" height="44" rx="2"/><text class="f-aid" x="394" y="196.5">20001</text><text class="f-asub" x="472" y="196">&lt;mac&gt;</text></g>
+<g class="mo-model-group-still"><rect class="f-now" x="382" y="222" width="260" height="44" rx="2"/><text class="f-aid" x="394" y="248.5">20002</text><text class="f-asub" x="472" y="248">&lt;mac&gt;-1</text></g>
+<g class="mo-model-group mo-model-group-0"><rect class="f-alt" x="21" y="309" width="102" height="50" rx="2"/></g>
+<g class="mo-model-group mo-model-group-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-model-group mo-model-group-2"><text class="f-msg" x="24" y="452">entry 0: no group of uniqueid &lt;mac&gt;; the first id free from 20000 is 20001</text></g>
+<g class="mo-model-group mo-model-group-3"><rect class="f-now" x="382" y="170" width="260" height="44" rx="2"/><text class="f-aid" x="394" y="196.5">20001</text><text class="f-asub" x="472" y="196">&lt;mac&gt;</text></g>
+<g class="mo-model-group mo-model-group-4"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-model-group mo-model-group-5"><text class="f-msg" x="24" y="452">made: 20001, uniqueid &lt;mac&gt;</text></g>
+<g class="mo-model-group mo-model-group-6"><rect class="f-alt" x="117" y="309" width="102" height="50" rx="2"/></g>
+<g class="mo-model-group mo-model-group-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-model-group mo-model-group-8"><text class="f-msg" x="24" y="452">entry 1: no group of uniqueid &lt;mac&gt;-1; the first id free from 20000 is 20002</text></g>
+<g class="mo-model-group mo-model-group-9"><rect class="f-now" x="382" y="222" width="260" height="44" rx="2"/><text class="f-aid" x="394" y="248.5">20002</text><text class="f-asub" x="472" y="248">&lt;mac&gt;-1</text></g>
+<g class="mo-model-group mo-model-group-10"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-model-group mo-model-group-11"><text class="f-msg" x="24" y="452">made: 20002, uniqueid &lt;mac&gt;-1</text></g>
+<g class="mo-model-group mo-model-group-12"><text class="f-msg" x="24" y="452">the device bound to 20001 and 20002</text></g>
+<g class="mo-model-group-still"><text class="f-msg" x="24" y="452">the device bound to 20001 and 20002</text></g>
+<rect class="f-blk" x="24" y="475" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="484">an entry, a group there already</text>
+<rect class="f-now" x="240.68" y="475" width="12" height="12" rx="2"/>
+<text class="f-sub" x="263.68" y="484">a group made for the device</text>
+<path class="f-out" d="M430.24 481 L448.24 481"/>
+<text class="f-sub" x="456.24" y="484">an entry allocated</text>
+<style>.mo-model-group { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-model-group { animation-duration: 11s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-model-group { animation-play-state: paused; }
+figure.diagram .mo-model-group-still { opacity: 0; }
+figure.diagram .mo-model-group-0 { animation-name: mo-model-group-0; }
+figure.diagram .mo-model-group-1 { animation-name: mo-model-group-1; }
+figure.diagram .mo-model-group-2 { animation-name: mo-model-group-2; }
+figure.diagram .mo-model-group-3 { animation-name: mo-model-group-3; }
+figure.diagram .mo-model-group-4 { animation-name: mo-model-group-4; }
+figure.diagram .mo-model-group-5 { animation-name: mo-model-group-5; }
+figure.diagram .mo-model-group-6 { animation-name: mo-model-group-6; }
+figure.diagram .mo-model-group-7 { animation-name: mo-model-group-7; }
+figure.diagram .mo-model-group-8 { animation-name: mo-model-group-8; }
+figure.diagram .mo-model-group-9 { animation-name: mo-model-group-9; }
+figure.diagram .mo-model-group-10 { animation-name: mo-model-group-10; }
+figure.diagram .mo-model-group-11 { animation-name: mo-model-group-11; }
+figure.diagram .mo-model-group-12 { animation-name: mo-model-group-12; }
+}
+@keyframes mo-model-group-0 { 0.000% { opacity: 0 } 3.727% { opacity: 0 } 5.364% { opacity: 1 } 14.636% { opacity: 1 } 16.273% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-model-group-1 { 0.000% { opacity: 0; transform: translate(72px, 311px) } 6.545% { opacity: 0; transform: translate(72px, 311px) } 7.273% { opacity: 1; transform: translate(72px, 311px) } 9.300% { opacity: 1; transform: translate(72px, 192px) } 14.545% { opacity: 1; transform: translate(380px, 192px) } 15.273% { opacity: 0; transform: translate(380px, 192px) } 100.000% { opacity: 0; transform: translate(380px, 192px) } }
+@keyframes mo-model-group-2 { 0.000% { opacity: 0 } 8.182% { opacity: 0 } 8.183% { opacity: 1 } 15.455% { opacity: 1 } 15.456% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-model-group-3 { 0.000% { opacity: 0 } 13.727% { opacity: 0 } 15.364% { opacity: 1 } 95.545% { opacity: 1 } 97.182% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-model-group-4 { 0.000% { opacity: 0; transform: translate(643px, 192px) } 16.545% { opacity: 0; transform: translate(643px, 192px) } 17.273% { opacity: 1; transform: translate(643px, 192px) } 22.408% { opacity: 1; transform: translate(760px, 192px) } 23.636% { opacity: 1; transform: translate(760px, 164px) } 24.364% { opacity: 0; transform: translate(760px, 164px) } 100.000% { opacity: 0; transform: translate(760px, 164px) } }
+@keyframes mo-model-group-5 { 0.000% { opacity: 0 } 15.455% { opacity: 0 } 15.456% { opacity: 1 } 28.182% { opacity: 1 } 28.183% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-model-group-6 { 0.000% { opacity: 0 } 29.182% { opacity: 0 } 30.818% { opacity: 1 } 40.091% { opacity: 1 } 41.727% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-model-group-7 { 0.000% { opacity: 0; transform: translate(168px, 311px) } 32.000% { opacity: 0; transform: translate(168px, 311px) } 32.727% { opacity: 1; transform: translate(168px, 311px) } 34.474% { opacity: 1; transform: translate(168px, 244px) } 40.000% { opacity: 1; transform: translate(380px, 244px) } 40.727% { opacity: 0; transform: translate(380px, 244px) } 100.000% { opacity: 0; transform: translate(380px, 244px) } }
+@keyframes mo-model-group-8 { 0.000% { opacity: 0 } 33.636% { opacity: 0 } 33.637% { opacity: 1 } 40.909% { opacity: 1 } 40.910% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-model-group-9 { 0.000% { opacity: 0 } 39.182% { opacity: 0 } 40.818% { opacity: 1 } 95.545% { opacity: 1 } 97.182% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-model-group-10 { 0.000% { opacity: 0; transform: translate(643px, 244px) } 42.000% { opacity: 0; transform: translate(643px, 244px) } 42.727% { opacity: 1; transform: translate(643px, 244px) } 47.353% { opacity: 1; transform: translate(856px, 244px) } 49.091% { opacity: 1; transform: translate(856px, 164px) } 49.818% { opacity: 0; transform: translate(856px, 164px) } 100.000% { opacity: 0; transform: translate(856px, 164px) } }
+@keyframes mo-model-group-11 { 0.000% { opacity: 0 } 40.909% { opacity: 0 } 40.910% { opacity: 1 } 53.636% { opacity: 1 } 53.637% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-model-group-12 { 0.000% { opacity: 0 } 55.455% { opacity: 0 } 55.456% { opacity: 1 } 96.364% { opacity: 1 } 96.365% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>
