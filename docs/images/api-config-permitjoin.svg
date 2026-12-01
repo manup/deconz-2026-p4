@@ -1,0 +1,148 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="306" viewBox="-24 0 1120 306"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">THE JOINING WINDOW</text>
+<text class="f-lead" x="24" y="54">PUT /config opens it for its seconds from now; GET /config tells the seconds left</text>
+<text class="f-lab" x="24" y="106">PUT permitjoin</text>
+<text class="f-lab" x="24" y="167">joining</text>
+<text class="f-lab" x="24" y="246">GET permitjoin</text>
+<rect class="f-band" x="174" y="152" width="866" height="22" rx="2"/>
+<rect class="f-blk" x="228.125" y="152" width="216.5" height="22" rx="2"/>
+<text class="f-sub" x="236.125" y="167">open</text>
+<rect class="f-blk" x="552.875" y="152" width="108.25" height="22" rx="2"/>
+<text class="f-sub" x="560.875" y="167">open</text>
+<rect class="f-blk" x="661.125" y="152" width="162.375" height="22" rx="2"/>
+<text class="f-sub" x="669.125" y="167">open</text>
+<path class="f-out" d="M228.125 114 L228.125 150" marker-end="url(#a-ink)"/>
+<rect class="f-tag" x="216.212" y="90" width="23.826" height="24" rx="1"/>
+<text class="f-id" x="228.125" y="106.5" text-anchor="middle">4</text>
+<text class="f-sub" x="246.038" y="106">opens for 4 s</text>
+<path class="f-out" d="M552.875 114 L552.875 150" marker-end="url(#a-ink)"/>
+<rect class="f-tag" x="540.962" y="90" width="23.826" height="24" rx="1"/>
+<text class="f-id" x="552.875" y="106.5" text-anchor="middle">4</text>
+<text class="f-sub" x="570.788" y="106">opens for 4 s</text>
+<path class="f-out" d="M661.125 114 L661.125 150" marker-end="url(#a-ink)"/>
+<rect class="f-tag" x="649.212" y="90" width="23.826" height="24" rx="1"/>
+<text class="f-id" x="661.125" y="106.5" text-anchor="middle">5</text>
+<text class="f-sub" x="679.038" y="106">replaces the 2 s left</text>
+<path class="f-out" d="M823.5 114 L823.5 150" marker-end="url(#a-ink)"/>
+<rect class="f-tag" x="811.587" y="90" width="23.826" height="24" rx="1"/>
+<text class="f-id" x="823.5" y="106.5" text-anchor="middle">0</text>
+<text class="f-sub" x="841.413" y="106">closes now</text>
+<path class="f-rule" d="M174 198 L1040 198"/>
+<path class="f-tick" d="M174 198 L174 204"/>
+<text class="f-axl" x="174" y="216" text-anchor="middle">0 s</text>
+<path class="f-tick" d="M228.125 198 L228.125 201"/>
+<path class="f-tick" d="M282.25 198 L282.25 204"/>
+<text class="f-axl" x="282.25" y="216" text-anchor="middle">2 s</text>
+<path class="f-tick" d="M336.375 198 L336.375 201"/>
+<path class="f-tick" d="M390.5 198 L390.5 204"/>
+<text class="f-axl" x="390.5" y="216" text-anchor="middle">4 s</text>
+<path class="f-tick" d="M444.625 198 L444.625 201"/>
+<path class="f-tick" d="M498.75 198 L498.75 204"/>
+<text class="f-axl" x="498.75" y="216" text-anchor="middle">6 s</text>
+<path class="f-tick" d="M552.875 198 L552.875 201"/>
+<path class="f-tick" d="M607 198 L607 204"/>
+<text class="f-axl" x="607" y="216" text-anchor="middle">8 s</text>
+<path class="f-tick" d="M661.125 198 L661.125 201"/>
+<path class="f-tick" d="M715.25 198 L715.25 204"/>
+<text class="f-axl" x="715.25" y="216" text-anchor="middle">10 s</text>
+<path class="f-tick" d="M769.375 198 L769.375 201"/>
+<path class="f-tick" d="M823.5 198 L823.5 204"/>
+<text class="f-axl" x="823.5" y="216" text-anchor="middle">12 s</text>
+<path class="f-tick" d="M877.625 198 L877.625 201"/>
+<path class="f-tick" d="M931.75 198 L931.75 204"/>
+<text class="f-axl" x="931.75" y="216" text-anchor="middle">14 s</text>
+<path class="f-tick" d="M985.875 198 L985.875 201"/>
+<path class="f-tick" d="M1040 198 L1040 204"/>
+<text class="f-axl" x="1040" y="216" text-anchor="middle">16 s</text>
+<text class="f-num" x="201.062" y="246" text-anchor="middle">0</text>
+<text class="f-num" x="255.188" y="246" text-anchor="middle">4</text>
+<text class="f-num" x="309.312" y="246" text-anchor="middle">3</text>
+<text class="f-num" x="363.438" y="246" text-anchor="middle">2</text>
+<text class="f-num" x="417.562" y="246" text-anchor="middle">1</text>
+<text class="f-num" x="471.688" y="246" text-anchor="middle">0</text>
+<text class="f-num" x="525.812" y="246" text-anchor="middle">0</text>
+<text class="f-num" x="579.938" y="246" text-anchor="middle">4</text>
+<text class="f-num" x="634.062" y="246" text-anchor="middle">3</text>
+<text class="f-num" x="688.188" y="246" text-anchor="middle">5</text>
+<text class="f-num" x="742.312" y="246" text-anchor="middle">4</text>
+<text class="f-num" x="796.438" y="246" text-anchor="middle">3</text>
+<text class="f-num" x="850.562" y="246" text-anchor="middle">0</text>
+<text class="f-num" x="904.688" y="246" text-anchor="middle">0</text>
+<text class="f-num" x="958.812" y="246" text-anchor="middle">0</text>
+<text class="f-num" x="1012.94" y="246" text-anchor="middle">0</text>
+<path class="f-rule" d="M174 254 L1040 254"/>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-0"><rect class="f-now" x="-1.5" y="0" width="3" height="168" rx="1"/></g>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-1"><rect class="f-now" x="189.062" y="232" width="24" height="19" rx="2"/><text class="f-aid" x="201.062" y="246" text-anchor="middle">0</text></g>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-2"><rect class="f-now" x="243.188" y="232" width="24" height="19" rx="2"/><text class="f-aid" x="255.188" y="246" text-anchor="middle">4</text></g>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-3"><rect class="f-now" x="297.312" y="232" width="24" height="19" rx="2"/><text class="f-aid" x="309.312" y="246" text-anchor="middle">3</text></g>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-4"><rect class="f-now" x="351.438" y="232" width="24" height="19" rx="2"/><text class="f-aid" x="363.438" y="246" text-anchor="middle">2</text></g>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-5"><rect class="f-now" x="405.562" y="232" width="24" height="19" rx="2"/><text class="f-aid" x="417.562" y="246" text-anchor="middle">1</text></g>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-6"><rect class="f-now" x="459.688" y="232" width="24" height="19" rx="2"/><text class="f-aid" x="471.688" y="246" text-anchor="middle">0</text></g>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-7"><rect class="f-now" x="513.812" y="232" width="24" height="19" rx="2"/><text class="f-aid" x="525.812" y="246" text-anchor="middle">0</text></g>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-8"><rect class="f-now" x="567.938" y="232" width="24" height="19" rx="2"/><text class="f-aid" x="579.938" y="246" text-anchor="middle">4</text></g>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-9"><rect class="f-now" x="622.062" y="232" width="24" height="19" rx="2"/><text class="f-aid" x="634.062" y="246" text-anchor="middle">3</text></g>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-10"><rect class="f-now" x="676.188" y="232" width="24" height="19" rx="2"/><text class="f-aid" x="688.188" y="246" text-anchor="middle">5</text></g>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-11"><rect class="f-now" x="730.312" y="232" width="24" height="19" rx="2"/><text class="f-aid" x="742.312" y="246" text-anchor="middle">4</text></g>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-12"><rect class="f-now" x="784.438" y="232" width="24" height="19" rx="2"/><text class="f-aid" x="796.438" y="246" text-anchor="middle">3</text></g>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-13"><rect class="f-now" x="838.562" y="232" width="24" height="19" rx="2"/><text class="f-aid" x="850.562" y="246" text-anchor="middle">0</text></g>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-14"><rect class="f-now" x="892.688" y="232" width="24" height="19" rx="2"/><text class="f-aid" x="904.688" y="246" text-anchor="middle">0</text></g>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-15"><rect class="f-now" x="946.812" y="232" width="24" height="19" rx="2"/><text class="f-aid" x="958.812" y="246" text-anchor="middle">0</text></g>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-16"><rect class="f-now" x="1000.94" y="232" width="24" height="19" rx="2"/><text class="f-aid" x="1012.94" y="246" text-anchor="middle">0</text></g>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-17"><rect class="f-now" x="216.212" y="90" width="23.826" height="24" rx="1"/><text class="f-aid" x="228.125" y="106.5" text-anchor="middle">4</text></g>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-18"><rect class="f-now" x="540.962" y="90" width="23.826" height="24" rx="1"/><text class="f-aid" x="552.875" y="106.5" text-anchor="middle">4</text></g>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-19"><rect class="f-now" x="649.212" y="90" width="23.826" height="24" rx="1"/><text class="f-aid" x="661.125" y="106.5" text-anchor="middle">5</text></g>
+<g class="mo-api-config-permitjoin mo-api-config-permitjoin-20"><rect class="f-now" x="811.587" y="90" width="23.826" height="24" rx="1"/><text class="f-aid" x="823.5" y="106.5" text-anchor="middle">0</text></g>
+<rect class="f-tag" x="24" y="281" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="290">the seconds a PUT sends</text>
+<rect class="f-blk" x="195.44" y="281" width="18" height="12" rx="1"/>
+<text class="f-sub" x="221.44" y="290">joining open</text>
+<rect class="f-band" x="308.8" y="281" width="18" height="12" rx="1"/>
+<text class="f-sub" x="334.8" y="290">closed</text>
+<style>.mo-api-config-permitjoin { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-api-config-permitjoin { animation-duration: 17s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-api-config-permitjoin { animation-play-state: paused; }
+figure.diagram .mo-api-config-permitjoin-0 { animation-name: mo-api-config-permitjoin-0; }
+figure.diagram .mo-api-config-permitjoin-1 { animation-name: mo-api-config-permitjoin-1; }
+figure.diagram .mo-api-config-permitjoin-2 { animation-name: mo-api-config-permitjoin-2; }
+figure.diagram .mo-api-config-permitjoin-3 { animation-name: mo-api-config-permitjoin-3; }
+figure.diagram .mo-api-config-permitjoin-4 { animation-name: mo-api-config-permitjoin-4; }
+figure.diagram .mo-api-config-permitjoin-5 { animation-name: mo-api-config-permitjoin-5; }
+figure.diagram .mo-api-config-permitjoin-6 { animation-name: mo-api-config-permitjoin-6; }
+figure.diagram .mo-api-config-permitjoin-7 { animation-name: mo-api-config-permitjoin-7; }
+figure.diagram .mo-api-config-permitjoin-8 { animation-name: mo-api-config-permitjoin-8; }
+figure.diagram .mo-api-config-permitjoin-9 { animation-name: mo-api-config-permitjoin-9; }
+figure.diagram .mo-api-config-permitjoin-10 { animation-name: mo-api-config-permitjoin-10; }
+figure.diagram .mo-api-config-permitjoin-11 { animation-name: mo-api-config-permitjoin-11; }
+figure.diagram .mo-api-config-permitjoin-12 { animation-name: mo-api-config-permitjoin-12; }
+figure.diagram .mo-api-config-permitjoin-13 { animation-name: mo-api-config-permitjoin-13; }
+figure.diagram .mo-api-config-permitjoin-14 { animation-name: mo-api-config-permitjoin-14; }
+figure.diagram .mo-api-config-permitjoin-15 { animation-name: mo-api-config-permitjoin-15; }
+figure.diagram .mo-api-config-permitjoin-16 { animation-name: mo-api-config-permitjoin-16; }
+figure.diagram .mo-api-config-permitjoin-17 { animation-name: mo-api-config-permitjoin-17; }
+figure.diagram .mo-api-config-permitjoin-18 { animation-name: mo-api-config-permitjoin-18; }
+figure.diagram .mo-api-config-permitjoin-19 { animation-name: mo-api-config-permitjoin-19; }
+figure.diagram .mo-api-config-permitjoin-20 { animation-name: mo-api-config-permitjoin-20; }
+}
+@keyframes mo-api-config-permitjoin-0 { 0.000% { opacity: 0; transform: translate(174px, 86px) } 0.001% { opacity: 0; transform: translate(174px, 86px) } 0.002% { opacity: 1; transform: translate(174px, 86px) } 94.118% { opacity: 1; transform: translate(1040px, 86px) } 94.588% { opacity: 0; transform: translate(1040px, 86px) } 100.000% { opacity: 0; transform: translate(1040px, 86px) } }
+@keyframes mo-api-config-permitjoin-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 5.882% { opacity: 1 } 5.883% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-permitjoin-2 { 0.000% { opacity: 0 } 5.882% { opacity: 0 } 5.883% { opacity: 1 } 11.765% { opacity: 1 } 11.766% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-permitjoin-3 { 0.000% { opacity: 0 } 11.765% { opacity: 0 } 11.766% { opacity: 1 } 17.647% { opacity: 1 } 17.648% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-permitjoin-4 { 0.000% { opacity: 0 } 17.647% { opacity: 0 } 17.648% { opacity: 1 } 23.529% { opacity: 1 } 23.530% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-permitjoin-5 { 0.000% { opacity: 0 } 23.529% { opacity: 0 } 23.530% { opacity: 1 } 29.412% { opacity: 1 } 29.413% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-permitjoin-6 { 0.000% { opacity: 0 } 29.412% { opacity: 0 } 29.413% { opacity: 1 } 35.294% { opacity: 1 } 35.295% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-permitjoin-7 { 0.000% { opacity: 0 } 35.294% { opacity: 0 } 35.295% { opacity: 1 } 41.176% { opacity: 1 } 41.177% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-permitjoin-8 { 0.000% { opacity: 0 } 41.176% { opacity: 0 } 41.177% { opacity: 1 } 47.059% { opacity: 1 } 47.060% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-permitjoin-9 { 0.000% { opacity: 0 } 47.059% { opacity: 0 } 47.060% { opacity: 1 } 52.941% { opacity: 1 } 52.942% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-permitjoin-10 { 0.000% { opacity: 0 } 52.941% { opacity: 0 } 52.942% { opacity: 1 } 58.824% { opacity: 1 } 58.825% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-permitjoin-11 { 0.000% { opacity: 0 } 58.824% { opacity: 0 } 58.825% { opacity: 1 } 64.706% { opacity: 1 } 64.707% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-permitjoin-12 { 0.000% { opacity: 0 } 64.706% { opacity: 0 } 64.707% { opacity: 1 } 70.588% { opacity: 1 } 70.589% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-permitjoin-13 { 0.000% { opacity: 0 } 70.588% { opacity: 0 } 70.589% { opacity: 1 } 76.471% { opacity: 1 } 76.472% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-permitjoin-14 { 0.000% { opacity: 0 } 76.471% { opacity: 0 } 76.472% { opacity: 1 } 82.353% { opacity: 1 } 82.354% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-permitjoin-15 { 0.000% { opacity: 0 } 82.353% { opacity: 0 } 82.354% { opacity: 1 } 88.235% { opacity: 1 } 88.236% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-permitjoin-16 { 0.000% { opacity: 0 } 88.235% { opacity: 0 } 88.236% { opacity: 1 } 94.118% { opacity: 1 } 94.119% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-permitjoin-17 { 0.000% { opacity: 0 } 5.353% { opacity: 0 } 6.412% { opacity: 1 } 12.412% { opacity: 1 } 13.471% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-permitjoin-18 { 0.000% { opacity: 0 } 40.647% { opacity: 0 } 41.706% { opacity: 1 } 47.706% { opacity: 1 } 48.765% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-permitjoin-19 { 0.000% { opacity: 0 } 52.412% { opacity: 0 } 53.471% { opacity: 1 } 59.471% { opacity: 1 } 60.529% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-permitjoin-20 { 0.000% { opacity: 0 } 70.059% { opacity: 0 } 71.118% { opacity: 1 } 77.118% { opacity: 1 } 78.176% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>
