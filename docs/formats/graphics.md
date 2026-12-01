@@ -411,6 +411,10 @@ Each instance runs its symbol on its own: its inputs, its states, its timelines'
 
 <!-- /grph:DRIV -->
 
+![A fader, its bar trimmed to its level](graphics/drives.png)
+
+[`example/drives`](graphics/example/drives.json): three drives, each setting an input straight into a property: the level into the bar's `trimEnd`, the colour number into its style's `stroke`, and the bool into the `visible` of the word MUTED.
+
 `TIME`, a timeline of a symbol: its `length` and its tracks. `TRAK`, a track: one property of one object, keyed by its run of `KEYS`. `KEYS`, a key: the `value` at its `time`, eased to the next key's by its `easing`: step holds it, linear goes straight, cubic goes as CSS's `cubic-bezier(e1, e2, e3, e4)` with each parameter in thousandths. Before its first key a track has the first key's value, after its last the last's. A property whose unit is an id, a colour's number or a flag is never eased.
 
 <!-- grph:TIME -->
@@ -458,6 +462,10 @@ Each instance runs its symbol on its own: its inputs, its states, its timelines'
 20 octets.
 
 <!-- /grph:KEYS -->
+
+![Four dots, each eased its own way, part of the way along](graphics/easing.png)
+
+[`example/easing`](graphics/example/easing.json): one timeline moves four dots, a track of `x` each, keyed with a different easing; the curve at the right of each row is its easing. Play it again, or drag its time: the same timeline is played by a once state or scrubbed by a scrub state.
 
 `STMC`, a state machine of a symbol: its `initial` state, its states and its transitions. `STAT`, a state: it plays its `timeline` as its `mode` says, and sends its `event` when it is entered.
 
@@ -747,6 +755,8 @@ A writer checks besides what a reader does not: every id unique and not 0, every
  "clip": {"file": "example/clip", "size": [640, 330], "inputs": {"x": 260}, "controls": [{"input": "x", "label": "Lamp's x", "divisor": 10, "unit": "mm"}]},
  "instances": {"file": "example/instances", "size": [640, 240], "actions": true, "instances": {"1": {"state/on": 1}, "2": {"state/on": 0}, "3": {"state/on": 1}, "4": {"state/on": 1}}, "controls": [{"instance": "1", "input": "state/on", "label": "As drawn"}, {"instance": "2", "input": "state/on", "label": "Scaled"}, {"instance": "3", "input": "state/on", "label": "Mirrored"}, {"instance": "4", "input": "state/on", "label": "Turned"}]},
  "house": {"file": "example/house", "size": [640, 380], "actions": true, "instances": {"1/20": {"state/on": 1, "state/bri": 220}, "1/21": {"state/on": 0, "state/bri": 140}, "1/22": {"state/temperature": 2150}, "2/20": {"state/on": 0, "state/bri": 220}, "2/21": {"state/on": 1, "state/bri": 160}, "2/22": {"state/temperature": 1900}, "2/10": {"state/open": 1}}, "controls": [{"instance": "1/20", "input": "state/on", "label": "Ceiling light 1/20"}, {"instance": "2/20", "input": "state/on", "label": "Ceiling light 2/20"}, {"instance": "2/10", "input": "state/open", "label": "Door 2/10 open"}]},
+ "drives": {"file": "example/drives", "size": [640, 160], "inputs": {"level": 650, "colour": 5, "muted": 0}, "controls": [{"input": "level", "label": "Level", "divisor": 10, "unit": "%"}, {"input": "colour", "label": "Colour number"}, {"input": "muted", "label": "Muted"}]},
+ "easing": {"file": "example/easing", "size": [640, 280], "time": 700, "controls": [{"input": "again", "label": "Play again"}, {"input": "time", "label": "Time", "unit": "ms"}]},
  "colours": {"file": "example/colours", "size": [640, 140]},
  "ramps": {"file": "example/ramps", "size": [640, 200], "inputs": {"place": 650}, "controls": [{"input": "place", "label": "Place, in thousandths"}]}}
 </script>
@@ -769,6 +779,8 @@ A writer checks besides what a reader does not: every id unique and not 0, every
 <link rel="preload" as="fetch" crossorigin href="graphics/example/clip.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/instances.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/house.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/drives.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/easing.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/colours.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/ramps.grph">
 <link rel="stylesheet" href="figures.css">

@@ -1,0 +1,825 @@
+{
+ "grph": 0,
+ "points": {
+  "dot0": [
+   30,
+   0
+  ],
+  "dot1": [
+   30,
+   7
+  ],
+  "dot2": [
+   30,
+   14
+  ],
+  "dot3": [
+   30,
+   21
+  ]
+ },
+ "styles": {
+  "track": {
+   "width": 0,
+   "stroke": 3
+  },
+  "dot": {
+   "width": 0.3,
+   "stroke": 1,
+   "fill": 5,
+   "fillKind": "solid"
+  },
+  "frame": {
+   "width": 0,
+   "stroke": 3
+  },
+  "curve": {
+   "width": 0.4,
+   "stroke": 5,
+   "cap": "round",
+   "join": "round"
+  },
+  "hit": {
+   "line": "none"
+  }
+ },
+ "textStyles": {
+  "name": {
+   "size": 2,
+   "colour": 2
+  }
+ },
+ "groups": {
+  "easing": {
+   "symbol": true
+  },
+  "dot0": {
+   "parent": "easing",
+   "origin": "dot0",
+   "order": 3
+  },
+  "dot1": {
+   "parent": "easing",
+   "origin": "dot1",
+   "order": 3
+  },
+  "dot2": {
+   "parent": "easing",
+   "origin": "dot2",
+   "order": 3
+  },
+  "dot3": {
+   "parent": "easing",
+   "origin": "dot3",
+   "order": 3
+  }
+ },
+ "paths": {
+  "hit": {
+   "group": "easing",
+   "style": "hit",
+   "start": [
+    -1,
+    -4
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      90,
+      -4
+     ]
+    ],
+    [
+     "line",
+     [
+      90,
+      26
+     ]
+    ],
+    [
+     "line",
+     [
+      -1,
+      26
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "track0": {
+   "group": "easing",
+   "style": "track",
+   "order": 1,
+   "start": [
+    30,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      70,
+      0
+     ]
+    ],
+    [
+     "move",
+     [
+      30,
+      -1
+     ]
+    ],
+    [
+     "line",
+     [
+      30,
+      1
+     ]
+    ],
+    [
+     "move",
+     [
+      43.333,
+      -1
+     ]
+    ],
+    [
+     "line",
+     [
+      43.333,
+      1
+     ]
+    ],
+    [
+     "move",
+     [
+      56.667,
+      -1
+     ]
+    ],
+    [
+     "line",
+     [
+      56.667,
+      1
+     ]
+    ],
+    [
+     "move",
+     [
+      70,
+      -1
+     ]
+    ],
+    [
+     "line",
+     [
+      70,
+      1
+     ]
+    ]
+   ]
+  },
+  "dot0": {
+   "group": "dot0",
+   "style": "dot",
+   "start": [
+    1.5,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ]
+  },
+  "frame0": {
+   "group": "easing",
+   "style": "frame",
+   "order": 1,
+   "start": [
+    79,
+    -2.5
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      89,
+      -2.5
+     ]
+    ],
+    [
+     "line",
+     [
+      89,
+      2.5
+     ]
+    ],
+    [
+     "line",
+     [
+      79,
+      2.5
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "curve0": {
+   "group": "easing",
+   "style": "curve",
+   "order": 2,
+   "start": [
+    79,
+    2.5
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      82.333,
+      2.5
+     ]
+    ],
+    [
+     "line",
+     [
+      82.333,
+      0.833
+     ]
+    ],
+    [
+     "line",
+     [
+      85.667,
+      0.833
+     ]
+    ],
+    [
+     "line",
+     [
+      85.667,
+      -0.833
+     ]
+    ],
+    [
+     "line",
+     [
+      89,
+      -0.833
+     ]
+    ],
+    [
+     "line",
+     [
+      89,
+      -2.5
+     ]
+    ]
+   ]
+  },
+  "track1": {
+   "group": "easing",
+   "style": "track",
+   "order": 1,
+   "start": [
+    30,
+    7
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      70,
+      7
+     ]
+    ],
+    [
+     "move",
+     [
+      30,
+      6
+     ]
+    ],
+    [
+     "line",
+     [
+      30,
+      8
+     ]
+    ],
+    [
+     "move",
+     [
+      70,
+      6
+     ]
+    ],
+    [
+     "line",
+     [
+      70,
+      8
+     ]
+    ]
+   ]
+  },
+  "dot1": {
+   "group": "dot1",
+   "style": "dot",
+   "start": [
+    1.5,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ]
+  },
+  "frame1": {
+   "group": "easing",
+   "style": "frame",
+   "order": 1,
+   "start": [
+    79,
+    4.5
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      89,
+      4.5
+     ]
+    ],
+    [
+     "line",
+     [
+      89,
+      9.5
+     ]
+    ],
+    [
+     "line",
+     [
+      79,
+      9.5
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "curve1": {
+   "group": "easing",
+   "style": "curve",
+   "order": 2,
+   "start": [
+    79,
+    9.5
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      89,
+      4.5
+     ]
+    ]
+   ]
+  },
+  "track2": {
+   "group": "easing",
+   "style": "track",
+   "order": 1,
+   "start": [
+    30,
+    14
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      70,
+      14
+     ]
+    ],
+    [
+     "move",
+     [
+      30,
+      13
+     ]
+    ],
+    [
+     "line",
+     [
+      30,
+      15
+     ]
+    ],
+    [
+     "move",
+     [
+      70,
+      13
+     ]
+    ],
+    [
+     "line",
+     [
+      70,
+      15
+     ]
+    ]
+   ]
+  },
+  "dot2": {
+   "group": "dot2",
+   "style": "dot",
+   "start": [
+    1.5,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ]
+  },
+  "frame2": {
+   "group": "easing",
+   "style": "frame",
+   "order": 1,
+   "start": [
+    79,
+    11.5
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      89,
+      11.5
+     ]
+    ],
+    [
+     "line",
+     [
+      89,
+      16.5
+     ]
+    ],
+    [
+     "line",
+     [
+      79,
+      16.5
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "curve2": {
+   "group": "easing",
+   "style": "curve",
+   "order": 2,
+   "start": [
+    79,
+    16.5
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      83.2,
+      16.5
+     ],
+     [
+      84.8,
+      11.5
+     ],
+     [
+      89,
+      11.5
+     ]
+    ]
+   ]
+  },
+  "track3": {
+   "group": "easing",
+   "style": "track",
+   "order": 1,
+   "start": [
+    30,
+    21
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      70,
+      21
+     ]
+    ],
+    [
+     "move",
+     [
+      30,
+      20
+     ]
+    ],
+    [
+     "line",
+     [
+      30,
+      22
+     ]
+    ],
+    [
+     "move",
+     [
+      70,
+      20
+     ]
+    ],
+    [
+     "line",
+     [
+      70,
+      22
+     ]
+    ]
+   ]
+  },
+  "dot3": {
+   "group": "dot3",
+   "style": "dot",
+   "start": [
+    1.5,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ]
+  },
+  "frame3": {
+   "group": "easing",
+   "style": "frame",
+   "order": 1,
+   "start": [
+    79,
+    18.5
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      89,
+      18.5
+     ]
+    ],
+    [
+     "line",
+     [
+      89,
+      23.5
+     ]
+    ],
+    [
+     "line",
+     [
+      79,
+      23.5
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "curve3": {
+   "group": "easing",
+   "style": "curve",
+   "order": 2,
+   "start": [
+    79,
+    23.5
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      82.4,
+      15.7
+     ],
+     [
+      85.4,
+      18.5
+     ],
+     [
+      89,
+      18.5
+     ]
+    ]
+   ]
+  }
+ },
+ "texts": {
+  "name0": {
+   "group": "easing",
+   "style": "name",
+   "at": [
+    0,
+    -1.3
+   ],
+   "text": "step"
+  },
+  "name1": {
+   "group": "easing",
+   "style": "name",
+   "at": [
+    0,
+    5.7
+   ],
+   "text": "linear"
+  },
+  "name2": {
+   "group": "easing",
+   "style": "name",
+   "at": [
+    0,
+    12.7
+   ],
+   "text": "cubic 0.42 0 0.58 1"
+  },
+  "name3": {
+   "group": "easing",
+   "style": "name",
+   "at": [
+    0,
+    19.7
+   ],
+   "text": "cubic 0.34 1.56 0.64 1"
+  }
+ },
+ "symbols": {
+  "easing": {
+   "root": "easing",
+   "inputs": {
+    "again": {
+     "kind": "trigger"
+    },
+    "time": {
+     "kind": "number",
+     "min": 0,
+     "max": 1500,
+     "initial": 0
+    }
+   },
+   "hits": [
+    [
+     "easing",
+     "click",
+     "again"
+    ]
+   ],
+   "timelines": {
+    "move": {
+     "length": 1500,
+     "tracks": [
+      [
+       "dot0",
+       "x",
+       [
+        [
+         0,
+         30,
+         "step"
+        ],
+        [
+         500,
+         43.333,
+         "step"
+        ],
+        [
+         1000,
+         56.667,
+         "step"
+        ],
+        [
+         1500,
+         70
+        ]
+       ]
+      ],
+      [
+       "dot1",
+       "x",
+       [
+        [
+         0,
+         30
+        ],
+        [
+         1500,
+         70
+        ]
+       ]
+      ],
+      [
+       "dot2",
+       "x",
+       [
+        [
+         0,
+         30,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         1500,
+         70
+        ]
+       ]
+      ],
+      [
+       "dot3",
+       "x",
+       [
+        [
+         0,
+         30,
+         "cubic",
+         [
+          0.34,
+          1.56,
+          0.64,
+          1
+         ]
+        ],
+        [
+         1500,
+         70
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "play": {
+     "initial": "playing",
+     "states": {
+      "playing": {
+       "timeline": "move",
+       "mode": "once"
+      },
+      "scrubbed": {
+       "timeline": "move",
+       "mode": "scrub",
+       "input": "time"
+      }
+     },
+     "transitions": [
+      {
+       "from": "*",
+       "to": "playing",
+       "input": "again",
+       "test": "any"
+      },
+      {
+       "from": "*",
+       "to": "scrubbed",
+       "input": "time",
+       "test": "any"
+      }
+     ]
+    }
+   }
+  }
+ }
+}
