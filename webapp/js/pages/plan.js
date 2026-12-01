@@ -53,10 +53,11 @@ export const page = {
 
         const inputsFor = (resources) => Object.assign({}, ...resources.map((r) => inputsOf(known.get(r))));
 
-        /* One row a set of resources, a light's picture and its glow being one: its name, its
-           state in the few words the map uses, and a light's switch. */
+        /* One row a set of resources: its name, its state in the few words the map uses, and
+           a light's switch; the same name and words under each mark that follows them. */
         function describe() {
             const rows = new Map();
+            const labels = new Map();
 
             for (const resources of bindings.values()) {
                 const key = resources.join(' ');
@@ -65,8 +66,12 @@ export const page = {
                     continue;
 
                 const name = heard[0].name || resources[0];
-                const pairs = heard.map((r) => Object.entries(inputsOf(r)).filter(([, v]) => typeof v !== 'object'));
+                const pairs = heard.map((r) => Object.entries(inputsOf(r))
+                    .filter(([k, v]) => typeof v !== 'object' && k !== 'state/reachable'));
                 const summary = deviceSummary(pairs);
+                for (const [chain, bound] of bindings)
+                    if (bound.join(' ') === key)
+                        labels.set(chain, {name, state: summary ? summary.text : ''});
                 const light = resources.find((r) => r.startsWith('/lights/') && isSwitchable(known.get(r)));
                 const on = light && known.get(light).state.on;
                 const action = light ? (on ? 'Switch off' : 'Switch on') : null;
@@ -77,6 +82,7 @@ export const page = {
             }
 
             drawing.describe([...rows.values()]);
+            drawing.setLabels(labels);
         }
 
         function feed() {

@@ -11,6 +11,14 @@
 /* The Plan page's drawing: a plan's file painted on a canvas, each instance moving with
    the inputs it is given.
 
+   The plan is fitted to the window, its width and the height left below the canvas's top,
+   on the page's own ground; a frame narrower than MIN_WIDTH, a phone's, holds it at that
+   width, as wide as it is tall, and scrolls across, as a figure does rather than shrink
+   its text. A device's mark, an instance of a `mark/` file, is drawn at a
+   fixed size on the screen however the plan is fitted, as the map's nodes are, its name
+   and its state under it at fixed sizes; a room's name, its tag, a caps label in its
+   corner. A line of no width is a pixel wide.
+
    A frame is asked of requestAnimationFrame while an input eases or a once state plays;
    while only a loop turns, LOOP_MS after the last; none while nothing moves, the page is
    hidden or the canvas is out of sight. An instance opens at its inputs as they are,
@@ -29,7 +37,14 @@ import {THEME_LIGHT, boundsOf, fit, hitTest, paint} from '../grph-paint.js';
 
 const EASE_MS = 450;
 const LOOP_MS = 33;                     /* a loop alone turns at 30 frames a second */
-const PAD = 16;                         /* px around the plan */
+const PAD = 24;                         /* px around the plan */
+const BELOW = 24;                       /* px left under the canvas in the window */
+const MIN_HEIGHT = 260;                 /* px: no smaller on a short window */
+const MIN_WIDTH = 640;                  /* px: narrower, its marks and their labels would crowd */
+const MARK_PX = 11;                     /* a mark's radius on the screen */
+const MARK_UNITS = 100;                 /* its radius in its file, 10 mm */
+const LABEL_GAP = 1.75;                 /* its name below it, in its radii: past its rays */
+const NAMES = {'mark/gateway': 'Coordinator'};  /* a mark no device's state labels */
 
 /* The token each colour number takes: 0, the default, and 1 are both the ink. */
 const TOKENS = ['--ink', '--ink', '--muted', '--hair-strong', '--page', '--amber', '--ok', '--ochre', '--err', '--well'];
@@ -59,13 +74,19 @@ export function create(root, {onEvent, reducedMotion}) {
     let hovered = null;
     let pressed = null;
     let theme = null;
+    let marks = new Set();              /* the plan's instances of marks, by id */
+    let labels = new Map();             /* a mark's chain → {name, state} */
+
+    const ratio = () => window.devicePixelRatio || 1;
 
     const still = () => Boolean(reducedMotion && reducedMotion.matches);
 
     function readTheme() {
         const style = getComputedStyle(root);
-        theme = {colours: TOKENS.map((t, i) => style.getPropertyValue(t).trim() || THEME_LIGHT.colours[i]),
-                 ramps: THEME_LIGHT.ramps, font: style.getPropertyValue('--sans').trim() || THEME_LIGHT.font};
+        const token = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
+        theme = {colours: TOKENS.map((t, i) => token(t, THEME_LIGHT.colours[i])),
+                 ramps: THEME_LIGHT.ramps, font: token('--sans', THEME_LIGHT.font), hairline: ratio(),
+                 mono: token('--mono', 'monospace'), faint: token('--faint', THEME_LIGHT.colours[2])};
     }
 
     function apply(runner, chain, inputs, now) {
@@ -94,20 +115,104 @@ export function create(root, {onEvent, reducedMotion}) {
         return runners.get(key);
     }
 
-    /* The canvas as wide as its frame, as tall as the plan's shape asks, in device pixels. */
+    /* The canvas as wide as its frame, as tall as the plan's shape asks within the window's
+       height below it, in device pixels. */
     function size() {
         if (!box)
             return;
 
-        const ratio = window.devicePixelRatio || 1;
-        const w = Math.max(2 * PAD + 1, frameBox.clientWidth);
-        const scale = (w - 2 * PAD) / Math.max(1, box[2] - box[0]);
-        const h0 = Math.round((box[3] - box[1]) * scale + 2 * PAD);
+        const r = ratio();
+        const isNarrow = frameBox.clientWidth < MIN_WIDTH;
+        const w = Math.max(MIN_WIDTH, frameBox.clientWidth);
+        const top = frameBox.getBoundingClientRect().top + window.scrollY;
+        const room = Math.max(MIN_HEIGHT, window.innerHeight - top - BELOW);
+        const bw = Math.max(1, box[2] - box[0]);
+        const bh = Math.max(1, box[3] - box[1]);
+        const across = (w - 2 * PAD) / bw;
+        const scale = isNarrow ? across : Math.min(across, (room - 2 * PAD) / bh);
+        const h0 = Math.round(bh * scale + 2 * PAD);
         width = frameBox.clientWidth;
+        canvas.style.width = w + 'px';
         canvas.style.height = h0 + 'px';
-        canvas.width = Math.round(w * ratio);
-        canvas.height = Math.round(h0 * ratio);
-        view = fit(box, canvas.width, canvas.height, PAD * ratio);
+        canvas.width = Math.round(w * r);
+        canvas.height = Math.round(h0 * r);
+        view = fit(box, canvas.width, canvas.height, PAD * r);
+    }
+
+    /* A mark at its file's point, at the scale that keeps it MARK_PX on the screen; any other
+       instance as its file says. */
+    function place(chain, item) {
+        if (chain.length !== 1 || !marks.has(item.id) || !view)
+            return null;
+
+        return {scale: MARK_PX * ratio() / (view[0] * MARK_UNITS)};
+    }
+
+    /* The plan's bounds, its marks left out: they keep their size, so the plan alone is fitted. */
+    function planBounds(drawn) {
+        return boundsOf(drawn.filter((op) => !(op.instance.length > 0 && marks.has(op.instance[0]))));
+    }
+
+    function pointOf(id) {
+        const p = doc.points.find((q) => q.id === id);
+        return p ? [p.x, p.y] : null;
+    }
+
+    function onScreen(p) {
+        return [view[0] * p[0] + view[2] * p[1] + view[4], view[1] * p[0] + view[3] * p[1] + view[5]];
+    }
+
+    /* Text knocked out of what is under it by the page's colour, so it reads over a wall. */
+    function knockout(text, x, y) {
+        ctx.lineWidth = 3 * ratio();
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = theme.colours[4];
+        ctx.strokeText(text, x, y);
+        ctx.fillText(text, x, y);
+    }
+
+    /* Each mark's name and state under it; each room's name in its corner. */
+    function drawLabels(drawn) {
+        const r = ratio();
+
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+
+        for (const item of doc.instances) {
+            const label = labels.get(String(item.id)) || (NAMES[item.file] && {name: NAMES[item.file], state: ''});
+            const at = marks.has(item.id) && label && pointOf(item.position);
+            if (!at)
+                continue;
+
+            const [x, y] = onScreen(at);
+            const y0 = y + LABEL_GAP * MARK_PX * r;
+            ctx.font = `600 ${12 * r}px ${theme.font}`;
+            ctx.fillStyle = theme.colours[1];
+            knockout(label.name, x, y0);
+            if (label.state) {
+                ctx.font = `500 ${11 * r}px ${theme.font}`;
+                ctx.fillStyle = theme.colours[2];
+                knockout(label.state, x, y0 + 15 * r);
+            }
+        }
+
+        ctx.textAlign = 'left';
+        ctx.font = `600 ${12 * r}px ${theme.mono}`;
+        ctx.fillStyle = theme.faint;
+        if ('letterSpacing' in ctx)
+            ctx.letterSpacing = `${0.08 * 12 * r}px`;
+
+        for (const tag of doc.tags.filter((t) => t.key === 'room')) {
+            const room = boundsOf(drawn.filter((op) => op.kind === 'path' && op.id === tag.object && op.instance.length === 0));
+            if (!room)
+                continue;
+            const [x, y] = onScreen([room[0], room[1]]);
+            ctx.fillText(tag.value.toUpperCase(), x + 14 * r, y + 14 * r);
+        }
+
+        if ('letterSpacing' in ctx)
+            ctx.letterSpacing = '0px';
     }
 
     function frame(now) {
@@ -125,18 +230,18 @@ export function create(root, {onEvent, reducedMotion}) {
                 onEvent(chain, event, false);
         }
 
-        ops = pose(doc, {drawing: true}, null, now, {resolve, runnerFor});
-
         if (!box) {
-            box = boundsOf(ops);
+            box = planBounds(pose(doc, {drawing: true}, null, now, {resolve, runnerFor}));
             if (!box)
                 return;
             size();
         }
 
+        ops = pose(doc, {drawing: true}, null, now, {resolve, runnerFor, place});
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         paint(ctx, ops, view, theme);
+        drawLabels(ops);
 
         if (still())
             return;
@@ -245,6 +350,14 @@ export function create(root, {onEvent, reducedMotion}) {
             }
         }).observe(frameBox);
 
+    /* a window made taller or shorter fits the plan again */
+    window.addEventListener('resize', () => {
+        if (shown) {
+            size();
+            request();
+        }
+    });
+
     if (typeof IntersectionObserver === 'function')
         new IntersectionObserver((entries) => {
             inSight = entries.some((e) => e.isIntersecting);
@@ -275,6 +388,7 @@ export function create(root, {onEvent, reducedMotion}) {
         load(planDoc, resolveFile) {
             doc = planDoc;
             resolve = resolveFile;
+            marks = new Set(doc.instances.filter((i) => i.file.startsWith('mark/')).map((i) => i.id));
             runners.clear();
             pending.clear();
             box = null;
@@ -290,6 +404,12 @@ export function create(root, {onEvent, reducedMotion}) {
             else
                 pending.set(key, {...(pending.get(key) || {}), ...inputs});
 
+            request();
+        },
+
+        /* Each mark's name and state, by its chain: {name, state}. */
+        setLabels(next) {
+            labels = next;
             request();
         },
 

@@ -1228,16 +1228,15 @@ dd {
     padding-top: 0.25rem;
 }
 
-/* the floor plan: a canvas as wide as the page, on the well; what it shows said beside it
-   to a screen reader, and in sight while a key's focus is in that list */
+/* the floor plan: a canvas as wide as the page, on the page's own ground; what it shows
+   said beside it to a screen reader, and in sight while a key's focus is in that list */
 .plan-frame {
-    background: var(--well);
-    border-radius: 2px;
+    overflow-x: auto;
+    background: transparent;
 }
 
 .plan-canvas {
     display: block;
-    width: 100%;
     touch-action: manipulation;
     user-select: none;
     -webkit-user-select: none;
@@ -1279,10 +1278,10 @@ dd {
     min-width: 0;
 }
 
+/* on the page's own ground, as the plan is */
 .net-frame {
     overflow-x: auto;
-    background: var(--well);
-    border-radius: 2px;
+    background: transparent;
 }
 
 /* a height of its own, so a drawing that grows scales within it and moves nothing below;
