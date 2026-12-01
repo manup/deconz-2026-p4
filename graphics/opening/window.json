@@ -29,40 +29,24 @@
    1000,
    -50
   ],
-  "hl": [
+  "hinge": [
    0,
    0
   ],
-  "hr": [
+  "shut": [
    1000,
    0
   ],
-  "mid": [
-   500,
-   0
+  "wide": [
+   342.0,
+   939.7
   ],
-  "lw": [
-   171.0,
-   469.8
-  ],
-  "rw": [
-   829.0,
-   469.8
-  ],
-  "a1": [
+  "s1": [
    0,
    0
   ],
-  "a2": [
-   500,
-   0
-  ],
-  "b1": [
-   0,
-   0
-  ],
-  "b2": [
-   -500,
+  "s2": [
+   1000,
    0
   ]
  },
@@ -89,17 +73,10 @@
   "window": {
    "symbol": true
   },
-  "sashes": {
+  "sash-g": {
    "parent": "window",
+   "origin": "hinge",
    "order": 3
-  },
-  "left": {
-   "parent": "sashes",
-   "origin": "hl"
-  },
-  "right": {
-   "parent": "sashes",
-   "origin": "hr"
   }
  },
  "paths": {
@@ -135,51 +112,28 @@
     ]
    ]
   },
-  "swing-l": {
-   "group": "sashes",
+  "swing": {
+   "group": "window",
    "style": "swing",
-   "start": "mid",
+   "order": 2,
+   "start": "shut",
    "segments": [
     [
      "arc",
-     "lw",
-     "hl",
+     "wide",
+     "hinge",
      "cw"
     ]
    ]
   },
-  "swing-r": {
-   "group": "sashes",
-   "style": "swing",
-   "start": "mid",
-   "segments": [
-    [
-     "arc",
-     "rw",
-     "hr",
-     "ccw"
-    ]
-   ]
-  },
-  "sash-l": {
-   "group": "left",
+  "sash": {
+   "group": "sash-g",
    "style": "sash",
-   "start": "a1",
+   "start": "s1",
    "segments": [
     [
      "line",
-     "a2"
-    ]
-   ]
-  },
-  "sash-r": {
-   "group": "right",
-   "style": "sash",
-   "start": "b1",
-   "segments": [
-    [
-     "line",
-     "b2"
+     "s2"
     ]
    ]
   }
@@ -200,7 +154,7 @@
      "length": 1000,
      "tracks": [
       [
-       "left",
+       "sash-g",
        "rotation",
        [
         [
@@ -214,21 +168,7 @@
        ]
       ],
       [
-       "right",
-       "rotation",
-       [
-        [
-         0,
-         0
-        ],
-        [
-         1000,
-         -70
-        ]
-       ]
-      ],
-      [
-       "swing-l",
+       "swing",
        "trimEnd",
        [
         [
@@ -242,21 +182,7 @@
        ]
       ],
       [
-       "swing-r",
-       "trimEnd",
-       [
-        [
-         0,
-         0
-        ],
-        [
-         1000,
-         1
-        ]
-       ]
-      ],
-      [
-       "sashes",
+       "sash-g",
        "opacity",
        [
         [
