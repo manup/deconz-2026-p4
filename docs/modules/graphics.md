@@ -12,23 +12,29 @@ The REST actor keeps the library and calls it on the core thread, for `/graphics
 
 **graphics_check** checks a file's structure from its octets fed in pieces, with no buffer of the file, and takes its SHA-1 beside it. It keeps nothing and sends nothing.
 
-**graphics_files** is the library: an index of every file, its size and SHA-1, made by a scan at start. It says whether an upload may come, puts one in place once it is checked, and removes one.
+**graphics_files** is the library: an index of every file, its size and SHA-1, made by a scan at start, each file checked and a bad one left out. It says whether an upload may come, puts one in place once it is checked, and removes one.
 
 ## How it works
 
 ### A file checked
 
-![A small graphic file laid out as a strip of fields, its offsets above, not to scale: the RIFF head, then chunks HEAD, STRS with one text, PNTS with two records, and one not known. The check gathers the fixed fields one at a time and skips what a chunk's head says it may: a text's octets, the records, a chunk not known. Under each part are the verdicts it can give; the first wrong field ends the check. On the site each field lights in turn while a readout names the step.](../images/graphics-check.png)
+A file is checked as its octets come, in pieces, so the module never holds a whole file in memory. The figure walks one small file through the check.
+
+![A small graphic file laid out as a strip of fields, its offsets above, not to scale: the RIFF head, then chunks HEAD, STRS with one text, PNTS with two records, and one not known. The check gathers the fixed fields one at a time and skips what a chunk's head says it may: a text's octets, the records, a chunk not known. Under each part are the verdicts it can give; the first wrong field ends the check.](../images/graphics-check.png)
 
 The check refuses the same files as `grph.js`'s `checkStructure`, so a file the library keeps is one the web app can read.
 
 ### An upload
 
-![Five steps left to right: the client's PUT of a graphic; Take on the core thread, which checks its name, its length and the uploads' total; the part file, which the http actor on the io thread writes as the body comes; Put on the core thread, which reads it back and checks it; and the file renamed into its place, highlighted. Under the PUT, 413 for a body past 1 MiB, which the http actor refuses before Take sees it. Under Take, a refusal before a byte is written: 400 for a bad name, 507 when the uploads are full. Under Put, a refusal once all is in: 400 with the check's verdict, the part file removed. Under the file in place, its event, added or changed with its hash. On the site three uploads play: a good file all the way, one the check refuses, one of 1.5 MiB refused at once.](../images/graphics-upload.png)
+An upload comes as a part file. The REST actor first takes the request's API key, name and length, and only then does the http actor write the body to the part file as it arrives. The library checks the part file and renames it into place, or removes it.
+
+![Five steps left to right: the client's PUT of a graphic; Take on the core thread, which checks its name, its length and the uploads' total; the part file, which the http actor on the io thread writes as the body comes; Put on the core thread, which reads it back and checks it; and the file renamed into its place, highlighted. Under the PUT, 413 for a body past 1 MiB, which the http actor refuses before Take sees it. Under Take, a refusal before a byte is written: 400 for a bad name, 507 when the uploads are full. Under Put, a refusal once all is in: 400 with the check's verdict, the part file removed. Under the file in place, its event, added or changed with its hash.](../images/graphics-upload.png)
 
 The part file is `<appdata>/graphics/.part/in-<tag>.part`; the file in place is `<appdata>/graphics/<kind>/<name>.grph`.
 
 ### Which file a name serves
+
+An upload may take the name of a file the program comes with. The shipped file is never written. The upload is served in its place, and the shipped file comes back once the upload is deleted.
 
 ![Four small panels. Shipped only: the shipped plan/house.grph is served and there is no upload; a GET gives the shipped file, a DELETE answers 403. Uploaded over it: the shipped file is hidden and the upload of the same name is served. The upload deleted: the shipped file is served again, told as changed with the shipped hash. The scan at start: a good file is indexed with its SHA-1, a file the check refuses is left out, and a part file a run left is removed.](../images/graphics-library.png)
 
