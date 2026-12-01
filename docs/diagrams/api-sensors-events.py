@@ -67,17 +67,24 @@ def build():
            'f-sub', W - 2 * MX, 'the note')
 
     m = motion.Motion(f, 'api-sensors-events', period=12)
+
+    def report(i, y):
+        return (motion.rect(AX, y, AW, RH, 'f-now') + motion.text(AX + 12, y + RH / 2.0 - 3, ROWS[i][1], 'f-aid') +
+                motion.text(AX + 12, y + RH / 2.0 + 13, ROWS[i][0], 'f-asub'))
+
+    def event(i, y):
+        return (motion.rect(CX, y, CW, RH, 'f-now') +
+                motion.text(CX + 12, y + RH / 2.0 + 4.5, 'changed, ' + ROWS[i][3], 'f-aid'))
+
+    m.still(report(1, rows[1]) + event(1, rows[1]))
     for i, y in enumerate(rows):
         t = 0.5 + i * 2.2
         ev = ROWS[i][3]
-        m.at(t, t + 2.0, motion.rect(AX, y, AW, RH, 'f-now') +
-             motion.text(AX + 12, y + RH / 2.0 - 3, ROWS[i][1], 'f-aid') +
-             motion.text(AX + 12, y + RH / 2.0 + 13, ROWS[i][0], 'f-asub'))
+        m.at(t, t + 2.0, report(i, y))
         end = CX - 2 if ev else BX + BW - 30
         m.travel([(AX + AW + 2, y + RH / 2.0 - 10), (end, y + RH / 2.0 - 10)], t + 0.2, t + 0.9)
         if ev:
-            m.at(t + 0.9, t + 2.0, motion.rect(CX, y, CW, RH, 'f-now') +
-                 motion.text(CX + 12, y + RH / 2.0 + 4.5, 'changed, ' + ev, 'f-aid'))
+            m.at(t + 0.9, t + 2.0, event(i, y))
 
     ly = f.legend(yb + 44, [('pass', 'an event'), ('none', 'none'), ('now', 'the report now')])
     m.end()

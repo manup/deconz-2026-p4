@@ -7,6 +7,6 @@ Point:     A state item makes an event each time the device reports it, changed 
 Boxes:     five reports of a switch and a temperature sensor, what each was against the item's
            value, the event or none
 Arrows:    each report to its event, or stopped
-Highlight: on the site, the report under way and its event
+Highlight: on the site, the report under way and its event; still, the press again
 Motion:    one loop of 12 s, the reports in turn, 2.2 s apart; not timed by the code
 Left out:  the event's JSON (the page's example), a light's events, added and deleted events

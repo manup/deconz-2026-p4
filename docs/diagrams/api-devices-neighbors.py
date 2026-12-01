@@ -68,6 +68,7 @@ def build():
            'with lastread, the time it was read', 'f-sub', W - 2 * MX, 'the note')
 
     m = motion.Motion(f, 'api-devices-neighbors', period=18)
+    m.still(hot('r1'))
     step = 3.0
     m.travel([(xs[0], ty), (xs[-1], ty)], 0.4, 0.4 + step * (len(reads) - 1))
     for i, (_w, _who, k) in enumerate(reads):

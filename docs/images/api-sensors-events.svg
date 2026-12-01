@@ -41,6 +41,7 @@
 <text class="f-id" x="752" y="355.5">changed, config: the whole config</text>
 <path class="f-out" d="M356 341 L414 341 L738 341" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="24" y="396">what one frame sets comes as one event of each group; a light's state too, but only when it changed</text>
+<g class="mo-api-sensors-events-still"><rect class="f-now" x="24" y="166" width="330" height="46" rx="2"/><text class="f-aid" x="36" y="186">state/buttonevent 1002</text><text class="f-asub" x="36" y="202">switch 5</text><rect class="f-now" x="740" y="166" width="308" height="46" rx="2"/><text class="f-aid" x="752" y="193.5">changed, state: again</text></g>
 <g class="mo-api-sensors-events mo-api-sensors-events-0"><rect class="f-now" x="24" y="112" width="330" height="46" rx="2"/><text class="f-aid" x="36" y="132">state/buttonevent 1002</text><text class="f-asub" x="36" y="148">switch 5</text></g>
 <g class="mo-api-sensors-events mo-api-sensors-events-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-api-sensors-events mo-api-sensors-events-2"><rect class="f-now" x="740" y="112" width="308" height="46" rx="2"/><text class="f-aid" x="752" y="139.5">changed, state: the whole state</text></g>
@@ -65,6 +66,7 @@
 @media (prefers-reduced-motion: no-preference) {
 figure.diagram .mo-api-sensors-events { animation-duration: 12s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
 figure.diagram:hover .mo-api-sensors-events { animation-play-state: paused; }
+figure.diagram .mo-api-sensors-events-still { opacity: 0; }
 figure.diagram .mo-api-sensors-events-0 { animation-name: mo-api-sensors-events-0; }
 figure.diagram .mo-api-sensors-events-1 { animation-name: mo-api-sensors-events-1; }
 figure.diagram .mo-api-sensors-events-2 { animation-name: mo-api-sensors-events-2; }

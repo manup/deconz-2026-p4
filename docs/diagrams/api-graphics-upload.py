@@ -42,8 +42,8 @@ def build():
     seq.msg('gfx', 'ev', 'changed plan/ground', 'or added, for a name new', back=True)
     seq.msg('gfx', 'http', '[{"success": {hash, size}}]', back=True)
     seq.msg('http', 'client', '200', back=True, amber=True)
-    seq.note('client', 'ev', 'refused at the head or the check: its status, the connection closed after '
-             'at most 2 s more of the body')
+    seq.note('client', 'ev', 'refused at the head: its status, the rest of the body drained 2 s at most; '
+             'at the check: its status')
     end = seq.end()
 
     ly = f.legend(end + 30, [('out', 'a request or a step'), ('back', 'an answer or an event'),

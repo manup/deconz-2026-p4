@@ -41,6 +41,7 @@
 <text class="f-sub" x="964" y="421" text-anchor="middle">router 1</text>
 <text class="f-num" x="1044" y="403">…</text>
 <text class="f-sub" x="24" y="451">each table replaces the last one read of its device; GET …/neighbors shows it, with lastread, the time it was read</text>
+<g class="mo-api-devices-neighbors-still"><rect class="f-now" x="335" y="101" width="190" height="50" rx="2"/><text class="f-aid" x="347" y="123">router 1</text><text class="f-asub" x="347" y="139">reachable</text></g>
 <g class="mo-api-devices-neighbors mo-api-devices-neighbors-0"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-api-devices-neighbors mo-api-devices-neighbors-1"><rect class="f-now" x="45" y="193" width="190" height="50" rx="2"/><text class="f-aid" x="57" y="215">coordinator</text><text class="f-asub" x="57" y="231">its own, by loopback</text></g>
 <g class="mo-api-devices-neighbors mo-api-devices-neighbors-2"><rect class="f-now" x="335" y="101" width="190" height="50" rx="2"/><text class="f-aid" x="347" y="123">router 1</text><text class="f-asub" x="347" y="139">reachable</text></g>
@@ -62,6 +63,7 @@
 @media (prefers-reduced-motion: no-preference) {
 figure.diagram .mo-api-devices-neighbors { animation-duration: 18s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
 figure.diagram:hover .mo-api-devices-neighbors { animation-play-state: paused; }
+figure.diagram .mo-api-devices-neighbors-still { opacity: 0; }
 figure.diagram .mo-api-devices-neighbors-0 { animation-name: mo-api-devices-neighbors-0; }
 figure.diagram .mo-api-devices-neighbors-1 { animation-name: mo-api-devices-neighbors-1; }
 figure.diagram .mo-api-devices-neighbors-2 { animation-name: mo-api-devices-neighbors-2; }

@@ -68,6 +68,7 @@ def build():
     f.group(MX, ry, W - 2 * MX, 'GET …/devices/requests/1', 'what it answers')
     jy = ry + 30
     m = motion.Motion(f, 'api-devices-states', period=15)
+    m.still(sm.hot('verifying'))
     m.still(motion.text(MX, jy, '{"id": 1, "state": "queued", "sending", "verifying" or "reading", "targets": '
                         '[{"item": "state/on", "value": false, "verified": "unknown"}]}', 'f-msg'))
     m.still(motion.text(MX, jy + 20, 'once it has ended: 404, and its handled event has come with the result', 'f-sub'))

@@ -29,6 +29,7 @@
 <text class="f-lab" x="24" y="416">GET …/devices/requests/1</text>
 <text class="f-sub" x="205.376" y="416">what it answers</text>
 <path class="f-rule" d="M24 423 L1048 423"/>
+<g class="mo-api-devices-states-still"><rect class="f-now" x="605" y="177" width="170" height="50" rx="25"/><text class="f-aid" x="690" y="199" text-anchor="middle">verifying</text><text class="f-asub" x="690" y="215" text-anchor="middle">values awaited, 5 s</text></g>
 <g class="mo-api-devices-states-still"><text class="f-msg" x="24" y="446">{"id": 1, "state": "queued", "sending", "verifying" or "reading", "targets": [{"item": "state/on", "value": false, "verified": "unknown"}]}</text></g>
 <g class="mo-api-devices-states-still"><text class="f-sub" x="24" y="466">once it has ended: 404, and its handled event has come with the result</text></g>
 <g class="mo-api-devices-states mo-api-devices-states-0"><rect class="f-now" x="105" y="177" width="170" height="50" rx="25"/><text class="f-aid" x="190" y="199" text-anchor="middle">queued</text><text class="f-asub" x="190" y="215" text-anchor="middle">a send or a read due</text></g>

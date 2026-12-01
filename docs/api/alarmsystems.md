@@ -186,7 +186,7 @@ Adds a sensor or a light by its uniqueid. A device is added once, whichever of i
 
 A keypad, a sensor whose endpoint sends IAS ACE, needs no parameter: its body may be `{}`. Any other device needs an arm mask.
 
-![A grid: five added devices down the left, each with the item that counts and its arm mask, and a column for each armed mode, away, stay and night, and one for any other phase. A door contact of mask AS sets the system off by state/open set true in away and stay; a motion sensor of mask A by state/presence set true in away; a switch of mask N by any state/buttonevent in night; a light of mask A by state/on turned true in away; a keypad of mask none never, its Emergency, Fire and Panic included. In any other phase, the delays, in_alarm and disarmed, no device sets it off.](../images/api-alarm-mask.png)
+![A grid: five added devices down the left, each with the item that counts and its arm mask, and a column for each armed mode, away, stay and night, and one for any other phase. A door contact of mask AS sets the system off by state/open set true in away and stay; a motion sensor of mask A by state/presence set true in away; a switch of mask N by any state/buttonevent in night; a light of mask A by state/on turned true in away; a keypad of mask none never, its Emergency, Fire and Panic included. In any other phase, the delays, in_alarm and disarmed, no device sets it off. The away column is lit, as when the system is armed away.](../images/api-alarm-mask.png)
 
 A sensor's `state/vibration` set true counts as `state/open` does. A keypad given a mask sets the system off by its Emergency, Fire and Panic.
 
@@ -255,7 +255,7 @@ A `changed` event on the event stream for each change, with the whole group the 
 
 ![A sequence across four lifelines: the keypad, zcl_server, the core with the alarm system, and the event stream. An Arm, away with its code, from the keypad's ZHAAncillaryControl endpoint goes through zcl_server to the alarm system, which checks the code and begins the exit delay; the event stream gets the alarm system's changed state and the keypad sensor's changed state, its panel and action, set as its own items with no frame sent; then the notification goes back and the keypad gets its Arm Response, armed_away or invalid_code, already_disarmed or not_ready. A Get Panel Status is answered with the phase, exit_delay, and 25 seconds left. After the exit delay, a Panic, which is not answered, reaches Alarm_Trigger: the keypad's action becomes panic, and the entry delay begins only when the system is armed in a mode of the keypad's mask. The two responses are all the keypad hears back.](../images/api-alarm-keypad.png)
 
-Each Arm Response's name, or `emergency`, `fire` or `panic`, becomes the keypad's `state/action`. A keypad that isn't added is answered `not_ready`. deCONZ v2 also takes an Arm night or away from a keypad for an emergency; p4 doesn't.
+Each Arm Response's name, or `emergency`, `fire` or `panic`, becomes the keypad's `state/action`. A Get Panel Status in alarm reports an emergency. A keypad that isn't added is answered `not_ready`, to an Arm and to a Get Panel Status. deCONZ v2 also takes an Arm night or away from a keypad for an emergency; p4 doesn't.
 
 ## Errors
 

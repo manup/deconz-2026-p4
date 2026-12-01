@@ -73,10 +73,6 @@ def build():
     ry = yb + 18
     f.group(MX, ry, W - 2 * MX, 'the system is', 'in a phase, and who sets it off then')
     m = motion.Motion(f, 'api-alarm-mask', period=14)
-    m.still(motion.text(MX, ry + 32, 'armed_<mode>: the devices of its column; exit_delay, entry_delay, in_alarm '
-                        'and disarmed: none', 'f-msg'))
-    f.fits('armed_<mode>: the devices of its column; exit_delay, entry_delay, in_alarm and disarmed: none',
-           'f-msg', W - 2 * MX, 'the readout')
 
     def lit(c):
         out = []
@@ -89,6 +85,8 @@ def build():
                 out.append(motion.text(x + CW / 2.0, y + RH / 2.0 + 4.5, 'sets it off', 'f-aid', 'middle'))
         return ''.join(out)
 
+    m.still(lit(0))
+    m.still(motion.text(MX, ry + 32, 'armed_away: the door contact, the motion sensor and the light', 'f-msg'))
     says = ['armed_away: the door contact, the motion sensor and the light',
             'armed_stay: the door contact alone',
             'armed_night: the switch alone']
