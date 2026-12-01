@@ -123,6 +123,20 @@ test('reset shows the first step of each cycle not at it and holds the clock; st
     assert.deepEqual(shown.at(-1), ['a', 1]);
 });
 
+test('a clock never started runs from its start once resumed, as for a page first shown from behind', () => {
+    const clock = fakeClock();
+    const cycles = createCycles(clock);
+    const shown = [];
+
+    cycles.add({every: 1000, steps: [{}, {}]}, (i) => shown.push([i, clock.now()]));
+    clock.advance(5000);
+    assert.deepEqual(shown, [[0, 0]]);
+
+    cycles.resume();
+    clock.advance(1000);
+    assert.deepEqual(shown, [[0, 0], [1, 6000]]);
+});
+
 test('a step gives a symbol its inputs, a drawing\'s instances each theirs by chain', () => {
     assert.deepEqual(stepInputs({'state/on': 1}, true), [['', {'state/on': 1}]]);
     assert.deepEqual(stepInputs({1: {'state/on': 1}, 2: {'state/on': 0}}, false),

@@ -471,14 +471,15 @@ async function main() {
         }
     }
 
-    if (!isStill())
+    /* a page opened behind another tab starts its cycles when it is first shown */
+    if (!isStill() && !document.hidden)
         cycles.start();
 
     if (reducedMotion && reducedMotion.addEventListener)
         reducedMotion.addEventListener('change', () => {
             if (isStill())
                 cycles.reset();
-            else
+            else if (!document.hidden)
                 cycles.start();
         });
 
