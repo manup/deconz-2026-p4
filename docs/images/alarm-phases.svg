@@ -54,10 +54,10 @@
 <g class="mo-alarm-phases mo-alarm-phases-16"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-alarm-phases mo-alarm-phases-17"><rect class="f-now" x="775" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="860" y="193" text-anchor="middle">armed_&lt;mode&gt;</text><text class="f-asub" x="860" y="209" text-anchor="middle">its devices watched</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-18"><text class="f-msg" x="24" y="486">{"armstate": "armed_away", "seconds_remaining": 0}</text></g>
-<g class="mo-alarm-phases mo-alarm-phases-19"><text class="f-sub" x="24" y="506">one tick in arming_away, then armed_away: its devices of mask A are watched</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-19"><text class="f-sub" x="24" y="506">one tick in arming_away, then armed_away: its devices whose armmask holds A are watched</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-20"><path d="M890 221 L890 305" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-alarm-phases mo-alarm-phases-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-alarm-phases mo-alarm-phases-22"><text class="f-sub" x="24" y="506">a door contact of mask A reports state/open true: the entry delay begins</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-22"><text class="f-sub" x="24" y="506">a door contact, armmask AS, reports state/open true: the entry delay begins</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-23"><rect class="f-now" x="780" y="305" width="160" height="50" rx="25"/><text class="f-aid" x="860" y="327" text-anchor="middle">entry_delay</text><text class="f-asub" x="860" y="343" text-anchor="middle">counts down, 1 s ticks</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-24"><text class="f-msg" x="24" y="486">{"armstate": "entry_delay", "seconds_remaining": 5}</text></g>
 <g class="mo-alarm-phases mo-alarm-phases-25"><text class="f-msg" x="24" y="486">{"armstate": "entry_delay", "seconds_remaining": 3}</text></g>

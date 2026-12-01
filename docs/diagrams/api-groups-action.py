@@ -33,7 +33,7 @@ def build():
     seq.msg('gw', 'client', '[{"success": {"/groups/3/action/on": true}}]', 'at once', back=True)
     y = seq.msg('gw', 'l6', 'On, to group 3', 'one groupcast: both lights hear it', amber=True)
     f.raw('<circle class="k-ink" cx="%g" cy="%g" r="4"/>' % (750, y))
-    seq.self_msg('gw', 'wait 1.4 s', 'the transition, 0.4 s for the groupcast, 1 s')
+    seq.self_msg('gw', 'wait 1.4 s', 'transition 0 s, groupcast 0.4 s, then 1 s')
     seq.msg('gw', 'l5', 'read its state', 'at its next turn')
     seq.msg('l5', 'gw', 'on', back=True)
     seq.msg('gw', 'client', '"state": {"all_on": false, "any_on": true}', 'group 3\'s changed event', back=True)

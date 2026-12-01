@@ -32,7 +32,6 @@
 <text class="f-sub" x="904" y="325">false</text>
 <text class="f-sub" x="648" y="350">not to scale; 600 s at most, 0 locks at once</text>
 <path class="f-back" d="M642 321 L564 321 L564 242 L542 242" marker-end="url(#a-line)"/>
-<g class="mo-api-config-unlock-still"><text class="f-sub" x="24" y="396">a client on the gateway itself gets a key at any time; one on another host only within the seconds of the unlock</text></g>
 <g class="mo-api-config-unlock mo-api-config-unlock-0"><text class="f-sub" x="24" y="396">curl on the gateway itself, to localhost:8080: a key, unlocked or not</text></g>
 <g class="mo-api-config-unlock mo-api-config-unlock-1"><path d="M166 115 L258 115" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-config-unlock mo-api-config-unlock-2"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
@@ -70,7 +69,6 @@
 @media (prefers-reduced-motion: no-preference) {
 figure.diagram .mo-api-config-unlock { animation-duration: 13s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
 figure.diagram:hover .mo-api-config-unlock { animation-play-state: paused; }
-figure.diagram .mo-api-config-unlock-still { opacity: 0; }
 figure.diagram .mo-api-config-unlock-0 { animation-name: mo-api-config-unlock-0; }
 figure.diagram .mo-api-config-unlock-1 { animation-name: mo-api-config-unlock-1; }
 figure.diagram .mo-api-config-unlock-2 { animation-name: mo-api-config-unlock-2; }

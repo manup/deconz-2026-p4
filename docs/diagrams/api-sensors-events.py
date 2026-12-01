@@ -49,12 +49,12 @@ def build():
         f.block(AX, y, AW, RH, item, sensor)
         f.text(BX + S2, y + RH / 2.0 + 4.5, was, 'f-sub')
         if ev:
-            f.rect(CX, y, CW, RH, 'f-pass')
+            f.rect(CX, y, CW, RH, 'f-blk')
             f.text(CX + 12, y + RH / 2.0 + 4.5, 'changed, ' + ev, 'f-id')
             f.fits('changed, ' + ev, 'f-id', CW - 24, 'the event cell')
             f.arrow([(AX + AW + 2, y + RH / 2.0 - 10), (BX - 6, y + RH / 2.0 - 10), (CX - 2, y + RH / 2.0 - 10)])
         else:
-            f.rect(CX, y, CW, RH, 'f-none')
+            f.rect(CX, y, CW, RH, 'f-gap')
             f.text(CX + 12, y + RH / 2.0 + 4.5, 'no event', 'f-sub')
             f.line([(AX + AW + 2, y + RH / 2.0 - 10), (BX + BW - 30, y + RH / 2.0 - 10)], 'f-out')
             f.raw('<path class="f-out" d="M%g %g l8 8 M%g %g l-8 8"/>' % (BX + BW - 34, y + RH / 2.0 - 14,
@@ -86,7 +86,7 @@ def build():
         if ev:
             m.at(t + 0.9, t + 2.0, event(i, y))
 
-    ly = f.legend(yb + 44, [('pass', 'an event'), ('none', 'none'), ('now', 'the report now')])
+    ly = f.legend(yb + 44, [('blk', 'an event'), ('gap', 'none'), ('now', 'the report now')])
     m.end()
     f.h = ly + S4
     return f

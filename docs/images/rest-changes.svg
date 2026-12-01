@@ -48,7 +48,6 @@
 <text class="f-sub" x="882" y="165">no</text>
 <text class="f-sub" x="882" y="245">yes</text>
 <text class="f-lab" x="24" y="348">now</text>
-<text class="f-sub" x="53.672" y="348">played on the site: light 3 reports three values, then light 4 turns on</text>
 <path class="f-rule" d="M24 355 L1048 355"/>
 <g class="mo-rest-changes-still"><rect class="f-amb" x="262" y="178" width="170" height="46" rx="2"/><text class="f-aid" x="274" y="198">light 3</text><text class="f-asub" x="274" y="214">parts: state</text></g>
 <g class="mo-rest-changes-still"><text class="f-msg" x="24" y="378">three items, one event: a light's state told whole, once</text></g>

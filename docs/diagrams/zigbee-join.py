@@ -18,7 +18,8 @@ W = 1072
 PATHS = ['src/net/net.c', 'src/device/device.c', 'src/device/device_interview.c', 'src/device/interview.h',
          'src/device/bind_round.h', 'src/device/device_bind.c']
 SYMBOLS = ['NET_M_JOINED', 'INTERVIEW_NODE_DESC', 'INTERVIEW_ACTIVE_EP', 'INTERVIEW_SIMPLE_DESC', 'INTERVIEW_BASIC',
-           'INTERVIEW_DONE', 'BIND_ROUND_CREATE', 'BIND_ROUND_CONFIGURE']
+           'INTERVIEW_DONE', 'BIND_ROUND_READ_TABLE', 'BIND_ROUND_CREATE', 'BIND_ROUND_READ_CONFIG',
+           'BIND_ROUND_CONFIGURE']
 
 
 def build():
@@ -47,9 +48,13 @@ def build():
     seq.skip(6)
     seq.label('THE BINDING ROUND', x=156)
     seq.skip(4)
-    seq.msg('dev', 'zb', 'Bind_req', 'each binding the DDF asks for')
+    seq.msg('dev', 'zb', 'Mgmt_Bind_req', 'its binding table, page by page')
+    seq.msg('zb', 'dev', 'Mgmt_Bind_rsp', back=True)
+    seq.msg('dev', 'zb', 'Bind_req', 'each binding the DDF asks for that the table lacks')
     seq.msg('zb', 'dev', 'Bind_rsp', back=True)
-    seq.msg('dev', 'zb', 'Configure Reporting', 'each attribute it should report')
+    seq.msg('dev', 'zb', 'Read Reporting Configuration', 'its reports, read back')
+    seq.msg('zb', 'dev', 'its response', back=True)
+    seq.msg('dev', 'zb', 'Configure Reporting', 'each report not as the DDF has it')
     seq.msg('zb', 'dev', 'its response', back=True)
     seq.msg('zb', 'dev', 'Report Attributes', 'from now on, by itself', back=True, amber=True)
     end = seq.end()
@@ -58,7 +63,7 @@ def build():
            'as Sending and Receiving show', 'f-sub')
     ly = f.legend(end + 58, [('out', 'a request, an announcement'), ('back', 'an answer, a report'),
                              ('now', 'what the round is for')])
-    m = motion.Motion(f, 'zigbee-join', period=21)
+    m = motion.Motion(f, 'zigbee-join', period=26)
     seq.play(m, step=1.0)
     m.end()
     f.h = ly + S4

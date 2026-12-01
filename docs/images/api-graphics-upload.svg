@@ -1,134 +1,48 @@
-<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="722" viewBox="-24 0 1120 722"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
-<path class="f-life" d="M110 128 V676"/>
-<path class="f-life" d="M390 128 V676"/>
-<path class="f-life" d="M670 128 V676"/>
-<path class="f-life" d="M960 128 V676"/>
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="612" viewBox="-24 0 1120 612"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<path class="f-life" d="M110 128 V566"/>
+<path class="f-life" d="M540 128 V566"/>
+<path class="f-life" d="M960 128 V566"/>
 <text class="f-title" x="24" y="34">AN UPLOAD</text>
 <text class="f-lead" x="24" y="54">the head checked before a byte of the body is read; the file checked before it is served</text>
 <rect class="f-hd" x="25" y="86" width="170" height="40" rx="2"/>
 <text class="f-head" x="110" y="103" text-anchor="middle">client</text>
 <text class="f-sub" x="110" y="119" text-anchor="middle">tools/grph, or any</text>
-<rect class="f-hd" x="305" y="86" width="170" height="40" rx="2"/>
-<text class="f-head" x="390" y="103" text-anchor="middle">http</text>
-<text class="f-sub" x="390" y="119" text-anchor="middle">its connection</text>
-<rect class="f-hd" x="585" y="86" width="170" height="40" rx="2"/>
-<text class="f-head" x="670" y="103" text-anchor="middle">graphics</text>
-<text class="f-sub" x="670" y="119" text-anchor="middle">its files, checked</text>
+<rect class="f-hd" x="455" y="86" width="170" height="40" rx="2"/>
+<text class="f-head" x="540" y="103" text-anchor="middle">gateway</text>
+<text class="f-sub" x="540" y="119" text-anchor="middle">its graphics</text>
 <rect class="f-hd" x="875" y="86" width="170" height="40" rx="2"/>
 <text class="f-head" x="960" y="103" text-anchor="middle">event stream</text>
 <text class="f-sub" x="960" y="119" text-anchor="middle">sockets that asked</text>
 <text class="f-msg" x="122" y="158">PUT …/graphics/plan/ground</text>
-<path class="f-out" d="M112 164 L388 164" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M112 164 L538 164" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="122" y="179">its head: 3078 octets, Expect: 100-continue</text>
-<text class="f-msg" x="402" y="204">the head alone</text>
-<path class="f-out" d="M392 210 L668 210" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="402" y="225">GraphicsFiles_Take: its name, length, room</text>
-<text class="f-msg" x="658" y="250" text-anchor="end">take it</text>
-<path class="f-back" d="M668 256 L392 256" marker-end="url(#a-line)"/>
-<text class="f-sub" x="658" y="271" text-anchor="end">into a part file of its own</text>
-<text class="f-msg" x="378" y="296" text-anchor="end">100 Continue</text>
-<path class="f-back" d="M388 302 L112 302" marker-end="url(#a-line)"/>
-<text class="f-sub" x="378" y="317" text-anchor="end">as it asked</text>
-<text class="f-msg" x="122" y="342">the body</text>
-<path class="f-out" d="M112 348 L388 348" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="122" y="363">3078 octets</text>
-<path class="f-out" d="M392 388 L418 388 L418 402 L392 402" marker-end="url(#a-ink)"/>
-<text class="f-msg" x="426" y="399">written to the part file</text>
-<text class="f-msg" x="402" y="426">the part file</text>
-<path class="f-out" d="M392 432 L668 432" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="402" y="447">GraphicsFiles_Put: read back, checked</text>
-<path class="f-out" d="M672 472 L698 472 L698 486 L672 486" marker-end="url(#a-ink)"/>
-<text class="f-msg" x="706" y="483">moved into place</text>
-<text class="f-sub" x="706" y="497">over any upload of its name</text>
-<text class="f-msg" x="682" y="522">changed plan/ground</text>
-<path class="f-back" d="M672 528 L958 528" marker-end="url(#a-line)"/>
-<text class="f-sub" x="682" y="543">or added, for a name new</text>
-<text class="f-msg" x="658" y="568" text-anchor="end">[{"success": {hash, size}}]</text>
-<path class="f-back" d="M668 574 L392 574" marker-end="url(#a-line)"/>
-<text class="f-msg" x="378" y="602" text-anchor="end">200</text>
-<path class="f-back" d="M388 608 L112 608" marker-end="url(#a-line)"/>
-<g class="mo-api-graphics-upload-still"><rect class="f-now" x="136" y="601" width="8" height="14" rx="1"/></g>
-<rect class="f-gap" x="70" y="630" width="930" height="24" rx="2"/>
-<text class="f-sub" x="535" y="646" text-anchor="middle">refused at the head: its status, the rest of the body drained 2 s at most; at the check: its status</text>
-<path class="f-out" d="M24 703 L42 703"/>
-<text class="f-sub" x="50" y="706">a request or a step</text>
-<path class="f-back" d="M174.32 703 L192.32 703"/>
-<text class="f-sub" x="200.32" y="706">an answer or an event</text>
-<rect class="f-now" x="338.2" y="697" width="12" height="12" rx="2"/>
-<text class="f-sub" x="361.2" y="706">served from now on</text>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-0"><path d="M112 164 L388 164" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-2"><path d="M392 210 L668 210" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-4"><path d="M668 256 L392 256" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-6"><path d="M388 302 L112 302" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-8"><path d="M112 348 L388 348" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-10"><path d="M392 388 L418 388 L418 402 L392 402" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-12"><path d="M392 432 L668 432" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-14"><path d="M672 472 L698 472 L698 486 L672 486" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-15"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-16"><path d="M672 528 L958 528" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-17"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-18"><path d="M668 574 L392 574" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-19"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-20"><path d="M388 608 L112 608" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-graphics-upload mo-api-graphics-upload-22"><rect class="f-now" x="136" y="601" width="8" height="14" rx="1"/></g>
-<style>.mo-api-graphics-upload { opacity: 0; }
-@media (prefers-reduced-motion: no-preference) {
-figure.diagram .mo-api-graphics-upload { animation-duration: 14s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
-figure.diagram:hover .mo-api-graphics-upload { animation-play-state: paused; }
-figure.diagram .mo-api-graphics-upload-still { opacity: 0; }
-figure.diagram .mo-api-graphics-upload-0 { animation-name: mo-api-graphics-upload-0; }
-figure.diagram .mo-api-graphics-upload-1 { animation-name: mo-api-graphics-upload-1; }
-figure.diagram .mo-api-graphics-upload-2 { animation-name: mo-api-graphics-upload-2; }
-figure.diagram .mo-api-graphics-upload-3 { animation-name: mo-api-graphics-upload-3; }
-figure.diagram .mo-api-graphics-upload-4 { animation-name: mo-api-graphics-upload-4; }
-figure.diagram .mo-api-graphics-upload-5 { animation-name: mo-api-graphics-upload-5; }
-figure.diagram .mo-api-graphics-upload-6 { animation-name: mo-api-graphics-upload-6; }
-figure.diagram .mo-api-graphics-upload-7 { animation-name: mo-api-graphics-upload-7; }
-figure.diagram .mo-api-graphics-upload-8 { animation-name: mo-api-graphics-upload-8; }
-figure.diagram .mo-api-graphics-upload-9 { animation-name: mo-api-graphics-upload-9; }
-figure.diagram .mo-api-graphics-upload-10 { animation-name: mo-api-graphics-upload-10; }
-figure.diagram .mo-api-graphics-upload-11 { animation-name: mo-api-graphics-upload-11; }
-figure.diagram .mo-api-graphics-upload-12 { animation-name: mo-api-graphics-upload-12; }
-figure.diagram .mo-api-graphics-upload-13 { animation-name: mo-api-graphics-upload-13; }
-figure.diagram .mo-api-graphics-upload-14 { animation-name: mo-api-graphics-upload-14; }
-figure.diagram .mo-api-graphics-upload-15 { animation-name: mo-api-graphics-upload-15; }
-figure.diagram .mo-api-graphics-upload-16 { animation-name: mo-api-graphics-upload-16; }
-figure.diagram .mo-api-graphics-upload-17 { animation-name: mo-api-graphics-upload-17; }
-figure.diagram .mo-api-graphics-upload-18 { animation-name: mo-api-graphics-upload-18; }
-figure.diagram .mo-api-graphics-upload-19 { animation-name: mo-api-graphics-upload-19; }
-figure.diagram .mo-api-graphics-upload-20 { animation-name: mo-api-graphics-upload-20; }
-figure.diagram .mo-api-graphics-upload-21 { animation-name: mo-api-graphics-upload-21; }
-figure.diagram .mo-api-graphics-upload-22 { animation-name: mo-api-graphics-upload-22; }
-}
-@keyframes mo-api-graphics-upload-0 { 0.000% { opacity: 0 } 3.643% { opacity: 0 } 4.929% { opacity: 1 } 11.500% { opacity: 1 } 12.786% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-graphics-upload-1 { 0.000% { opacity: 0; transform: translate(112px, 164px) } 3.714% { opacity: 0; transform: translate(112px, 164px) } 4.286% { opacity: 1; transform: translate(112px, 164px) } 7.500% { opacity: 1; transform: translate(388px, 164px) } 8.071% { opacity: 0; transform: translate(388px, 164px) } 100.000% { opacity: 0; transform: translate(388px, 164px) } }
-@keyframes mo-api-graphics-upload-2 { 0.000% { opacity: 0 } 11.500% { opacity: 0 } 12.786% { opacity: 1 } 19.357% { opacity: 1 } 20.643% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-graphics-upload-3 { 0.000% { opacity: 0; transform: translate(392px, 210px) } 11.571% { opacity: 0; transform: translate(392px, 210px) } 12.143% { opacity: 1; transform: translate(392px, 210px) } 15.357% { opacity: 1; transform: translate(668px, 210px) } 15.929% { opacity: 0; transform: translate(668px, 210px) } 100.000% { opacity: 0; transform: translate(668px, 210px) } }
-@keyframes mo-api-graphics-upload-4 { 0.000% { opacity: 0 } 19.357% { opacity: 0 } 20.643% { opacity: 1 } 27.214% { opacity: 1 } 28.500% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-graphics-upload-5 { 0.000% { opacity: 0; transform: translate(668px, 256px) } 19.429% { opacity: 0; transform: translate(668px, 256px) } 20.000% { opacity: 1; transform: translate(668px, 256px) } 23.214% { opacity: 1; transform: translate(392px, 256px) } 23.786% { opacity: 0; transform: translate(392px, 256px) } 100.000% { opacity: 0; transform: translate(392px, 256px) } }
-@keyframes mo-api-graphics-upload-6 { 0.000% { opacity: 0 } 27.214% { opacity: 0 } 28.500% { opacity: 1 } 35.071% { opacity: 1 } 36.357% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-graphics-upload-7 { 0.000% { opacity: 0; transform: translate(388px, 302px) } 27.286% { opacity: 0; transform: translate(388px, 302px) } 27.857% { opacity: 1; transform: translate(388px, 302px) } 31.071% { opacity: 1; transform: translate(112px, 302px) } 31.643% { opacity: 0; transform: translate(112px, 302px) } 100.000% { opacity: 0; transform: translate(112px, 302px) } }
-@keyframes mo-api-graphics-upload-8 { 0.000% { opacity: 0 } 35.071% { opacity: 0 } 36.357% { opacity: 1 } 42.929% { opacity: 1 } 44.214% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-graphics-upload-9 { 0.000% { opacity: 0; transform: translate(112px, 348px) } 35.143% { opacity: 0; transform: translate(112px, 348px) } 35.714% { opacity: 1; transform: translate(112px, 348px) } 38.929% { opacity: 1; transform: translate(388px, 348px) } 39.500% { opacity: 0; transform: translate(388px, 348px) } 100.000% { opacity: 0; transform: translate(388px, 348px) } }
-@keyframes mo-api-graphics-upload-10 { 0.000% { opacity: 0 } 42.929% { opacity: 0 } 44.214% { opacity: 1 } 50.786% { opacity: 1 } 52.071% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-graphics-upload-11 { 0.000% { opacity: 0; transform: translate(392px, 388px) } 43.000% { opacity: 0; transform: translate(392px, 388px) } 43.571% { opacity: 1; transform: translate(392px, 388px) } 44.838% { opacity: 1; transform: translate(418px, 388px) } 45.519% { opacity: 1; transform: translate(418px, 402px) } 46.786% { opacity: 1; transform: translate(392px, 402px) } 47.357% { opacity: 0; transform: translate(392px, 402px) } 100.000% { opacity: 0; transform: translate(392px, 402px) } }
-@keyframes mo-api-graphics-upload-12 { 0.000% { opacity: 0 } 50.786% { opacity: 0 } 52.071% { opacity: 1 } 58.643% { opacity: 1 } 59.929% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-graphics-upload-13 { 0.000% { opacity: 0; transform: translate(392px, 432px) } 50.857% { opacity: 0; transform: translate(392px, 432px) } 51.429% { opacity: 1; transform: translate(392px, 432px) } 54.643% { opacity: 1; transform: translate(668px, 432px) } 55.214% { opacity: 0; transform: translate(668px, 432px) } 100.000% { opacity: 0; transform: translate(668px, 432px) } }
-@keyframes mo-api-graphics-upload-14 { 0.000% { opacity: 0 } 58.643% { opacity: 0 } 59.929% { opacity: 1 } 66.500% { opacity: 1 } 67.786% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-graphics-upload-15 { 0.000% { opacity: 0; transform: translate(672px, 472px) } 58.714% { opacity: 0; transform: translate(672px, 472px) } 59.286% { opacity: 1; transform: translate(672px, 472px) } 60.552% { opacity: 1; transform: translate(698px, 472px) } 61.234% { opacity: 1; transform: translate(698px, 486px) } 62.500% { opacity: 1; transform: translate(672px, 486px) } 63.071% { opacity: 0; transform: translate(672px, 486px) } 100.000% { opacity: 0; transform: translate(672px, 486px) } }
-@keyframes mo-api-graphics-upload-16 { 0.000% { opacity: 0 } 66.500% { opacity: 0 } 67.786% { opacity: 1 } 74.357% { opacity: 1 } 75.643% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-graphics-upload-17 { 0.000% { opacity: 0; transform: translate(672px, 528px) } 66.571% { opacity: 0; transform: translate(672px, 528px) } 67.143% { opacity: 1; transform: translate(672px, 528px) } 70.357% { opacity: 1; transform: translate(958px, 528px) } 70.929% { opacity: 0; transform: translate(958px, 528px) } 100.000% { opacity: 0; transform: translate(958px, 528px) } }
-@keyframes mo-api-graphics-upload-18 { 0.000% { opacity: 0 } 74.357% { opacity: 0 } 75.643% { opacity: 1 } 82.214% { opacity: 1 } 83.500% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-graphics-upload-19 { 0.000% { opacity: 0; transform: translate(668px, 574px) } 74.429% { opacity: 0; transform: translate(668px, 574px) } 75.000% { opacity: 1; transform: translate(668px, 574px) } 78.214% { opacity: 1; transform: translate(392px, 574px) } 78.786% { opacity: 0; transform: translate(392px, 574px) } 100.000% { opacity: 0; transform: translate(392px, 574px) } }
-@keyframes mo-api-graphics-upload-20 { 0.000% { opacity: 0 } 82.214% { opacity: 0 } 83.500% { opacity: 1 } 90.071% { opacity: 1 } 91.357% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-graphics-upload-21 { 0.000% { opacity: 0; transform: translate(388px, 608px) } 82.286% { opacity: 0; transform: translate(388px, 608px) } 82.857% { opacity: 1; transform: translate(388px, 608px) } 86.071% { opacity: 1; transform: translate(112px, 608px) } 86.643% { opacity: 0; transform: translate(112px, 608px) } 100.000% { opacity: 0; transform: translate(112px, 608px) } }
-@keyframes mo-api-graphics-upload-22 { 0.000% { opacity: 0 } 85.429% { opacity: 0 } 86.714% { opacity: 1 } 100.000% { opacity: 1 } }</style>
+<path class="f-out" d="M542 204 L568 204 L568 218 L542 218" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="576" y="215">the head alone checked</text>
+<text class="f-sub" x="576" y="229">its API key, name, length, the room left</text>
+<text class="f-msg" x="528" y="254" text-anchor="end">100 Continue</text>
+<path class="f-back" d="M538 260 L112 260" marker-end="url(#a-line)"/>
+<text class="f-sub" x="528" y="275" text-anchor="end">as it asked</text>
+<text class="f-msg" x="122" y="300">the body</text>
+<path class="f-out" d="M112 306 L538 306" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="122" y="321">3078 octets</text>
+<path class="f-out" d="M542 346 L568 346 L568 360 L542 360" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="576" y="357">kept apart, then checked</text>
+<text class="f-sub" x="576" y="371">served only once the whole file passes</text>
+<path class="f-out" d="M542 396 L568 396 L568 410 L542 410" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="576" y="407">put in place</text>
+<text class="f-sub" x="576" y="421">over any upload of its name</text>
+<text class="f-msg" x="552" y="446">changed plan/ground</text>
+<path class="f-back" d="M542 452 L958 452" marker-end="url(#a-line)"/>
+<text class="f-sub" x="552" y="467">or added, for a name new</text>
+<text class="f-msg" x="528" y="492" text-anchor="end">200 [{"success": {hash, size}}]</text>
+<path class="f-back" d="M538 498 L112 498" marker-end="url(#a-line)"/>
+<rect class="f-now" x="136" y="491" width="8" height="14" rx="1"/>
+<rect class="f-gap" x="70" y="520" width="930" height="24" rx="2"/>
+<text class="f-sub" x="535" y="536" text-anchor="middle">refused at the head: its status, the rest of the body drained 2 s at most; at the check: its status</text>
+<path class="f-out" d="M24 593 L42 593"/>
+<text class="f-sub" x="50" y="596">a request, or a step of the gateway</text>
+<path class="f-back" d="M258.8 593 L276.8 593"/>
+<text class="f-sub" x="284.8" y="596">an answer or an event</text>
+<rect class="f-now" x="422.68" y="587" width="12" height="12" rx="2"/>
+<text class="f-sub" x="445.68" y="596">served from now on</text>
 </svg>

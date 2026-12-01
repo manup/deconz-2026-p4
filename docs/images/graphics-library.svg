@@ -5,9 +5,10 @@
 <text class="f-cap" x="286" y="96">UPLOADED OVER IT</text>
 <text class="f-cap" x="548" y="96">THE UPLOAD DELETED</text>
 <text class="f-cap" x="810" y="96">THE SCAN AT START</text>
-<rect class="f-amb" x="24" y="112" width="238" height="46" rx="2"/>
-<text class="f-aid" x="36" y="132">plan/house.grph</text>
-<text class="f-asub" x="36" y="148">shipped: served</text>
+<rect class="f-keep" x="24" y="112" width="238" height="46" rx="2"/>
+<text class="f-id" x="36" y="132">plan/house.grph</text>
+<text class="f-sub" x="36" y="148">shipped: served</text>
+<rect class="f-now" x="24" y="112" width="6" height="46" rx="1"/>
 <rect class="f-gap" x="24" y="172" width="238" height="46" rx="2"/>
 <text class="f-id" x="36" y="192">no upload</text>
 <text class="f-sub" x="36" y="208">of its name</text>
@@ -16,14 +17,16 @@
 <rect class="f-keep" x="286" y="112" width="238" height="46" rx="2"/>
 <text class="f-id" x="298" y="132">plan/house.grph</text>
 <text class="f-sub" x="298" y="148">shipped: hidden</text>
-<rect class="f-amb" x="286" y="172" width="238" height="46" rx="2"/>
-<text class="f-aid" x="298" y="192">plan/house.grph</text>
-<text class="f-asub" x="298" y="208">uploaded: served</text>
+<rect class="f-blk" x="286" y="172" width="238" height="46" rx="2"/>
+<text class="f-id" x="298" y="192">plan/house.grph</text>
+<text class="f-sub" x="298" y="208">uploaded: served</text>
+<rect class="f-now" x="286" y="172" width="6" height="46" rx="1"/>
 <text class="f-msg" x="286" y="244">GET: the upload</text>
 <text class="f-sub" x="286" y="261">its PUT told as "changed"</text>
-<rect class="f-amb" x="548" y="112" width="238" height="46" rx="2"/>
-<text class="f-aid" x="560" y="132">plan/house.grph</text>
-<text class="f-asub" x="560" y="148">shipped: served again</text>
+<rect class="f-keep" x="548" y="112" width="238" height="46" rx="2"/>
+<text class="f-id" x="560" y="132">plan/house.grph</text>
+<text class="f-sub" x="560" y="148">shipped: served again</text>
+<rect class="f-now" x="548" y="112" width="6" height="46" rx="1"/>
 <rect class="f-gap" x="548" y="172" width="238" height="46" rx="2"/>
 <text class="f-id" x="560" y="192">no upload</text>
 <text class="f-sub" x="560" y="208">of its name</text>
@@ -42,10 +45,10 @@
 <text class="f-sub" x="50" y="314">shipped: under --graphics-root, never written</text>
 <rect class="f-blk" x="311.6" y="305" width="18" height="12" rx="1"/>
 <text class="f-sub" x="337.6" y="314">uploaded or indexed</text>
-<rect class="f-amb" x="461.92" y="305" width="18" height="12" rx="1"/>
-<text class="f-sub" x="487.92" y="314">the file the name serves</text>
-<rect class="f-gap" x="638.64" y="305" width="18" height="12" rx="1"/>
-<text class="f-sub" x="664.64" y="314">none, or removed</text>
-<rect class="f-fail" x="776.12" y="305" width="12" height="12" rx="2"/>
-<text class="f-sub" x="799.12" y="314">left out</text>
+<rect class="f-now" x="464.92" y="305" width="12" height="12" rx="2"/>
+<text class="f-sub" x="487.92" y="314">its edge: the file the name serves</text>
+<rect class="f-gap" x="691.44" y="305" width="18" height="12" rx="1"/>
+<text class="f-sub" x="717.44" y="314">none, or removed</text>
+<rect class="f-fail" x="828.92" y="305" width="12" height="12" rx="2"/>
+<text class="f-sub" x="851.92" y="314">left out</text>
 </svg>

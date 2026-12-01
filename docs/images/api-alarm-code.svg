@@ -9,7 +9,7 @@
 <text class="f-id" x="36" y="192">salt</text>
 <text class="f-sub" x="36" y="208">16 random octets</text>
 <rect class="f-blk" x="300" y="139" width="200" height="50" rx="2"/>
-<text class="f-id" x="312" y="161">Tls_Scrypt</text>
+<text class="f-id" x="312" y="161">scrypt</text>
 <text class="f-sub" x="312" y="177">N 1024, r 8, p 16</text>
 <rect class="f-blk" x="576" y="139" width="230" height="50" rx="2"/>
 <text class="f-id" x="588" y="161">key</text>
@@ -52,7 +52,7 @@
 <text class="f-id" x="36" y="412">code0</text>
 <text class="f-sub" x="36" y="428">of an arm, or a keypad's Arm</text>
 <rect class="f-blk" x="300" y="390" width="200" height="50" rx="2"/>
-<text class="f-id" x="312" y="412">Tls_Scrypt</text>
+<text class="f-id" x="312" y="412">scrypt</text>
 <text class="f-sub" x="312" y="428">with what the string says</text>
 <rect class="f-blk" x="576" y="390" width="230" height="50" rx="2"/>
 <text class="f-id" x="588" y="412">a key again</text>
@@ -68,7 +68,7 @@
 <g class="mo-api-alarm-code mo-api-alarm-code-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-api-alarm-code mo-api-alarm-code-2"><path d="M224 195 L262 195 L262 171 L298 171" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-alarm-code mo-api-alarm-code-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-alarm-code mo-api-alarm-code-4"><rect class="f-now" x="300" y="139" width="200" height="50" rx="2"/><text class="f-aid" x="312" y="161">Tls_Scrypt</text><text class="f-asub" x="312" y="177">N 1024, r 8, p 16</text></g>
+<g class="mo-api-alarm-code mo-api-alarm-code-4"><rect class="f-now" x="300" y="139" width="200" height="50" rx="2"/><text class="f-aid" x="312" y="161">scrypt</text><text class="f-asub" x="312" y="177">N 1024, r 8, p 16</text></g>
 <g class="mo-api-alarm-code mo-api-alarm-code-5"><path d="M500 164 L574 164" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-alarm-code mo-api-alarm-code-6"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-api-alarm-code mo-api-alarm-code-7"><path d="M691 189 L691 246 L536 246 L536 262" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>

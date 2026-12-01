@@ -35,8 +35,8 @@
 <text class="f-num" x="192" y="130" text-anchor="middle">the header</text>
 <path class="f-br" d="M360 140 V134 H920 V140"/>
 <text class="f-num" x="640" y="130" text-anchor="middle">the payload: one attribute</text>
-<path class="f-rule" d="M24 206 L24 260"/>
-<path class="f-rule" d="M136 206 L1048 260"/>
+<path class="f-rule" d="M24 206 L24 242"/>
+<path class="f-rule" d="M136 206 L1048 242"/>
 <rect class="f-gap" x="24" y="262" width="204.8" height="48" rx="2"/>
 <text class="f-id" x="126.4" y="283" text-anchor="middle">000</text>
 <text class="f-sub" x="126.4" y="299" text-anchor="middle">reserved</text>

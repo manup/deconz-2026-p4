@@ -18,7 +18,7 @@ W = 1072
 XC, CW = 24, 150          # the clients
 XG, GW = 244, 210         # the group, the http actor
 XD, DW = 554, 210         # the discovery actor, discovery_ssdp
-XR, RW = 874, 174         # the REST actor
+XR, RW = 862, 174         # the REST actor, its band inside the right margin
 PAD = 12
 
 PATHS = ['src/discovery/discovery_actor.c', 'src/discovery/discovery_ssdp.c', 'src/discovery/discovery_msg.h',

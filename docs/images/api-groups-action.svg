@@ -29,7 +29,7 @@
 <circle class="k-ink" cx="750" cy="244" r="4"/>
 <path class="f-out" d="M476 284 L502 284 L502 298 L476 298" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="510" y="295">wait 1.4 s</text>
-<text class="f-sub" x="510" y="309">the transition, 0.4 s for the groupcast, 1 s</text>
+<text class="f-sub" x="510" y="309">transition 0 s, groupcast 0.4 s, then 1 s</text>
 <text class="f-msg" x="486" y="334">read its state</text>
 <path class="f-out" d="M476 340 L748 340" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="486" y="355">at its next turn</text>

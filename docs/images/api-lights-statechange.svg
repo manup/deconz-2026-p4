@@ -11,10 +11,10 @@
 <rect class="f-blk" x="920" y="172" width="128" height="48" rx="2"/>
 <text class="f-id" x="932" y="193">finished</text>
 <text class="f-sub" x="932" y="209">at its value: done</text>
-<rect class="f-gap" x="920" y="348" width="128" height="48" rx="2"/>
+<rect class="f-blk" x="920" y="348" width="128" height="48" rx="2"/>
 <text class="f-id" x="932" y="369">refused</text>
 <text class="f-sub" x="932" y="385">not SUCCESS</text>
-<rect class="f-gap" x="920" y="412" width="128" height="48" rx="2"/>
+<rect class="f-blk" x="920" y="412" width="128" height="48" rx="2"/>
 <text class="f-id" x="932" y="433">failed</text>
 <text class="f-sub" x="932" y="449">after 180 s</text>
 <path class="f-out" d="M158 186 L231 186" marker-end="url(#a-ink)"/>
@@ -43,7 +43,7 @@
 <text class="f-lab" x="24" y="492">GET /lights/5</text>
 <text class="f-sub" x="125.912" y="492">state.bri as the light last said it; a changed event when it changes</text>
 <path class="f-rule" d="M24 499 L1048 499"/>
-<g class="mo-api-lights-statechange-still"><rect class="f-now" x="505" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="590" y="193" text-anchor="middle">verifying</text><text class="f-asub" x="590" y="209" text-anchor="middle">the value waited for</text></g>
+<g class="mo-api-lights-statechange-still"><rect class="f-amb" x="920" y="172" width="128" height="48" rx="2"/><text class="f-aid" x="932" y="193">finished</text><text class="f-asub" x="932" y="209">at its value: done</text></g>
 <g class="mo-api-lights-statechange-still"><text class="f-msg" x="24" y="524">"bri": 180  until the light says 254, then  "bri": 254</text></g>
 <g class="mo-api-lights-statechange-still"><text class="f-sub" x="24" y="544">the PUT was answered before any of this: [{"success": {"/lights/5/state/bri": 254}}]</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-0"><rect class="f-now" x="34" y="171" width="124" height="50" rx="25"/><text class="f-aid" x="96" y="193" text-anchor="middle">queued</text><text class="f-asub" x="96" y="209" text-anchor="middle">a send due</text></g>
@@ -106,16 +106,14 @@
 <g class="mo-api-lights-statechange mo-api-lights-statechange-57"><rect class="f-now" x="920" y="172" width="128" height="48" rx="2"/><text class="f-aid" x="932" y="193">finished</text><text class="f-asub" x="932" y="209">at its value: done</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-58"><text class="f-msg" x="24" y="524">"bri": 254</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-59"><text class="f-sub" x="24" y="544">its report says 254: finished</text></g>
-<rect class="f-now" x="27" y="567" width="12" height="12" rx="2"/>
-<text class="f-sub" x="50" y="576">where it waits for the light</text>
-<rect class="f-blk" x="221.84" y="567" width="18" height="12" rx="1"/>
-<text class="f-sub" x="247.84" y="576">a state, or its end</text>
-<rect class="f-gap" x="372.16" y="567" width="18" height="12" rx="1"/>
-<text class="f-sub" x="398.16" y="576">an end, nothing changed</text>
-<path class="f-out" d="M543.6 573 L561.6 573"/>
-<text class="f-sub" x="569.6" y="576">what moves it</text>
-<path class="f-back" d="M662.24 573 L680.24 573"/>
-<text class="f-sub" x="688.24" y="576">its send tried again</text>
+<rect class="f-blk" x="24" y="567" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="576">a state, a result</text>
+<path class="f-out" d="M163.76 573 L181.76 573"/>
+<text class="f-sub" x="189.76" y="576">what moves it</text>
+<path class="f-back" d="M282.4 573 L300.4 573"/>
+<text class="f-sub" x="308.4" y="576">its send tried again</text>
+<g class="mo-api-lights-statechange-still"><rect class="f-amb" x="438" y="567" width="18" height="12" rx="1"/><text class="f-sub" x="464" y="576">the result a request hopes for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-60"><rect class="f-now" x="438" y="567" width="18" height="12" rx="1"/><text class="f-sub" x="464" y="576">the state it is in, then its result</text></g>
 <style>.mo-api-lights-statechange { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
 figure.diagram .mo-api-lights-statechange { animation-duration: 27s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
@@ -181,6 +179,7 @@ figure.diagram .mo-api-lights-statechange-56 { animation-name: mo-api-lights-sta
 figure.diagram .mo-api-lights-statechange-57 { animation-name: mo-api-lights-statechange-57; }
 figure.diagram .mo-api-lights-statechange-58 { animation-name: mo-api-lights-statechange-58; }
 figure.diagram .mo-api-lights-statechange-59 { animation-name: mo-api-lights-statechange-59; }
+figure.diagram .mo-api-lights-statechange-60 { animation-name: mo-api-lights-statechange-60; }
 }
 @keyframes mo-api-lights-statechange-0 { 0.000% { opacity: 1 } 2.630% { opacity: 1 } 3.296% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-lights-statechange-1 { 0.000% { opacity: 1 } 5.926% { opacity: 1 } 5.927% { opacity: 0 } 100.000% { opacity: 0 } }
@@ -241,5 +240,6 @@ figure.diagram .mo-api-lights-statechange-59 { animation-name: mo-api-lights-sta
 @keyframes mo-api-lights-statechange-56 { 0.000% { opacity: 0; transform: translate(675px, 186px) } 89.352% { opacity: 0; transform: translate(675px, 186px) } 89.630% { opacity: 1; transform: translate(675px, 186px) } 90.741% { opacity: 1; transform: translate(918px, 186px) } 91.019% { opacity: 0; transform: translate(918px, 186px) } 100.000% { opacity: 0; transform: translate(918px, 186px) } }
 @keyframes mo-api-lights-statechange-57 { 0.000% { opacity: 0 } 90.407% { opacity: 0 } 91.074% { opacity: 1 } 100.000% { opacity: 1 } }
 @keyframes mo-api-lights-statechange-58 { 0.000% { opacity: 0 } 90.741% { opacity: 0 } 90.742% { opacity: 1 } 100.000% { opacity: 1 } }
-@keyframes mo-api-lights-statechange-59 { 0.000% { opacity: 0 } 90.741% { opacity: 0 } 90.742% { opacity: 1 } 100.000% { opacity: 1 } }</style>
+@keyframes mo-api-lights-statechange-59 { 0.000% { opacity: 0 } 90.741% { opacity: 0 } 90.742% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-api-lights-statechange-60 { 0.000% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>

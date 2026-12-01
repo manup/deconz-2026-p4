@@ -17,7 +17,7 @@ from figure import MX, S2, S4  # noqa: E402
 W = 1072
 
 PATHS = ['src/core/core_alarm.c', 'src/core/core_alarm.h', 'src/alarm/alarm.c']
-SYMBOLS = ['CoreAlarm_Hash', 'CoreAlarm_Verify', 'Tls_Scrypt', 'CORE_ALARM_SCRYPT_N', 'CORE_ALARM_SCRYPT_R',
+SYMBOLS = ['CoreAlarm_Hash', 'CoreAlarm_Verify', 'CORE_ALARM_SCRYPT_N', 'CORE_ALARM_SCRYPT_R',
            'CORE_ALARM_SCRYPT_P', 'CORE_ALARM_SALT_OCTETS', 'CORE_ALARM_KEY_OCTETS', 'code0']
 
 # the kept string's fields: (name, sub, width, its first character)
@@ -42,7 +42,7 @@ def build():
     kx, kw = 576, 230
     f.block(code[0], code[1], code[2], BH, 'code0', 'as the PUT sent it')
     f.block(salt[0], salt[1], salt[2], BH, 'salt', '16 random octets')
-    f.block(sx, sy, sw, BH, 'Tls_Scrypt', 'N 1024, r 8, p 16')
+    f.block(sx, sy, sw, BH, 'scrypt', 'N 1024, r 8, p 16')
     f.block(kx, sy, kw, BH, 'key', '64 octets, in base64url')
     e_code = [(MX + 200, y1 + BH / 2.0), (262, y1 + BH / 2.0), (262, sy + 18), (sx - 2, sy + 18)]
     e_salt = [(MX + 200, salt[1] + BH / 2.0), (262, salt[1] + BH / 2.0), (262, sy + 32), (sx - 2, sy + 32)]
@@ -90,7 +90,7 @@ def build():
     cx = 836
     cw = W - MX - cx
     f.block(MX, y3, 200, BH, 'code0', 'of an arm, or a keypad\'s Arm')
-    f.block(sx, y3, sw, BH, 'Tls_Scrypt', 'with what the string says')
+    f.block(sx, y3, sw, BH, 'scrypt', 'with what the string says')
     f.block(kx, y3, kw, BH, 'a key again', 'of the code sent')
     f.block(cx, y3, cw, BH, 'the same key?', 'yes: the system\'s code', 'amb')
     e_code2 = [(MX + 200, y3 + BH / 2.0), (sx - 2, y3 + BH / 2.0)]
@@ -109,7 +109,7 @@ def build():
     go(e_code, 0.4, 1.0)
     go(e_salt, 0.4, 1.0)
     m.at(1.0, 2.2, motion.rect(sx, sy, sw, BH, 'f-now') +
-         motion.text(sx + 12, sy + BH / 2.0 - 3, 'Tls_Scrypt', 'f-aid') +
+         motion.text(sx + 12, sy + BH / 2.0 - 3, 'scrypt', 'f-aid') +
          motion.text(sx + 12, sy + BH / 2.0 + 13, 'N 1024, r 8, p 16', 'f-asub'))
     go(e_key, 2.2, 2.7)
     go(e_keep, 2.9, 3.6)

@@ -136,8 +136,16 @@ def build():
     say(9.6, 14.0, 'target 2200 · heard 2200 · at its value', 'the device reports 2200: FINISHED, the request '
         'answered')
 
-    ly = f.legend(jy + 56, [('blk', 'a state, a result'), ('out', 'as labelled'),
-                            ('amb', 'the result a request hopes for')])
+    keys = [('blk', 'a state, a result'), ('out', 'as labelled')]
+    ly = f.legend(jy + 56, keys)
+    # amber is the hoped-for result in the still, the state it is in while it plays: one meaning at a time
+    lx = MX + sum(18 + S2 + figure.textW(w, 'f-sub') + figure.S5 for _, w in keys)
+
+    def key(cls, words):
+        return motion.rect(lx, ly - 9, 18, 12, cls, rx=1) + m.text(lx + 18 + S2, ly, words, 'f-sub')
+
+    m.still(key('f-amb', 'the result a request hopes for'))
+    m.at(0, m.period, key('f-now', 'the state it is in, then its result'))
     m.end()
     f.h = ly + S4
     return f

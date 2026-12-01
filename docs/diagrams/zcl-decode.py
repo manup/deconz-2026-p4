@@ -63,8 +63,8 @@ def build():
 
     # the frame control opened
     yb = ys + H + 56
-    f.line([(MX, ys + H), (MX, yb - 2)], 'f-rule')
-    f.line([(MX + U, ys + H), (MX + W - 2 * MX, yb - 2)], 'f-rule')
+    f.line([(MX, ys + H), (MX, yb - 20)], 'f-rule')
+    f.line([(MX + U, ys + H), (MX + W - 2 * MX, yb - 20)], 'f-rule')
     BW = (W - 2 * MX) / float(len(BITS))
     for i, (bits, name, val, means) in enumerate(BITS):
         bx = MX + i * BW

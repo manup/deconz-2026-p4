@@ -40,7 +40,7 @@ def chips(f, y, words, kind):
 
 def build():
     f = figure.Fig(W, 520, 'THE LANGUAGE A DDF WRITES',
-                   'ES5 without functions: a keyword the DDFs never use is refused when the DDF is compiled')
+                   'what the DDFs use, let and const too; a keyword they must not use is refused when the DDF is compiled')
     y = f.top + 20
     f.group(MX, y, W - 2 * MX, 'taken', '\'let\' and \'const\' declare as \'var\' does')
     y = chips(f, y + 18, TAKEN, 'tag')

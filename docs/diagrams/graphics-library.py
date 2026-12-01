@@ -31,23 +31,30 @@ def build():
         f.text(x, y0 + 10, t, 'f-cap')
     ya, yb = y0 + 26, y0 + 26 + BH + 14
 
+    def served(x, y):
+        # the file the name serves: an amber edge on the block, shipped or uploaded
+        f.rect(x, y, 6, BH, 'f-now', rx=1)
+
     def pair(x, shipped, upload, notes):
         kind, sub = shipped
         f.block(x, ya, PW, BH, 'plan/house.grph', sub, kind)
+        if sub.endswith('served') or sub.endswith('again'):
+            served(x, ya)
         if upload:
             kind, sub = upload
             f.block(x, yb, PW, BH, 'plan/house.grph', sub, kind)
+            served(x, yb)
         else:
             f.block(x, yb, PW, BH, 'no upload', 'of its name', 'gap')
         for k, line in enumerate(notes):
             f.fits(line, 'f-msg' if k == 0 else 'f-sub', PW, 'the note')
             f.text(x, yb + BH + 26 + k * 17, line, 'f-msg' if k == 0 else 'f-sub')
 
-    pair(xs[0], ('amb', 'shipped: served'), None,
+    pair(xs[0], ('keep', 'shipped: served'), None,
          ['GET: the shipped file', 'DELETE: 403, a shipped file stays'])
-    pair(xs[1], ('keep', 'shipped: hidden'), ('amb', 'uploaded: served'),
+    pair(xs[1], ('keep', 'shipped: hidden'), ('blk', 'uploaded: served'),
          ['GET: the upload', 'its PUT told as "changed"'])
-    pair(xs[2], ('amb', 'shipped: served again'), None,
+    pair(xs[2], ('keep', 'shipped: served again'), None,
          ['DELETE: 200', 'told as "changed", the shipped hash'])
 
     # the scan: each file checked, a bad one left out, a part file removed
@@ -60,7 +67,7 @@ def build():
     f.block(x, yc, PW, BH, '.part/in-<tag>.part', 'a run left it: removed', 'gap')
 
     ly = f.legend(yc + BH + 36, [('keep', 'shipped: under --graphics-root, never written'),
-                                 ('blk', 'uploaded or indexed'), ('amb', 'the file the name serves'),
+                                 ('blk', 'uploaded or indexed'), ('now', 'its edge: the file the name serves'),
                                  ('gap', 'none, or removed'), ('fail', 'left out')])
     f.h = ly + S4
     return f

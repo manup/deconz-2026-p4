@@ -94,12 +94,12 @@ def build():
     m.travel(e['armed'], 8.0 - tr, 8.0)
     m.at(8.0, 10.4, sm.hot('armed'))
     m.at(8.0, 10.4, json('armed_away', 0), 0)
-    say(7.6, 10.4, 'one tick in arming_away, then armed_away: its devices of mask A are watched')
+    say(7.6, 10.4, 'one tick in arming_away, then armed_away: its devices whose armmask holds A are watched')
 
     # a door of the mask opens
     m.at(10.4 - tr, 10.4, motion.hotEdge(e['trig']))
     m.travel(e['trig'], 10.4 - tr, 10.4)
-    say(10.4, 15.4, 'a door contact of mask A reports state/open true: the entry delay begins')
+    say(10.4, 15.4, 'a door contact, armmask AS, reports state/open true: the entry delay begins')
     m.at(10.4, 15.4, sm.hot('entry'))
     m.steps(10.4, 1.0, [json('entry_delay', s) for s in (5, 3, 2, 1, 0)])
     m.travel(e['alarm'], 15.4 - tr, 15.4)

@@ -33,7 +33,6 @@
 <text class="f-sub" x="715" y="380">a body begun</text>
 <text class="f-sub" x="715" y="394">drained first</text>
 <text class="f-lab" x="24" y="440">now</text>
-<text class="f-sub" x="53.672" y="440">played on the site: two requests on one connection, a WebSocket, a refusal</text>
 <path class="f-rule" d="M24 447 L1048 447"/>
 <g class="mo-http-conn-still"><rect class="f-now" x="565" y="159" width="190" height="50" rx="25"/><text class="f-aid" x="660" y="181" text-anchor="middle">WAITING</text><text class="f-asub" x="660" y="197" text-anchor="middle">the answer: 504 at 2 s</text></g>
 <g class="mo-http-conn-still"><text class="f-msg" x="24" y="470">WAITING has no deadline here: the http actor answers 504 itself</text></g>

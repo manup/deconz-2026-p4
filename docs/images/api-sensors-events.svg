@@ -8,28 +8,28 @@
 <text class="f-id" x="36" y="132">state/buttonevent 1002</text>
 <text class="f-sub" x="36" y="148">switch 5</text>
 <text class="f-sub" x="428" y="139.5">a press</text>
-<rect class="f-pass" x="740" y="112" width="308" height="46" rx="2"/>
+<rect class="f-blk" x="740" y="112" width="308" height="46" rx="2"/>
 <text class="f-id" x="752" y="139.5">changed, state: the whole state</text>
 <path class="f-out" d="M356 125 L414 125 L738 125" marker-end="url(#a-ink)"/>
 <rect class="f-blk" x="24" y="166" width="330" height="46" rx="2"/>
 <text class="f-id" x="36" y="186">state/buttonevent 1002</text>
 <text class="f-sub" x="36" y="202">switch 5</text>
 <text class="f-sub" x="428" y="193.5">the same press again</text>
-<rect class="f-pass" x="740" y="166" width="308" height="46" rx="2"/>
+<rect class="f-blk" x="740" y="166" width="308" height="46" rx="2"/>
 <text class="f-id" x="752" y="193.5">changed, state: again</text>
 <path class="f-out" d="M356 179 L414 179 L738 179" marker-end="url(#a-ink)"/>
 <rect class="f-blk" x="24" y="220" width="330" height="46" rx="2"/>
 <text class="f-id" x="36" y="240">state/temperature 2350</text>
 <text class="f-sub" x="36" y="256">temperature 4</text>
 <text class="f-sub" x="428" y="247.5">as it was</text>
-<rect class="f-pass" x="740" y="220" width="308" height="46" rx="2"/>
+<rect class="f-blk" x="740" y="220" width="308" height="46" rx="2"/>
 <text class="f-id" x="752" y="247.5">changed, state: the whole state</text>
 <path class="f-out" d="M356 233 L414 233 L738 233" marker-end="url(#a-ink)"/>
 <rect class="f-blk" x="24" y="274" width="330" height="46" rx="2"/>
 <text class="f-id" x="36" y="294">config/battery 100</text>
 <text class="f-sub" x="36" y="310">temperature 4</text>
 <text class="f-sub" x="428" y="301.5">as it was</text>
-<rect class="f-none" x="740" y="274" width="308" height="46" rx="2"/>
+<rect class="f-gap" x="740" y="274" width="308" height="46" rx="2"/>
 <text class="f-sub" x="752" y="301.5">no event</text>
 <path class="f-out" d="M356 287 L620 287"/>
 <path class="f-out" d="M616 283 l8 8 M624 283 l-8 8"/>
@@ -37,7 +37,7 @@
 <text class="f-id" x="36" y="348">config/battery 90</text>
 <text class="f-sub" x="36" y="364">temperature 4</text>
 <text class="f-sub" x="428" y="355.5">changed</text>
-<rect class="f-pass" x="740" y="328" width="308" height="46" rx="2"/>
+<rect class="f-blk" x="740" y="328" width="308" height="46" rx="2"/>
 <text class="f-id" x="752" y="355.5">changed, config: the whole config</text>
 <path class="f-out" d="M356 341 L414 341 L738 341" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="24" y="396">what one frame sets comes as one event of each group; a light's state too, but only when it changed</text>
@@ -56,9 +56,9 @@
 <g class="mo-api-sensors-events mo-api-sensors-events-11"><rect class="f-now" x="24" y="328" width="330" height="46" rx="2"/><text class="f-aid" x="36" y="348">config/battery 90</text><text class="f-asub" x="36" y="364">temperature 4</text></g>
 <g class="mo-api-sensors-events mo-api-sensors-events-12"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-api-sensors-events mo-api-sensors-events-13"><rect class="f-now" x="740" y="328" width="308" height="46" rx="2"/><text class="f-aid" x="752" y="355.5">changed, config: the whole config</text></g>
-<rect class="f-pass" x="27" y="417" width="12" height="12" rx="2"/>
+<rect class="f-blk" x="24" y="417" width="18" height="12" rx="1"/>
 <text class="f-sub" x="50" y="426">an event</text>
-<rect class="f-none" x="119.24" y="417" width="12" height="12" rx="2"/>
+<rect class="f-gap" x="116.24" y="417" width="18" height="12" rx="1"/>
 <text class="f-sub" x="142.24" y="426">none</text>
 <rect class="f-now" x="190.36" y="417" width="12" height="12" rx="2"/>
 <text class="f-sub" x="213.36" y="426">the report now</text>

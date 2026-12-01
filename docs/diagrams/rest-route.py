@@ -7,6 +7,7 @@ Brief: rest-route.brief.md
 """
 
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -20,8 +21,22 @@ XA, AW = 424, 420          # what each answers
 RH, RG = 42, 22
 
 PATHS = ['src/rest/rest_actor.c', 'src/rest/rest_route.h', 'src/rest/rest_keys.h']
-SYMBOLS = ['RestRoute_Parse', 'REST_ROUTE_NONE', 'REST_ROUTE_CREATE_USER', 'REST_ROUTE_RESOURCE', 'RestKeys_Has',
+SYMBOLS = ['s_resources', 'RestRoute_Parse', 'REST_ROUTE_NONE', 'REST_ROUTE_CREATE_USER', 'REST_ROUTE_RESOURCE', 'RestKeys_Has',
            'REST_ERR_UNAUTHORIZED', 'REST_ERR_LINK_BUTTON', 'REST_ERR_RESOURCE_NOT_AVAILABLE']
+
+WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven',
+         'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen']
+
+
+def resources():
+    """How many resources the REST actor's table routes, counted in its source."""
+    with open(os.path.join(figure.ROOT, 'src/rest/rest_actor.c')) as f:
+        m = re.search(r'static const RestRouteRow s_resources\[\] = \{(.*?)\n\};', f.read(), re.S)
+    if not m:
+        raise SystemExit('rest-route: s_resources is no longer a table in rest_actor.c')
+    n = len(re.findall(r'^\s*\{ "[a-z]+",', m.group(1), re.M))
+    return WORDS[n] if n < len(WORDS) else str(n)
+
 
 # (question, the exit's word, the answer, its line, kind)
 ROWS = [('a path under /api?', 'no', '404', 'resource not available', 'blk'),
@@ -29,7 +44,7 @@ ROWS = [('a path under /api?', 'no', '404', 'resource not available', 'blk'),
          'blk'),
         ('its API key known?', 'no', '403, unauthorized user', 'but a GET of …/config: the basic config', 'blk'),
         ('the API key alone, a GET?', 'yes', 'the full state', 'every resource in one answer', 'blk'),
-        ('a resource of its table?', 'yes', 'its call', 'lights, sensors, groups, devices … ten', 'amb')]
+        ('a resource of its table?', 'yes', 'its call', 'lights, sensors, groups, devices … ' + resources(), 'amb')]
 
 
 def build():
@@ -56,7 +71,7 @@ def build():
     f.block(XQ, yl, QW, RH, '404', 'resource not available, or method', 'blk')
 
     cy = yl + RH + 44
-    f.group(MX, cy, W - 2 * MX, 'request', 'three played on the site')
+    f.group(MX, cy, W - 2 * MX, 'request')
     m = motion.Motion(f, 'rest-route', period=15)
     lit = (motion.rect(XA, ys[4], AW, RH, 'f-amb', rx=2) + motion.text(XA + 12, ys[4] + RH / 2.0 - 3, 'its call',
                                                                         'f-aid') +
@@ -94,7 +109,16 @@ def build():
     t = run(t + 0.4, 2, 'GET /api/0A1B2C3D4E/lights', 'an API key the auth table does not hold')
     t = run(t + 0.4, 4, 'GET /api/<apikey>/lights/3', 'routed to the lights\' call, which reads light 3')
 
-    ly = f.legend(cy + 84, [('tag', 'a question'), ('blk', 'its answer'), ('amb', 'where most requests go')])
+    keys = [('tag', 'a question'), ('blk', 'its answer')]
+    ly = f.legend(cy + 84, keys)
+    # amber is where most requests go in the still, the request's way in motion: one meaning at a time
+    lx = MX + sum(18 + S2 + figure.textW(w, 'f-sub') + figure.S5 for _, w in keys)
+
+    def key(cls, words):
+        return motion.rect(lx, ly - 9, 18, 12, cls, rx=1) + m.text(lx + 18 + S2, ly, words, 'f-sub')
+
+    m.still(key('f-amb', 'where most requests go'))
+    m.at(0, m.period, key('f-now', 'the question asked, the answer it ends at'))
     m.end()
     f.h = ly + S4
     return f

@@ -80,7 +80,7 @@ def build():
     f.text(xo + 4, yc2 + BH / 2.0 + 14, 'yes', 'f-sub')
 
     cy = bot + 64
-    f.group(MX, cy, W - 2 * MX, 'now', 'played on the site: light 3 reports three values, then light 4 turns on')
+    f.group(MX, cy, W - 2 * MX, 'now')
     m = motion.Motion(f, 'rest-changes', period=14)
     hot = motion.rect(XB, yb, BW, BH, 'f-amb', rx=2) + motion.text(XB + 12, yb + BH / 2.0 - 3, 'light 3', 'f-aid') + \
         motion.text(XB + 12, yb + BH / 2.0 + 13, 'parts: state', 'f-asub')
