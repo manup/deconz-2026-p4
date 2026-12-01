@@ -1,0 +1,250 @@
+{
+  "grph": 0,
+  "points": {
+    "case.a": [-20, -36], "case.b": [20, -36], "case.bc": [20, -29], "case.c": [27, -29], "case.d": [27, 29],
+    "case.dc": [20, 29], "case.e": [20, 36], "case.f": [-20, 36], "case.fc": [-20, 29], "case.g": [-27, 29],
+    "case.h": [-27, -29], "case.hc": [-20, -29], "grille-0a": [-14, -31], "grille-0b": [14, -31],
+    "grille-1a": [-12.4, -28.8], "grille-1b": [12.4, -28.8], "grille-2a": [-14, -26.6], "grille-2b": [14, -26.6],
+    "grille-3a": [-12.4, -24.4], "grille-3b": [12.4, -24.4], "grille-4a": [-14, -22.2], "grille-4b": [14, -22.2],
+    "screen.a": [-17.6, -18.5], "screen.b": [17.6, -18.5], "screen.bc": [17.6, -15.1], "screen.c": [21, -15.1],
+    "screen.d": [21, 26.6], "screen.dc": [17.6, 26.6], "screen.e": [17.6, 30], "screen.f": [-17.6, 30],
+    "screen.fc": [-17.6, 26.6], "screen.g": [-21, 26.6], "screen.h": [-21, -15.1], "screen.hc": [-17.6, -15.1],
+    "t-name": [0, -15.2], "t-pm": [0, -10], "t-unit": [0, 4.5], "rule.0": [-16, 12], "rule.1": [16, 12],
+    "band.c": [-12.5, 20.8], "band.s": [-10.4, 20.8], "t-word": [-8.2, 18], "label": [0, 42]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "detail": {"width": 0.6, "stroke": 2, "cap": "round", "join": "round"},
+    "detail-fill": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "fine": {"width": 0.45, "stroke": 3, "cap": "round", "join": "round"},
+    "none": {"fillKind": "none", "line": "none"},
+    "band-good": {"width": 0.5, "stroke": 6, "fill": 6, "fillKind": "solid"},
+    "band-moderate": {"width": 0.5, "stroke": 7, "fill": 7, "fillKind": "solid"},
+    "band-poor": {"width": 0.5, "stroke": 8, "fill": 8, "fillKind": "solid"}
+  },
+  "textStyles": {
+    "value": {"size": 5.2, "colour": 2, "weight": 500, "align": "centre"},
+    "big": {"size": 12, "colour": 1, "weight": 600, "align": "centre"},
+    "unit": {"size": 3.9, "colour": 2, "weight": 500, "align": "centre"},
+    "word": {"size": 4.4, "colour": 1, "weight": 600, "align": "left"}
+  },
+  "groups": {
+    "sensor": {"symbol": true}
+  },
+  "paths": {
+    "case": {"group": "sensor", "style": "body", "closed": true, "start": "case.a", "segments": [["line", "case.b"], ["arc", "case.c", "case.bc"], ["line", "case.d"], ["arc", "case.e", "case.dc"], ["line", "case.f"], ["arc", "case.g", "case.fc"], ["line", "case.h"], ["arc", "case.a", "case.hc"]]},
+    "grille": {"group": "sensor", "style": "detail", "order": 1, "start": "grille-0a", "segments": [["line", "grille-0b"], ["move", "grille-1a"], ["line", "grille-1b"], ["move", "grille-2a"], ["line", "grille-2b"], ["move", "grille-3a"], ["line", "grille-3b"], ["move", "grille-4a"], ["line", "grille-4b"]]},
+    "screen": {"group": "sensor", "style": "detail-fill", "closed": true, "order": 2, "start": "screen.a", "segments": [["line", "screen.b"], ["arc", "screen.c", "screen.bc"], ["line", "screen.d"], ["arc", "screen.e", "screen.dc"], ["line", "screen.f"], ["arc", "screen.g", "screen.fc"], ["line", "screen.h"], ["arc", "screen.a", "screen.hc"]]},
+    "rule": {"group": "sensor", "style": "fine", "order": 3, "start": "rule.0", "segments": [["line", "rule.1"]]},
+    "band": {"group": "sensor", "style": "band-good", "order": 3, "start": "band.s", "segments": [["circle", "band.c"]]}
+  },
+  "texts": {
+    "name": {"group": "sensor", "style": "unit", "at": "t-name", "text": "PM2.5", "order": 3},
+    "pm": {"group": "sensor", "style": "big", "at": "t-pm", "text": "{}", "input": "state/pm2_5", "divisor": 1, "decimals": 0, "order": 3},
+    "unit": {"group": "sensor", "style": "unit", "at": "t-unit", "text": "µg/m³", "order": 3},
+    "good": {"group": "sensor", "style": "word", "at": "t-word", "text": "good", "order": 3},
+    "moderate": {"group": "sensor", "style": "word", "at": "t-word", "text": "moderate", "order": 3},
+    "poor": {"group": "sensor", "style": "word", "at": "t-word", "text": "poor", "order": 3},
+    "voc": {"group": "sensor", "style": "value", "at": "label", "text": "tVOC {} ppb", "input": "state/airqualityppb", "divisor": 1, "decimals": 0}
+  },
+  "symbols": {
+    "air-quality": {
+      "root": "sensor",
+      "inputs": {
+        "state/pm2_5": {
+          "kind": "number",
+          "min": 0,
+          "max": 500,
+          "initial": 0
+        },
+        "state/airqualityppb": {
+          "kind": "number",
+          "min": 0,
+          "max": 5000,
+          "initial": 0
+        }
+      },
+      "timelines": {
+        "good": {
+          "length": 1,
+          "tracks": [
+            [
+              "band",
+              "style",
+              [
+                [
+                  0,
+                  "band-good"
+                ]
+              ]
+            ],
+            [
+              "good",
+              "visible",
+              [
+                [
+                  0,
+                  1
+                ]
+              ]
+            ],
+            [
+              "moderate",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              "poor",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ]
+          ]
+        },
+        "moderate": {
+          "length": 1,
+          "tracks": [
+            [
+              "band",
+              "style",
+              [
+                [
+                  0,
+                  "band-moderate"
+                ]
+              ]
+            ],
+            [
+              "good",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              "moderate",
+              "visible",
+              [
+                [
+                  0,
+                  1
+                ]
+              ]
+            ],
+            [
+              "poor",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ]
+          ]
+        },
+        "poor": {
+          "length": 1,
+          "tracks": [
+            [
+              "band",
+              "style",
+              [
+                [
+                  0,
+                  "band-poor"
+                ]
+              ]
+            ],
+            [
+              "good",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              "moderate",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              "poor",
+              "visible",
+              [
+                [
+                  0,
+                  1
+                ]
+              ]
+            ]
+          ]
+        }
+      },
+      "machines": {
+        "band": {
+          "initial": "good",
+          "states": {
+            "good": {
+              "timeline": "good",
+              "mode": "once"
+            },
+            "moderate": {
+              "timeline": "moderate",
+              "mode": "once"
+            },
+            "poor": {
+              "timeline": "poor",
+              "mode": "once"
+            }
+          },
+          "transitions": [
+            {
+              "from": "*",
+              "to": "good",
+              "input": "state/airqualityppb",
+              "test": "within",
+              "a": 0,
+              "b": 220
+            },
+            {
+              "from": "*",
+              "to": "moderate",
+              "input": "state/airqualityppb",
+              "test": "within",
+              "a": 221,
+              "b": 660
+            },
+            {
+              "from": "*",
+              "to": "poor",
+              "input": "state/airqualityppb",
+              "test": "above",
+              "a": 660
+            }
+          ]
+        }
+      }
+    }
+  }
+}

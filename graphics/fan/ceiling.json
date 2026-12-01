@@ -1,0 +1,260 @@
+{
+  "grph": 0,
+  "points": {
+    "reach.c": [0, 0], "reach.s": [53.5, 0], "sweep.c": [0, 0], "sweep.s": [53, 0], "b0.s": [13, -3.2],
+    "b0.l1": [20, -4.6], "b0.c1": [30, -6.8], "b0.c2": [40, -8], "b0.l2": [44, -7.2], "b0.l3": [44, 7.2],
+    "b0.tc": [44, 0], "b0.c3": [40, 8], "b0.c4": [30, 6.8], "b0.l4": [20, 4.6], "b0.l5": [13, 3.2],
+    "vein-0.0": [21, 0], "vein-0.1": [41, 0], "iron-0.a": [8, -2], "iron-0.b": [20, -2], "iron-0.bc": [20, -1],
+    "iron-0.c": [21, -1], "iron-0.d": [21, 1], "iron-0.dc": [20, 1], "iron-0.e": [20, 2], "iron-0.f": [8, 2],
+    "iron-0.fc": [8, 1], "iron-0.g": [7, 1], "iron-0.h": [7, -1], "iron-0.hc": [8, -1], "screw-0.c": [18, 0],
+    "screw-0.s": [18.7, 0], "trail-0.c": [0, 0], "trail-0.s": [41.14, -23.75], "trail-0.e": [46.78, -8.25],
+    "b1.s": [13, -3.2], "b1.l1": [20, -4.6], "b1.c1": [30, -6.8], "b1.c2": [40, -8], "b1.l2": [44, -7.2],
+    "b1.l3": [44, 7.2], "b1.tc": [44, 0], "b1.c3": [40, 8], "b1.c4": [30, 6.8], "b1.l4": [20, 4.6],
+    "b1.l5": [13, 3.2], "vein-1.0": [21, 0], "vein-1.1": [41, 0], "iron-1.a": [8, -2], "iron-1.b": [20, -2],
+    "iron-1.bc": [20, -1], "iron-1.c": [21, -1], "iron-1.d": [21, 1], "iron-1.dc": [20, 1], "iron-1.e": [20, 2],
+    "iron-1.f": [8, 2], "iron-1.fc": [8, 1], "iron-1.g": [7, 1], "iron-1.h": [7, -1], "iron-1.hc": [8, -1],
+    "screw-1.c": [18, 0], "screw-1.s": [18.7, 0], "trail-1.c": [0, 0], "trail-1.s": [35.3, 31.78],
+    "trail-1.e": [22.3, 41.94], "b2.s": [13, -3.2], "b2.l1": [20, -4.6], "b2.c1": [30, -6.8], "b2.c2": [40, -8],
+    "b2.l2": [44, -7.2], "b2.l3": [44, 7.2], "b2.tc": [44, 0], "b2.c3": [40, 8], "b2.c4": [30, 6.8],
+    "b2.l4": [20, 4.6], "b2.l5": [13, 3.2], "vein-2.0": [21, 0], "vein-2.1": [41, 0], "iron-2.a": [8, -2],
+    "iron-2.b": [20, -2], "iron-2.bc": [20, -1], "iron-2.c": [21, -1], "iron-2.d": [21, 1], "iron-2.dc": [20, 1],
+    "iron-2.e": [20, 2], "iron-2.f": [8, 2], "iron-2.fc": [8, 1], "iron-2.g": [7, 1], "iron-2.h": [7, -1],
+    "iron-2.hc": [8, -1], "screw-2.c": [18, 0], "screw-2.s": [18.7, 0], "trail-2.c": [0, 0],
+    "trail-2.s": [-19.32, 43.39], "trail-2.e": [-33, 34.17], "b3.s": [13, -3.2], "b3.l1": [20, -4.6],
+    "b3.c1": [30, -6.8], "b3.c2": [40, -8], "b3.l2": [44, -7.2], "b3.l3": [44, 7.2], "b3.tc": [44, 0],
+    "b3.c3": [40, 8], "b3.c4": [30, 6.8], "b3.l4": [20, 4.6], "b3.l5": [13, 3.2], "vein-3.0": [21, 0],
+    "vein-3.1": [41, 0], "iron-3.a": [8, -2], "iron-3.b": [20, -2], "iron-3.bc": [20, -1], "iron-3.c": [21, -1],
+    "iron-3.d": [21, 1], "iron-3.dc": [20, 1], "iron-3.e": [20, 2], "iron-3.f": [8, 2], "iron-3.fc": [8, 1],
+    "iron-3.g": [7, 1], "iron-3.h": [7, -1], "iron-3.hc": [8, -1], "screw-3.c": [18, 0], "screw-3.s": [18.7, 0],
+    "trail-3.c": [0, 0], "trail-3.s": [-47.24, -4.97], "trail-3.e": [-42.69, -20.82], "b4.s": [13, -3.2],
+    "b4.l1": [20, -4.6], "b4.c1": [30, -6.8], "b4.c2": [40, -8], "b4.l2": [44, -7.2], "b4.l3": [44, 7.2],
+    "b4.tc": [44, 0], "b4.c3": [40, 8], "b4.c4": [30, 6.8], "b4.l4": [20, 4.6], "b4.l5": [13, 3.2],
+    "vein-4.0": [21, 0], "vein-4.1": [41, 0], "iron-4.a": [8, -2], "iron-4.b": [20, -2], "iron-4.bc": [20, -1],
+    "iron-4.c": [21, -1], "iron-4.d": [21, 1], "iron-4.dc": [20, 1], "iron-4.e": [20, 2], "iron-4.f": [8, 2],
+    "iron-4.fc": [8, 1], "iron-4.g": [7, 1], "iron-4.h": [7, -1], "iron-4.hc": [8, -1], "screw-4.c": [18, 0],
+    "screw-4.s": [18.7, 0], "trail-4.c": [0, 0], "trail-4.s": [-9.88, -46.46], "trail-4.e": [6.61, -47.04],
+    "motor.c": [0, 0], "motor.s": [11, 0], "motor-ring.c": [0, 0], "motor-ring.s": [8.6, 0], "cap.c": [0, 0],
+    "cap.s": [4, 0], "pip-1.c": [-9, 63], "pip-1.s": [-7.3, 63], "pip-2.c": [-3, 63], "pip-2.s": [-1.3, 63],
+    "pip-3.c": [3, 63], "pip-3.s": [4.7, 63], "pip-4.c": [9, 63], "pip-4.s": [10.7, 63]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "detail": {"width": 0.6, "stroke": 2, "cap": "round", "join": "round"},
+    "detail-fill": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "fine": {"width": 0.45, "stroke": 3, "cap": "round", "join": "round"},
+    "none": {"fillKind": "none", "line": "none"},
+    "sweep": {"width": 0.45, "stroke": 3, "line": "dashed"},
+    "trail": {"width": 0.6, "stroke": 3, "cap": "round"},
+    "pip-off": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid"},
+    "pip-on": {"width": 0.6, "stroke": 1, "fill": 5, "fillKind": "solid"}
+  },
+  "groups": {
+    "fan": {"symbol": true},
+    "sweep-g": {"parent": "fan", "order": 1, "opacity": 0},
+    "rotor": {"parent": "fan", "order": 2},
+    "trails": {"parent": "rotor", "order": 0, "opacity": 0},
+    "blade-0": {"parent": "rotor", "rotation": 0.0, "order": 1},
+    "blade-1": {"parent": "rotor", "rotation": 72.0, "order": 1},
+    "blade-2": {"parent": "rotor", "rotation": 144.0, "order": 1},
+    "blade-3": {"parent": "rotor", "rotation": 216.0, "order": 1},
+    "blade-4": {"parent": "rotor", "rotation": 288.0, "order": 1}
+  },
+  "paths": {
+    "reach": {"group": "fan", "style": "none", "start": "reach.s", "segments": [["circle", "reach.c"]]},
+    "sweep": {"group": "sweep-g", "style": "sweep", "start": "sweep.s", "segments": [["circle", "sweep.c"]]},
+    "blade-0": {"group": "blade-0", "style": "body", "closed": true, "start": "b0.s", "segments": [["line", "b0.l1"], ["cubic", "b0.c1", "b0.c2", "b0.l2"], ["arc", "b0.l3", "b0.tc"], ["cubic", "b0.c3", "b0.c4", "b0.l4"], ["line", "b0.l5"]]},
+    "vein-0": {"group": "blade-0", "style": "fine", "order": 1, "start": "vein-0.0", "segments": [["line", "vein-0.1"]]},
+    "iron-0": {"group": "blade-0", "style": "detail-fill", "closed": true, "order": 2, "start": "iron-0.a", "segments": [["line", "iron-0.b"], ["arc", "iron-0.c", "iron-0.bc"], ["line", "iron-0.d"], ["arc", "iron-0.e", "iron-0.dc"], ["line", "iron-0.f"], ["arc", "iron-0.g", "iron-0.fc"], ["line", "iron-0.h"], ["arc", "iron-0.a", "iron-0.hc"]]},
+    "screw-0": {"group": "blade-0", "style": "detail", "order": 3, "start": "screw-0.s", "segments": [["circle", "screw-0.c"]]},
+    "trail-0": {"group": "trails", "style": "trail", "start": "trail-0.s", "segments": [["arc", "trail-0.e", "trail-0.c"]]},
+    "blade-1": {"group": "blade-1", "style": "body", "closed": true, "start": "b1.s", "segments": [["line", "b1.l1"], ["cubic", "b1.c1", "b1.c2", "b1.l2"], ["arc", "b1.l3", "b1.tc"], ["cubic", "b1.c3", "b1.c4", "b1.l4"], ["line", "b1.l5"]]},
+    "vein-1": {"group": "blade-1", "style": "fine", "order": 1, "start": "vein-1.0", "segments": [["line", "vein-1.1"]]},
+    "iron-1": {"group": "blade-1", "style": "detail-fill", "closed": true, "order": 2, "start": "iron-1.a", "segments": [["line", "iron-1.b"], ["arc", "iron-1.c", "iron-1.bc"], ["line", "iron-1.d"], ["arc", "iron-1.e", "iron-1.dc"], ["line", "iron-1.f"], ["arc", "iron-1.g", "iron-1.fc"], ["line", "iron-1.h"], ["arc", "iron-1.a", "iron-1.hc"]]},
+    "screw-1": {"group": "blade-1", "style": "detail", "order": 3, "start": "screw-1.s", "segments": [["circle", "screw-1.c"]]},
+    "trail-1": {"group": "trails", "style": "trail", "start": "trail-1.s", "segments": [["arc", "trail-1.e", "trail-1.c"]]},
+    "blade-2": {"group": "blade-2", "style": "body", "closed": true, "start": "b2.s", "segments": [["line", "b2.l1"], ["cubic", "b2.c1", "b2.c2", "b2.l2"], ["arc", "b2.l3", "b2.tc"], ["cubic", "b2.c3", "b2.c4", "b2.l4"], ["line", "b2.l5"]]},
+    "vein-2": {"group": "blade-2", "style": "fine", "order": 1, "start": "vein-2.0", "segments": [["line", "vein-2.1"]]},
+    "iron-2": {"group": "blade-2", "style": "detail-fill", "closed": true, "order": 2, "start": "iron-2.a", "segments": [["line", "iron-2.b"], ["arc", "iron-2.c", "iron-2.bc"], ["line", "iron-2.d"], ["arc", "iron-2.e", "iron-2.dc"], ["line", "iron-2.f"], ["arc", "iron-2.g", "iron-2.fc"], ["line", "iron-2.h"], ["arc", "iron-2.a", "iron-2.hc"]]},
+    "screw-2": {"group": "blade-2", "style": "detail", "order": 3, "start": "screw-2.s", "segments": [["circle", "screw-2.c"]]},
+    "trail-2": {"group": "trails", "style": "trail", "start": "trail-2.s", "segments": [["arc", "trail-2.e", "trail-2.c"]]},
+    "blade-3": {"group": "blade-3", "style": "body", "closed": true, "start": "b3.s", "segments": [["line", "b3.l1"], ["cubic", "b3.c1", "b3.c2", "b3.l2"], ["arc", "b3.l3", "b3.tc"], ["cubic", "b3.c3", "b3.c4", "b3.l4"], ["line", "b3.l5"]]},
+    "vein-3": {"group": "blade-3", "style": "fine", "order": 1, "start": "vein-3.0", "segments": [["line", "vein-3.1"]]},
+    "iron-3": {"group": "blade-3", "style": "detail-fill", "closed": true, "order": 2, "start": "iron-3.a", "segments": [["line", "iron-3.b"], ["arc", "iron-3.c", "iron-3.bc"], ["line", "iron-3.d"], ["arc", "iron-3.e", "iron-3.dc"], ["line", "iron-3.f"], ["arc", "iron-3.g", "iron-3.fc"], ["line", "iron-3.h"], ["arc", "iron-3.a", "iron-3.hc"]]},
+    "screw-3": {"group": "blade-3", "style": "detail", "order": 3, "start": "screw-3.s", "segments": [["circle", "screw-3.c"]]},
+    "trail-3": {"group": "trails", "style": "trail", "start": "trail-3.s", "segments": [["arc", "trail-3.e", "trail-3.c"]]},
+    "blade-4": {"group": "blade-4", "style": "body", "closed": true, "start": "b4.s", "segments": [["line", "b4.l1"], ["cubic", "b4.c1", "b4.c2", "b4.l2"], ["arc", "b4.l3", "b4.tc"], ["cubic", "b4.c3", "b4.c4", "b4.l4"], ["line", "b4.l5"]]},
+    "vein-4": {"group": "blade-4", "style": "fine", "order": 1, "start": "vein-4.0", "segments": [["line", "vein-4.1"]]},
+    "iron-4": {"group": "blade-4", "style": "detail-fill", "closed": true, "order": 2, "start": "iron-4.a", "segments": [["line", "iron-4.b"], ["arc", "iron-4.c", "iron-4.bc"], ["line", "iron-4.d"], ["arc", "iron-4.e", "iron-4.dc"], ["line", "iron-4.f"], ["arc", "iron-4.g", "iron-4.fc"], ["line", "iron-4.h"], ["arc", "iron-4.a", "iron-4.hc"]]},
+    "screw-4": {"group": "blade-4", "style": "detail", "order": 3, "start": "screw-4.s", "segments": [["circle", "screw-4.c"]]},
+    "trail-4": {"group": "trails", "style": "trail", "start": "trail-4.s", "segments": [["arc", "trail-4.e", "trail-4.c"]]},
+    "motor": {"group": "rotor", "style": "body", "order": 5, "start": "motor.s", "segments": [["circle", "motor.c"]]},
+    "motor-ring": {"group": "rotor", "style": "fine", "order": 6, "start": "motor-ring.s", "segments": [["circle", "motor-ring.c"]]},
+    "cap": {"group": "rotor", "style": "detail-fill", "order": 7, "start": "cap.s", "segments": [["circle", "cap.c"]]},
+    "pip-1": {"group": "fan", "style": "pip-off", "order": 10, "start": "pip-1.s", "segments": [["circle", "pip-1.c"]]},
+    "pip-2": {"group": "fan", "style": "pip-off", "order": 10, "start": "pip-2.s", "segments": [["circle", "pip-2.c"]]},
+    "pip-3": {"group": "fan", "style": "pip-off", "order": 10, "start": "pip-3.s", "segments": [["circle", "pip-3.c"]]},
+    "pip-4": {"group": "fan", "style": "pip-off", "order": 10, "start": "pip-4.s", "segments": [["circle", "pip-4.c"]]}
+  },
+  "symbols": {
+    "ceiling": {
+      "root": "fan",
+      "inputs": {
+        "state/speed": {
+          "kind": "number",
+          "min": 0,
+          "max": 4,
+          "initial": 0
+        }
+      },
+      "timelines": {
+        "spin": {
+          "length": 2000,
+          "tracks": [
+            [
+              "rotor",
+              "rotation",
+              [
+                [
+                  0,
+                  0
+                ],
+                [
+                  2000,
+                  360
+                ]
+              ]
+            ]
+          ]
+        },
+        "level": {
+          "length": 1000,
+          "tracks": [
+            [
+              "pip-1",
+              "style",
+              [
+                [
+                  0,
+                  "pip-off",
+                  "step"
+                ],
+                [
+                  240,
+                  "pip-on",
+                  "step"
+                ]
+              ]
+            ],
+            [
+              "pip-2",
+              "style",
+              [
+                [
+                  0,
+                  "pip-off",
+                  "step"
+                ],
+                [
+                  490,
+                  "pip-on",
+                  "step"
+                ]
+              ]
+            ],
+            [
+              "pip-3",
+              "style",
+              [
+                [
+                  0,
+                  "pip-off",
+                  "step"
+                ],
+                [
+                  740,
+                  "pip-on",
+                  "step"
+                ]
+              ]
+            ],
+            [
+              "pip-4",
+              "style",
+              [
+                [
+                  0,
+                  "pip-off",
+                  "step"
+                ],
+                [
+                  990,
+                  "pip-on",
+                  "step"
+                ]
+              ]
+            ],
+            [
+              "sweep-g",
+              "opacity",
+              [
+                [
+                  0,
+                  0
+                ],
+                [
+                  250,
+                  0.7
+                ],
+                [
+                  1000,
+                  1
+                ]
+              ]
+            ],
+            [
+              "trails",
+              "opacity",
+              [
+                [
+                  0,
+                  0
+                ],
+                [
+                  250,
+                  0.35
+                ],
+                [
+                  1000,
+                  1
+                ]
+              ]
+            ]
+          ]
+        }
+      },
+      "machines": {
+        "spin": {
+          "initial": "turn",
+          "states": {
+            "turn": {
+              "timeline": "spin",
+              "mode": "loop",
+              "input": "state/speed",
+              "speed": 2.4
+            }
+          }
+        },
+        "level": {
+          "initial": "s",
+          "states": {
+            "s": {
+              "timeline": "level",
+              "mode": "scrub",
+              "input": "state/speed"
+            }
+          }
+        }
+      }
+    }
+  }
+}

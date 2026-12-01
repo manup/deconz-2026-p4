@@ -1,0 +1,139 @@
+{
+  "grph": 0,
+  "points": {
+    "case.a": [-27, -34], "case.b": [27, -34], "case.bc": [27, -27], "case.c": [34, -27], "case.d": [34, 27],
+    "case.dc": [27, 27], "case.e": [27, 34], "case.f": [-27, 34], "case.fc": [-27, 27], "case.g": [-34, 27],
+    "case.h": [-34, -27], "case.hc": [-27, -27], "bezel.c": [0, 0], "bezel.s": [29.5, 0], "scale.c": [0, 0],
+    "scale.s": [-16.97, 16.97], "scale.e": [16.97, 16.97], "set.c": [0, 0], "set.s": [-16.97, 16.97],
+    "set.e": [16.97, 16.97], "knob-at": [0, 0], "knob.c": [24, 0], "knob.s": [26.6, 0], "t-room": [0, -6.5],
+    "t-set": [0, 8.5], "flame.0": [0, -9.6], "flame.0a": [-4.2, -9.6], "flame.0b": [-4.6, -14.2],
+    "flame.0e": [-1.3, -17.8], "flame.1a": [-0.3, -18.9], "flame.1b": [0.1, -19.9], "flame.1e": [-0.1, -21.4],
+    "flame.2a": [2.8, -19.4], "flame.2b": [4.4, -16.2], "flame.2e": [4, -13.4], "flame.3a": [3.7, -11],
+    "flame.3b": [2.2, -9.6], "flame.3e": [0, -9.6], "flame-core.0": [0.2, -10.8], "flame-core.0a": [-1.8, -10.8],
+    "flame-core.0b": [-2.1, -13], "flame-core.0e": [-0.6, -14.8], "flame-core.1a": [0, -13.5],
+    "flame-core.1b": [0.9, -13.3], "flame-core.1e": [1.1, -15], "flame-core.2a": [2.2, -13.4],
+    "flame-core.2b": [2, -10.8], "flame-core.2e": [0.2, -10.8], "t-hum": [0, 24.5]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "detail": {"width": 0.6, "stroke": 2, "cap": "round", "join": "round"},
+    "detail-fill": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "fine": {"width": 0.45, "stroke": 3, "cap": "round", "join": "round"},
+    "amber": {"fill": 5, "fillKind": "solid", "line": "none"},
+    "none": {"fillKind": "none", "line": "none"},
+    "scale": {"width": 2.2, "stroke": 3, "cap": "round"},
+    "set": {"width": 2.2, "stroke": 7, "cap": "round"},
+    "knob": {"width": 0.7, "stroke": 1, "fill": 5, "fillKind": "solid"},
+    "flame": {"width": 0.6, "stroke": 1, "fill": 5, "fillKind": "solid", "join": "round"},
+    "core": {"fill": 4, "fillKind": "solid", "line": "none"}
+  },
+  "textStyles": {
+    "value": {"size": 5.2, "colour": 2, "weight": 500, "align": "centre"},
+    "big": {"size": 11, "colour": 1, "weight": 600, "align": "centre"},
+    "small": {"size": 4.2, "colour": 2, "weight": 500, "align": "centre"}
+  },
+  "groups": {
+    "thermostat": {"symbol": true},
+    "knob-g": {"parent": "thermostat", "origin": "knob-at", "rotation": 135, "order": 4},
+    "flame-g": {"parent": "thermostat", "order": 6}
+  },
+  "paths": {
+    "case": {"group": "thermostat", "style": "body", "closed": true, "start": "case.a", "segments": [["line", "case.b"], ["arc", "case.c", "case.bc"], ["line", "case.d"], ["arc", "case.e", "case.dc"], ["line", "case.f"], ["arc", "case.g", "case.fc"], ["line", "case.h"], ["arc", "case.a", "case.hc"]]},
+    "bezel": {"group": "thermostat", "style": "fine", "order": 1, "start": "bezel.s", "segments": [["circle", "bezel.c"]]},
+    "scale": {"group": "thermostat", "style": "scale", "order": 2, "start": "scale.s", "segments": [["arc", "scale.e", "scale.c"]]},
+    "set": {"group": "thermostat", "style": "set", "order": 3, "start": "set.s", "segments": [["arc", "set.e", "set.c"]]},
+    "knob": {"group": "knob-g", "style": "knob", "start": "knob.s", "segments": [["circle", "knob.c"]]},
+    "flame": {"group": "flame-g", "style": "flame", "closed": true, "start": "flame.0", "segments": [["cubic", "flame.0a", "flame.0b", "flame.0e"], ["cubic", "flame.1a", "flame.1b", "flame.1e"], ["cubic", "flame.2a", "flame.2b", "flame.2e"], ["cubic", "flame.3a", "flame.3b", "flame.3e"]]},
+    "flame-core": {"group": "flame-g", "style": "core", "closed": true, "order": 1, "start": "flame-core.0", "segments": [["cubic", "flame-core.0a", "flame-core.0b", "flame-core.0e"], ["cubic", "flame-core.1a", "flame-core.1b", "flame-core.1e"], ["cubic", "flame-core.2a", "flame-core.2b", "flame-core.2e"]]}
+  },
+  "texts": {
+    "room": {"group": "thermostat", "style": "big", "at": "t-room", "text": "{}°", "input": "state/temperature", "divisor": 100, "decimals": 1, "order": 5},
+    "setpoint": {"group": "thermostat", "style": "small", "at": "t-set", "text": "set {}°", "input": "config/heatsetpoint", "divisor": 100, "decimals": 1, "order": 5},
+    "humidity": {"group": "thermostat", "style": "small", "at": "t-hum", "text": "{} %", "input": "state/humidity", "divisor": 100, "decimals": 0, "order": 5}
+  },
+  "symbols": {
+    "wall": {
+      "root": "thermostat",
+      "inputs": {
+        "config/heatsetpoint": {
+          "kind": "number",
+          "min": 500,
+          "max": 3200,
+          "initial": 2100
+        },
+        "state/temperature": {
+          "kind": "number",
+          "min": -1000,
+          "max": 4000,
+          "initial": 2000
+        },
+        "state/humidity": {
+          "kind": "number",
+          "min": 0,
+          "max": 10000,
+          "initial": 5000
+        },
+        "state/on": {
+          "kind": "bool",
+          "min": 0,
+          "max": 1,
+          "initial": 0
+        }
+      },
+      "drives": [
+        [
+          "state/on",
+          "flame-g",
+          "visible"
+        ]
+      ],
+      "timelines": {
+        "set": {
+          "length": 1000,
+          "tracks": [
+            [
+              "set",
+              "trimEnd",
+              [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1000,
+                  1
+                ]
+              ]
+            ],
+            [
+              "knob-g",
+              "rotation",
+              [
+                [
+                  0,
+                  135
+                ],
+                [
+                  1000,
+                  405
+                ]
+              ]
+            ]
+          ]
+        }
+      },
+      "machines": {
+        "set": {
+          "initial": "s",
+          "states": {
+            "s": {
+              "timeline": "set",
+              "mode": "scrub",
+              "input": "config/heatsetpoint"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "grph": 0,
+  "points": {
+    "pipe.a": [-35.2, 34.5], "pipe.b": [35.2, 34.5], "pipe.bc": [35.2, 35.3], "pipe.c": [36, 35.3],
+    "pipe.d": [36, 38.7], "pipe.dc": [35.2, 38.7], "pipe.e": [35.2, 39.5], "pipe.f": [-35.2, 39.5],
+    "pipe.fc": [-35.2, 38.7], "pipe.g": [-36, 38.7], "pipe.h": [-36, 35.3], "pipe.hc": [-35.2, 35.3],
+    "valve-body.a": [-19.8, 31], "valve-body.b": [19.8, 31], "valve-body.bc": [19.8, 33.2],
+    "valve-body.c": [22, 33.2], "valve-body.d": [22, 40.8], "valve-body.dc": [19.8, 40.8],
+    "valve-body.e": [19.8, 43], "valve-body.f": [-19.8, 43], "valve-body.fc": [-19.8, 40.8],
+    "valve-body.g": [-22, 40.8], "valve-body.h": [-22, 33.2], "valve-body.hc": [-19.8, 33.2], "nut.a": [-11, 23],
+    "nut.b": [11, 23], "nut.bc": [11, 24], "nut.c": [12, 24], "nut.d": [12, 30.5], "nut.dc": [11, 30.5],
+    "nut.e": [11, 31.5], "nut.f": [-11, 31.5], "nut.fc": [-11, 30.5], "nut.g": [-12, 30.5], "nut.h": [-12, 24],
+    "nut.hc": [-11, 24], "nut-0a": [-6, 24.5], "nut-0b": [-6, 30], "nut-1a": [0, 24.5], "nut-1b": [0, 30],
+    "nut-2a": [6, 24.5], "nut-2b": [6, 30], "head.a": [-9.5, -52], "head.b": [9.5, -52], "head.bc": [9.5, -44.5],
+    "head.c": [17, -44.5], "head.d": [17, 16.5], "head.dc": [9.5, 16.5], "head.e": [9.5, 24], "head.f": [-9.5, 24],
+    "head.fc": [-9.5, 16.5], "head.g": [-17, 16.5], "head.h": [-17, -44.5], "head.hc": [-9.5, -44.5],
+    "rib--4a": [-14.75, 6], "rib--4b": [-14.75, 20], "rib--3a": [-12.75, 6], "rib--3b": [-12.75, 20],
+    "rib--2a": [-9.36, 6], "rib--2b": [-9.36, 20], "rib--1a": [-4.95, 6], "rib--1b": [-4.95, 20], "rib-0a": [0, 6],
+    "rib-0b": [0, 20], "rib-1a": [4.95, 6], "rib-1b": [4.95, 20], "rib-2a": [9.36, 6], "rib-2b": [9.36, 20],
+    "rib-3a": [12.75, 6], "rib-3b": [12.75, 20], "rib-4a": [14.75, 6], "rib-4b": [14.75, 20],
+    "waist.0": [-16.4, 2.5], "waist.1": [16.4, 2.5], "screen.a": [-9.3, -45], "screen.b": [9.3, -45],
+    "screen.bc": [9.3, -41.8], "screen.c": [12.5, -41.8], "screen.d": [12.5, -15.2], "screen.dc": [9.3, -15.2],
+    "screen.e": [9.3, -12], "screen.f": [-9.3, -12], "screen.fc": [-9.3, -15.2], "screen.g": [-12.5, -15.2],
+    "screen.h": [-12.5, -41.8], "screen.hc": [-9.3, -41.8], "t-set": [0, -41.5], "t-room": [0, -29.5],
+    "track.0": [-7.5, -18], "track.1": [7.5, -18], "open.0": [-7.5, -18], "open.1": [7.5, -18], "label": [0, 49]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "detail": {"width": 0.6, "stroke": 2, "cap": "round", "join": "round"},
+    "detail-fill": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "fine": {"width": 0.45, "stroke": 3, "cap": "round", "join": "round"},
+    "none": {"fillKind": "none", "line": "none"},
+    "track": {"width": 1.8, "stroke": 3, "cap": "round"},
+    "open": {"width": 1.8, "stroke": 7, "cap": "round"}
+  },
+  "textStyles": {
+    "value": {"size": 5.2, "colour": 2, "weight": 500, "align": "centre"},
+    "big": {"size": 8.4, "colour": 1, "weight": 600, "align": "centre"},
+    "small": {"size": 4.4, "colour": 2, "weight": 500, "align": "centre"}
+  },
+  "groups": {
+    "valve": {"symbol": true}
+  },
+  "paths": {
+    "pipe": {"group": "valve", "style": "detail-fill", "closed": true, "start": "pipe.a", "segments": [["line", "pipe.b"], ["arc", "pipe.c", "pipe.bc"], ["line", "pipe.d"], ["arc", "pipe.e", "pipe.dc"], ["line", "pipe.f"], ["arc", "pipe.g", "pipe.fc"], ["line", "pipe.h"], ["arc", "pipe.a", "pipe.hc"]]},
+    "valve-body": {"group": "valve", "style": "body", "closed": true, "order": 1, "start": "valve-body.a", "segments": [["line", "valve-body.b"], ["arc", "valve-body.c", "valve-body.bc"], ["line", "valve-body.d"], ["arc", "valve-body.e", "valve-body.dc"], ["line", "valve-body.f"], ["arc", "valve-body.g", "valve-body.fc"], ["line", "valve-body.h"], ["arc", "valve-body.a", "valve-body.hc"]]},
+    "nut": {"group": "valve", "style": "detail-fill", "closed": true, "order": 2, "start": "nut.a", "segments": [["line", "nut.b"], ["arc", "nut.c", "nut.bc"], ["line", "nut.d"], ["arc", "nut.e", "nut.dc"], ["line", "nut.f"], ["arc", "nut.g", "nut.fc"], ["line", "nut.h"], ["arc", "nut.a", "nut.hc"]]},
+    "nut-ridges": {"group": "valve", "style": "fine", "order": 3, "start": "nut-0a", "segments": [["line", "nut-0b"], ["move", "nut-1a"], ["line", "nut-1b"], ["move", "nut-2a"], ["line", "nut-2b"]]},
+    "head": {"group": "valve", "style": "body", "closed": true, "order": 4, "start": "head.a", "segments": [["line", "head.b"], ["arc", "head.c", "head.bc"], ["line", "head.d"], ["arc", "head.e", "head.dc"], ["line", "head.f"], ["arc", "head.g", "head.fc"], ["line", "head.h"], ["arc", "head.a", "head.hc"]]},
+    "ribs": {"group": "valve", "style": "fine", "order": 5, "start": "rib--4a", "segments": [["line", "rib--4b"], ["move", "rib--3a"], ["line", "rib--3b"], ["move", "rib--2a"], ["line", "rib--2b"], ["move", "rib--1a"], ["line", "rib--1b"], ["move", "rib-0a"], ["line", "rib-0b"], ["move", "rib-1a"], ["line", "rib-1b"], ["move", "rib-2a"], ["line", "rib-2b"], ["move", "rib-3a"], ["line", "rib-3b"], ["move", "rib-4a"], ["line", "rib-4b"]]},
+    "waist": {"group": "valve", "style": "detail", "order": 5, "start": "waist.0", "segments": [["line", "waist.1"]]},
+    "screen": {"group": "valve", "style": "detail-fill", "closed": true, "order": 6, "start": "screen.a", "segments": [["line", "screen.b"], ["arc", "screen.c", "screen.bc"], ["line", "screen.d"], ["arc", "screen.e", "screen.dc"], ["line", "screen.f"], ["arc", "screen.g", "screen.fc"], ["line", "screen.h"], ["arc", "screen.a", "screen.hc"]]},
+    "track": {"group": "valve", "style": "track", "order": 7, "start": "track.0", "segments": [["line", "track.1"]]},
+    "open": {"group": "valve", "style": "open", "order": 8, "start": "open.0", "segments": [["line", "open.1"]]}
+  },
+  "texts": {
+    "setpoint": {"group": "valve", "style": "big", "at": "t-set", "text": "{}°", "input": "config/heatsetpoint", "divisor": 100, "decimals": 1, "order": 7},
+    "room": {"group": "valve", "style": "small", "at": "t-room", "text": "room {}°", "input": "state/temperature", "divisor": 100, "decimals": 1, "order": 7},
+    "valve": {"group": "valve", "style": "value", "at": "label", "text": "valve {} %", "input": "state/valve", "divisor": 1, "decimals": 0}
+  },
+  "symbols": {
+    "radiator-valve": {
+      "root": "valve",
+      "inputs": {
+        "config/heatsetpoint": {
+          "kind": "number",
+          "min": 500,
+          "max": 3200,
+          "initial": 2100
+        },
+        "state/temperature": {
+          "kind": "number",
+          "min": -1000,
+          "max": 4000,
+          "initial": 2000
+        },
+        "state/valve": {
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "initial": 0
+        }
+      },
+      "timelines": {
+        "valve": {
+          "length": 1000,
+          "tracks": [
+            [
+              "open",
+              "trimEnd",
+              [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1000,
+                  1
+                ]
+              ]
+            ],
+            [
+              "open",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ],
+                [
+                  5,
+                  1
+                ]
+              ]
+            ]
+          ]
+        }
+      },
+      "machines": {
+        "valve": {
+          "initial": "s",
+          "states": {
+            "s": {
+              "timeline": "valve",
+              "mode": "scrub",
+              "input": "state/valve"
+            }
+          }
+        }
+      }
+    }
+  }
+}

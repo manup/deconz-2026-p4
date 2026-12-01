@@ -1,0 +1,8 @@
+{
+  "grph": 0,
+  "points": {"o": [0, 0]},
+  "instances": {
+    "window": {"id": 1, "file": "opening/casement", "symbol": "casement", "at": "o", "order": 1},
+    "shutter": {"id": 2, "file": "cover/roller-shutter", "symbol": "roller-shutter", "at": "o", "order": 2}
+  }
+}

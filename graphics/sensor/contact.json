@@ -1,0 +1,147 @@
+{
+  "grph": 0,
+  "points": {
+    "frame.a": [-45.4, -40], "frame.b": [-4.6, -40], "frame.bc": [-4.6, -39.4], "frame.c": [-4, -39.4],
+    "frame.d": [-4, 39.4], "frame.dc": [-4.6, 39.4], "frame.e": [-4.6, 40], "frame.f": [-45.4, 40],
+    "frame.fc": [-45.4, 39.4], "frame.g": [-46, 39.4], "frame.h": [-46, -39.4], "frame.hc": [-45.4, -39.4],
+    "frame-rebate.0": [-10, -40], "frame-rebate.1": [-10, 40], "sash-at": [0, 0], "sash.a": [-1.9, -40],
+    "sash.b": [39.4, -40], "sash.bc": [39.4, -39.4], "sash.c": [40, -39.4], "sash.d": [40, 39.4],
+    "sash.dc": [39.4, 39.4], "sash.e": [39.4, 40], "sash.f": [-1.9, 40], "sash.fc": [-1.9, 39.4],
+    "sash.g": [-2.5, 39.4], "sash.h": [-2.5, -39.4], "sash.hc": [-1.9, -39.4], "sash-glass.0": [10, -40],
+    "sash-glass.1": [10, 40], "magnet.a": [2.9, -17], "magnet.b": [7.1, -17], "magnet.bc": [7.1, -14.6],
+    "magnet.c": [9.5, -14.6], "magnet.d": [9.5, 14.6], "magnet.dc": [7.1, 14.6], "magnet.e": [7.1, 17],
+    "magnet.f": [2.9, 17], "magnet.fc": [2.9, 14.6], "magnet.g": [0.5, 14.6], "magnet.h": [0.5, -14.6],
+    "magnet.hc": [2.9, -14.6], "magnet-line.0": [5, -12], "magnet-line.1": [5, 12], "sensor.a": [-21.8, -27],
+    "sensor.b": [-9.7, -27], "sensor.bc": [-9.7, -23.8], "sensor.c": [-6.5, -23.8], "sensor.d": [-6.5, 23.8],
+    "sensor.dc": [-9.7, 23.8], "sensor.e": [-9.7, 27], "sensor.f": [-21.8, 27], "sensor.fc": [-21.8, 23.8],
+    "sensor.g": [-25, 23.8], "sensor.h": [-25, -23.8], "sensor.hc": [-21.8, -23.8], "sensor-seam.0": [-24.6, 17],
+    "sensor-seam.1": [-6.9, 17], "led.c": [-15.75, -20], "led.s": [-14.55, -20], "label": [0, 49]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "detail": {"width": 0.6, "stroke": 2, "cap": "round", "join": "round"},
+    "detail-fill": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "fine": {"width": 0.45, "stroke": 3, "cap": "round", "join": "round"},
+    "none": {"fillKind": "none", "line": "none"},
+    "magnet": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "led": {"width": 0.5, "stroke": 2, "fill": 3, "fillKind": "solid"}
+  },
+  "textStyles": {
+    "value": {"size": 5.2, "colour": 2, "weight": 500, "align": "centre"},
+    "alert": {"size": 5.2, "colour": 7, "weight": 600, "align": "centre"}
+  },
+  "groups": {
+    "contact": {"symbol": true},
+    "sash-g": {"parent": "contact", "origin": "sash-at", "order": 2}
+  },
+  "paths": {
+    "frame": {"group": "contact", "style": "detail-fill", "closed": true, "start": "frame.a", "segments": [["line", "frame.b"], ["arc", "frame.c", "frame.bc"], ["line", "frame.d"], ["arc", "frame.e", "frame.dc"], ["line", "frame.f"], ["arc", "frame.g", "frame.fc"], ["line", "frame.h"], ["arc", "frame.a", "frame.hc"]]},
+    "frame-rebate": {"group": "contact", "style": "fine", "order": 1, "start": "frame-rebate.0", "segments": [["line", "frame-rebate.1"]]},
+    "sash": {"group": "sash-g", "style": "detail-fill", "closed": true, "start": "sash.a", "segments": [["line", "sash.b"], ["arc", "sash.c", "sash.bc"], ["line", "sash.d"], ["arc", "sash.e", "sash.dc"], ["line", "sash.f"], ["arc", "sash.g", "sash.fc"], ["line", "sash.h"], ["arc", "sash.a", "sash.hc"]]},
+    "sash-glass": {"group": "sash-g", "style": "fine", "order": 1, "start": "sash-glass.0", "segments": [["line", "sash-glass.1"]]},
+    "magnet": {"group": "sash-g", "style": "magnet", "closed": true, "order": 2, "start": "magnet.a", "segments": [["line", "magnet.b"], ["arc", "magnet.c", "magnet.bc"], ["line", "magnet.d"], ["arc", "magnet.e", "magnet.dc"], ["line", "magnet.f"], ["arc", "magnet.g", "magnet.fc"], ["line", "magnet.h"], ["arc", "magnet.a", "magnet.hc"]]},
+    "magnet-line": {"group": "sash-g", "style": "fine", "order": 3, "start": "magnet-line.0", "segments": [["line", "magnet-line.1"]]},
+    "sensor": {"group": "contact", "style": "body", "closed": true, "order": 3, "start": "sensor.a", "segments": [["line", "sensor.b"], ["arc", "sensor.c", "sensor.bc"], ["line", "sensor.d"], ["arc", "sensor.e", "sensor.dc"], ["line", "sensor.f"], ["arc", "sensor.g", "sensor.fc"], ["line", "sensor.h"], ["arc", "sensor.a", "sensor.hc"]]},
+    "sensor-seam": {"group": "contact", "style": "fine", "order": 4, "start": "sensor-seam.0", "segments": [["line", "sensor-seam.1"]]},
+    "led": {"group": "contact", "style": "led", "order": 4, "start": "led.s", "segments": [["circle", "led.c"]]}
+  },
+  "texts": {
+    "quiet": {"group": "contact", "style": "value", "at": "label", "text": "closed"},
+    "alert": {"group": "contact", "style": "alert", "at": "label", "text": "open"}
+  },
+  "symbols": {
+    "contact": {
+      "root": "contact",
+      "inputs": {
+        "state/open": {
+          "kind": "bool",
+          "min": 0,
+          "max": 1,
+          "initial": 0
+        }
+      },
+      "timelines": {
+        "open": {
+          "length": 1000,
+          "tracks": [
+            [
+              "sash-at",
+              "x",
+              [
+                [
+                  0,
+                  0,
+                  "cubic",
+                  [
+                    0.4,
+                    0,
+                    0.2,
+                    1
+                  ]
+                ],
+                [
+                  1000,
+                  22
+                ]
+              ]
+            ],
+            [
+              "magnet",
+              "stroke",
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  7
+                ]
+              ]
+            ],
+            [
+              "quiet",
+              "visible",
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  0
+                ]
+              ]
+            ],
+            [
+              "alert",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  1
+                ]
+              ]
+            ]
+          ]
+        }
+      },
+      "machines": {
+        "open": {
+          "initial": "s",
+          "states": {
+            "s": {
+              "timeline": "open",
+              "mode": "scrub",
+              "input": "state/open"
+            }
+          }
+        }
+      }
+    }
+  }
+}

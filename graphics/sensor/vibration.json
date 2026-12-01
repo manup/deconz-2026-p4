@@ -1,0 +1,186 @@
+{
+  "grph": 0,
+  "points": {
+    "surface.a": [-43.4, 14], "surface.b": [43.4, 14], "surface.bc": [43.4, 14.6], "surface.c": [44, 14.6],
+    "surface.d": [44, 18.4], "surface.dc": [43.4, 18.4], "surface.e": [43.4, 19], "surface.f": [-43.4, 19],
+    "surface.fc": [-43.4, 18.4], "surface.g": [-44, 18.4], "surface.h": [-44, 14.6], "surface.hc": [-43.4, 14.6],
+    "pivot": [0, 14], "case.a": [-13.5, -27], "case.b": [13.5, -27], "case.bc": [13.5, -21.5], "case.c": [19, -21.5],
+    "case.d": [19, -5.5], "case.dc": [13.5, -5.5], "case.e": [13.5, 0], "case.f": [-13.5, 0],
+    "case.fc": [-13.5, -5.5], "case.g": [-19, -5.5], "case.h": [-19, -21.5], "case.hc": [-13.5, -21.5],
+    "seam.0": [-18.6, -5], "seam.1": [18.6, -5], "logo.c": [0, -16], "logo.s": [3.6, -16], "logo-dot.c": [0, -16],
+    "logo-dot.s": [0.6, -16], "mark-1r.c": [0, 0], "mark-1r.s": [22.07, -11.74], "mark-1r.e": [24.76, 3.48],
+    "mark-1l.c": [0, 0], "mark-1l.s": [-24.76, 3.48], "mark-1l.e": [-22.07, -11.74], "mark-2r.c": [0, 0],
+    "mark-2r.s": [27.37, -14.55], "mark-2r.e": [30.7, 4.31], "mark-2l.c": [0, 0], "mark-2l.s": [-30.7, 4.31],
+    "mark-2l.e": [-27.37, -14.55], "label": [0, 26]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "detail": {"width": 0.6, "stroke": 2, "cap": "round", "join": "round"},
+    "detail-fill": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "fine": {"width": 0.45, "stroke": 3, "cap": "round", "join": "round"},
+    "none": {"fillKind": "none", "line": "none"},
+    "shake": {"width": 1.0, "stroke": 7, "cap": "round"}
+  },
+  "textStyles": {
+    "value": {"size": 5.2, "colour": 2, "weight": 500, "align": "centre"},
+    "alert": {"size": 5.2, "colour": 7, "weight": 600, "align": "centre"}
+  },
+  "groups": {
+    "sensor": {"symbol": true},
+    "body-g": {"parent": "sensor", "origin": "pivot", "order": 2},
+    "marks": {"parent": "sensor", "order": 3},
+    "mark-1": {"parent": "marks"},
+    "mark-2": {"parent": "marks"}
+  },
+  "paths": {
+    "surface": {"group": "sensor", "style": "detail-fill", "closed": true, "start": "surface.a", "segments": [["line", "surface.b"], ["arc", "surface.c", "surface.bc"], ["line", "surface.d"], ["arc", "surface.e", "surface.dc"], ["line", "surface.f"], ["arc", "surface.g", "surface.fc"], ["line", "surface.h"], ["arc", "surface.a", "surface.hc"]]},
+    "case": {"group": "body-g", "style": "body", "closed": true, "start": "case.a", "segments": [["line", "case.b"], ["arc", "case.c", "case.bc"], ["line", "case.d"], ["arc", "case.e", "case.dc"], ["line", "case.f"], ["arc", "case.g", "case.fc"], ["line", "case.h"], ["arc", "case.a", "case.hc"]]},
+    "seam": {"group": "body-g", "style": "fine", "order": 1, "start": "seam.0", "segments": [["line", "seam.1"]]},
+    "logo": {"group": "body-g", "style": "detail", "order": 1, "start": "logo.s", "segments": [["circle", "logo.c"]]},
+    "logo-dot": {"group": "body-g", "style": "detail", "order": 1, "start": "logo-dot.s", "segments": [["circle", "logo-dot.c"]]},
+    "mark-1r": {"group": "mark-1", "style": "shake", "start": "mark-1r.s", "segments": [["arc", "mark-1r.e", "mark-1r.c"]]},
+    "mark-1l": {"group": "mark-1", "style": "shake", "start": "mark-1l.s", "segments": [["arc", "mark-1l.e", "mark-1l.c"]]},
+    "mark-2r": {"group": "mark-2", "style": "shake", "start": "mark-2r.s", "segments": [["arc", "mark-2r.e", "mark-2r.c"]]},
+    "mark-2l": {"group": "mark-2", "style": "shake", "start": "mark-2l.s", "segments": [["arc", "mark-2l.e", "mark-2l.c"]]}
+  },
+  "texts": {
+    "quiet": {"group": "sensor", "style": "value", "at": "label", "text": "still"},
+    "alert": {"group": "sensor", "style": "alert", "at": "label", "text": "vibration"}
+  },
+  "symbols": {
+    "vibration": {
+      "root": "sensor",
+      "inputs": {
+        "state/vibration": {
+          "kind": "bool",
+          "min": 0,
+          "max": 1,
+          "initial": 0
+        }
+      },
+      "drives": [
+        [
+          "state/vibration",
+          "alert",
+          "visible"
+        ],
+        [
+          "state/vibration",
+          "marks",
+          "visible"
+        ]
+      ],
+      "timelines": {
+        "shake": {
+          "length": 360,
+          "tracks": [
+            [
+              "quiet",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ]
+              ]
+            ],
+            [
+              "body-g",
+              "rotation",
+              [
+                [
+                  0,
+                  0
+                ],
+                [
+                  45,
+                  -3.5
+                ],
+                [
+                  135,
+                  3.5
+                ],
+                [
+                  225,
+                  -3.5
+                ],
+                [
+                  315,
+                  3.5
+                ],
+                [
+                  360,
+                  0
+                ]
+              ]
+            ],
+            [
+              "mark-1",
+              "opacity",
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  180,
+                  0.35
+                ],
+                [
+                  360,
+                  1
+                ]
+              ]
+            ],
+            [
+              "mark-2",
+              "opacity",
+              [
+                [
+                  0,
+                  0.35
+                ],
+                [
+                  180,
+                  1
+                ],
+                [
+                  360,
+                  0.35
+                ]
+              ]
+            ]
+          ]
+        }
+      },
+      "machines": {
+        "vibration": {
+          "initial": "still",
+          "states": {
+            "still": {},
+            "shake": {
+              "timeline": "shake",
+              "mode": "loop"
+            }
+          },
+          "transitions": [
+            {
+              "from": "*",
+              "to": "shake",
+              "input": "state/vibration",
+              "test": "equal",
+              "a": 1
+            },
+            {
+              "from": "*",
+              "to": "still",
+              "input": "state/vibration",
+              "test": "equal",
+              "a": 0
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,224 @@
+{
+  "grph": 0,
+  "points": {
+    "leaf.a": [-41.4, -52], "leaf.b": [25.4, -52], "leaf.bc": [25.4, -51.4], "leaf.c": [26, -51.4],
+    "leaf.d": [26, 51.4], "leaf.dc": [25.4, 51.4], "leaf.e": [25.4, 52], "leaf.f": [-41.4, 52],
+    "leaf.fc": [-41.4, 51.4], "leaf.g": [-42, 51.4], "leaf.h": [-42, -51.4], "leaf.hc": [-41.4, -51.4],
+    "jamb.a": [26.6, -56], "jamb.b": [37.4, -56], "jamb.bc": [37.4, -55.4], "jamb.c": [38, -55.4],
+    "jamb.d": [38, 55.4], "jamb.dc": [37.4, 55.4], "jamb.e": [37.4, 56], "jamb.f": [26.6, 56],
+    "jamb.fc": [26.6, 55.4], "jamb.g": [26, 55.4], "jamb.h": [26, -55.4], "jamb.hc": [26.6, -55.4],
+    "strike.a": [29.1, -14], "strike.b": [33.4, -14], "strike.bc": [33.4, -13.4], "strike.c": [34, -13.4],
+    "strike.d": [34, 1.4], "strike.dc": [33.4, 1.4], "strike.e": [33.4, 2], "strike.f": [29.1, 2],
+    "strike.fc": [29.1, 1.4], "strike.g": [28.5, 1.4], "strike.h": [28.5, -13.4], "strike.hc": [29.1, -13.4],
+    "bolt-at": [0, -6], "bolt.a": [7.2, -5], "bolt.b": [31.8, -5], "bolt.bc": [31.8, -3.8], "bolt.c": [33, -3.8],
+    "bolt.d": [33, 3.8], "bolt.dc": [31.8, 3.8], "bolt.e": [31.8, 5], "bolt.f": [7.2, 5], "bolt.fc": [7.2, 3.8],
+    "bolt.g": [6, 3.8], "bolt.h": [6, -3.8], "bolt.hc": [7.2, -3.8], "housing.c": [-9, -6], "housing.s": [11, -6],
+    "ring.c": [-9, -6], "ring.s": [6.5, -6], "grip-at": [-9, -6], "grip.a": [0, -13.8], "grip.b": [0, -13.8],
+    "grip.bc": [0, -9.6], "grip.c": [4.2, -9.6], "grip.d": [4.2, 9.6], "grip.dc": [0, 9.6], "grip.e": [0, 13.8],
+    "grip.f": [0, 13.8], "grip.fc": [0, 9.6], "grip.g": [-4.2, 9.6], "grip.h": [-4.2, -9.6], "grip.hc": [0, -9.6],
+    "grip-mark.0": [0, -10.5], "grip-mark.1": [0, -6.5], "shackle-at": [-9, 26], "sh.a": [-3.6, 6],
+    "sh.b": [-3.6, -2.2], "sh.c": [0, -2.2], "sh.d": [3.6, -2.2], "sh.e": [3.6, 1.6], "pad.a": [-13.4, 26.5],
+    "pad.b": [-4.6, 26.5], "pad.bc": [-4.6, 28.1], "pad.c": [-3, 28.1], "pad.d": [-3, 33.9], "pad.dc": [-4.6, 33.9],
+    "pad.e": [-4.6, 35.5], "pad.f": [-13.4, 35.5], "pad.fc": [-13.4, 33.9], "pad.g": [-15, 33.9],
+    "pad.h": [-15, 28.1], "pad.hc": [-13.4, 28.1], "keyhole.c": [-9, 30.4], "keyhole.s": [-8.1, 30.4],
+    "label": [0, 61]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "detail": {"width": 0.6, "stroke": 2, "cap": "round", "join": "round"},
+    "detail-fill": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "fine": {"width": 0.45, "stroke": 3, "cap": "round", "join": "round"},
+    "none": {"fillKind": "none", "line": "none"},
+    "door": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "join": "round"},
+    "bolt": {"width": 0.6, "stroke": 2, "line": "dashed", "join": "round"},
+    "grip": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "ring": {"width": 1.2, "stroke": 1, "cap": "round"},
+    "pad": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "shackle": {"width": 1.3, "stroke": 1, "cap": "round", "join": "round"}
+  },
+  "textStyles": {
+    "value": {"size": 5.2, "colour": 2, "weight": 500, "align": "centre"},
+    "alert": {"size": 5.2, "colour": 7, "weight": 600, "align": "centre"}
+  },
+  "groups": {
+    "lock": {"symbol": true},
+    "bolt-g": {"parent": "lock", "origin": "bolt-at", "order": 3},
+    "grip-g": {"parent": "lock", "origin": "grip-at", "order": 6},
+    "shackle-g": {"parent": "lock", "origin": "shackle-at", "order": 7}
+  },
+  "paths": {
+    "leaf": {"group": "lock", "style": "door", "closed": true, "start": "leaf.a", "segments": [["line", "leaf.b"], ["arc", "leaf.c", "leaf.bc"], ["line", "leaf.d"], ["arc", "leaf.e", "leaf.dc"], ["line", "leaf.f"], ["arc", "leaf.g", "leaf.fc"], ["line", "leaf.h"], ["arc", "leaf.a", "leaf.hc"]]},
+    "jamb": {"group": "lock", "style": "detail-fill", "closed": true, "order": 1, "start": "jamb.a", "segments": [["line", "jamb.b"], ["arc", "jamb.c", "jamb.bc"], ["line", "jamb.d"], ["arc", "jamb.e", "jamb.dc"], ["line", "jamb.f"], ["arc", "jamb.g", "jamb.fc"], ["line", "jamb.h"], ["arc", "jamb.a", "jamb.hc"]]},
+    "strike": {"group": "lock", "style": "detail", "closed": true, "order": 2, "start": "strike.a", "segments": [["line", "strike.b"], ["arc", "strike.c", "strike.bc"], ["line", "strike.d"], ["arc", "strike.e", "strike.dc"], ["line", "strike.f"], ["arc", "strike.g", "strike.fc"], ["line", "strike.h"], ["arc", "strike.a", "strike.hc"]]},
+    "bolt": {"group": "bolt-g", "style": "bolt", "closed": true, "start": "bolt.a", "segments": [["line", "bolt.b"], ["arc", "bolt.c", "bolt.bc"], ["line", "bolt.d"], ["arc", "bolt.e", "bolt.dc"], ["line", "bolt.f"], ["arc", "bolt.g", "bolt.fc"], ["line", "bolt.h"], ["arc", "bolt.a", "bolt.hc"]]},
+    "housing": {"group": "lock", "style": "body", "order": 4, "start": "housing.s", "segments": [["circle", "housing.c"]]},
+    "ring": {"group": "lock", "style": "ring", "order": 5, "start": "ring.s", "segments": [["circle", "ring.c"]]},
+    "grip": {"group": "grip-g", "style": "grip", "closed": true, "start": "grip.a", "segments": [["line", "grip.b"], ["arc", "grip.c", "grip.bc"], ["line", "grip.d"], ["arc", "grip.e", "grip.dc"], ["line", "grip.f"], ["arc", "grip.g", "grip.fc"], ["line", "grip.h"], ["arc", "grip.a", "grip.hc"]]},
+    "grip-mark": {"group": "grip-g", "style": "detail", "order": 1, "start": "grip-mark.0", "segments": [["line", "grip-mark.1"]]},
+    "shackle": {"group": "shackle-g", "style": "shackle", "start": "sh.a", "segments": [["line", "sh.b"], ["arc", "sh.d", "sh.c"], ["line", "sh.e"]]},
+    "pad": {"group": "lock", "style": "pad", "closed": true, "order": 8, "start": "pad.a", "segments": [["line", "pad.b"], ["arc", "pad.c", "pad.bc"], ["line", "pad.d"], ["arc", "pad.e", "pad.dc"], ["line", "pad.f"], ["arc", "pad.g", "pad.fc"], ["line", "pad.h"], ["arc", "pad.a", "pad.hc"]]},
+    "keyhole": {"group": "lock", "style": "detail", "order": 9, "start": "keyhole.s", "segments": [["circle", "keyhole.c"]]}
+  },
+  "texts": {
+    "locked": {"group": "lock", "style": "value", "at": "label", "text": "locked"},
+    "unlocked": {"group": "lock", "style": "alert", "at": "label", "text": "unlocked"}
+  },
+  "symbols": {
+    "door": {
+      "root": "lock",
+      "inputs": {
+        "config/lock": {
+          "kind": "bool",
+          "min": 0,
+          "max": 1,
+          "initial": 1
+        }
+      },
+      "timelines": {
+        "lock": {
+          "length": 1000,
+          "tracks": [
+            [
+              "grip-g",
+              "rotation",
+              [
+                [
+                  0,
+                  0,
+                  "cubic",
+                  [
+                    0.3,
+                    0,
+                    0.2,
+                    1
+                  ]
+                ],
+                [
+                  1000,
+                  90
+                ]
+              ]
+            ],
+            [
+              "bolt-at",
+              "x",
+              [
+                [
+                  0,
+                  -10,
+                  "cubic",
+                  [
+                    0.3,
+                    0,
+                    0.2,
+                    1
+                  ]
+                ],
+                [
+                  1000,
+                  0
+                ]
+              ]
+            ],
+            [
+              "shackle-at",
+              "y",
+              [
+                [
+                  0,
+                  22.4
+                ],
+                [
+                  1000,
+                  26
+                ]
+              ]
+            ],
+            [
+              "ring",
+              "stroke",
+              [
+                [
+                  0,
+                  7
+                ],
+                [
+                  999,
+                  1
+                ]
+              ]
+            ],
+            [
+              "shackle",
+              "stroke",
+              [
+                [
+                  0,
+                  7
+                ],
+                [
+                  999,
+                  1
+                ]
+              ]
+            ],
+            [
+              "bolt",
+              "stroke",
+              [
+                [
+                  0,
+                  2
+                ],
+                [
+                  999,
+                  1
+                ]
+              ]
+            ],
+            [
+              "locked",
+              "visible",
+              [
+                [
+                  0,
+                  0
+                ],
+                [
+                  999,
+                  1
+                ]
+              ]
+            ],
+            [
+              "unlocked",
+              "visible",
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  999,
+                  0
+                ]
+              ]
+            ]
+          ]
+        }
+      },
+      "machines": {
+        "lock": {
+          "initial": "s",
+          "states": {
+            "s": {
+              "timeline": "lock",
+              "mode": "scrub",
+              "input": "config/lock"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,136 @@
+{
+  "grph": 0,
+  "points": {
+    "frame.a": [-35, -44], "frame.b": [35, -44], "frame.bc": [35, -43], "frame.c": [36, -43], "frame.d": [36, 55],
+    "frame.dc": [35, 55], "frame.e": [35, 56], "frame.f": [-35, 56], "frame.fc": [-35, 55], "frame.g": [-36, 55],
+    "frame.h": [-36, -43], "frame.hc": [-35, -43], "mullion.0": [0, -40], "mullion.1": [0, 52],
+    "pane.a": [-31.5, -40], "pane.b": [31.5, -40], "pane.bc": [31.5, -39.5], "pane.c": [32, -39.5],
+    "pane.d": [32, 51.5], "pane.dc": [31.5, 51.5], "pane.e": [31.5, 52], "pane.f": [-31.5, 52],
+    "pane.fc": [-31.5, 51.5], "pane.g": [-32, 51.5], "pane.h": [-32, -39.5], "pane.hc": [-31.5, -39.5],
+    "glint-1.0": [-26, 24], "glint-1.1": [-12, 8], "glint-2.0": [-24, 34], "glint-2.1": [-6, 13],
+    "glint-3.0": [8, 22], "glint-3.1": [22, 6], "panel-l-edge": [-47, 0], "panel-l.top0": [0, -49.5],
+    "panel-l.top1": [47, -49.5], "panel-l.h0a": [44.99, 64.2], "panel-l.h0b": [42.3, 64.2],
+    "panel-l.h0": [40.29, 61], "panel-l.hs": [47, 61], "panel-l.h1a": [38.27, 64.2], "panel-l.h1b": [35.59, 64.2],
+    "panel-l.h1": [33.57, 61], "panel-l.h2a": [31.56, 64.2], "panel-l.h2b": [28.87, 64.2], "panel-l.h2": [26.86, 61],
+    "panel-l.h3a": [24.84, 64.2], "panel-l.h3b": [22.16, 64.2], "panel-l.h3": [20.14, 61],
+    "panel-l.h4a": [18.13, 64.2], "panel-l.h4b": [15.44, 64.2], "panel-l.h4": [13.43, 61],
+    "panel-l.h5a": [11.41, 64.2], "panel-l.h5b": [8.73, 64.2], "panel-l.h5": [6.71, 61], "panel-l.h6a": [4.7, 64.2],
+    "panel-l.h6b": [2.01, 64.2], "panel-l.h6": [0, 61], "panel-l.f1a": [6.71, -45], "panel-l.f1b": [6.71, 60.6],
+    "panel-l.f2a": [13.43, -45], "panel-l.f2b": [13.43, 60.6], "panel-l.f3a": [20.14, -45],
+    "panel-l.f3b": [20.14, 60.6], "panel-l.f4a": [26.86, -45], "panel-l.f4b": [26.86, 60.6],
+    "panel-l.f5a": [33.57, -45], "panel-l.f5b": [33.57, 60.6], "panel-l.f6a": [40.29, -45],
+    "panel-l.f6b": [40.29, 60.6], "panel-l-tape.0": [0.6, -46.3], "panel-l-tape.1": [46.4, -46.3],
+    "panel-r-edge": [47, 0], "panel-r.top0": [0, -49.5], "panel-r.top1": [-47, -49.5], "panel-r.h0a": [-44.99, 64.2],
+    "panel-r.h0b": [-42.3, 64.2], "panel-r.h0": [-40.29, 61], "panel-r.hs": [-47, 61], "panel-r.h1a": [-38.27, 64.2],
+    "panel-r.h1b": [-35.59, 64.2], "panel-r.h1": [-33.57, 61], "panel-r.h2a": [-31.56, 64.2],
+    "panel-r.h2b": [-28.87, 64.2], "panel-r.h2": [-26.86, 61], "panel-r.h3a": [-24.84, 64.2],
+    "panel-r.h3b": [-22.16, 64.2], "panel-r.h3": [-20.14, 61], "panel-r.h4a": [-18.13, 64.2],
+    "panel-r.h4b": [-15.44, 64.2], "panel-r.h4": [-13.43, 61], "panel-r.h5a": [-11.41, 64.2],
+    "panel-r.h5b": [-8.73, 64.2], "panel-r.h5": [-6.71, 61], "panel-r.h6a": [-4.7, 64.2],
+    "panel-r.h6b": [-2.01, 64.2], "panel-r.h6": [0, 61], "panel-r.f1a": [-6.71, -45], "panel-r.f1b": [-6.71, 60.6],
+    "panel-r.f2a": [-13.43, -45], "panel-r.f2b": [-13.43, 60.6], "panel-r.f3a": [-20.14, -45],
+    "panel-r.f3b": [-20.14, 60.6], "panel-r.f4a": [-26.86, -45], "panel-r.f4b": [-26.86, 60.6],
+    "panel-r.f5a": [-33.57, -45], "panel-r.f5b": [-33.57, 60.6], "panel-r.f6a": [-40.29, -45],
+    "panel-r.f6b": [-40.29, 60.6], "panel-r-tape.0": [-0.6, -46.3], "panel-r-tape.1": [-46.4, -46.3],
+    "rod.a": [-50.7, -53], "rod.b": [50.7, -53], "rod.bc": [50.7, -51.7], "rod.c": [52, -51.7], "rod.d": [52, -51.7],
+    "rod.dc": [50.7, -51.7], "rod.e": [50.7, -50.4], "rod.f": [-50.7, -50.4], "rod.fc": [-50.7, -51.7],
+    "rod.g": [-52, -51.7], "rod.h": [-52, -51.7], "rod.hc": [-50.7, -51.7], "finial-l.c": [-54, -51.7],
+    "finial-l.s": [-51.4, -51.7], "finial-r.c": [54, -51.7], "finial-r.s": [56.6, -51.7], "label": [0, 69]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "detail": {"width": 0.6, "stroke": 2, "cap": "round", "join": "round"},
+    "detail-fill": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "fine": {"width": 0.45, "stroke": 3, "cap": "round", "join": "round"},
+    "cloth": {"width": 0.8, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "fold": {"width": 0.5, "stroke": 2, "cap": "round"}
+  },
+  "textStyles": {
+    "value": {"size": 5.2, "colour": 2, "weight": 500, "align": "centre"}
+  },
+  "groups": {
+    "curtain": {"symbol": true},
+    "panel-l": {"parent": "curtain", "origin": "panel-l-edge", "order": 10, "scale": 1},
+    "panel-r": {"parent": "curtain", "origin": "panel-r-edge", "order": 10, "scale": 1}
+  },
+  "paths": {
+    "frame": {"group": "curtain", "style": "detail-fill", "closed": true, "order": 1, "start": "frame.a", "segments": [["line", "frame.b"], ["arc", "frame.c", "frame.bc"], ["line", "frame.d"], ["arc", "frame.e", "frame.dc"], ["line", "frame.f"], ["arc", "frame.g", "frame.fc"], ["line", "frame.h"], ["arc", "frame.a", "frame.hc"]]},
+    "mullion": {"group": "curtain", "style": "fine", "order": 2, "start": "mullion.0", "segments": [["line", "mullion.1"]]},
+    "pane": {"group": "curtain", "style": "fine", "closed": true, "order": 2, "start": "pane.a", "segments": [["line", "pane.b"], ["arc", "pane.c", "pane.bc"], ["line", "pane.d"], ["arc", "pane.e", "pane.dc"], ["line", "pane.f"], ["arc", "pane.g", "pane.fc"], ["line", "pane.h"], ["arc", "pane.a", "pane.hc"]]},
+    "glint-1": {"group": "curtain", "style": "fine", "order": 3, "start": "glint-1.0", "segments": [["line", "glint-1.1"]]},
+    "glint-2": {"group": "curtain", "style": "fine", "order": 3, "start": "glint-2.0", "segments": [["line", "glint-2.1"]]},
+    "glint-3": {"group": "curtain", "style": "fine", "order": 3, "start": "glint-3.0", "segments": [["line", "glint-3.1"]]},
+    "panel-l": {"group": "panel-l", "style": "cloth", "closed": true, "start": "panel-l.top0", "segments": [["line", "panel-l.top1"], ["line", "panel-l.hs"], ["cubic", "panel-l.h0a", "panel-l.h0b", "panel-l.h0"], ["cubic", "panel-l.h1a", "panel-l.h1b", "panel-l.h1"], ["cubic", "panel-l.h2a", "panel-l.h2b", "panel-l.h2"], ["cubic", "panel-l.h3a", "panel-l.h3b", "panel-l.h3"], ["cubic", "panel-l.h4a", "panel-l.h4b", "panel-l.h4"], ["cubic", "panel-l.h5a", "panel-l.h5b", "panel-l.h5"], ["cubic", "panel-l.h6a", "panel-l.h6b", "panel-l.h6"]]},
+    "panel-l-folds": {"group": "panel-l", "style": "fold", "order": 1, "start": "panel-l.f1a", "segments": [["line", "panel-l.f1b"], ["move", "panel-l.f2a"], ["line", "panel-l.f2b"], ["move", "panel-l.f3a"], ["line", "panel-l.f3b"], ["move", "panel-l.f4a"], ["line", "panel-l.f4b"], ["move", "panel-l.f5a"], ["line", "panel-l.f5b"], ["move", "panel-l.f6a"], ["line", "panel-l.f6b"]]},
+    "panel-l-tape": {"group": "panel-l", "style": "fold", "order": 2, "start": "panel-l-tape.0", "segments": [["line", "panel-l-tape.1"]]},
+    "panel-r": {"group": "panel-r", "style": "cloth", "closed": true, "start": "panel-r.top0", "segments": [["line", "panel-r.top1"], ["line", "panel-r.hs"], ["cubic", "panel-r.h0a", "panel-r.h0b", "panel-r.h0"], ["cubic", "panel-r.h1a", "panel-r.h1b", "panel-r.h1"], ["cubic", "panel-r.h2a", "panel-r.h2b", "panel-r.h2"], ["cubic", "panel-r.h3a", "panel-r.h3b", "panel-r.h3"], ["cubic", "panel-r.h4a", "panel-r.h4b", "panel-r.h4"], ["cubic", "panel-r.h5a", "panel-r.h5b", "panel-r.h5"], ["cubic", "panel-r.h6a", "panel-r.h6b", "panel-r.h6"]]},
+    "panel-r-folds": {"group": "panel-r", "style": "fold", "order": 1, "start": "panel-r.f1a", "segments": [["line", "panel-r.f1b"], ["move", "panel-r.f2a"], ["line", "panel-r.f2b"], ["move", "panel-r.f3a"], ["line", "panel-r.f3b"], ["move", "panel-r.f4a"], ["line", "panel-r.f4b"], ["move", "panel-r.f5a"], ["line", "panel-r.f5b"], ["move", "panel-r.f6a"], ["line", "panel-r.f6b"]]},
+    "panel-r-tape": {"group": "panel-r", "style": "fold", "order": 2, "start": "panel-r-tape.0", "segments": [["line", "panel-r-tape.1"]]},
+    "rod": {"group": "curtain", "style": "body", "closed": true, "order": 20, "start": "rod.a", "segments": [["line", "rod.b"], ["arc", "rod.c", "rod.bc"], ["line", "rod.d"], ["arc", "rod.e", "rod.dc"], ["line", "rod.f"], ["arc", "rod.g", "rod.fc"], ["line", "rod.h"], ["arc", "rod.a", "rod.hc"]]},
+    "finial-l": {"group": "curtain", "style": "body", "order": 21, "start": "finial-l.s", "segments": [["circle", "finial-l.c"]]},
+    "finial-r": {"group": "curtain", "style": "body", "order": 21, "start": "finial-r.s", "segments": [["circle", "finial-r.c"]]}
+  },
+  "texts": {
+    "lift": {"group": "curtain", "style": "value", "at": "label", "text": "lift {} %", "input": "state/lift", "divisor": 1, "decimals": 0}
+  },
+  "symbols": {
+    "curtain": {
+      "root": "curtain",
+      "inputs": {
+        "state/lift": {
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "initial": 100
+        }
+      },
+      "timelines": {
+        "lift": {
+          "length": 1000,
+          "tracks": [
+            [
+              "panel-l",
+              "scaleX",
+              [
+                [
+                  0,
+                  0.17
+                ],
+                [
+                  1000,
+                  1
+                ]
+              ]
+            ],
+            [
+              "panel-r",
+              "scaleX",
+              [
+                [
+                  0,
+                  0.17
+                ],
+                [
+                  1000,
+                  1
+                ]
+              ]
+            ]
+          ]
+        }
+      },
+      "machines": {
+        "lift": {
+          "initial": "s",
+          "states": {
+            "s": {
+              "timeline": "lift",
+              "mode": "scrub",
+              "input": "state/lift"
+            }
+          }
+        }
+      }
+    }
+  }
+}

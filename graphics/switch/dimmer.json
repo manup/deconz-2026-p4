@@ -1,0 +1,470 @@
+{
+  "grph": 0,
+  "points": {
+    "case.a": [-12, -48], "case.b": [12, -48], "case.bc": [12, -41], "case.c": [19, -41], "case.d": [19, 41],
+    "case.dc": [12, 41], "case.e": [12, 48], "case.f": [-12, 48], "case.fc": [-12, 41], "case.g": [-19, 41],
+    "case.h": [-19, -41], "case.hc": [-12, -41], "face1.a": [-10.5, -43], "face1.b": [10.5, -43],
+    "face1.bc": [10.5, -38.5], "face1.c": [15, -38.5], "face1.d": [15, -26], "face1.dc": [10.5, -26],
+    "face1.e": [10.5, -21.5], "face1.f": [-10.5, -21.5], "face1.fc": [-10.5, -26], "face1.g": [-15, -26],
+    "face1.h": [-15, -38.5], "face1.hc": [-10.5, -38.5], "lit1.a": [-10.5, -43], "lit1.b": [10.5, -43],
+    "lit1.bc": [10.5, -38.5], "lit1.c": [15, -38.5], "lit1.d": [15, -26], "lit1.dc": [10.5, -26],
+    "lit1.e": [10.5, -21.5], "lit1.f": [-10.5, -21.5], "lit1.fc": [-10.5, -26], "lit1.g": [-15, -26],
+    "lit1.h": [-15, -38.5], "lit1.hc": [-10.5, -38.5], "face2.a": [-13, -19.5], "face2.b": [13, -19.5],
+    "face2.bc": [13, -17.5], "face2.c": [15, -17.5], "face2.d": [15, -3], "face2.dc": [13, -3], "face2.e": [13, -1],
+    "face2.f": [-13, -1], "face2.fc": [-13, -3], "face2.g": [-15, -3], "face2.h": [-15, -17.5],
+    "face2.hc": [-13, -17.5], "lit2.a": [-13, -19.5], "lit2.b": [13, -19.5], "lit2.bc": [13, -17.5],
+    "lit2.c": [15, -17.5], "lit2.d": [15, -3], "lit2.dc": [13, -3], "lit2.e": [13, -1], "lit2.f": [-13, -1],
+    "lit2.fc": [-13, -3], "lit2.g": [-15, -3], "lit2.h": [-15, -17.5], "lit2.hc": [-13, -17.5], "face3.a": [-13, 1],
+    "face3.b": [13, 1], "face3.bc": [13, 3], "face3.c": [15, 3], "face3.d": [15, 19.5], "face3.dc": [13, 19.5],
+    "face3.e": [13, 21.5], "face3.f": [-13, 21.5], "face3.fc": [-13, 19.5], "face3.g": [-15, 19.5],
+    "face3.h": [-15, 3], "face3.hc": [-13, 3], "lit3.a": [-13, 1], "lit3.b": [13, 1], "lit3.bc": [13, 3],
+    "lit3.c": [15, 3], "lit3.d": [15, 19.5], "lit3.dc": [13, 19.5], "lit3.e": [13, 21.5], "lit3.f": [-13, 21.5],
+    "lit3.fc": [-13, 19.5], "lit3.g": [-15, 19.5], "lit3.h": [-15, 3], "lit3.hc": [-13, 3], "face4.a": [-10.5, 23.5],
+    "face4.b": [10.5, 23.5], "face4.bc": [10.5, 28], "face4.c": [15, 28], "face4.d": [15, 38.5],
+    "face4.dc": [10.5, 38.5], "face4.e": [10.5, 43], "face4.f": [-10.5, 43], "face4.fc": [-10.5, 38.5],
+    "face4.g": [-15, 38.5], "face4.h": [-15, 28], "face4.hc": [-10.5, 28], "lit4.a": [-10.5, 23.5],
+    "lit4.b": [10.5, 23.5], "lit4.bc": [10.5, 28], "lit4.c": [15, 28], "lit4.d": [15, 38.5], "lit4.dc": [10.5, 38.5],
+    "lit4.e": [10.5, 43], "lit4.f": [-10.5, 43], "lit4.fc": [-10.5, 38.5], "lit4.g": [-15, 38.5],
+    "lit4.h": [-15, 28], "lit4.hc": [-10.5, 28], "on.0": [0, -36.25], "on.1": [0, -28.25], "off.c": [0, 33.25],
+    "off.s": [3.8, 33.25], "up.c": [0, -10.25], "up.s": [2.4, -10.25], "up.r0a": [4.2, -10.25],
+    "up.r0b": [6.2, -10.25], "up.r1a": [2.97, -7.28], "up.r1b": [4.38, -5.87], "up.r2a": [0, -6.05],
+    "up.r2b": [0, -4.05], "up.r3a": [-2.97, -7.28], "up.r3b": [-4.38, -5.87], "up.r4a": [-4.2, -10.25],
+    "up.r4b": [-6.2, -10.25], "up.r5a": [-2.97, -13.22], "up.r5b": [-4.38, -14.63], "up.r6a": [0, -14.45],
+    "up.r6b": [0, -16.45], "up.r7a": [2.97, -13.22], "up.r7b": [4.38, -14.63], "down.c": [0, 11.25],
+    "down.s": [1.6, 11.25], "down.r0a": [3.2, 11.25], "down.r0b": [4.4, 11.25], "down.r1a": [2.26, 13.51],
+    "down.r1b": [3.11, 14.36], "down.r2a": [0, 14.45], "down.r2b": [0, 15.65], "down.r3a": [-2.26, 13.51],
+    "down.r3b": [-3.11, 14.36], "down.r4a": [-3.2, 11.25], "down.r4b": [-4.4, 11.25], "down.r5a": [-2.26, 8.99],
+    "down.r5b": [-3.11, 8.14], "down.r6a": [0, 8.05], "down.r6b": [0, 6.85], "down.r7a": [2.26, 8.99],
+    "down.r7b": [3.11, 8.14]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "detail": {"width": 0.6, "stroke": 2, "cap": "round", "join": "round"},
+    "detail-fill": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "fine": {"width": 0.45, "stroke": 3, "cap": "round", "join": "round"},
+    "amber": {"fill": 5, "fillKind": "solid", "line": "none"},
+    "ink": {"fill": 1, "fillKind": "solid", "line": "none"},
+    "none": {"fillKind": "none", "line": "none"},
+    "glyph": {"width": 1.1, "stroke": 1, "cap": "round", "join": "round"},
+    "ray": {"width": 0.8, "stroke": 1, "cap": "round"},
+    "halo": {"width": 3.2, "stroke": 4, "cap": "round", "join": "round"},
+    "halo-ray": {"width": 2.6, "stroke": 4, "cap": "round"}
+  },
+  "textStyles": {
+    "value": {"size": 5.2, "colour": 2, "weight": 500, "align": "centre"}
+  },
+  "groups": {
+    "dimmer": {"symbol": true},
+    "key1": {"parent": "dimmer", "order": 1},
+    "lit1": {"parent": "key1", "order": 1, "opacity": 0},
+    "key2": {"parent": "dimmer", "order": 2},
+    "lit2": {"parent": "key2", "order": 1, "opacity": 0},
+    "key3": {"parent": "dimmer", "order": 3},
+    "lit3": {"parent": "key3", "order": 1, "opacity": 0},
+    "key4": {"parent": "dimmer", "order": 4},
+    "lit4": {"parent": "key4", "order": 1, "opacity": 0}
+  },
+  "paths": {
+    "case": {"group": "dimmer", "style": "body", "closed": true, "start": "case.a", "segments": [["line", "case.b"], ["arc", "case.c", "case.bc"], ["line", "case.d"], ["arc", "case.e", "case.dc"], ["line", "case.f"], ["arc", "case.g", "case.fc"], ["line", "case.h"], ["arc", "case.a", "case.hc"]]},
+    "face1": {"group": "key1", "style": "detail-fill", "closed": true, "start": "face1.a", "segments": [["line", "face1.b"], ["arc", "face1.c", "face1.bc"], ["line", "face1.d"], ["arc", "face1.e", "face1.dc"], ["line", "face1.f"], ["arc", "face1.g", "face1.fc"], ["line", "face1.h"], ["arc", "face1.a", "face1.hc"]]},
+    "lit1": {"group": "lit1", "style": "amber", "closed": true, "start": "lit1.a", "segments": [["line", "lit1.b"], ["arc", "lit1.c", "lit1.bc"], ["line", "lit1.d"], ["arc", "lit1.e", "lit1.dc"], ["line", "lit1.f"], ["arc", "lit1.g", "lit1.fc"], ["line", "lit1.h"], ["arc", "lit1.a", "lit1.hc"]]},
+    "face2": {"group": "key2", "style": "detail-fill", "closed": true, "start": "face2.a", "segments": [["line", "face2.b"], ["arc", "face2.c", "face2.bc"], ["line", "face2.d"], ["arc", "face2.e", "face2.dc"], ["line", "face2.f"], ["arc", "face2.g", "face2.fc"], ["line", "face2.h"], ["arc", "face2.a", "face2.hc"]]},
+    "lit2": {"group": "lit2", "style": "amber", "closed": true, "start": "lit2.a", "segments": [["line", "lit2.b"], ["arc", "lit2.c", "lit2.bc"], ["line", "lit2.d"], ["arc", "lit2.e", "lit2.dc"], ["line", "lit2.f"], ["arc", "lit2.g", "lit2.fc"], ["line", "lit2.h"], ["arc", "lit2.a", "lit2.hc"]]},
+    "face3": {"group": "key3", "style": "detail-fill", "closed": true, "start": "face3.a", "segments": [["line", "face3.b"], ["arc", "face3.c", "face3.bc"], ["line", "face3.d"], ["arc", "face3.e", "face3.dc"], ["line", "face3.f"], ["arc", "face3.g", "face3.fc"], ["line", "face3.h"], ["arc", "face3.a", "face3.hc"]]},
+    "lit3": {"group": "lit3", "style": "amber", "closed": true, "start": "lit3.a", "segments": [["line", "lit3.b"], ["arc", "lit3.c", "lit3.bc"], ["line", "lit3.d"], ["arc", "lit3.e", "lit3.dc"], ["line", "lit3.f"], ["arc", "lit3.g", "lit3.fc"], ["line", "lit3.h"], ["arc", "lit3.a", "lit3.hc"]]},
+    "face4": {"group": "key4", "style": "detail-fill", "closed": true, "start": "face4.a", "segments": [["line", "face4.b"], ["arc", "face4.c", "face4.bc"], ["line", "face4.d"], ["arc", "face4.e", "face4.dc"], ["line", "face4.f"], ["arc", "face4.g", "face4.fc"], ["line", "face4.h"], ["arc", "face4.a", "face4.hc"]]},
+    "lit4": {"group": "lit4", "style": "amber", "closed": true, "start": "lit4.a", "segments": [["line", "lit4.b"], ["arc", "lit4.c", "lit4.bc"], ["line", "lit4.d"], ["arc", "lit4.e", "lit4.dc"], ["line", "lit4.f"], ["arc", "lit4.g", "lit4.fc"], ["line", "lit4.h"], ["arc", "lit4.a", "lit4.hc"]]},
+    "on": {"group": "key1", "style": "glyph", "order": 3, "start": "on.0", "segments": [["line", "on.1"]]},
+    "off": {"group": "key4", "style": "glyph", "order": 3, "start": "off.s", "segments": [["circle", "off.c"]]},
+    "up": {"group": "key2", "style": "glyph", "order": 3, "start": "up.s", "segments": [["circle", "up.c"]]},
+    "up-rays": {"group": "key2", "style": "ray", "order": 3, "start": "up.r0a", "segments": [["line", "up.r0b"], ["move", "up.r1a"], ["line", "up.r1b"], ["move", "up.r2a"], ["line", "up.r2b"], ["move", "up.r3a"], ["line", "up.r3b"], ["move", "up.r4a"], ["line", "up.r4b"], ["move", "up.r5a"], ["line", "up.r5b"], ["move", "up.r6a"], ["line", "up.r6b"], ["move", "up.r7a"], ["line", "up.r7b"]]},
+    "down": {"group": "key3", "style": "glyph", "order": 3, "start": "down.s", "segments": [["circle", "down.c"]]},
+    "down-rays": {"group": "key3", "style": "ray", "order": 3, "start": "down.r0a", "segments": [["line", "down.r0b"], ["move", "down.r1a"], ["line", "down.r1b"], ["move", "down.r2a"], ["line", "down.r2b"], ["move", "down.r3a"], ["line", "down.r3b"], ["move", "down.r4a"], ["line", "down.r4b"], ["move", "down.r5a"], ["line", "down.r5b"], ["move", "down.r6a"], ["line", "down.r6b"], ["move", "down.r7a"], ["line", "down.r7b"]]},
+    "on-halo": {"group": "key1", "style": "halo", "order": 2, "start": "on.0", "segments": [["line", "on.1"]]},
+    "off-halo": {"group": "key4", "style": "halo", "order": 2, "start": "off.s", "segments": [["circle", "off.c"]]},
+    "up-halo": {"group": "key2", "style": "halo", "order": 2, "start": "up.s", "segments": [["circle", "up.c"]]},
+    "up-rays-halo": {"group": "key2", "style": "halo-ray", "order": 2, "start": "up.r0a", "segments": [["line", "up.r0b"], ["move", "up.r1a"], ["line", "up.r1b"], ["move", "up.r2a"], ["line", "up.r2b"], ["move", "up.r3a"], ["line", "up.r3b"], ["move", "up.r4a"], ["line", "up.r4b"], ["move", "up.r5a"], ["line", "up.r5b"], ["move", "up.r6a"], ["line", "up.r6b"], ["move", "up.r7a"], ["line", "up.r7b"]]},
+    "down-halo": {"group": "key3", "style": "halo", "order": 2, "start": "down.s", "segments": [["circle", "down.c"]]},
+    "down-rays-halo": {"group": "key3", "style": "halo-ray", "order": 2, "start": "down.r0a", "segments": [["line", "down.r0b"], ["move", "down.r1a"], ["line", "down.r1b"], ["move", "down.r2a"], ["line", "down.r2b"], ["move", "down.r3a"], ["line", "down.r3b"], ["move", "down.r4a"], ["line", "down.r4b"], ["move", "down.r5a"], ["line", "down.r5b"], ["move", "down.r6a"], ["line", "down.r6b"], ["move", "down.r7a"], ["line", "down.r7b"]]}
+  },
+  "tags": [["key1", "button", "1"], ["key2", "button", "2"], ["key3", "button", "3"], ["key4", "button", "4"]],
+  "symbols": {
+    "dimmer": {
+      "root": "dimmer",
+      "inputs": {
+        "state/buttonevent": {
+          "kind": "number",
+          "min": 0,
+          "max": 9999,
+          "initial": 0
+        },
+        "press1": {
+          "kind": "trigger"
+        },
+        "press2": {
+          "kind": "trigger"
+        },
+        "press3": {
+          "kind": "trigger"
+        },
+        "press4": {
+          "kind": "trigger"
+        }
+      },
+      "hits": [
+        [
+          "key1",
+          "click",
+          "press1"
+        ],
+        [
+          "key2",
+          "click",
+          "press2"
+        ],
+        [
+          "key3",
+          "click",
+          "press3"
+        ],
+        [
+          "key4",
+          "click",
+          "press4"
+        ]
+      ],
+      "timelines": {
+        "flash1": {
+          "length": 900,
+          "tracks": [
+            [
+              "lit1",
+              "opacity",
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  200,
+                  1
+                ],
+                [
+                  900,
+                  0
+                ]
+              ]
+            ]
+          ]
+        },
+        "held1": {
+          "length": 1200,
+          "tracks": [
+            [
+              "lit1",
+              "opacity",
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  600,
+                  0.45
+                ],
+                [
+                  1200,
+                  1
+                ]
+              ]
+            ]
+          ]
+        },
+        "flash2": {
+          "length": 900,
+          "tracks": [
+            [
+              "lit2",
+              "opacity",
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  200,
+                  1
+                ],
+                [
+                  900,
+                  0
+                ]
+              ]
+            ]
+          ]
+        },
+        "held2": {
+          "length": 1200,
+          "tracks": [
+            [
+              "lit2",
+              "opacity",
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  600,
+                  0.45
+                ],
+                [
+                  1200,
+                  1
+                ]
+              ]
+            ]
+          ]
+        },
+        "flash3": {
+          "length": 900,
+          "tracks": [
+            [
+              "lit3",
+              "opacity",
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  200,
+                  1
+                ],
+                [
+                  900,
+                  0
+                ]
+              ]
+            ]
+          ]
+        },
+        "held3": {
+          "length": 1200,
+          "tracks": [
+            [
+              "lit3",
+              "opacity",
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  600,
+                  0.45
+                ],
+                [
+                  1200,
+                  1
+                ]
+              ]
+            ]
+          ]
+        },
+        "flash4": {
+          "length": 900,
+          "tracks": [
+            [
+              "lit4",
+              "opacity",
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  200,
+                  1
+                ],
+                [
+                  900,
+                  0
+                ]
+              ]
+            ]
+          ]
+        },
+        "held4": {
+          "length": 1200,
+          "tracks": [
+            [
+              "lit4",
+              "opacity",
+              [
+                [
+                  0,
+                  1
+                ],
+                [
+                  600,
+                  0.45
+                ],
+                [
+                  1200,
+                  1
+                ]
+              ]
+            ]
+          ]
+        }
+      },
+      "machines": {
+        "keys": {
+          "initial": "rest",
+          "states": {
+            "rest": {},
+            "flash1": {
+              "timeline": "flash1",
+              "mode": "once",
+              "next": "rest"
+            },
+            "held1": {
+              "timeline": "held1",
+              "mode": "loop"
+            },
+            "flash2": {
+              "timeline": "flash2",
+              "mode": "once",
+              "next": "rest"
+            },
+            "held2": {
+              "timeline": "held2",
+              "mode": "loop"
+            },
+            "flash3": {
+              "timeline": "flash3",
+              "mode": "once",
+              "next": "rest"
+            },
+            "held3": {
+              "timeline": "held3",
+              "mode": "loop"
+            },
+            "flash4": {
+              "timeline": "flash4",
+              "mode": "once",
+              "next": "rest"
+            },
+            "held4": {
+              "timeline": "held4",
+              "mode": "loop"
+            }
+          },
+          "transitions": [
+            {
+              "from": "*",
+              "to": "flash1",
+              "input": "press1",
+              "test": "any",
+              "event": [
+                "button",
+                1002
+              ]
+            },
+            {
+              "from": "*",
+              "to": "held1",
+              "input": "state/buttonevent",
+              "test": "equal",
+              "a": 1001
+            },
+            {
+              "from": "*",
+              "to": "flash1",
+              "input": "state/buttonevent",
+              "test": "within",
+              "a": 1000,
+              "b": 1999
+            },
+            {
+              "from": "*",
+              "to": "flash2",
+              "input": "press2",
+              "test": "any",
+              "event": [
+                "button",
+                2002
+              ]
+            },
+            {
+              "from": "*",
+              "to": "held2",
+              "input": "state/buttonevent",
+              "test": "equal",
+              "a": 2001
+            },
+            {
+              "from": "*",
+              "to": "flash2",
+              "input": "state/buttonevent",
+              "test": "within",
+              "a": 2000,
+              "b": 2999
+            },
+            {
+              "from": "*",
+              "to": "flash3",
+              "input": "press3",
+              "test": "any",
+              "event": [
+                "button",
+                3002
+              ]
+            },
+            {
+              "from": "*",
+              "to": "held3",
+              "input": "state/buttonevent",
+              "test": "equal",
+              "a": 3001
+            },
+            {
+              "from": "*",
+              "to": "flash3",
+              "input": "state/buttonevent",
+              "test": "within",
+              "a": 3000,
+              "b": 3999
+            },
+            {
+              "from": "*",
+              "to": "flash4",
+              "input": "press4",
+              "test": "any",
+              "event": [
+                "button",
+                4002
+              ]
+            },
+            {
+              "from": "*",
+              "to": "held4",
+              "input": "state/buttonevent",
+              "test": "equal",
+              "a": 4001
+            },
+            {
+              "from": "*",
+              "to": "flash4",
+              "input": "state/buttonevent",
+              "test": "within",
+              "a": 4000,
+              "b": 4999
+            }
+          ]
+        }
+      }
+    }
+  }
+}
