@@ -12,6 +12,8 @@
    follows, the inputs a resource gives, the calls an event asks for, and legacy's stream
    of changes. Pure but for the stream, whose socket and timers are passed in. */
 
+import {deviceSummary, isReading} from './values.js';
+
 /* A resource link of a graphic: its links an instance's address, then the resources it
    follows. p4's own class, proposed. */
 export const LINK_CLASSID = 15001;
@@ -82,6 +84,21 @@ export function inputsOf(resource) {
         out['state/colormode'] = colour;
 
     return out;
+}
+
+/* What a mark says under it of the resources it follows as last heard, in the map's words:
+   {name, state, attention}, the name the first heard's; the values values.js reads, not
+   each of a resource's state as it came; null when none is heard. */
+export function summaryOf(resources, known) {
+    const heard = resources.map((r) => known.get(r)).filter(Boolean);
+
+    if (heard.length === 0)
+        return null;
+
+    const pairs = heard.map((r) => Object.entries(inputsOf(r)).filter(([k, v]) => typeof v !== 'object' && isReading(k)));
+    const summary = deviceSummary(pairs);
+    return {name: heard[0].name || resources[0], state: summary ? summary.text : '',
+            attention: Boolean(summary && summary.attention)};
 }
 
 /* The calls an event of an instance asks for, of the resources it follows as they are:

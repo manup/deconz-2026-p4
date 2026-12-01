@@ -22,8 +22,7 @@
 
 import * as view from '../views/plan.js';
 import {read} from '../grph.js';
-import {ChangeStream, bindingsOf, callsOf, inputsOf, isGraphicName, isSwitchable, withChange} from '../plan.js';
-import {deviceSummary, isReading} from '../values.js';
+import {ChangeStream, bindingsOf, callsOf, inputsOf, isGraphicName, isSwitchable, summaryOf, withChange} from '../plan.js';
 
 export const PLAN = 'plan/ground';
 
@@ -61,23 +60,19 @@ export const page = {
 
             for (const resources of bindings.values()) {
                 const key = resources.join(' ');
-                const heard = resources.map((r) => known.get(r)).filter(Boolean);
-                if (rows.has(key) || heard.length === 0)
+                const said = summaryOf(resources, known);
+                if (rows.has(key) || !said)
                     continue;
 
-                const name = heard[0].name || resources[0];
-                /* the values the map reads, not each of a resource's state as it came */
-                const pairs = heard.map((r) => Object.entries(inputsOf(r))
-                    .filter(([k, v]) => typeof v !== 'object' && isReading(k)));
-                const summary = deviceSummary(pairs);
+                const name = said.name;
                 for (const [chain, bound] of bindings)
                     if (bound.join(' ') === key)
-                        labels.set(chain, {name, state: summary ? summary.text : ''});
+                        labels.set(chain, said);
                 const light = resources.find((r) => r.startsWith('/lights/') && isSwitchable(known.get(r)));
                 const on = light && known.get(light).state.on;
                 const action = light ? (on ? 'Switch off' : 'Switch on') : null;
 
-                rows.set(key, {key, text: summary ? name + ', ' + summary.text : name, action,
+                rows.set(key, {key, text: said.state ? name + ', ' + said.state : name, action,
                                label: action ? action + ' ' + name : null,
                                onAction: light ? () => api.put(light + '/state', {on: !on}).catch((e) => say(e.message)) : null});
             }

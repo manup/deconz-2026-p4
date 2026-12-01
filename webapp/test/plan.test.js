@@ -10,7 +10,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BACKOFF_MS, ChangeStream, LINK_CLASSID, bindingsOf, callsOf, changeOf, graphicOf, inputsOf, isGraphicName,
+import {BACKOFF_MS, ChangeStream, LINK_CLASSID, bindingsOf, callsOf, changeOf, graphicOf, inputsOf, isGraphicName, summaryOf,
         isSwitchable, withChange} from '../js/plan.js';
 
 test('an instance\'s resources by its chain, of the plan named and the links of its class alone', () => {
@@ -125,4 +125,19 @@ test('the stream hands on changes and opens again after its backoff', () => {
     timers[2][0]();
     stream.stop();
     assert.ok(sockets[3].closed, 'stopped, its socket is closed');
+});
+
+test('a mark says its device\'s name and state in the map\'s words, the values it reads alone', () => {
+    const known = new Map([
+        ['/sensors/12', {name: 'LightLevel 12', state: {lux: 191, dark: false, lightlevel: 22000}}],
+        ['/sensors/6', {name: 'Presence 6', state: {presence: false}, config: {battery: 9, on: true, reachable: true}}],
+        ['/sensors/30', {name: 'Leak 30', state: {water: true}}],
+        ['/lights/5', {name: 'Light 5', state: {on: true, bri: 122, ct: 370, colormode: 'ct', reachable: true}}],
+    ]);
+    assert.deepEqual(summaryOf(['/sensors/12'], known), {name: 'LightLevel 12', state: '191 lx', attention: false},
+                     'its dark flag and raw level left out');
+    assert.deepEqual(summaryOf(['/lights/5'], known), {name: 'Light 5', state: 'on · 48 %', attention: false});
+    assert.deepEqual(summaryOf(['/sensors/30'], known), {name: 'Leak 30', state: 'water', attention: true},
+                     'an alarm gone off asks to be looked at');
+    assert.equal(summaryOf(['/lights/99'], known), null, 'none heard: nothing said');
 });
