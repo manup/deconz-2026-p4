@@ -30,19 +30,19 @@ def build():
     f = figure.Fig(W, 700, 'A LIGHT\'S CHANGE, AFTER THE ANSWER',
                    'its command sent, then its value waited for; read when not heard as sent, sent again when the read disagrees')
     sm = motion.States(f)
-    sm.state('call', X['call'], R1, 'CALL', 'a send due', w=124)
-    sm.state('send', X['send'], R1, 'SENDING', 'its confirm waited for', w=170)
-    sm.state('sync', X['sync'], R1, 'SYNC', 'the value waited for', w=170)
-    sm.state('read', X['read'], R2, 'READ', 'a read due', w=140)
-    sm.state('reading', X['reading'], R2, 'READING', 'its confirm waited for', w=170)
+    sm.state('call', X['call'], R1, 'queued', 'a send due', w=124)
+    sm.state('send', X['send'], R1, 'sending', 'its confirm waited for', w=170)
+    sm.state('sync', X['sync'], R1, 'verifying', 'the value waited for', w=170)
+    sm.state('read', X['read'], R2, 'queued', 'a read due', w=140)
+    sm.state('reading', X['reading'], R2, 'reading', 'its confirm waited for', w=170)
     sm.start('call', 'w', 30)
 
     def result(y, name, sub, kind='blk'):
         f.block(RX, y - 24, RW, 48, name, sub, kind)
 
-    result(R1, 'FINISHED', 'at its value: done')
-    result(R2 + 40, 'REFUSED', 'not SUCCESS', 'gap')
-    result(R2 + 104, 'FAILED', 'after 180 s', 'gap')
+    result(R1, 'finished', 'at its value: done')
+    result(R2 + 40, 'refused', 'not SUCCESS', 'gap')
+    result(R2 + 104, 'failed', 'after 180 s', 'gap')
 
     e = {}
     e['send'] = sm.edge('call', 'send', 'e', 'w', off=(-10, -10), label='turn', at=(X['call'] + 80, R1 - 18),
@@ -94,7 +94,7 @@ def build():
         m.travel(e[edge], t - k, t)
 
     def done(t0, t1):
-        m.at(t0, t1, motion.rect(RX, R1 - 24, RW, 48, 'f-now') + motion.text(RX + 12, R1 - 3, 'FINISHED', 'f-aid') +
+        m.at(t0, t1, motion.rect(RX, R1 - 24, RW, 48, 'f-now') + motion.text(RX + 12, R1 - 3, 'finished', 'f-aid') +
              motion.text(RX + 12, R1 + 13, 'at its value: done', 'f-asub'))
 
     # a report lost: read back, the read's answer at its value

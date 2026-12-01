@@ -391,9 +391,9 @@ Each key is answered at its own address, in the order of the keys' names, with t
 
 The gateway goes on after the answer until the light says it is at its values:
 
-![A state machine: the commands are sent, then the value is waited for in SYNC, highlighted. Heard at its value, the change is finished. Not heard so within 5 seconds, the value is read back; still not at its value 5 seconds after the read, the commands are sent again. A refusal ends it at once, and 180 seconds after its start it has failed. On the site two cases play in real time: a report lost and read back, and a light that missed the command and is sent it again.](../images/api-lights-statechange.png)
+![A state machine, its states named as GET of a request on /devices names them: the commands are queued, sent, then the value is waited for in verifying, highlighted. Heard at its value, the change is finished. Not heard so within 5 seconds, the value is read back; still not at its value 5 seconds after the read, the commands are sent again. A refusal ends it at once, and 180 seconds after its start it has failed. On the site two cases play in real time: a report lost and read back, and a light that missed the command and is sent it again.](../images/api-lights-statechange.png)
 
-A later PUT that sets the same state replaces a change still open. A change that ends REFUSED or FAILED tells nothing of its own: GET keeps what the light said last.
+A later PUT that sets the same state replaces a change still open. A change that ends refused or failed tells nothing of its own: GET keeps what the light said last.
 
 ![Two charts of brightness over 10 seconds, after a PUT of bri 254 from 180 answered at once with 254. With a transitiontime of 20, the light's own level ramps up in 2 seconds; GET's bri steps up with each of its reports, to 254 after 2.4 seconds, and the change finishes there, though it would have waited 5 seconds. With a transitiontime of 80, the level ramps for 8 seconds, GET's bri climbs in four reports, and the gateway waits 9 seconds, the transition and one more, before it reads back. On the site a playhead runs the charts in real time and GET's value follows it.](../images/api-lights-transition.png)
 

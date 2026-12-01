@@ -1,21 +1,21 @@
 <svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="592" viewBox="-24 0 1120 592"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
 <text class="f-title" x="24" y="34">A LIGHT'S CHANGE, AFTER THE ANSWER</text>
 <text class="f-lead" x="24" y="54">its command sent, then its value waited for; read when not heard as sent, sent again when the read disagrees</text>
-<rect class="f-blk" x="34" y="171" width="124" height="50" rx="25"/><text class="f-id" x="96" y="193" text-anchor="middle">CALL</text><text class="f-sub" x="96" y="209" text-anchor="middle">a send due</text>
-<rect class="f-blk" x="231" y="171" width="170" height="50" rx="25"/><text class="f-id" x="316" y="193" text-anchor="middle">SENDING</text><text class="f-sub" x="316" y="209" text-anchor="middle">its confirm waited for</text>
-<rect class="f-blk" x="505" y="171" width="170" height="50" rx="25"/><text class="f-id" x="590" y="193" text-anchor="middle">SYNC</text><text class="f-sub" x="590" y="209" text-anchor="middle">the value waited for</text>
-<rect class="f-blk" x="520" y="307" width="140" height="50" rx="25"/><text class="f-id" x="590" y="329" text-anchor="middle">READ</text><text class="f-sub" x="590" y="345" text-anchor="middle">a read due</text>
-<rect class="f-blk" x="727" y="307" width="170" height="50" rx="25"/><text class="f-id" x="812" y="329" text-anchor="middle">READING</text><text class="f-sub" x="812" y="345" text-anchor="middle">its confirm waited for</text>
+<rect class="f-blk" x="34" y="171" width="124" height="50" rx="25"/><text class="f-id" x="96" y="193" text-anchor="middle">queued</text><text class="f-sub" x="96" y="209" text-anchor="middle">a send due</text>
+<rect class="f-blk" x="231" y="171" width="170" height="50" rx="25"/><text class="f-id" x="316" y="193" text-anchor="middle">sending</text><text class="f-sub" x="316" y="209" text-anchor="middle">its confirm waited for</text>
+<rect class="f-blk" x="505" y="171" width="170" height="50" rx="25"/><text class="f-id" x="590" y="193" text-anchor="middle">verifying</text><text class="f-sub" x="590" y="209" text-anchor="middle">the value waited for</text>
+<rect class="f-blk" x="520" y="307" width="140" height="50" rx="25"/><text class="f-id" x="590" y="329" text-anchor="middle">queued</text><text class="f-sub" x="590" y="345" text-anchor="middle">a read due</text>
+<rect class="f-blk" x="727" y="307" width="170" height="50" rx="25"/><text class="f-id" x="812" y="329" text-anchor="middle">reading</text><text class="f-sub" x="812" y="345" text-anchor="middle">its confirm waited for</text>
 <circle class="k-ink" cx="4" cy="196" r="5"/>
 <path class="f-out" d="M4 196 L34 196" marker-end="url(#a-ink)"/>
 <rect class="f-blk" x="920" y="172" width="128" height="48" rx="2"/>
-<text class="f-id" x="932" y="193">FINISHED</text>
+<text class="f-id" x="932" y="193">finished</text>
 <text class="f-sub" x="932" y="209">at its value: done</text>
 <rect class="f-gap" x="920" y="348" width="128" height="48" rx="2"/>
-<text class="f-id" x="932" y="369">REFUSED</text>
+<text class="f-id" x="932" y="369">refused</text>
 <text class="f-sub" x="932" y="385">not SUCCESS</text>
 <rect class="f-gap" x="920" y="412" width="128" height="48" rx="2"/>
-<text class="f-id" x="932" y="433">FAILED</text>
+<text class="f-id" x="932" y="433">failed</text>
 <text class="f-sub" x="932" y="449">after 180 s</text>
 <path class="f-out" d="M158 186 L231 186" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="176" y="178">turn</text>
@@ -43,67 +43,67 @@
 <text class="f-lab" x="24" y="492">GET /lights/5</text>
 <text class="f-sub" x="125.912" y="492">state.bri as the light last said it; a changed event when it changes</text>
 <path class="f-rule" d="M24 499 L1048 499"/>
-<g class="mo-api-lights-statechange-still"><rect class="f-now" x="505" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="590" y="193" text-anchor="middle">SYNC</text><text class="f-asub" x="590" y="209" text-anchor="middle">the value waited for</text></g>
+<g class="mo-api-lights-statechange-still"><rect class="f-now" x="505" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="590" y="193" text-anchor="middle">verifying</text><text class="f-asub" x="590" y="209" text-anchor="middle">the value waited for</text></g>
 <g class="mo-api-lights-statechange-still"><text class="f-msg" x="24" y="524">"bri": 180  until the light says 254, then  "bri": 254</text></g>
 <g class="mo-api-lights-statechange-still"><text class="f-sub" x="24" y="544">the PUT was answered before any of this: [{"success": {"/lights/5/state/bri": 254}}]</text></g>
-<g class="mo-api-lights-statechange mo-api-lights-statechange-0"><rect class="f-now" x="34" y="171" width="124" height="50" rx="25"/><text class="f-aid" x="96" y="193" text-anchor="middle">CALL</text><text class="f-asub" x="96" y="209" text-anchor="middle">a send due</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-0"><rect class="f-now" x="34" y="171" width="124" height="50" rx="25"/><text class="f-aid" x="96" y="193" text-anchor="middle">queued</text><text class="f-asub" x="96" y="209" text-anchor="middle">a send due</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-1"><text class="f-sub" x="24" y="544">PUT {"bri": 254}, answered at once; Move to Level due at the light's next turn</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-2"><text class="f-msg" x="24" y="524">"bri": 180</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-3"><path d="M158 186 L231 186" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-4"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-lights-statechange mo-api-lights-statechange-5"><rect class="f-now" x="231" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="316" y="193" text-anchor="middle">SENDING</text><text class="f-asub" x="316" y="209" text-anchor="middle">its confirm waited for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-5"><rect class="f-now" x="231" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="316" y="193" text-anchor="middle">sending</text><text class="f-asub" x="316" y="209" text-anchor="middle">its confirm waited for</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-6"><path d="M401 196 L505 196" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-lights-statechange mo-api-lights-statechange-8"><rect class="f-now" x="505" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="590" y="193" text-anchor="middle">SYNC</text><text class="f-asub" x="590" y="209" text-anchor="middle">the value waited for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-8"><rect class="f-now" x="505" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="590" y="193" text-anchor="middle">verifying</text><text class="f-asub" x="590" y="209" text-anchor="middle">the value waited for</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-9"><text class="f-sub" x="24" y="544">its APS confirm came: the report waited for, 5 s; it is lost on its way</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-10"><path d="M560 221 L560 307" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-lights-statechange mo-api-lights-statechange-12"><rect class="f-now" x="520" y="307" width="140" height="50" rx="25"/><text class="f-aid" x="590" y="329" text-anchor="middle">READ</text><text class="f-asub" x="590" y="345" text-anchor="middle">a read due</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-12"><rect class="f-now" x="520" y="307" width="140" height="50" rx="25"/><text class="f-aid" x="590" y="329" text-anchor="middle">queued</text><text class="f-asub" x="590" y="345" text-anchor="middle">a read due</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-13"><path d="M660 332 L727 332" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-14"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-lights-statechange mo-api-lights-statechange-15"><rect class="f-now" x="727" y="307" width="170" height="50" rx="25"/><text class="f-aid" x="812" y="329" text-anchor="middle">READING</text><text class="f-asub" x="812" y="345" text-anchor="middle">its confirm waited for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-15"><rect class="f-now" x="727" y="307" width="170" height="50" rx="25"/><text class="f-aid" x="812" y="329" text-anchor="middle">reading</text><text class="f-asub" x="812" y="345" text-anchor="middle">its confirm waited for</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-16"><text class="f-sub" x="24" y="544">not heard: state/bri read</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-17"><path d="M812 307 L812 206 L675 206" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-18"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-lights-statechange mo-api-lights-statechange-19"><rect class="f-now" x="505" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="590" y="193" text-anchor="middle">SYNC</text><text class="f-asub" x="590" y="209" text-anchor="middle">the value waited for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-19"><rect class="f-now" x="505" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="590" y="193" text-anchor="middle">verifying</text><text class="f-asub" x="590" y="209" text-anchor="middle">the value waited for</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-20"><path d="M675 186 L918 186" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-lights-statechange mo-api-lights-statechange-22"><rect class="f-now" x="920" y="172" width="128" height="48" rx="2"/><text class="f-aid" x="932" y="193">FINISHED</text><text class="f-asub" x="932" y="209">at its value: done</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-22"><rect class="f-now" x="920" y="172" width="128" height="48" rx="2"/><text class="f-aid" x="932" y="193">finished</text><text class="f-asub" x="932" y="209">at its value: done</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-23"><text class="f-msg" x="24" y="524">"bri": 254</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-24"><text class="f-sub" x="24" y="544">the read's answer says 254: finished, and the changed event tells it</text></g>
-<g class="mo-api-lights-statechange mo-api-lights-statechange-25"><rect class="f-now" x="34" y="171" width="124" height="50" rx="25"/><text class="f-aid" x="96" y="193" text-anchor="middle">CALL</text><text class="f-asub" x="96" y="209" text-anchor="middle">a send due</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-25"><rect class="f-now" x="34" y="171" width="124" height="50" rx="25"/><text class="f-aid" x="96" y="193" text-anchor="middle">queued</text><text class="f-asub" x="96" y="209" text-anchor="middle">a send due</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-26"><text class="f-sub" x="24" y="544">PUT {"bri": 254} again, from 180</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-27"><text class="f-msg" x="24" y="524">"bri": 180</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-28"><path d="M158 186 L231 186" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-29"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-lights-statechange mo-api-lights-statechange-30"><rect class="f-now" x="231" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="316" y="193" text-anchor="middle">SENDING</text><text class="f-asub" x="316" y="209" text-anchor="middle">its confirm waited for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-30"><rect class="f-now" x="231" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="316" y="193" text-anchor="middle">sending</text><text class="f-asub" x="316" y="209" text-anchor="middle">its confirm waited for</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-31"><path d="M401 196 L505 196" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-32"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-lights-statechange mo-api-lights-statechange-33"><rect class="f-now" x="505" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="590" y="193" text-anchor="middle">SYNC</text><text class="f-asub" x="590" y="209" text-anchor="middle">the value waited for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-33"><rect class="f-now" x="505" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="590" y="193" text-anchor="middle">verifying</text><text class="f-asub" x="590" y="209" text-anchor="middle">the value waited for</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-34"><text class="f-sub" x="24" y="544">confirmed, but the light missed it: its report says 180, no event, 5 s waited</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-35"><path d="M560 221 L560 307" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-36"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-lights-statechange mo-api-lights-statechange-37"><rect class="f-now" x="520" y="307" width="140" height="50" rx="25"/><text class="f-aid" x="590" y="329" text-anchor="middle">READ</text><text class="f-asub" x="590" y="345" text-anchor="middle">a read due</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-37"><rect class="f-now" x="520" y="307" width="140" height="50" rx="25"/><text class="f-aid" x="590" y="329" text-anchor="middle">queued</text><text class="f-asub" x="590" y="345" text-anchor="middle">a read due</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-38"><path d="M660 332 L727 332" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-39"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-lights-statechange mo-api-lights-statechange-40"><rect class="f-now" x="727" y="307" width="170" height="50" rx="25"/><text class="f-aid" x="812" y="329" text-anchor="middle">READING</text><text class="f-asub" x="812" y="345" text-anchor="middle">its confirm waited for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-40"><rect class="f-now" x="727" y="307" width="170" height="50" rx="25"/><text class="f-aid" x="812" y="329" text-anchor="middle">reading</text><text class="f-asub" x="812" y="345" text-anchor="middle">its confirm waited for</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-41"><path d="M812 307 L812 206 L675 206" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-42"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-lights-statechange mo-api-lights-statechange-43"><rect class="f-now" x="505" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="590" y="193" text-anchor="middle">SYNC</text><text class="f-asub" x="590" y="209" text-anchor="middle">the value waited for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-43"><rect class="f-now" x="505" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="590" y="193" text-anchor="middle">verifying</text><text class="f-asub" x="590" y="209" text-anchor="middle">the value waited for</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-44"><text class="f-sub" x="24" y="544">read back, in case the report was stale: it says 180 too; 5 s waited again</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-45"><path d="M590 171 L590 124 L96 124 L96 171" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-46"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-lights-statechange mo-api-lights-statechange-47"><rect class="f-now" x="34" y="171" width="124" height="50" rx="25"/><text class="f-aid" x="96" y="193" text-anchor="middle">CALL</text><text class="f-asub" x="96" y="209" text-anchor="middle">a send due</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-47"><rect class="f-now" x="34" y="171" width="124" height="50" rx="25"/><text class="f-aid" x="96" y="193" text-anchor="middle">queued</text><text class="f-asub" x="96" y="209" text-anchor="middle">a send due</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-48"><text class="f-sub" x="24" y="544">sent again</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-49"><path d="M158 186 L231 186" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-50"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-lights-statechange mo-api-lights-statechange-51"><rect class="f-now" x="231" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="316" y="193" text-anchor="middle">SENDING</text><text class="f-asub" x="316" y="209" text-anchor="middle">its confirm waited for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-51"><rect class="f-now" x="231" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="316" y="193" text-anchor="middle">sending</text><text class="f-asub" x="316" y="209" text-anchor="middle">its confirm waited for</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-52"><path d="M401 196 L505 196" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-53"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-lights-statechange mo-api-lights-statechange-54"><rect class="f-now" x="505" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="590" y="193" text-anchor="middle">SYNC</text><text class="f-asub" x="590" y="209" text-anchor="middle">the value waited for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-54"><rect class="f-now" x="505" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="590" y="193" text-anchor="middle">verifying</text><text class="f-asub" x="590" y="209" text-anchor="middle">the value waited for</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-55"><path d="M675 186 L918 186" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-56"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-lights-statechange mo-api-lights-statechange-57"><rect class="f-now" x="920" y="172" width="128" height="48" rx="2"/><text class="f-aid" x="932" y="193">FINISHED</text><text class="f-asub" x="932" y="209">at its value: done</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-57"><rect class="f-now" x="920" y="172" width="128" height="48" rx="2"/><text class="f-aid" x="932" y="193">finished</text><text class="f-asub" x="932" y="209">at its value: done</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-58"><text class="f-msg" x="24" y="524">"bri": 254</text></g>
 <g class="mo-api-lights-statechange mo-api-lights-statechange-59"><text class="f-sub" x="24" y="544">its report says 254: finished</text></g>
 <rect class="f-now" x="27" y="567" width="12" height="12" rx="2"/>
