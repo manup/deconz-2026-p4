@@ -18,7 +18,8 @@ import {IDENTITY, lengthOf, multiply} from './grph-pose.js';
    muted, 3 a hairline, 4 the page, 5 the amber, 6 ok, 7 ochre, 8 err, 9 the well. A ramp
    from its first stop to its last: 1 a temperature's, cold to warm; 2 humidity's, dry to
    wet; 3 light's, dark to bright. The page reads its tokens from its stylesheet; these are
-   for a picture made without one, the CLI's. */
+   for a picture made without one, the CLI's. A line of width 0 is a hairline, the theme's
+   `hairline` of the canvas's pixels wide, 1 when it names none. */
 export const THEME_LIGHT = {
     colours: ['#161719', '#161719', '#45474c', '#c4c2bb', '#f2f1ed', '#f8c448', '#1b7340', '#8a5a00', '#b3261e',
               '#e4e3de'],
@@ -217,7 +218,7 @@ function paintPath(ctx, op, m, theme) {
         return;
 
     const scale = scaleOf(m);
-    const width = style.width > 0 ? style.width : 1 / scale;
+    const width = style.width > 0 ? style.width : (theme.hairline || 1) / scale;
     ctx.lineWidth = width;
     ctx.strokeStyle = stroke;
     ctx.lineCap = style.cap;

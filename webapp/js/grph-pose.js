@@ -439,7 +439,9 @@ function indexOf(doc) {
    instances it is drawn through, outermost first, so one floor placed twice is told
    apart. `root` is {symbol} or {drawing: true}; `runner` the symbol's; options.resolve(name)
    the document of another file, options.runnerFor(chain, instance, doc, symbol) a nested
-   instance's runner. A group inside itself and a symbol placed inside itself, at once or
+   instance's runner, options.place(chain, instance) where its caller puts an instance in
+   place of the file's point, its scale in place of the file's: {at: [x, y], scale}, either
+   left out, or null for the file's own. A group inside itself and a symbol placed inside itself, at once or
    through other files, are drawn once and not entered again. */
 export function pose(doc, root, runner, at, options = {}) {
     const ops = [];
@@ -553,12 +555,14 @@ function poseMember(doc, member, values, matrix, opacity, clips, groups, ctx, ru
 }
 
 function poseInstance(doc, item, values, matrix, opacity, clips, ctx) {
-    const at = pointAt(doc, values, item.position) || [0, 0];
+    const placed = (ctx.options.place && ctx.options.place([...ctx.chain, item.id], item)) || {};
+    const at = placed.at || pointAt(doc, values, item.position) || [0, 0];
     const mx = (item.flags & FLAGS.INSTANCE_MIRROR_X) ? -1 : 1;
     const my = (item.flags & FLAGS.INSTANCE_MIRROR_Y) ? -1 : 1;
+    const sx = placed.scale || value(values, item.id, P.scaleX, item.scaleX) / 1000;
+    const sy = placed.scale || value(values, item.id, P.scaleY, item.scaleY) / 1000;
     const m = multiply(matrix, frame(at[0], at[1], value(values, item.id, P.rotation, item.rotation) / 1000,
-                                     mx * value(values, item.id, P.scaleX, item.scaleX) / 1000,
-                                     my * value(values, item.id, P.scaleY, item.scaleY) / 1000));
+                                     mx * sx, my * sy));
     const target = item.file ? ctx.options.resolve && ctx.options.resolve(item.file) : doc;
 
     const whole = item.file && !item.symbolName;
