@@ -741,7 +741,7 @@ A writer checks besides what a reader does not: every id unique and not 0, every
 
 ## Devices from the library
 
-Each picture below is a file of the library, shipped with p4, which the web app can show for a device of its kind. Its inputs are the items that a resource of that kind has in deCONZ v2, so a resource link binds it with nothing else to set. An item whose value is a text, such as `state/alert` or `config/mode`, cannot be an input, so a siren has no picture yet.
+Each picture below is a file of the library, shipped with p4, which the web app can show for a device of its kind. Its inputs are the items that a resource of that kind has in deCONZ v2, so a resource link binds it with nothing else to set. An item whose value is a text, such as `state/alert` or `config/mode`, cannot be an input, so the library has no siren.
 
 ![A venetian blind lowered, its slats half turned](graphics/device-venetian-blind.png)
 
