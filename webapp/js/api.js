@@ -8,9 +8,9 @@
  *
  */
 
-/* The REST API on the page's own host, with a key pasted once and kept in the browser
-   (webapp-plan.md §5): the controls' writes and what they need to know. Without a key it
-   asks nothing. A key the API refuses (403) is forgotten, so the page asks for another.
+/* The REST API on the page's own host, with a key pasted once and kept in the browser:
+   the controls' writes and what they need to know. Without a key it asks nothing. A key
+   the API refuses (403) is forgotten, so the page asks for another.
    A GET answered 503, the gateway busy for the moment, is asked again a second later, as
    its Retry-After says, RETRIES times; a write is not, as it may have been done.
 
