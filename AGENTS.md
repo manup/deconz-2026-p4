@@ -31,6 +31,7 @@ rules, its RCPs and what is under way, outside the tracked tree.
 | build `/resourcelinks` | `docs/internal/resourcelinks-plan.md` |
 | make homebridge-deconz work on p4 | `docs/internal/homebridge-plan.md` |
 | build the network map | `docs/internal/network-map-plan.md` |
+| build graphics: floor plans, device pictures, their library | `docs/internal/graphics-plan.md` |
 | build the web app | `docs/internal/webapp-plan.md` |
 | write or change the documentation | `docs/internal/docs-plan.md` |
 | plan the public release, find what parity still lacks | `docs/internal/release-plan.md` |
