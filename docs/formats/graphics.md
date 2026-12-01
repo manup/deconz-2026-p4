@@ -275,7 +275,7 @@ A closed path closes each of its outlines. A fill takes the non-zero rule, so a 
 
 ### Structure
 
-`GRUP`, a group: a frame of its own, placed at its `origin` point, at (0, 0) when it names none or one that is not there, in the frame of its `parent` (0 the drawing's), turned by `rotation` and scaled; its members, the paths, labels, groups and instances that name it, are drawn in that frame, at its `opacity` times its parent's. With a `clip`, its members are drawn only inside that path, read in the frame the group is placed in, so one room's outline clips everything in the room wherever each thing's own origin is. With the symbol flag it is a symbol's root, drawn only where an instance places it.
+`GRUP`, a group: a frame of its own, placed at its `origin` point, at (0, 0) when it names none or one that is not there, in the frame of its `parent` (0 the drawing's), turned by `rotation` and scaled; its members, the paths, labels, groups and instances that name it, are drawn in that frame, at its `opacity` times its parent's. With a `clip`, its members are drawn only inside that path, read in the frame the group is placed in. With the symbol flag it is a symbol's root, drawn only where an instance places it.
 
 <!-- grph:GRUP -->
 
@@ -295,6 +295,14 @@ A closed path closes each of its outlines. A fill takes the non-zero rule, so a 
 36 octets.
 
 <!-- /grph:GRUP -->
+
+![An arm of two groups, the forearm's inside the upper arm's](graphics/arm.png)
+
+[`example/arm`](graphics/example/arm.json): the forearm's group is a member of the upper arm's, its origin at the elbow. Turn the shoulder and the whole arm turns; turn the elbow and only the forearm does, in its parent's frame. The dashed arc is the hand's farthest reach.
+
+![A lamp's glow clipped by the wall of its room](graphics/clip.png)
+
+[`example/clip`](graphics/example/clip.json): the lamp's group is inside a group clipped by the outline of the room on the left. Move the lamp towards the wall: its glow stops there, though the lamp's own frame moves. The dashed circle, outside the clip, shows how far the glow reaches.
 
 `SYMB`, a symbol: a `name`, its `root` group, and its inputs as a run of `INPT`.
 
@@ -727,6 +735,8 @@ A writer checks besides what a reader does not: every id unique and not 0, every
  "fills": {"file": "example/fills", "size": [640, 200], "inputs": {"place": 500}, "controls": [{"input": "place", "label": "Ramp place, in thousandths"}]},
  "labels": {"file": "example/labels", "size": [640, 180]},
  "patterns": {"file": "example/patterns", "size": [640, 200], "inputs": {"value": 2150}, "controls": [{"input": "value", "label": "Value given"}]},
+ "arm": {"file": "example/arm", "size": [360, 420], "inputs": {"shoulder": -40000, "elbow": 70000}, "controls": [{"input": "shoulder", "label": "Shoulder", "divisor": 1000, "unit": "°"}, {"input": "elbow", "label": "Elbow", "divisor": 1000, "unit": "°"}]},
+ "clip": {"file": "example/clip", "size": [640, 330], "inputs": {"x": 260}, "controls": [{"input": "x", "label": "Lamp's x", "divisor": 10, "unit": "mm"}]},
  "colours": {"file": "example/colours", "size": [640, 140]},
  "ramps": {"file": "example/ramps", "size": [640, 200], "inputs": {"place": 650}, "controls": [{"input": "place", "label": "Place, in thousandths"}]}}
 </script>
@@ -745,6 +755,8 @@ A writer checks besides what a reader does not: every id unique and not 0, every
 <link rel="preload" as="fetch" crossorigin href="graphics/example/fills.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/labels.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/patterns.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/arm.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/clip.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/colours.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/ramps.grph">
 <link rel="stylesheet" href="figures.css">
