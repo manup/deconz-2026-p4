@@ -23,7 +23,7 @@
     "mark": {"width": 0.9, "stroke": 5, "fill": 5, "fillKind": "solid", "cap": "round"}
   },
   "textStyles": {
-    "value": {"size": 5, "colour": 2, "weight": 500, "align": "centre"}
+    "value": {"size": 6.5, "colour": 2, "weight": 500, "align": "centre"}
   },
   "groups": {
     "plug": {"symbol": true},
@@ -59,7 +59,7 @@
         "state/power": {"kind": "number", "min": 0, "max": 300, "initial": 0},
         "pressed": {"kind": "trigger"}
       },
-      "hits": [["case", "click", "pressed"]],
+      "hits": [["plug", "click", "pressed"]],
       "drives": [["state/on", "led", "visible"]],
       "timelines": {
         "spin": {"length": 2000, "tracks": [["rotor", "rotation", [[0, 0], [2000, 360]]]]}

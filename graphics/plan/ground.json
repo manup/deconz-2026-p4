@@ -1,0 +1,72 @@
+{
+  "grph": 0,
+  "points": {
+    "t1a": [0, 0], "t1b": [850, 0], "t1c": [850, 300], "t1d": [0, 300],
+    "t2a": [2000, 0], "t2b": [2830, 0], "t2c": [2830, 300], "t2d": [2000, 300],
+    "t3a": [3990, 0], "t3b": [4170, 0], "t3c": [4170, 300], "t3d": [3990, 300],
+    "t4a": [5250, 0], "t4b": [6100, 0], "t4c": [6100, 300], "t4d": [5250, 300],
+    "la": [0, 300], "lb": [300, 300], "lc": [300, 3700], "ld": [0, 3700],
+    "ra": [5800, 300], "rb": [6100, 300], "rc": [6100, 3700], "rd": [5800, 3700],
+    "b1a": [0, 3700], "b1b": [2610, 3700], "b1c": [2610, 4000], "b1d": [0, 4000],
+    "b2a": [3490, 3700], "b2b": [6100, 3700], "b2c": [6100, 4000], "b2d": [3490, 4000],
+    "ia": [300, 300], "ib": [5800, 300], "ic": [5800, 3700], "id": [300, 3700],
+    "s1": [4880, 820], "s2": [5760, 820], "s3": [5760, 2750], "s4": [4880, 2750],
+    "sb1": [5570, 820], "sb2": [5570, 2750],
+    "sa1": [4880, 970], "sa2": [5570, 970], "sa3": [4880, 2600], "sa4": [5570, 2600],
+    "w1": [850, 300], "w2": [2830, 300], "w3": [4170, 300], "door": [2610, 3700],
+    "ceiling": [3050, 2000], "reading": [4400, 1300], "corner": [1050, 2900],
+    "plug": [700, 3250], "repeater": [5550, 3400], "motion": [680, 720],
+    "weather": [560, 1750], "ht": [4300, 3250], "lux": [3410, 680]
+  },
+  "styles": {
+    "wall": {"fill": 3, "fillKind": "solid", "line": "none"},
+    "floor": {"fill": 4, "fillKind": "solid", "line": "none"},
+    "furniture": {"width": 0, "stroke": 2, "fill": 9, "fillKind": "solid"}
+  },
+  "groups": {
+    "spill": {"clip": "room", "order": 0},
+    "furniture": {"order": 1},
+    "openings": {"order": 3},
+    "devices": {"order": 4}
+  },
+  "paths": {
+    "room": {"style": "floor", "order": -1, "closed": true, "start": "ia", "segments": [["line", "ib"], ["line", "ic"], ["line", "id"]]},
+    "walls": {"style": "wall", "order": 2, "closed": true, "start": "t1a",
+              "segments": [["line", "t1b"], ["line", "t1c"], ["line", "t1d"],
+                           ["move", "t2a"], ["line", "t2b"], ["line", "t2c"], ["line", "t2d"],
+                           ["move", "t3a"], ["line", "t3b"], ["line", "t3c"], ["line", "t3d"],
+                           ["move", "t4a"], ["line", "t4b"], ["line", "t4c"], ["line", "t4d"],
+                           ["move", "la"], ["line", "lb"], ["line", "lc"], ["line", "ld"],
+                           ["move", "ra"], ["line", "rb"], ["line", "rc"], ["line", "rd"],
+                           ["move", "b1a"], ["line", "b1b"], ["line", "b1c"], ["line", "b1d"],
+                           ["move", "b2a"], ["line", "b2b"], ["line", "b2c"], ["line", "b2d"]]},
+    "sofa": {"group": "furniture", "style": "furniture", "closed": true, "start": "s1",
+             "segments": [["line", "s2"], ["line", "s3"], ["line", "s4"]]},
+    "sofa-back": {"group": "furniture", "style": "furniture", "order": 1, "start": "sb1", "segments": [["line", "sb2"]]},
+    "sofa-arms": {"group": "furniture", "style": "furniture", "order": 1, "start": "sa1",
+                  "segments": [["line", "sa2"], ["move", "sa3"], ["line", "sa4"]]}
+  },
+  "instances": {
+    "glow-8": {"id": 108, "group": "spill", "file": "light/glow", "symbol": "glow", "at": "ceiling"},
+    "glow-5": {"id": 105, "group": "spill", "file": "light/glow", "symbol": "glow", "at": "reading", "scale": 0.7},
+    "glow-6": {"id": 106, "group": "spill", "file": "light/glow", "symbol": "glow", "at": "corner", "scale": 0.8},
+    "window-1": {"id": 401, "group": "openings", "file": "opening/window", "symbol": "window", "at": "w1", "scale": 1.045},
+    "window-2": {"id": 402, "group": "openings", "file": "opening/window", "symbol": "window", "at": "w2", "scale": 1.055},
+    "window-3": {"id": 403, "group": "openings", "file": "opening/window", "symbol": "window", "at": "w3", "scale": 0.982},
+    "door": {"id": 404, "group": "openings", "file": "opening/door", "symbol": "door", "at": "door", "scale": 0.978,
+             "mirror": "y"},
+    "bulb-8": {"id": 208, "group": "devices", "file": "light/bulb-e27", "symbol": "bulb-e27", "at": "ceiling", "scale": 5},
+    "bulb-5": {"id": 205, "group": "devices", "file": "light/bulb-gu10", "symbol": "bulb-gu10", "at": "reading", "scale": 5},
+    "bulb-6": {"id": 206, "group": "devices", "file": "light/bulb-e14", "symbol": "bulb-e14", "at": "corner", "scale": 5},
+    "plug-4": {"id": 204, "group": "devices", "file": "plug/eu-meter", "symbol": "eu-meter", "at": "plug", "scale": 7},
+    "repeater-1": {"id": 201, "group": "devices", "file": "router/repeater", "symbol": "repeater", "at": "repeater", "scale": 5},
+    "motion-6": {"id": 306, "group": "devices", "file": "sensor/motion", "symbol": "motion", "at": "motion", "scale": 7},
+    "weather-9": {"id": 309, "group": "devices", "file": "sensor/climate-square", "symbol": "climate-square",
+                  "at": "weather", "scale": 11},
+    "ht-4": {"id": 304, "group": "devices", "file": "sensor/climate-round", "symbol": "climate-round", "at": "ht",
+             "scale": 11},
+    "lux-12": {"id": 312, "group": "devices", "file": "sensor/light-level", "symbol": "light-level", "at": "lux",
+               "scale": 9}
+  },
+  "tags": [["room", "room", "Living room"]]
+}

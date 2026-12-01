@@ -47,7 +47,7 @@
         "state/colormode": {"kind": "colour"},
         "pressed": {"kind": "trigger"}
       },
-      "hits": [["glass", "click", "pressed"]],
+      "hits": [["bulb", "click", "pressed"]],
       "drives": [
         ["state/on", "halo-g", "visible"], ["state/on", "lit-g", "visible"],
         ["state/colormode", "glow", "fill"], ["state/colormode", "lit", "fill"]

@@ -17,7 +17,7 @@
     "ramp": {"fill": 1, "fillKind": "ramp", "width": 0.6, "stroke": 2}
   },
   "textStyles": {
-    "value": {"size": 5, "colour": 2, "weight": 500, "align": "centre"}
+    "value": {"size": 6.5, "colour": 2, "weight": 500, "align": "centre"}
   },
   "groups": {
     "sensor": {"symbol": true},

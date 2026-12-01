@@ -12,7 +12,7 @@
   },
   "textStyles": {
     "big": {"size": 8, "colour": 1, "weight": 600, "align": "centre"},
-    "small": {"size": 4.2, "colour": 2, "weight": 500, "align": "centre"}
+    "small": {"size": 4.6, "colour": 2, "weight": 500, "align": "centre"}
   },
   "groups": {
     "sensor": {"symbol": true}
