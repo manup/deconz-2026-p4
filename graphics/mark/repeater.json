@@ -5,44 +5,70 @@
    0,
    0
   ],
-  "e": [
-   10,
-   0
-  ],
   "d": [
    0,
-   3.5
+   -2.8
   ],
   "de": [
-   1.4,
-   3.5
+   1.7,
+   -2.8
   ],
-  "a1s": [
-   -2.83,
-   0.67
+  "l0": [
+   -3.4,
+   8.6
   ],
-  "a1e": [
-   2.83,
-   0.67
+  "l1": [
+   0,
+   0.6
   ],
-  "a2s": [
-   -5.3,
-   -1.8
+  "l2": [
+   3.4,
+   8.6
   ],
-  "a2e": [
-   5.3,
-   -1.8
+  "a0ls": [
+   -3.6,
+   0
+  ],
+  "a0le": [
+   -3.6,
+   -5.6
+  ],
+  "a0rs": [
+   3.6,
+   -5.6
+  ],
+  "a0re": [
+   3.6,
+   0
+  ],
+  "a1ls": [
+   -6.5,
+   1.9
+  ],
+  "a1le": [
+   -6.5,
+   -7.5
+  ],
+  "a1rs": [
+   6.5,
+   -7.5
+  ],
+  "a1re": [
+   6.5,
+   1.9
   ]
  },
  "styles": {
   "face": {
-   "width": 1.4,
-   "stroke": 1,
+   "width": 4,
+   "stroke": 4,
    "fill": 4,
-   "fillKind": "solid"
+   "fillKind": "solid",
+   "cap": "round",
+   "join": "round"
   },
   "glyph": {
-   "width": 1.2,
+   "width": 1.4,
    "stroke": 1,
    "fillKind": "none",
    "cap": "round",
@@ -64,11 +90,79 @@
    "group": "mark",
    "style": "face",
    "order": 0,
-   "start": "e",
+   "start": "a0ls",
    "segments": [
     [
+     "arc",
+     "a0le",
+     "d",
+     "cw"
+    ],
+    [
+     "move",
+     "a0rs"
+    ],
+    [
+     "arc",
+     "a0re",
+     "d",
+     "cw"
+    ],
+    [
+     "move",
+     "a1ls"
+    ],
+    [
+     "arc",
+     "a1le",
+     "d",
+     "cw"
+    ],
+    [
+     "move",
+     "a1rs"
+    ],
+    [
+     "arc",
+     "a1re",
+     "d",
+     "cw"
+    ],
+    [
+     "move",
+     "l0"
+    ],
+    [
+     "line",
+     "l1"
+    ],
+    [
+     "line",
+     "l2"
+    ],
+    [
+     "move",
+     "de"
+    ],
+    [
      "circle",
-     "o"
+     "d"
+    ]
+   ]
+  },
+  "mast": {
+   "group": "mark",
+   "style": "glyph",
+   "order": 2,
+   "start": "l0",
+   "segments": [
+    [
+     "line",
+     "l1"
+    ],
+    [
+     "line",
+     "l2"
     ]
    ]
   },
@@ -88,21 +182,41 @@
    "group": "mark",
    "style": "glyph",
    "order": 2,
-   "start": "a1s",
+   "start": "a0ls",
    "segments": [
     [
      "arc",
-     "a1e",
+     "a0le",
      "d",
      "cw"
     ],
     [
      "move",
-     "a2s"
+     "a0rs"
     ],
     [
      "arc",
-     "a2e",
+     "a0re",
+     "d",
+     "cw"
+    ],
+    [
+     "move",
+     "a1ls"
+    ],
+    [
+     "arc",
+     "a1le",
+     "d",
+     "cw"
+    ],
+    [
+     "move",
+     "a1rs"
+    ],
+    [
+     "arc",
+     "a1re",
      "d",
      "cw"
     ]

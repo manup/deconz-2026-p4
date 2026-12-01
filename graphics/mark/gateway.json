@@ -5,24 +5,76 @@
    0,
    0
   ],
-  "e": [
-   10,
+  "ce": [
+   4,
    0
   ],
-  "ie": [
-   3,
-   0
+  "k0a": [
+   0,
+   -4.7
+  ],
+  "k0b": [
+   0,
+   -6.6
+  ],
+  "k1a": [
+   4.1,
+   2.3
+  ],
+  "k1b": [
+   5.7,
+   3.3
+  ],
+  "k2a": [
+   -4.1,
+   2.3
+  ],
+  "k2b": [
+   -5.7,
+   3.3
+  ],
+  "n0": [
+   0,
+   -8.1
+  ],
+  "n0e": [
+   1.7,
+   -8.1
+  ],
+  "n1": [
+   7,
+   4
+  ],
+  "n1e": [
+   8.7,
+   4
+  ],
+  "n2": [
+   -7,
+   4
+  ],
+  "n2e": [
+   -5.3,
+   4
   ]
  },
  "styles": {
   "face": {
+   "width": 4,
+   "stroke": 4,
+   "fill": 4,
+   "fillKind": "solid",
+   "cap": "round",
+   "join": "round"
+  },
+  "core": {
    "width": 1.4,
-   "stroke": 7,
+   "stroke": 1,
    "fill": 5,
    "fillKind": "solid"
   },
   "glyph": {
-   "width": 1.2,
+   "width": 1.4,
    "stroke": 1,
    "fillKind": "none",
    "cap": "round",
@@ -44,19 +96,123 @@
    "group": "mark",
    "style": "face",
    "order": 0,
-   "start": "e",
+   "start": "ce",
    "segments": [
     [
      "circle",
      "o"
+    ],
+    [
+     "move",
+     "k0a"
+    ],
+    [
+     "line",
+     "k0b"
+    ],
+    [
+     "move",
+     "k1a"
+    ],
+    [
+     "line",
+     "k1b"
+    ],
+    [
+     "move",
+     "k2a"
+    ],
+    [
+     "line",
+     "k2b"
+    ],
+    [
+     "move",
+     "n0e"
+    ],
+    [
+     "circle",
+     "n0"
+    ],
+    [
+     "move",
+     "n1e"
+    ],
+    [
+     "circle",
+     "n1"
+    ],
+    [
+     "move",
+     "n2e"
+    ],
+    [
+     "circle",
+     "n2"
+    ]
+   ]
+  },
+  "links": {
+   "group": "mark",
+   "style": "glyph",
+   "order": 1,
+   "start": "k0a",
+   "segments": [
+    [
+     "line",
+     "k0b"
+    ],
+    [
+     "move",
+     "k1a"
+    ],
+    [
+     "line",
+     "k1b"
+    ],
+    [
+     "move",
+     "k2a"
+    ],
+    [
+     "line",
+     "k2b"
+    ]
+   ]
+  },
+  "nodes": {
+   "group": "mark",
+   "style": "ink",
+   "order": 2,
+   "start": "n0e",
+   "segments": [
+    [
+     "circle",
+     "n0"
+    ],
+    [
+     "move",
+     "n1e"
+    ],
+    [
+     "circle",
+     "n1"
+    ],
+    [
+     "move",
+     "n2e"
+    ],
+    [
+     "circle",
+     "n2"
     ]
    ]
   },
   "core": {
    "group": "mark",
-   "style": "ink",
-   "order": 2,
-   "start": "ie",
+   "style": "core",
+   "order": 3,
+   "start": "ce",
    "segments": [
     [
      "circle",
