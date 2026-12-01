@@ -6,6 +6,8 @@ deCONZ p4 is a prototype of a new deCONZ, the Zigbee gateway. It is one C progra
 
 DDFs are deCONZ v2's device description files. They tell the program how to read and drive each kind of device. `zll.db` is deCONZ v2's database.
 
+p4 uses the same files as deCONZ v2 but splits the work differently. In deCONZ v2 the stick's firmware runs the Zigbee network. In p4 the program runs the network itself, and the stick is only the radio.
+
 ![Two stacks side by side. On the left, deCONZ v2: on the host, deCONZ with the REST API, the devices and the GUI, and the stick's driver, which talks over a serial protocol to a ConBee or RaspBee whose firmware runs the Zigbee network, highlighted. On the right, p4: on the host, the deconz process with the REST API, the web app and the devices, and the Zigbee network itself, highlighted, its own stack in the process; it talks Spinel over USB or a UART to a ConBee or RaspBee running Phoscon RCP, which is only the radio. Both reach the Zigbee devices over 802.15.4, and between them sit what both use: the same zll.db and the same DDFs. A note says a network deCONZ v2 formed is not taken over, so devices are paired again.](docs/images/readme-compare.png)
 
 ## Supported
@@ -80,7 +82,7 @@ The other labels are `sim` (the network against simulated devices), `integration
 
 ## Status
 
-An early prototype, version 0.1.0. The REST API serves API keys, `/devices`, joining, `/lights`, `/sensors`, `/groups` with their scenes, schedules, rules, resource links, the alarm system and deCONZ v2's event stream, each in part; [REST API coverage](docs/rest-api.md) says which calls. It forms a network of its own and doesn't take over one that deCONZ v2 formed, so devices have to be paired again.
+An early prototype, version 0.1.0. The REST API serves API keys, `/devices`, joining, `/lights`, `/sensors`, `/groups` with their scenes, schedules, rules, resource links, the alarm system and deCONZ v2's event stream, each in part. [REST API coverage](docs/rest-api.md) says which calls. It forms a network of its own and doesn't take over one that deCONZ v2 formed, so devices have to be paired again.
 
 ## Documentation
 
