@@ -27,8 +27,8 @@ real frames.
 A **Network** page beside Stats and Devices, in the page's design (`webapp-plan.md` §5):
 
 - every device of the model, the coordinator at the centre, or at a plan's gateway mark
-  (below, 2026-12-01); routers filled, end devices
-  hollow, the unreachable faded; name and short address beside each;
+  (below, 2026-12-01); a router a ring, an end device a triangle (below, 2026-12-02),
+  the unreachable dashed; name and short address beside each;
 - its links: a router's neighbours as their tables say (with their LQI as the line's
   weight), an end device to its parent;
 - laid out by hop from the coordinator, as the v21 map orders its fade-in, settled by a
@@ -182,6 +182,14 @@ The owner, 2026-11-26:
   (`keep-parity.md`). Pinned, it is where its user put it, the rings about it; let go, at
   the gateway mark, else the map's centre. `/devices` still does not list it, as deCONZ v2's
   does not.
+
+- On the links and the nodes' marks, 2026-12-02: "on the map tab in light mode the lines
+  between nodes are too dark and distracting. in dark mode this looks better. also lets
+  have routers be represented by circles (not filled) and end-devices by triangles". So
+  the links have a colour of their own, `--line`, lighter than a hairline in light mode
+  and as before in dark. A router is a ring, an end device a triangle, both hollow; the
+  coordinator stays an amber disc, and a node of no known type, a hollow ring before,
+  is a small square, so that no ring is two things.
 
 So step 4 of §4 becomes: the socket's commands (the http actor reading a client's text
 frames, a socket's event kinds), the frame events on deCONZ v2's stream to the sockets that
