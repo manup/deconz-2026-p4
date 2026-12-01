@@ -46,7 +46,7 @@ Here the codec differs from deCONZ v2 on purpose, which cuts a number to fit its
 
 ![Questions left to right with errors at the end. A frame that is a Default Response, or was answered otherwise, gets none. A frame taken, or a report or a response, goes down to "asks for one?": SUCCESS if its Default Response is not disabled, none if it is. Any other frame gets none when sent to the broadcast endpoint, and otherwise, highlighted, the first error that holds: MALFORMED_COMMAND when its fields are wrong, UNSUPPORTED_CLUSTER for a server side the coordinator's endpoint has not, UNSUP_COMMAND for any other; an error is sent even when the frame disabled the Default Response. Every "none" leads into one bar.](../images/zcl-default.png)
 
-The decision is zcl_codec's; zcl_server sends the Default Response, once the device layer has had the frame. A broadcast or group frame gets none.
+A broadcast or group frame gets none.
 
 ### zcl_server: an IAS zone enrolled
 
