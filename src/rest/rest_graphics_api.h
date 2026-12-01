@@ -45,6 +45,4 @@ RestCallResult RestGraphicsApi_Call(const RestCall *call);
 /* The event the last call made, written into out: 1, else 0 for none. */
 int RestGraphicsApi_TakeEvent(JsonWrite *out);
 
-const GraphicsFiles *RestGraphicsApi_Files(void);
-
 #endif /* REST_GRAPHICS_API_H */

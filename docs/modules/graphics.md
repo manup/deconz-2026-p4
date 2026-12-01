@@ -14,7 +14,7 @@ The graphics module keeps the graphic files: floor plans and device pictures tha
 
 The REST actor keeps the library and calls it on the core thread, for `/graphics` ([the calls](../api/graphics.md)). `--graphics-root` names the files the program comes with, none by default; uploads go to `<appdata>/graphics/<kind>/<name>.grph`, before a shipped file of the same name.
 
-An upload comes as a part file, `<appdata>/graphics/.part/in-<tag>.part`, which the http actor writes as the body arrives once the REST actor has taken the request's key, name and length. The library checks it and renames it into place, or removes it. A scan at start removes the part files a run left.
+An upload comes as a part file, `<appdata>/graphics/.part/in-<tag>.part`, which the http actor writes as the body arrives once the REST actor has taken the request's key, name and length. The library checks it and renames it into place, its directory synced after, or removes it. A scan at start removes the part files a run left.
 
 ## Rules
 

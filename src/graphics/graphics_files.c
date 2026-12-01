@@ -171,23 +171,28 @@ DcStatus GraphicsFiles_Where(const GraphicsFiles *files, const GraphicsFile *fil
     return graphicsPath(files->shipped, name, path, cap);
 }
 
-/* The file at path checked, read in pieces: its verdict, its length and SHA-1 when GOOD. */
-static GraphicsCheckVerdict graphicsCheckFile(const char *path, uint32_t *length, uint8_t hash[DC_SHA1_SIZE])
+/* The file at path checked, read in pieces: its verdict, its length and SHA-1 when GOOD;
+   DC_ERR_IO when it cannot be opened or read, no verdict then. */
+static DcStatus graphicsCheckFile(const char *path, GraphicsCheckVerdict *verdict, uint32_t *length,
+                                  uint8_t hash[DC_SHA1_SIZE])
 {
     uint8_t piece[GRAPHICS_PIECE];
     GraphicsCheck check;
     PlFile file;
+    DcStatus status;
     uint32_t count = 0;
     uint64_t total = 0;
 
     *length = 0;
+    *verdict = GRAPHICS_CHECK_GOING;
 
     if (Pl_FileOpen(&file, path) != DC_OK)
-        return GRAPHICS_CHECK_NOT_GRPH;
+        return DC_ERR_IO;
 
     GraphicsCheck_Init(&check);
 
-    while (Pl_FileRead(&file, piece, sizeof(piece), &count) == DC_OK && count > 0 && total <= GRAPHICS_FILE_BYTES_MAX)
+    while ((status = Pl_FileRead(&file, piece, sizeof(piece), &count)) == DC_OK && count > 0 &&
+           total <= GRAPHICS_FILE_BYTES_MAX)
     {
         total += count;
         if (GraphicsCheck_Feed(&check, piece, count) != GRAPHICS_CHECK_GOING)
@@ -196,11 +201,18 @@ static GraphicsCheckVerdict graphicsCheckFile(const char *path, uint32_t *length
 
     Pl_FileClose(&file);
 
-    if (total > GRAPHICS_FILE_BYTES_MAX)
-        return GRAPHICS_CHECK_SIZE;
+    if (status != DC_OK)
+        return DC_ERR_IO;
 
-    *length = (uint32_t)total;
-    return GraphicsCheck_Finish(&check, hash);
+    *verdict = GRAPHICS_CHECK_SIZE;
+
+    if (total <= GRAPHICS_FILE_BYTES_MAX)
+    {
+        *length = (uint32_t)total;
+        *verdict = GraphicsCheck_Finish(&check, hash);
+    }
+
+    return DC_OK;
 }
 
 /* Each <kind>/<name>.grph under root into the index, as shipped or uploaded. */
@@ -215,7 +227,9 @@ static void graphicsScanRoot(GraphicsFiles *files, const char *root, int isUploa
     uint32_t size = 0;
     uint32_t kindLength;
     uint32_t leafLength;
+    GraphicsCheckVerdict verdict;
     GraphicsFile *file;
+    DcStatus next;
     PlDir kinds;
     PlDir leaves;
     int isDirectory = 0;
@@ -223,18 +237,20 @@ static void graphicsScanRoot(GraphicsFiles *files, const char *root, int isUploa
     if (root[0] == '\0' || Pl_DirOpen(&kinds, root) != DC_OK)
         return;
 
-    while (Pl_DirNext(&kinds, kind, sizeof(kind), &isDirectory) == DC_OK)
+    /* an entry whose name is too long for one of the library's skipped, not the end */
+    while ((next = Pl_DirNext(&kinds, kind, sizeof(kind), &isDirectory)) != DC_ERR_NOT_FOUND)
     {
         kindLength = Dc_strnlen(kind, sizeof(kind));
 
-        if (!isDirectory || Pl_PathJoin(dir, sizeof(dir), root, kind) != DC_OK || Pl_DirOpen(&leaves, dir) != DC_OK)
+        if (next != DC_OK || !isDirectory || Pl_PathJoin(dir, sizeof(dir), root, kind) != DC_OK ||
+            Pl_DirOpen(&leaves, dir) != DC_OK)
             continue;
 
-        while (Pl_DirNext(&leaves, leaf, sizeof(leaf), &isDirectory) == DC_OK)
+        while ((next = Pl_DirNext(&leaves, leaf, sizeof(leaf), &isDirectory)) != DC_ERR_NOT_FOUND)
         {
             leafLength = Dc_strnlen(leaf, sizeof(leaf));
 
-            if (isDirectory || leafLength <= GRAPHICS_SUFFIX_LENGTH ||
+            if (next != DC_OK || isDirectory || leafLength <= GRAPHICS_SUFFIX_LENGTH ||
                 !Dc_streq(leaf + leafLength - GRAPHICS_SUFFIX_LENGTH, GRAPHICS_SUFFIX) ||
                 kindLength + 1 + leafLength - GRAPHICS_SUFFIX_LENGTH > GRAPHICS_NAME_MAX)
                 continue;
@@ -247,7 +263,7 @@ static void graphicsScanRoot(GraphicsFiles *files, const char *root, int isUploa
             files->stats.scanned += 1;
 
             if (!GraphicsFiles_IsName(DcStr_Bounded(name, sizeof(name))) || Pl_PathJoin(path, sizeof(path), dir, leaf) != DC_OK ||
-                graphicsCheckFile(path, &size, hash) != GRAPHICS_CHECK_GOOD)
+                graphicsCheckFile(path, &verdict, &size, hash) != DC_OK || verdict != GRAPHICS_CHECK_GOOD)
             {
                 files->stats.refused += 1;
                 continue;
@@ -289,15 +305,16 @@ static void graphicsRemoveParts(GraphicsFiles *files)
     char path[PL_PATH_MAX];
     char leaf[64];
     PlDir parts;
+    DcStatus next;
     int isDirectory = 0;
 
     if (files->uploads[0] == '\0' || Pl_PathJoin(dir, sizeof(dir), files->uploads, GRAPHICS_PART_DIR) != DC_OK ||
         Pl_DirOpen(&parts, dir) != DC_OK)
         return;
 
-    while (Pl_DirNext(&parts, leaf, sizeof(leaf), &isDirectory) == DC_OK)
+    while ((next = Pl_DirNext(&parts, leaf, sizeof(leaf), &isDirectory)) != DC_ERR_NOT_FOUND)
     {
-        if (!isDirectory && Pl_PathJoin(path, sizeof(path), dir, leaf) == DC_OK && Pl_FileRemove(path) == DC_OK)
+        if (next == DC_OK && !isDirectory && Pl_PathJoin(path, sizeof(path), dir, leaf) == DC_OK && Pl_FileRemove(path) == DC_OK)
             files->stats.parts += 1;
     }
 
@@ -360,8 +377,8 @@ GraphicsFilesVerdict GraphicsFiles_Put(GraphicsFiles *files, DcStr name, const c
                                        int *isNew, GraphicsCheckVerdict *check)
 {
     GraphicsFilesVerdict verdict = GraphicsFiles_Take(files, name, length);
-    char kind[PL_PATH_MAX];
-    char kindName[GRAPHICS_NAME_MAX + 1];
+    char kindDir[PL_PATH_MAX];
+    char kind[GRAPHICS_NAME_MAX + 1];
     char path[PL_PATH_MAX];
     uint8_t hash[DC_SHA1_SIZE];
     uint32_t size = 0;
@@ -371,25 +388,27 @@ GraphicsFilesVerdict GraphicsFiles_Put(GraphicsFiles *files, DcStr name, const c
     *isNew = 0;
     *check = GRAPHICS_CHECK_GOING;
 
-    if (verdict == GRAPHICS_FILES_OK)
-    {
-        *check = graphicsCheckFile(part, &size, hash);
-        if (*check != GRAPHICS_CHECK_GOOD || size != length)
-            verdict = GRAPHICS_FILES_BAD;
-    }
+    if (verdict == GRAPHICS_FILES_OK && graphicsCheckFile(part, check, &size, hash) != DC_OK)
+        verdict = GRAPHICS_FILES_IO;
+    else if (verdict == GRAPHICS_FILES_OK && (*check != GRAPHICS_CHECK_GOOD || size != length))
+        verdict = GRAPHICS_FILES_BAD;
 
     while (verdict == GRAPHICS_FILES_OK && slash < name.length && name.text[slash] != '/')
         slash += 1;
 
     if (verdict == GRAPHICS_FILES_OK)
     {
-        Dc_memcpy(kindName, name.text, slash);
-        kindName[slash] = '\0';
+        Dc_memcpy(kind, name.text, slash);
+        kind[slash] = '\0';
 
-        if (Pl_PathJoin(kind, sizeof(kind), files->uploads, kindName) != DC_OK || Pl_MakeDirs(kind) != DC_OK ||
+        if (Pl_PathJoin(kindDir, sizeof(kindDir), files->uploads, kind) != DC_OK || Pl_MakeDirs(kindDir) != DC_OK ||
             graphicsPath(files->uploads, name, path, sizeof(path)) != DC_OK || Pl_FileRename(part, path) != DC_OK)
             verdict = GRAPHICS_FILES_IO;
     }
+
+    /* the move on the disk too; one not synced is there all the same, until a power cut */
+    if (verdict == GRAPHICS_FILES_OK && Pl_DirSync(kindDir) != DC_OK)
+        files->stats.unsynced += 1;
 
     if (verdict != GRAPHICS_FILES_OK)
     {

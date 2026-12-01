@@ -11,8 +11,6 @@
 #include "dc_mem.h"
 #include "rest_graphics_api.h"
 
-#define REST_GRAPHICS_ADDRESS_MAX (GRAPHICS_NAME_MAX + 32)
-
 /* The library, the core thread's. */
 static GraphicsFiles s_files;
 
@@ -30,11 +28,6 @@ void RestGraphicsApi_Init(const char *shipped, const char *uploads)
     GraphicsFiles_Init(&s_files, shipped, uploads);
     GraphicsFiles_Scan(&s_files);
     s_event.has = 0;
-}
-
-const GraphicsFiles *RestGraphicsApi_Files(void)
-{
-    return &s_files;
 }
 
 static int restGraphicsIsFile(const RestRoute *route)
@@ -282,7 +275,9 @@ static void restGraphicsPut(const RestCall *call, DcStr name)
 /* DELETE: the upload removed, a shipped file of its name shown again. */
 static void restGraphicsDelete(const RestCall *call, DcStr name)
 {
-    char text[REST_GRAPHICS_ADDRESS_MAX + 16];
+    static const char prefix[] = "/graphics/";
+    static const char suffix[] = " deleted.";
+    char text[sizeof(prefix) - 1 + GRAPHICS_NAME_MAX + sizeof(suffix) - 1];
     GraphicsFilesVerdict verdict = GraphicsFiles_Remove(&s_files, name);
     const GraphicsFile *shown;
     DcStr address = call->route->path.address;
@@ -314,13 +309,15 @@ static void restGraphicsDelete(const RestCall *call, DcStr name)
     else
         restGraphicsEvent("deleted", name, 0);
 
-    Dc_memcpy(text, address.text, address.length);
-    Dc_memcpy(text + address.length, " deleted.", 9);
+    /* of the name checked, not the path as it came, which may hold any slashes between */
+    Dc_memcpy(text, prefix, sizeof(prefix) - 1);
+    Dc_memcpy(text + sizeof(prefix) - 1, name.text, name.length);
+    Dc_memcpy(text + sizeof(prefix) - 1 + name.length, suffix, sizeof(suffix) - 1);
     call->answer->status = 200;
     JsonWrite_ArrayBegin(&call->answer->json);
     JsonWrite_ObjectBegin(&call->answer->json);
     JsonWrite_Key(&call->answer->json, DC_STR("success"));
-    JsonWrite_String(&call->answer->json, DcStr_Make(text, address.length + 9));
+    JsonWrite_String(&call->answer->json, DcStr_Make(text, sizeof(prefix) - 1 + name.length + sizeof(suffix) - 1));
     JsonWrite_ObjectEnd(&call->answer->json);
     JsonWrite_ArrayEnd(&call->answer->json);
 }

@@ -143,11 +143,10 @@ static RestTold s_told[REST_TOLD_MAX];
 static char s_apsText[REST_APS_TEXT_MAX];
 static JsonWrite s_eventOut;              /* the event being written */
 static char s_body[REST_BODY_MAX];
-
-static RestSockets s_sockets;                /* each socket's kinds of event, as its commands named them */
+static JsonParseToken s_tokens[REST_TOKENS_MAX];
+static RestSockets s_sockets;             /* each socket's kinds of event, as its commands named them */
 
 DC_STATIC_ASSERT(rest_actor_sockets, REST_SOCKETS_MAX == HTTP_ACTOR_CONN_MAX);
-static JsonParseToken s_tokens[REST_TOKENS_MAX];
 
 static DcStatus restLoadJob(SqlDb *db, void *context)
 {
@@ -483,7 +482,6 @@ static void restAnswerFile(const HttpMsgRequest *request, const RestAnswer *answ
     (void)Rt_Send(msg);
 }
 
-
 /* A handshake: on a path of a resource's stream, /api/<key>/devices/requests, with a key
    known, a socket of that stream; with a key not known, legacy's unauthorized user's
    status. Any other path is legacy's event stream. */
@@ -700,7 +698,8 @@ static void restQueueEvent(RestEvent *entry, JsonWrite *out)
 }
 
 /* The graphic files' event a call made, queued to legacy's stream's sockets that asked
-   for graphics' events alone. */
+   for graphics' events alone; dropped itself rather than push out an event that must
+   arrive when the queue is full. */
 static void restTellGraphics(void)
 {
     char text[256];
@@ -713,6 +712,12 @@ static void restTellGraphics(void)
 
     if (!RestGraphicsApi_TakeEvent(&out) || JsonWrite_Finish(&out, &made) != DC_OK)
         return;
+
+    if (s_rest.eventCount == REST_EVENTS_MAX)
+    {
+        s_rest.eventsDropped++;
+        return;
+    }
 
     entry = restNextEvent(&unused, REST_STREAM_LEGACY);
     entry->wants = REST_SOCKET_GRAPHICS;
@@ -1126,10 +1131,11 @@ static void restOnRequest(struct am_message *msg)
         return;
     }
 
-    /* the body is read before the answer is written over it */
+    /* the body is read before the answer is written over it; a body held, or in its file,
+       is not in the slot */
     bodyLength = request.bodyLength;
 
-    if (bodyLength > REST_BODY_MAX)
+    if (bodyLength > REST_BODY_MAX || request.isHeld || request.bodyFile.length > 0)
         bodyLength = 0;
 
     Dc_memcpy(s_body, slot, bodyLength);
@@ -1309,6 +1315,7 @@ static int restOnMessage(struct am_message *msg)
 DcStatus RestActor_Init(uint16_t httpPort, DcStr version, DcStr deviceName)
 {
     Dc_memset(&s_rest, 0, sizeof(s_rest));
+    RestSockets_Init(&s_sockets);
     s_rest.startMs = (uint32_t)Pl_MonotonicMs();
     RestConfigApi_Init(httpPort, version, deviceName);
     s_rest.loadJob.run = restLoadJob;
