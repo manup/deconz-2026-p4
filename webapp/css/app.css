@@ -22,6 +22,7 @@
     --well: #e4e3de;
     --hair: #dcdad4;
     --hair-strong: #c4c2bb;
+    --line: #d6d4ce;            /* the map's links: under the nodes, never over them */
     --rule: #161719;
     --ink: #161719;
     --muted: #45474c;
@@ -46,6 +47,7 @@
         --well: #26272b;
         --hair: #2c2e33;
         --hair-strong: #3a3c42;
+        --line: #3a3c42;
         --rule: #8e9096;
         --ink: #f4f4f2;
         --muted: #a8aaae;
@@ -68,6 +70,7 @@
     --well: #26272b;
     --hair: #2c2e33;
     --hair-strong: #3a3c42;
+    --line: #3a3c42;
     --rule: #8e9096;
     --ink: #f4f4f2;
     --muted: #a8aaae;
@@ -1376,7 +1379,7 @@ dd {
 /* the drawing's marks, in the map and in its key alike */
 
 .link {
-    stroke: var(--hair-strong);
+    stroke: var(--line);
     stroke-linecap: round;
     stroke-width: 1.4;
     fill: none;
@@ -1461,11 +1464,7 @@ dd {
     fill: var(--page);
     stroke: var(--ink);
     stroke-width: 1.4;
-}
-
-.kind-router .node-dot,
-.node-dot.kind-router {
-    fill: var(--fill);
+    stroke-linejoin: round;
 }
 
 .kind-coordinator .node-dot,

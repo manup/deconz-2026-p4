@@ -11,8 +11,8 @@
 /* The Network page's drawing (docs/internal/network-map-plan.md): the network network.js
    builds, as an SVG after the v21 page's map, and the APS events played on it.
 
-   The coordinator in amber, routers filled, end devices hollow, a node not heard in this
-   run faded; under a device's name its state in a few words, else its network address; a link as thick as its weaker side's LQI. Nodes come in hop by hop from the
+   The coordinator in amber, a router a ring, an end device a triangle, a node of no known
+   type a square, a node not heard in this run dashed; under a device's name its state in a few words, else its network address; a link as thick as its weaker side's LQI. Nodes come in hop by hop from the
    coordinator the first time there are links; a node that moves glides. An event is a
    dot from its source to its destination, whose ring flashes as it lands, amber, or red
    when the request was not delivered. APS source and destination are the ends of a route,
@@ -71,17 +71,36 @@ const MIN_SCALE = 0.72;                 /* the drawing no smaller: 11 units of t
 const KIND_WORDS = {coordinator: 'coordinator', router: 'router', end: 'end device', unknown: 'type not known'};
 const RADIUS = {coordinator: 8, router: 6, end: 5, unknown: 5};
 
+/* A node's mark about its centre, of about r: a circle, a triangle for an end device, a
+   square for a node of no known type; each of about a circle's weight to the eye. */
+function markPath(kind, r) {
+    if (kind === 'end') {
+        const R = r * 1.35;
+        const x = R * Math.sqrt(3) / 2;
+        return 'M0 ' + (-R).toFixed(2) + 'L' + x.toFixed(2) + ' ' + (R / 2).toFixed(2) + 'L' + (-x).toFixed(2) + ' ' +
+               (R / 2).toFixed(2) + 'Z';
+    }
+
+    if (kind === 'unknown') {
+        const a = r * 0.85;
+        return 'M' + -a + ' ' + -a + 'H' + a + 'V' + a + 'H' + -a + 'Z';
+    }
+
+    return 'M' + -r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0Z';
+}
+
 const linkKey = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
 
 function createKey() {
     const item = (cls, text, mark) => h('li', {}, svg('svg', {class: 'net-key-mark', viewBox: '-9 -9 18 18', 'aria-hidden': 'true'},
-                                                     mark || svg('circle', {class: 'node-dot ' + cls, r: 5})), text);
+                                                     mark), text);
+    const node = (kind, more = '') => svg('path', {class: 'node-dot kind-' + kind + more, d: markPath(kind, 5)});
     return h('ul', {class: 'net-key'},
-             item('kind-coordinator', 'coordinator'),
-             item('kind-router', 'router'),
-             item('kind-end', 'end device'),
-             item('kind-unknown', 'type unknown'),
-             item('kind-end is-quiet', 'not heard'),
+             item('', 'coordinator', node('coordinator')),
+             item('', 'router', node('router')),
+             item('', 'end device', node('end')),
+             item('', 'type unknown', node('unknown')),
+             item('', 'not heard', node('end', ' is-quiet')),
              item('', 'link, by LQI', svg('line', {class: 'link', x1: -8, y1: 0, x2: 8, y2: 0})),
              item('', 'route unknown', svg('line', {class: 'route', x1: -8, y1: 0, x2: 8, y2: 0})),
              item('', 'APS frame', svg('circle', {class: 'packet', r: 3})),
@@ -128,7 +147,7 @@ export function create(root, {api, onSelect, onPin, onUnpin, onRenamed, reducedM
     /* ---- the nodes and links ---- */
 
     function createNode(node) {
-        const dot = svg('circle', {class: 'node-dot'});
+        const dot = svg('path', {class: 'node-dot'});
         const halo = svg('circle', {class: 'node-halo'});
         const ring = svg('circle', {class: 'node-ring', opacity: 0});
         const name = svg('text', {class: 'node-name', y: -2});
@@ -177,7 +196,7 @@ export function create(root, {api, onSelect, onPin, onUnpin, onRenamed, reducedM
 
         setClass(el.g, 'is-quiet', !heard);
         setClass(el.g, 'is-pinned', Boolean(p.isPinned));
-        el.dot.setAttribute('r', r);
+        el.dot.setAttribute('d', markPath(node.kind, r));
         el.halo.setAttribute('r', r + 5);
         el.ring.setAttribute('r', r + 3);
 
