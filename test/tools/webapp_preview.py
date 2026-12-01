@@ -23,7 +23,7 @@ group's, and the coordinator's own loopback, which the page skips.
 A REST API of the controls' and the map's few calls, with the key PREVIEWKEY01 alone: a
 device with its name and its sub-devices' commands, GET /config's bridgeid, each router's
 neighbours (none read for the first 20 s, a router's for 40, as after p4's start), each
-device's place on the map, kept while the preview runs, a device deleted, PUT /config's permitjoin, a command POSTed, which the sample's
+device's place on the map and the coordinator's, kept while the preview runs, a device deleted, PUT /config's permitjoin, a command POSTed, which the sample's
 values then show as a light's reports would: on and off a second later, a brightness or
 a colour temperature in steps over three seconds.
 
@@ -306,6 +306,19 @@ def rest(method, parts, body):
     def error(status, address, kind, description):
         return status, [{"error": {"address": address, "description": description, "type": kind}}]
 
+    def position(k, method, path, body):
+        """GET or PUT …/position of a device, or of the coordinator by its uniqueid, as p4 keeps them."""
+        if method == "GET":
+            return 200, PINS.get(k, {"pinned": False})
+        address = "/" + "/".join(path)
+        if body.get("pinned") is False:
+            PINS.pop(k, None)
+        elif all(isinstance(body.get(c), int) and abs(body[c]) <= 100000 for c in ("x", "y")):
+            PINS[k] = {"pinned": True, "x": body["x"], "y": body["y"]}
+        else:
+            return error(400, address, 7, "invalid value for parameter, x")
+        return 200, [{"success": {address: PINS.get(k, {"pinned": False})}}]
+
     if len(parts) < 2 or parts[1] != KEY:
         return error(403, "/" + "/".join(parts[2:]), 1, "unauthorized user")
 
@@ -322,6 +335,10 @@ def rest(method, parts, body):
 
     if method == "GET" and path[:1] == ["devices"] and path[1:] == [mac_of(COORDINATOR), "neighbors"]:
         return neighbors(None)
+
+    if path[:1] == ["devices"] and path[1:] == [mac_of(COORDINATOR), "position"] and \
+            (method == "GET" or (method == "PUT" and isinstance(body, dict))):
+        return position("coordinator", method, path, body)
 
     if method == "PUT" and path == ["config"] and isinstance(body, dict) and "unlock" in body and "permitjoin" not in body:
         seconds = body.get("unlock")
@@ -346,17 +363,8 @@ def rest(method, parts, body):
             return 200, {"name": NAMES[k], "subdevices": subs, "uniqueid": path[1]}
         if method == "GET" and path[2:] == ["neighbors"]:
             return neighbors(k)
-        if path[2:] == ["position"] and method == "GET":
-            return 200, PINS.get(k, {"pinned": False})
-        if path[2:] == ["position"] and method == "PUT" and isinstance(body, dict):
-            address = "/" + "/".join(path)
-            if body.get("pinned") is False:
-                PINS.pop(k, None)
-            elif all(isinstance(body.get(c), int) and abs(body[c]) <= 100000 for c in ("x", "y")):
-                PINS[k] = {"pinned": True, "x": body["x"], "y": body["y"]}
-            else:
-                return error(400, address, 7, "invalid value for parameter, x")
-            return 200, [{"success": {address: PINS.get(k, {"pinned": False})}}]
+        if path[2:] == ["position"] and (method == "GET" or (method == "PUT" and isinstance(body, dict))):
+            return position(k, method, path, body)
         if len(path) == 5 and path[2] == "subdevices" and path[4] == "commands":
             index = next((i for i, sub in enumerate(subs) if sub["uniqueid"] == path[3]), None)
             if index is None:

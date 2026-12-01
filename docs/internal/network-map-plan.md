@@ -116,8 +116,9 @@ The owner, 2026-11-26:
   out around it, kept in `device_gui` (`keep-parity.md`) through p4's own
   `…/devices/<uniqueid>/position` (`http-parity.md`); the panel's Place automatically
   lets it go. deCONZ v2's GUI never reads `flags`, so a bit of it marks a pin, and a node its
-  GUI moves is placed by the map again. The coordinator stays at the centre, as it is no
-  device of the model; on a plan, at its gateway mark (below, 2026-12-01). Names are drawn whole, the drawing fitted to them; a press on the
+  GUI moves is placed by the map again. The coordinator stayed at the centre, as it is no
+  device of the model; on a plan, at its gateway mark (below, 2026-12-01); since
+  2026-12-01 it is moved as a device is (below). Names are drawn whole, the drawing fitted to them; a press on the
   map beside the nodes lets the chosen go. The places are read before the map is first
   drawn, so a pinned node comes in where it was put; the snapshot does not carry them, as
   it is held within one slot.
@@ -172,6 +173,15 @@ The owner, 2026-11-26:
   magnified to fill the frame, the dots, rings, links and names with them. So the map is
   never drawn larger than a pixel a unit, its nodes and packets at their own sizes; the
   plan's packets are the map's, a small amber dot edged in ink.
+
+- On the coordinator's place, 2026-12-01: "the coordinator should also be a device and
+  moveable, in my view it currently sits at a unfortunate position and I can't position it
+  to proper place". So the coordinator is dragged, pinned and let go as a device is, on the
+  map and on the plan's gateway mark, by `…/devices/<its uniqueid>/position`
+  (`http-parity.md`), its place kept in its own `devices` row's `device_gui` row
+  (`keep-parity.md`). Pinned, it is where its user put it, the rings about it; let go, at
+  the gateway mark, else the map's centre. `/devices` still does not list it, as deCONZ v2's
+  does not.
 
 So step 4 of §4 becomes: the socket's commands (the http actor reading a client's text
 frames, a socket's event kinds), the frame events on deCONZ v2's stream to the sockets that

@@ -23,7 +23,9 @@
    A device has one place, the map's and the plan's (places.js): a mark bound to a device is
    drawn at the device's pin when it is pinned, read with the plan and again each time the
    page is shown, so a node dragged on the map is where the plan shows it; a mark dropped on
-   the plan pins its device there, as a node dropped on the map does.
+   the plan pins its device there, as a node dropped on the map does. The gateway mark is
+   the coordinator's, by GET /config's bridge id, and is moved and let go as a device's
+   mark is.
 
    While the page is shown, and its browser tab is not in the background, a socket asks for
    the APS events, as the map's does, and each is played from the mark of its source's
@@ -82,6 +84,7 @@ export const page = {
         let names = new Set([PLAN]);    /* the plan's and every file's it names; the plan's before it is read */
         let devices = new Map();        /* a bound mark's chain → its device's key */
         let gateway = null;             /* the gateway mark's chain */
+        let coordinator = null;         /* the coordinator's key, as /config names it */
         let snapshot = null;            /* the snapshot's devices, their network addresses */
         let byNwk = new Map();          /* a network address → the chain of its device's mark */
         let lastState = null;
@@ -104,7 +107,7 @@ export const page = {
             /* pinned where it is dropped, kept over any read until the PUT is answered; put
                back where it was when the PUT fails, as the map puts a node back */
             onPlace(chain, point) {
-                const key = devices.get(chain);
+                const key = placedKey(chain);
                 const p = toMap(point);
                 if (!key)
                     return;
@@ -189,13 +192,22 @@ export const page = {
                 known.set('/sensors/' + id, sensor);
         }
 
-        /* Each bound device's pin, as the plan's marks' places; a device not pinned at its
-           mark's point. */
+        /* The key a mark places: its device's, or the coordinator's for the gateway mark; null for none. */
+        function placedKey(chain) {
+            return devices.get(chain) || (chain !== null && chain === gateway ? coordinator : null);
+        }
+
+        /* The marks that place something: chain → key. */
+        function placedMarks() {
+            return new Map([...devices, ...(gateway && coordinator ? [[gateway, coordinator]] : [])]);
+        }
+
+        /* Each placed mark's pin, as the plan's marks' places; one not pinned at its mark's point. */
         async function readPlaces(isCurrent = () => true) {
             const read = new Map();
 
-            /* a device whose place cannot be read keeps the one it had */
-            for (const [chain, key] of devices) {
+            /* one whose place cannot be read keeps the one it had */
+            for (const [chain, key] of placedMarks()) {
                 try {
                     const p = await api.position(key);
                     if (p && p.pinned && Number.isFinite(p.x) && Number.isFinite(p.y))
@@ -274,7 +286,7 @@ export const page = {
                         drawing.focusList();
                     },
                     onUnpin() {
-                        api.unpin(key).then(() => readPlaces()).catch((error) => say(error.message));
+                        api.unpin(placedKey(chosen)).then(() => readPlaces()).catch((error) => say(error.message));
                     },
                     onRenamed: () => refresh(),
                 });
@@ -381,7 +393,7 @@ export const page = {
 
             try {
                 const {plan, resolve} = await files();
-                const links = await api.resourceLinks();
+                const [links, config] = await Promise.all([api.resourceLinks(), api.config()]);
                 await hear();
 
                 if (mine !== loading)
@@ -390,6 +402,7 @@ export const page = {
                 bindings = bindingsOf(links, PLAN);
                 devices = markDevices(plan, bindings, known);
                 gateway = (marksOf(plan).find((m) => m.item.file === 'mark/gateway') || {}).chain || null;
+                coordinator = keyOf(config && config.bridgeid);
                 index();
 
                 /* the places read before the plan is drawn, so no mark jumps to its pin */
@@ -399,7 +412,7 @@ export const page = {
 
                 drawing.say('');
                 drawing.load(plan, resolve);
-                drawing.setDraggable(devices.keys());
+                drawing.setDraggable(placedMarks().keys());
                 isLoaded = true;
                 feed();
             } catch (error) {

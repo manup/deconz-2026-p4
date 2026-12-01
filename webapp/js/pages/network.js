@@ -20,22 +20,23 @@
    background, it is closed, so p4 makes none.
 
    With a key, nothing is drawn until p4 has read the coordinator's table and every
-   device's place is known (or a call failed, or READY_MS passed), so the map comes in
-   from the coordinator rather than as rows that then move, a pinned node where it was
+   device's place, and the coordinator's, is known (or a call failed, or READY_MS passed),
+   so the map comes in from the coordinator rather than as rows that then move, a pinned node where it was
    put; a table p4 has not read yet is asked again after UNREAD_AGAIN_MS. The nodes are
    laid out again only when the network's shape changed, its nodes, hops, links and pins:
    a name, an LQI or a table read again moves nothing.
 
-   A node dropped is pinned at once and its place kept by PUT …/position; one let go
-   placed by the layout again. A PUT that fails puts the node back as it was, and says
-   why in the tool bar.
+   A node dropped, the coordinator's too, is pinned at once and its place kept by PUT
+   …/position; one let go placed by the layout again. A PUT that fails puts the node back
+   as it was, and says why in the tool bar.
 
-   A device has one place, the map's and the plan's (places.js). With the gateway's plan the
-   map is drawn on it: the plan read each time the page is shown, before the map is first drawn, its resource
-   links and the lights' and sensors' uniqueids telling which device each mark is; a device
-   bound to a mark and not pinned held at the mark, the coordinator at the gateway's mark.
-   Each time the page is shown the places are read again, so a mark dragged on the plan is
-   where the map shows its node. A gateway with no plan draws the map as before. */
+   A device has one place, the map's and the plan's (places.js). The gateway's plan, not
+   drawn, gives the places: read each time the page is shown, before the map is first
+   drawn, its resource links and the lights' and sensors' uniqueids telling which device
+   each mark is; a device bound to a mark and not pinned held at the mark, the coordinator
+   not pinned at the gateway's mark. Each time the page is shown the places are read
+   again, so a mark dragged on the plan is where the map shows its node. A gateway with no
+   plan lays the map out about the coordinator. */
 
 import * as view from '../views/network.js';
 import {ApsStream} from '../aps.js';
@@ -154,17 +155,24 @@ export const page = {
             drawing.setNetwork(built, positions);
         }
 
-        /* every device of the snapshot asked for its place */
+        /* What has a place to ask for: the coordinator and every device of the snapshot, [{key, ieee}]. */
+        function placeable() {
+            return [...(coordinator ? [{key: coordinator, ieee: '0x' + coordinator}] : []),
+                    ...(devices || []).map((device) => ({key: keyOf(device.ieee), ieee: device.ieee}))];
+        }
+
+        /* every one asked for its place */
         function pinsKnown() {
-            return Array.isArray(devices) && devices.every((device) => pinAsked.has(keyOf(device.ieee)));
+            return Array.isArray(devices) && placeable().every(({key}) => pinAsked.has(key));
         }
 
         /* A node pinned at p, or let go (p null): drawn so at once, then kept. */
         async function place(key, p) {
             const before = pins.get(key) || null;
             const node = built && built.nodes.get(key);
+            const ieee = node && (node.device ? node.device.ieee : node.kind === 'coordinator' ? '0x' + key : null);
 
-            if (!node || !node.device)
+            if (!ieee)
                 return;
 
             if (p)
@@ -176,9 +184,9 @@ export const page = {
 
             try {
                 if (p)
-                    await api.pin(node.device.ieee, p.x, p.y);
+                    await api.pin(ieee, p.x, p.y);
                 else
-                    await api.unpin(node.device.ieee);
+                    await api.unpin(ieee);
 
                 say('');
             } catch (failed) {
@@ -240,17 +248,15 @@ export const page = {
                 };
 
             /* every place in one turn, one call after another: each is a lookup of p4's */
-            const unasked = (devices || []).filter((device) => !pinAsked.has(keyOf(device.ieee)));
+            const unasked = placeable().filter(({key}) => !pinAsked.has(key));
 
             if (unasked.length > 0)
                 return async () => {
-                    for (const device of unasked) {
-                        const key = keyOf(device.ieee);
-
+                    for (const {key, ieee} of unasked) {
                         pinAsked.add(key);
 
                         try {
-                            const position = await api.position(device.ieee);
+                            const position = await api.position(ieee);
 
                             if (position && position.pinned && Number.isFinite(position.x) && Number.isFinite(position.y))
                                 pins.set(key, {x: position.x, y: position.y});

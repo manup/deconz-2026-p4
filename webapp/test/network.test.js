@@ -178,6 +178,22 @@ test('on a plan: the coordinator at the gateway, a node held at its mark and not
     assert.deepEqual(at.get('000b57fffe000001'), {x: 520, y: 120, isPinned: true}, 'its pin, not its mark');
 });
 
+test('the coordinator pinned: at its pin, marked pinned, before the gateway; the others on their rings about it', () => {
+    const pin = {x: -300, y: 450};
+    const at = layoutNetwork(sample(), null, new Map([[C, pin]]), {origin: {x: 400, y: 300}});
+    const network = sample();
+
+    assert.deepEqual(at.get(C), {...pin, isPinned: true});
+
+    for (const [key, p] of at) {
+        const node = network.nodes.get(key);
+        if (key === C || p.isApart || node.hop !== 1)
+            continue;
+        const r = Math.hypot(p.x - pin.x, p.y - pin.y);
+        assert.ok(Math.abs(r - RING) < RING * 0.5, key + ' ' + r.toFixed(0) + ' from the coordinator, its ring ' + RING);
+    }
+});
+
 test('about a gateway away from the middle: the nodes on their rings about it, a coordinator drawn before moved to it', () => {
     const origin = {x: 900, y: 700};
     const at = layoutNetwork(sample(), null, new Map(), {origin});

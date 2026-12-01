@@ -26,7 +26,8 @@
    its neighbours, each side's LQI and the table's age, and its Delete. Escape, or a press on the map
    beside the nodes, lets it go. A device's node dragged is pinned where it is dropped
    (onPin), its pin told in its panel alone, the others laid out around it; the panel's Place automatically
-   lets it go again (onUnpin). The coordinator stays at the centre, or at a plan's gateway mark.
+   lets it go again (onUnpin). The coordinator is moved and let go as a device is; unpinned, it is
+   at the centre, or at a plan's gateway mark.
 
    With a plan (setGround) the plan is the map's ground, in its frame, a map unit a
    centimetre of it (places.js): its walls, windows and doors drawn faint under the links,
@@ -423,7 +424,7 @@ export function create(root, {api, onSelect, onPin, onUnpin, onRenamed, reducedM
 
         isClickTaken = false;
 
-        if (event.button !== 0 || !onPin || !node || !node.device || !point || !el.at)
+        if (event.button !== 0 || !onPin || !node || (!node.device && node.kind !== 'coordinator') || !point || !el.at)
             return;
 
         drag = {el, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
