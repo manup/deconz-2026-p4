@@ -1,0 +1,564 @@
+{
+  "grph": 0,
+  "points": {
+    "frame.a": [-42.8, -53], "frame.b": [42.8, -53], "frame.bc": [42.8, -51.8], "frame.c": [44, -51.8],
+    "frame.d": [44, 58.8], "frame.dc": [42.8, 58.8], "frame.e": [42.8, 60], "frame.f": [-42.8, 60],
+    "frame.fc": [-42.8, 58.8], "frame.g": [-44, 58.8], "frame.h": [-44, -51.8], "frame.hc": [-42.8, -51.8],
+    "sash.a": [-38.9, -48.5], "sash.b": [38.9, -48.5], "sash.bc": [38.9, -47.9], "sash.c": [39.5, -47.9],
+    "sash.d": [39.5, 54.9], "sash.dc": [38.9, 54.9], "sash.e": [38.9, 55.5], "sash.f": [-38.9, 55.5],
+    "sash.fc": [-38.9, 54.9], "sash.g": [-39.5, 54.9], "sash.h": [-39.5, -47.9], "sash.hc": [-38.9, -47.9],
+    "glint-1.0": [-30, 34], "glint-1.1": [-14, 18], "glint-2.0": [-30, 43], "glint-2.1": [-6, 19],
+    "cord-top": [0, -41], "rail": [0, -6.05], "cord-l": [-24, -41], "cord-l-end": [-24, -6.05], "cord-r": [24, -41],
+    "cord-r-end": [24, -6.05], "s-tl": [-36, -0.5], "s-tr": [36, -0.5], "s-br": [36, 0.5], "s-bl": [-36, 0.5],
+    "slat-0": [0, -37], "slat-1": [0, -35.45], "slat-2": [0, -33.9], "slat-3": [0, -32.35], "slat-4": [0, -30.8],
+    "slat-5": [0, -29.25], "slat-6": [0, -27.7], "slat-7": [0, -26.15], "slat-8": [0, -24.6], "slat-9": [0, -23.05],
+    "slat-10": [0, -21.5], "slat-11": [0, -19.95], "slat-12": [0, -18.4], "slat-13": [0, -16.85],
+    "slat-14": [0, -15.3], "slat-15": [0, -13.75], "slat-16": [0, -12.2], "slat-17": [0, -10.65],
+    "bottom-rail.a": [-36.3, -1.6], "bottom-rail.b": [36.3, -1.6], "bottom-rail.bc": [36.3, -0.4],
+    "bottom-rail.c": [37.5, -0.4], "bottom-rail.d": [37.5, 0.4], "bottom-rail.dc": [36.3, 0.4],
+    "bottom-rail.e": [36.3, 1.6], "bottom-rail.f": [-36.3, 1.6], "bottom-rail.fc": [-36.3, 0.4],
+    "bottom-rail.g": [-37.5, 0.4], "bottom-rail.h": [-37.5, -0.4], "bottom-rail.hc": [-36.3, -0.4],
+    "headrail.a": [-37.4, -49], "headrail.b": [37.4, -49], "headrail.bc": [37.4, -47.4], "headrail.c": [39, -47.4],
+    "headrail.d": [39, -42.6], "headrail.dc": [37.4, -42.6], "headrail.e": [37.4, -41], "headrail.f": [-37.4, -41],
+    "headrail.fc": [-37.4, -42.6], "headrail.g": [-39, -42.6], "headrail.h": [-39, -47.4],
+    "headrail.hc": [-37.4, -47.4], "headrail-lip.0": [-36.5, -43.6], "headrail-lip.1": [36.5, -43.6],
+    "label-l": [-15, 66], "label-r": [15, 66]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "detail": {"width": 0.6, "stroke": 2, "cap": "round", "join": "round"},
+    "detail-fill": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "fine": {"width": 0.45, "stroke": 3, "cap": "round", "join": "round"},
+    "none": {"fillKind": "none", "line": "none"},
+    "slat": {"width": 0.55, "stroke": 1, "fill": 4, "fillKind": "solid", "join": "round"}
+  },
+  "textStyles": {
+    "value": {"size": 5.2, "colour": 2, "weight": 500, "align": "centre"}
+  },
+  "groups": {
+    "blind": {"symbol": true},
+    "slat-0": {"parent": "blind", "origin": "slat-0", "order": 10},
+    "slat-1": {"parent": "blind", "origin": "slat-1", "order": 11},
+    "slat-2": {"parent": "blind", "origin": "slat-2", "order": 12},
+    "slat-3": {"parent": "blind", "origin": "slat-3", "order": 13},
+    "slat-4": {"parent": "blind", "origin": "slat-4", "order": 14},
+    "slat-5": {"parent": "blind", "origin": "slat-5", "order": 15},
+    "slat-6": {"parent": "blind", "origin": "slat-6", "order": 16},
+    "slat-7": {"parent": "blind", "origin": "slat-7", "order": 17},
+    "slat-8": {"parent": "blind", "origin": "slat-8", "order": 18},
+    "slat-9": {"parent": "blind", "origin": "slat-9", "order": 19},
+    "slat-10": {"parent": "blind", "origin": "slat-10", "order": 20},
+    "slat-11": {"parent": "blind", "origin": "slat-11", "order": 21},
+    "slat-12": {"parent": "blind", "origin": "slat-12", "order": 22},
+    "slat-13": {"parent": "blind", "origin": "slat-13", "order": 23},
+    "slat-14": {"parent": "blind", "origin": "slat-14", "order": 24},
+    "slat-15": {"parent": "blind", "origin": "slat-15", "order": 25},
+    "slat-16": {"parent": "blind", "origin": "slat-16", "order": 26},
+    "slat-17": {"parent": "blind", "origin": "slat-17", "order": 27},
+    "rail": {"parent": "blind", "origin": "rail", "order": 40}
+  },
+  "paths": {
+    "frame": {"group": "blind", "style": "detail-fill", "closed": true, "order": 1, "start": "frame.a", "segments": [["line", "frame.b"], ["arc", "frame.c", "frame.bc"], ["line", "frame.d"], ["arc", "frame.e", "frame.dc"], ["line", "frame.f"], ["arc", "frame.g", "frame.fc"], ["line", "frame.h"], ["arc", "frame.a", "frame.hc"]]},
+    "sash": {"group": "blind", "style": "fine", "closed": true, "order": 2, "start": "sash.a", "segments": [["line", "sash.b"], ["arc", "sash.c", "sash.bc"], ["line", "sash.d"], ["arc", "sash.e", "sash.dc"], ["line", "sash.f"], ["arc", "sash.g", "sash.fc"], ["line", "sash.h"], ["arc", "sash.a", "sash.hc"]]},
+    "glint-1": {"group": "blind", "style": "fine", "order": 3, "start": "glint-1.0", "segments": [["line", "glint-1.1"]]},
+    "glint-2": {"group": "blind", "style": "fine", "order": 3, "start": "glint-2.0", "segments": [["line", "glint-2.1"]]},
+    "cord-l": {"group": "blind", "style": "detail", "order": 4, "start": "cord-l", "segments": [["line", "cord-l-end"]]},
+    "cord-r": {"group": "blind", "style": "detail", "order": 4, "start": "cord-r", "segments": [["line", "cord-r-end"]]},
+    "slat-0": {"group": "slat-0", "style": "slat", "closed": true, "start": "s-tl", "segments": [["line", "s-tr"], ["line", "s-br"], ["line", "s-bl"]]},
+    "slat-1": {"group": "slat-1", "style": "slat", "closed": true, "start": "s-tl", "segments": [["line", "s-tr"], ["line", "s-br"], ["line", "s-bl"]]},
+    "slat-2": {"group": "slat-2", "style": "slat", "closed": true, "start": "s-tl", "segments": [["line", "s-tr"], ["line", "s-br"], ["line", "s-bl"]]},
+    "slat-3": {"group": "slat-3", "style": "slat", "closed": true, "start": "s-tl", "segments": [["line", "s-tr"], ["line", "s-br"], ["line", "s-bl"]]},
+    "slat-4": {"group": "slat-4", "style": "slat", "closed": true, "start": "s-tl", "segments": [["line", "s-tr"], ["line", "s-br"], ["line", "s-bl"]]},
+    "slat-5": {"group": "slat-5", "style": "slat", "closed": true, "start": "s-tl", "segments": [["line", "s-tr"], ["line", "s-br"], ["line", "s-bl"]]},
+    "slat-6": {"group": "slat-6", "style": "slat", "closed": true, "start": "s-tl", "segments": [["line", "s-tr"], ["line", "s-br"], ["line", "s-bl"]]},
+    "slat-7": {"group": "slat-7", "style": "slat", "closed": true, "start": "s-tl", "segments": [["line", "s-tr"], ["line", "s-br"], ["line", "s-bl"]]},
+    "slat-8": {"group": "slat-8", "style": "slat", "closed": true, "start": "s-tl", "segments": [["line", "s-tr"], ["line", "s-br"], ["line", "s-bl"]]},
+    "slat-9": {"group": "slat-9", "style": "slat", "closed": true, "start": "s-tl", "segments": [["line", "s-tr"], ["line", "s-br"], ["line", "s-bl"]]},
+    "slat-10": {"group": "slat-10", "style": "slat", "closed": true, "start": "s-tl", "segments": [["line", "s-tr"], ["line", "s-br"], ["line", "s-bl"]]},
+    "slat-11": {"group": "slat-11", "style": "slat", "closed": true, "start": "s-tl", "segments": [["line", "s-tr"], ["line", "s-br"], ["line", "s-bl"]]},
+    "slat-12": {"group": "slat-12", "style": "slat", "closed": true, "start": "s-tl", "segments": [["line", "s-tr"], ["line", "s-br"], ["line", "s-bl"]]},
+    "slat-13": {"group": "slat-13", "style": "slat", "closed": true, "start": "s-tl", "segments": [["line", "s-tr"], ["line", "s-br"], ["line", "s-bl"]]},
+    "slat-14": {"group": "slat-14", "style": "slat", "closed": true, "start": "s-tl", "segments": [["line", "s-tr"], ["line", "s-br"], ["line", "s-bl"]]},
+    "slat-15": {"group": "slat-15", "style": "slat", "closed": true, "start": "s-tl", "segments": [["line", "s-tr"], ["line", "s-br"], ["line", "s-bl"]]},
+    "slat-16": {"group": "slat-16", "style": "slat", "closed": true, "start": "s-tl", "segments": [["line", "s-tr"], ["line", "s-br"], ["line", "s-bl"]]},
+    "slat-17": {"group": "slat-17", "style": "slat", "closed": true, "start": "s-tl", "segments": [["line", "s-tr"], ["line", "s-br"], ["line", "s-bl"]]},
+    "bottom-rail": {"group": "rail", "style": "body", "closed": true, "start": "bottom-rail.a", "segments": [["line", "bottom-rail.b"], ["arc", "bottom-rail.c", "bottom-rail.bc"], ["line", "bottom-rail.d"], ["arc", "bottom-rail.e", "bottom-rail.dc"], ["line", "bottom-rail.f"], ["arc", "bottom-rail.g", "bottom-rail.fc"], ["line", "bottom-rail.h"], ["arc", "bottom-rail.a", "bottom-rail.hc"]]},
+    "headrail": {"group": "blind", "style": "body", "closed": true, "order": 50, "start": "headrail.a", "segments": [["line", "headrail.b"], ["arc", "headrail.c", "headrail.bc"], ["line", "headrail.d"], ["arc", "headrail.e", "headrail.dc"], ["line", "headrail.f"], ["arc", "headrail.g", "headrail.fc"], ["line", "headrail.h"], ["arc", "headrail.a", "headrail.hc"]]},
+    "headrail-lip": {"group": "blind", "style": "detail", "order": 51, "start": "headrail-lip.0", "segments": [["line", "headrail-lip.1"]]}
+  },
+  "texts": {
+    "lift": {"group": "blind", "style": "value", "at": "label-l", "text": "lift {} %", "input": "state/lift", "divisor": 1, "decimals": 0},
+    "tilt": {"group": "blind", "style": "value", "at": "label-r", "text": "tilt {} %", "input": "state/tilt", "divisor": 1, "decimals": 0}
+  },
+  "symbols": {
+    "venetian-blind": {
+      "root": "blind",
+      "inputs": {
+        "state/lift": {
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "initial": 100
+        },
+        "state/tilt": {
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "initial": 0
+        }
+      },
+      "timelines": {
+        "lift": {
+          "length": 1000,
+          "tracks": [
+            [
+              "rail",
+              "y",
+              [
+                [
+                  0,
+                  -6.049999999999999
+                ],
+                [
+                  1000,
+                  52.6
+                ]
+              ]
+            ],
+            [
+              "cord-l-end",
+              "y",
+              [
+                [
+                  0,
+                  -6.049999999999999
+                ],
+                [
+                  1000,
+                  52.6
+                ]
+              ]
+            ],
+            [
+              "cord-r-end",
+              "y",
+              [
+                [
+                  0,
+                  -6.049999999999999
+                ],
+                [
+                  1000,
+                  52.6
+                ]
+              ]
+            ],
+            [
+              "slat-0",
+              "y",
+              [
+                [
+                  0,
+                  -37.0
+                ],
+                [
+                  0,
+                  -37.0
+                ],
+                [
+                  1000,
+                  -37.0
+                ]
+              ]
+            ],
+            [
+              "slat-1",
+              "y",
+              [
+                [
+                  0,
+                  -35.45
+                ],
+                [
+                  59,
+                  -32.0
+                ],
+                [
+                  1000,
+                  -32.0
+                ]
+              ]
+            ],
+            [
+              "slat-2",
+              "y",
+              [
+                [
+                  0,
+                  -33.9
+                ],
+                [
+                  118,
+                  -27.0
+                ],
+                [
+                  1000,
+                  -27.0
+                ]
+              ]
+            ],
+            [
+              "slat-3",
+              "y",
+              [
+                [
+                  0,
+                  -32.35
+                ],
+                [
+                  176,
+                  -22.0
+                ],
+                [
+                  1000,
+                  -22.0
+                ]
+              ]
+            ],
+            [
+              "slat-4",
+              "y",
+              [
+                [
+                  0,
+                  -30.8
+                ],
+                [
+                  235,
+                  -17.0
+                ],
+                [
+                  1000,
+                  -17.0
+                ]
+              ]
+            ],
+            [
+              "slat-5",
+              "y",
+              [
+                [
+                  0,
+                  -29.25
+                ],
+                [
+                  294,
+                  -12.0
+                ],
+                [
+                  1000,
+                  -12.0
+                ]
+              ]
+            ],
+            [
+              "slat-6",
+              "y",
+              [
+                [
+                  0,
+                  -27.7
+                ],
+                [
+                  353,
+                  -7.0
+                ],
+                [
+                  1000,
+                  -7.0
+                ]
+              ]
+            ],
+            [
+              "slat-7",
+              "y",
+              [
+                [
+                  0,
+                  -26.15
+                ],
+                [
+                  412,
+                  -2.0
+                ],
+                [
+                  1000,
+                  -2.0
+                ]
+              ]
+            ],
+            [
+              "slat-8",
+              "y",
+              [
+                [
+                  0,
+                  -24.6
+                ],
+                [
+                  471,
+                  3.0
+                ],
+                [
+                  1000,
+                  3.0
+                ]
+              ]
+            ],
+            [
+              "slat-9",
+              "y",
+              [
+                [
+                  0,
+                  -23.049999999999997
+                ],
+                [
+                  529,
+                  8.0
+                ],
+                [
+                  1000,
+                  8.0
+                ]
+              ]
+            ],
+            [
+              "slat-10",
+              "y",
+              [
+                [
+                  0,
+                  -21.5
+                ],
+                [
+                  588,
+                  13.0
+                ],
+                [
+                  1000,
+                  13.0
+                ]
+              ]
+            ],
+            [
+              "slat-11",
+              "y",
+              [
+                [
+                  0,
+                  -19.95
+                ],
+                [
+                  647,
+                  18.0
+                ],
+                [
+                  1000,
+                  18.0
+                ]
+              ]
+            ],
+            [
+              "slat-12",
+              "y",
+              [
+                [
+                  0,
+                  -18.4
+                ],
+                [
+                  706,
+                  23.0
+                ],
+                [
+                  1000,
+                  23.0
+                ]
+              ]
+            ],
+            [
+              "slat-13",
+              "y",
+              [
+                [
+                  0,
+                  -16.849999999999998
+                ],
+                [
+                  765,
+                  28.0
+                ],
+                [
+                  1000,
+                  28.0
+                ]
+              ]
+            ],
+            [
+              "slat-14",
+              "y",
+              [
+                [
+                  0,
+                  -15.3
+                ],
+                [
+                  824,
+                  33.0
+                ],
+                [
+                  1000,
+                  33.0
+                ]
+              ]
+            ],
+            [
+              "slat-15",
+              "y",
+              [
+                [
+                  0,
+                  -13.75
+                ],
+                [
+                  882,
+                  38.0
+                ],
+                [
+                  1000,
+                  38.0
+                ]
+              ]
+            ],
+            [
+              "slat-16",
+              "y",
+              [
+                [
+                  0,
+                  -12.2
+                ],
+                [
+                  941,
+                  43.0
+                ],
+                [
+                  1000,
+                  43.0
+                ]
+              ]
+            ],
+            [
+              "slat-17",
+              "y",
+              [
+                [
+                  0,
+                  -10.649999999999999
+                ],
+                [
+                  1000,
+                  48.0
+                ]
+              ]
+            ]
+          ]
+        },
+        "tilt": {
+          "length": 1000,
+          "tracks": [
+            [
+              "s-tl",
+              "y",
+              [
+                [
+                  0,
+                  -0.45
+                ],
+                [
+                  1000,
+                  -2.95
+                ]
+              ]
+            ],
+            [
+              "s-tr",
+              "y",
+              [
+                [
+                  0,
+                  -0.45
+                ],
+                [
+                  1000,
+                  -2.95
+                ]
+              ]
+            ],
+            [
+              "s-bl",
+              "y",
+              [
+                [
+                  0,
+                  0.45
+                ],
+                [
+                  1000,
+                  2.95
+                ]
+              ]
+            ],
+            [
+              "s-br",
+              "y",
+              [
+                [
+                  0,
+                  0.45
+                ],
+                [
+                  1000,
+                  2.95
+                ]
+              ]
+            ]
+          ]
+        }
+      },
+      "machines": {
+        "lift": {
+          "initial": "s",
+          "states": {
+            "s": {
+              "timeline": "lift",
+              "mode": "scrub",
+              "input": "state/lift"
+            }
+          }
+        },
+        "tilt": {
+          "initial": "s",
+          "states": {
+            "s": {
+              "timeline": "tilt",
+              "mode": "scrub",
+              "input": "state/tilt"
+            }
+          }
+        }
+      }
+    }
+  }
+}
