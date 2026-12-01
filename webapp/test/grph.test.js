@@ -15,7 +15,7 @@ import {join} from 'node:path';
 import {CHUNKS, GrphError, checkReferences, checkStructure, read, recordSize, write} from '../js/grph.js';
 import {createRunner, labelText, lengthOf, lightColour, pose, segmentsOf, symbolAt, trackValue} from '../js/grph-pose.js';
 import {boundsOf, colourOf, fit, paint, rampColour, THEME_LIGHT} from '../js/grph-paint.js';
-import {lastEvents} from '../js/grph-figures.js';
+import {lastEvents, preset} from '../js/grph-figures.js';
 
 const GRAPHICS = new URL('../../graphics/', import.meta.url).pathname;
 
@@ -535,4 +535,11 @@ test('a figure says its last four events, the latest last', () => {
     for (const [name, value] of [['enter', 1], ['press', 1], ['release', 1], ['click', 1], ['leave', 1]])
         said = lastEvents(said, {name, value});
     assert.deepEqual(said, ['press 1', 'release 1', 'click 1', 'leave 1']);
+});
+
+test('a figure\'s value button gives its number to the control\'s input, a preset each input it holds', () => {
+    const control = {input: 'state/lightlevel', label: 'Light'};
+    assert.deepEqual(preset(control, 3002), {text: '3002', inputs: {'state/lightlevel': 3002}});
+    assert.deepEqual(preset(control, {label: '160 lx', inputs: {'state/lightlevel': 22042, 'state/lux': 160}}),
+                     {text: '160 lx', inputs: {'state/lightlevel': 22042, 'state/lux': 160}});
 });
