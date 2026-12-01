@@ -34,7 +34,7 @@ export function seenText(device, state) {
 }
 
 /* The rename call of a device by what GET /devices/<uniqueid> says of it: {path, body} of its
-   first sub-device, a light's unless its type is a sensor's (ZHA…, CLIP…); null for none. */
+   first sub-device, a light's unless its type is a sensor's (ZHA…, ZLL…, CLIP…); null for none. */
 export function renameCall(described, name) {
     const sub = described && Array.isArray(described.subdevices) ? described.subdevices[0] : null;
 
@@ -45,7 +45,7 @@ export function renameCall(described, name) {
     return {path: (isSensor ? '/sensors/' : '/lights/') + sub.uniqueid, body: {name}};
 }
 
-/* The panel of one device: {elements, draw(device, state, now), setPinned(isPinned), setName(name)}.
+/* The panel of one device: {elements, draw(now, device, state), setPinned(isPinned), setName(name)}.
    model: {name, sub, device, isCoordinator, extra}, extra the elements below the rest;
    loader the page's command loader (device-controls.js). */
 export function devicePanel({api, loader, model, onClose, onUnpin, onRenamed}) {

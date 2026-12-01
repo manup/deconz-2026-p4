@@ -88,6 +88,7 @@ export const page = {
         let shown = false;
         let chosen = null;              /* the chosen mark's chain */
         let panel = null;               /* its device's panel, null for the plan's counts */
+        let panelFor = '';              /* what the panel was built for: the chain, its device, whether heard */
         let places = new Map();         /* the marks' pins as last read, by chain */
         const dropped = new Map();      /* marks dropped whose PUT is not answered yet: their points, by chain */
         const loader = createLoader(api);
@@ -156,7 +157,14 @@ export const page = {
                 const on = light && known.get(light).state.on;
                 const action = light ? (on ? 'Switch off' : 'Switch on') : null;
 
+                const chain = [...bindings].find(([, bound]) => bound.join(' ') === key)[0];
                 rows.set(key, {key, text: said.state ? name + ', ' + said.state : name, action,
+                               onChoose() {
+                                   chosen = chain;
+                                   panel = null;
+                                   drawing.select(chain);
+                                   drawPanel();
+                               },
                                label: action ? action + ' ' + name : null,
                                onAction: light ? () => api.put(light + '/state', {on: !on}).catch((e) => say(e.message)) : null});
             }
@@ -238,28 +246,32 @@ export const page = {
         /* The chosen mark's device's panel, built when another is chosen and drawn again with
            each snapshot; the plan's counts with none chosen. */
         function drawPanel() {
-            const key = chosen ? devices.get(chosen) : null;
+            const key = (chosen && devices.get(chosen)) || null;
             const isGateway = chosen !== null && chosen === gateway;
+            const device = key ? deviceOf(key) : null;
+            const builtFor = [chosen, key, Boolean(device)].join('|');
 
+            /* none chosen, or a mark of no device: the plan's counts */
             if (!chosen || (!key && !isGateway)) {
-                if (!chosen || !isLoaded)
-                    drawing.panel.replaceChildren(...countsPanel());
                 panel = null;
+                drawing.panel.replaceChildren(...countsPanel());
                 return;
             }
 
-            if (!panel) {
+            /* built again when the mark's device, or whether the snapshot has it, changed */
+            if (!panel || panelFor !== builtFor) {
                 const said = summaryOf(bindings.get(chosen) || [], known);
-                const device = key ? deviceOf(key) : null;
+                panelFor = builtFor;
                 panel = devicePanel({
                     api, loader,
                     model: {name: isGateway ? 'Coordinator' : (said && said.name) || '', isCoordinator: isGateway, device,
-                            sub: isGateway ? 'Coordinator' : device ? [device.model, device.manufacturer].filter(Boolean).join(' · ') : ''},
+                            sub: device ? [device.model, device.manufacturer].filter(Boolean).join(' · ') : ''},
                     onClose() {
                         chosen = null;
                         panel = null;
                         drawing.select(null);
                         drawPanel();
+                        drawing.focusList();
                     },
                     onUnpin() {
                         api.unpin(key).then(() => readPlaces()).catch((error) => say(error.message));
@@ -270,7 +282,7 @@ export const page = {
             }
 
             panel.setPinned(places.has(chosen));
-            panel.draw(performance.now(), key ? deviceOf(key) : null, {t: lastState ? lastState.t : null});
+            panel.draw(performance.now(), device, {t: lastState ? lastState.t : null});
         }
 
         /* Each network address the snapshot knows, by its device, to that device's mark. */

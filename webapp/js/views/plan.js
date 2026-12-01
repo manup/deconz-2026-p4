@@ -90,7 +90,7 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
     const says = h('ul', {class: 'plan-says', 'aria-label': 'On the plan'});
     const note = h('p', {class: 'plan-note', role: 'status', hidden: true});
     const tools = h('div', {class: 'plan-tools'});
-    const panel = h('aside', {class: 'net-panel plan-panel', 'aria-label': 'Chosen device'});
+    const panel = h('aside', {class: 'net-panel plan-panel', 'aria-label': 'Plan details'});
     root.append(note, h('div', {class: 'net-body plan-body'}, h('div', {class: 'plan-figure'}, frameBox, tools), panel), says);
 
     const ctx = canvas.getContext('2d');
@@ -612,8 +612,9 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
             }
         }).observe(frameBox);
 
-    root.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && selected !== null)
+    /* Escape lets the chosen go wherever the focus is, a press on the canvas leaving it on the page */
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && shown && selected !== null && !event.defaultPrevented)
             choose(null);
     });
 
@@ -722,10 +723,11 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
             if (isShown === namesShown)
                 return;
             const now = performance.now();
-            /* turned back midway: from where it is */
-            const share = namesShare(now);
+            /* turned back midway: from where it is, the ease undone to the time it stands for */
+            const s = isShown ? namesShare(now) : 1 - namesShare(now);
+            const k = s < 0.5 ? Math.sqrt(s / 2) : 1 - Math.sqrt((1 - s) / 2);
             namesShown = isShown;
-            namesAt = now - (isShown ? share : 1 - share) * NAMES_MS;
+            namesAt = now - k * NAMES_MS;
             request();
         },
 
@@ -733,6 +735,13 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
         select(key) {
             selected = key;
             request();
+        },
+
+        /* The focus to the list said beside the canvas, its first row, once a panel closed. */
+        focusList() {
+            const first = says.querySelector('button');
+            if (first)
+                first.focus();
         },
 
         /* Where the page puts the chosen device's panel, and its tools under the plan. */
@@ -745,15 +754,19 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
             request();
         },
 
-        /* The rows said beside the canvas: {key, text, action, label, onAction}. */
+        /* The rows said beside the canvas: {key, text, action, label, onAction, onChoose}, each
+           row's text a button that chooses its mark, so the panel is a key's reach too. */
         describe(rows) {
             keyed(says, rows, () => {
+                const text = h('button', {type: 'button', class: 'net-link'});
                 const button = h('button', {type: 'button', class: 'button'});
+                text.addEventListener('click', () => text.onChoose && text.onChoose());
                 button.addEventListener('click', () => button.onAction && button.onAction());
-                return h('li', {}, h('span'), ' ', button);
+                return h('li', {}, text, ' ', button);
             }, (li, row) => {
                 const [text, button] = [li.firstChild, li.lastChild];
                 setText(text, row.text);
+                text.onChoose = row.onChoose;
                 button.hidden = !row.action;
                 setText(button, row.action || '');
                 button.setAttribute('aria-label', row.label || row.action || '');
