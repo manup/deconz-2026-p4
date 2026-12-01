@@ -6,6 +6,7 @@ through a timer that runs twice, is enabled again and deleted.
 Brief: schedule-life.brief.md
 """
 
+import math
 import os
 import sys
 
@@ -42,9 +43,10 @@ def build():
     f.text((XW + XD) / 2.0, ROW1 - 92, 'weekly: the next day it names', 'f-msg', 'middle')
     f.text((XW + XD) / 2.0, ROW1 - 78, 'a timer with runs left: its last time plus its timeout',
            'f-sub', 'middle')
-    e['end'] = sm.edge('due', 'off', 's', 'e', off=(-60, -14), via=[(XD - 60, ROW2 - 14)])
-    f.text((XW + 100 + XD - 60) / 2.0, ROW2 - 40, 'once, a timer\'s last run,', 'f-msg', 'middle')
-    f.text((XW + 100 + XD - 60) / 2.0, ROW2 - 24, 'or missed: all but weekly', 'f-msg', 'middle')
+    # down beside the deleted state, never through it, and into disabled from above
+    e['end'] = sm.edge('due', 'off', 's', 'n', off=(-85, 70), via=[(XD - 85, ROW2 - 45), (XW + 70, ROW2 - 45)])
+    f.text((XW + 70 + XD - 85) / 2.0, ROW2 - 74, 'once, a timer\'s last run,', 'f-msg', 'middle')
+    f.text((XW + 70 + XD - 85) / 2.0, ROW2 - 58, 'or missed: all but weekly', 'f-msg', 'middle')
     e['auto'] = sm.edge('due', 'gone', 's', 'n', off=(40, 40))
     f.text(XD + 50, ROW1 + 70, 'the same, with autodelete', 'f-msg')
     f.text(XD + 50, ROW1 + 86, 'its default', 'f-sub')
@@ -52,9 +54,8 @@ def build():
     f.text(XW - 50, ROW1 + 70, 'PUT, status', 'f-msg', 'end')
     f.text(XW - 50, ROW1 + 86, 'disabled', 'f-msg', 'end')
     e['enable'] = sm.edge('off', 'wait', 'n', 's', off=(40, 40))
-    f.text(XW + 50, ROW1 + 70, 'PUT, status enabled,', 'f-msg')
-    f.text(XW + 50, ROW1 + 86, 'or a new time', 'f-msg')
-    f.text(XW + 50, ROW1 + 102, 'its time anew, from now', 'f-sub')
+    f.text(XW + 50, ROW1 + 70, 'PUT, status enabled', 'f-msg')
+    f.text(XW + 50, ROW1 + 86, 'its time anew, from now', 'f-sub')
     e['delete'] = sm.edge('off', 'gone', 'e', 'w', off=(14, 14), label='DELETE, from any state',
                           at=((XW + 100 + XD - 110) / 2.0, ROW2 + 32), anchor='middle', room=240)
 
@@ -76,22 +77,27 @@ def build():
         m.at(t - run, t, motion.hotEdge(e[edge]))
         m.travel(e[edge], t - run, t)
 
-    def wait(t, secs, which):
-        m.at(t, t + secs, sm.hot('wait'))
-        m.steps(t, 1.0, [m.text(MX, jy, '"status": "enabled"  ' + figure.D + '  fires in %d s' % s, 'f-msg')
-                         for s in range(secs, 0, -1)])
-        m.at(t, t + secs, m.text(MX, jy + 18, which, 'f-sub'), 0)
+    def wait(t0, t1, due, which):
+        """waiting from t0 to t1, due at due: the seconds left, counted down as the code counts"""
+        m.at(t0, t1, sm.hot('wait'))
+        for s in range(int(math.ceil(due - t0 - 1e-9)), 0, -1):
+            a, b = max(t0, due - s), min(t1, due - s + 1)
+            if a < b:
+                m.at(a, b, m.text(MX, jy, '"status": "enabled"  ' + figure.D + '  fires in %d s' % s, 'f-msg'), 0)
+        m.at(t0, t1, m.text(MX, jy + 18, which, 'f-sub'), 0)
 
+    # the second run is due 4 s after the first, from its time, not from when the first ended
     t = 0.6
-    wait(t, 4, 'made at 12:00:00: due at 12:00:04, two runs')
+    wait(t, t + 4, t + 4, 'made at 12:00:00: due at 12:00:04, two runs')
     t += 4
+    first = t
     go('due', t)
-    m.at(t, t + 0.9, sm.hot('due'))
-    say(t, t + 0.9, 'fired: its command run through api_write', 'one run left: due at 12:00:08, from 12:00:04')
-    t += 0.9
+    m.at(t, t + 0.5, sm.hot('due'))
+    say(t, t + 0.5, 'fired: its command run through api_write', 'one run left: due at 12:00:08, from 12:00:04')
+    t += 0.5
     go('again', t)
-    wait(t, 4, 'due at 12:00:08, its last run')
-    t += 4
+    wait(t, first + 4, first + 4, 'due at 12:00:08, its last run')
+    t = first + 4
     go('due', t)
     m.at(t, t + 0.9, sm.hot('due'))
     say(t, t + 0.9, 'fired: its last run', 'autodelete false: disabled, not deleted')
@@ -101,7 +107,7 @@ def build():
     say(t, t + 2.4, '"status": "disabled"', 'its row written again, no time due')
     t += 2.4
     go('enable', t)
-    wait(t, 3, 'PUT {"status": "enabled"}: its time anew from now, two runs again')
+    wait(t, t + 3, t + 4, 'PUT {"status": "enabled"}: its time anew from now, two runs again')
     t += 3
     go('disable', t)
     m.at(t, t + 1.6, sm.hot('off'))

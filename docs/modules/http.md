@@ -85,7 +85,7 @@ An answer may name a file in place of a body in the store: the http actor sends 
 - A write to the store that has begun must be committed, even with nothing in it. The store takes one writer at a time.
 - Each body is let go exactly once: by the http actor once it is sent, or by the handler if its answer never got out.
 - The web app takes only its one exact path, so a new path for it ends up at the REST API unless the site is changed too.
-- A request counts as local only from the loopback address and without proxy forwarding headers. The REST actor hands out API keys to local requests, so loosening this check is a security hole.
+- A request counts as local only from the loopback address and without proxy forwarding headers. The REST actor hands out API keys to local requests without an unlock, so loosening this check is a security hole.
 
 ## Testing
 

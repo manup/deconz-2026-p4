@@ -54,7 +54,7 @@ def build():
         w = max(X(t1) - X(t0), 6)
         f.rect(X(t0), Y['round'] - 9, w, 18, 'f-blk', rx=2)
         lit.append((t0, motion.rect(X(t0), Y['round'] - 9, w, 18, 'f-now', rx=2)))
-    f.text(X(1.04) + 4, Y['round'] - 14, 'net 0 late: 250 ms', 'f-num')
+    f.text(X(1.04) + 4, Y['round'] - 14, 'network 0 late: 250 ms', 'f-num')
     f.text(X(2.60) + 6, Y['round'] - 14, "a GET's round", 'f-num')
     for owner, times in REPORTS.items():
         for t in times:

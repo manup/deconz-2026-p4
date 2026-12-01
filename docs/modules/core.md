@@ -54,7 +54,7 @@ Every message ends with the same three steps, so a deadline a message moved or a
 
 ### One item changed
 
-![On the left, the device layer parses a report of state/on and sets it in the model, which tells MODEL_EVENT_ITEM_CHANGED through its one sink, the core actor, highlighted. From the core actor five numbered arrows fan out in order: 1, the REST actor's watch, a changed event for the event stream; 2, rule, each rule it triggers checked and marked pending if every condition holds; 3, alarm, where one of its devices may set it off; 4, saving, the device marked due so its items go with its next save; 5, core_log, a line with the item and its new value. On the site a token runs from the device layer through the sink to each in turn. The point: the model only reports, and the core actor is the one place an event fans out.](../images/core-events.png)
+![On the left, the device layer parses a report of state/on and sets it in the model, which tells MODEL_EVENT_ITEM_CHANGED through its one sink, the core actor, highlighted. From the core actor five numbered arrows fan out in order: 1, the REST actor's watch, which marks the light's part for a changed event told after the message; 2, rule, each rule it triggers checked and marked pending if every condition holds; 3, alarm, where one of its devices may set it off; 4, saving, the device marked due so its items go with its next save; 5, core_log, a line with the item and its new value. On the site a token runs from the device layer through the sink to each in turn. The point: the model only reports, and the core actor is the one place an event fans out.](../images/core-events.png)
 
 ### One timer
 
@@ -76,7 +76,7 @@ Because the core actor reports started only after the load, every kept device is
 
 A rule fires at the core's next turn, never inside the event; a rule waiting on time gets a tick each second.
 
-![A step line of one item's value over six sets, 0, 1, 1, 2, 3, 0, and under it a grid of five conditions on that item, eq 1, ne 1, gt 1, lt 1 and dx, with a green mark where each holds on the set's event: eq 1 at the second set only; ne 1 at the fourth, fifth and sixth; gt 1 at the fourth only, where it crosses; lt 1 at the sixth only; dx at every set that changed the value. On the site a cursor walks the sets and the marks appear as it passes. Notes say an event of another item only reads this one, and that ddx, in and not in wait on time while stable never triggers.](../images/rule-edges.png)
+![A step line of one item's value over six sets, 0, 1, 1, 2, 3, 0, above a grid of five conditions on it, eq 1, ne 1, gt 1, lt 1 and dx, with a mark where each holds on its item's event. Each holds only when that event made it so: eq and ne only on a set that changed the value, gt and lt only where it crossed 1, dx at every change, so the second set of 1 holds for none. Notes say an event of another item only reads this one, and that ddx, in and not in wait on time while stable never triggers. On the site a cursor walks the sets.](../images/rule-edges.png)
 
 ### A schedule
 

@@ -24,7 +24,7 @@
 <rect class="f-blk" x="450.8" y="93" width="67.5" height="18" rx="2"/>
 <rect class="f-blk" x="788.3" y="93" width="10.8" height="18" rx="2"/>
 <rect class="f-blk" x="872" y="93" width="8.1" height="18" rx="2"/>
-<text class="f-num" x="454.8" y="88">net 0 late: 250 ms</text>
+<text class="f-num" x="454.8" y="88">network 0 late: 250 ms</text>
 <text class="f-num" x="878" y="88">a GET's round</text>
 <circle class="k-ink" cx="172.7" cy="146" r="5"/>
 <circle class="k-ink" cx="453.5" cy="146" r="5"/>

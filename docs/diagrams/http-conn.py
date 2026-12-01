@@ -58,7 +58,9 @@ def build():
                        at=(X['socket'] - 10, (R1 + R2) / 2.0 - 2), anchor='end', room=160)
     e['last'] = sm.edge('writing', 'closed', 'e', 'w', label='close after', at=(X['writing'] + 95, R2 - 8),
                         room=130)
-    f.text(X['writing'] + 95, R2 + 16, 'a body begun drained first', 'f-sub')
+    for i, line in enumerate(['a body begun', 'drained first']):
+        f.fits(line, 'f-sub', 130, 'the edge close after')
+        f.text(X['writing'] + 95, R2 + 16 + 14 * i, line, 'f-sub')
 
     # the readout
     ry = R2 + 76
@@ -103,7 +105,7 @@ def build():
     say(7.8, 10.8, 'answered, sent', 'the slot given back, the answer\'s body let go once it is out')
     go('next', 11.2)
     be('head', 11.2, 12.4)
-    say(10.8, 12.4, 'GET /api/<apikey>/devices/requests', 'Upgrade: websocket, its key checked by the http actor')
+    say(10.8, 12.4, 'GET /api/<apikey>/devices/requests', 'Upgrade: websocket, its Sec-WebSocket-Key checked by the http actor')
     go('none', 12.8)
     be('waiting', 12.8, 13.8)
     go('up', 14.2)

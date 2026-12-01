@@ -17,7 +17,7 @@
 <path class="f-out" d="M524 123 L524 371"/>
 <rect class="f-blk" x="574" y="98" width="474" height="50" rx="2"/>
 <text class="f-id" x="586" y="120">REST actor</text>
-<text class="f-sub" x="586" y="136">its watch: a changed event for the event stream</text>
+<text class="f-sub" x="586" y="136">its watch: the part marked, its event told later</text>
 <path class="f-out" d="M524 123 L572 123" marker-end="url(#a-ink)"/>
 <circle class="f-blk" cx="546" cy="123" r="9"/>
 <text class="f-num" x="546" y="127" text-anchor="middle">1</text>
@@ -48,7 +48,7 @@
 <g class="mo-core-events mo-core-events-0"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-core-events mo-core-events-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-core-events mo-core-events-2"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-core-events mo-core-events-3"><rect class="f-now" x="574" y="98" width="474" height="50" rx="2"/><text class="f-aid" x="586" y="120">REST actor</text><text class="f-asub" x="586" y="136">its watch: a changed event for the event stream</text></g>
+<g class="mo-core-events mo-core-events-3"><rect class="f-now" x="574" y="98" width="474" height="50" rx="2"/><text class="f-aid" x="586" y="120">REST actor</text><text class="f-asub" x="586" y="136">its watch: the part marked, its event told later</text></g>
 <g class="mo-core-events mo-core-events-4"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-core-events mo-core-events-5"><rect class="f-now" x="574" y="160" width="474" height="50" rx="2"/><text class="f-aid" x="586" y="182">rule</text><text class="f-asub" x="586" y="198">each rule it triggers checked; pending if every condition holds</text></g>
 <g class="mo-core-events mo-core-events-6"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
