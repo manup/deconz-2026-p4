@@ -17,7 +17,7 @@
 <text class="f-msg" x="142" y="180">PUT …/config {"delay": 60}</text>
 <path class="f-out" d="M132 186 L518 186" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="142" y="201">its DDF has a write for it: a request</text>
-<text class="f-msg" x="508" y="226" text-anchor="end">[{"success": …/config/delay: 60}]</text>
+<text class="f-msg" x="508" y="226" text-anchor="end">[{"success": {"…/config/delay": 60}}]</text>
 <path class="f-back" d="M518 232 L132 232" marker-end="url(#a-line)"/>
 <text class="f-sub" x="508" y="247" text-anchor="end">at once: the sensor has nothing yet</text>
 <rect class="f-gap" x="70" y="266" width="890" height="24" rx="2"/>
@@ -45,7 +45,7 @@
 <text class="f-msg" x="142" y="606">PUT …/config {"offset": 50}</text>
 <path class="f-out" d="M132 612 L518 612" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="142" y="627">no write: held as asked</text>
-<text class="f-msg" x="508" y="652" text-anchor="end">[{"success": …/config/offset: 50}]</text>
+<text class="f-msg" x="508" y="652" text-anchor="end">[{"success": {"…/config/offset": 50}}]</text>
 <path class="f-back" d="M518 658 L132 658" marker-end="url(#a-line)"/>
 <text class="f-msg" x="508" y="686" text-anchor="end">changed /sensors/&lt;id&gt;</text>
 <path class="f-back" d="M518 692 L132 692" marker-end="url(#a-line)"/>

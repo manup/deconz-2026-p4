@@ -31,7 +31,7 @@ def build():
 
     seq.label('A SETTING THE DEVICE KEEPS', x=142)
     seq.msg('client', 'gw', 'PUT …/config {"delay": 60}', 'its DDF has a write for it: a request')
-    seq.msg('gw', 'client', '[{"success": …/config/delay: 60}]', 'at once: the sensor has nothing yet',
+    seq.msg('gw', 'client', '[{"success": {"…/config/delay": 60}}]', 'at once: the sensor has nothing yet',
             back=True)
     seq.note('client', 'dev', 'the sensor sleeps: the write waits until it is heard', pad=60)
     seq.msg('dev', 'gw', 'a report, any', 'heard: sent to within 8 s', back=True)
@@ -43,7 +43,7 @@ def build():
 
     seq.label('A SETTING THE GATEWAY KEEPS', x=142)
     seq.msg('client', 'gw', 'PUT …/config {"offset": 50}', 'no write: held as asked')
-    seq.msg('gw', 'client', '[{"success": …/config/offset: 50}]', back=True)
+    seq.msg('gw', 'client', '[{"success": {"…/config/offset": 50}}]', back=True)
     seq.msg('gw', 'client', 'changed /sensors/<id>', 'its config, at once; no frame', back=True, amber=True)
     end = seq.end()
 
