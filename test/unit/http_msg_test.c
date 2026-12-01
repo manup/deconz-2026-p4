@@ -53,10 +53,54 @@ static void testRequest(const char *local, uint16_t port, const char *what)
           what);
 }
 
+/* a held head, and a body in its file; an answer that takes a body, and one from a file */
+static void testFiles(void)
+{
+    struct am_message msg;
+    HttpMsgRequest request;
+    HttpMsgRequest out;
+    HttpMsgAnswer answer;
+    HttpMsgAnswer back;
+
+    memset(&request, 0, sizeof(request));
+    request.path = DC_STR("/api/k/graphics/plan/ground");
+    request.isHeld = 1;
+    request.bodyLength = 70000;
+    CHECK(testRoundTrip(&request, &out, 0) == DC_OK && out.isHeld && out.bodyLength == 70000 && out.bodyFile.length == 0,
+          "a held head: its body's length, no file");
+    request.isHeld = 0;
+    request.bodyFile = DC_STR("/data/graphics/.part/in-00030007.part");
+    CHECK(testRoundTrip(&request, &out, 0) == DC_OK && !out.isHeld && DcStr_Equal(out.bodyFile, request.bodyFile),
+          "a body in its file");
+
+    memset(&answer, 0, sizeof(answer));
+    answer.status = HTTP_MSG_TAKE;
+    answer.file = request.bodyFile;
+    AM_MessageInit(&msg, sizeof(s_octets), s_octets);
+    HttpMsg_PutAnswer(&msg, &answer);
+    AM_MessageInit(&msg, msg.pos, s_octets);
+    CHECK(HttpMsg_GetAnswer(&msg, &back) == DC_OK && back.status == HTTP_MSG_TAKE && DcStr_Equal(back.file, answer.file) &&
+              back.etag.length == 0,
+          "a body taken into a file");
+
+    answer.status = 200;
+    answer.file = DC_STR("/usr/share/p4/graphics/light/glow.grph");
+    answer.etag = DC_STR("\"0a1b\"");
+    answer.fileLength = 1234;
+    AM_MessageInit(&msg, sizeof(s_octets), s_octets);
+    HttpMsg_PutAnswer(&msg, &answer);
+    AM_MessageInit(&msg, msg.pos, s_octets);
+    CHECK(HttpMsg_GetAnswer(&msg, &back) == DC_OK && DcStr_Equal(back.file, answer.file) &&
+              DcStr_Equal(back.etag, answer.etag) && back.fileLength == 1234,
+          "an answer from a file: its etag and length");
+}
+
 int main(void)
 {
     HttpMsgRequest request;
     HttpMsgRequest out;
+
+    testFiles();
 
     testRequest("192.168.178.47", 8080, "a request with an IPv4 address read back whole");
     testRequest("2001:db8:1:2:3:4:5:fe01", 443, "and with an IPv6 address, every octet");

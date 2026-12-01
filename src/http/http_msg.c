@@ -95,6 +95,8 @@ void HttpMsg_PutRequest(struct am_message *msg, const HttpMsgRequest *request)
     AM_MessagePutU8(msg, (uint8_t)(request->isLocal != 0));
     httpMsgPutText(msg, request->host);
     httpMsgPutAddress(msg, &request->local);
+    AM_MessagePutU8(msg, (uint8_t)(request->isHeld != 0));
+    httpMsgPutText(msg, request->bodyFile);
 }
 
 DcStatus HttpMsg_GetRequest(struct am_message *msg, HttpMsgRequest *request)
@@ -109,6 +111,8 @@ DcStatus HttpMsg_GetRequest(struct am_message *msg, HttpMsgRequest *request)
     request->isLocal = AM_MessageGetU8(msg) != 0;
     request->host = httpMsgGetText(msg);
     httpMsgGetAddress(msg, &request->local);
+    request->isHeld = AM_MessageGetU8(msg) != 0;
+    request->bodyFile = httpMsgGetText(msg);
     return httpMsgEnd(msg);
 }
 
@@ -121,6 +125,9 @@ void HttpMsg_PutAnswer(struct am_message *msg, const HttpMsgAnswer *answer)
     httpMsgPutText(msg, answer->contentType);
     httpMsgPutText(msg, answer->cacheControl);
     AM_MessagePutU8(msg, answer->stream);
+    httpMsgPutText(msg, answer->file);
+    httpMsgPutText(msg, answer->etag);
+    AM_MessagePutU32(msg, answer->fileLength);
 }
 
 DcStatus HttpMsg_GetAnswer(struct am_message *msg, HttpMsgAnswer *answer)
@@ -132,6 +139,9 @@ DcStatus HttpMsg_GetAnswer(struct am_message *msg, HttpMsgAnswer *answer)
     answer->contentType = httpMsgGetText(msg);
     answer->cacheControl = httpMsgGetText(msg);
     answer->stream = AM_MessageGetU8(msg);
+    answer->file = httpMsgGetText(msg);
+    answer->etag = httpMsgGetText(msg);
+    answer->fileLength = AM_MessageGetU32(msg);
     return httpMsgEnd(msg);
 }
 

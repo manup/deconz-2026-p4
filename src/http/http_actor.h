@@ -57,6 +57,16 @@
    forwarding (http_view.h). Each site's events go to its own sockets from slots of its
    own, lent to its handler, so no site's events wait for another's.
 
+   A site may name the paths whose bodies go to a file (takesFile): such a request's head
+   goes to the handler marked held, no body read, the connection's heads held for it
+   (http_conn.h). Taken with HTTP_MSG_TAKE and a file, the body is written to that new
+   file as it comes, synced, and the request sent to the handler again, its body in the
+   file; the handler owns the file from then on. Refused with any other status, the answer
+   is sent and the connection closed, the body never read. At most
+   HTTP_ACTOR_FILES_AT_ONCE bodies go to files at once, 503 past them; a connection gone
+   before its body's end removes the file. An answer may name a file in place of an
+   object: sent from it in pieces, or 304 when the request names its etag.
+
    A listener that cannot be bound is logged and left out: the process runs on without
    it. Everything is in static storage; one per process. */
 
@@ -82,6 +92,7 @@
 #define HTTP_ACTOR_EVENTS_MAX (HTTP_ACTOR_EVENT_SLOTS + 2u)  /* every site's places: the web app's slots, one each of the others' */
 #define HTTP_ACTOR_BACKLOG 16
 #define HTTP_ACTOR_PIECE_BYTES 4096u        /* a connection's piece of an answer, copied out of the store */
+#define HTTP_ACTOR_FILES_AT_ONCE 2u         /* bodies going to files, held, streamed or at their handler */
 
 /* The store of the answers' bodies and the events (http_store.h): for 1 to 2 clients of a network of up
    to 350 devices, whose full state is some 1 MB; a build may set it
@@ -99,6 +110,7 @@ typedef struct HttpActorSite
     int isApi;                      /* every method to the handler, with legacy's CORS headers */
     uint32_t eventSlots;            /* its latest events' places, at most HTTP_ACTOR_EVENT_SLOTS, which 0
                                        stands for; 1 is enough when all are queued */
+    int (*takesFile)(uint8_t method, DcStr path); /* 1 for a request whose body goes to a file; 0: none does */
 } HttpActorSite;
 
 typedef struct HttpActorConfig
@@ -138,6 +150,9 @@ typedef struct HttpActorStats
     uint32_t objectsLive;           /* the store's objects not let go */
     uint32_t storePeak;             /* its highest use, in octets */
     uint32_t storeRefused;          /* objects a handler could not keep: answered 503 */
+    uint32_t bodiesToFiles;         /* bodies written to a file its handler named */
+    uint32_t bodiesBroken;          /* a file not made or not written, or its connection gone */
+    uint32_t filesSent;             /* answers sent from a file, 304s among them */
 } HttpActorStats;
 
 /* Creates the queue, registers the actor and starts its thread; the listeners open on

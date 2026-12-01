@@ -110,6 +110,7 @@ static int testOnPage(struct am_message *msg)
     if (HttpMsg_GetRequest(msg, &request) != DC_OK || !HttpActor_Slot(request.slot, &cap))
         return AM_CB_STATUS_INVALID;
 
+    memset(&answer, 0, sizeof(answer));
     answer.tag = request.tag;
     answer.slot = request.slot;
     answer.status = 200;

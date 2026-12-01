@@ -71,6 +71,7 @@ static void statsAnswer(uint32_t tag, uint32_t slot, uint16_t status, uint32_t o
     HttpMsgAnswer answer;
     struct am_message *msg;
 
+    Dc_memset(&answer, 0, sizeof(answer));
     answer.tag = tag;
     answer.slot = slot;
     answer.status = status;

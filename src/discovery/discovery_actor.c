@@ -255,6 +255,7 @@ static void discoveryAnswer(const HttpMsgRequest *request, uint16_t status, uint
     HttpMsgAnswer answer;
     struct am_message *msg;
 
+    Dc_memset(&answer, 0, sizeof(answer));
     answer.tag = request->tag;
     answer.slot = request->slot;
     answer.status = status;

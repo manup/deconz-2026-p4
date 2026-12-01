@@ -27,6 +27,12 @@
 
 #define HTTP_ACTOR_NO_SLOT 0xffffffffu
 
+/* where a body going to a file is */
+#define HTTP_FILE_NONE 0
+#define HTTP_FILE_HELD 1                /* its head at the handler, to take or refuse */
+#define HTTP_FILE_WRITING 2             /* taken: being written to its file */
+#define HTTP_FILE_AT_HANDLER 3          /* written: the request at the handler, the file its */
+
 DC_STATIC_ASSERT(http_actor_events_clients, HTTP_ACTOR_CONN_MAX <= HTTP_EVENTS_CLIENT_MAX);
 DC_STATIC_ASSERT(http_actor_events_places, HTTP_ACTOR_EVENTS_MAX <= HTTP_EVENTS_SLOT_MAX);
 DC_STATIC_ASSERT(http_actor_queue_count, HTTP_ACTOR_QUEUE_MAX <= 255);
@@ -69,6 +75,11 @@ typedef struct HttpClient
     uint8_t queueHead;
     uint8_t queueCount;
     uint32_t queue[HTTP_ACTOR_QUEUE_MAX];   /* its queued events, oldest first, a reader each */
+    uint8_t fileStep;               /* HTTP_FILE_*: its request's body going to a file */
+    uint8_t isSendingFile;          /* its answer's body sent from file */
+    PlFile file;                    /* the body's being written, or the answer's being sent */
+    uint32_t fileOffset;            /* the answer's: what was read of it */
+    char filePath[PL_PATH_MAX];     /* the body's, while it is written */
     HttpConn conn;
     uint8_t piece[HTTP_ACTOR_PIECE_BYTES];  /* the answer's octets being sent, copied out of the store */
 } HttpClient;
@@ -217,17 +228,42 @@ static void httpDropQueued(HttpClient *client)
     client->queueCount--;
 }
 
+/* The next piece of an answer sent from a file, read on from where the last ended. */
+static uint32_t httpReadFilePiece(HttpClient *client, uint32_t offset)
+{
+    uint32_t count = 0;
+
+    if (offset != client->fileOffset || Pl_FileRead(&client->file, client->piece, HTTP_ACTOR_PIECE_BYTES, &count) != DC_OK)
+        return 0;
+
+    client->fileOffset += count;
+    return count;
+}
+
+/* An answer's file, sent or never to be, closed. */
+static void httpCloseSentFile(HttpClient *client)
+{
+    if (!client->isSendingFile)
+        return;
+
+    Pl_FileClose(&client->file);
+    client->isSendingFile = 0;
+}
+
 /* The next piece of the answer being sent, when the connection asks for one; 0 when the
-   object is gone, and the answer can never end. */
+   object is gone or the file read short, and the answer can never end. */
 static int httpFillPiece(HttpClient *client)
 {
     uint32_t offset;
     uint32_t count;
 
-    if (client->object == HTTP_STORE_NONE || !HttpConn_NeedsPiece(&client->conn, &offset))
+    if ((client->object == HTTP_STORE_NONE && !client->isSendingFile) || !HttpConn_NeedsPiece(&client->conn, &offset))
         return 1;
 
-    count = HttpStore_Read(&s_store, client->object, offset, client->piece, HTTP_ACTOR_PIECE_BYTES);
+    if (client->isSendingFile)
+        count = httpReadFilePiece(client, offset);
+    else
+        count = HttpStore_Read(&s_store, client->object, offset, client->piece, HTTP_ACTOR_PIECE_BYTES);
 
     if (count == 0)
         return 0;
@@ -267,6 +303,17 @@ static void httpFrameDone(HttpClient *client)
 
     client->sending = HTTP_SEND_NONE;
     httpReleaseObject(client);
+    httpCloseSentFile(client);
+
+    /* a body cut off before its end: its file is no one's */
+    if (client->fileStep == HTTP_FILE_WRITING)
+    {
+        Pl_FileClose(&client->file);
+        (void)Pl_FileRemove(client->filePath);
+        s_http.stats.bodiesBroken++;
+    }
+
+    client->fileStep = HTTP_FILE_NONE;
 }
 
 /* A frame of the store's object id, sent in pieces as an answer's body is. */
@@ -511,14 +558,23 @@ static void httpForward(HttpClient *client, uint64_t nowMs)
     request.slot = slot;
     request.isUpgrade = client->isHandshake;
     request.isLocal = HttpView_IsLocal(&client->peer, &client->conn.request);
+    request.isHeld = client->fileStep == HTTP_FILE_HELD;
+    request.bodyFile = DC_STR("");
 
-    /* the body at the slot's start, which the handler reads before it writes its answer there */
+    /* the body at the slot's start, which the handler reads before it writes its answer
+       there; or not read yet, or in its file */
     request.bodyLength = client->conn.body.length;
 
     if (request.bodyLength > HTTP_ACTOR_SLOT_BYTES)
         request.bodyLength = 0;
 
     Dc_memcpy(s_slots[slot], client->conn.body.text, request.bodyLength);
+
+    if (client->fileStep != HTTP_FILE_NONE)
+        request.bodyLength = (uint32_t)client->conn.request.contentLength;
+
+    if (client->fileStep == HTTP_FILE_AT_HANDLER)
+        request.bodyFile = DcStr_Bounded(client->filePath, sizeof(client->filePath));
 
     if (Http_Header(&client->conn.request, DC_STR("host"), &host) && host.length > HTTP_MSG_HOST_MAX)
         host.length = 0;
@@ -684,6 +740,112 @@ static void httpRoute(HttpClient *client, uint64_t nowMs)
         httpAnswerEmpty(client, 404, nowMs);
 }
 
+/* Bodies going to files now: held at a handler, being written, or at a handler in their file. */
+static uint32_t httpFilesBusy(void)
+{
+    uint32_t busy = 0;
+    uint32_t i;
+
+    for (i = 0; i < HTTP_ACTOR_CONN_MAX; i++)
+    {
+        if (s_http.clients[i].isOpen && s_http.clients[i].fileStep != HTTP_FILE_NONE)
+            busy++;
+    }
+
+    return busy;
+}
+
+/* A head held with its body: to its handler when its site takes the body into a file,
+   else its body read as any other's. */
+static void httpRouteHeld(HttpClient *client, uint64_t nowMs)
+{
+    const HttpRequest *request = &client->conn.request;
+    const HttpActorSite *site;
+    const HttpFile *file;
+    int isTaken;
+
+    client->site = httpSiteFor(client, &file, &isTaken);
+    site = httpSite(client);
+
+    if (!isTaken || !site->takesFile || !site->takesFile((uint8_t)request->method, request->path))
+    {
+        (void)HttpConn_ReadBody(&client->conn, nowMs);
+        return;
+    }
+
+    s_http.stats.requests++;
+
+    if (httpFilesBusy() >= HTTP_ACTOR_FILES_AT_ONCE)
+    {
+        httpAnswerEmpty(client, 503, nowMs);
+        return;
+    }
+
+    client->fileStep = HTTP_FILE_HELD;
+    httpForward(client, nowMs);
+
+    if (!client->isForwarded)
+        client->fileStep = HTTP_FILE_NONE;
+}
+
+/* A body taken into the file its handler named: made, and the body streamed to it. */
+static void httpTakeBody(HttpClient *client, DcStr path, uint64_t nowMs)
+{
+    if (path.length == 0 || path.length >= sizeof(client->filePath))
+    {
+        client->fileStep = HTTP_FILE_NONE;
+        httpAnswerEmpty(client, 500, nowMs);
+        return;
+    }
+
+    Dc_memcpy(client->filePath, path.text, path.length);
+    client->filePath[path.length] = '\0';
+
+    if (Pl_FileCreate(&client->file, client->filePath) != DC_OK)
+    {
+        s_http.stats.bodiesBroken++;
+        client->fileStep = HTTP_FILE_NONE;
+        httpAnswerEmpty(client, 500, nowMs);
+        return;
+    }
+
+    client->fileStep = HTTP_FILE_WRITING;
+    (void)HttpConn_StreamBody(&client->conn, nowMs);
+}
+
+/* What of a body being written has come, into its file; at its end, synced and closed,
+   the request to its handler again, the file the handler's from then on. */
+static void httpWriteBody(HttpClient *client, uint64_t nowMs)
+{
+    const uint8_t *data;
+    uint32_t length;
+
+    while ((data = HttpConn_TakeStreamed(&client->conn, &length)) != 0)
+    {
+        if (Pl_FileWrite(&client->file, data, length) != DC_OK)
+        {
+            HttpConn_Close(&client->conn, 0, nowMs);
+            return;
+        }
+
+        HttpConn_Streamed(&client->conn, length, nowMs);
+    }
+
+    if (client->conn.state != HTTP_CONN_WAITING)
+        return;
+
+    if (Pl_FileSync(&client->file) != DC_OK)
+    {
+        HttpConn_Close(&client->conn, 0, nowMs);
+        return;
+    }
+
+    Pl_FileClose(&client->file);
+    client->fileStep = HTTP_FILE_AT_HANDLER;
+    s_http.stats.bodiesToFiles++;
+    httpForward(client, nowMs);
+}
+
 /* A socket's client's text frame kept as its latest, replacing one that waits. */
 static void httpKeepText(HttpClient *client, DcStr text)
 {
@@ -749,8 +911,18 @@ static void httpTurnClient(HttpClient *client, uint8_t ready, uint64_t nowMs)
     /* each answer sent whole lets the next pipelined request be read */
     for (;;)
     {
-        if (!client->isForwarded && HttpConn_Next(&client->conn, nowMs))
+        int next = 0;
+
+        if (client->fileStep == HTTP_FILE_WRITING && client->conn.state == HTTP_CONN_STREAM)
+            httpWriteBody(client, nowMs);
+
+        if (!client->isForwarded && client->fileStep != HTTP_FILE_WRITING)
+            next = HttpConn_Next(&client->conn, nowMs);
+
+        if (next == 1)
             httpRoute(client, nowMs);
+        else if (next == 2)
+            httpRouteHeld(client, nowMs);
 
         /* each text taken lets the frames after it be read; the latest passed on in time */
         while (client->isSocket && HttpConn_TakeText(&client->conn, &text))
@@ -780,6 +952,9 @@ static void httpTurnClient(HttpClient *client, uint8_t ready, uint64_t nowMs)
         if (client->object != HTTP_STORE_NONE && !HttpConn_HoldsBody(&client->conn))
             httpReleaseObject(client);
 
+        if (client->isSendingFile && !HttpConn_HoldsBody(&client->conn))
+            httpCloseSentFile(client);
+
         if (client->sending != HTTP_SEND_NONE && !HttpConn_HoldsBody(&client->conn))
             httpFrameDone(client);
 
@@ -797,6 +972,7 @@ static void httpTurnClient(HttpClient *client, uint8_t ready, uint64_t nowMs)
         client->isForwarded = 0;
         client->isHandshake = 0;
         client->slot = HTTP_ACTOR_NO_SLOT;
+        client->fileStep = HTTP_FILE_NONE;
         httpAnswerEmpty(client, 504, nowMs);
     }
 
@@ -806,6 +982,20 @@ static void httpTurnClient(HttpClient *client, uint8_t ready, uint64_t nowMs)
 
     if (client->conn.state == HTTP_CONN_CLOSED)
         httpCloseClient(client);
+}
+
+/* 1 when a site of these takes bodies into files: their connections hold heads. */
+static int httpTakesFiles(uint8_t sites)
+{
+    uint32_t i;
+
+    for (i = 0; i < s_http.config.siteCount; i++)
+    {
+        if ((sites & (1u << i)) && s_http.config.sites[i].takesFile)
+            return 1;
+    }
+
+    return 0;
 }
 
 static void httpAccept(PlSocket *listener, uint8_t sites, uint64_t nowMs)
@@ -852,7 +1042,11 @@ static void httpAccept(PlSocket *listener, uint8_t sites, uint64_t nowMs)
         client->ownsObject = 0;
         client->queueHead = 0;
         client->queueCount = 0;
+        client->fileStep = HTTP_FILE_NONE;
+        client->isSendingFile = 0;
+        client->file.handle = -1;
         HttpConn_Init(&client->conn, nowMs);
+        client->conn.holdsHeads = (uint8_t)httpTakesFiles(sites);
         s_http.stats.accepted++;
         s_http.stats.connsOpen++;
 
@@ -1130,6 +1324,58 @@ static void httpOnEvent(struct am_message *msg, uint8_t site)
 /* A handler's answer: its slot taken back at once, as the body is in the store, and the
    body sent from there; for a connection gone, given up on or another site's, the body
    let go too. */
+/* An answer whose body is a file: 304 when the request names its etag, else sent from it
+   in pieces; 500 when it cannot be opened. */
+static void httpAnswerFromFile(HttpClient *client, const HttpMsgAnswer *answer, uint64_t nowMs)
+{
+    char path[PL_PATH_MAX];
+    HttpAnswer head;
+    DcStr given;
+
+    s_http.stats.filesSent++;
+    HttpAnswer_Init(&head, answer->status, 1);
+    head.etag = answer->etag;
+    head.cacheControl = answer->cacheControl;
+    httpSiteFields(client, &head);
+
+    if (answer->etag.length > 0 && Http_Header(&client->conn.request, DC_STR("if-none-match"), &given) &&
+        Http_ListHas(given, answer->etag))
+    {
+        head.status = 304;
+        HttpConn_Answer(&client->conn, &head, 0, nowMs);
+        return;
+    }
+
+    if (answer->file.length >= sizeof(path))
+    {
+        httpAnswerEmpty(client, 500, nowMs);
+        return;
+    }
+
+    Dc_memcpy(path, answer->file.text, answer->file.length);
+    path[answer->file.length] = '\0';
+
+    if (Pl_FileOpen(&client->file, path) != DC_OK)
+    {
+        httpAnswerEmpty(client, 500, nowMs);
+        return;
+    }
+
+    client->isSendingFile = 1;
+    client->fileOffset = 0;
+    head.contentLength = answer->fileLength;
+    head.contentType = answer->contentType;
+
+    if (HttpConn_AnswerPieced(&client->conn, &head, nowMs) != DC_OK)
+    {
+        httpCloseClient(client);
+        return;
+    }
+
+    if (!HttpConn_HoldsBody(&client->conn))
+        httpCloseSentFile(client);
+}
+
 static void httpOnAnswer(struct am_message *msg)
 {
     HttpMsgAnswer answer;
@@ -1168,6 +1414,29 @@ static void httpOnAnswer(struct am_message *msg)
 
     client->slot = HTTP_ACTOR_NO_SLOT;
     client->isForwarded = 0;
+
+    /* a held body taken: written to its file, the request asked again once it is */
+    if (client->fileStep == HTTP_FILE_HELD && answer.status == HTTP_MSG_TAKE)
+    {
+        if (answer.object != HTTP_STORE_NONE)
+            HttpStore_Release(&s_store, answer.object);
+
+        httpTakeBody(client, answer.file, nowMs);
+        httpTurnClient(client, 0, nowMs);
+        return;
+    }
+
+    client->fileStep = HTTP_FILE_NONE;
+
+    if (answer.status == HTTP_MSG_TAKE)
+        answer.status = 500;
+
+    if (answer.file.length > 0 && answer.object == HTTP_STORE_NONE)
+    {
+        httpAnswerFromFile(client, &answer, nowMs);
+        httpTurnClient(client, 0, nowMs);
+        return;
+    }
 
     if (client->isHandshake)
     {
@@ -1278,6 +1547,9 @@ static void httpReport(am_actor_id asker, uint16_t tag)
     Stats_Counter(&report, DC_STR("requests"), s_http.stats.requests);
     Stats_Counter(&report, DC_STR("files"), s_http.stats.files);
     Stats_Counter(&report, DC_STR("forwarded"), s_http.stats.forwarded);
+    Stats_Counter(&report, DC_STR("bodiesToFiles"), s_http.stats.bodiesToFiles);
+    Stats_Counter(&report, DC_STR("bodiesBroken"), s_http.stats.bodiesBroken);
+    Stats_Counter(&report, DC_STR("filesSent"), s_http.stats.filesSent);
     Stats_Counter(&report, DC_STR("answerTimeouts"), s_http.stats.answerTimeouts);
     Stats_Counter(&report, DC_STR("upgrades"), s_http.stats.upgrades);
     Stats_Counter(&report, DC_STR("socketsOpen"), s_http.stats.socketsOpen);

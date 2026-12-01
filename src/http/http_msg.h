@@ -53,11 +53,16 @@
 /* notify, http actor to handler: u32 tag, u8 method, string path, string query,
    u32 slot, u8 upgrade: 1 for a WebSocket handshake, which the handler takes with a
    101 or refuses with any other status; u32 body length, u8 local, string host, and the
-   address its client reached: u8 family, u16 port, its 16 octets as two u64 */
+   address its client reached: u8 family, u16 port, its 16 octets as two u64; u8 held: 1
+   for a head whose body, of body length, is not read yet, which the handler takes with
+   HTTP_MSG_TAKE and the file to write it to, or refuses with any other status; string
+   body file: the file the body is in, of body length, its slot empty */
 #define HTTP_M_REQUEST  AM_MESSAGE_ID_SPECIFIC_NOTIFY(1)
 /* notify, handler to http actor: u32 tag, u32 slot, u16 status, u32 object: the body's id
    in the store, HTTP_STORE_NONE for none, string Content-Type, string Cache-Control, u8
-   stream: a 101's socket's */
+   stream: a 101's socket's; string file: HTTP_MSG_TAKE's to write the body to, or the
+   file the body is sent from in place of an object; string etag, a file's, answered 304
+   when the request names it; u32 file length */
 #define HTTP_M_ANSWER   AM_MESSAGE_ID_SPECIFIC_NOTIFY(2)
 /* notify, http actor to handler: u32 place, the next event's */
 #define HTTP_M_EVENT_READY AM_MESSAGE_ID_SPECIFIC_NOTIFY(3)
@@ -82,6 +87,8 @@
 
 #define HTTP_MSG_STREAM_SITE 0          /* a site's own sockets' */
 
+#define HTTP_MSG_TAKE 100               /* a held body taken: written to the answer's file, then asked again */
+
 #define HTTP_MSG_PATH_MAX 1024
 
 #define HTTP_MSG_HOST_MAX 255
@@ -98,6 +105,8 @@ typedef struct HttpMsgRequest
     int isLocal;                    /* its client is this host (http_view.h) */
     DcStr host;                     /* its Host field, at most HTTP_MSG_HOST_MAX; empty: none */
     PlAddress local;                /* the host's address its client reached; family 0: not known */
+    int isHeld;                     /* its body, of bodyLength, not read: to take or refuse */
+    DcStr bodyFile;                 /* the file its body is in, of bodyLength; empty: in the slot */
 } HttpMsgRequest;
 
 typedef struct HttpMsgAnswer
@@ -109,6 +118,9 @@ typedef struct HttpMsgAnswer
     DcStr contentType;
     DcStr cacheControl;
     uint8_t stream;                 /* a 101's: its socket's; HTTP_MSG_STREAM_SITE for the site's own */
+    DcStr file;                     /* HTTP_MSG_TAKE's to write; else sent in place of an object; empty: none */
+    DcStr etag;                     /* a file's; empty: none */
+    uint32_t fileLength;
 } HttpMsgAnswer;
 
 /* A path or query longer than HTTP_MSG_PATH_MAX is cut there: the http actor answers
