@@ -36,8 +36,6 @@ The **device layer** runs a program whenever a device needs a value, and answers
 
 ![A sequence with three lifelines: device layer on the left, js_native in the middle, js_run on the right, for the parse script Item.val = Math.round(Attr.val / 10) and a report of 2700. The device layer calls Js_Run with the program, the host and the scratch arena. js_run asks js_native for Attr.val, and js_native calls attrGet in the device layer, highlighted, which answers 2700. js_run divides by 10 itself, then calls Math.round, which js_native answers without leaving the module. js_run sets Item.val to 270, and js_native calls itemSet in the device layer, highlighted, which takes the value. js_run returns the result 270 to the device layer, which reads the result and the error and then rewinds the scratch arena. On the site the messages play in order.](../images/js-run.png)
 
-![The same script's tree, twelve nodes from PROGRAM at the top down to the names and the number, each with its value and the order in which the run reaches it: first the reference Item.val, then Math.round, then Attr.val, 2700, asked of the device layer, the number 10, the division, 270, the call, 270, and last the assignment, which sets the item through itemSet, and the statement and program, whose value 270 is the result. The two calls into the device layer are marked in amber. On the site the nodes are lit in that order.](../images/js-tree.png)
-
 Setting `Item.val` changes the item right away, so a script that fails later has still changed it.
 
 ### What a run has
