@@ -36,7 +36,8 @@
    - the network's own tables, net_child and net_keypair (net_state_db.h): only the
      IEEE addresses of the nodes they name, read and never written here, so that a node
      the network keeps, a child or a device with a link key of its own, counts as
-     known though no devices row names it. No key column is read.
+     known though no devices row names it; and net_network's ieee, the network's own
+     address. No key column is read.
    - dev_resource_items: the device's own items, attr/otaversion and attr/zonetype, which
      its matchexprs read (ddf_index.h), a row each, written when one was read in the run;
      and its own cascaded ones, attr/lastseen, attr/lastannounced and attr/swversion, which
@@ -47,7 +48,8 @@
      nor keeps: its GUI moving the node writes the row again with flags 0, and the node is
      placed by the map again. A row without the bit is read as no place. A device kept
      gets a row where it has none, at 0, 0, as legacy's load needs one. The coordinator's
-     place is its own devices row's, of network address 0, as legacy writes it.
+     place is its own devices row's, of network address 0, as legacy writes it, read by
+     the network's own IEEE address, net_network's.
    - zcl_values: the same two as legacy keeps them, read as its DEV_InitDeviceBasic reads
      them where dev_resource_items has none, and written as its DB_StoreZclValue writes
      them, so that legacy finds them too.
@@ -266,8 +268,8 @@ typedef struct ModelKept
     uint32_t groupCount;                /* every group of the file, a deleted one too */
     uint16_t allGroup;                  /* legacy's All group's address, config2's group0; 0: none */
     uint64_t bridgeId;                  /* deCONZ v2's bridge id, config2's bridgeid; 0: none */
-    uint64_t coordinatorPinned;         /* the coordinator placed on the map, a devices row of nwk 0, the
-                                           bridge's first; 0: none */
+    uint64_t pinnedCoordinator;         /* the network's own IEEE address when its devices row, of nwk 0,
+                                           holds a place on the map; 0: none */
     int32_t coordinatorPinX;
     int32_t coordinatorPinY;
     char uuid[MODEL_UUID_SIZE];         /* deCONZ v2's gateway uuid, config2's, without braces; empty: none */

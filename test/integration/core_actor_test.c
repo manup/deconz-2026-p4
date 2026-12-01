@@ -304,14 +304,20 @@ static void testKept(const char *path)
     static ModelKept kept;
     SqlDb *db = 0;
 
-    CHECK(Sql_Open(path, &db) == DC_OK && ModelKeep_Read(db, &kept) == DC_OK, "the file is read after the run");
+    /* the network's own address, which the real network keeps in the file and the scripted one does not */
+    CHECK(Sql_Open(path, &db) == DC_OK &&
+              Sql_Exec(db, "CREATE TABLE IF NOT EXISTS net_network (net INTEGER, name TEXT, value INTEGER, data BLOB, "
+                           "PRIMARY KEY(net, name)); INSERT OR REPLACE INTO net_network (net, name, value) VALUES "
+                           "(0, 'ieee', 9340351262105902)") == DC_OK &&
+              ModelKeep_Read(db, &kept) == DC_OK,
+          "the file is read after the run");
     CHECK(kept.count == 1 && kept.devices[0].ieee == TEST_PLUG_IEEE &&
           kept.devices[0].networkAddress == TEST_PLUG_ADDRESS && kept.devices[0].hasNodeDesc &&
           kept.devices[0].simpleCount == 1 && kept.devices[0].simple[0].deviceId == 0x010a &&
           DC_TEXT_GET(kept.devices[0].model).length == 0,
           "it keeps the plug's descriptors as its interview found them, no names without a sub-device; the device "
           "that never answered is not kept");
-    CHECK(kept.coordinatorPinned == TEST_COORDINATOR_IEEE && kept.coordinatorPinX == TEST_PIN_X &&
+    CHECK(kept.pinnedCoordinator == TEST_COORDINATOR_IEEE && kept.coordinatorPinX == TEST_PIN_X &&
               kept.coordinatorPinY == TEST_PIN_Y,
           "and the coordinator's place, in a devices row of its own, which is no device's");
 
@@ -382,11 +388,11 @@ int main(int argc, char **argv)
     CHECK(stats.sendsFailed == 0 && stats.messagesRefused == 0, "and no message was lost on the way");
 
     if (isSecond)
-        CHECK(model->coordinatorPinned == TEST_COORDINATOR_IEEE && model->coordinatorPinX == TEST_PIN_X &&
+        CHECK(model->pinnedCoordinator == TEST_COORDINATOR_IEEE && model->coordinatorPinX == TEST_PIN_X &&
                   model->coordinatorPinY == TEST_PIN_Y,
               "the coordinator's place, kept by the first run, read back");
     else
-        CHECK(s_test.pinned == DC_OK && model->coordinatorPinned == TEST_COORDINATOR_IEEE,
+        CHECK(s_test.pinned == DC_OK && model->pinnedCoordinator == TEST_COORDINATOR_IEEE,
               "the coordinator, no device of the model, put on the map by its address");
 
     testKept(argv[2]);

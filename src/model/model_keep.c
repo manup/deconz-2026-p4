@@ -435,12 +435,11 @@ static DcStatus modelKeepReadPin(SqlDb *db, int64_t id, uint8_t *isPinned, int32
     return DC_OK;
 }
 
-/* The coordinator's place on the map: the device_gui row with p4's bit of a devices row of
-   network address 0, as legacy writes the coordinator's, the bridge's before another's, the
-   latest before an older; *kept's none when none is. */
+/* The coordinator's place on the map: the device_gui row with p4's bit of the devices row of
+   the network's own IEEE address, net_network's (net_state_db.h), so an older stick's row is
+   never taken for it; none while the network keeps no address. */
 static DcStatus modelKeepReadCoordinatorPin(SqlDb *db, ModelKept *kept)
 {
-    char bridge[MODEL_KEEP_MAC_LEN + 1];
     char mac[MODEL_KEEP_MAC_LEN + 1];
     SqlStatement *statement;
     SqlStep step;
@@ -448,29 +447,16 @@ static DcStatus modelKeepReadCoordinatorPin(SqlDb *db, ModelKept *kept)
     uint8_t isPinned = 0;
     int64_t id = 0;
 
-    bridge[0] = '\0';
+    if (!ModelKeepInner_HasTable(db, "net_network"))
+        return DC_OK;
 
-    if (kept->bridgeId != 0)
-        ModelUid_Mac(kept->bridgeId, bridge);
-
-    if (Sql_Prepare(db,
-                    "SELECT d.id, d.mac FROM devices d JOIN device_gui g ON g.device_id = d.id "
-                    "WHERE d.nwk = 0 AND (g.flags & ?1) != 0 ORDER BY d.mac = ?2 DESC, d.id DESC LIMIT 1",
-                    &statement) != DC_OK)
+    if (Sql_Prepare(db, "SELECT value FROM net_network WHERE net = 0 AND name = 'ieee'", &statement) != DC_OK)
         return DC_ERR_IO;
 
-    Sql_BindInt64(statement, 1, MODEL_KEEP_GUI_PINNED);
-    Sql_BindText(statement, 2, bridge);
     step = Sql_Step(statement);
 
     if (step == SQL_STEP_ROW)
-    {
-        id = Sql_ColumnInt64(statement, 0);
-        (void)Sql_ColumnText(statement, 1, mac, sizeof(mac));
-
-        if (ModelUid_ParseMac(mac, &ieee) != DC_OK)
-            ieee = 0;
-    }
+        ieee = (uint64_t)Sql_ColumnInt64(statement, 0);
 
     Sql_Finalize(statement);
 
@@ -480,11 +466,30 @@ static DcStatus modelKeepReadCoordinatorPin(SqlDb *db, ModelKept *kept)
     if (ieee == 0)
         return DC_OK;
 
+    ModelUid_Mac(ieee, mac);
+
+    if (Sql_Prepare(db, "SELECT id FROM devices WHERE mac = ?1 AND nwk = 0", &statement) != DC_OK)
+        return DC_ERR_IO;
+
+    Sql_BindText(statement, 1, mac);
+    step = Sql_Step(statement);
+
+    if (step == SQL_STEP_ROW)
+        id = Sql_ColumnInt64(statement, 0);
+
+    Sql_Finalize(statement);
+
+    if (step != SQL_STEP_DONE && step != SQL_STEP_ROW)
+        return DC_ERR_IO;
+
+    if (id == 0)
+        return DC_OK;
+
     if (modelKeepReadPin(db, id, &isPinned, &kept->coordinatorPinX, &kept->coordinatorPinY) != DC_OK)
         return DC_ERR_IO;
 
     if (isPinned)
-        kept->coordinatorPinned = ieee;
+        kept->pinnedCoordinator = ieee;
 
     return DC_OK;
 }
