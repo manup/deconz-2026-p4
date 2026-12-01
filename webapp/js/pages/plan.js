@@ -393,7 +393,8 @@ export const page = {
 
             try {
                 const {plan, resolve} = await files();
-                const [links, config] = await Promise.all([api.resourceLinks(), api.config()]);
+                /* without /config the plan is drawn all the same, its gateway mark not moved */
+                const [links, config] = await Promise.all([api.resourceLinks(), api.config().catch(() => null)]);
                 await hear();
 
                 if (mine !== loading)
