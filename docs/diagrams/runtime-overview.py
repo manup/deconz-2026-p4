@@ -13,17 +13,19 @@ import figure  # noqa: E402
 from figure import MX, S2, S4  # noqa: E402
 
 W = 1120
-PAD = 12
-AW, AH, AG = 124, 44, 12            # an actor block, its height, the gap between two
+PAD = 10
+AW, AH, AG = 116, 44, 10            # an actor block, its height, the gap between two
 CW = 2 * AW + AG + 2 * PAD          # the core band holds two columns
-OW = 150 + 2 * PAD                  # every other band holds one
-BG = (W - 2 * MX - CW - 4 * OW) / 4.0
+OW = 128 + 2 * PAD                  # every other band holds one
+BG = (W - 2 * MX - CW - 5 * OW) / 5.0
 
 PATHS = ['src/runtime/rt.c', 'src/runtime/timer.c', 'src/runtime/lifecycle.h', 'src/runtime/stats.h',
          'src/runtime/rt_ids.h', 'src/app/main.c', 'src/app/supervisor.c', 'src/core/core_actor.c',
          'src/rest/rest_actor.c', 'src/webapp/stats_actor.c', 'src/net/net_actor.c',
-         'src/store/store.c', 'src/http/http_actor.c', 'vendor/actor_model/am_service/am_service.c']
+         'src/store/store.c', 'src/http/http_actor.c', 'src/discovery/discovery_actor.c',
+         'vendor/actor_model/am_service/am_service.c']
 SYMBOLS = ['RT_QUEUE_CORE', 'RT_QUEUE_TIMER', 'RT_QUEUE_NET0', 'RT_QUEUE_STORE', 'RT_QUEUE_IO',
+           'RT_QUEUE_DISCOVERY',
            'Rt_StartQueueThread', 'Rt_StartThread', 'AM_Alloc', 'Rt_Init', 'Rt_Shutdown']
 
 
@@ -35,11 +37,11 @@ def build():
     bh = 196                         # the bands' height
     qy = bt + bh - PAD - 40          # the queues' row
     xs = [MX]
-    for w in (CW, OW, OW, OW):
+    for w in (CW, OW, OW, OW, OW):
         xs.append(xs[-1] + w + BG)
-    widths = [CW, OW, OW, OW, OW]
-    names = ['CORE THREAD', 'TIMER THREAD', 'NET0 THREAD', 'STORE THREAD', 'IO THREAD']
-    queues = ['core queue', 'timer queue', 'net0 queue', 'store queue', 'io queue']
+    widths = [CW, OW, OW, OW, OW, OW]
+    names = ['CORE THREAD', 'TIMER THREAD', 'NET0 THREAD', 'STORE THREAD', 'IO THREAD', 'DISCOVERY THREAD']
+    queues = ['core queue', 'timer queue', 'net0 queue', 'store queue', 'io queue', 'its queue']
     for x, w, n, q in zip(xs, widths, names, queues):
         f.band(x, bt, w, bh, n)
         f.block(x + PAD, qy, w - 2 * PAD, 40, q, None, 'amb')
@@ -51,8 +53,9 @@ def build():
     f.block(x0 + AW + AG, r1, AW, AH, 'model', 'the core actor', 'hd')
     f.block(x0, r2, AW, AH, 'rest', 'the REST API', 'hd')
     f.block(x0 + AW + AG, r2, AW, AH, 'stats', 'the web app\'s', 'hd')
-    one = [('timer', 'timeouts as messages', 'blk'), ('net actor', 'network 0', 'hd'),
-           ('store', 'the database', 'hd'), ('http', 'polls its sockets', 'hd')]
+    one = [('timer', 'sends timeouts', 'blk'), ('net actor', 'network 0', 'hd'),
+           ('store', 'the database', 'hd'), ('http', 'polls its sockets', 'hd'),
+           ('discovery', 'answers SSDP', 'hd')]
     for x, (n, s, k) in zip(xs[1:], one):
         f.block(x + PAD, r1, OW - 2 * PAD, AH, n, s, k)
     # the thread calls its actors, from the queue

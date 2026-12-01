@@ -1,65 +1,74 @@
 <svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="570" viewBox="-0 0 1120 570"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
 <text class="f-title" x="24" y="34">ACTOR RUNTIME</text>
 <text class="f-lead" x="24" y="54">every actor sits on one queue, every queue has one thread; threads meet only in the queues</text>
-<rect class="f-band" x="24" y="86" width="284" height="196" rx="3"/>
+<rect class="f-band" x="24" y="86" width="262" height="196" rx="3"/>
 <text class="f-cap" x="32" y="100">CORE THREAD</text>
-<rect class="f-amb" x="36" y="230" width="260" height="40" rx="2"/>
-<text class="f-aid" x="48" y="254.5">core queue</text>
-<rect class="f-band" x="331" y="86" width="174" height="196" rx="3"/>
-<text class="f-cap" x="339" y="100">TIMER THREAD</text>
-<rect class="f-amb" x="343" y="230" width="150" height="40" rx="2"/>
-<text class="f-aid" x="355" y="254.5">timer queue</text>
-<rect class="f-band" x="528" y="86" width="174" height="196" rx="3"/>
-<text class="f-cap" x="536" y="100">NET0 THREAD</text>
-<rect class="f-amb" x="540" y="230" width="150" height="40" rx="2"/>
-<text class="f-aid" x="552" y="254.5">net0 queue</text>
-<rect class="f-band" x="725" y="86" width="174" height="196" rx="3"/>
-<text class="f-cap" x="733" y="100">STORE THREAD</text>
-<rect class="f-amb" x="737" y="230" width="150" height="40" rx="2"/>
-<text class="f-aid" x="749" y="254.5">store queue</text>
-<rect class="f-band" x="922" y="86" width="174" height="196" rx="3"/>
-<text class="f-cap" x="930" y="100">IO THREAD</text>
-<rect class="f-amb" x="934" y="230" width="150" height="40" rx="2"/>
-<text class="f-aid" x="946" y="254.5">io queue</text>
-<rect class="f-hd" x="36" y="114" width="124" height="44" rx="2"/>
-<text class="f-head" x="48" y="133">supervisor</text>
-<text class="f-sub" x="48" y="149">starts, stops</text>
-<rect class="f-hd" x="172" y="114" width="124" height="44" rx="2"/>
-<text class="f-head" x="184" y="133">model</text>
-<text class="f-sub" x="184" y="149">the core actor</text>
-<rect class="f-hd" x="36" y="166" width="124" height="44" rx="2"/>
-<text class="f-head" x="48" y="185">rest</text>
-<text class="f-sub" x="48" y="201">the REST API</text>
-<rect class="f-hd" x="172" y="166" width="124" height="44" rx="2"/>
-<text class="f-head" x="184" y="185">stats</text>
-<text class="f-sub" x="184" y="201">the web app's</text>
-<rect class="f-blk" x="343" y="114" width="150" height="44" rx="2"/>
-<text class="f-id" x="355" y="133">timer</text>
-<text class="f-sub" x="355" y="149">timeouts as messages</text>
-<rect class="f-hd" x="540" y="114" width="150" height="44" rx="2"/>
-<text class="f-head" x="552" y="133">net actor</text>
-<text class="f-sub" x="552" y="149">network 0</text>
-<rect class="f-hd" x="737" y="114" width="150" height="44" rx="2"/>
-<text class="f-head" x="749" y="133">store</text>
-<text class="f-sub" x="749" y="149">the database</text>
-<rect class="f-hd" x="934" y="114" width="150" height="44" rx="2"/>
-<text class="f-head" x="946" y="133">http</text>
-<text class="f-sub" x="946" y="149">polls its sockets</text>
-<path class="f-out" d="M166 229 L166 212" marker-end="url(#a-ink)"/>
-<path class="f-out" d="M418 229 L418 160" marker-end="url(#a-ink)"/>
-<path class="f-out" d="M615 229 L615 160" marker-end="url(#a-ink)"/>
-<path class="f-out" d="M812 229 L812 160" marker-end="url(#a-ink)"/>
-<path class="f-out" d="M1009 229 L1009 160" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="174" y="224">calls</text>
+<rect class="f-amb" x="34" y="232" width="242" height="40" rx="2"/>
+<text class="f-aid" x="46" y="256.5">core queue</text>
+<rect class="f-band" x="300" y="86" width="148" height="196" rx="3"/>
+<text class="f-cap" x="308" y="100">TIMER THREAD</text>
+<rect class="f-amb" x="310" y="232" width="128" height="40" rx="2"/>
+<text class="f-aid" x="322" y="256.5">timer queue</text>
+<rect class="f-band" x="462" y="86" width="148" height="196" rx="3"/>
+<text class="f-cap" x="470" y="100">NET0 THREAD</text>
+<rect class="f-amb" x="472" y="232" width="128" height="40" rx="2"/>
+<text class="f-aid" x="484" y="256.5">net0 queue</text>
+<rect class="f-band" x="624" y="86" width="148" height="196" rx="3"/>
+<text class="f-cap" x="632" y="100">STORE THREAD</text>
+<rect class="f-amb" x="634" y="232" width="128" height="40" rx="2"/>
+<text class="f-aid" x="646" y="256.5">store queue</text>
+<rect class="f-band" x="786" y="86" width="148" height="196" rx="3"/>
+<text class="f-cap" x="794" y="100">IO THREAD</text>
+<rect class="f-amb" x="796" y="232" width="128" height="40" rx="2"/>
+<text class="f-aid" x="808" y="256.5">io queue</text>
+<rect class="f-band" x="948" y="86" width="148" height="196" rx="3"/>
+<text class="f-cap" x="956" y="100">DISCOVERY THREAD</text>
+<rect class="f-amb" x="958" y="232" width="128" height="40" rx="2"/>
+<text class="f-aid" x="970" y="256.5">its queue</text>
+<rect class="f-hd" x="34" y="114" width="116" height="44" rx="2"/>
+<text class="f-head" x="46" y="133">supervisor</text>
+<text class="f-sub" x="46" y="149">starts, stops</text>
+<rect class="f-hd" x="160" y="114" width="116" height="44" rx="2"/>
+<text class="f-head" x="172" y="133">model</text>
+<text class="f-sub" x="172" y="149">the core actor</text>
+<rect class="f-hd" x="34" y="166" width="116" height="44" rx="2"/>
+<text class="f-head" x="46" y="185">rest</text>
+<text class="f-sub" x="46" y="201">the REST API</text>
+<rect class="f-hd" x="160" y="166" width="116" height="44" rx="2"/>
+<text class="f-head" x="172" y="185">stats</text>
+<text class="f-sub" x="172" y="201">the web app's</text>
+<rect class="f-blk" x="310" y="114" width="128" height="44" rx="2"/>
+<text class="f-id" x="322" y="133">timer</text>
+<text class="f-sub" x="322" y="149">sends timeouts</text>
+<rect class="f-hd" x="472" y="114" width="128" height="44" rx="2"/>
+<text class="f-head" x="484" y="133">net actor</text>
+<text class="f-sub" x="484" y="149">network 0</text>
+<rect class="f-hd" x="634" y="114" width="128" height="44" rx="2"/>
+<text class="f-head" x="646" y="133">store</text>
+<text class="f-sub" x="646" y="149">the database</text>
+<rect class="f-hd" x="796" y="114" width="128" height="44" rx="2"/>
+<text class="f-head" x="808" y="133">http</text>
+<text class="f-sub" x="808" y="149">polls its sockets</text>
+<rect class="f-hd" x="958" y="114" width="128" height="44" rx="2"/>
+<text class="f-head" x="970" y="133">discovery</text>
+<text class="f-sub" x="970" y="149">answers SSDP</text>
+<path class="f-out" d="M155 231 L155 212" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M374 231 L374 160" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M536 231 L536 160" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M698 231 L698 160" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M860 231 L860 160" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M1022 231 L1022 160" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="163" y="225">calls</text>
 <rect class="f-keep" x="24" y="346" width="1072" height="52" rx="2"/>
 <text class="f-id" x="560" y="376.5" text-anchor="middle">actor service</text>
-<path class="f-out" d="M166 284 L166 344" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
-<path class="f-out" d="M418 284 L418 344" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
-<path class="f-out" d="M615 284 L615 344" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
-<path class="f-out" d="M812 284 L812 344" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
-<path class="f-out" d="M1009 284 L1009 344" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
-<text class="f-sub" x="174" y="310">a message sent is copied</text>
-<text class="f-sub" x="174" y="324">into its receiver's queue</text>
+<path class="f-out" d="M155 284 L155 344" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<path class="f-out" d="M374 284 L374 344" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<path class="f-out" d="M536 284 L536 344" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<path class="f-out" d="M698 284 L698 344" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<path class="f-out" d="M860 284 L860 344" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<path class="f-out" d="M1022 284 L1022 344" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
+<text class="f-sub" x="163" y="310">a message sent is copied</text>
+<text class="f-sub" x="163" y="324">into its receiver's queue</text>
 <rect class="f-hd" x="24" y="462" width="196" height="52" rx="2"/>
 <text class="f-head" x="36" y="485">main</text>
 <text class="f-sub" x="36" y="501">sets it up, shuts it down</text>
