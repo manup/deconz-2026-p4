@@ -99,10 +99,28 @@ function holds(t, value) {
    `now`; an initial state sends no event, as nothing entered it. setInput gives an input a
    value and returns the events it sent; tick moves time on; values gives what the drives
    and the states' timelines set, by object and property. A transition's crossfade is not
-   run yet: a state's values replace the last's at once. */
-export function createRunner(doc, symbol, now) {
+   run yet: a state's values replace the last's at once.
+
+   With `easeMs`, a number's change is eased over that long where it moves something, a
+   scrub's place and a loop's rate, so values that arrive in steps still move smoothly; a
+   transition tests the value as given, a label shows it, and a drive sets it at once. */
+export function createRunner(doc, symbol, now, easeMs = 0) {
     const inputs = new Map(symbol.inputs.map((i) => [i.id, i.kind === COLOUR ? null : i.initial]));
+    const eased = new Map();            /* input id → {from, to, start} while easing */
     const byId = new Map(symbol.inputs.map((i) => [i.id, i]));
+
+    /* the input's value as it moves things at `at` */
+    const moving = (id, at) => {
+        const e = eased.get(id);
+        if (!e)
+            return inputs.get(id) || 0;
+        const f = Math.min(1, (at - e.start) / easeMs);
+        if (f >= 1) {
+            eased.delete(id);
+            return e.to;
+        }
+        return e.from + (e.to - e.from) * (1 - Math.pow(1 - f, 3));
+    };
     const timelines = new Map(doc.timelines.filter((t) => t.symbol === symbol.id).map((t) => [t.id, t]));
     const machines = doc.machines.filter((m) => m.symbol === symbol.id).map((m) => ({
         machine: m,
@@ -123,13 +141,14 @@ export function createRunner(doc, symbol, now) {
             sent.push(events.get(state.event));
     };
 
-    const rate = (state) => {
+    const rate = (state, at) => {
         const input = byId.get(state.input);
         const speed = (state.speed || 1000) / 1000;
-        return input ? fraction(input, inputs.get(input.id) || 0) * speed : speed;
+        return input ? fraction(input, moving(input.id, at)) * speed : speed;
     };
 
     const runner = {
+        doc,
         symbol,
         inputs,
 
@@ -146,6 +165,11 @@ export function createRunner(doc, symbol, now) {
                 return sent;
 
             const number = typeof value === 'boolean' ? Number(value) : value;
+
+            if (easeMs > 0 && typeof number === 'number' && typeof inputs.get(input.id) === 'number' &&
+                input.kind !== ENUMS.inputKind.indexOf('trigger'))
+                eased.set(input.id, {from: moving(input.id, at), to: number, start: at});
+
             inputs.set(input.id, number);
 
             if (input.kind === COLOUR)
@@ -177,7 +201,7 @@ export function createRunner(doc, symbol, now) {
                 const mode = state && ENUMS.mode[state.mode];
 
                 if (mode === 'loop')
-                    m.phase += dt * rate(state);
+                    m.phase += dt * rate(state, at);
 
                 if (mode === 'once' && state.next && (!timeline || at - m.since >= timeline.length)) {
                     const length = timeline ? timeline.length : 0;
@@ -190,11 +214,14 @@ export function createRunner(doc, symbol, now) {
 
         /* Whether a frame is wanted: a loop turning, a once state playing or about to go on. */
         isMoving() {
+            if (eased.size > 0)
+                return true;
+
             return machines.some((m) => {
                 const mode = m.state && ENUMS.mode[m.state.mode];
                 const timeline = m.state && timelines.get(m.state.timeline);
                 if (mode === 'loop')
-                    return rate(m.state) > 0;
+                    return rate(m.state, last) > 0;
                 if (mode !== 'once')
                     return false;
                 return timeline ? last - m.since < timeline.length : m.state.next !== 0;
@@ -223,7 +250,7 @@ export function createRunner(doc, symbol, now) {
                 switch (ENUMS.mode[state.mode]) {
                 case 'scrub': {
                     const input = byId.get(state.input);
-                    place = input ? fraction(input, inputs.get(input.id) || 0) * length : 0;
+                    place = input ? fraction(input, moving(input.id, at)) * length : 0;
                     break;
                 }
                 case 'loop':

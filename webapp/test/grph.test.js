@@ -391,3 +391,27 @@ test('every chunk\'s record has a size that is its fields\'', () => {
     for (const tag of Object.keys(CHUNKS))
         assert.ok(recordSize(tag) % 2 === 0, `${tag} keeps its fields aligned`);
 });
+
+test('an eased input moves a scrub smoothly, its transition tested at once on the value given', () => {
+    const doc = {
+        version: 0, points: [], styles: [], textStyles: [], paths: [], groups: [{id: 1, parent: 0, origin: 0, clip: 0,
+            rotation: 0, scaleX: 1000, scaleY: 1000, opacity: 1000, order: 0, flags: 1}], texts: [],
+        symbols: [{id: 2, name: 'door', root: 1, inputs: [{id: 3, name: 'state/open', kind: 1, min: 0, max: 1, initial: 0}]}],
+        instances: [], tags: [], hits: [], events: [{id: 9, name: 'opened', value: 0}],
+        timelines: [{id: 4, symbol: 2, length: 1000, tracks: [{object: 1, property: 16, keys: [
+            {time: 0, value: 0, easing: 1}, {time: 1000, value: -90000, easing: 1}]}]}],
+        machines: [{id: 5, symbol: 2, initial: 6, states: [{id: 6, timeline: 4, mode: 2, input: 3, speed: 0, next: 0, event: 0}],
+                    transitions: [{from: 0, to: 6, input: 3, test: 1, a: 1, b: 0, crossfade: 0, event: 9}]}],
+        drives: [{input: 3, object: 1, property: 64}],
+    };
+    const runner = createRunner(doc, doc.symbols[0], 0, 400);
+
+    assert.deepEqual(runner.setInput('state/open', true, 0).map((e) => e.name), ['opened'], 'tested as given');
+    assert.equal(runner.values(0).get('1:64'), 1, 'a drive sets the value as given');
+    const half = runner.values(200).get('1:16');
+    assert.ok(half < -45000 && half > -90000, 'half the time, more than half the way: eased out');
+    assert.ok(runner.isMoving());
+    assert.equal(runner.values(400).get('1:16'), -90000);
+    runner.tick(400);
+    assert.ok(!runner.isMoving(), 'eased, nothing moves');
+});

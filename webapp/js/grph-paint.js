@@ -158,7 +158,7 @@ function fillStyle(ctx, op, kind, colour) {
     if (kind !== 'glow')
         return colour;
 
-    const box = boundsOf([{...op, matrix: IDENTITY, style: {...op.style, width: 0}}]);
+    const box = boundsOf([{...op, matrix: IDENTITY, clips: [], style: {...op.style, width: 0}}]);
     const cx = (box[0] + box[2]) / 2;
     const cy = (box[1] + box[3]) / 2;
     const r = Math.max(box[2] - box[0], box[3] - box[1]) / 2;
@@ -346,40 +346,78 @@ export function hitTest(ctx, ops, view, x, y, theme) {
     return null;
 }
 
-/* The box of `ops` in the file's frame: [x0, y0, x1, y1], null when they paint nothing. */
-export function boundsOf(ops) {
+/* The angles an arc's box is made of: its ends, and each quarter it passes. */
+function arcExtremes(s) {
+    let from = s.a0;
+    let to = s.a1;
+
+    if (s.cw && to < from)
+        to += 2 * Math.PI;
+    if (!s.cw && to > from)
+        to -= 2 * Math.PI;
+    if (to < from)
+        [from, to] = [to, from];
+
+    const out = [from, to];
+    for (let k = Math.ceil(from / (Math.PI / 2)); k * Math.PI / 2 < to; k++)
+        out.push(k * Math.PI / 2);
+    return out;
+}
+
+/* The box of segments placed by `m`, widened by `pad`: [x0, y0, x1, y1]. */
+function boxOf(m, segments, pad) {
     let box = null;
 
-    const add = (m, x, y) => {
+    const add = (x, y) => {
         const px = m[0] * x + m[2] * y + m[4];
         const py = m[1] * x + m[3] * y + m[5];
         box = box ? [Math.min(box[0], px), Math.min(box[1], py), Math.max(box[2], px), Math.max(box[3], py)] :
             [px, py, px, py];
     };
 
+    for (const s of segments) {
+        if (s.type === 'A') {
+            for (const a of arcExtremes(s)) {
+                add(s.cx + (s.r + pad) * Math.cos(a), s.cy + (s.r + pad) * Math.sin(a));
+                add(s.cx + Math.max(0, s.r - pad) * Math.cos(a), s.cy + Math.max(0, s.r - pad) * Math.sin(a));
+            }
+        } else {
+            add(s.x - pad, s.y - pad);
+            add(s.x + pad, s.y + pad);
+            if (s.type === 'C') {
+                add(s.x1, s.y1);
+                add(s.x2, s.y2);
+            }
+        }
+    }
+
+    return box;
+}
+
+/* The box of `ops` in the file's frame: [x0, y0, x1, y1], each op's within its clips;
+   null when they paint nothing. A label's width is guessed at 0.6 of its size a letter. */
+export function boundsOf(ops) {
+    let box = null;
+
     for (const op of ops) {
+        let b = null;
+
         if (op.kind === 'text') {
             const w = op.maxWidth > 0 ? op.maxWidth : op.text.length * op.size * 0.6;
             const x0 = op.align === 'centre' ? op.x - w / 2 : op.align === 'right' ? op.x - w : op.x;
-            add(op.matrix, x0, op.y);
-            add(op.matrix, x0 + w, op.y + op.size * 1.25);
-            continue;
+            b = boxOf(op.matrix, [{type: 'M', x: x0, y: op.y}, {type: 'L', x: x0 + w, y: op.y + op.size * 1.25}], 0);
+        } else {
+            b = boxOf(op.matrix, op.segments, op.style.width / 2);
         }
 
-        const pad = op.style.width / 2;
-        for (const s of op.segments) {
-            if (s.type === 'A') {
-                add(op.matrix, s.cx - s.r - pad, s.cy - s.r - pad);
-                add(op.matrix, s.cx + s.r + pad, s.cy + s.r + pad);
-            } else {
-                add(op.matrix, s.x - pad, s.y - pad);
-                add(op.matrix, s.x + pad, s.y + pad);
-                if (s.type === 'C') {
-                    add(op.matrix, s.x1, s.y1);
-                    add(op.matrix, s.x2, s.y2);
-                }
-            }
+        for (const c of op.clips) {
+            const cb = boxOf(c.matrix, c.segments, 0);
+            if (b && cb)
+                b = [Math.max(b[0], cb[0]), Math.max(b[1], cb[1]), Math.min(b[2], cb[2]), Math.min(b[3], cb[3])];
         }
+
+        if (b && b[0] <= b[2] && b[1] <= b[3])
+            box = box ? [Math.min(box[0], b[0]), Math.min(box[1], b[1]), Math.max(box[2], b[2]), Math.max(box[3], b[3])] : b;
     }
 
     return box;
