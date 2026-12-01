@@ -507,3 +507,17 @@ test('a line of no width is the theme\'s hairline wide, a pixel when it names no
     }
     assert.deepEqual(widths.map((w) => w * 2 * Math.hypot(op.matrix[0], op.matrix[1])), [3, 1]);
 });
+
+test('the thermometer\'s column inside its glass, filled to its top at the warmest it shows', () => {
+    const files = Object.fromEntries(libraryFiles().map((f) => [f.slice(GRAPHICS.length, -5), read(new Uint8Array(readFileSync(f)))]));
+    const climate = files['mark/climate'];
+    const runner = createRunner(climate, climate.symbols[0], 0, 0);
+    runner.setInput('state/temperature', 3000, 0);
+    const ops = pose(climate, {symbol: climate.symbols[0]}, runner, 0);
+    const paths = ops.filter((o) => o.kind === 'path');
+    const column = boundsOf(paths.filter((o) => o.style.fillKind === 'ramp' && o.groups.length > 1));
+    const glass = boundsOf(paths.filter((o) => o.style.fillKind === 'none' && o.closed));
+    assert.ok(column[1] >= glass[1] && column[3] <= glass[3] && column[0] >= glass[0] && column[2] <= glass[2],
+              'inside: ' + column + ' in ' + glass);
+    assert.ok(column[1] - glass[1] < 30, 'at its top: a tube\'s width from the glass\'s top at most');
+});
