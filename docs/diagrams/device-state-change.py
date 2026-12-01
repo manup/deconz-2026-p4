@@ -63,9 +63,13 @@ def build():
                         sub='its frames first', at=(X['call'] - 38, mid + 4), anchor='end', room=110)
     e['sent'] = sm.edge('sending', 'call', 'n', 's', off=(30, 30), label='confirmed',
                         at=(X['call'] + 38, mid + 4), room=110)
+    low, east = Y2 + 52, X['sync'] + 105 + 105
+    e['sentall'] = sm.edge('sending', 'sync', 's', 'e', via=[(X['call'], low), (east, low), (east, Y1)],
+                           label='the last frame confirmed, nothing to write', at=(X['call'] + 12, low + 18),
+                           room=420)
 
     # the result, which ends it from any state
-    ry = Y2 + 80
+    ry = Y2 + 104
     f.group(MX, ry, W - 2 * MX, 'the result', 'from any state, at once')
     by = ry + 24
     bw = (W - 2 * MX - 3 * 16) / 4.0

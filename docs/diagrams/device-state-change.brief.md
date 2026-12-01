@@ -8,7 +8,7 @@ Boxes:     the states of StateChangeState but IDLE: CALL, WRITING, SYNC, READ, R
            the results FINISHED, FAILED, REFUSED, and cancelled, replaced or gone
 Arrows:    turn; another due or not sent; the last confirmed; 5 s passed and one heard not at its
            value; 5 s passed and one unheard; turn; confirmed back to SYNC; a command's frames
-           through SENDING
+           through SENDING, and from it to SYNC once the last is confirmed with nothing to write
 Highlight: FINISHED; on the site, the state, played through a brightness write whose first report
            is stale
 Motion:    one loop of 14 s at the real pace: the values awaited 5 s (STATE_CHANGE_STATE_MS),
