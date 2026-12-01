@@ -56,7 +56,7 @@ Host: localhost
 
 Returns one device: its names at the top, then each of its sub-devices with their items.
 
-![A tree from one device, named by its MAC address, to its three sub-devices, each named by that address and its endpoint, a sensor by its cluster too. The plug's switch is also a light in /lights; its consumption and its power are sensors in /sensors. The device holds its names and times, each sub-device its items, and a sub-device's uniqueid is what the commands path names.](../images/api-devices-subdevices.png)
+Each sub-device is also listed in `/lights` or `/sensors`.
 
 **Parameters**
 
