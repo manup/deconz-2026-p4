@@ -40,7 +40,7 @@ Nothing is gathered until someone waits for a snapshot, so a process with no pag
 
 ### A round
 
-A round asks each owner for its report and waits only a short time for the answers. An owner that answers late doesn't hold the page back: its last report stands in for it.
+A round asks each owner for its report and waits only a short time for the answers. An owner that answers late doesn't hold the page back. Its last report stands in for it.
 
 ![Lanes over three seconds: the stats actor's rounds, the reports of the store, network 0 and the http actor, and the frames to the page. The first round asks the three owners, all report within a few milliseconds, and its frame goes to the page. A second later the next round starts; network 0 does not answer, so the round, highlighted, waits 250 ms and ends with network 0's last report, marked not answered; its late report comes after and is kept for the next. A second after that frame the next round starts and ends at once. A GET of /stats then starts a round of its own, whose snapshot also goes to the socket.](../images/webapp-rounds.png)
 
@@ -58,7 +58,7 @@ A control writes through the REST API like any other client. The answer comes at
 
 The REST API's answer only means the command was taken. A control shows what the device last reported, and the hold covers the time in between, so a light that reports late doesn't make the slider jump back.
 
-The next figure shows a hold over time, for a light that moves and for one that never reports.
+A hold ends in one of two ways: the device reports the value asked for, or no report comes for a while.
 
 ![Two panels over twelve seconds, each with the brightness slider at one moment above a chart of what the control shows, a solid line, and what the device reported, a dashed line that steps at each snapshot a second apart. The light moves: the slider is let go at 80 % at 1 s while the device reports 20 %; the control holds 80 %, a faint mark on its track at the device's 45 %, while the reports climb to 45 and 70 and reach 80 at 5 s, where the hold, highlighted, is let go. No report comes: the control holds 80 % while the device stays at 20 %, and after 10 s the hold lapses and the control shows 20 %.](../images/webapp-hold.png)
 
