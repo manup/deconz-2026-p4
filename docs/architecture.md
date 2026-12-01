@@ -4,7 +4,7 @@ deCONZ prototype 4 is one process. It runs a Zigbee network through a ConBee or 
 
 ## Overview
 
-The process is a handful of threads, each with its own job. The figure shows what each thread owns and what lies outside the process.
+The process is a handful of threads, each with its own job.
 
 ![Threads stacked as bands between what lies outside the process: clients on the LAN above, the radio and the database below, the device descriptions feeding in, indexed at start and each compiled when a device asks for it. Beside the io thread, the discovery thread answers SSDP and asks the REST API for the gateway's identity. The core actor on the core thread is highlighted: it holds everything known about the devices. Every arrow between threads is a message, named by its header; the only plain function calls are the REST API and the stats page reading the core actor, on its own thread. The platform layer runs under every thread, POSIX on one side and a Windows stub on the other.](images/overview.png)
 
@@ -12,7 +12,7 @@ Each thread owns what it talks to, and threads only exchange messages. Everythin
 
 ## Modules
 
-Each module is a library that links only the modules below it. The figure shows the modules in their rows.
+Each module is a library that links only the modules below it.
 
 ![The modules in rows, each linking only the rows below it, with the vendored libraries beside the modules that use them. One rule, above the platform row, is the only place where src/ reaches the system, and the only place the code splits per OS.](images/layers.png)
 
@@ -76,7 +76,7 @@ The radio is a ConBee I, II or III on USB, or a RaspBee on a UART.
 
 ## Data flow
 
-A REST command shows how the threads work together. The figure follows one from the client to the device and back.
+A REST command shows how the threads work together, from the client to the device and back.
 
 ![A sequence across five lifelines, from the REST client through http, the core thread and net to the device. In the part marked now, the command goes in and its id comes straight back. In the part marked later, the frame goes out to the device, the device reports its new state, and the outcome reaches the client on a WebSocket. The client's two answers are highlighted: the id at once, the outcome later.](images/dataflow.png)
 
@@ -88,7 +88,7 @@ A command is answered as soon as the model has taken it. Whether it reached the 
 - **No heap.** Everything lives in static storage and arenas. Even SQLite and the actor service draw from fixed memory set aside at start.
 - **Stay compatible with deCONZ v2.** zll.db uses deCONZ v2's own tables, extended but never migrated, so the same file works with both programs. The REST API writes JSON exactly as deCONZ v2 does, so existing clients keep working.
 
-The first principle is what lets a unit suite drive the layers. The figure shows the same calls made by the core actor and by a test.
+The first principle is what lets a unit suite drive the layers. A test makes the same calls as the core actor, with its own time and its own sink.
 
 ![Two columns side by side. In the process, on the core thread: the core actor, with a message from its queue, calls Device_OnIndication and Device_Turn on the device layer and the model, highlighted, handing in now, read once per message from Pl_MonotonicMs; what the layers ask goes through the DeviceSink out as messages, a NET_M_DATA_REQUEST to network 0. In a unit suite, with no thread at all: the test, with a frame it made up, makes the same calls with its own time, moved on by hand, and its own sink keeps what was asked, to check. The point: the layers cannot tell an actor from a test.](images/arch-pure.png)
 
