@@ -162,6 +162,10 @@ The owner, 2026-11-26:
   shadows, remove the shadows since they look blurred". So a pinned node is drawn as any
   other, its pin told in its panel alone; a label has no halo.
 
+- On the map's ground, 2026-12-01: "lets not show the floor plan on the map site for now".
+  So the map is drawn on the page's ground alone; the plan still gives the places, a bound
+  device at its mark and the coordinator at the gateway mark, the same on both pages.
+
 So step 4 of §4 becomes: the socket's commands (the http actor reading a client's text
 frames, a socket's event kinds), the frame events on deCONZ v2's stream to the sockets that
 asked, their rate.

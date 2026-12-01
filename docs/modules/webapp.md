@@ -20,7 +20,7 @@ The page reads snapshots, which need no API key. It writes through the REST API 
 
 **state** folds each snapshot into the page's state and works out what the views draw. It never changes a state in place, so a view can tell what changed.
 
-**views** draw the state: the Map, the Plan, the Devices and the Stats pages. Only the page on screen is redrawn. A device has one place, shared by the Map and the Plan: the Map is drawn over the gateway's floor plan, a device dragged on either is pinned where it is dropped, and both play the APS traffic between the devices.
+**views** draw the state: the Map, the Plan, the Devices and the Stats pages. Only the page on screen is redrawn. A device has one place, shared by the Map and the Plan: a device bound to the floor plan sits at its mark on both, a device dragged on either is pinned where it is dropped, and both play the APS traffic between the devices.
 
 **api** is the page's REST client. It keeps the pasted API key in the browser and forgets it once the API refuses it. The device table draws a control only for a command the REST API says the device takes.
 

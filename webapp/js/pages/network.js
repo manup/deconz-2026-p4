@@ -41,7 +41,7 @@ import * as view from '../views/network.js';
 import {ApsStream} from '../aps.js';
 import {buildNetwork, keyOf, layoutNetwork, tablesToRead} from '../network.js';
 import {read} from '../grph.js';
-import {bindingsOf, planFiles} from '../plan.js';
+import {bindingsOf} from '../plan.js';
 import {gatewayPlace, markPlaces} from '../places.js';
 import {PLAN} from './plan.js';
 
@@ -53,12 +53,12 @@ const IDLE_MS = 5000;                   /* between two looks when none is */
 
 /* What the layout depends on: the nodes, their hops and parents, the links, the pins, a
    plan's places. */
-function shapeOf(network, pins, ground) {
+function shapeOf(network, pins, planPlaces) {
     const places = (map) => [...map].map(([key, p]) => key + ':' + p.x + ':' + p.y).sort().join(',');
     return [network.coordinator || '',
             [...network.nodes.values()].map((node) => node.key + ':' + (node.hop ?? '') + ':' + (node.parent || '')).sort().join(','),
             [...network.links.keys()].sort().join(','), places(pins),
-            ground ? places(ground.held) + '@' + ground.origin.x + ':' + ground.origin.y : ''].join(';');
+            planPlaces ? places(planPlaces.held) + '@' + planPlaces.origin.x + ':' + planPlaces.origin.y : ''].join(';');
 }
 
 export const page = {
@@ -77,7 +77,7 @@ export const page = {
         let pins = new Map();           /* key → {x, y}: where a device's node was put */
         let pinAsked = new Set();
         let planAsked = false;
-        let ground = null;              /* {held, origin}: a plan's places, null without one */
+        let planPlaces = null;          /* {held, origin}: a plan's places, null without one */
         let keyVersion = api.version();
         let devices = null;
         let built = null;
@@ -144,11 +144,11 @@ export const page = {
         }
 
         function layOut() {
-            const next = shapeOf(built, pins, ground);
+            const next = shapeOf(built, pins, planPlaces);
 
             if (next !== shape || !positions) {
                 shape = next;
-                positions = layoutNetwork(built, positions, pins, ground || {});
+                positions = layoutNetwork(built, positions, pins, planPlaces || {});
             }
 
             drawing.setNetwork(built, positions);
@@ -201,8 +201,7 @@ export const page = {
             pins = new Map();
             pinAsked = new Set();
             planAsked = false;
-            ground = null;
-            drawing.setGround(null);
+            planPlaces = null;
             signature = '';
             shape = '';
             positions = null;
@@ -216,18 +215,18 @@ export const page = {
                     coordinator = keyOf(config && config.bridgeid);
                 };
 
-            /* the plan, its links and its devices' resources: its places, and the map's ground */
+            /* the plan, its links and its devices' resources: its places; the plan itself is
+               not drawn under the map */
             if (!planAsked)
                 return async () => {
                     planAsked = true;
                     try {
-                        const {plan, resolve} = await planFiles((name) => api.graphic(name).then(read), PLAN);
+                        const plan = read(await api.graphic(PLAN));
                         const [links, lights, sensors] = await Promise.all([api.resourceLinks(), api.lights(), api.sensors()]);
                         const known = new Map([...Object.entries(lights || {}).map(([id, r]) => ['/lights/' + id, r]),
                                                ...Object.entries(sensors || {}).map(([id, r]) => ['/sensors/' + id, r])]);
                         const held = markPlaces(plan, bindingsOf(links, PLAN), known);
-                        ground = {held, origin: gatewayPlace(plan)};
-                        drawing.setGround({doc: plan, resolve});
+                        planPlaces = {held, origin: gatewayPlace(plan)};
                         layOutAgain();
                     } catch (failed) {
                         /* none: the map as without a plan; else asked again in its turn */
@@ -235,8 +234,7 @@ export const page = {
                             planAsked = false;
                             throw failed;
                         }
-                        ground = null;
-                        drawing.setGround(null);
+                        planPlaces = null;
                         layOutAgain();
                     }
                 };
