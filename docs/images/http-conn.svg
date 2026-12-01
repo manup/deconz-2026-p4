@@ -73,7 +73,7 @@
 <g class="mo-http-conn mo-http-conn-32"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-http-conn mo-http-conn-33"><rect class="f-now" x="45" y="159" width="170" height="50" rx="25"/><text class="f-aid" x="130" y="181" text-anchor="middle">HEAD</text><text class="f-asub" x="130" y="197" text-anchor="middle">a head in 10 s</text></g>
 <g class="mo-http-conn mo-http-conn-34"><text class="f-msg" x="24" y="470">GET /api/&lt;apikey&gt;/devices/requests</text></g>
-<g class="mo-http-conn mo-http-conn-35"><text class="f-sub" x="24" y="488">Upgrade: websocket, its key checked by the http actor</text></g>
+<g class="mo-http-conn mo-http-conn-35"><text class="f-sub" x="24" y="488">Upgrade: websocket, its Sec-WebSocket-Key checked by the http actor</text></g>
 <g class="mo-http-conn mo-http-conn-36"><path d="M170 159 L170 114 L630 114 L630 159" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-http-conn mo-http-conn-37"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-http-conn mo-http-conn-38"><rect class="f-now" x="565" y="159" width="190" height="50" rx="25"/><text class="f-aid" x="660" y="181" text-anchor="middle">WAITING</text><text class="f-asub" x="660" y="197" text-anchor="middle">the answer: 504 at 2 s</text></g>
