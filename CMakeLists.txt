@@ -234,10 +234,10 @@ target_link_libraries(deconz_api_write PUBLIC deconz_device deconz_group deconz_
                       deconz_json deconz_api_path deconz_api_state)
 deconz_target_rules(deconz_api_write)
 
-add_library(deconz_core STATIC src/core/core_actor.c src/core/core_action.c src/core/core_aps.c src/core/core_daylight.c src/core/core_gateway.c src/core/core_log.c)
+add_library(deconz_core STATIC src/core/core_actor.c src/core/core_action.c src/core/core_aps.c src/core/core_daylight.c src/core/core_gateway.c src/core/core_log.c src/core/core_alarm.c)
 target_include_directories(deconz_core PUBLIC src/core)
 target_link_libraries(deconz_core PUBLIC deconz_device deconz_zcl_server deconz_group deconz_schedule deconz_alarm deconz_rule
-                      deconz_api_write)
+                      deconz_api_write deconz_tls)
 deconz_target_rules(deconz_core)
 
 # the web app's page, built into the program (cmake/embed_files.cmake); its suites left out
