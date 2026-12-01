@@ -61,7 +61,7 @@ def build():
             cx = cols[c]
             on = letter in mask
             if on:
-                f.rect(cx, y, CW, RH, 'f-pass')
+                f.rect(cx, y, CW, RH, 'f-blk')
                 f.text(cx + CW / 2.0, y + RH / 2.0 + 4.5, 'sets it off', 'f-id', 'middle')
             else:
                 f.rect(cx, y, CW, RH, 'f-none')
@@ -98,7 +98,7 @@ def build():
     m.at(10.5, 14, m.text(MX, ry + 32, 'exit_delay, entry_delay, in_alarm, disarmed: nothing sets it off',
                           'f-msg'), 0)
 
-    ly = f.legend(ry + 64, [('pass', 'in its mask'), ('none', 'not in its mask'),
+    ly = f.legend(ry + 64, [('blk', 'in its mask'), ('none', 'not in its mask'),
                             ('now', 'sets it off in the mode it is in'), ('tag', 'its arm mask')])
     m.end()
     f.h = ly + S4

@@ -13,9 +13,9 @@
 <text class="f-sub" x="36" y="156">state/open set true</text>
 <rect class="f-tag" x="344" y="131" width="31.652" height="24" rx="1"/>
 <text class="f-id" x="352" y="147.5">AS</text>
-<rect class="f-pass" x="440" y="120" width="140" height="46" rx="2"/>
+<rect class="f-blk" x="440" y="120" width="140" height="46" rx="2"/>
 <text class="f-id" x="510" y="147.5" text-anchor="middle">sets it off</text>
-<rect class="f-pass" x="590" y="120" width="140" height="46" rx="2"/>
+<rect class="f-blk" x="590" y="120" width="140" height="46" rx="2"/>
 <text class="f-id" x="660" y="147.5" text-anchor="middle">sets it off</text>
 <rect class="f-none" x="740" y="120" width="140" height="46" rx="2"/>
 <text class="f-sub" x="898" y="147.5">never</text>
@@ -24,7 +24,7 @@
 <text class="f-sub" x="36" y="210">state/presence set true</text>
 <rect class="f-tag" x="344" y="185" width="23.826" height="24" rx="1"/>
 <text class="f-id" x="352" y="201.5">A</text>
-<rect class="f-pass" x="440" y="174" width="140" height="46" rx="2"/>
+<rect class="f-blk" x="440" y="174" width="140" height="46" rx="2"/>
 <text class="f-id" x="510" y="201.5" text-anchor="middle">sets it off</text>
 <rect class="f-none" x="590" y="174" width="140" height="46" rx="2"/>
 <rect class="f-none" x="740" y="174" width="140" height="46" rx="2"/>
@@ -36,7 +36,7 @@
 <text class="f-id" x="352" y="255.5">N</text>
 <rect class="f-none" x="440" y="228" width="140" height="46" rx="2"/>
 <rect class="f-none" x="590" y="228" width="140" height="46" rx="2"/>
-<rect class="f-pass" x="740" y="228" width="140" height="46" rx="2"/>
+<rect class="f-blk" x="740" y="228" width="140" height="46" rx="2"/>
 <text class="f-id" x="810" y="255.5" text-anchor="middle">sets it off</text>
 <text class="f-sub" x="898" y="255.5">never</text>
 <rect class="f-blk" x="24" y="282" width="300" height="46" rx="2"/>
@@ -44,7 +44,7 @@
 <text class="f-sub" x="36" y="318">state/on turned true</text>
 <rect class="f-tag" x="344" y="293" width="23.826" height="24" rx="1"/>
 <text class="f-id" x="352" y="309.5">A</text>
-<rect class="f-pass" x="440" y="282" width="140" height="46" rx="2"/>
+<rect class="f-blk" x="440" y="282" width="140" height="46" rx="2"/>
 <text class="f-id" x="510" y="309.5" text-anchor="middle">sets it off</text>
 <rect class="f-none" x="590" y="282" width="140" height="46" rx="2"/>
 <rect class="f-none" x="740" y="282" width="140" height="46" rx="2"/>
@@ -71,7 +71,7 @@
 <g class="mo-api-alarm-mask mo-api-alarm-mask-5"><text class="f-msg" x="24" y="440">armed_night: the switch alone</text></g>
 <g class="mo-api-alarm-mask mo-api-alarm-mask-6"><rect class="f-alt" x="892" y="114" width="70" height="274" rx="3"/></g>
 <g class="mo-api-alarm-mask mo-api-alarm-mask-7"><text class="f-msg" x="24" y="440">exit_delay, entry_delay, in_alarm, disarmed: nothing sets it off</text></g>
-<rect class="f-pass" x="27" y="463" width="12" height="12" rx="2"/>
+<rect class="f-blk" x="24" y="463" width="18" height="12" rx="1"/>
 <text class="f-sub" x="50" y="472">in its mask</text>
 <rect class="f-none" x="135.08" y="463" width="12" height="12" rx="2"/>
 <text class="f-sub" x="158.08" y="472">not in its mask</text>
