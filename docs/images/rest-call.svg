@@ -1,0 +1,138 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="496" viewBox="-24 0 1120 496"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A CALL OF A deCONZ v2 RESOURCE</text>
+<text class="f-lead" x="24" y="54">one dispatch for them all; a write is api_write's, for a client and a rule alike</text>
+<rect class="f-tag" x="24" y="98" width="190" height="54" rx="2"/>
+<text class="f-id" x="36" y="122">a REST call</text>
+<text class="f-sub" x="36" y="138">/lights, /groups, /rules …</text>
+<rect class="f-tag" x="24" y="298" width="190" height="54" rx="2"/>
+<text class="f-id" x="36" y="322">a rule's action</text>
+<text class="f-sub" x="36" y="338">a schedule's: routed alike</text>
+<rect class="f-blk" x="274" y="98" width="170" height="254" rx="2"/>
+<text class="f-id" x="286" y="222">ApiRoute_Of</text>
+<text class="f-sub" x="286" y="238">the path's kind, its id</text>
+<rect class="f-blk" x="504" y="98" width="200" height="54" rx="2"/>
+<text class="f-id" x="516" y="122">ApiState_Find</text>
+<text class="f-sub" x="516" y="138">the object in the core</text>
+<rect class="f-blk" x="504" y="198" width="200" height="54" rx="2"/>
+<text class="f-id" x="516" y="222">ApiWrite_Call</text>
+<text class="f-sub" x="516" y="238">as deCONZ v2 makes it</text>
+<rect class="f-blk" x="764" y="98" width="284" height="54" rx="2"/>
+<text class="f-id" x="776" y="122">its JSON, 200</text>
+<text class="f-sub" x="776" y="138">the resource writes the object</text>
+<rect class="f-tag" x="764" y="198" width="284" height="54" rx="2"/>
+<text class="f-id" x="776" y="222">the sink</text>
+<text class="f-sub" x="776" y="238">the core's calls: commands, a group, a rule</text>
+<rect class="f-blk" x="764" y="298" width="284" height="54" rx="2"/>
+<text class="f-id" x="776" y="322">RestApi_WriteAnswers</text>
+<text class="f-sub" x="776" y="338">[{"success": {"/lights/3/state/on": true}}]</text>
+<path class="f-out" d="M216 125 L272 125" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M216 325 L272 325" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M446 125 L502 125" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M446 225 L502 225" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M706 125 L762 125" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M706 225 L762 225" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M604 254 L604 325 L762 325" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="452" y="119">a GET</text>
+<text class="f-sub" x="452" y="219">a write</text>
+<text class="f-sub" x="712" y="119">found</text>
+<text class="f-sub" x="712" y="219">effects</text>
+<text class="f-sub" x="612" y="319">its answers</text>
+<text class="f-sub" x="764" y="368">an action takes only whether it is 200</text>
+<text class="f-sub" x="504" y="168">not there: resource not available</text>
+<text class="f-lab" x="24" y="396">call</text>
+<text class="f-sub" x="60.896" y="396">played on the site: a PUT, a GET, a rule's action</text>
+<path class="f-rule" d="M24 403 L1048 403"/>
+<g class="mo-rest-call-still"><rect class="f-amb" x="504" y="198" width="200" height="54" rx="2"/><text class="f-aid" x="516" y="222">ApiWrite_Call</text><text class="f-asub" x="516" y="238">as deCONZ v2 makes it</text></g>
+<g class="mo-rest-call-still"><text class="f-msg" x="24" y="426">a rule sets a light through the same write as a client</text></g>
+<g class="mo-rest-call-still"><text class="f-sub" x="24" y="444">so it is checked, carried out and answered alike; its answer tells the rule to go on</text></g>
+<g class="mo-rest-call mo-rest-call-0"><text class="f-msg" x="24" y="426">PUT /api/&lt;apikey&gt;/lights/3/state  {"on": true}</text></g>
+<g class="mo-rest-call mo-rest-call-1"><text class="f-sub" x="24" y="444">API_ROUTE_LIGHT_STATE, id 3: carried out, a light's command asked of the core, answered</text></g>
+<g class="mo-rest-call mo-rest-call-2"><path d="M216 125 L272 125" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-rest-call mo-rest-call-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rest-call mo-rest-call-4"><path d="M446 225 L502 225" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-rest-call mo-rest-call-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rest-call mo-rest-call-6"><path d="M706 225 L762 225" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-rest-call mo-rest-call-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rest-call mo-rest-call-8"><path d="M604 254 L604 325 L762 325" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-rest-call mo-rest-call-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rest-call mo-rest-call-10"><text class="f-msg" x="24" y="426">GET /api/&lt;apikey&gt;/lights/3</text></g>
+<g class="mo-rest-call mo-rest-call-11"><text class="f-sub" x="24" y="444">API_ROUTE_LIGHT: light 3 found, its JSON written by the lights' module</text></g>
+<g class="mo-rest-call mo-rest-call-12"><path d="M216 125 L272 125" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-rest-call mo-rest-call-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rest-call mo-rest-call-14"><path d="M446 125 L502 125" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-rest-call mo-rest-call-15"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rest-call mo-rest-call-16"><path d="M706 125 L762 125" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-rest-call mo-rest-call-17"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rest-call mo-rest-call-18"><text class="f-msg" x="24" y="426">a rule fires: PUT /groups/5/action  {"on": false}</text></g>
+<g class="mo-rest-call mo-rest-call-19"><text class="f-sub" x="24" y="444">routed as a REST call, the same write; 200, so the rule goes on</text></g>
+<g class="mo-rest-call mo-rest-call-20"><path d="M216 325 L272 325" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-rest-call mo-rest-call-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rest-call mo-rest-call-22"><path d="M446 225 L502 225" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-rest-call mo-rest-call-23"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rest-call mo-rest-call-24"><path d="M706 225 L762 225" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-rest-call mo-rest-call-25"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<rect class="f-tag" x="24" y="471" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="480">a caller, the core</text>
+<rect class="f-blk" x="169.04" y="471" width="18" height="12" rx="1"/>
+<text class="f-sub" x="195.04" y="480">a step</text>
+<rect class="f-amb" x="250.72" y="471" width="18" height="12" rx="1"/>
+<text class="f-sub" x="276.72" y="480">the one write path</text>
+<style>.mo-rest-call { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-rest-call { animation-duration: 14s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-rest-call { animation-play-state: paused; }
+figure.diagram .mo-rest-call-still { opacity: 0; }
+figure.diagram .mo-rest-call-0 { animation-name: mo-rest-call-0; }
+figure.diagram .mo-rest-call-1 { animation-name: mo-rest-call-1; }
+figure.diagram .mo-rest-call-2 { animation-name: mo-rest-call-2; }
+figure.diagram .mo-rest-call-3 { animation-name: mo-rest-call-3; }
+figure.diagram .mo-rest-call-4 { animation-name: mo-rest-call-4; }
+figure.diagram .mo-rest-call-5 { animation-name: mo-rest-call-5; }
+figure.diagram .mo-rest-call-6 { animation-name: mo-rest-call-6; }
+figure.diagram .mo-rest-call-7 { animation-name: mo-rest-call-7; }
+figure.diagram .mo-rest-call-8 { animation-name: mo-rest-call-8; }
+figure.diagram .mo-rest-call-9 { animation-name: mo-rest-call-9; }
+figure.diagram .mo-rest-call-10 { animation-name: mo-rest-call-10; }
+figure.diagram .mo-rest-call-11 { animation-name: mo-rest-call-11; }
+figure.diagram .mo-rest-call-12 { animation-name: mo-rest-call-12; }
+figure.diagram .mo-rest-call-13 { animation-name: mo-rest-call-13; }
+figure.diagram .mo-rest-call-14 { animation-name: mo-rest-call-14; }
+figure.diagram .mo-rest-call-15 { animation-name: mo-rest-call-15; }
+figure.diagram .mo-rest-call-16 { animation-name: mo-rest-call-16; }
+figure.diagram .mo-rest-call-17 { animation-name: mo-rest-call-17; }
+figure.diagram .mo-rest-call-18 { animation-name: mo-rest-call-18; }
+figure.diagram .mo-rest-call-19 { animation-name: mo-rest-call-19; }
+figure.diagram .mo-rest-call-20 { animation-name: mo-rest-call-20; }
+figure.diagram .mo-rest-call-21 { animation-name: mo-rest-call-21; }
+figure.diagram .mo-rest-call-22 { animation-name: mo-rest-call-22; }
+figure.diagram .mo-rest-call-23 { animation-name: mo-rest-call-23; }
+figure.diagram .mo-rest-call-24 { animation-name: mo-rest-call-24; }
+figure.diagram .mo-rest-call-25 { animation-name: mo-rest-call-25; }
+}
+@keyframes mo-rest-call-0 { 0.000% { opacity: 0 } 1.429% { opacity: 0 } 1.430% { opacity: 1 } 31.429% { opacity: 1 } 31.430% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-call-1 { 0.000% { opacity: 0 } 1.429% { opacity: 0 } 1.430% { opacity: 1 } 31.429% { opacity: 1 } 31.430% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-call-2 { 0.000% { opacity: 0 } 2.214% { opacity: 0 } 3.500% { opacity: 1 } 8.643% { opacity: 1 } 9.929% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-call-3 { 0.000% { opacity: 0; transform: translate(216px, 125px) } 2.286% { opacity: 0; transform: translate(216px, 125px) } 2.857% { opacity: 1; transform: translate(216px, 125px) } 6.429% { opacity: 1; transform: translate(272px, 125px) } 7.000% { opacity: 0; transform: translate(272px, 125px) } 100.000% { opacity: 0; transform: translate(272px, 125px) } }
+@keyframes mo-rest-call-4 { 0.000% { opacity: 0 } 7.929% { opacity: 0 } 9.214% { opacity: 1 } 14.357% { opacity: 1 } 15.643% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-call-5 { 0.000% { opacity: 0; transform: translate(446px, 225px) } 8.000% { opacity: 0; transform: translate(446px, 225px) } 8.571% { opacity: 1; transform: translate(446px, 225px) } 12.143% { opacity: 1; transform: translate(502px, 225px) } 12.714% { opacity: 0; transform: translate(502px, 225px) } 100.000% { opacity: 0; transform: translate(502px, 225px) } }
+@keyframes mo-rest-call-6 { 0.000% { opacity: 0 } 13.643% { opacity: 0 } 14.929% { opacity: 1 } 20.071% { opacity: 1 } 21.357% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-call-7 { 0.000% { opacity: 0; transform: translate(706px, 225px) } 13.714% { opacity: 0; transform: translate(706px, 225px) } 14.286% { opacity: 1; transform: translate(706px, 225px) } 17.857% { opacity: 1; transform: translate(762px, 225px) } 18.429% { opacity: 0; transform: translate(762px, 225px) } 100.000% { opacity: 0; transform: translate(762px, 225px) } }
+@keyframes mo-rest-call-8 { 0.000% { opacity: 0 } 19.357% { opacity: 0 } 20.643% { opacity: 1 } 27.929% { opacity: 1 } 29.214% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-call-9 { 0.000% { opacity: 0; transform: translate(604px, 254px) } 19.429% { opacity: 0; transform: translate(604px, 254px) } 20.000% { opacity: 1; transform: translate(604px, 254px) } 21.772% { opacity: 1; transform: translate(604px, 325px) } 25.714% { opacity: 1; transform: translate(762px, 325px) } 26.286% { opacity: 0; transform: translate(762px, 325px) } 100.000% { opacity: 0; transform: translate(762px, 325px) } }
+@keyframes mo-rest-call-10 { 0.000% { opacity: 0 } 32.857% { opacity: 0 } 32.858% { opacity: 1 } 57.143% { opacity: 1 } 57.144% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-call-11 { 0.000% { opacity: 0 } 32.857% { opacity: 0 } 32.858% { opacity: 1 } 57.143% { opacity: 1 } 57.144% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-call-12 { 0.000% { opacity: 0 } 33.643% { opacity: 0 } 34.929% { opacity: 1 } 40.071% { opacity: 1 } 41.357% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-call-13 { 0.000% { opacity: 0; transform: translate(216px, 125px) } 33.714% { opacity: 0; transform: translate(216px, 125px) } 34.286% { opacity: 1; transform: translate(216px, 125px) } 37.857% { opacity: 1; transform: translate(272px, 125px) } 38.429% { opacity: 0; transform: translate(272px, 125px) } 100.000% { opacity: 0; transform: translate(272px, 125px) } }
+@keyframes mo-rest-call-14 { 0.000% { opacity: 0 } 39.357% { opacity: 0 } 40.643% { opacity: 1 } 45.786% { opacity: 1 } 47.071% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-call-15 { 0.000% { opacity: 0; transform: translate(446px, 125px) } 39.429% { opacity: 0; transform: translate(446px, 125px) } 40.000% { opacity: 1; transform: translate(446px, 125px) } 43.571% { opacity: 1; transform: translate(502px, 125px) } 44.143% { opacity: 0; transform: translate(502px, 125px) } 100.000% { opacity: 0; transform: translate(502px, 125px) } }
+@keyframes mo-rest-call-16 { 0.000% { opacity: 0 } 45.071% { opacity: 0 } 46.357% { opacity: 1 } 51.500% { opacity: 1 } 52.786% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-call-17 { 0.000% { opacity: 0; transform: translate(706px, 125px) } 45.143% { opacity: 0; transform: translate(706px, 125px) } 45.714% { opacity: 1; transform: translate(706px, 125px) } 49.286% { opacity: 1; transform: translate(762px, 125px) } 49.857% { opacity: 0; transform: translate(762px, 125px) } 100.000% { opacity: 0; transform: translate(762px, 125px) } }
+@keyframes mo-rest-call-18 { 0.000% { opacity: 0 } 58.571% { opacity: 0 } 58.572% { opacity: 1 } 97.143% { opacity: 1 } 97.144% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-call-19 { 0.000% { opacity: 0 } 58.571% { opacity: 0 } 58.572% { opacity: 1 } 97.143% { opacity: 1 } 97.144% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-call-20 { 0.000% { opacity: 0 } 59.357% { opacity: 0 } 60.643% { opacity: 1 } 65.786% { opacity: 1 } 67.071% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-call-21 { 0.000% { opacity: 0; transform: translate(216px, 325px) } 59.429% { opacity: 0; transform: translate(216px, 325px) } 60.000% { opacity: 1; transform: translate(216px, 325px) } 63.571% { opacity: 1; transform: translate(272px, 325px) } 64.143% { opacity: 0; transform: translate(272px, 325px) } 100.000% { opacity: 0; transform: translate(272px, 325px) } }
+@keyframes mo-rest-call-22 { 0.000% { opacity: 0 } 65.786% { opacity: 0 } 67.071% { opacity: 1 } 72.214% { opacity: 1 } 73.500% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-call-23 { 0.000% { opacity: 0; transform: translate(446px, 225px) } 65.857% { opacity: 0; transform: translate(446px, 225px) } 66.429% { opacity: 1; transform: translate(446px, 225px) } 70.000% { opacity: 1; transform: translate(502px, 225px) } 70.571% { opacity: 0; transform: translate(502px, 225px) } 100.000% { opacity: 0; transform: translate(502px, 225px) } }
+@keyframes mo-rest-call-24 { 0.000% { opacity: 0 } 72.214% { opacity: 0 } 73.500% { opacity: 1 } 78.643% { opacity: 1 } 79.929% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-call-25 { 0.000% { opacity: 0; transform: translate(706px, 225px) } 72.286% { opacity: 0; transform: translate(706px, 225px) } 72.857% { opacity: 1; transform: translate(706px, 225px) } 76.429% { opacity: 1; transform: translate(762px, 225px) } 77.000% { opacity: 0; transform: translate(762px, 225px) } 100.000% { opacity: 0; transform: translate(762px, 225px) } }</style>
+</svg>

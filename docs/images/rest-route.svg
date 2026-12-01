@@ -1,0 +1,157 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="592" viewBox="-24 0 1120 592"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A REQUEST ROUTED</text>
+<text class="f-lead" x="24" y="54">asked in turn on the core thread: the first question that takes the request answers it</text>
+<rect class="f-tag" x="24" y="86" width="300" height="42" rx="2"/>
+<text class="f-id" x="36" y="111.5">a path under /api?</text>
+<rect class="f-blk" x="424" y="86" width="420" height="42" rx="2"/>
+<text class="f-id" x="436" y="104">404</text>
+<text class="f-sub" x="436" y="120">resource not available</text>
+<path class="f-out" d="M326 107 L422 107" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="332" y="101">no</text>
+<path class="f-out" d="M64 130 L64 148" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="72" y="143">yes</text>
+<rect class="f-tag" x="24" y="150" width="300" height="42" rx="2"/>
+<text class="f-id" x="36" y="175.5">/api itself?</text>
+<rect class="f-blk" x="424" y="150" width="420" height="42" rx="2"/>
+<text class="f-id" x="436" y="168">POST: an API key made</text>
+<text class="f-sub" x="436" y="184">from this host as localhost, or while unlocked; else 403</text>
+<path class="f-out" d="M326 171 L422 171" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="332" y="165">yes</text>
+<path class="f-out" d="M64 194 L64 212" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="72" y="207">no</text>
+<rect class="f-tag" x="24" y="214" width="300" height="42" rx="2"/>
+<text class="f-id" x="36" y="239.5">its API key known?</text>
+<rect class="f-blk" x="424" y="214" width="420" height="42" rx="2"/>
+<text class="f-id" x="436" y="232">403, unauthorized user</text>
+<text class="f-sub" x="436" y="248">but a GET of …/config: the basic config</text>
+<path class="f-out" d="M326 235 L422 235" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="332" y="229">no</text>
+<path class="f-out" d="M64 258 L64 276" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="72" y="271">yes</text>
+<rect class="f-tag" x="24" y="278" width="300" height="42" rx="2"/>
+<text class="f-id" x="36" y="303.5">the API key alone, a GET?</text>
+<rect class="f-blk" x="424" y="278" width="420" height="42" rx="2"/>
+<text class="f-id" x="436" y="296">the full state</text>
+<text class="f-sub" x="436" y="312">every resource in one answer</text>
+<path class="f-out" d="M326 299 L422 299" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="332" y="293">yes</text>
+<path class="f-out" d="M64 322 L64 340" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="72" y="335">no</text>
+<rect class="f-tag" x="24" y="342" width="300" height="42" rx="2"/>
+<text class="f-id" x="36" y="367.5">a resource of its table?</text>
+<rect class="f-blk" x="424" y="342" width="420" height="42" rx="2"/>
+<text class="f-id" x="436" y="360">its call</text>
+<text class="f-sub" x="436" y="376">lights, sensors, groups, devices … ten</text>
+<path class="f-out" d="M326 363 L422 363" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="332" y="357">yes</text>
+<path class="f-out" d="M64 386 L64 404" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="72" y="399">no</text>
+<rect class="f-blk" x="24" y="406" width="300" height="42" rx="2"/>
+<text class="f-id" x="36" y="424">404</text>
+<text class="f-sub" x="36" y="440">resource not available, or method</text>
+<text class="f-lab" x="24" y="492">request</text>
+<text class="f-sub" x="82.568" y="492">three played on the site</text>
+<path class="f-rule" d="M24 499 L1048 499"/>
+<g class="mo-rest-route-still"><rect class="f-amb" x="424" y="342" width="420" height="42" rx="2"/><text class="f-aid" x="436" y="360">its call</text><text class="f-asub" x="436" y="376">lights, sensors, groups, devices … ten</text></g>
+<g class="mo-rest-route-still"><text class="f-msg" x="24" y="522">nearly every request ends at its resource's call</text></g>
+<g class="mo-rest-route-still"><text class="f-sub" x="24" y="540">a resource is a line of the table and its call function</text></g>
+<g class="mo-rest-route mo-rest-route-0"><text class="f-msg" x="24" y="522">POST /api</text></g>
+<g class="mo-rest-route mo-rest-route-1"><text class="f-sub" x="24" y="540">from this host, Host: localhost, {"devicetype": "my app"}: a new API key</text></g>
+<g class="mo-rest-route mo-rest-route-2"><rect class="f-now" x="22" y="84" width="304" height="46" rx="3"/><text class="f-aid" x="36" y="111.5">a path under /api?</text></g>
+<g class="mo-rest-route mo-rest-route-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rest-route mo-rest-route-4"><rect class="f-now" x="22" y="148" width="304" height="46" rx="3"/><text class="f-aid" x="36" y="175.5">/api itself?</text></g>
+<g class="mo-rest-route mo-rest-route-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rest-route mo-rest-route-6"><rect class="f-now" x="422" y="148" width="424" height="46" rx="3"/><text class="f-aid" x="436" y="168">POST: an API key made</text><text class="f-asub" x="436" y="184">from this host as localhost, or while unlocked; else 403</text></g>
+<g class="mo-rest-route mo-rest-route-7"><text class="f-msg" x="24" y="522">GET /api/0A1B2C3D4E/lights</text></g>
+<g class="mo-rest-route mo-rest-route-8"><text class="f-sub" x="24" y="540">an API key the auth table does not hold</text></g>
+<g class="mo-rest-route mo-rest-route-9"><rect class="f-now" x="22" y="84" width="304" height="46" rx="3"/><text class="f-aid" x="36" y="111.5">a path under /api?</text></g>
+<g class="mo-rest-route mo-rest-route-10"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rest-route mo-rest-route-11"><rect class="f-now" x="22" y="148" width="304" height="46" rx="3"/><text class="f-aid" x="36" y="175.5">/api itself?</text></g>
+<g class="mo-rest-route mo-rest-route-12"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rest-route mo-rest-route-13"><rect class="f-now" x="22" y="212" width="304" height="46" rx="3"/><text class="f-aid" x="36" y="239.5">its API key known?</text></g>
+<g class="mo-rest-route mo-rest-route-14"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rest-route mo-rest-route-15"><rect class="f-now" x="422" y="212" width="424" height="46" rx="3"/><text class="f-aid" x="436" y="232">403, unauthorized user</text><text class="f-asub" x="436" y="248">but a GET of …/config: the basic config</text></g>
+<g class="mo-rest-route mo-rest-route-16"><text class="f-msg" x="24" y="522">GET /api/&lt;apikey&gt;/lights/3</text></g>
+<g class="mo-rest-route mo-rest-route-17"><text class="f-sub" x="24" y="540">routed to the lights' call, which reads light 3</text></g>
+<g class="mo-rest-route mo-rest-route-18"><rect class="f-now" x="22" y="84" width="304" height="46" rx="3"/><text class="f-aid" x="36" y="111.5">a path under /api?</text></g>
+<g class="mo-rest-route mo-rest-route-19"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rest-route mo-rest-route-20"><rect class="f-now" x="22" y="148" width="304" height="46" rx="3"/><text class="f-aid" x="36" y="175.5">/api itself?</text></g>
+<g class="mo-rest-route mo-rest-route-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rest-route mo-rest-route-22"><rect class="f-now" x="22" y="212" width="304" height="46" rx="3"/><text class="f-aid" x="36" y="239.5">its API key known?</text></g>
+<g class="mo-rest-route mo-rest-route-23"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rest-route mo-rest-route-24"><rect class="f-now" x="22" y="276" width="304" height="46" rx="3"/><text class="f-aid" x="36" y="303.5">the API key alone, a GET?</text></g>
+<g class="mo-rest-route mo-rest-route-25"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rest-route mo-rest-route-26"><rect class="f-now" x="22" y="340" width="304" height="46" rx="3"/><text class="f-aid" x="36" y="367.5">a resource of its table?</text></g>
+<g class="mo-rest-route mo-rest-route-27"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rest-route mo-rest-route-28"><rect class="f-now" x="422" y="340" width="424" height="46" rx="3"/><text class="f-aid" x="436" y="360">its call</text><text class="f-asub" x="436" y="376">lights, sensors, groups, devices … ten</text></g>
+<rect class="f-tag" x="24" y="567" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="576">a question</text>
+<rect class="f-blk" x="126.8" y="567" width="18" height="12" rx="1"/>
+<text class="f-sub" x="152.8" y="576">its answer</text>
+<rect class="f-amb" x="229.6" y="567" width="18" height="12" rx="1"/>
+<text class="f-sub" x="255.6" y="576">where most requests go</text>
+<style>.mo-rest-route { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-rest-route { animation-duration: 15s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-rest-route { animation-play-state: paused; }
+figure.diagram .mo-rest-route-still { opacity: 0; }
+figure.diagram .mo-rest-route-0 { animation-name: mo-rest-route-0; }
+figure.diagram .mo-rest-route-1 { animation-name: mo-rest-route-1; }
+figure.diagram .mo-rest-route-2 { animation-name: mo-rest-route-2; }
+figure.diagram .mo-rest-route-3 { animation-name: mo-rest-route-3; }
+figure.diagram .mo-rest-route-4 { animation-name: mo-rest-route-4; }
+figure.diagram .mo-rest-route-5 { animation-name: mo-rest-route-5; }
+figure.diagram .mo-rest-route-6 { animation-name: mo-rest-route-6; }
+figure.diagram .mo-rest-route-7 { animation-name: mo-rest-route-7; }
+figure.diagram .mo-rest-route-8 { animation-name: mo-rest-route-8; }
+figure.diagram .mo-rest-route-9 { animation-name: mo-rest-route-9; }
+figure.diagram .mo-rest-route-10 { animation-name: mo-rest-route-10; }
+figure.diagram .mo-rest-route-11 { animation-name: mo-rest-route-11; }
+figure.diagram .mo-rest-route-12 { animation-name: mo-rest-route-12; }
+figure.diagram .mo-rest-route-13 { animation-name: mo-rest-route-13; }
+figure.diagram .mo-rest-route-14 { animation-name: mo-rest-route-14; }
+figure.diagram .mo-rest-route-15 { animation-name: mo-rest-route-15; }
+figure.diagram .mo-rest-route-16 { animation-name: mo-rest-route-16; }
+figure.diagram .mo-rest-route-17 { animation-name: mo-rest-route-17; }
+figure.diagram .mo-rest-route-18 { animation-name: mo-rest-route-18; }
+figure.diagram .mo-rest-route-19 { animation-name: mo-rest-route-19; }
+figure.diagram .mo-rest-route-20 { animation-name: mo-rest-route-20; }
+figure.diagram .mo-rest-route-21 { animation-name: mo-rest-route-21; }
+figure.diagram .mo-rest-route-22 { animation-name: mo-rest-route-22; }
+figure.diagram .mo-rest-route-23 { animation-name: mo-rest-route-23; }
+figure.diagram .mo-rest-route-24 { animation-name: mo-rest-route-24; }
+figure.diagram .mo-rest-route-25 { animation-name: mo-rest-route-25; }
+figure.diagram .mo-rest-route-26 { animation-name: mo-rest-route-26; }
+figure.diagram .mo-rest-route-27 { animation-name: mo-rest-route-27; }
+figure.diagram .mo-rest-route-28 { animation-name: mo-rest-route-28; }
+}
+@keyframes mo-rest-route-0 { 0.000% { opacity: 0 } 2.000% { opacity: 0 } 2.001% { opacity: 1 } 22.333% { opacity: 1 } 22.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-route-1 { 0.000% { opacity: 0 } 2.000% { opacity: 0 } 2.001% { opacity: 1 } 22.333% { opacity: 1 } 22.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-route-2 { 0.000% { opacity: 0 } 1.400% { opacity: 0 } 2.600% { opacity: 1 } 5.067% { opacity: 1 } 6.267% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-route-3 { 0.000% { opacity: 0; transform: translate(64px, 130px) } 3.583% { opacity: 0; transform: translate(64px, 130px) } 4.000% { opacity: 1; transform: translate(64px, 130px) } 5.667% { opacity: 1; transform: translate(64px, 148px) } 6.083% { opacity: 0; transform: translate(64px, 148px) } 100.000% { opacity: 0; transform: translate(64px, 148px) } }
+@keyframes mo-rest-route-4 { 0.000% { opacity: 0 } 5.067% { opacity: 0 } 6.267% { opacity: 1 } 8.733% { opacity: 1 } 9.933% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-route-5 { 0.000% { opacity: 0; transform: translate(326px, 171px) } 6.833% { opacity: 0; transform: translate(326px, 171px) } 7.333% { opacity: 1; transform: translate(326px, 171px) } 9.333% { opacity: 1; transform: translate(422px, 171px) } 9.833% { opacity: 0; transform: translate(422px, 171px) } 100.000% { opacity: 0; transform: translate(422px, 171px) } }
+@keyframes mo-rest-route-6 { 0.000% { opacity: 0 } 8.733% { opacity: 0 } 9.933% { opacity: 1 } 19.400% { opacity: 1 } 20.600% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-route-7 { 0.000% { opacity: 0 } 24.667% { opacity: 0 } 24.668% { opacity: 1 } 48.667% { opacity: 1 } 48.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-route-8 { 0.000% { opacity: 0 } 24.667% { opacity: 0 } 24.668% { opacity: 1 } 48.667% { opacity: 1 } 48.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-route-9 { 0.000% { opacity: 0 } 24.067% { opacity: 0 } 25.267% { opacity: 1 } 27.733% { opacity: 1 } 28.933% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-route-10 { 0.000% { opacity: 0; transform: translate(64px, 130px) } 26.250% { opacity: 0; transform: translate(64px, 130px) } 26.667% { opacity: 1; transform: translate(64px, 130px) } 28.333% { opacity: 1; transform: translate(64px, 148px) } 28.750% { opacity: 0; transform: translate(64px, 148px) } 100.000% { opacity: 0; transform: translate(64px, 148px) } }
+@keyframes mo-rest-route-11 { 0.000% { opacity: 0 } 27.733% { opacity: 0 } 28.933% { opacity: 1 } 31.400% { opacity: 1 } 32.600% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-route-12 { 0.000% { opacity: 0; transform: translate(64px, 194px) } 29.917% { opacity: 0; transform: translate(64px, 194px) } 30.333% { opacity: 1; transform: translate(64px, 194px) } 32.000% { opacity: 1; transform: translate(64px, 212px) } 32.417% { opacity: 0; transform: translate(64px, 212px) } 100.000% { opacity: 0; transform: translate(64px, 212px) } }
+@keyframes mo-rest-route-13 { 0.000% { opacity: 0 } 31.400% { opacity: 0 } 32.600% { opacity: 1 } 35.067% { opacity: 1 } 36.267% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-route-14 { 0.000% { opacity: 0; transform: translate(326px, 235px) } 33.167% { opacity: 0; transform: translate(326px, 235px) } 33.667% { opacity: 1; transform: translate(326px, 235px) } 35.667% { opacity: 1; transform: translate(422px, 235px) } 36.167% { opacity: 0; transform: translate(422px, 235px) } 100.000% { opacity: 0; transform: translate(422px, 235px) } }
+@keyframes mo-rest-route-15 { 0.000% { opacity: 0 } 35.067% { opacity: 0 } 36.267% { opacity: 1 } 45.733% { opacity: 1 } 46.933% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-route-16 { 0.000% { opacity: 0 } 51.000% { opacity: 0 } 51.001% { opacity: 1 } 82.333% { opacity: 1 } 82.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-route-17 { 0.000% { opacity: 0 } 51.000% { opacity: 0 } 51.001% { opacity: 1 } 82.333% { opacity: 1 } 82.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-route-18 { 0.000% { opacity: 0 } 50.400% { opacity: 0 } 51.600% { opacity: 1 } 54.067% { opacity: 1 } 55.267% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-route-19 { 0.000% { opacity: 0; transform: translate(64px, 130px) } 52.583% { opacity: 0; transform: translate(64px, 130px) } 53.000% { opacity: 1; transform: translate(64px, 130px) } 54.667% { opacity: 1; transform: translate(64px, 148px) } 55.083% { opacity: 0; transform: translate(64px, 148px) } 100.000% { opacity: 0; transform: translate(64px, 148px) } }
+@keyframes mo-rest-route-20 { 0.000% { opacity: 0 } 54.067% { opacity: 0 } 55.267% { opacity: 1 } 57.733% { opacity: 1 } 58.933% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-route-21 { 0.000% { opacity: 0; transform: translate(64px, 194px) } 56.250% { opacity: 0; transform: translate(64px, 194px) } 56.667% { opacity: 1; transform: translate(64px, 194px) } 58.333% { opacity: 1; transform: translate(64px, 212px) } 58.750% { opacity: 0; transform: translate(64px, 212px) } 100.000% { opacity: 0; transform: translate(64px, 212px) } }
+@keyframes mo-rest-route-22 { 0.000% { opacity: 0 } 57.733% { opacity: 0 } 58.933% { opacity: 1 } 61.400% { opacity: 1 } 62.600% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-route-23 { 0.000% { opacity: 0; transform: translate(64px, 258px) } 59.917% { opacity: 0; transform: translate(64px, 258px) } 60.333% { opacity: 1; transform: translate(64px, 258px) } 62.000% { opacity: 1; transform: translate(64px, 276px) } 62.417% { opacity: 0; transform: translate(64px, 276px) } 100.000% { opacity: 0; transform: translate(64px, 276px) } }
+@keyframes mo-rest-route-24 { 0.000% { opacity: 0 } 61.400% { opacity: 0 } 62.600% { opacity: 1 } 65.067% { opacity: 1 } 66.267% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-route-25 { 0.000% { opacity: 0; transform: translate(64px, 322px) } 63.583% { opacity: 0; transform: translate(64px, 322px) } 64.000% { opacity: 1; transform: translate(64px, 322px) } 65.667% { opacity: 1; transform: translate(64px, 340px) } 66.083% { opacity: 0; transform: translate(64px, 340px) } 100.000% { opacity: 0; transform: translate(64px, 340px) } }
+@keyframes mo-rest-route-26 { 0.000% { opacity: 0 } 65.067% { opacity: 0 } 66.267% { opacity: 1 } 68.733% { opacity: 1 } 69.933% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rest-route-27 { 0.000% { opacity: 0; transform: translate(326px, 363px) } 66.833% { opacity: 0; transform: translate(326px, 363px) } 67.333% { opacity: 1; transform: translate(326px, 363px) } 69.333% { opacity: 1; transform: translate(422px, 363px) } 69.833% { opacity: 0; transform: translate(422px, 363px) } 100.000% { opacity: 0; transform: translate(422px, 363px) } }
+@keyframes mo-rest-route-28 { 0.000% { opacity: 0 } 68.733% { opacity: 0 } 69.933% { opacity: 1 } 79.400% { opacity: 1 } 80.600% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>
