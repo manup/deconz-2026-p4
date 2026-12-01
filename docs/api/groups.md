@@ -70,7 +70,7 @@ Host: localhost:8080
 | `state` | object | `any_on` when one of its reachable lights is on, `all_on` when every one is. |
 | `type` | string | `LightGroup`, `Luminaire`, `Lightsource` or `Room`. |
 
-![Four panels side by side, each a group of three lights. One on, two off: any_on true, all_on false. All three on: both true. Two on and one not reachable: both true, as the light that isn't reachable isn't counted. None reachable: both false.](../images/api-groups-state.png)
+With no light reachable, both are false.
 
 **Errors**
 
