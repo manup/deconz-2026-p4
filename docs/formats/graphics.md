@@ -210,12 +210,20 @@ A closed path closes each of its outlines. A fill takes the non-zero rule, so a 
 
 <!-- /grph:STYL -->
 
+![Three kinds of line, three caps and three joins](graphics/strokes.png)
+
+[`example/strokes`](graphics/example/strokes.json): each kind of `line`, then each `cap` and each `join`. Drag the width, which a drive sets into every style's `width`. The amber ticks are hairlines at the ends of each capped line: a butt cap stops at them, a round or a square cap goes half the width past.
+
 | `fillKind` | Fills with |
 | --- | --- |
 | solid | its colour |
 | hatched | lines of its colour at 45° |
 | ramp | the colour at `place` along a ramp of the theme, a property that moves (below) |
 | glow | its colour fading from the middle of its box to nothing at its edge |
+
+![The five fill kinds](graphics/fills.png)
+
+[`example/fills`](graphics/example/fills.json): each `fillKind` in a square of 10 mm. Drag the place to move the ramp's colour along its ramp.
 
 ### Labels
 
@@ -235,7 +243,7 @@ A closed path closes each of its outlines. A fill takes the non-zero rule, so a 
 
 <!-- /grph:TSTY -->
 
-`TEXT`, a label: its `text` at its `anchor`, the top of its first line, broken into lines at `maxWidth` when it is not 0 and at each line feed; a line 1.25 of its size below the last. With an `input`, one of the symbol it is drawn in, its text is a pattern whose first `{}` is the input's value divided by `divisor` (0 read as 1) and shown with `decimals` digits after the point, 6 at most: `{} °C` of `state/temperature` by 100 to one decimal shows `21.5 °C`. An empty text with an input shows the value alone.
+`TEXT`, a label: its `text` at its `anchor`, the top of its first line, broken into lines at `maxWidth` when it is not 0 and at each line feed; a line 1.25 of its size below the last. With an `input`, one of the symbol it is drawn in, its text is a pattern whose first `{}` is the input's value divided by `divisor` (0 read as 1) and shown with `decimals` digits after the point, 6 at most. An empty text with an input shows the value alone.
 
 <!-- grph:TEXT -->
 
@@ -257,9 +265,17 @@ A closed path closes each of its outlines. A fill takes the non-zero rule, so a 
 
 <!-- /grph:TEXT -->
 
+![Labels aligned, in two weights and two sizes, and broken at a max width](graphics/labels.png)
+
+[`example/labels`](graphics/example/labels.json): each amber dot is a label's anchor, the top of its first line. On the right, the dashed lines are 26 mm apart, the label's `maxWidth`.
+
+![One value shown by four patterns](graphics/patterns.png)
+
+[`example/patterns`](graphics/example/patterns.json): one input shown by four labels, each with its pattern, divisor and decimals written beside it. Drag the value to see how each divides and rounds it.
+
 ### Structure
 
-`GRUP`, a group: a frame of its own, placed at its `origin` point, at (0, 0) when it names none or one that is not there, in the frame of its `parent` (0 the drawing's), turned by `rotation` and scaled; its members, the paths, labels, groups and instances that name it, are drawn in that frame, at its `opacity` times its parent's. With a `clip`, its members are drawn only inside that path, read in the frame the group is placed in, so one room's outline clips everything in the room wherever each thing's own origin is. With the symbol flag it is a symbol's root, drawn only where an instance places it.
+`GRUP`, a group: a frame of its own, placed at its `origin` point, at (0, 0) when it names none or one that is not there, in the frame of its `parent` (0 the drawing's), turned by `rotation` and scaled; its members, the paths, labels, groups and instances that name it, are drawn in that frame, at its `opacity` times its parent's. With a `clip`, its members are drawn only inside that path, read in the frame the group is placed in. With the symbol flag it is a symbol's root, drawn only where an instance places it.
 
 <!-- grph:GRUP -->
 
@@ -279,6 +295,14 @@ A closed path closes each of its outlines. A fill takes the non-zero rule, so a 
 36 octets.
 
 <!-- /grph:GRUP -->
+
+![An arm of two groups, the forearm's inside the upper arm's](graphics/arm.png)
+
+[`example/arm`](graphics/example/arm.json): the forearm's group is a member of the upper arm's, its origin at the elbow. Turn the shoulder and the whole arm turns; turn the elbow and only the forearm does, in its parent's frame. The dashed arc is the hand's farthest reach.
+
+![A lamp's glow clipped by the wall of its room](graphics/clip.png)
+
+[`example/clip`](graphics/example/clip.json): the lamp's group is inside a group clipped by the outline of the room on the left. Move the lamp towards the wall: its glow stops there, though the lamp's own frame moves. The dashed circle, outside the clip, shows how far the glow reaches.
 
 `SYMB`, a symbol: a `name`, its `root` group, and its inputs as a run of `INPT`.
 
@@ -323,6 +347,14 @@ Each instance runs its symbol on its own: its inputs, its states, its timelines'
 40 octets.
 
 <!-- /grph:INST -->
+
+![One symbol placed four times, three of them lit](graphics/instances.png)
+
+[`example/instances`](graphics/example/instances.json): one symbol of the file, a desk lamp, placed as drawn, scaled, mirrored and turned. Each instance keeps its own `state/on`, and a click on a lamp switches that lamp alone.
+
+![The study placed whole twice, the second turned](graphics/house.png)
+
+[`example/house`](graphics/example/house.json): the file [`example/room`](graphics/example/room.json) placed whole twice, the second instance turned by 90°. The ceiling light of each is addressed by the ids down to it, `1/20` and `2/20`, so each has a control of its own.
 
 `TAGS`, a meaning given to an object, a key and a value, both texts: `room` `Study` of a room's floor, `button` `3` of a switch's key, `kind` `door`. A page reads them; the renderer draws none.
 
@@ -379,6 +411,10 @@ Each instance runs its symbol on its own: its inputs, its states, its timelines'
 
 <!-- /grph:DRIV -->
 
+![A fader, its bar trimmed to its level](graphics/drives.png)
+
+[`example/drives`](graphics/example/drives.json): three drives, each setting an input straight into a property: the level into the bar's `trimEnd`, the colour number into its style's `stroke`, and the bool into the `visible` of the word MUTED.
+
 `TIME`, a timeline of a symbol: its `length` and its tracks. `TRAK`, a track: one property of one object, keyed by its run of `KEYS`. `KEYS`, a key: the `value` at its `time`, eased to the next key's by its `easing`: step holds it, linear goes straight, cubic goes as CSS's `cubic-bezier(e1, e2, e3, e4)` with each parameter in thousandths. Before its first key a track has the first key's value, after its last the last's. A property whose unit is an id, a colour's number or a flag is never eased.
 
 <!-- grph:TIME -->
@@ -426,6 +462,10 @@ Each instance runs its symbol on its own: its inputs, its states, its timelines'
 20 octets.
 
 <!-- /grph:KEYS -->
+
+![Four dots, each eased its own way, part of the way along](graphics/easing.png)
+
+[`example/easing`](graphics/example/easing.json): one timeline moves four dots, a track of `x` each, keyed with a different easing; the curve at the right of each row is its easing. Play it again, or drag its time: the same timeline is played by a once state or scrubbed by a scrub state.
 
 `STMC`, a state machine of a symbol: its `initial` state, its states and its transitions. `STAT`, a state: it plays its `timeline` as its `mode` says, and sends its `event` when it is entered.
 
@@ -586,7 +626,15 @@ A group inside itself and a symbol placed inside itself, at once or through othe
 | 8 | critical |
 | 9 | a tint of the page |
 
+![The ten colour numbers](graphics/colours.png)
+
+[`example/colours`](graphics/example/colours.json): a square of each number. Switch the site between light and dark: each number takes the theme's colour.
+
 A ramp, by its number: 1 a temperature's, cold to warm; 2 humidity's, dry to wet; 3 light's, dark to bright. Its colours are mixed in OKLab, so its middle is as clear as its ends.
+
+![The three ramps along their place](graphics/ramps.png)
+
+[`example/ramps`](graphics/example/ramps.json): each ramp at nine places from 0 to 1, set by tracks of `place`, and on the right at the place the slider gives, by drives.
 
 ## What moves
 
@@ -627,6 +675,10 @@ Moving a point moves every segment that names it. A path's trim draws its stroke
 
 [`light/bulb-e27`](../../graphics/light/bulb-e27.json): its glow and its lit glass filled with the light's colour by drives of the colour input, shown by drives of `state/on` to their groups' `visible`, their opacity scrubbed by `state/bri`. A click sends `toggle`.
 
+![The library's three bulbs, each lit in a colour given in another mode](graphics/bulbs.png)
+
+[`example/bulbs`](graphics/example/bulbs.json): [`light/bulb-e27`](../../graphics/light/bulb-e27.json), [`light/bulb-e14`](../../graphics/light/bulb-e14.json) and [`light/bulb-gu10`](../../graphics/light/bulb-gu10.json), each given its colour input as `ct`, as `xy`, or as hue and saturation. Choose any colour for any bulb: a file draws a colour in whichever mode it is given.
+
 ## State machines
 
 A machine starts in its initial state, which sends nothing, as nothing entered it. When an input is given a value, each machine of its symbol takes the first of its transitions, in their order, whose input it is, whose `from` is 0 or its state, and whose test holds: the transition's event is sent, then the state it leads to is entered and sends its own. A once state goes to its `next` when its timeline has played, as though at that moment.
@@ -643,6 +695,14 @@ A machine starts in its initial state, which sends nothing, as nothing entered i
 
 [`sensor/climate-round`](../../graphics/sensor/climate-round.json): a ramp fill's place scrubbed by `state/temperature`, and a label of each input, `{}°` and `{} %`.
 
+![A traffic light, red and amber lit](graphics/traffic.png)
+
+[`example/traffic`](graphics/example/traffic.json): four once states, each going on to its `next` when its timeline has played, and each sending `phase` and its number as it is entered. Out of order is a transition to a loop that blinks amber, and back to red when it ends.
+
+![Six tests of a transition on one value](graphics/tests.png)
+
+[`example/tests`](graphics/example/tests.json): six machines on one input, each lit while its test holds. Drag the value: the lamp of `any` flashes each time a value is given.
+
 ## Gestures and events
 
 A symbol is interactive by its state machines alone. A gesture is found on what was painted, inside its clips and not transparent: the topmost path or label under the pointer, and the groups around it in its file. Each `HITS` of the symbol of the instance it was drawn through, on that path or label or on one of those groups, gives its input a trigger, and the machines take it as they take an item's value.
@@ -652,6 +712,10 @@ What a state entered or a transition taken sends goes to the page, with the inst
 ![A switch of four keys, its third lit](graphics/switch.png)
 
 [`example/switch`](graphics/example/switch.json): each key tagged `button` and its number. `state/buttonevent` from 3000 to 3999 lights the third key, as a press of the device's button would; a click on a key lights it too and sends `button` `3002`, which the page may act on.
+
+![A button that takes each gesture](graphics/gestures.png)
+
+[`example/gestures`](graphics/example/gestures.json): each gesture on the button gives a trigger of its own, and each transition sends an event named after it. Point at the button, press it and let go: the line under it says what it sent.
 
 ## Validity
 
@@ -666,6 +730,14 @@ A writer checks besides what a reader does not: every id unique and not 0, every
 - **Bindings.** A resource link binds an instance to the resources it follows: its links the instance's address first, `/graphics/plan/ground/17`, then the resources, `/lights/8`; each input follows the item of its name.
 - **A device's own.** A DDF bundle may carry one graphic, an `EXTF` chunk of type `GRPH` whose body is the file's octets.
 - **The text form.** `tools/grph` compiles a file from JSON, in millimetres, degrees and fractions, and back, checks one, renders one to a PNG, uploads one.
+
+![Every device picture of the library](graphics/library.png)
+
+[`example/library`](graphics/example/library.json): an instance of each device picture of the library by its symbol's name, among them [`sensor/climate-square`](../../graphics/sensor/climate-square.json), [`sensor/light-level`](../../graphics/sensor/light-level.json) and [`router/repeater`](../../graphics/router/repeater.json). A click on a bulb or on the meter switches it, and the controls play the window, the square thermometer and the light sensor.
+
+![The marks a plan places on its devices](graphics/marks.png)
+
+[`example/marks`](graphics/example/marks.json): the library's marks, `mark/*`, the small glyphs in a circle that the web app's plan places on a device. Those with inputs have controls.
 
 ## What version 0 keeps but does not run
 
@@ -698,7 +770,25 @@ A writer checks besides what a reader does not: every id unique and not 0, every
                  "controls": [{"input": "state/temperature", "label": "Temperature", "divisor": 100, "unit": "°C"},
                               {"input": "state/humidity", "label": "Humidity", "divisor": 100, "unit": "%"}]},
  "switch": {"file": "example/switch", "size": [360, 300], "time": 100, "inputs": {"state/buttonevent": 3002},
-            "controls": [{"input": "state/buttonevent", "label": "Button event", "values": [1002, 2002, 3002, 4002]}]}}
+            "controls": [{"input": "state/buttonevent", "label": "Button event", "values": [1002, 2002, 3002, 4002]}]},
+ "strokes": {"file": "example/strokes", "size": [640, 360], "inputs": {"width": 16}, "controls": [{"input": "width", "label": "Width", "divisor": 10, "unit": "mm"}]},
+ "fills": {"file": "example/fills", "size": [640, 200], "inputs": {"place": 500}, "controls": [{"input": "place", "label": "Ramp place, in thousandths"}]},
+ "labels": {"file": "example/labels", "size": [640, 180]},
+ "patterns": {"file": "example/patterns", "size": [640, 200], "inputs": {"value": 2150}, "controls": [{"input": "value", "label": "Value given"}]},
+ "arm": {"file": "example/arm", "size": [360, 420], "inputs": {"shoulder": -40000, "elbow": 70000}, "controls": [{"input": "shoulder", "label": "Shoulder", "divisor": 1000, "unit": "°"}, {"input": "elbow", "label": "Elbow", "divisor": 1000, "unit": "°"}]},
+ "clip": {"file": "example/clip", "size": [640, 330], "inputs": {"x": 260}, "controls": [{"input": "x", "label": "Lamp's x", "divisor": 10, "unit": "mm"}]},
+ "instances": {"file": "example/instances", "size": [640, 240], "actions": true, "instances": {"1": {"state/on": 1}, "2": {"state/on": 0}, "3": {"state/on": 1}, "4": {"state/on": 1}}, "controls": [{"instance": "1", "input": "state/on", "label": "As drawn"}, {"instance": "2", "input": "state/on", "label": "Scaled"}, {"instance": "3", "input": "state/on", "label": "Mirrored"}, {"instance": "4", "input": "state/on", "label": "Turned"}]},
+ "house": {"file": "example/house", "size": [640, 380], "actions": true, "instances": {"1/20": {"state/on": 1, "state/bri": 220}, "1/21": {"state/on": 0, "state/bri": 140}, "1/22": {"state/temperature": 2150}, "2/20": {"state/on": 0, "state/bri": 220}, "2/21": {"state/on": 1, "state/bri": 160}, "2/22": {"state/temperature": 1900}, "2/10": {"state/open": 1}}, "controls": [{"instance": "1/20", "input": "state/on", "label": "Ceiling light 1/20"}, {"instance": "2/20", "input": "state/on", "label": "Ceiling light 2/20"}, {"instance": "2/10", "input": "state/open", "label": "Door 2/10 open"}]},
+ "drives": {"file": "example/drives", "size": [640, 160], "inputs": {"level": 650, "colour": 5, "muted": 0}, "controls": [{"input": "level", "label": "Level", "divisor": 10, "unit": "%"}, {"input": "colour", "label": "Colour number"}, {"input": "muted", "label": "Muted"}]},
+ "easing": {"file": "example/easing", "size": [640, 280], "time": 700, "controls": [{"input": "again", "label": "Play again"}, {"input": "time", "label": "Time", "unit": "ms"}]},
+ "bulbs": {"file": "example/bulbs", "size": [640, 300], "actions": true, "instances": {"1": {"state/on": 1, "state/bri": 254, "state/colormode": {"ct": 454}}, "2": {"state/on": 1, "state/bri": 254, "state/colormode": {"xy": [0.675, 0.322]}}, "3": {"state/on": 1, "state/bri": 254, "state/colormode": {"hs": [5000, 254]}}}, "controls": [{"instance": "1", "input": "state/on", "label": "E27 on"}, {"instance": "1", "input": "state/colormode", "label": "E27 colour"}, {"instance": "2", "input": "state/on", "label": "E14 on"}, {"instance": "2", "input": "state/colormode", "label": "E14 colour"}, {"instance": "3", "input": "state/on", "label": "GU10 on"}, {"instance": "3", "input": "state/colormode", "label": "GU10 colour"}]},
+ "traffic": {"file": "example/traffic", "size": [480, 180], "time": 2400, "controls": [{"input": "out", "label": "Out of order"}]},
+ "tests": {"file": "example/tests", "size": [640, 200], "inputs": {"value": 50}, "controls": [{"input": "value", "label": "Value"}]},
+ "gestures": {"file": "example/gestures", "size": [360, 160], "controls": [{"input": "click", "label": "Click, as a gesture would"}]},
+ "library": {"file": "example/library", "size": [640, 640], "time": 300, "actions": true, "instances": {"1": {"state/on": 1, "state/bri": 220, "state/colormode": {"ct": 454}}, "2": {"state/on": 1, "state/bri": 254, "state/colormode": {"ct": 300}}, "3": {"state/on": 0, "state/bri": 254, "state/colormode": {"ct": 454}}, "4": {"state/on": 1, "state/power": 120}, "5": {"state/presence": 1, "state/temperature": 2150}, "6": {"state/temperature": 2150, "state/humidity": 4800}, "7": {"state/temperature": 1850, "state/humidity": 5500, "state/pressure": 1008}, "8": {"state/lightlevel": 22000, "state/lux": 160}, "10": {"state/open": 1}, "11": {"state/open": 1}}, "controls": [{"instance": "11", "input": "state/open", "label": "Window open"}, {"instance": "7", "input": "state/temperature", "label": "Square thermometer", "divisor": 100, "unit": "°C"}, {"instance": "8", "input": "state/lightlevel", "label": "Light level"}]},
+ "marks": {"file": "example/marks", "size": [640, 300], "actions": true, "instances": {"1": {"state/on": 1, "state/bri": 220, "state/colormode": {"ct": 454}}, "2": {"state/on": 1}, "3": {"state/presence": 1}, "4": {"state/temperature": 2300}}, "controls": [{"instance": "1", "input": "state/on", "label": "Light on"}, {"instance": "2", "input": "state/on", "label": "Plug on"}, {"instance": "3", "input": "state/presence", "label": "Presence"}, {"instance": "4", "input": "state/temperature", "label": "Temperature", "divisor": 100, "unit": "°C"}]},
+ "colours": {"file": "example/colours", "size": [640, 140]},
+ "ramps": {"file": "example/ramps", "size": [640, 200], "inputs": {"place": 650}, "controls": [{"input": "place", "label": "Place, in thousandths"}]}}
 </script>
 <link rel="preload" as="fetch" crossorigin href="graphics/example/room.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/segments.grph">
@@ -711,5 +801,33 @@ A writer checks besides what a reader does not: every id unique and not 0, every
 <link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/motion.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/plug/eu-meter.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/climate-round.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/strokes.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/fills.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/labels.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/patterns.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/arm.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/clip.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/instances.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/house.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/drives.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/easing.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/bulbs.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/traffic.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/tests.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/gestures.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/library.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/marks.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/colours.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/ramps.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/light/bulb-e14.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/light/bulb-gu10.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/climate-square.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/light-level.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/router/repeater.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/mark/gateway.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/mark/light-level.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/mark/motion.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/mark/plug.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/mark/repeater.grph">
 <link rel="stylesheet" href="figures.css">
 <script type="module" src="../../webapp/js/grph-figures.js"></script>

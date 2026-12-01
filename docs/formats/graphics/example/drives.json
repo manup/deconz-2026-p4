@@ -1,0 +1,136 @@
+{
+ "grph": 0,
+ "styles": {
+  "track": {
+   "width": 3,
+   "stroke": 3,
+   "cap": "round"
+  },
+  "bar": {
+   "width": 3,
+   "stroke": 5,
+   "cap": "round"
+  }
+ },
+ "textStyles": {
+  "level": {
+   "size": 2.4,
+   "colour": 1,
+   "weight": 600
+  },
+  "muted": {
+   "size": 2,
+   "colour": 8,
+   "weight": 600,
+   "align": "centre"
+  }
+ },
+ "groups": {
+  "fader": {
+   "symbol": true
+  },
+  "muted-g": {
+   "parent": "fader",
+   "order": 2
+  }
+ },
+ "paths": {
+  "track": {
+   "group": "fader",
+   "style": "track",
+   "start": [
+    0,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      50,
+      0
+     ]
+    ]
+   ]
+  },
+  "bar": {
+   "group": "fader",
+   "style": "bar",
+   "order": 1,
+   "start": [
+    0,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      50,
+      0
+     ]
+    ]
+   ]
+  }
+ },
+ "texts": {
+  "level": {
+   "group": "fader",
+   "style": "level",
+   "at": [
+    55,
+    -1.3
+   ],
+   "text": "{} %",
+   "input": "level",
+   "divisor": 10
+  },
+  "muted": {
+   "group": "muted-g",
+   "style": "muted",
+   "at": [
+    25,
+    3
+   ],
+   "text": "MUTED"
+  }
+ },
+ "symbols": {
+  "fader": {
+   "root": "fader",
+   "inputs": {
+    "level": {
+     "kind": "number",
+     "min": 0,
+     "max": 1000,
+     "initial": 650
+    },
+    "colour": {
+     "kind": "number",
+     "min": 0,
+     "max": 9,
+     "initial": 5
+    },
+    "muted": {
+     "kind": "bool",
+     "initial": 0
+    }
+   },
+   "drives": [
+    [
+     "level",
+     "bar",
+     "trimEnd"
+    ],
+    [
+     "colour",
+     "bar",
+     "stroke"
+    ],
+    [
+     "muted",
+     "muted-g",
+     "visible"
+    ]
+   ]
+  }
+ }
+}

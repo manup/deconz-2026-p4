@@ -1,0 +1,202 @@
+{
+ "grph": 0,
+ "points": {
+  "elbow": [
+   30,
+   0
+  ],
+  "wrist": [
+   22,
+   0
+  ]
+ },
+ "styles": {
+  "reach": {
+   "width": 0,
+   "stroke": 3,
+   "line": "dashed"
+  },
+  "bone": {
+   "width": 3,
+   "stroke": 1,
+   "cap": "round"
+  },
+  "joint": {
+   "width": 0.4,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid"
+  },
+  "hand": {
+   "fill": 5,
+   "fillKind": "solid",
+   "line": "none"
+  },
+  "base": {
+   "width": 0.4,
+   "stroke": 1,
+   "fill": 9,
+   "fillKind": "solid"
+  }
+ },
+ "groups": {
+  "arm": {
+   "symbol": true
+  },
+  "upper": {
+   "parent": "arm",
+   "order": 1
+  },
+  "fore": {
+   "parent": "upper",
+   "origin": "elbow",
+   "order": 1
+  },
+  "hand": {
+   "parent": "fore",
+   "origin": "wrist",
+   "order": 1
+  }
+ },
+ "paths": {
+  "reach": {
+   "group": "arm",
+   "style": "reach",
+   "start": [
+    0,
+    -52
+   ],
+   "segments": [
+    [
+     "arc",
+     [
+      47.128,
+      21.976
+     ],
+     [
+      0,
+      0
+     ]
+    ]
+   ]
+  },
+  "base": {
+   "group": "arm",
+   "style": "base",
+   "order": 2,
+   "start": [
+    3,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ]
+  },
+  "upper": {
+   "group": "upper",
+   "style": "bone",
+   "start": [
+    0,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      30,
+      0
+     ]
+    ]
+   ]
+  },
+  "fore": {
+   "group": "fore",
+   "style": "bone",
+   "start": [
+    0,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      22,
+      0
+     ]
+    ]
+   ]
+  },
+  "elbow": {
+   "group": "fore",
+   "style": "joint",
+   "order": 1,
+   "start": [
+    1.2,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ]
+  },
+  "hand": {
+   "group": "hand",
+   "style": "hand",
+   "start": [
+    2.2,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ]
+  }
+ },
+ "symbols": {
+  "arm": {
+   "root": "arm",
+   "inputs": {
+    "shoulder": {
+     "kind": "number",
+     "min": -90000,
+     "max": 0,
+     "initial": -40000
+    },
+    "elbow": {
+     "kind": "number",
+     "min": 0,
+     "max": 135000,
+     "initial": 70000
+    }
+   },
+   "drives": [
+    [
+     "shoulder",
+     "upper",
+     "rotation"
+    ],
+    [
+     "elbow",
+     "fore",
+     "rotation"
+    ]
+   ]
+  }
+ }
+}

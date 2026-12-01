@@ -1,0 +1,216 @@
+{
+ "grph": 0,
+ "points": {
+  "bulb-e27": [
+   0,
+   0
+  ],
+  "bulb-e14": [
+   85,
+   0
+  ],
+  "bulb-gu10": [
+   170,
+   0
+  ],
+  "eu-meter": [
+   255,
+   0
+  ],
+  "motion": [
+   0,
+   110
+  ],
+  "climate-round": [
+   85,
+   110
+  ],
+  "climate-square": [
+   170,
+   110
+  ],
+  "light-level": [
+   255,
+   110
+  ],
+  "repeater": [
+   0,
+   205
+  ],
+  "door": [
+   58,
+   178
+  ],
+  "window": [
+   143,
+   178
+  ]
+ },
+ "textStyles": {
+  "caption": {
+   "size": 5,
+   "colour": 2,
+   "align": "centre"
+  }
+ },
+ "texts": {
+  "bulb-e27": {
+   "style": "caption",
+   "at": [
+    0,
+    70
+   ],
+   "text": "light/bulb-e27"
+  },
+  "bulb-e14": {
+   "style": "caption",
+   "at": [
+    85,
+    70
+   ],
+   "text": "light/bulb-e14"
+  },
+  "bulb-gu10": {
+   "style": "caption",
+   "at": [
+    170,
+    70
+   ],
+   "text": "light/bulb-gu10"
+  },
+  "eu-meter": {
+   "style": "caption",
+   "at": [
+    255,
+    70
+   ],
+   "text": "plug/eu-meter"
+  },
+  "motion": {
+   "style": "caption",
+   "at": [
+    0,
+    156
+   ],
+   "text": "sensor/motion"
+  },
+  "climate-round": {
+   "style": "caption",
+   "at": [
+    85,
+    156
+   ],
+   "text": "sensor/climate-round"
+  },
+  "climate-square": {
+   "style": "caption",
+   "at": [
+    170,
+    156
+   ],
+   "text": "sensor/climate-square"
+  },
+  "light-level": {
+   "style": "caption",
+   "at": [
+    255,
+    156
+   ],
+   "text": "sensor/light-level"
+  },
+  "repeater": {
+   "style": "caption",
+   "at": [
+    0,
+    238
+   ],
+   "text": "router/repeater"
+  },
+  "door": {
+   "style": "caption",
+   "at": [
+    85,
+    238
+   ],
+   "text": "opening/door"
+  },
+  "window": {
+   "style": "caption",
+   "at": [
+    170,
+    238
+   ],
+   "text": "opening/window"
+  }
+ },
+ "instances": {
+  "bulb-e27": {
+   "id": 1,
+   "file": "light/bulb-e27",
+   "symbol": "bulb-e27",
+   "at": "bulb-e27"
+  },
+  "bulb-e14": {
+   "id": 2,
+   "file": "light/bulb-e14",
+   "symbol": "bulb-e14",
+   "at": "bulb-e14"
+  },
+  "bulb-gu10": {
+   "id": 3,
+   "file": "light/bulb-gu10",
+   "symbol": "bulb-gu10",
+   "at": "bulb-gu10"
+  },
+  "eu-meter": {
+   "id": 4,
+   "file": "plug/eu-meter",
+   "symbol": "eu-meter",
+   "at": "eu-meter"
+  },
+  "motion": {
+   "id": 5,
+   "file": "sensor/motion",
+   "symbol": "motion",
+   "at": "motion"
+  },
+  "climate-round": {
+   "id": 6,
+   "file": "sensor/climate-round",
+   "symbol": "climate-round",
+   "at": "climate-round"
+  },
+  "climate-square": {
+   "id": 7,
+   "file": "sensor/climate-square",
+   "symbol": "climate-square",
+   "at": "climate-square"
+  },
+  "light-level": {
+   "id": 8,
+   "file": "sensor/light-level",
+   "symbol": "light-level",
+   "at": "light-level"
+  },
+  "repeater": {
+   "id": 9,
+   "file": "router/repeater",
+   "symbol": "repeater",
+   "at": "repeater"
+  },
+  "door": {
+   "id": 10,
+   "file": "opening/door",
+   "symbol": "door",
+   "at": "door",
+   "scale": 0.06
+  },
+  "window": {
+   "id": 11,
+   "file": "opening/window",
+   "symbol": "window",
+   "at": "window",
+   "scale": 0.06
+  }
+ }
+}

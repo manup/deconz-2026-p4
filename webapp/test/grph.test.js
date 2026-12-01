@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import {readdirSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {CHUNKS, GrphError, checkReferences, checkStructure, read, recordSize, write} from '../js/grph.js';
-import {createRunner, labelText, lengthOf, lightColour, pose, segmentsOf, trackValue} from '../js/grph-pose.js';
+import {createRunner, labelText, lengthOf, lightColour, pose, segmentsOf, symbolAt, trackValue} from '../js/grph-pose.js';
 import {boundsOf, colourOf, fit, paint, rampColour, THEME_LIGHT} from '../js/grph-paint.js';
 
 const GRAPHICS = new URL('../../graphics/', import.meta.url).pathname;
@@ -330,6 +330,13 @@ test('one floor placed twice: its instances told apart by the ids down to them',
     }});
     assert.deepEqual(chains, ['41/30', '42/30']);
     assert.deepEqual([...new Set(ops.map((o) => o.instance.join('/')))], ['41/30', '42/30']);
+
+    const at = symbolAt(house, [42, 30], () => floor);
+    assert.equal(at.doc, floor, 'through the floor placed whole, to the instance of its own symbol');
+    assert.equal(at.symbol.name, 'switch');
+    assert.equal(symbolAt(house, [42], () => floor), null, 'a file placed whole draws no symbol');
+    assert.equal(symbolAt(house, [42, 31], () => floor), null);
+    assert.equal(symbolAt(house, [41, 30], () => null), null, 'a file not resolved');
 });
 
 test('a group inside itself and a symbol placed inside itself: refused by the check, drawn once', () => {

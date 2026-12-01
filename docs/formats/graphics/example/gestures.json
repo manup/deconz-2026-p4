@@ -1,0 +1,246 @@
+{
+ "grph": 0,
+ "styles": {
+  "idle": {
+   "width": 0.5,
+   "stroke": 1,
+   "fill": 9,
+   "fillKind": "solid"
+  },
+  "hover": {
+   "width": 1.2,
+   "stroke": 5,
+   "fill": 9,
+   "fillKind": "solid"
+  },
+  "pressed": {
+   "width": 0.5,
+   "stroke": 1,
+   "fill": 5,
+   "fillKind": "solid"
+  }
+ },
+ "textStyles": {
+  "label": {
+   "size": 3,
+   "colour": 1,
+   "weight": 600,
+   "align": "centre"
+  }
+ },
+ "groups": {
+  "button": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "face": {
+   "group": "button",
+   "style": "idle",
+   "closed": true,
+   "start": [
+    -16,
+    -6
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      16,
+      -6
+     ]
+    ],
+    [
+     "arc",
+     [
+      16,
+      6
+     ],
+     [
+      16,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      -16,
+      6
+     ]
+    ],
+    [
+     "arc",
+     [
+      -16,
+      -6
+     ],
+     [
+      -16,
+      0
+     ]
+    ]
+   ]
+  }
+ },
+ "texts": {
+  "label": {
+   "group": "button",
+   "style": "label",
+   "order": 1,
+   "at": [
+    0,
+    -1.9
+   ],
+   "text": "Press me"
+  }
+ },
+ "symbols": {
+  "button": {
+   "root": "button",
+   "inputs": {
+    "enter": {
+     "kind": "trigger"
+    },
+    "leave": {
+     "kind": "trigger"
+    },
+    "down": {
+     "kind": "trigger"
+    },
+    "up": {
+     "kind": "trigger"
+    },
+    "click": {
+     "kind": "trigger"
+    }
+   },
+   "hits": [
+    [
+     "button",
+     "enter",
+     "enter"
+    ],
+    [
+     "button",
+     "leave",
+     "leave"
+    ],
+    [
+     "button",
+     "press",
+     "down"
+    ],
+    [
+     "button",
+     "release",
+     "up"
+    ],
+    [
+     "button",
+     "click",
+     "click"
+    ]
+   ],
+   "timelines": {
+    "hover": {
+     "length": 0,
+     "tracks": [
+      [
+       "face",
+       "style",
+       [
+        [
+         0,
+         "hover"
+        ]
+       ]
+      ]
+     ]
+    },
+    "pressed": {
+     "length": 0,
+     "tracks": [
+      [
+       "face",
+       "style",
+       [
+        [
+         0,
+         "pressed"
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "look": {
+     "initial": "idle",
+     "states": {
+      "idle": {},
+      "hover": {
+       "timeline": "hover",
+       "mode": "once"
+      },
+      "pressed": {
+       "timeline": "pressed",
+       "mode": "once"
+      }
+     },
+     "transitions": [
+      {
+       "from": "*",
+       "to": "hover",
+       "input": "enter",
+       "test": "any",
+       "event": [
+        "enter",
+        1
+       ]
+      },
+      {
+       "from": "*",
+       "to": "idle",
+       "input": "leave",
+       "test": "any",
+       "event": [
+        "leave",
+        1
+       ]
+      },
+      {
+       "from": "*",
+       "to": "pressed",
+       "input": "down",
+       "test": "any",
+       "event": [
+        "press",
+        1
+       ]
+      },
+      {
+       "from": "pressed",
+       "to": "hover",
+       "input": "up",
+       "test": "any",
+       "event": [
+        "release",
+        1
+       ]
+      },
+      {
+       "from": "*",
+       "to": "hover",
+       "input": "click",
+       "test": "any",
+       "event": [
+        "click",
+        1
+       ]
+      }
+     ]
+    }
+   }
+  }
+ }
+}

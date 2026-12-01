@@ -1,0 +1,287 @@
+{
+ "grph": 0,
+ "points": {
+  "one": [
+   0,
+   0
+  ],
+  "two": [
+   30,
+   0
+  ],
+  "three": [
+   58,
+   0
+  ],
+  "four": [
+   86,
+   0
+  ]
+ },
+ "styles": {
+  "metal": {
+   "width": 0.4,
+   "stroke": 1,
+   "fill": 9,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "arm": {
+   "width": 0.8,
+   "stroke": 1,
+   "cap": "round",
+   "join": "round"
+  },
+  "beam": {
+   "fill": 5,
+   "fillKind": "glow",
+   "line": "none"
+  }
+ },
+ "textStyles": {
+  "caption": {
+   "size": 2,
+   "colour": 2,
+   "align": "centre"
+  }
+ },
+ "groups": {
+  "lamp": {
+   "symbol": true
+  },
+  "beam-g": {
+   "parent": "lamp",
+   "order": -1
+  }
+ },
+ "paths": {
+  "base": {
+   "group": "lamp",
+   "style": "metal",
+   "start": [
+    -6,
+    -1.5
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      6,
+      -1.5
+     ]
+    ],
+    [
+     "line",
+     [
+      6,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      -6,
+      0
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "arm": {
+   "group": "lamp",
+   "style": "arm",
+   "start": [
+    0,
+    -1.5
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -4,
+      -13
+     ]
+    ],
+    [
+     "line",
+     [
+      5,
+      -22
+     ]
+    ]
+   ]
+  },
+  "shade": {
+   "group": "lamp",
+   "style": "metal",
+   "order": 1,
+   "start": [
+    3,
+    -24
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      7,
+      -24
+     ]
+    ],
+    [
+     "line",
+     [
+      11,
+      -15
+     ]
+    ],
+    [
+     "line",
+     [
+      -1,
+      -15
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "beam": {
+   "group": "beam-g",
+   "style": "beam",
+   "start": [
+    -1,
+    -15
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      11,
+      -15
+     ]
+    ],
+    [
+     "line",
+     [
+      17,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      -7,
+      0
+     ]
+    ]
+   ],
+   "closed": true
+  }
+ },
+ "texts": {
+  "one": {
+   "style": "caption",
+   "at": [
+    0,
+    3
+   ],
+   "text": "as drawn"
+  },
+  "two": {
+   "style": "caption",
+   "at": [
+    30,
+    3
+   ],
+   "text": "scaled 0.6"
+  },
+  "three": {
+   "style": "caption",
+   "at": [
+    58,
+    3
+   ],
+   "text": "mirrored"
+  },
+  "four": {
+   "style": "caption",
+   "at": [
+    86,
+    3
+   ],
+   "text": "turned 20°"
+  }
+ },
+ "instances": {
+  "one": {
+   "id": 1,
+   "symbol": "lamp",
+   "at": "one"
+  },
+  "two": {
+   "id": 2,
+   "symbol": "lamp",
+   "at": "two",
+   "scale": 0.6
+  },
+  "three": {
+   "id": 3,
+   "symbol": "lamp",
+   "at": "three",
+   "mirror": "x"
+  },
+  "four": {
+   "id": 4,
+   "symbol": "lamp",
+   "at": "four",
+   "rotation": 20
+  }
+ },
+ "symbols": {
+  "lamp": {
+   "root": "lamp",
+   "inputs": {
+    "state/on": {
+     "kind": "bool",
+     "initial": 0
+    },
+    "pressed": {
+     "kind": "trigger"
+    }
+   },
+   "hits": [
+    [
+     "lamp",
+     "click",
+     "pressed"
+    ]
+   ],
+   "drives": [
+    [
+     "state/on",
+     "beam-g",
+     "visible"
+    ]
+   ],
+   "machines": {
+    "switch": {
+     "initial": "idle",
+     "states": {
+      "idle": {}
+     },
+     "transitions": [
+      {
+       "from": "*",
+       "to": "idle",
+       "input": "pressed",
+       "test": "any",
+       "event": [
+        "toggle",
+        0
+       ]
+      }
+     ]
+    }
+   }
+  }
+ }
+}

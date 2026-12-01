@@ -1,0 +1,278 @@
+{
+ "grph": 0,
+ "points": {
+  "lamp": [
+   26,
+   15
+  ]
+ },
+ "styles": {
+  "wall": {
+   "fill": 1,
+   "fillKind": "solid",
+   "line": "none"
+  },
+  "space": {
+   "line": "none"
+  },
+  "glow": {
+   "fill": 5,
+   "fillKind": "glow",
+   "line": "none"
+  },
+  "lamp": {
+   "width": 0.4,
+   "stroke": 1,
+   "fill": 5,
+   "fillKind": "solid"
+  },
+  "reach": {
+   "width": 0,
+   "stroke": 2,
+   "line": "dashed"
+  }
+ },
+ "textStyles": {
+  "room": {
+   "size": 2,
+   "colour": 2,
+   "weight": 600
+  }
+ },
+ "groups": {
+  "figure": {
+   "symbol": true
+  },
+  "inside": {
+   "parent": "figure",
+   "clip": "room-a",
+   "order": 1
+  },
+  "lamp": {
+   "parent": "inside",
+   "origin": "lamp"
+  },
+  "reach": {
+   "parent": "figure",
+   "origin": "lamp",
+   "order": 3
+  }
+ },
+ "paths": {
+  "room-a": {
+   "group": "figure",
+   "style": "space",
+   "start": [
+    0,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      36,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      36,
+      30
+     ]
+    ],
+    [
+     "line",
+     [
+      0,
+      30
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "walls": {
+   "group": "figure",
+   "style": "wall",
+   "order": 2,
+   "closed": true,
+   "start": [
+    -1,
+    -1
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      61,
+      -1
+     ]
+    ],
+    [
+     "line",
+     [
+      61,
+      31
+     ]
+    ],
+    [
+     "line",
+     [
+      -1,
+      31
+     ]
+    ],
+    [
+     "move",
+     [
+      0,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      0,
+      30
+     ]
+    ],
+    [
+     "line",
+     [
+      36,
+      30
+     ]
+    ],
+    [
+     "line",
+     [
+      36,
+      0
+     ]
+    ],
+    [
+     "move",
+     [
+      37,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      37,
+      30
+     ]
+    ],
+    [
+     "line",
+     [
+      60,
+      30
+     ]
+    ],
+    [
+     "line",
+     [
+      60,
+      0
+     ]
+    ]
+   ]
+  },
+  "glow": {
+   "group": "lamp",
+   "style": "glow",
+   "start": [
+    16,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ]
+  },
+  "lamp": {
+   "group": "lamp",
+   "style": "lamp",
+   "order": 1,
+   "start": [
+    1.4,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ]
+  },
+  "reach": {
+   "group": "reach",
+   "style": "reach",
+   "start": [
+    16,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ]
+  }
+ },
+ "texts": {
+  "a": {
+   "group": "figure",
+   "style": "room",
+   "order": 4,
+   "at": [
+    2,
+    2
+   ],
+   "text": "THIS ROOM"
+  },
+  "b": {
+   "group": "figure",
+   "style": "room",
+   "order": 4,
+   "at": [
+    39,
+    2
+   ],
+   "text": "NEXT ROOM"
+  }
+ },
+ "symbols": {
+  "clip": {
+   "root": "figure",
+   "inputs": {
+    "x": {
+     "kind": "number",
+     "min": 60,
+     "max": 330,
+     "initial": 260
+    }
+   },
+   "drives": [
+    [
+     "x",
+     "lamp",
+     "x"
+    ]
+   ]
+  }
+ }
+}

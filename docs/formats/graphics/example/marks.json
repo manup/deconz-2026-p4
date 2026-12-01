@@ -1,0 +1,142 @@
+{
+ "grph": 0,
+ "points": {
+  "light": [
+   0,
+   0
+  ],
+  "plug": [
+   42,
+   0
+  ],
+  "motion": [
+   84,
+   0
+  ],
+  "climate": [
+   126,
+   0
+  ],
+  "light-level": [
+   21,
+   46
+  ],
+  "repeater": [
+   63,
+   46
+  ],
+  "gateway": [
+   105,
+   46
+  ]
+ },
+ "textStyles": {
+  "caption": {
+   "size": 4,
+   "colour": 2,
+   "align": "centre"
+  }
+ },
+ "texts": {
+  "light": {
+   "style": "caption",
+   "at": [
+    0,
+    19
+   ],
+   "text": "mark/light"
+  },
+  "plug": {
+   "style": "caption",
+   "at": [
+    42,
+    19
+   ],
+   "text": "mark/plug"
+  },
+  "motion": {
+   "style": "caption",
+   "at": [
+    84,
+    19
+   ],
+   "text": "mark/motion"
+  },
+  "climate": {
+   "style": "caption",
+   "at": [
+    126,
+    19
+   ],
+   "text": "mark/climate"
+  },
+  "light-level": {
+   "style": "caption",
+   "at": [
+    21,
+    65
+   ],
+   "text": "mark/light-level"
+  },
+  "repeater": {
+   "style": "caption",
+   "at": [
+    63,
+    65
+   ],
+   "text": "mark/repeater"
+  },
+  "gateway": {
+   "style": "caption",
+   "at": [
+    105,
+    65
+   ],
+   "text": "mark/gateway"
+  }
+ },
+ "instances": {
+  "light": {
+   "id": 1,
+   "file": "mark/light",
+   "symbol": "light",
+   "at": "light"
+  },
+  "plug": {
+   "id": 2,
+   "file": "mark/plug",
+   "symbol": "plug",
+   "at": "plug"
+  },
+  "motion": {
+   "id": 3,
+   "file": "mark/motion",
+   "symbol": "motion",
+   "at": "motion"
+  },
+  "climate": {
+   "id": 4,
+   "file": "mark/climate",
+   "symbol": "climate",
+   "at": "climate"
+  },
+  "light-level": {
+   "id": 5,
+   "file": "mark/light-level",
+   "symbol": "light-level",
+   "at": "light-level"
+  },
+  "repeater": {
+   "id": 6,
+   "file": "mark/repeater",
+   "symbol": "repeater",
+   "at": "repeater"
+  },
+  "gateway": {
+   "id": 7,
+   "file": "mark/gateway",
+   "symbol": "gateway",
+   "at": "gateway"
+  }
+ }
+}

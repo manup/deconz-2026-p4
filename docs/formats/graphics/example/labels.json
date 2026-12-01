@@ -1,0 +1,243 @@
+{
+ "grph": 0,
+ "styles": {
+  "guide": {
+   "width": 0,
+   "stroke": 5,
+   "line": "dashed"
+  },
+  "anchor": {
+   "fill": 5,
+   "fillKind": "solid",
+   "line": "none"
+  }
+ },
+ "textStyles": {
+  "left": {
+   "size": 2.4,
+   "colour": 1,
+   "align": "left"
+  },
+  "centre": {
+   "size": 2.4,
+   "colour": 1,
+   "align": "centre"
+  },
+  "right": {
+   "size": 2.4,
+   "colour": 1,
+   "align": "right"
+  },
+  "regular": {
+   "size": 2.4,
+   "colour": 1,
+   "weight": 400
+  },
+  "semibold": {
+   "size": 2.4,
+   "colour": 1,
+   "weight": 600
+  },
+  "small": {
+   "size": 1.6,
+   "colour": 2
+  },
+  "large": {
+   "size": 4,
+   "colour": 1
+  },
+  "body": {
+   "size": 2,
+   "colour": 1
+  }
+ },
+ "groups": {
+  "figure": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "axis": {
+   "group": "figure",
+   "style": "guide",
+   "start": [
+    14,
+    -1
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      14,
+      18
+     ]
+    ]
+   ]
+  },
+  "left-anchor": {
+   "group": "figure",
+   "style": "anchor",
+   "order": 1,
+   "start": [
+    14.5,
+    1
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      14,
+      1
+     ]
+    ]
+   ]
+  },
+  "centre-anchor": {
+   "group": "figure",
+   "style": "anchor",
+   "order": 1,
+   "start": [
+    14.5,
+    7
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      14,
+      7
+     ]
+    ]
+   ]
+  },
+  "right-anchor": {
+   "group": "figure",
+   "style": "anchor",
+   "order": 1,
+   "start": [
+    14.5,
+    13
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      14,
+      13
+     ]
+    ]
+   ]
+  },
+  "width": {
+   "group": "figure",
+   "style": "guide",
+   "start": [
+    64,
+    -1
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      64,
+      18
+     ]
+    ],
+    [
+     "move",
+     [
+      90,
+      -1
+     ]
+    ],
+    [
+     "line",
+     [
+      90,
+      18
+     ]
+    ]
+   ]
+  }
+ },
+ "texts": {
+  "left": {
+   "group": "figure",
+   "style": "left",
+   "at": [
+    14,
+    1
+   ],
+   "text": "aligned left"
+  },
+  "centre": {
+   "group": "figure",
+   "style": "centre",
+   "at": [
+    14,
+    7
+   ],
+   "text": "centred"
+  },
+  "right": {
+   "group": "figure",
+   "style": "right",
+   "at": [
+    14,
+    13
+   ],
+   "text": "aligned right"
+  },
+  "regular": {
+   "group": "figure",
+   "style": "regular",
+   "at": [
+    34,
+    1
+   ],
+   "text": "Regular, weight 400"
+  },
+  "semibold": {
+   "group": "figure",
+   "style": "semibold",
+   "at": [
+    34,
+    5.5
+   ],
+   "text": "Semi-bold, weight 600"
+  },
+  "small": {
+   "group": "figure",
+   "style": "small",
+   "at": [
+    34,
+    10
+   ],
+   "text": "Small, 1.6 mm"
+  },
+  "large": {
+   "group": "figure",
+   "style": "large",
+   "at": [
+    34,
+    13
+   ],
+   "text": "Large, 4 mm"
+  },
+  "body": {
+   "group": "figure",
+   "style": "body",
+   "at": [
+    64,
+    1
+   ],
+   "maxWidth": 26,
+   "text": "A label breaks into lines at its max width and at each line feed.\nThis line follows a line feed."
+  }
+ },
+ "symbols": {
+  "labels": {
+   "root": "figure"
+  }
+ }
+}

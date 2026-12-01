@@ -1,0 +1,604 @@
+{
+ "grph": 0,
+ "styles": {
+  "off": {
+   "width": 0.4,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid"
+  },
+  "lit": {
+   "fill": 5,
+   "fillKind": "solid",
+   "line": "none"
+  }
+ },
+ "textStyles": {
+  "caption": {
+   "size": 2,
+   "colour": 2,
+   "align": "centre"
+  },
+  "value": {
+   "size": 2.4,
+   "colour": 1,
+   "weight": 600,
+   "align": "centre"
+  }
+ },
+ "groups": {
+  "tests": {
+   "symbol": true
+  },
+  "lit-equal": {
+   "parent": "tests",
+   "opacity": 0,
+   "order": 1
+  },
+  "lit-unequal": {
+   "parent": "tests",
+   "opacity": 0,
+   "order": 1
+  },
+  "lit-below": {
+   "parent": "tests",
+   "opacity": 0,
+   "order": 1
+  },
+  "lit-above": {
+   "parent": "tests",
+   "opacity": 0,
+   "order": 1
+  },
+  "lit-within": {
+   "parent": "tests",
+   "opacity": 0,
+   "order": 1
+  },
+  "lit-any": {
+   "parent": "tests",
+   "opacity": 0,
+   "order": 1
+  }
+ },
+ "paths": {
+  "equal": {
+   "group": "tests",
+   "style": "off",
+   "start": [
+    3.5,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ]
+  },
+  "lit-equal": {
+   "group": "lit-equal",
+   "style": "lit",
+   "start": [
+    3.5,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ]
+  },
+  "unequal": {
+   "group": "tests",
+   "style": "off",
+   "start": [
+    17.5,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      14,
+      0
+     ]
+    ]
+   ]
+  },
+  "lit-unequal": {
+   "group": "lit-unequal",
+   "style": "lit",
+   "start": [
+    17.5,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      14,
+      0
+     ]
+    ]
+   ]
+  },
+  "below": {
+   "group": "tests",
+   "style": "off",
+   "start": [
+    31.5,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      28,
+      0
+     ]
+    ]
+   ]
+  },
+  "lit-below": {
+   "group": "lit-below",
+   "style": "lit",
+   "start": [
+    31.5,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      28,
+      0
+     ]
+    ]
+   ]
+  },
+  "above": {
+   "group": "tests",
+   "style": "off",
+   "start": [
+    45.5,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      42,
+      0
+     ]
+    ]
+   ]
+  },
+  "lit-above": {
+   "group": "lit-above",
+   "style": "lit",
+   "start": [
+    45.5,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      42,
+      0
+     ]
+    ]
+   ]
+  },
+  "within": {
+   "group": "tests",
+   "style": "off",
+   "start": [
+    59.5,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      56,
+      0
+     ]
+    ]
+   ]
+  },
+  "lit-within": {
+   "group": "lit-within",
+   "style": "lit",
+   "start": [
+    59.5,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      56,
+      0
+     ]
+    ]
+   ]
+  },
+  "any": {
+   "group": "tests",
+   "style": "off",
+   "start": [
+    73.5,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      70,
+      0
+     ]
+    ]
+   ]
+  },
+  "lit-any": {
+   "group": "lit-any",
+   "style": "lit",
+   "start": [
+    73.5,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      70,
+      0
+     ]
+    ]
+   ]
+  }
+ },
+ "texts": {
+  "equal": {
+   "group": "tests",
+   "style": "caption",
+   "at": [
+    0,
+    5
+   ],
+   "text": "= 50"
+  },
+  "unequal": {
+   "group": "tests",
+   "style": "caption",
+   "at": [
+    14,
+    5
+   ],
+   "text": "≠ 50"
+  },
+  "below": {
+   "group": "tests",
+   "style": "caption",
+   "at": [
+    28,
+    5
+   ],
+   "text": "< 30"
+  },
+  "above": {
+   "group": "tests",
+   "style": "caption",
+   "at": [
+    42,
+    5
+   ],
+   "text": "> 70"
+  },
+  "within": {
+   "group": "tests",
+   "style": "caption",
+   "at": [
+    56,
+    5
+   ],
+   "text": "40 to 60"
+  },
+  "any": {
+   "group": "tests",
+   "style": "caption",
+   "at": [
+    70,
+    5
+   ],
+   "text": "any"
+  },
+  "value": {
+   "group": "tests",
+   "style": "value",
+   "at": [
+    35,
+    -9
+   ],
+   "text": "value {}",
+   "input": "value"
+  }
+ },
+ "symbols": {
+  "tests": {
+   "root": "tests",
+   "inputs": {
+    "value": {
+     "kind": "number",
+     "min": 0,
+     "max": 100,
+     "initial": 0
+    }
+   },
+   "timelines": {
+    "equal": {
+     "length": 0,
+     "tracks": [
+      [
+       "lit-equal",
+       "opacity",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ]
+     ]
+    },
+    "unequal": {
+     "length": 0,
+     "tracks": [
+      [
+       "lit-unequal",
+       "opacity",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ]
+     ]
+    },
+    "below": {
+     "length": 0,
+     "tracks": [
+      [
+       "lit-below",
+       "opacity",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ]
+     ]
+    },
+    "above": {
+     "length": 0,
+     "tracks": [
+      [
+       "lit-above",
+       "opacity",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ]
+     ]
+    },
+    "within": {
+     "length": 0,
+     "tracks": [
+      [
+       "lit-within",
+       "opacity",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ]
+     ]
+    },
+    "any": {
+     "length": 600,
+     "tracks": [
+      [
+       "lit-any",
+       "opacity",
+       [
+        [
+         0,
+         1
+        ],
+        [
+         600,
+         0
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "equal": {
+     "initial": "off",
+     "states": {
+      "off": {},
+      "on": {
+       "timeline": "equal",
+       "mode": "once"
+      }
+     },
+     "transitions": [
+      {
+       "from": "off",
+       "to": "on",
+       "input": "value",
+       "test": "equal",
+       "a": 50
+      },
+      {
+       "from": "on",
+       "to": "off",
+       "input": "value",
+       "test": "unequal",
+       "a": 50
+      }
+     ]
+    },
+    "unequal": {
+     "initial": "off",
+     "states": {
+      "off": {},
+      "on": {
+       "timeline": "unequal",
+       "mode": "once"
+      }
+     },
+     "transitions": [
+      {
+       "from": "off",
+       "to": "on",
+       "input": "value",
+       "test": "unequal",
+       "a": 50
+      },
+      {
+       "from": "on",
+       "to": "off",
+       "input": "value",
+       "test": "equal",
+       "a": 50
+      }
+     ]
+    },
+    "below": {
+     "initial": "off",
+     "states": {
+      "off": {},
+      "on": {
+       "timeline": "below",
+       "mode": "once"
+      }
+     },
+     "transitions": [
+      {
+       "from": "off",
+       "to": "on",
+       "input": "value",
+       "test": "below",
+       "a": 30
+      },
+      {
+       "from": "on",
+       "to": "off",
+       "input": "value",
+       "test": "above",
+       "a": 29
+      }
+     ]
+    },
+    "above": {
+     "initial": "off",
+     "states": {
+      "off": {},
+      "on": {
+       "timeline": "above",
+       "mode": "once"
+      }
+     },
+     "transitions": [
+      {
+       "from": "off",
+       "to": "on",
+       "input": "value",
+       "test": "above",
+       "a": 70
+      },
+      {
+       "from": "on",
+       "to": "off",
+       "input": "value",
+       "test": "below",
+       "a": 71
+      }
+     ]
+    },
+    "within": {
+     "initial": "off",
+     "states": {
+      "off": {},
+      "on": {
+       "timeline": "within",
+       "mode": "once"
+      }
+     },
+     "transitions": [
+      {
+       "from": "off",
+       "to": "on",
+       "input": "value",
+       "test": "within",
+       "a": 40,
+       "b": 60
+      },
+      {
+       "from": "on",
+       "to": "off",
+       "input": "value",
+       "test": "below",
+       "a": 40
+      },
+      {
+       "from": "on",
+       "to": "off",
+       "input": "value",
+       "test": "above",
+       "a": 60
+      }
+     ]
+    },
+    "any": {
+     "initial": "rest",
+     "states": {
+      "rest": {},
+      "flash": {
+       "timeline": "any",
+       "mode": "once",
+       "next": "rest"
+      }
+     },
+     "transitions": [
+      {
+       "from": "*",
+       "to": "flash",
+       "input": "value",
+       "test": "any"
+      }
+     ]
+    }
+   }
+  }
+ }
+}
