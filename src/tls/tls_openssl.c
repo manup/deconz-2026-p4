@@ -86,10 +86,10 @@ typedef struct TlsApi
                                     int length, void *callback, void *user);
     void *(*PEM_read_bio_X509)(void *bio, void **x509, void *callback, void *user);
     void *(*PEM_read_bio_PrivateKey)(void *bio, void **key, void *callback, void *user);
-    /* its size_t a 64-bit integer, as on every target p4 builds for */
-    int (*EVP_PBE_scrypt)(const char *password, uint64_t passwordLength, const unsigned char *salt,
-                          uint64_t saltLength, uint64_t n, uint64_t r, uint64_t p, uint64_t maxMemory,
-                          unsigned char *key, uint64_t keyLength);
+    /* optional: a libcrypto without it still serves TLS; its size_t an unsigned long, as above */
+    int (*EVP_PBE_scrypt)(const char *password, unsigned long passwordLength, const unsigned char *salt,
+                          unsigned long saltLength, uint64_t n, uint64_t r, uint64_t p, uint64_t maxMemory,
+                          unsigned char *key, unsigned long keyLength);
     /* libssl */
     const void *(*TLS_server_method)(void);
     const void *(*TLS_client_method)(void);
@@ -184,7 +184,7 @@ static int tlsLoadCrypto(const PlLibrary *c)
            TLS_LOAD(c, X509V3_EXT_conf_nid) && TLS_LOAD(c, X509_add_ext) && TLS_LOAD(c, X509_EXTENSION_free) &&
            TLS_LOAD(c, X509_sign) && TLS_LOAD(c, X509_STORE_add_cert) &&
            TLS_LOAD(c, PEM_write_bio_X509) && TLS_LOAD(c, PEM_write_bio_PrivateKey) && TLS_LOAD(c, PEM_read_bio_X509) &&
-           TLS_LOAD(c, PEM_read_bio_PrivateKey) && TLS_LOAD(c, EVP_PBE_scrypt);
+           TLS_LOAD(c, PEM_read_bio_PrivateKey);
 }
 
 static int tlsLoadSsl(const PlLibrary *s)
@@ -221,6 +221,7 @@ DcStatus Tls_InitFrom(const char *sslPath, const char *cryptoPath)
 
         if (version >= TLS_VERSION_3 && version < TLS_VERSION_5)
         {
+            (void)TLS_LOAD(&s_crypto, EVP_PBE_scrypt);
             s_isLoaded = 1;
             return DC_OK;
         }
@@ -900,7 +901,7 @@ void Tls_SessionClose(TlsSession *session)
 
 DcStatus Tls_Scrypt(DcStr password, DcStr salt, uint32_t n, uint32_t r, uint32_t p, uint8_t *out, uint32_t length)
 {
-    if (!s_isLoaded)
+    if (!s_isLoaded || !s_api.EVP_PBE_scrypt)
         return DC_ERR_UNSUPPORTED;
 
     /* maxMemory 0: OpenSSL's own bound, 32 MiB, past the 1 MiB deCONZ v2's parameters take */

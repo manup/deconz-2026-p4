@@ -565,11 +565,19 @@ int CoreActor_DeleteResourceLink(uint16_t id)
     return isDeleted;
 }
 
-/* deCONZ v2's alarm system 1 taken back from its rows, or made where it has none, and begun; the
-   kept code's hash forgotten once the system holds it */
+DC_STATIC_ASSERT(core_alarm_hash, ALARM_HASH_MAX < MODEL_KEEP_ALARM_CODE_MAX);
+DC_STATIC_ASSERT(core_alarm_uniqueid, ALARM_UNIQUEID_MAX < MODEL_KEEP_ALARM_UNIQUEID_MAX);
+DC_STATIC_ASSERT(core_alarm_devices, ALARM_DEVICES_MAX == MODEL_KEEP_ALARM_DEVICES_MAX);
+
+/* deCONZ v2's alarm system 1 taken back from its rows, or made where it has none, and begun; made
+   and never written when nothing is kept in this run. The kept code's hash forgotten once the
+   system holds it; rows not taken back logged. */
 static void coreActorRestoreAlarm(int isKept, uint32_t nowMs)
 {
     ModelKeptAlarm *kept = &s_coreActor.kept.alarm;
+    AlarmStart start = ALARM_START_UNKEPT;
+    uint32_t unread = kept->dropped;
+    DcLogLine line;
     uint64_t ieee;
     uint32_t i;
 
@@ -584,14 +592,34 @@ static void coreActorRestoreAlarm(int isKept, uint32_t nowMs)
             (void)Alarm_RestoreDevice(&s_coreActor.alarm,
                                       DcStr_Bounded(kept->devices[i].uniqueId, sizeof(kept->devices[i].uniqueId)), ieee,
                                       kept->devices[i].flags);
+        else
+            unread++;
     }
 
-    if (isKept && kept->codeLength > 0)
-        (void)Alarm_RestoreCode(&s_coreActor.alarm, DcStr_Make(kept->code, kept->codeLength));
+    if (isKept && kept->codeLength > 0 && !Alarm_RestoreCode(&s_coreActor.alarm, DcStr_Make(kept->code, kept->codeLength)))
+        unread++;
 
     Dc_memset(kept->code, 0, sizeof(kept->code));
-    Alarm_Start(&s_coreActor.alarm, !isKept || kept->itemCount == 0, nowMs);
+
+    if (isKept && kept->itemCount > 0)
+        start = ALARM_START_KEPT;
+    else if (isKept)
+        start = ALARM_START_NEW;
+
+    Alarm_Start(&s_coreActor.alarm, start, nowMs);
     s_coreActor.alarmPanel = Alarm_Panel(&s_coreActor.alarm);
+    unread += s_coreActor.alarm.stats.unreadable;
+
+    if (unread > 0)
+    {
+        DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
+        U_sstream_put_str(&line.ss, "alarm system 1: rows not taken back: ");
+        U_sstream_put_ulonglong(&line.ss, unread);
+        DcLog_LineEnd(&line);
+    }
+
+    if (start == ALARM_START_UNKEPT)
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "alarm system 1: made as new, not kept in this run");
 }
 
 /* The alarm system's panel status and seconds left mirrored onto each keypad added to it, its
@@ -667,6 +695,8 @@ static uint8_t coreActorAceArm(void *context, const ModelDevice *device, uint8_t
 
     if (answer == ZCL_IAS_ACE_ARM_NOTIFICATION_INVALID_ARM_DISARM_CODE)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "alarm system 1: a keypad's arm refused, its code not the system's");
+    else if (answer == ZCL_IAS_ACE_ARM_NOTIFICATION_NOT_READY_TO_ARM)
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a keypad's arm answered not ready: it is in no alarm system");
 
     coreActorAceAction(device, endpoint, Alarm_ArmResponseName(answer));
     coreActorArm(nowMs);
@@ -775,6 +805,11 @@ AlarmRefusal CoreActor_PutAlarmDevice(DcStr uniqueId, uint64_t ieee, uint32_t fl
 {
     AlarmRefusal refusal = Alarm_PutDevice(&s_coreActor.alarm, uniqueId, ieee, flags);
 
+    if (refusal == ALARM_REFUSED_FULL)
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "alarm system 1: a device refused, its devices full");
+    else if (refusal == ALARM_REFUSED_TOO_LONG)
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "alarm system 1: a device refused, its uniqueid too long");
+
     coreActorArm(coreActorNowMs());
     return refusal;
 }
@@ -877,7 +912,7 @@ static void coreActorOnEvent(void *context, const ModelEvent *event)
     if (isItem && s_coreActor.isRestored)
         coreActorRuleEvent(event);
 
-    if (isItem && s_coreActor.isRestored)
+    if (isItem && s_coreActor.alarm.isStarted)
         coreActorAlarmEvent(event, coreActorNowMs());
 
     /* a device deleted is not saved again: its rows are being deleted; a light's or a sensor's
@@ -999,7 +1034,7 @@ static void coreActorArm(uint32_t nowMs)
     }
 
     /* the alarm system's next second among the deadlines */
-    if (s_coreActor.isRestored && Alarm_NextDeadline(&s_coreActor.alarm, &groupAtMs) &&
+    if (s_coreActor.alarm.isStarted && Alarm_NextDeadline(&s_coreActor.alarm, &groupAtMs) &&
         (!hasDeadline || (int32_t)(groupAtMs - atMs) < 0))
     {
         atMs = groupAtMs;
@@ -1571,13 +1606,16 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
             Device_Restore(&s_coreActor.devices, s_coreActor.kept.devices, s_coreActor.kept.count, nowMs);
             Device_RestoreNodes(&s_coreActor.devices, s_coreActor.kept.nodes, s_coreActor.kept.nodeCount);
 
+            /* the keypads restored take the system's state, as deCONZ v2's start mirrors it */
+            coreActorAlarmMirror();
+
             /* a device or node of the file left out would be taken for one the network does not know */
             if (s_coreActor.kept.dropped == 0 && s_coreActor.kept.unreadable == 0 &&
                 s_coreActor.kept.nodesDropped == 0)
                 Device_KnowAllNodes(&s_coreActor.devices);
         }
 
-        /* a load that failed makes system 1 as deCONZ v2 makes it in a new zll.db */
+        /* a load that failed makes system 1, writing none of its rows over those it could not read */
         if (status != DC_OK)
             coreActorRestoreAlarm(0, nowMs);
 
@@ -1716,7 +1754,7 @@ static int coreActorOnMessage(struct am_message *msg)
     if (s_coreActor.isRestored)
         Rules_Turn(&s_coreActor.rules, (int64_t)(Pl_WallClockMs() / 1000u));
 
-    if (s_coreActor.isRestored)
+    if (s_coreActor.alarm.isStarted)
         Alarm_Turn(&s_coreActor.alarm, nowMs);
 
     /* the Daylight sensor, once what was kept is restored, as legacy's daylightTimer */

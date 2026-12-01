@@ -117,7 +117,8 @@ DcStatus Tls_Shutdown(TlsSession *session);
 void Tls_SessionClose(TlsSession *session);
 
 /* scrypt (RFC 7914) of password and salt, of cost n, block size r and parallelism p, into
-   length octets of out: DC_ERR_UNSUPPORTED before Tls_Init found a backend, DC_ERR_INVALID
+   length octets of out: DC_ERR_UNSUPPORTED before Tls_Init found a backend or of one without
+   it, DC_ERR_INVALID
    when it refused. It takes 128 * r * n octets of OpenSSL's heap while it runs. */
 DcStatus Tls_Scrypt(DcStr password, DcStr salt, uint32_t n, uint32_t r, uint32_t p, uint8_t *out, uint32_t length);
 

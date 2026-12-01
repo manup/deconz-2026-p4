@@ -13,11 +13,11 @@
 #include "tls.h"
 #include "u_base64.h"
 #include "u_sstream_ex.h"
+#include "alarm.h"
 #include "core_alarm.h"
 
 #define CORE_ALARM_SALT_TEXT_MAX 64u        /* a salt's text as a kept hash may carry it */
 #define CORE_ALARM_KEY_TEXT 96u             /* 64 octets in base64url, 86, and the room the encoder asks */
-#define CORE_ALARM_HASH_TEXT_MAX 256u       /* a kept hash made again, its salt's text as long as it is */
 
 /* octets in base64url without padding, as Qt's Base64UrlEncoding | OmitTrailingEquals writes them */
 static uint32_t coreAlarmBase64(const uint8_t *octets, uint32_t length, char *out, uint32_t cap)
@@ -119,7 +119,7 @@ static uint32_t coreAlarmDigits(DcStr text, uint32_t at)
 
 int CoreAlarm_Verify(void *context, DcStr hash, DcStr code)
 {
-    char again[CORE_ALARM_HASH_TEXT_MAX];
+    char again[ALARM_HASH_MAX + 1];
     uint32_t n;
     uint32_t r;
     uint32_t p;

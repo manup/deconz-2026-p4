@@ -218,6 +218,9 @@ static void statsReadLocal(void)
     Stats_Counter(report, DC_STR("groupCommandsRefused"), CoreActor_Groups()->stats.refused);
     Stats_Counter(report, DC_STR("groupsLearnt"), CoreActor_Groups()->stats.learnt);
     Stats_Counter(report, DC_STR("groupCommandsFull"), CoreActor_Groups()->stats.full);
+    Stats_Counter(report, DC_STR("alarmArmsRefused"), CoreActor_Alarm()->stats.refused);
+    Stats_Counter(report, DC_STR("alarmTriggers"), CoreActor_Alarm()->stats.triggered);
+    Stats_Counter(report, DC_STR("alarmDevicesFull"), CoreActor_Alarm()->stats.full);
 
     report = &s_stats.sources[STATS_SOURCE_ATOMS].report;
     Stats_Begin(report, DC_STR("atoms"), DC_STR("any"));

@@ -274,6 +274,27 @@ uint32_t DcStr_Utf8Sequence(DcStr text, uint32_t at, int *isWhole)
     return length;
 }
 
+uint32_t DcStr_Utf16Length(DcStr text)
+{
+    uint32_t units = 0;
+    uint32_t at = 0;
+    uint32_t octets;
+    int isWhole;
+
+    while (at < text.length)
+    {
+        octets = DcStr_Utf8Sequence(text, at, &isWhole);
+        units++;
+
+        if (octets == 4)
+            units++;
+
+        at += octets;
+    }
+
+    return units;
+}
+
 DcStatus DcText_Set(uint8_t *field, uint32_t size, DcStr value)
 {
     U_BStream bs;

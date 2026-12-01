@@ -66,46 +66,34 @@ static void apiWriteAlarmNotAvailable(ApiWrite *write, const char *rest, const c
                         sizeof(address)), "parameter, ", key, ", not available", "");
 }
 
-/* a text's length as a QString counts it, in UTF-16 code units */
-static uint32_t apiWriteAlarmUnits(DcStr text)
+#define API_WRITE_ALARM_STRING_TOKENS 8     /* a string alone, in the least CJ takes */
+#define API_WRITE_ALARM_CODE_BYTES (ALARM_CODE_MAX * 4u)  /* a code of 16 characters' UTF-8 */
+
+/* a key's text as deCONZ v2's QVariant::toString gives it: a string's whole, unescaped into out of
+   cap; a number's or a bool's as written; empty for a list, an object, null, or a string past cap */
+static DcStr apiWriteAlarmText(const JsonKey *key, char *out, uint32_t cap)
 {
-    uint32_t units = 0;
-    uint32_t at = 0;
-    uint32_t octets;
-    int isWhole;
+    JsonParseToken tokens[API_WRITE_ALARM_STRING_TOKENS];
+    JsonParse json;
 
-    while (at < text.length)
-    {
-        octets = DcStr_Utf8Sequence(text, at, &isWhole);
-
-        if (octets == 0)
-            octets = 1;
-
-        units++;
-
-        if (octets == 4)
-            units++;
-
-        at += octets;
-    }
-
-    return units;
-}
-
-/* a key's text as deCONZ v2's QVariant::toString gives it: a string's, a number's or a bool's; empty
-   for a list, an object or null */
-static DcStr apiWriteAlarmText(const JsonKey *key)
-{
     if (key->value == JSON_KEY_OTHER)
         return DC_STR("");
 
-    return JsonKey_Text(key);
+    if (key->value != JSON_KEY_STRING)
+        return JsonKey_Text(key);
+
+    if (JsonParse_Document(&json, key->raw.text, key->raw.length, tokens, API_WRITE_ALARM_STRING_TOKENS) != DC_OK ||
+        !JsonParse_String(&json, 0, out, cap))
+        return DC_STR("");
+
+    return DcStr_Bounded(out, cap);
 }
 
 int ApiWriteAlarm_Set(ApiWrite *write, const ApiRoute *route, DcStr body)
 {
     const JsonKey *key;
     char address[API_WRITE_ADDRESS_MAX];
+    char text[ALARM_NAME_BYTES + 1];
     DcStr name;
     uint32_t i;
 
@@ -125,9 +113,9 @@ int ApiWriteAlarm_Set(ApiWrite *write, const ApiRoute *route, DcStr body)
     }
 
     key = JsonKeys_Find(&write->keys, "name");
-    name = apiWriteAlarmText(key);
+    name = apiWriteAlarmText(key, text, sizeof(text));
 
-    if (name.length == 0 || apiWriteAlarmUnits(name) > ALARM_NAME_MAX || !write->in->sink->setAlarmName(name))
+    if (name.length == 0 || DcStr_Utf16Length(name) > ALARM_NAME_MAX || !write->in->sink->setAlarmName(name))
     {
         ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, apiWriteAlarmAt("", "name", address, sizeof(address)),
                             "invalid value, ", key->text, ", for parameter, name", "");
@@ -156,14 +144,15 @@ static AlarmDelay apiWriteAlarmDelay(const char *name)
 static int apiWriteAlarmConfigKey(ApiWrite *write, const JsonKey *key)
 {
     char address[API_WRITE_ADDRESS_MAX];
+    char text[API_WRITE_ALARM_CODE_BYTES + 1];
     DcStr code;
     int64_t seconds;
 
     if (Dc_streq(key->name, "code0"))
     {
-        code = apiWriteAlarmText(key);
+        code = apiWriteAlarmText(key, text, sizeof(text));
 
-        if (apiWriteAlarmUnits(code) >= ALARM_CODE_MIN && apiWriteAlarmUnits(code) <= ALARM_CODE_MAX)
+        if (DcStr_Utf16Length(code) >= ALARM_CODE_MIN && DcStr_Utf16Length(code) <= ALARM_CODE_MAX)
             return 1;
 
         /* the code is left out of the answer, where deCONZ v2 repeats it */
@@ -194,29 +183,33 @@ int ApiWriteAlarm_Config(ApiWrite *write, const ApiRoute *route, DcStr body)
     const ApiWriteSink *sink = write->in->sink;
     const JsonKey *key;
     char address[API_WRITE_ADDRESS_MAX];
+    char text[API_WRITE_ALARM_CODE_BYTES + 1];
     int64_t seconds;
     uint32_t i;
 
     if (apiWriteAlarmIsNone(write, route) || !apiWriteAlarmBody(write, body))
         return 1;
 
-    /* every key checked before any is set, where deCONZ v2 sets those before a fault */
+    /* every key checked, then the code hashed, before any is set, where deCONZ v2 sets those
+       before a fault */
     for (i = 0; i < write->keys.count; i++)
     {
         if (!apiWriteAlarmConfigKey(write, &write->keys.keys[i]))
             return 1;
     }
 
+    key = JsonKeys_Find(&write->keys, "code0");
+
+    if (key && sink->setAlarmCode(apiWriteAlarmText(key, text, sizeof(text))) != ALARM_REFUSED_NONE)
+    {
+        ApiWriteInner_Fault(write, 503, API_WRITE_ERR_INTERNAL, apiWriteAlarmAt("", 0, address, sizeof(address)),
+                            "internal error, failed to set code, occured", "", "", "");
+        return 1;
+    }
+
     for (i = 0; i < write->keys.count; i++)
     {
         key = &write->keys.keys[i];
-
-        if (Dc_streq(key->name, "code0") && sink->setAlarmCode(apiWriteAlarmText(key)) != ALARM_REFUSED_NONE)
-        {
-            ApiWriteInner_Fault(write, 503, API_WRITE_ERR_INTERNAL, apiWriteAlarmAt("", 0, address, sizeof(address)),
-                                "internal error, failed to set code, occured", "", "", "");
-            return 1;
-        }
 
         if (Dc_streq(key->name, "code0"))
         {
@@ -250,6 +243,7 @@ int ApiWriteAlarm_Arm(ApiWrite *write, const ApiRoute *route, DcStr body)
 {
     const JsonKey *key;
     char address[API_WRITE_ADDRESS_MAX];
+    char text[API_WRITE_ALARM_CODE_BYTES + 1];
     AlarmMode mode = apiWriteAlarmMode(route->partText);
 
     if (apiWriteAlarmIsNone(write, route) || !apiWriteAlarmBody(write, body))
@@ -265,7 +259,7 @@ int ApiWriteAlarm_Arm(ApiWrite *write, const ApiRoute *route, DcStr body)
     }
 
     /* the code is left out of the answer, where deCONZ v2 repeats it */
-    if (write->in->sink->armAlarm(mode, apiWriteAlarmText(key)) != ALARM_REFUSED_NONE)
+    if (write->in->sink->armAlarm(mode, apiWriteAlarmText(key, text, sizeof(text))) != ALARM_REFUSED_NONE)
     {
         ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, apiWriteAlarmAt("", "code0", address, sizeof(address)),
                             "invalid value for parameter, code0", "", "", "");
@@ -277,7 +271,8 @@ int ApiWriteAlarm_Arm(ApiWrite *write, const ApiRoute *route, DcStr body)
     return 1;
 }
 
-/* deCONZ v2's errAlarmSystemDeviceNotAvailable of the path's uniqueid, or another error of its */
+/* deCONZ v2's errAlarmSystemDeviceNotAvailable of the path's uniqueid, at the system's address, or
+   another error of its at the device's */
 static void apiWriteAlarmDeviceFault(ApiWrite *write, const ApiRoute *route, uint16_t status, uint32_t type,
                                      const char *key, const char *part1, const char *part2, const char *part3)
 {
@@ -305,7 +300,7 @@ static void apiWriteAlarmDeviceFault(ApiWrite *write, const ApiRoute *route, uin
     U_sstream_put_str(&ss, "resource, ");
     U_sstream_put_str(&ss, address);
     U_sstream_put_str(&ss, ", not available");
-    ApiWriteInner_Fault(write, status, type, DcStr_Bounded(address, sizeof(address)), text, "", "", "");
+    ApiWriteInner_Fault(write, status, type, DC_STR("/alarmsystems/1"), text, "", "", "");
 }
 
 /* the sensor or the light of the route's uniqueid, a device's, as deCONZ v2's getSensorNodeForUniqueId
@@ -383,8 +378,10 @@ static void apiWriteAlarmPut(ApiWrite *write, const ApiRoute *route, DcStr body)
     const JsonKey *mask;
     ModelRestObject object;
     char text[API_WRITE_ADDRESS_MAX + 16];
+    char maskText[8];
     uint32_t flags = 0;
     AlarmRefusal refusal;
+    JsonParse json;
     U_SStream ss;
     int isSensor;
 
@@ -396,8 +393,10 @@ static void apiWriteAlarmPut(ApiWrite *write, const ApiRoute *route, DcStr body)
 
     write->keys.count = 0;
 
-    /* an object of no key is a keypad's body; anything that is no object is not JSON to it */
-    if (JsonKeys_Parse(body, &write->keys) != DC_OK && !DcStr_EqualText(DcStr_Trimmed(body), "{}"))
+    /* any JSON, as deCONZ v2's Json::parse takes it, its keys an object's, none for any other or an
+       empty one: a keypad's body */
+    if (JsonParse_Document(&json, body.text, body.length, write->tokens, API_WRITE_TOKENS) != DC_OK ||
+        (JsonParse_IsObject(&json, 0) && JsonKeys_Read(&json, 0, &write->keys) != DC_OK))
     {
         ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_JSON, DC_STR("/alarmsystems/1"),
                             "body contains invalid JSON", "", "", "");
@@ -415,7 +414,7 @@ static void apiWriteAlarmPut(ApiWrite *write, const ApiRoute *route, DcStr body)
         return;
     }
 
-    if (mask && apiWriteAlarmMask(apiWriteAlarmText(mask)) == 0)
+    if (mask && apiWriteAlarmMask(apiWriteAlarmText(mask, maskText, sizeof(maskText))) == 0)
     {
         apiWriteAlarmDeviceFault(write, route, 400, API_WRITE_ERR_INVALID_VALUE, "armmask", "invalid value, ",
                                  mask->text, ", for parameter, armmask");
@@ -430,7 +429,7 @@ static void apiWriteAlarmPut(ApiWrite *write, const ApiRoute *route, DcStr body)
     }
 
     if (mask)
-        flags |= apiWriteAlarmMask(apiWriteAlarmText(mask));
+        flags |= apiWriteAlarmMask(apiWriteAlarmText(mask, maskText, sizeof(maskText)));
 
     refusal = write->in->sink->putAlarmDevice(route->partText, object.device->ieee, flags);
 

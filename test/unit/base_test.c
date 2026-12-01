@@ -226,6 +226,8 @@ static void testUtf8(void)
     CHECK(DcStr_Utf8Sequence(text, 10, &isWhole) == 1 && !isWhole, "a lead without its continuation is one octet");
     CHECK(DcStr_Utf8Sequence(text, 12, &isWhole) == 1 && !isWhole && DcStr_Utf8Sequence(text, 13, &isWhole) == 1 &&
           !isWhole, "an overlong form is no sequence: E0 80, its maximal subpart E0 alone");
+    CHECK(DcStr_Utf16Length(text) == 9 && DcStr_Utf16Length(DC_STR("")) == 0,
+          "UTF-16 units: one a sequence, two of four octets, one an octet of none");
 
     U_sstream_init(&ss, out, sizeof(out));
     U_sstream_put_utf8(&ss, 0xc5);

@@ -88,33 +88,7 @@ static int alarmNumber(DcStr text, uint32_t max, uint32_t *out)
     return 1;
 }
 
-/* name's length in UTF-16 code units, as a QString counts it: a sequence of four octets two */
-static uint32_t alarmUtf16Length(DcStr name)
-{
-    uint32_t length = 0;
-    uint32_t at = 0;
-    uint32_t octets;
-    int isWhole;
-
-    while (at < name.length)
-    {
-        octets = DcStr_Utf8Sequence(name, at, &isWhole);
-
-        if (octets == 0)
-            octets = 1;
-
-        length++;
-
-        if (octets == 4)
-            length++;
-
-        at += octets;
-    }
-
-    return length;
-}
-
-int Alarm_RestoreItem(AlarmSystem *alarm, DcStr suffix, DcStr value)
+static int alarmRestoreItem(AlarmSystem *alarm, DcStr suffix, DcStr value)
 {
     uint32_t number;
     uint32_t i;
@@ -148,6 +122,15 @@ int Alarm_RestoreItem(AlarmSystem *alarm, DcStr suffix, DcStr value)
         }
     }
 
+    return 0;
+}
+
+int Alarm_RestoreItem(AlarmSystem *alarm, DcStr suffix, DcStr value)
+{
+    if (alarmRestoreItem(alarm, suffix, value))
+        return 1;
+
+    alarm->stats.unreadable++;
     return 0;
 }
 
@@ -225,10 +208,27 @@ static AlarmRefusal alarmDeviceAdd(AlarmSystem *alarm, DcStr uniqueId, uint64_t 
 
 int Alarm_RestoreDevice(AlarmSystem *alarm, DcStr uniqueId, uint64_t ieee, uint32_t flags)
 {
-    return ieee != 0 && alarmDeviceAdd(alarm, uniqueId, ieee, flags, 0) == ALARM_REFUSED_NONE;
+    if (ieee != 0 && alarmDeviceAdd(alarm, uniqueId, ieee, flags, 0) == ALARM_REFUSED_NONE)
+        return 1;
+
+    alarm->stats.unreadable++;
+    return 0;
 }
 
-void Alarm_Start(AlarmSystem *alarm, int isNew, uint32_t nowMs)
+/* the mode's delays taken, as deCONZ v2's updateTargetStateValues takes them when the mode is set */
+static void alarmTakeDelays(AlarmSystem *alarm)
+{
+    uint8_t mode = alarm->mode % ALARM_MODE_COUNT;
+
+    alarm->exitS = alarm->delays[s_exitDelay[mode]];
+    alarm->entryS = alarm->delays[s_entryDelay[mode]];
+    alarm->triggerS = 0;
+
+    if (mode != ALARM_MODE_DISARMED)
+        alarm->triggerS = alarm->delays[s_triggerDuration[mode]];
+}
+
+void Alarm_Start(AlarmSystem *alarm, AlarmStart start, uint32_t nowMs)
 {
     alarm->phase = ALARM_PHASE_DISARMED;
 
@@ -236,11 +236,18 @@ void Alarm_Start(AlarmSystem *alarm, int isNew, uint32_t nowMs)
         alarm->phase = ALARM_PHASE_ARMED;
 
     alarm->phaseAtMs = nowMs;
+    alarm->isStarted = 1;
+    alarm->isUnkept = start == ALARM_START_UNKEPT;
+    alarmTakeDelays(alarm);
 
-    if (!isNew)
+    if (start == ALARM_START_KEPT)
         return;
 
     (void)DC_TEXT_SET(alarm->name, DC_STR("default"));
+
+    if (start == ALARM_START_UNKEPT)
+        return;
+
     alarm->isRowDue = 1;
     alarm->itemsDue |= 1u << ALARM_ITEM_NAME;
 }
@@ -303,7 +310,7 @@ DcStr Alarm_Name(const AlarmSystem *alarm)
 
 int Alarm_SetName(AlarmSystem *alarm, DcStr name)
 {
-    if (name.length == 0 || name.length > ALARM_NAME_BYTES || alarmUtf16Length(name) > ALARM_NAME_MAX)
+    if (name.length == 0 || name.length > ALARM_NAME_BYTES || DcStr_Utf16Length(name) > ALARM_NAME_MAX)
         return 0;
 
     if (DcStr_Equal(name, Alarm_Name(alarm)))
@@ -364,6 +371,21 @@ static void alarmBegin(AlarmSystem *alarm, AlarmPhase phase, uint8_t seconds, ui
     alarm->ticks = 0;
 }
 
+/* the mode set, its code checked: its delays taken and its exit delay begun; the mode it has
+   changes nothing */
+static void alarmSetMode(AlarmSystem *alarm, AlarmMode mode, uint32_t nowMs)
+{
+    if (mode == alarm->mode)
+        return;
+
+    alarm->mode = (uint8_t)mode;
+    alarm->itemsDue |= 1u << ALARM_ITEM_MODE;
+    alarm->stats.armed++;
+    alarmTakeDelays(alarm);
+    alarmBegin(alarm, ALARM_PHASE_EXIT_DELAY, alarm->exitS, nowMs);
+    alarmChanged(alarm, ALARM_PART_CONFIG | ALARM_PART_STATE);
+}
+
 AlarmRefusal Alarm_Arm(AlarmSystem *alarm, AlarmMode mode, DcStr code, uint32_t nowMs)
 {
     if (!Alarm_IsCode(alarm, code))
@@ -372,14 +394,7 @@ AlarmRefusal Alarm_Arm(AlarmSystem *alarm, AlarmMode mode, DcStr code, uint32_t 
         return ALARM_REFUSED_CODE;
     }
 
-    if (mode == alarm->mode)
-        return ALARM_REFUSED_NONE;
-
-    alarm->mode = (uint8_t)mode;
-    alarm->itemsDue |= 1u << ALARM_ITEM_MODE;
-    alarm->stats.armed++;
-    alarmBegin(alarm, ALARM_PHASE_EXIT_DELAY, alarm->delays[s_exitDelay[mode]], nowMs);
-    alarmChanged(alarm, ALARM_PART_CONFIG | ALARM_PART_STATE);
+    alarmSetMode(alarm, mode, nowMs);
     return ALARM_REFUSED_NONE;
 }
 
@@ -397,8 +412,8 @@ uint8_t Alarm_KeypadArm(AlarmSystem *alarm, uint64_t ieee, AlarmMode mode, DcStr
     if (mode == ALARM_MODE_DISARMED && alarm->mode == ALARM_MODE_DISARMED)
         return ZCL_IAS_ACE_ARM_NOTIFICATION_ALREADY_DISARMED;
 
-    /* the code checked: the same as a client's arm, its notification the mode's own value */
-    (void)Alarm_Arm(alarm, mode, code, nowMs);
+    /* its notification the mode's own value */
+    alarmSetMode(alarm, mode, nowMs);
     return (uint8_t)mode;
 }
 
@@ -434,6 +449,12 @@ int Alarm_RemoveDevice(AlarmSystem *alarm, uint64_t ieee)
 
     if (!device)
         return 0;
+
+    if (alarm->isUnkept)
+    {
+        Dc_memset(device, 0, sizeof(*device));
+        return 1;
+    }
 
     device->isDeleted = 1;
     device->isSaveDue = 1;
@@ -482,7 +503,7 @@ void Alarm_Trigger(AlarmSystem *alarm, uint64_t ieee, uint32_t nowMs)
         return;
 
     alarm->stats.triggered++;
-    alarmBegin(alarm, ALARM_PHASE_ENTRY_DELAY, alarm->delays[s_entryDelay[alarm->mode]], nowMs);
+    alarmBegin(alarm, ALARM_PHASE_ENTRY_DELAY, alarm->entryS, nowMs);
     alarmChanged(alarm, ALARM_PART_STATE);
 }
 
@@ -502,22 +523,19 @@ void Alarm_OnItem(AlarmSystem *alarm, uint64_t ieee, int isLight, DcStr name, do
         Alarm_Trigger(alarm, ieee, nowMs);
 }
 
-/* the phase's delay or duration, in seconds */
+/* the phase's delay or duration, in seconds, as the mode took them */
 static uint32_t alarmPhaseSeconds(const AlarmSystem *alarm)
 {
     switch (alarm->phase)
     {
     case ALARM_PHASE_EXIT_DELAY:
-        return alarm->delays[s_exitDelay[alarm->mode]];
+        return alarm->exitS;
 
     case ALARM_PHASE_ENTRY_DELAY:
-        return alarm->delays[s_entryDelay[alarm->mode]];
+        return alarm->entryS;
 
     case ALARM_PHASE_IN_ALARM:
-        if (alarm->mode == ALARM_MODE_DISARMED)
-            return 0;
-
-        return alarm->delays[s_triggerDuration[alarm->mode]];
+        return alarm->triggerS;
 
     default:
         return 0;
@@ -633,9 +651,13 @@ static void alarmRowItem(const AlarmSystem *alarm, uint32_t item, AlarmRow *row)
 int Alarm_NextRow(const AlarmSystem *alarm, AlarmRow *out)
 {
     const AlarmDevice *device;
+    uint32_t pass;
     uint32_t i;
 
     Dc_memset(out, 0, sizeof(*out));
+
+    if (alarm->isUnkept)
+        return 0;
 
     if (alarm->isRowDue)
     {
@@ -659,22 +681,26 @@ int Alarm_NextRow(const AlarmSystem *alarm, AlarmRow *out)
         return 1;
     }
 
-    for (i = 0; i < ALARM_DEVICES_MAX; i++)
+    /* the deletes first: a device removed and added again is written after its old row is gone */
+    for (pass = 0; pass < 2; pass++)
     {
-        device = &alarm->devices[i];
+        for (i = 0; i < ALARM_DEVICES_MAX; i++)
+        {
+            device = &alarm->devices[i];
 
-        if (device->ieee == 0 || !device->isSaveDue)
-            continue;
+            if (device->ieee == 0 || !device->isSaveDue || device->isDeleted != (pass == 0))
+                continue;
 
-        out->kind = ALARM_ROW_DEVICE;
+            out->kind = ALARM_ROW_DEVICE;
 
-        if (device->isDeleted)
-            out->kind = ALARM_ROW_DEVICE_DELETED;
+            if (device->isDeleted)
+                out->kind = ALARM_ROW_DEVICE_DELETED;
 
-        out->index = (uint8_t)i;
-        Dc_memcpy(out->uniqueId, device->uniqueId, device->uniqueIdLength);
-        out->flags = device->flags;
-        return 1;
+            out->index = (uint8_t)i;
+            Dc_memcpy(out->uniqueId, device->uniqueId, device->uniqueIdLength);
+            out->flags = device->flags;
+            return 1;
+        }
     }
 
     return 0;

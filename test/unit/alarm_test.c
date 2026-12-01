@@ -32,6 +32,7 @@ static AlarmSystem s_alarm;
 static uint8_t s_parts;
 static uint32_t s_changes;
 static int s_isHashing;
+static uint32_t s_verified;                 /* the sink's checks of a code, each a scrypt in the core */
 
 /* "H:" and the code: no secret here */
 static uint32_t testHash(void *context, DcStr code, char *out, uint32_t cap)
@@ -50,6 +51,7 @@ static uint32_t testHash(void *context, DcStr code, char *out, uint32_t cap)
 static int testVerify(void *context, DcStr hash, DcStr code)
 {
     (void)context;
+    s_verified++;
     return hash.length == code.length + 2 && memcmp(hash.text + 2, code.text, code.length) == 0;
 }
 
@@ -94,7 +96,7 @@ static void testDefaults(void)
           "deCONZ v2's defaults: 120 s armed, 0 disarmed");
     CHECK(!Alarm_NextRow(&s_alarm, &row), "nothing due before the start");
 
-    Alarm_Start(&s_alarm, 1, TEST_START);
+    Alarm_Start(&s_alarm, ALARM_START_NEW, TEST_START);
     CHECK(Alarm_Panel(&s_alarm) == ZCL_IAS_ACE_PANEL_STATUS_DISARMED && strcmp(Alarm_PanelName(Alarm_Panel(&s_alarm)), "disarmed") == 0,
           "a new system disarmed, not not_ready");
     CHECK(DcStr_EqualText(Alarm_Name(&s_alarm), "default"), "named default");
@@ -119,7 +121,7 @@ static void testRestore(void)
           "a delay past 255, a mode not known and an item not kept refused");
     CHECK(Alarm_RestoreCode(&s_alarm, testText("H:1234")) && s_alarm.hasCode, "the code's hash taken back");
 
-    Alarm_Start(&s_alarm, 0, TEST_START);
+    Alarm_Start(&s_alarm, ALARM_START_KEPT, TEST_START);
     CHECK(s_alarm.mode == ALARM_MODE_ARMED_NIGHT && Alarm_Panel(&s_alarm) == ALARM_MODE_ARMED_NIGHT &&
               !Alarm_NextDeadline(&s_alarm, &atMs),
           "armed at once, as deCONZ v2 starts an armed system");
@@ -133,7 +135,7 @@ static void testSet(void)
     AlarmRow row;
 
     testInit();
-    Alarm_Start(&s_alarm, 0, TEST_START);
+    Alarm_Start(&s_alarm, ALARM_START_KEPT, TEST_START);
     CHECK(Alarm_SetName(&s_alarm, testText("Haus")) && s_parts == ALARM_PART_ATTR, "a name set: attr changed");
     CHECK(!Alarm_SetName(&s_alarm, testText("")) &&
               !Alarm_SetName(&s_alarm, testText("123456789012345678901234567890123")),
@@ -192,7 +194,7 @@ static void testArm(void)
     uint32_t atMs = 0;
 
     testInit();
-    Alarm_Start(&s_alarm, 0, TEST_START);
+    Alarm_Start(&s_alarm, ALARM_START_KEPT, TEST_START);
     CHECK(Alarm_Arm(&s_alarm, ALARM_MODE_ARMED_AWAY, testText("1234"), TEST_START) == ALARM_REFUSED_CODE,
           "no code kept: every arm refused");
     (void)Alarm_SetCode(&s_alarm, testText("1234"));
@@ -232,7 +234,7 @@ static void testTrigger(void)
     AlarmRow row;
 
     testInit();
-    Alarm_Start(&s_alarm, 0, TEST_START);
+    Alarm_Start(&s_alarm, ALARM_START_KEPT, TEST_START);
     (void)Alarm_SetCode(&s_alarm, testText("1234"));
     Alarm_SetDelay(&s_alarm, ALARM_DELAY_ARMED_STAY_EXIT, 0);
     Alarm_SetDelay(&s_alarm, ALARM_DELAY_ARMED_STAY_ENTRY, 2);
@@ -281,7 +283,7 @@ static void testTrigger(void)
 static void testOnItem(void)
 {
     testInit();
-    Alarm_Start(&s_alarm, 0, TEST_START);
+    Alarm_Start(&s_alarm, ALARM_START_KEPT, TEST_START);
     (void)Alarm_SetCode(&s_alarm, testText("1234"));
     Alarm_SetDelay(&s_alarm, ALARM_DELAY_ARMED_AWAY_EXIT, 0);
     (void)Alarm_PutDevice(&s_alarm, testText("x"), TEST_IEEE, ALARM_FLAG_ARMED_AWAY);
@@ -298,7 +300,7 @@ static void testOnItem(void)
     CHECK(s_alarm.stats.triggered == 1 && Alarm_Panel(&s_alarm) == TEST_ENTRY, "any buttonevent set: a trigger");
 
     testInit();
-    Alarm_Start(&s_alarm, 0, TEST_START);
+    Alarm_Start(&s_alarm, ALARM_START_KEPT, TEST_START);
     (void)Alarm_SetCode(&s_alarm, testText("1234"));
     Alarm_SetDelay(&s_alarm, ALARM_DELAY_ARMED_AWAY_EXIT, 0);
     (void)Alarm_PutDevice(&s_alarm, testText("x"), TEST_IEEE, ALARM_FLAG_ARMED_AWAY);
@@ -315,7 +317,7 @@ static void testKeypad(void)
     uint8_t seconds = 0xff;
 
     testInit();
-    Alarm_Start(&s_alarm, 0, TEST_START);
+    Alarm_Start(&s_alarm, ALARM_START_KEPT, TEST_START);
     (void)Alarm_SetCode(&s_alarm, testText("1234"));
     CHECK(Alarm_KeypadArm(&s_alarm, TEST_IEEE, ALARM_MODE_ARMED_AWAY, testText("1234"), TEST_START) ==
               ZCL_IAS_ACE_ARM_NOTIFICATION_NOT_READY_TO_ARM &&
@@ -338,13 +340,71 @@ static void testKeypad(void)
           "the answers' names, as state/action takes them");
 }
 
+/* the delays as the mode took them; a second across the clock's wrap; a device removed and added
+   again before its delete is written; a run that keeps nothing; one check of a keypad's code */
+static void testEdges(void)
+{
+    const uint32_t nearWrap = 0xFFFFFC00u;  /* the monotonic clock 1024 ms before it wraps */
+    AlarmRow row;
+    uint8_t status;
+    uint8_t seconds;
+
+    testInit();
+    Alarm_Start(&s_alarm, ALARM_START_KEPT, nearWrap);
+    (void)Alarm_SetCode(&s_alarm, testText("1234"));
+    Alarm_SetDelay(&s_alarm, ALARM_DELAY_ARMED_AWAY_EXIT, 2);
+    (void)Alarm_Arm(&s_alarm, ALARM_MODE_ARMED_AWAY, testText("1234"), nearWrap);
+    Alarm_SetDelay(&s_alarm, ALARM_DELAY_ARMED_AWAY_EXIT, 60);
+    CHECK(testPanelAt(nearWrap + 1000) == TEST_EXIT && Alarm_SecondsShown(&s_alarm) == 0,
+          "a delay set while counting down: the one the mode took, as deCONZ v2");
+    CHECK(testPanelAt(nearWrap + 2000u) == TEST_ARMING_AWAY && testPanelAt(nearWrap + 3000u) == ALARM_MODE_ARMED_AWAY,
+          "its seconds told across the clock's wrap");
+
+    testInit();
+    Alarm_Start(&s_alarm, ALARM_START_KEPT, TEST_START);
+    (void)Alarm_PutDevice(&s_alarm, testText("a"), TEST_IEEE + 1, ALARM_FLAG_ARMED_AWAY);
+    (void)Alarm_PutDevice(&s_alarm, testText("b"), TEST_IEEE, ALARM_FLAG_ARMED_AWAY);
+
+    while (Alarm_NextRow(&s_alarm, &row))
+        Alarm_RowSaved(&s_alarm, &row);
+
+    (void)Alarm_RemoveDevice(&s_alarm, TEST_IEEE + 1);
+    (void)Alarm_RemoveDevice(&s_alarm, TEST_IEEE);
+    (void)Alarm_PutDevice(&s_alarm, testText("b"), TEST_IEEE, ALARM_FLAG_ARMED_STAY);
+    CHECK(Alarm_NextRow(&s_alarm, &row) && row.kind == ALARM_ROW_DEVICE_DELETED && strcmp(row.uniqueId, "a") == 0,
+          "removed and added again before the delete is written: the deletes first");
+    Alarm_RowSaved(&s_alarm, &row);
+    CHECK(Alarm_NextRow(&s_alarm, &row) && row.kind == ALARM_ROW_DEVICE_DELETED && strcmp(row.uniqueId, "b") == 0,
+          "its own old row's delete");
+    Alarm_RowSaved(&s_alarm, &row);
+    CHECK(Alarm_NextRow(&s_alarm, &row) && row.kind == ALARM_ROW_DEVICE && strcmp(row.uniqueId, "b") == 0 &&
+              row.flags == ALARM_FLAG_ARMED_STAY,
+          "then its new row, which stays");
+
+    testInit();
+    Alarm_Start(&s_alarm, ALARM_START_UNKEPT, TEST_START);
+    (void)Alarm_PutDevice(&s_alarm, testText("a"), TEST_IEEE, ALARM_FLAG_ARMED_AWAY);
+    CHECK(DcStr_EqualText(Alarm_Name(&s_alarm), "default") && !Alarm_NextRow(&s_alarm, &row) &&
+              Alarm_RemoveDevice(&s_alarm, TEST_IEEE) && s_alarm.devices[0].ieee == 0,
+          "nothing kept: named default, no row due, a removed device's entry free at once");
+
+    testInit();
+    Alarm_Start(&s_alarm, ALARM_START_KEPT, TEST_START);
+    (void)Alarm_SetCode(&s_alarm, testText("1234"));
+    (void)Alarm_PutDevice(&s_alarm, testText("k"), TEST_IEEE, ALARM_FLAG_KEYPAD);
+    s_verified = 0;
+    CHECK(Alarm_KeypadArm(&s_alarm, TEST_IEEE, ALARM_MODE_ARMED_AWAY, testText("1234"), TEST_START) ==
+              ALARM_MODE_ARMED_AWAY && s_verified == 1 && Alarm_KeypadPanel(&s_alarm, TEST_IEEE, &status, &seconds),
+          "a keypad's arm: its code checked once");
+}
+
 static void testDevices(void)
 {
     char mask[4];
     uint32_t i;
 
     testInit();
-    Alarm_Start(&s_alarm, 0, TEST_START);
+    Alarm_Start(&s_alarm, ALARM_START_KEPT, TEST_START);
     CHECK(Alarm_PutDevice(&s_alarm, testText("00:15:8d:00:01:02:03:04-01-0406-000000000"), TEST_IEEE, 0) ==
               ALARM_REFUSED_TOO_LONG,
           "a uniqueid past 31 refused");
@@ -370,6 +430,7 @@ int main(void)
     testTrigger();
     testOnItem();
     testKeypad();
+    testEdges();
     testDevices();
     return Harness_Finish("unit.alarm");
 }

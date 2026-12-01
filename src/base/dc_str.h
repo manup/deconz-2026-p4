@@ -79,6 +79,10 @@ int DcStr_Split(DcStr *rest, char separator, DcStr *field);
    U+FFFD as one. */
 uint32_t DcStr_Utf8Sequence(DcStr text, uint32_t at, int *isWhole);
 
+/* text's length in UTF-16 code units, as a QString counts it: a sequence of four octets two,
+   any other sequence or octet of no sequence one. */
+uint32_t DcStr_Utf16Length(DcStr text);
+
 /* value into the field of size octets; DC_ERR_NO_SPACE, the field as it was, when it
    does not fit. */
 DcStatus DcText_Set(uint8_t *field, uint32_t size, DcStr value);

@@ -48,7 +48,7 @@ static void testInit(void)
     Schedules_Init(&s_schedules, &scheduleSink);
     Dc_memset(&alarmSink, 0, sizeof(alarmSink));
     Alarm_Init(&s_alarm, &alarmSink);
-    Alarm_Start(&s_alarm, 1, 0);
+    Alarm_Start(&s_alarm, ALARM_START_NEW, 0);
     s_model.coordinator = TEST_COORDINATOR;
     s_devices.network.panId = 0x4237;
     s_devices.network.channel = 12;

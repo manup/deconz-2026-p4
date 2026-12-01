@@ -29,7 +29,7 @@
 #define ALARM_UNIQUEID_MAX 31               /* deCONZ v2's AS_MAX_UNIQUEID_LENGTH */
 #define ALARM_CODE_MIN 4
 #define ALARM_CODE_MAX 16
-#define ALARM_HASH_MAX 160                  /* "$scrypt$N=1024$r=8$p=16$<salt>$<hash>" and room */
+#define ALARM_HASH_MAX 191                  /* "$scrypt$N=1024$r=8$p=16$<salt>$<hash>", 134, and room */
 #define ALARM_TICK_MS 1000u
 #define ALARM_SUFFIX_MAX 40                 /* "config/armed_night_trigger_duration" */
 
@@ -137,8 +137,17 @@ typedef enum AlarmRefusal
     ALARM_REFUSED_TOO_LONG = 4              /* a uniqueid past ALARM_UNIQUEID_MAX */
 } AlarmRefusal;
 
+/* How a system begins. */
+typedef enum AlarmStart
+{
+    ALARM_START_KEPT = 0,                   /* of its rows taken back */
+    ALARM_START_NEW = 1,                    /* of no rows: made as deCONZ v2 makes system 1, its rows due */
+    ALARM_START_UNKEPT = 2                  /* nothing kept in this run: made so, no row ever due */
+} AlarmStart;
+
 typedef struct AlarmStats
 {
+    uint32_t unreadable;                    /* rows not taken back: a suffix not kept, a value not read, too long */
     uint32_t armed;                         /* modes set */
     uint32_t refused;                       /* arms of a code not the system's */
     uint32_t triggered;                     /* entry delays begun */
@@ -151,6 +160,11 @@ typedef struct AlarmSystem
     uint8_t phase;                          /* AlarmPhase */
     uint8_t secondsRemaining;               /* in the delays */
     uint8_t hasCode;                        /* deCONZ v2's config/configured: a code is kept */
+    uint8_t isStarted;
+    uint8_t isUnkept;                       /* no row is written in this run */
+    uint8_t exitS;                          /* the mode's delays as they were when it was set, as deCONZ v2 */
+    uint8_t entryS;                         /* takes them only then */
+    uint8_t triggerS;
     uint8_t delays[ALARM_DELAY_COUNT];
     uint8_t name[DC_TEXT_SIZE(ALARM_NAME_BYTES)];
     char hash[ALARM_HASH_MAX + 1];
@@ -178,9 +192,9 @@ int Alarm_RestoreCode(AlarmSystem *alarm, DcStr hash);
 int Alarm_RestoreDevice(AlarmSystem *alarm, DcStr uniqueId, uint64_t ieee, uint32_t flags);
 
 /* The system begun at nowMs in its kept mode, armed at once when armed, as deCONZ v2 starts
-   one; isNew, of no rows: its alarm_systems row and its name "default" due, as deCONZ v2
-   makes system 1. */
-void Alarm_Start(AlarmSystem *alarm, int isNew, uint32_t nowMs);
+   one; a new one or one not kept named "default", a new one's alarm_systems row and name due,
+   as deCONZ v2 makes system 1. */
+void Alarm_Start(AlarmSystem *alarm, AlarmStart start, uint32_t nowMs);
 
 /* IAS ACE's panel status of the system, deCONZ v2's state/armstate. */
 uint8_t Alarm_Panel(const AlarmSystem *alarm);
@@ -198,19 +212,20 @@ DcStr Alarm_Name(const AlarmSystem *alarm);
 int Alarm_SetName(AlarmSystem *alarm, DcStr name);
 /* A delay set, at most 255. */
 void Alarm_SetDelay(AlarmSystem *alarm, AlarmDelay delay, uint8_t seconds);
-/* The code set, of ALARM_CODE_MIN to ALARM_CODE_MAX octets, its hash kept. */
+/* The code set, its hash kept; its length the caller's to check. */
 AlarmRefusal Alarm_SetCode(AlarmSystem *alarm, DcStr code);
 /* 1 when code is the system's. */
 int Alarm_IsCode(const AlarmSystem *alarm, DcStr code);
 
-/* The mode asked with code: the exit delay of the new mode begun, as deCONZ v2's when its
-   config/armmode changes; the mode it has changes nothing. */
+/* The mode asked with code: the new mode's delays taken and its exit delay begun, as deCONZ v2's
+   when its config/armmode changes; the mode it has changes nothing. */
 AlarmRefusal Alarm_Arm(AlarmSystem *alarm, AlarmMode mode, DcStr code, uint32_t nowMs);
 
 /* A device added by its IEEE address, or its entry's flags set, its first uniqueid kept, as
    deCONZ v2's table puts one. */
 AlarmRefusal Alarm_PutDevice(AlarmSystem *alarm, DcStr uniqueId, uint64_t ieee, uint32_t flags);
-/* The device of ieee removed; 0 for none. */
+/* The device of ieee removed, its entry free once its row is deleted, at once when nothing is
+   kept; 0 for none. */
 int Alarm_RemoveDevice(AlarmSystem *alarm, uint64_t ieee);
 /* The device of ieee; 0 for none. */
 const AlarmDevice *Alarm_Device(const AlarmSystem *alarm, uint64_t ieee);
@@ -240,7 +255,8 @@ void Alarm_Turn(AlarmSystem *alarm, uint32_t nowMs);
 /* 1 and *atMs when a second is due: the next. */
 int Alarm_NextDeadline(const AlarmSystem *alarm, uint32_t *atMs);
 
-/* 1 and *out when a row is due, the system's, its items', its code's, then its devices'. */
+/* 1 and *out when a row is due, the system's, its items', its code's, then its devices' deletes
+   before their writes, so that a device removed and added again keeps its row. */
 int Alarm_NextRow(const AlarmSystem *alarm, AlarmRow *out);
 /* The row's due mark cleared: it is with the store; a deleted device's entry freed. */
 void Alarm_RowSaved(AlarmSystem *alarm, const AlarmRow *row);

@@ -173,7 +173,7 @@ static void testInit(void)
     alarmSink.changed = 0;
     alarmSink.context = 0;
     Alarm_Init(&s_alarm, &alarmSink);
-    Alarm_Start(&s_alarm, 1, s_nowMs);
+    Alarm_Start(&s_alarm, ALARM_START_NEW, s_nowMs);
 }
 
 static int testCall(HttpMethod method, const char *path, const char *body, uint16_t status, const char *expected)
@@ -208,6 +208,14 @@ static void testName(void)
                    "[{\"error\":{\"address\":\"/alarmsystems/1/name\",\"description\":\"invalid value, , for "
                    "parameter, name\",\"type\":7}}]"),
           "an empty name: 400, where deCONZ v2 answers 404");
+    CHECK(testCall(HTTP_METHOD_PUT, "/alarmsystems/1",
+                   "{\"name\": \"\xd0\x94\xd0\xbe\xd0\xbc\xd0\x94\xd0\xbe\xd0\xbc\xd0\x94\xd0\xbe\xd0\xbc"
+                   "\xd0\x94\xd0\xbe\xd0\xbc\xd0\x94\xd0\xbe\xd0\xbc\xd0\x94\xd0\xbe\xd0\xbc"
+                   "\xd0\x94\xd0\xbe\xd0\xbc\xd0\x94\xd0\xbe\xd0\xbc\xd0\x94\xd0\xbe\xd0\xbc"
+                   "\xd0\x94\xd0\xbe\xd0\xbc\xd0\x94\xd0\xbe\"}", 200, 0) &&
+              DcStr_Utf16Length(Alarm_Name(&s_alarm)) == 32 && Alarm_Name(&s_alarm).length == 64,
+          "a name of 32 Cyrillic letters, 64 octets: taken whole");
+    CHECK(testCall(HTTP_METHOD_PUT, "/alarmsystems/1", "{\"name\": \"Haus\"}", 200, 0), "named Haus again");
     CHECK(testCall(HTTP_METHOD_PUT, "/alarmsystems/1", "{\"foo\": 1, \"name\": \"Garten\"}", 404,
                    "[{\"error\":{\"address\":\"/alarmsystems/1/foo\",\"description\":\"parameter, foo, not "
                    "available\",\"type\":6}}]") &&
@@ -332,11 +340,16 @@ static void testDevices(void)
                        "\"missing parameter, armmask\",\"type\":5}}]"),
           "a bad arm mask and none: 400, where deCONZ v2 answers 404");
     CHECK(testCall(HTTP_METHOD_PUT, "/alarmsystems/1/device/" TEST_MOTION_UID, "{}", 404,
-                   "[{\"error\":{\"address\":\"/alarmsystems/1/device/" TEST_MOTION_UID "\",\"description\":"
+                   "[{\"error\":{\"address\":\"/alarmsystems/1\",\"description\":"
                    "\"resource, /alarmsystems/1/device/" TEST_MOTION_UID ", not available\",\"type\":3}}]") &&
               testCall(HTTP_METHOD_PUT, "/alarmsystems/1/device/00:11:22:33:44:55:66:77-01", "{\"armmask\": \"A\"}",
                        404, 0),
-          "a sensor of no keypad without a body, and no such device: not available");
+          "a sensor of no keypad without a body, and no such device: not available, at the system's address as "
+          "deCONZ v2's");
+    CHECK(testCall(HTTP_METHOD_PUT, "/alarmsystems/1/device/" TEST_KEYPAD_UID, "{ }", 200, 0) &&
+              testCall(HTTP_METHOD_PUT, "/alarmsystems/1/device/" TEST_KEYPAD_UID, "[]", 200, 0) &&
+              testCall(HTTP_METHOD_PUT, "/alarmsystems/1/device/" TEST_KEYPAD_UID, "{", 400, 0),
+          "a keypad's body any JSON of no key, as deCONZ v2 parses it; one that is no JSON refused");
     CHECK(testCall(HTTP_METHOD_DELETE, "/alarmsystems/1/device/" TEST_MOTION_UID, "", 200,
                    "[{\"success\":{\"removed\":\"/alarmsystems/1/device/" TEST_MOTION_UID "\"}}]") &&
               !Alarm_Device(&s_alarm, TEST_MOTION) &&

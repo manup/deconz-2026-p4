@@ -156,5 +156,18 @@ first. The bench has no keypad.
 green in the plain, `address` and `thread` builds. One scrypt of deCONZ v2's parameters takes
 about 30 ms of the core thread on the bench Mac.
 
+On the bench (8f5be7e, 2026-12-01), OpenSSL 4.1 found, system 1 read as deCONZ v2 left it:
+- Code `0000` and away delays of 5 s set; armed away by REST: `exit_delay` 5, 3, 2, 1, 0, then
+  `arming_away`, then `armed_away`, each a `changed` event; a wrong code refused, the code not in
+  the answer.
+- Smart plug 4 added with arm mask `A` and switched on: its report began `entry_delay`, then
+  `in_alarm` for 5 s, then `armed_away` again.
+- Homebridge with homebridge-deconz `0d82ea5`: the plugin exposes a gateway's virtual devices only
+  when its UI asks, so the alarm system was exposed there; its SecuritySystem showed armed away,
+  and through HAP was disarmed, armed stay and disarmed, each a PUT of the plugin's code. In an
+  exit delay HomeKit shows the state before, as the plugin maps no `exit_delay`.
+- Then the plug was removed and switched off, and the code's, the test's rows and the plugin's
+  key and link deleted.
+
 After the bench runs, the code's `secrets` row, the devices' rows and the delays are set back
 as they were found, with p4 stopped where a row is removed.
