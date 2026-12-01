@@ -24,8 +24,8 @@ import {ENUMS} from './grph.js';
 import {createRunner} from './grph-pose.js';
 import {THEME_LIGHT, hitTest} from './grph-paint.js';
 
-export const EASE_MS = 450;
-export const LOOP_MS = 33;              /* a loop alone turns at 30 frames a second */
+const EASE_MS = 450;
+const LOOP_MS = 33;              /* a loop alone turns at 30 frames a second */
 
 /* The token each colour number takes: 0, the default, and 1 are both the ink. */
 const TOKENS = ['--ink', '--ink', '--muted', '--hair-strong', '--page', '--amber', '--ok', '--ochre', '--err', '--well'];
