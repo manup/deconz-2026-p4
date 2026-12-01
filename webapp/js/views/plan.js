@@ -16,8 +16,10 @@
    width, as wide as it is tall, and scrolls across, as a figure does rather than shrink
    its text. A device's mark, an instance of a `mark/` file, is drawn at a
    fixed size on the screen however the plan is fitted, as the map's nodes are, its name
-   and its state under it at fixed sizes; a room's name, its tag, a caps label in its
-   corner. A line of no width is a pixel wide.
+   and its state at fixed sizes close under what its glyph paints at rest, or, where they
+   would cover another mark or another label or leave the canvas, beside or above all it
+   can paint; a room's name, its tag, a caps label in its corner. A line of no width is a
+   pixel wide.
 
    A mark the page names draggable, a device's, is moved by a press held and dragged past
    DRAG_PX: it follows the pointer and is handed to onPlace where it is dropped, in the
@@ -25,7 +27,8 @@
    files' points (setPlaces).
 
    A press on a mark's name, or on a mark that takes no gesture of its own, chooses it,
-   onSelect told its chain, and the chosen mark is ringed; a press beside the marks lets it
+   onSelect told its chain, and the chosen mark's label is set in ink, its words in the
+   page's colour, the mark ringed while it says none; a press beside the marks lets it
    go, onSelect told null, as Escape does. The names are shown or hidden (setNames), the
    state moving up to the mark as they go, eased, at once with reduced motion asked for.
 
@@ -44,7 +47,8 @@
    when a key's focus is in it. */
 
 import {h, keyed, setText} from '../dom.js';
-import {pose} from '../grph-pose.js';
+import {ENUMS} from '../grph.js';
+import {createRunner, multiply, pose} from '../grph-pose.js';
 import {boundsOf, fit, hitTest, paint} from '../grph-paint.js';
 import {createPlayer} from '../grph-play.js';
 import {Playback} from '../aps.js';
@@ -53,9 +57,11 @@ const PAD = 12;                         /* px around the plan */
 const BELOW = 8;                        /* px left free under the page's end in the window */
 const MIN_HEIGHT = 260;                 /* px: no smaller on a short window */
 const MIN_WIDTH = 640;                  /* px: narrower, its marks and their labels would crowd */
-const MARK_PX = 11;                     /* a mark's radius on the screen */
+const MARK_PX = 12;                     /* a mark's radius on the screen */
 const MARK_UNITS = 100;                 /* its radius in its file, 10 mm */
-const LABEL_GAP = 2;                    /* its name below it, in its radii: past its rays at their reach */
+const LABEL_GAP = 5;                  /* px from a glyph at rest to its label under it */
+const SIDE_GAP = 6;                     /* px from all a mark can paint to its label beside or above it */
+const CHIP_PX = 4;                      /* px of ink around the chosen label's words */
 const NAMES = {'mark/gateway': 'Coordinator'};  /* a mark no device's state labels */
 const DRAG_PX = 4;                      /* a press that moves less is a click */
 const TRAVEL_MS = 700;                  /* a packet along its way, as on the map */
@@ -63,6 +69,7 @@ const RING_MS = 700;                    /* a landing's ring */
 const DOT_PX = 3;                       /* a packet, as the map's */
 const NAMES_MS = 220;                   /* the names going or coming, the state moving with them */
 const NAME_PX = 15;                     /* the state's line below the name's */
+const LINE_PX = 14;                     /* a label's last line */
 
 export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
     const canvas = h('canvas', {class: 'plan-canvas', role: 'img', 'aria-label': 'Floor plan'});
@@ -85,7 +92,8 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
     let width = 0;
     let hovered = null;
     let pressed = null;
-    let marks = new Map();              /* each mark's chain, '17/4', → its file, as the last pose met them */
+    let marks = new Map();              /* each mark's chain, '17/4', → its instance, as the last pose met them */
+    let shapes = new Map();             /* a mark's file → {rest, reach}, as shapeOf found them */
     let labels = new Map();             /* a mark's chain → {name, state, attention} */
     let places = new Map();             /* a mark's chain → its point in place of its file's, as the page says */
     let draggable = new Set();          /* the chains of the marks a drag moves */
@@ -143,7 +151,7 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
             return null;
 
         const key = chain.join('/');
-        marks.set(key, item.file);
+        marks.set(key, item);
         return view ? {at: places.get(key), scale: MARK_PX * ratio / (view[0] * MARK_UNITS)} : null;
     }
 
@@ -162,15 +170,87 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
         return boundsOf(drawn.filter((op) => !markOf(op)));
     }
 
-    /* Where each mark is in the plan's frame: the origin of what it painted. */
-    function markPlaces(drawn) {
-        const at = new Map();
+    /* Each mark's frame in the plan's: the frame of the first thing it painted. */
+    function markFrames(drawn) {
+        const frames = new Map();
         for (const op of drawn) {
             const key = markOf(op);
-            if (key && !at.has(key) && op.instance.join('/') === key)
-                at.set(key, [op.matrix[4], op.matrix[5]]);
+            if (key && !frames.has(key) && op.instance.join('/') === key)
+                frames.set(key, op.matrix);
         }
-        return at;
+        return frames;
+    }
+
+    /* Where each mark is in the plan's frame: the origin of what it painted. */
+    function markPlaces(drawn) {
+        return new Map([...markFrames(drawn)].map(([key, m]) => [key, [m[4], m[5]]]));
+    }
+
+    /* What a mark's file paints in its own frame: `rest` its glyph's box as its inputs
+       start, what is faded out left out; `reach` the box of all it can paint, its inputs at
+       their most; a mark's whole box when its file is not found. */
+    function shapeOf(item) {
+        if (shapes.has(item.file))
+            return shapes.get(item.file);
+
+        const d = resolve && resolve(item.file);
+        if (!d)
+            return {rest: [-MARK_UNITS, -MARK_UNITS, MARK_UNITS, MARK_UNITS], reach: [-MARK_UNITS, -MARK_UNITS, MARK_UNITS, MARK_UNITS]};
+
+        const symbol = item.symbolName ? d.symbols.find((s) => s.name === item.symbolName) : null;
+        const posed = (isAtMost) => {
+            const runner = symbol ? createRunner(d, symbol, 0) : null;
+            for (const input of isAtMost && symbol ? symbol.inputs : []) {
+                const kind = ENUMS.inputKind[input.kind];
+                if (kind === 'bool' || kind === 'number')
+                    runner.setInput(input.name, input.max, 0);
+            }
+            return pose(d, symbol ? {symbol} : {drawing: true}, runner, 0, {resolve});
+        };
+        const rest = boundsOf(posed(false).filter((op) => op.opacity > 0)) || [0, 0, 0, 0];
+        const most = boundsOf(posed(true)) || rest;
+        const shape = {rest, reach: [Math.min(rest[0], most[0]), Math.min(rest[1], most[1]),
+                                     Math.max(rest[2], most[2]), Math.max(rest[3], most[3])]};
+        shapes.set(item.file, shape);
+        return shape;
+    }
+
+    /* A box of a frame's on the canvas: [x0, y0, x1, y1] about its corners placed by m. */
+    function boxOn(m, b) {
+        const xs = [];
+        const ys = [];
+        for (const [x, y] of [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]]) {
+            xs.push(m[0] * x + m[2] * y + m[4]);
+            ys.push(m[1] * x + m[3] * y + m[5]);
+        }
+        return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    }
+
+    function overlaps(a, b) {
+        return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    }
+
+    /* Where a label of `size`, [w, h], goes by its mark: under its glyph at rest, centred on
+       its origin; else to the right of all it can paint, to its left, or above it; the
+       first that covers nothing `taken` and stays on the canvas, under it when none does.
+       {side, box}, the box as the label stands with its name shown. */
+    function placeLabel(mark, size, taken) {
+        const r = ratio;
+        const [w, hgt] = size;
+        const {x, glyph, reach} = mark;
+        const middle = (glyph[1] + glyph[3]) / 2;
+        const below = glyph[3] + LABEL_GAP * r;
+        const above = reach[1] - SIDE_GAP * r;
+        const spots = [
+            {side: 'below', box: [x - w / 2, below, x + w / 2, below + hgt]},
+            {side: 'right', box: [reach[2] + SIDE_GAP * r, middle - hgt / 2, reach[2] + SIDE_GAP * r + w, middle + hgt / 2]},
+            {side: 'left', box: [reach[0] - SIDE_GAP * r - w, middle - hgt / 2, reach[0] - SIDE_GAP * r, middle + hgt / 2]},
+            {side: 'above', box: [x - w / 2, above - hgt, x + w / 2, above]},
+        ];
+        const fits = (b) => b[0] >= 0 && b[1] >= 0 && b[2] <= canvas.width && b[3] <= canvas.height &&
+            !taken.some((t) => overlaps(b, t));
+
+        return spots.find((s) => fits(s.box)) || spots[0];
     }
 
     function onScreen(p) {
@@ -187,6 +267,16 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
         ctx.fillText(text, x, y);
     }
 
+    /* The chosen mark ringed about its glyph's box on the canvas, while it says nothing. */
+    function ring(glyph) {
+        ctx.beginPath();
+        ctx.arc((glyph[0] + glyph[2]) / 2, (glyph[1] + glyph[3]) / 2,
+                Math.max(glyph[2] - glyph[0], glyph[3] - glyph[1]) / 2 + 2 * ratio, 0, 2 * Math.PI);
+        ctx.lineWidth = 1.5 * ratio;
+        ctx.strokeStyle = player.theme.colours[1];
+        ctx.stroke();
+    }
+
     /* How far the names are shown, 0 to 1, as they go or come. */
     function namesShare(now) {
         const k = still() ? 1 : Math.min(1, Math.max(0, (now - namesAt) / NAMES_MS));
@@ -194,55 +284,100 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
         return namesShown ? e : 1 - e;
     }
 
-    /* Each mark's name and state under it, a state that asks to be looked at in ochre and
-       bold, as the map's, the state moving up to the mark as the names go; the chosen mark
-       ringed; each room's name in its corner. Each label's box kept, for a press to find. */
+    /* Each mark's name and state where placeLabel puts them, a state that asks to be looked
+       at in ochre and bold, as the map's, the state moving up to the mark as the names go;
+       the chosen mark's label set in ink, the mark ringed while it says nothing; each room's
+       name in its corner. Each label's box kept, for a press to find. */
     function drawLabels(drawn, now) {
         const theme = player.theme;
         const r = ratio;
         const shown = namesShare(now);
+        const nameFont = `600 ${12 * r}px ${theme.font}`;
+        const stateFont = (label) => `${label.attention ? 700 : 500} ${11 * r}px ${theme.font}`;
 
         ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
         labelBoxes = new Map();
 
-        for (const [key, at] of markPlaces(drawn)) {
-            const file = marks.get(key);
-            const label = labels.get(key) || (NAMES[file] && {name: NAMES[file], state: '', attention: false});
-            const [x, y] = onScreen(at);
+        const found = [];
+        for (const [key, m] of markFrames(drawn)) {
+            const item = marks.get(key);
+            const shape = shapeOf(item);
+            const s = multiply(view, m);
+            found.push({key, item, x: s[4], glyph: boxOn(s, shape.rest), reach: boxOn(s, shape.reach)});
+        }
 
-            if (key === selected) {
-                ctx.beginPath();
-                ctx.arc(x, y, MARK_PX * r * 1.45, 0, 2 * Math.PI);
-                ctx.lineWidth = 1.5 * r;
-                ctx.strokeStyle = theme.colours[1];
-                ctx.stroke();
-            }
+        /* the labels placed in turn, each kept off every mark and the labels before it */
+        const taken = found.map((mark) => mark.reach);
 
-            if (!label)
+        for (const mark of found) {
+            const {key, item, glyph} = mark;
+            const label = labels.get(key) || (NAMES[item.file] && {name: NAMES[item.file], state: '', attention: false});
+            const isChosen = key === selected;
+
+            if (!label) {
+                if (isChosen)
+                    ring(glyph);
                 continue;
+            }
 
-            const y0 = y + LABEL_GAP * MARK_PX * r;
-            let width = 0;
-            ctx.font = `600 ${12 * r}px ${theme.font}`;
-            if (shown > 0) {
-                ctx.globalAlpha = shown;
+            ctx.font = nameFont;
+            const nameWidth = ctx.measureText(label.name).width;
+            ctx.font = stateFont(label);
+            const stateWidth = label.state ? ctx.measureText(label.state).width : 0;
+            const spot = placeLabel(mark, [Math.max(nameWidth, stateWidth), (label.state ? NAME_PX + LINE_PX : LINE_PX) * r],
+                                    taken);
+            taken.push(spot.box);
+
+            /* the label as it stands now, its name going or coming */
+            const step = NAME_PX * r * shown;
+            const height = label.state ? step + LINE_PX * r : LINE_PX * r * shown;
+            const width = Math.max(nameWidth * shown, stateWidth);
+            const b = spot.box;
+            const top = spot.side === 'below' ? b[1] : spot.side === 'above' ? b[3] - height : (b[1] + b[3]) / 2 - height / 2;
+            const align = spot.side === 'right' ? 'left' : spot.side === 'left' ? 'right' : 'center';
+            const x = spot.side === 'right' ? b[0] : spot.side === 'left' ? b[2] : mark.x;
+            const x0 = align === 'left' ? x : align === 'right' ? x - width : x - width / 2;
+
+            if (width <= 0 || height <= 0) {
+                if (isChosen)
+                    ring(glyph);
+                continue;
+            }
+
+            const words = (text, colour, y) => {
+                ctx.fillStyle = isChosen ? theme.colours[4] : colour;
+                if (isChosen)
+                    ctx.fillText(text, x, y);
+                else
+                    knockout(text, x, y);
+            };
+
+            if (isChosen) {
+                const c = CHIP_PX * r;
+                ctx.beginPath();
+                if (ctx.roundRect)
+                    ctx.roundRect(x0 - 1.5 * c, top - 0.75 * c, width + 3 * c, height + 1.25 * c, c);
+                else
+                    ctx.rect(x0 - 1.5 * c, top - 0.75 * c, width + 3 * c, height + 1.25 * c);
                 ctx.fillStyle = theme.colours[1];
-                knockout(label.name, x, y0);
+                ctx.fill();
+            }
+
+            ctx.textAlign = align;
+            if (shown > 0) {
+                ctx.font = nameFont;
+                ctx.globalAlpha = shown;
+                words(label.name, theme.colours[1], top);
                 ctx.globalAlpha = 1;
-                width = ctx.measureText(label.name).width * shown;
             }
-            const yState = y0 + NAME_PX * r * shown;
             if (label.state) {
-                ctx.font = `${label.attention ? 700 : 500} ${11 * r}px ${theme.font}`;
-                ctx.fillStyle = label.attention ? theme.colours[7] : theme.colours[2];
-                knockout(label.state, x, yState);
-                width = Math.max(width, ctx.measureText(label.state).width);
+                ctx.font = stateFont(label);
+                words(label.state, label.attention ? theme.colours[7] : theme.colours[2], top + step);
             }
-            const bottom = label.state ? yState + 14 * r : y0 + 14 * r * shown;
-            if (width > 0)
-                labelBoxes.set(key, [x - width / 2 - 3 * r, y0 - 3 * r, x + width / 2 + 3 * r, bottom + 3 * r]);
+
+            const pad = (isChosen ? 1.5 * CHIP_PX : 3) * r;
+            labelBoxes.set(key, [x0 - pad, top - pad, x0 + width + pad, top + height + pad]);
         }
 
         ctx.textAlign = 'left';
@@ -282,6 +417,7 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         paint(ctx, ops, view, theme);
+        drawRings(now);
         drawLabels(ops, now);
 
         /* the marks again over the labels, so a label's knockout never cuts into one */
@@ -308,7 +444,7 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
             }, Math.max(0, next - performance.now()));
     }
 
-    /* The packets due set off, those under way drawn, the landings' rings. */
+    /* The packets due set off, those under way drawn, each landing given its ring. */
     function drawPackets(now) {
         for (const event of playback.due(now)) {
             if (event.to === null || still())
@@ -341,6 +477,15 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
             ctx.stroke();
             return true;
         });
+    }
+
+    /* The landings' rings, under the labels and the marks, so a label's knockout and a
+       mark's face cut them where they cross. */
+    function drawRings(now) {
+        const theme = player.theme;
+        const at = markPlaces(ops);
+        const r = ratio;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
 
         rings = rings.filter((ring) => {
             const k = (now - ring.at) / RING_MS;
@@ -546,6 +691,7 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
             doc = planDoc;
             resolve = resolveFile;
             marks = new Map();
+            shapes = new Map();
             player.clear();
             box = null;
             request();
