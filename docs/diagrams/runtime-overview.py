@@ -14,9 +14,9 @@ from figure import MX, S2, S4  # noqa: E402
 
 W = 1120
 PAD = 10
-AW, AH, AG = 116, 44, 10            # an actor block, its height, the gap between two
+AW, AH, AG = 112, 44, 10            # an actor block, its height, the gap between two
 CW = 2 * AW + AG + 2 * PAD          # the core band holds two columns
-OW = 128 + 2 * PAD                  # every other band holds one
+OW = 132 + 2 * PAD                  # every other band holds one
 BG = (W - 2 * MX - CW - 5 * OW) / 5.0
 
 PATHS = ['src/runtime/rt.c', 'src/runtime/timer.c', 'src/runtime/lifecycle.h', 'src/runtime/stats.h',
@@ -41,10 +41,10 @@ def build():
         xs.append(xs[-1] + w + BG)
     widths = [CW, OW, OW, OW, OW, OW]
     names = ['CORE THREAD', 'TIMER THREAD', 'NET0 THREAD', 'STORE THREAD', 'IO THREAD', 'DISCOVERY THREAD']
-    queues = ['core queue', 'timer queue', 'net0 queue', 'store queue', 'io queue', 'its queue']
+    queues = ['core queue', 'timer queue', 'net0 queue', 'store queue', 'io queue', 'discovery queue']
     for x, w, n, q in zip(xs, widths, names, queues):
         f.band(x, bt, w, bh, n)
-        f.block(x + PAD, qy, w - 2 * PAD, 40, q, None, 'amb')
+        f.block(x + PAD, qy, w - 2 * PAD, 40, q, None, 'amb', center=True)
 
     # the actors each thread calls
     r1, r2 = bt + 28, bt + 28 + AH + S2
