@@ -1,0 +1,114 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="414" viewBox="-24 0 1120 414"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A SEARCH FOR NEW SENSORS</text>
+<text class="f-lead" x="24" y="54">lastscan as GET /sensors/new tells it; not to scale: the loop plays the 60 s in 6</text>
+<rect class="f-blk" x="65" y="163" width="190" height="50" rx="25"/><text class="f-id" x="160" y="185" text-anchor="middle">"none"</text><text class="f-sub" x="160" y="201" text-anchor="middle">no search yet</text>
+<rect class="f-blk" x="415" y="163" width="210" height="50" rx="25"/><text class="f-id" x="520" y="185" text-anchor="middle">"active"</text><text class="f-sub" x="520" y="201" text-anchor="middle">the network open, 60 s</text>
+<rect class="f-blk" x="775" y="163" width="210" height="50" rx="25"/><text class="f-id" x="880" y="185" text-anchor="middle">"&lt;its start&gt;"</text><text class="f-sub" x="880" y="201" text-anchor="middle">the time it began, UTC</text>
+<path class="f-out" d="M255 188 L415 188" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="340" y="180" text-anchor="middle">POST /sensors</text>
+<path class="f-out" d="M625 188 L775 188" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="700" y="180" text-anchor="middle">60 s passed</text>
+<path class="f-out" d="M880 213 L880 258 L550 258 L550 213" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="562" y="274">POST again: what the last found forgotten</text>
+<path class="f-out" d="M480 163 L480 123 L560 123 L560 163" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="572" y="129">a sensor joins: its added event,</text>
+<text class="f-msg" x="572" y="143">listed by its id</text>
+<circle class="k-ink" cx="25" cy="188" r="5"/>
+<path class="f-out" d="M25 188 L65 188" marker-end="url(#a-ink)"/>
+<text class="f-lab" x="24" y="318">GET /sensors/new</text>
+<text class="f-sub" x="147.584" y="318">what it answers</text>
+<path class="f-rule" d="M24 325 L1048 325"/>
+<g class="mo-api-sensors-search-still"><rect class="f-now" x="415" y="163" width="210" height="50" rx="25"/><text class="f-aid" x="520" y="185" text-anchor="middle">"active"</text><text class="f-asub" x="520" y="201" text-anchor="middle">the network open, 60 s</text></g>
+<g class="mo-api-sensors-search-still"><text class="f-msg" x="24" y="348">{"7": {"name": "Switch 7"}, "lastscan": "active"}</text></g>
+<g class="mo-api-sensors-search-still"><text class="f-sub" x="24" y="368">each sensor that joined since the search began, by its id, lastscan last</text></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-0"><rect class="f-now" x="65" y="163" width="190" height="50" rx="25"/><text class="f-aid" x="160" y="185" text-anchor="middle">"none"</text><text class="f-asub" x="160" y="201" text-anchor="middle">no search yet</text></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-1"><text class="f-msg" x="24" y="348">{"lastscan": "none"}</text></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-2"><text class="f-sub" x="24" y="368">since the start, no search</text></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-3"><path d="M255 188 L415 188" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-4"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-5"><rect class="f-now" x="415" y="163" width="210" height="50" rx="25"/><text class="f-aid" x="520" y="185" text-anchor="middle">"active"</text><text class="f-asub" x="520" y="201" text-anchor="middle">the network open, 60 s</text></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-6"><text class="f-msg" x="24" y="348">{"lastscan": "active"}</text></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-7"><text class="f-sub" x="24" y="368">the network open: 60 s left</text></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-8"><text class="f-sub" x="24" y="368">the network open: 50 s left</text></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-9"><text class="f-sub" x="24" y="368">the network open: 40 s left</text></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-10"><path d="M480 163 L480 123 L560 123 L560 163" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-12"><text class="f-msg" x="24" y="348">{"7": {"name": "Switch 7"}, "lastscan": "active"}</text></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-13"><text class="f-sub" x="24" y="368">Switch 7 joined; 30 s left</text></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-14"><text class="f-sub" x="24" y="368">Switch 7 joined; 20 s left</text></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-15"><text class="f-sub" x="24" y="368">Switch 7 joined; 10 s left</text></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-16"><path d="M625 188 L775 188" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-17"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-18"><rect class="f-now" x="775" y="163" width="210" height="50" rx="25"/><text class="f-aid" x="880" y="185" text-anchor="middle">"&lt;its start&gt;"</text><text class="f-asub" x="880" y="201" text-anchor="middle">the time it began, UTC</text></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-19"><text class="f-msg" x="24" y="348">{"7": {"name": "Switch 7"}, "lastscan": "2026-11-27T15:40:12"}</text></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-20"><text class="f-sub" x="24" y="368">closed: what it found stays listed, lastscan the time it began</text></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-21"><path d="M880 213 L880 258 L550 258 L550 213" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-22"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-23"><rect class="f-now" x="415" y="163" width="210" height="50" rx="25"/><text class="f-aid" x="520" y="185" text-anchor="middle">"active"</text><text class="f-asub" x="520" y="201" text-anchor="middle">the network open, 60 s</text></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-24"><text class="f-msg" x="24" y="348">{"lastscan": "active"}</text></g>
+<g class="mo-api-sensors-search mo-api-sensors-search-25"><text class="f-sub" x="24" y="368">a new search: Switch 7 no longer listed</text></g>
+<rect class="f-blk" x="24" y="389" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="398">what lastscan says</text>
+<rect class="f-now" x="172.04" y="389" width="12" height="12" rx="2"/>
+<text class="f-sub" x="195.04" y="398">where it is</text>
+<path class="f-out" d="M277.12 395 L295.12 395"/>
+<text class="f-sub" x="303.12" y="398">what moves it</text>
+<style>.mo-api-sensors-search { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-api-sensors-search { animation-duration: 14s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-api-sensors-search { animation-play-state: paused; }
+figure.diagram .mo-api-sensors-search-still { opacity: 0; }
+figure.diagram .mo-api-sensors-search-0 { animation-name: mo-api-sensors-search-0; }
+figure.diagram .mo-api-sensors-search-1 { animation-name: mo-api-sensors-search-1; }
+figure.diagram .mo-api-sensors-search-2 { animation-name: mo-api-sensors-search-2; }
+figure.diagram .mo-api-sensors-search-3 { animation-name: mo-api-sensors-search-3; }
+figure.diagram .mo-api-sensors-search-4 { animation-name: mo-api-sensors-search-4; }
+figure.diagram .mo-api-sensors-search-5 { animation-name: mo-api-sensors-search-5; }
+figure.diagram .mo-api-sensors-search-6 { animation-name: mo-api-sensors-search-6; }
+figure.diagram .mo-api-sensors-search-7 { animation-name: mo-api-sensors-search-7; }
+figure.diagram .mo-api-sensors-search-8 { animation-name: mo-api-sensors-search-8; }
+figure.diagram .mo-api-sensors-search-9 { animation-name: mo-api-sensors-search-9; }
+figure.diagram .mo-api-sensors-search-10 { animation-name: mo-api-sensors-search-10; }
+figure.diagram .mo-api-sensors-search-11 { animation-name: mo-api-sensors-search-11; }
+figure.diagram .mo-api-sensors-search-12 { animation-name: mo-api-sensors-search-12; }
+figure.diagram .mo-api-sensors-search-13 { animation-name: mo-api-sensors-search-13; }
+figure.diagram .mo-api-sensors-search-14 { animation-name: mo-api-sensors-search-14; }
+figure.diagram .mo-api-sensors-search-15 { animation-name: mo-api-sensors-search-15; }
+figure.diagram .mo-api-sensors-search-16 { animation-name: mo-api-sensors-search-16; }
+figure.diagram .mo-api-sensors-search-17 { animation-name: mo-api-sensors-search-17; }
+figure.diagram .mo-api-sensors-search-18 { animation-name: mo-api-sensors-search-18; }
+figure.diagram .mo-api-sensors-search-19 { animation-name: mo-api-sensors-search-19; }
+figure.diagram .mo-api-sensors-search-20 { animation-name: mo-api-sensors-search-20; }
+figure.diagram .mo-api-sensors-search-21 { animation-name: mo-api-sensors-search-21; }
+figure.diagram .mo-api-sensors-search-22 { animation-name: mo-api-sensors-search-22; }
+figure.diagram .mo-api-sensors-search-23 { animation-name: mo-api-sensors-search-23; }
+figure.diagram .mo-api-sensors-search-24 { animation-name: mo-api-sensors-search-24; }
+figure.diagram .mo-api-sensors-search-25 { animation-name: mo-api-sensors-search-25; }
+}
+@keyframes mo-api-sensors-search-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.643% { opacity: 1 } 10.071% { opacity: 1 } 11.357% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 10.714% { opacity: 1 } 10.715% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-2 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 10.714% { opacity: 1 } 10.715% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-3 { 0.000% { opacity: 0 } 7.214% { opacity: 0 } 8.500% { opacity: 1 } 10.071% { opacity: 1 } 11.357% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-4 { 0.000% { opacity: 0; transform: translate(255px, 188px) } 7.286% { opacity: 0; transform: translate(255px, 188px) } 7.857% { opacity: 1; transform: translate(255px, 188px) } 10.714% { opacity: 1; transform: translate(415px, 188px) } 11.286% { opacity: 0; transform: translate(415px, 188px) } 100.000% { opacity: 0; transform: translate(415px, 188px) } }
+@keyframes mo-api-sensors-search-5 { 0.000% { opacity: 0 } 10.071% { opacity: 0 } 11.357% { opacity: 1 } 52.929% { opacity: 1 } 54.214% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-6 { 0.000% { opacity: 0 } 10.714% { opacity: 0 } 10.715% { opacity: 1 } 27.143% { opacity: 1 } 27.144% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-7 { 0.000% { opacity: 0 } 10.714% { opacity: 0 } 10.715% { opacity: 1 } 17.857% { opacity: 1 } 17.858% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-8 { 0.000% { opacity: 0 } 17.857% { opacity: 0 } 17.858% { opacity: 1 } 25.000% { opacity: 1 } 25.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-9 { 0.000% { opacity: 0 } 25.000% { opacity: 0 } 25.001% { opacity: 1 } 32.143% { opacity: 1 } 32.144% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-10 { 0.000% { opacity: 0 } 25.071% { opacity: 0 } 26.357% { opacity: 1 } 29.357% { opacity: 1 } 30.643% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-11 { 0.000% { opacity: 0; transform: translate(480px, 163px) } 25.143% { opacity: 0; transform: translate(480px, 163px) } 25.714% { opacity: 1; transform: translate(480px, 163px) } 26.429% { opacity: 1; transform: translate(480px, 123px) } 27.857% { opacity: 1; transform: translate(560px, 123px) } 28.571% { opacity: 1; transform: translate(560px, 163px) } 29.143% { opacity: 0; transform: translate(560px, 163px) } 100.000% { opacity: 0; transform: translate(560px, 163px) } }
+@keyframes mo-api-sensors-search-12 { 0.000% { opacity: 0 } 27.143% { opacity: 0 } 27.144% { opacity: 1 } 53.571% { opacity: 1 } 53.572% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-13 { 0.000% { opacity: 0 } 32.143% { opacity: 0 } 32.144% { opacity: 1 } 39.286% { opacity: 1 } 39.287% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-14 { 0.000% { opacity: 0 } 39.286% { opacity: 0 } 39.287% { opacity: 1 } 46.429% { opacity: 1 } 46.430% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-15 { 0.000% { opacity: 0 } 46.429% { opacity: 0 } 46.430% { opacity: 1 } 53.571% { opacity: 1 } 53.572% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-16 { 0.000% { opacity: 0 } 50.071% { opacity: 0 } 51.357% { opacity: 1 } 52.929% { opacity: 1 } 54.214% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-17 { 0.000% { opacity: 0; transform: translate(625px, 188px) } 50.143% { opacity: 0; transform: translate(625px, 188px) } 50.714% { opacity: 1; transform: translate(625px, 188px) } 53.571% { opacity: 1; transform: translate(775px, 188px) } 54.143% { opacity: 0; transform: translate(775px, 188px) } 100.000% { opacity: 0; transform: translate(775px, 188px) } }
+@keyframes mo-api-sensors-search-18 { 0.000% { opacity: 0 } 52.929% { opacity: 0 } 54.214% { opacity: 1 } 77.929% { opacity: 1 } 79.214% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-19 { 0.000% { opacity: 0 } 53.571% { opacity: 0 } 53.572% { opacity: 1 } 78.571% { opacity: 1 } 78.572% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-20 { 0.000% { opacity: 0 } 53.571% { opacity: 0 } 53.572% { opacity: 1 } 78.571% { opacity: 1 } 78.572% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-21 { 0.000% { opacity: 0 } 75.071% { opacity: 0 } 76.357% { opacity: 1 } 77.929% { opacity: 1 } 79.214% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-22 { 0.000% { opacity: 0; transform: translate(880px, 213px) } 75.143% { opacity: 0; transform: translate(880px, 213px) } 75.714% { opacity: 1; transform: translate(880px, 213px) } 76.020% { opacity: 1; transform: translate(880px, 258px) } 78.265% { opacity: 1; transform: translate(550px, 258px) } 78.571% { opacity: 1; transform: translate(550px, 213px) } 79.143% { opacity: 0; transform: translate(550px, 213px) } 100.000% { opacity: 0; transform: translate(550px, 213px) } }
+@keyframes mo-api-sensors-search-23 { 0.000% { opacity: 0 } 77.929% { opacity: 0 } 79.214% { opacity: 1 } 99.357% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-24 { 0.000% { opacity: 0 } 78.571% { opacity: 0 } 78.572% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-25 { 0.000% { opacity: 0 } 78.571% { opacity: 0 } 78.572% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

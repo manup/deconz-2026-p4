@@ -4,7 +4,9 @@
 
 `/sensors` lists the gateway's sensors by their ids and shows each one. A client can also rename a sensor, change its settings, set a switch's button event, search for new sensors, make and set virtual sensors and delete a sensor. Every path starts with `/api/<apikey>`.
 
-Besides its devices' sensors, the gateway has virtual ones of no device: the Daylight sensor, which tells the sun's phase at the place its `lat` and `long` say, and the CLIP sensors a client makes to keep a value of its own, a flag or a status, that rules can read.
+![Three rows of three boxes, the sensor in the middle of each. A device's sensor, its uniqueid the MAC, endpoint and cluster, is made by the device when it joins, by its DDF, and its state is set by the device's reports; a switch's buttonevent also by PUT of its state. The Daylight sensor, its uniqueid the coordinator's MAC and -01, is made by the gateway once it knows its coordinator, and its state is set by the gateway every 10 seconds from the sun at its config lat and long. A CLIP sensor, its own uniqueid, is made by a client with POST /sensors and a CLIP type, and its state is set by the client with PUT of its state.](../images/api-sensors-kinds.png)
+
+A CLIP sensor keeps a value of the client's own, a flag or a status, that rules can read.
 
 ![A tree of the paths rooted at /api/<apikey>/sensors, each with its method beside it. GET on /sensors returns every sensor by its id, POST on it searches or makes a virtual sensor. GET on /sensors/<id> returns one sensor, by its id or its uniqueid, PUT renames it and DELETE deletes it. PUT on /sensors/<id>/config changes its settings, PUT on /sensors/<id>/state sets its state. GET on /sensors/new returns the sensors the search found. All paths are deCONZ v2's.](../images/api-sensors-paths.png)
 
@@ -186,7 +188,9 @@ The first such key's error comes alone, and nothing is changed.
 
 `PUT /api/<apikey>/sensors/<id>/config`
 
-Changes one or more of the sensor's `config` fields. Each key gets its own success or error, in the order of the keys' names, and the answer is 200 either way. A field the sensor's device keeps, such as a motion sensor's `delay`, is written to the device; the answer comes before the device has taken it, and the sensor's events tell when it has. A field only the gateway keeps, such as `offset`, changes at once.
+Changes one or more of the sensor's `config` fields. Each key gets its own success or error, in the order of the keys' names, and the answer is 200 either way.
+
+![A sequence across the client, the gateway and a sleeping motion sensor. A setting the device keeps: PUT of config with delay 60 makes a request, as its DDF has a write for it, and is answered with success at once, while the sensor has nothing yet. The sensor sleeps and the write waits; once a report is heard, the gateway sends Write Attributes within 8 seconds, gets its response, and, with no report within 5 seconds, reads the value back; its answer, 60, changes config/delay, and the client gets the sensor's changed event with its config. A setting the gateway keeps: PUT of config with offset 50 sends no frame; its success and its changed event come at once. The two events are where the client learns the setting is taken.](../images/api-sensors-config.png)
 
 **Parameters**
 
@@ -346,6 +350,8 @@ With a reset: `[{"success": {"/sensors/5/reset": true}}]`.
 
 Returns the sensors that joined since the last search began, by their ids, and when that search was.
 
+![A state machine of lastscan's three values. From the start it is "none", no search yet; POST /sensors makes it "active", the network open for 60 seconds, and a sensor joining meanwhile brings its added event and is listed by its id; when the 60 seconds have passed it is the time the search began, in UTC, the sensors found still listed; another POST makes it "active" again and forgets what the last search found. Under it, the answer of GET /sensors/new, such as Switch 7 by its id with lastscan active.](../images/api-sensors-search.png)
+
 ```json
 {"7": {"name": "Switch 7"}, "lastscan": "active"}
 ```
@@ -354,6 +360,22 @@ Returns the sensors that joined since the last search began, by their ids, and w
 | --- | --- | --- |
 | each id | object | A sensor that joined, with its `name`. |
 | `lastscan` | string | `"active"` while the search is open, the time it began in UTC once it closed, or `"none"` before any search. |
+
+## Events
+
+On deCONZ v2's event stream, each sensor's changes come as `changed` events, the whole group a change is in: `state`, `config` or `attr`.
+
+![A grid of five reports, each with what it was against the item's value and what reaches the event stream. Switch 5's state/buttonevent 1002, a press, gives a changed event with the whole state; the same press again gives one again. Temperature 4's state/temperature 2350, as it was, still gives a state event. Its config/battery 100, as it was, gives none; config/battery 90, changed, gives a config event with the whole config. What one frame sets comes as one event of each group; a light's state too, but only when it changed.](../images/api-sensors-events.png)
+
+The temperature sensor's report:
+
+```json
+{"e": "changed", "id": "4", "r": "sensors",
+ "state": {"lastupdated": "2026-11-27T15:50:57.212", "temperature": 2350},
+ "t": "event", "uniqueid": "00:15:8d:00:00:00:00:01-01-0402"}
+```
+
+A sensor that joins while the network is open comes as an `added` event, the whole sensor under `sensor`; a sensor deleted, as a `deleted` event.
 
 ## Errors
 
@@ -370,7 +392,7 @@ Besides a call's own errors:
 | Status | Error | When |
 | --- | --- | --- |
 | 403 | 1, `unauthorized user` | The API key isn't known. |
-| 404 | 3, `resource, <path>, not available` | A GET of a path `/sensors` doesn't have or doesn't read, such as `/sensors/new` or `/sensors/5/state`. |
+| 404 | 3, `resource, <path>, not available` | A GET of a path `/sensors` doesn't have or doesn't read, such as `/sensors/5/state`. |
 | 404 | 4, `method, <method>, not available for resource, <path>` | Any other method on a path `/sensors` doesn't have, or a method a path doesn't take, such as `PUT /sensors`. |
 | 503 | no body, `Retry-After: 1` | The gateway has no room for the answer right now. Ask again after a second. |
 
