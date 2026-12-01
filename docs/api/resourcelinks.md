@@ -4,7 +4,7 @@
 
 A resource link is a named list of addresses that a client keeps on the gateway, to find its own setup again: the Phoscon App keeps one for each switch it set up, homebridge-deconz one listing what it shows.
 
-![Before and after, side by side. Before: the link /resourcelinks/1, homebridge-deconz, lists "/lights/1" and "/sensors/2", and both are there. After DELETE /lights/1: the light is gone, but the link is unchanged and still lists "/lights/1"; tidying it is the client's.](../images/api-resourcelinks-targets.png)
+The gateway stores a link and never acts on it: when a light it lists is deleted, the link still lists it.
 
 The calls answer as deCONZ v2 does ([coverage](../rest-api.md)).
 
