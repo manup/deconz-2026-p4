@@ -1,0 +1,904 @@
+{
+ "grph": 0,
+ "points": {
+  "c": [
+   3000,
+   2200
+  ],
+  "f0": [
+   0,
+   0
+  ],
+  "f1": [
+   3000,
+   0
+  ],
+  "f2": [
+   3000,
+   4400
+  ],
+  "f3": [
+   0,
+   4400
+  ],
+  "a0": [
+   0,
+   2900
+  ],
+  "a1": [
+   0,
+   0
+  ],
+  "a2": [
+   3000,
+   0
+  ],
+  "a3": [
+   3959.1,
+   220.1
+  ],
+  "a4": [
+   4046.3,
+   40.1
+  ],
+  "a5": [
+   3000,
+   -200
+  ],
+  "a6": [
+   3000,
+   -100
+  ],
+  "a7": [
+   -100,
+   -100
+  ],
+  "a8": [
+   -100,
+   2900
+  ],
+  "r00": [
+   4532.5,
+   621.6
+  ],
+  "r01": [
+   5172,
+   1850
+  ],
+  "r02": [
+   5369.4,
+   1818.2
+  ],
+  "r03": [
+   4671.8,
+   478.1
+  ],
+  "r10": [
+   5172,
+   2550
+  ],
+  "r11": [
+   4532.5,
+   3778.4
+  ],
+  "r12": [
+   4671.8,
+   3921.9
+  ],
+  "r13": [
+   5369.4,
+   2581.8
+  ],
+  "b0": [
+   3959.1,
+   4179.9
+  ],
+  "b1": [
+   3000,
+   4400
+  ],
+  "b2": [
+   0,
+   4400
+  ],
+  "b3": [
+   0,
+   3780
+  ],
+  "b4": [
+   -100,
+   3780
+  ],
+  "b5": [
+   -100,
+   4500
+  ],
+  "b6": [
+   3000,
+   4500
+  ],
+  "b7": [
+   3000,
+   4600
+  ],
+  "b8": [
+   4046.3,
+   4359.9
+  ],
+  "o": [
+   0,
+   0
+  ],
+  "wi0": [
+   2172,
+   -350
+  ],
+  "wi1": [
+   2172,
+   350
+  ],
+  "wo1": [
+   2369.4,
+   381.8
+  ],
+  "wo0": [
+   2369.4,
+   -381.8
+  ],
+  "wm0": [
+   2270.7,
+   -365.9
+  ],
+  "wm1": [
+   2270.7,
+   365.9
+  ],
+  "hinge": [
+   2172,
+   -350
+  ],
+  "s0": [
+   0,
+   0
+  ],
+  "s1": [
+   0,
+   700
+  ],
+  "wide": [
+   1514.2,
+   -110.6
+  ],
+  "table": [
+   3900,
+   2200
+  ],
+  "table-e": [
+   4450,
+   2200
+  ],
+  "coffee0": [
+   1280,
+   2650
+  ],
+  "coffee1": [
+   2380,
+   2650
+  ],
+  "coffee2": [
+   2380,
+   3200
+  ],
+  "coffee3": [
+   1280,
+   3200
+  ],
+  "stove0": [
+   0,
+   0
+  ],
+  "stove1": [
+   660,
+   0
+  ],
+  "stove2": [
+   660,
+   660
+  ],
+  "stove3": [
+   0,
+   660
+  ],
+  "sv220a": [
+   220,
+   0
+  ],
+  "sv220b": [
+   220,
+   660
+  ],
+  "sh220a": [
+   0,
+   220
+  ],
+  "sh220b": [
+   660,
+   220
+  ],
+  "sv440a": [
+   440,
+   0
+  ],
+  "sv440b": [
+   440,
+   660
+  ],
+  "sh440a": [
+   0,
+   440
+  ],
+  "sh440b": [
+   660,
+   440
+  ],
+  "chair0": [
+   4506.2,
+   2550
+  ],
+  "chair1": [
+   3900,
+   2900
+  ],
+  "chair2": [
+   3293.8,
+   2550
+  ],
+  "chair3": [
+   3293.8,
+   1850
+  ],
+  "chair4": [
+   3900,
+   1500
+  ],
+  "chair5": [
+   4506.2,
+   1850
+  ],
+  "sofa": [
+   1830,
+   3975
+  ],
+  "armchair-1": [
+   1250,
+   1950
+  ],
+  "armchair-2": [
+   2400,
+   1950
+  ],
+  "door": [
+   0,
+   3780
+  ],
+  "ceiling": [
+   3900,
+   2200
+  ],
+  "reading": [
+   360,
+   4040
+  ],
+  "motion": [
+   2780,
+   320
+  ],
+  "climate": [
+   330,
+   2250
+  ],
+  "label": [
+   860,
+   170
+  ]
+ },
+ "styles": {
+  "wall": {
+   "fill": 1,
+   "fillKind": "solid",
+   "line": "none"
+  },
+  "space": {
+   "fillKind": "none",
+   "line": "none"
+  },
+  "furniture": {
+   "width": 0,
+   "stroke": 2,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "detail": {
+   "width": 0,
+   "stroke": 2
+  },
+  "frame": {
+   "width": 0,
+   "stroke": 1
+  },
+  "glass": {
+   "width": 0,
+   "stroke": 2
+  },
+  "sash": {
+   "width": 0,
+   "stroke": 1
+  },
+  "swing": {
+   "width": 0,
+   "stroke": 2,
+   "line": "dashed"
+  }
+ },
+ "textStyles": {
+  "room": {
+   "size": 140,
+   "colour": 2,
+   "weight": 600
+  }
+ },
+ "groups": {
+  "furniture": {
+   "order": 1
+  },
+  "openings": {
+   "order": 3
+  },
+  "devices": {
+   "order": 4
+  },
+  "window": {
+   "symbol": true
+  },
+  "sash-g": {
+   "parent": "window",
+   "origin": "hinge",
+   "order": 3
+  }
+ },
+ "paths": {
+  "floor": {
+   "style": "space",
+   "order": -1,
+   "closed": true,
+   "start": "f0",
+   "segments": [
+    [
+     "line",
+     "f1"
+    ],
+    [
+     "arc",
+     "f2",
+     "c"
+    ],
+    [
+     "line",
+     "f3"
+    ]
+   ]
+  },
+  "walls": {
+   "style": "wall",
+   "order": 2,
+   "closed": true,
+   "start": "a0",
+   "segments": [
+    [
+     "line",
+     "a1"
+    ],
+    [
+     "line",
+     "a2"
+    ],
+    [
+     "arc",
+     "a3",
+     "c"
+    ],
+    [
+     "line",
+     "a4"
+    ],
+    [
+     "arc",
+     "a5",
+     "c",
+     "ccw"
+    ],
+    [
+     "line",
+     "a6"
+    ],
+    [
+     "line",
+     "a7"
+    ],
+    [
+     "line",
+     "a8"
+    ],
+    [
+     "move",
+     "r00"
+    ],
+    [
+     "arc",
+     "r01",
+     "c"
+    ],
+    [
+     "line",
+     "r02"
+    ],
+    [
+     "arc",
+     "r03",
+     "c",
+     "ccw"
+    ],
+    [
+     "move",
+     "r10"
+    ],
+    [
+     "arc",
+     "r11",
+     "c"
+    ],
+    [
+     "line",
+     "r12"
+    ],
+    [
+     "arc",
+     "r13",
+     "c",
+     "ccw"
+    ],
+    [
+     "move",
+     "b0"
+    ],
+    [
+     "arc",
+     "b1",
+     "c"
+    ],
+    [
+     "line",
+     "b2"
+    ],
+    [
+     "line",
+     "b3"
+    ],
+    [
+     "line",
+     "b4"
+    ],
+    [
+     "line",
+     "b5"
+    ],
+    [
+     "line",
+     "b6"
+    ],
+    [
+     "line",
+     "b7"
+    ],
+    [
+     "arc",
+     "b8",
+     "c",
+     "ccw"
+    ]
+   ]
+  },
+  "frame": {
+   "group": "window",
+   "style": "frame",
+   "closed": true,
+   "start": "wi0",
+   "segments": [
+    [
+     "arc",
+     "wi1",
+     "o"
+    ],
+    [
+     "line",
+     "wo1"
+    ],
+    [
+     "arc",
+     "wo0",
+     "o",
+     "ccw"
+    ]
+   ]
+  },
+  "pane": {
+   "group": "window",
+   "style": "glass",
+   "order": 1,
+   "start": "wm0",
+   "segments": [
+    [
+     "arc",
+     "wm1",
+     "o"
+    ]
+   ]
+  },
+  "swing": {
+   "group": "window",
+   "style": "swing",
+   "order": 2,
+   "start": "wi1",
+   "segments": [
+    [
+     "arc",
+     "wide",
+     "hinge"
+    ]
+   ]
+  },
+  "sash": {
+   "group": "sash-g",
+   "style": "sash",
+   "start": "s0",
+   "segments": [
+    [
+     "line",
+     "s1"
+    ]
+   ]
+  },
+  "table": {
+   "group": "furniture",
+   "style": "furniture",
+   "order": 2,
+   "closed": true,
+   "start": "table-e",
+   "segments": [
+    [
+     "circle",
+     "table"
+    ]
+   ]
+  },
+  "coffee-table": {
+   "group": "furniture",
+   "style": "furniture",
+   "closed": true,
+   "start": "coffee0",
+   "segments": [
+    [
+     "line",
+     "coffee1"
+    ],
+    [
+     "line",
+     "coffee2"
+    ],
+    [
+     "line",
+     "coffee3"
+    ]
+   ]
+  },
+  "stove": {
+   "group": "furniture",
+   "style": "furniture",
+   "closed": true,
+   "start": "stove0",
+   "segments": [
+    [
+     "line",
+     "stove1"
+    ],
+    [
+     "line",
+     "stove2"
+    ],
+    [
+     "line",
+     "stove3"
+    ]
+   ]
+  },
+  "stove-tiles": {
+   "group": "furniture",
+   "style": "detail",
+   "order": 1,
+   "start": "sv220a",
+   "segments": [
+    [
+     "line",
+     "sv220b"
+    ],
+    [
+     "move",
+     "sh220a"
+    ],
+    [
+     "line",
+     "sh220b"
+    ],
+    [
+     "move",
+     "sv440a"
+    ],
+    [
+     "line",
+     "sv440b"
+    ],
+    [
+     "move",
+     "sh440a"
+    ],
+    [
+     "line",
+     "sh440b"
+    ]
+   ]
+  }
+ },
+ "texts": {
+  "name": {
+   "style": "room",
+   "at": "label",
+   "text": "LIVING ROOM",
+   "order": 1
+  }
+ },
+ "instances": {
+  "chair-0": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "chair",
+   "at": "chair0",
+   "rotation": -60
+  },
+  "chair-1": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "chair",
+   "at": "chair1",
+   "rotation": 0
+  },
+  "chair-2": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "chair",
+   "at": "chair2",
+   "rotation": 60
+  },
+  "chair-3": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "chair",
+   "at": "chair3",
+   "rotation": 120
+  },
+  "chair-4": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "chair",
+   "at": "chair4",
+   "rotation": 180
+  },
+  "chair-5": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "chair",
+   "at": "chair5",
+   "rotation": 240
+  },
+  "sofa": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "sofa",
+   "at": "sofa"
+  },
+  "armchair-1": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "armchair",
+   "at": "armchair-1",
+   "rotation": 160
+  },
+  "armchair-2": {
+   "group": "furniture",
+   "file": "example/furniture",
+   "symbol": "armchair",
+   "at": "armchair-2",
+   "rotation": 200
+  },
+  "door": {
+   "id": 30,
+   "group": "openings",
+   "file": "opening/door",
+   "symbol": "door",
+   "at": "door",
+   "rotation": -90
+  },
+  "window-1": {
+   "id": 31,
+   "group": "openings",
+   "symbol": "window",
+   "at": "c",
+   "rotation": -55
+  },
+  "window-2": {
+   "id": 32,
+   "group": "openings",
+   "symbol": "window",
+   "at": "c",
+   "rotation": 0
+  },
+  "window-3": {
+   "id": 33,
+   "group": "openings",
+   "symbol": "window",
+   "at": "c",
+   "rotation": 55
+  },
+  "ceiling": {
+   "id": 40,
+   "group": "devices",
+   "file": "mark/light",
+   "symbol": "light",
+   "at": "ceiling",
+   "scale": 14
+  },
+  "reading": {
+   "id": 41,
+   "group": "devices",
+   "file": "mark/light",
+   "symbol": "light",
+   "at": "reading",
+   "scale": 14
+  },
+  "motion": {
+   "id": 50,
+   "group": "devices",
+   "file": "mark/motion",
+   "symbol": "motion",
+   "at": "motion",
+   "scale": 14
+  },
+  "climate": {
+   "id": 51,
+   "group": "devices",
+   "file": "mark/climate",
+   "symbol": "climate",
+   "at": "climate",
+   "scale": 14
+  }
+ },
+ "tags": [
+  [
+   "floor",
+   "room",
+   "Living room"
+  ]
+ ],
+ "symbols": {
+  "window": {
+   "root": "window",
+   "inputs": {
+    "state/open": {
+     "kind": "bool",
+     "min": 0,
+     "max": 1,
+     "initial": 0
+    }
+   },
+   "timelines": {
+    "swing": {
+     "length": 1000,
+     "tracks": [
+      [
+       "sash-g",
+       "rotation",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1000,
+         70
+        ]
+       ]
+      ],
+      [
+       "swing",
+       "trimEnd",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ],
+      [
+       "sash-g",
+       "opacity",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         60,
+         1
+        ]
+       ]
+      ],
+      [
+       "sash",
+       "stroke",
+       [
+        [
+         0,
+         1
+        ],
+        [
+         1,
+         7
+        ]
+       ]
+      ],
+      [
+       "swing",
+       "stroke",
+       [
+        [
+         0,
+         2
+        ],
+        [
+         1,
+         7
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "window": {
+     "initial": "s",
+     "states": {
+      "s": {
+       "timeline": "swing",
+       "mode": "scrub",
+       "input": "state/open"
+      }
+     }
+    }
+   }
+  }
+ }
+}
