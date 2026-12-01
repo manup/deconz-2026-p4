@@ -1,0 +1,290 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="682" viewBox="-24 0 1120 682"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">THE SUPERVISOR'S STATES</text>
+<text class="f-lead" x="24" y="54">components start one at a time in their order and stop in the reverse; each command is a new step</text>
+<rect class="f-blk" x="35" y="159" width="150" height="50" rx="25"/><text class="f-id" x="110" y="181" text-anchor="middle">IDLE</text><text class="f-sub" x="110" y="197" text-anchor="middle">nothing started</text>
+<rect class="f-blk" x="365" y="159" width="190" height="50" rx="25"/><text class="f-id" x="460" y="181" text-anchor="middle">STARTING</text><text class="f-sub" x="460" y="197" text-anchor="middle">one component at a time</text>
+<rect class="f-blk" x="755" y="159" width="170" height="50" rx="25"/><text class="f-id" x="840" y="181" text-anchor="middle">RUNNING</text><text class="f-sub" x="840" y="197" text-anchor="middle">every one started</text>
+<rect class="f-blk" x="365" y="359" width="190" height="50" rx="25"/><text class="f-id" x="460" y="381" text-anchor="middle">STOPPING</text><text class="f-sub" x="460" y="397" text-anchor="middle">one at a time, in reverse</text>
+<rect class="f-blk" x="25" y="359" width="170" height="50" rx="25"/><text class="f-id" x="110" y="381" text-anchor="middle">STOPPED</text><text class="f-sub" x="110" y="397" text-anchor="middle">the process may end</text>
+<circle class="k-ink" cx="110" cy="119" r="5"/>
+<path class="f-out" d="M110 119 L110 159" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M185 184 L365 184" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="200" y="176">START</text>
+<path class="f-out" d="M420 159 L420 122 L500 122 L500 159" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="420" y="114">STARTED: the next one starts</text>
+<path class="f-out" d="M555 184 L755 184" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="655" y="176" text-anchor="middle">STARTED by the last</text>
+<path class="f-out" d="M415 209 L415 359" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="405" y="268" text-anchor="end">FAILED</text>
+<text class="f-sub" x="405" y="282" text-anchor="end">from the one below: it has let go</text>
+<path class="f-out" d="M505 209 L505 359" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="515" y="268">its deadline passed</text>
+<text class="f-sub" x="515" y="282">from it: it may hold something</text>
+<path class="f-out" d="M840 209 L840 384 L555 384" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="848" y="254">STOP, or any FAILED</text>
+<text class="f-sub" x="848" y="268">from the last one</text>
+<path class="f-out" d="M500 409 L500 446 L420 446 L420 409" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="512" y="442">STOPPED, or its deadline passed:</text>
+<text class="f-sub" x="512" y="456">the one below stops; one not in time is given up</text>
+<path class="f-out" d="M365 384 L195 384" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="280" y="376" text-anchor="middle">the first one done</text>
+<path class="f-out" d="M110 209 L110 359" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="118" y="282">STOP</text>
+<text class="f-sub" x="118" y="296">before a start</text>
+<text class="f-lab" x="24" y="504">components</text>
+<text class="f-sub" x="104.24" y="504">in the order app_setup.c gives them, every one of a full run</text>
+<path class="f-rule" d="M24 511 L1048 511"/>
+<rect class="f-blk" x="24" y="528" width="150" height="36" rx="2"/>
+<text class="f-id" x="99" y="550.5" text-anchor="middle">store</text>
+<rect class="f-blk" x="198.8" y="528" width="150" height="36" rx="2"/>
+<text class="f-id" x="273.8" y="550.5" text-anchor="middle">model</text>
+<rect class="f-blk" x="373.6" y="528" width="150" height="36" rx="2"/>
+<text class="f-id" x="448.6" y="550.5" text-anchor="middle">rest</text>
+<rect class="f-blk" x="548.4" y="528" width="150" height="36" rx="2"/>
+<text class="f-id" x="623.4" y="550.5" text-anchor="middle">http</text>
+<rect class="f-blk" x="723.2" y="528" width="150" height="36" rx="2"/>
+<text class="f-id" x="798.2" y="550.5" text-anchor="middle">discovery</text>
+<rect class="f-blk" x="898" y="528" width="150" height="36" rx="2"/>
+<text class="f-id" x="973" y="550.5" text-anchor="middle">network 0</text>
+<g class="mo-runtime-sup-still"><rect class="f-now" x="365" y="159" width="190" height="50" rx="25"/><text class="f-aid" x="460" y="181" text-anchor="middle">STARTING</text><text class="f-asub" x="460" y="197" text-anchor="middle">one component at a time</text></g>
+<g class="mo-runtime-sup-still"><text class="f-msg" x="24" y="592">start: step 1 to 6, store first  ·  stop: step 7 to 12, network 0 first</text></g>
+<g class="mo-runtime-sup-still"><text class="f-sub" x="24" y="610">each command goes out with its step as its tag, and its deadline is armed under the same step</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-0"><rect class="f-now" x="35" y="159" width="150" height="50" rx="25"/><text class="f-aid" x="110" y="181" text-anchor="middle">IDLE</text><text class="f-asub" x="110" y="197" text-anchor="middle">nothing started</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-1"><text class="f-msg" x="24" y="592">IDLE</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-2"><text class="f-sub" x="24" y="610">main has started the threads; the supervisor waits for its start</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-3"><path d="M185 184 L365 184" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-4"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-5"><rect class="f-now" x="365" y="159" width="190" height="50" rx="25"/><text class="f-aid" x="460" y="181" text-anchor="middle">STARTING</text><text class="f-asub" x="460" y="197" text-anchor="middle">one component at a time</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-6"><rect class="f-now" x="24" y="528" width="150" height="36" rx="2"/><text class="f-aid" x="99" y="550.5" text-anchor="middle">store</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-7"><text class="f-msg" x="24" y="592">step 1  LIFECYCLE_M_START to store</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-8"><text class="f-sub" x="24" y="610">its deadline armed as timer 1; STARTED with tag 1 moves on</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-9"><path d="M420 159 L420 122 L500 122 L500 159" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-10"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-11"><rect class="f-now" x="198.8" y="528" width="150" height="36" rx="2"/><text class="f-aid" x="273.8" y="550.5" text-anchor="middle">model</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-12"><text class="f-msg" x="24" y="592">step 2  LIFECYCLE_M_START to model</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-13"><text class="f-sub" x="24" y="610">its deadline armed as timer 2; STARTED with tag 2 moves on</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-14"><path d="M420 159 L420 122 L500 122 L500 159" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-15"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-16"><rect class="f-now" x="373.6" y="528" width="150" height="36" rx="2"/><text class="f-aid" x="448.6" y="550.5" text-anchor="middle">rest</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-17"><text class="f-msg" x="24" y="592">step 3  LIFECYCLE_M_START to rest</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-18"><text class="f-sub" x="24" y="610">its deadline armed as timer 3; STARTED with tag 3 moves on</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-19"><path d="M420 159 L420 122 L500 122 L500 159" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-20"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-21"><rect class="f-now" x="548.4" y="528" width="150" height="36" rx="2"/><text class="f-aid" x="623.4" y="550.5" text-anchor="middle">http</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-22"><text class="f-msg" x="24" y="592">step 4  LIFECYCLE_M_START to http</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-23"><text class="f-sub" x="24" y="610">its deadline armed as timer 4; STARTED with tag 4 moves on</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-24"><path d="M420 159 L420 122 L500 122 L500 159" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-25"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-26"><rect class="f-now" x="723.2" y="528" width="150" height="36" rx="2"/><text class="f-aid" x="798.2" y="550.5" text-anchor="middle">discovery</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-27"><text class="f-msg" x="24" y="592">step 5  LIFECYCLE_M_START to discovery</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-28"><text class="f-sub" x="24" y="610">its deadline armed as timer 5; STARTED with tag 5 moves on</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-29"><path d="M420 159 L420 122 L500 122 L500 159" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-30"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-31"><rect class="f-now" x="898" y="528" width="150" height="36" rx="2"/><text class="f-aid" x="973" y="550.5" text-anchor="middle">network 0</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-32"><text class="f-msg" x="24" y="592">step 6  LIFECYCLE_M_START to network 0</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-33"><text class="f-sub" x="24" y="610">its deadline armed as timer 6; STARTED with tag 6 moves on</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-34"><path d="M555 184 L755 184" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-35"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-36"><rect class="f-now" x="755" y="159" width="170" height="50" rx="25"/><text class="f-aid" x="840" y="181" text-anchor="middle">RUNNING</text><text class="f-asub" x="840" y="197" text-anchor="middle">every one started</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-37"><text class="f-msg" x="24" y="592">RUNNING</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-38"><text class="f-sub" x="24" y="610">nothing to wait for; a component that fails now stops every one</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-39"><path d="M840 209 L840 384 L555 384" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-40"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-41"><rect class="f-now" x="365" y="359" width="190" height="50" rx="25"/><text class="f-aid" x="460" y="381" text-anchor="middle">STOPPING</text><text class="f-asub" x="460" y="397" text-anchor="middle">one at a time, in reverse</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-42"><rect class="f-now" x="898" y="528" width="150" height="36" rx="2"/><text class="f-aid" x="973" y="550.5" text-anchor="middle">network 0</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-43"><text class="f-msg" x="24" y="592">step 7  LIFECYCLE_M_STOP to network 0</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-44"><text class="f-sub" x="24" y="610">STOPPED with tag 7, or its deadline, moves on to the one below</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-45"><path d="M500 409 L500 446 L420 446 L420 409" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-46"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-47"><rect class="f-now" x="723.2" y="528" width="150" height="36" rx="2"/><text class="f-aid" x="798.2" y="550.5" text-anchor="middle">discovery</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-48"><text class="f-msg" x="24" y="592">step 8  LIFECYCLE_M_STOP to discovery</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-49"><text class="f-sub" x="24" y="610">STOPPED with tag 8, or its deadline, moves on to the one below</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-50"><path d="M500 409 L500 446 L420 446 L420 409" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-51"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-52"><rect class="f-now" x="548.4" y="528" width="150" height="36" rx="2"/><text class="f-aid" x="623.4" y="550.5" text-anchor="middle">http</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-53"><text class="f-msg" x="24" y="592">step 9  LIFECYCLE_M_STOP to http</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-54"><text class="f-sub" x="24" y="610">STOPPED with tag 9, or its deadline, moves on to the one below</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-55"><path d="M500 409 L500 446 L420 446 L420 409" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-56"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-57"><rect class="f-now" x="373.6" y="528" width="150" height="36" rx="2"/><text class="f-aid" x="448.6" y="550.5" text-anchor="middle">rest</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-58"><text class="f-msg" x="24" y="592">step 10  LIFECYCLE_M_STOP to rest</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-59"><text class="f-sub" x="24" y="610">STOPPED with tag 10, or its deadline, moves on to the one below</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-60"><path d="M500 409 L500 446 L420 446 L420 409" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-61"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-62"><rect class="f-now" x="198.8" y="528" width="150" height="36" rx="2"/><text class="f-aid" x="273.8" y="550.5" text-anchor="middle">model</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-63"><text class="f-msg" x="24" y="592">step 11  LIFECYCLE_M_STOP to model</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-64"><text class="f-sub" x="24" y="610">STOPPED with tag 11, or its deadline, moves on to the one below</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-65"><path d="M500 409 L500 446 L420 446 L420 409" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-66"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-67"><rect class="f-now" x="24" y="528" width="150" height="36" rx="2"/><text class="f-aid" x="99" y="550.5" text-anchor="middle">store</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-68"><text class="f-msg" x="24" y="592">step 12  LIFECYCLE_M_STOP to store</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-69"><text class="f-sub" x="24" y="610">STOPPED with tag 12, or its deadline, moves on to the one below</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-70"><path d="M365 384 L195 384" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-71"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-sup mo-runtime-sup-72"><rect class="f-now" x="25" y="359" width="170" height="50" rx="25"/><text class="f-aid" x="110" y="381" text-anchor="middle">STOPPED</text><text class="f-asub" x="110" y="397" text-anchor="middle">the process may end</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-73"><text class="f-msg" x="24" y="592">STOPPED</text></g>
+<g class="mo-runtime-sup mo-runtime-sup-74"><text class="f-sub" x="24" y="610">the supervisor reports done, and main shuts the runtime down</text></g>
+<rect class="f-blk" x="24" y="635" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="644">a state</text>
+<rect class="f-now" x="113.96" y="635" width="12" height="12" rx="2"/>
+<text class="f-sub" x="136.96" y="644">the state under way</text>
+<path class="f-out" d="M261.28 641 L279.28 641"/>
+<text class="f-sub" x="287.28" y="644">an event and what it does</text>
+<text class="f-sub" x="24" y="666">not to scale: a start takes from a moment to seconds</text>
+<style>.mo-runtime-sup { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-runtime-sup { animation-duration: 26s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-runtime-sup { animation-play-state: paused; }
+figure.diagram .mo-runtime-sup-still { opacity: 0; }
+figure.diagram .mo-runtime-sup-0 { animation-name: mo-runtime-sup-0; }
+figure.diagram .mo-runtime-sup-1 { animation-name: mo-runtime-sup-1; }
+figure.diagram .mo-runtime-sup-2 { animation-name: mo-runtime-sup-2; }
+figure.diagram .mo-runtime-sup-3 { animation-name: mo-runtime-sup-3; }
+figure.diagram .mo-runtime-sup-4 { animation-name: mo-runtime-sup-4; }
+figure.diagram .mo-runtime-sup-5 { animation-name: mo-runtime-sup-5; }
+figure.diagram .mo-runtime-sup-6 { animation-name: mo-runtime-sup-6; }
+figure.diagram .mo-runtime-sup-7 { animation-name: mo-runtime-sup-7; }
+figure.diagram .mo-runtime-sup-8 { animation-name: mo-runtime-sup-8; }
+figure.diagram .mo-runtime-sup-9 { animation-name: mo-runtime-sup-9; }
+figure.diagram .mo-runtime-sup-10 { animation-name: mo-runtime-sup-10; }
+figure.diagram .mo-runtime-sup-11 { animation-name: mo-runtime-sup-11; }
+figure.diagram .mo-runtime-sup-12 { animation-name: mo-runtime-sup-12; }
+figure.diagram .mo-runtime-sup-13 { animation-name: mo-runtime-sup-13; }
+figure.diagram .mo-runtime-sup-14 { animation-name: mo-runtime-sup-14; }
+figure.diagram .mo-runtime-sup-15 { animation-name: mo-runtime-sup-15; }
+figure.diagram .mo-runtime-sup-16 { animation-name: mo-runtime-sup-16; }
+figure.diagram .mo-runtime-sup-17 { animation-name: mo-runtime-sup-17; }
+figure.diagram .mo-runtime-sup-18 { animation-name: mo-runtime-sup-18; }
+figure.diagram .mo-runtime-sup-19 { animation-name: mo-runtime-sup-19; }
+figure.diagram .mo-runtime-sup-20 { animation-name: mo-runtime-sup-20; }
+figure.diagram .mo-runtime-sup-21 { animation-name: mo-runtime-sup-21; }
+figure.diagram .mo-runtime-sup-22 { animation-name: mo-runtime-sup-22; }
+figure.diagram .mo-runtime-sup-23 { animation-name: mo-runtime-sup-23; }
+figure.diagram .mo-runtime-sup-24 { animation-name: mo-runtime-sup-24; }
+figure.diagram .mo-runtime-sup-25 { animation-name: mo-runtime-sup-25; }
+figure.diagram .mo-runtime-sup-26 { animation-name: mo-runtime-sup-26; }
+figure.diagram .mo-runtime-sup-27 { animation-name: mo-runtime-sup-27; }
+figure.diagram .mo-runtime-sup-28 { animation-name: mo-runtime-sup-28; }
+figure.diagram .mo-runtime-sup-29 { animation-name: mo-runtime-sup-29; }
+figure.diagram .mo-runtime-sup-30 { animation-name: mo-runtime-sup-30; }
+figure.diagram .mo-runtime-sup-31 { animation-name: mo-runtime-sup-31; }
+figure.diagram .mo-runtime-sup-32 { animation-name: mo-runtime-sup-32; }
+figure.diagram .mo-runtime-sup-33 { animation-name: mo-runtime-sup-33; }
+figure.diagram .mo-runtime-sup-34 { animation-name: mo-runtime-sup-34; }
+figure.diagram .mo-runtime-sup-35 { animation-name: mo-runtime-sup-35; }
+figure.diagram .mo-runtime-sup-36 { animation-name: mo-runtime-sup-36; }
+figure.diagram .mo-runtime-sup-37 { animation-name: mo-runtime-sup-37; }
+figure.diagram .mo-runtime-sup-38 { animation-name: mo-runtime-sup-38; }
+figure.diagram .mo-runtime-sup-39 { animation-name: mo-runtime-sup-39; }
+figure.diagram .mo-runtime-sup-40 { animation-name: mo-runtime-sup-40; }
+figure.diagram .mo-runtime-sup-41 { animation-name: mo-runtime-sup-41; }
+figure.diagram .mo-runtime-sup-42 { animation-name: mo-runtime-sup-42; }
+figure.diagram .mo-runtime-sup-43 { animation-name: mo-runtime-sup-43; }
+figure.diagram .mo-runtime-sup-44 { animation-name: mo-runtime-sup-44; }
+figure.diagram .mo-runtime-sup-45 { animation-name: mo-runtime-sup-45; }
+figure.diagram .mo-runtime-sup-46 { animation-name: mo-runtime-sup-46; }
+figure.diagram .mo-runtime-sup-47 { animation-name: mo-runtime-sup-47; }
+figure.diagram .mo-runtime-sup-48 { animation-name: mo-runtime-sup-48; }
+figure.diagram .mo-runtime-sup-49 { animation-name: mo-runtime-sup-49; }
+figure.diagram .mo-runtime-sup-50 { animation-name: mo-runtime-sup-50; }
+figure.diagram .mo-runtime-sup-51 { animation-name: mo-runtime-sup-51; }
+figure.diagram .mo-runtime-sup-52 { animation-name: mo-runtime-sup-52; }
+figure.diagram .mo-runtime-sup-53 { animation-name: mo-runtime-sup-53; }
+figure.diagram .mo-runtime-sup-54 { animation-name: mo-runtime-sup-54; }
+figure.diagram .mo-runtime-sup-55 { animation-name: mo-runtime-sup-55; }
+figure.diagram .mo-runtime-sup-56 { animation-name: mo-runtime-sup-56; }
+figure.diagram .mo-runtime-sup-57 { animation-name: mo-runtime-sup-57; }
+figure.diagram .mo-runtime-sup-58 { animation-name: mo-runtime-sup-58; }
+figure.diagram .mo-runtime-sup-59 { animation-name: mo-runtime-sup-59; }
+figure.diagram .mo-runtime-sup-60 { animation-name: mo-runtime-sup-60; }
+figure.diagram .mo-runtime-sup-61 { animation-name: mo-runtime-sup-61; }
+figure.diagram .mo-runtime-sup-62 { animation-name: mo-runtime-sup-62; }
+figure.diagram .mo-runtime-sup-63 { animation-name: mo-runtime-sup-63; }
+figure.diagram .mo-runtime-sup-64 { animation-name: mo-runtime-sup-64; }
+figure.diagram .mo-runtime-sup-65 { animation-name: mo-runtime-sup-65; }
+figure.diagram .mo-runtime-sup-66 { animation-name: mo-runtime-sup-66; }
+figure.diagram .mo-runtime-sup-67 { animation-name: mo-runtime-sup-67; }
+figure.diagram .mo-runtime-sup-68 { animation-name: mo-runtime-sup-68; }
+figure.diagram .mo-runtime-sup-69 { animation-name: mo-runtime-sup-69; }
+figure.diagram .mo-runtime-sup-70 { animation-name: mo-runtime-sup-70; }
+figure.diagram .mo-runtime-sup-71 { animation-name: mo-runtime-sup-71; }
+figure.diagram .mo-runtime-sup-72 { animation-name: mo-runtime-sup-72; }
+figure.diagram .mo-runtime-sup-73 { animation-name: mo-runtime-sup-73; }
+figure.diagram .mo-runtime-sup-74 { animation-name: mo-runtime-sup-74; }
+}
+@keyframes mo-runtime-sup-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.346% { opacity: 1 } 4.269% { opacity: 1 } 4.962% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 4.615% { opacity: 1 } 4.616% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-2 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 4.615% { opacity: 1 } 4.616% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-3 { 0.000% { opacity: 0 } 2.731% { opacity: 0 } 3.423% { opacity: 1 } 4.269% { opacity: 1 } 4.962% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-4 { 0.000% { opacity: 0; transform: translate(185px, 184px) } 2.769% { opacity: 0; transform: translate(185px, 184px) } 3.077% { opacity: 1; transform: translate(185px, 184px) } 4.615% { opacity: 1; transform: translate(365px, 184px) } 4.923% { opacity: 0; transform: translate(365px, 184px) } 100.000% { opacity: 0; transform: translate(365px, 184px) } }
+@keyframes mo-runtime-sup-5 { 0.000% { opacity: 0 } 4.269% { opacity: 0 } 4.962% { opacity: 1 } 31.962% { opacity: 1 } 32.654% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-6 { 0.000% { opacity: 0 } 4.269% { opacity: 0 } 4.962% { opacity: 1 } 8.885% { opacity: 1 } 9.577% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-7 { 0.000% { opacity: 0 } 4.615% { opacity: 0 } 4.616% { opacity: 1 } 9.231% { opacity: 1 } 9.232% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-8 { 0.000% { opacity: 0 } 4.615% { opacity: 0 } 4.616% { opacity: 1 } 9.231% { opacity: 1 } 9.232% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-9 { 0.000% { opacity: 0 } 7.346% { opacity: 0 } 8.038% { opacity: 1 } 8.885% { opacity: 1 } 9.577% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-10 { 0.000% { opacity: 0; transform: translate(420px, 159px) } 7.385% { opacity: 0; transform: translate(420px, 159px) } 7.692% { opacity: 1; transform: translate(420px, 159px) } 8.062% { opacity: 1; transform: translate(420px, 122px) } 8.861% { opacity: 1; transform: translate(500px, 122px) } 9.231% { opacity: 1; transform: translate(500px, 159px) } 9.538% { opacity: 0; transform: translate(500px, 159px) } 100.000% { opacity: 0; transform: translate(500px, 159px) } }
+@keyframes mo-runtime-sup-11 { 0.000% { opacity: 0 } 8.885% { opacity: 0 } 9.577% { opacity: 1 } 13.500% { opacity: 1 } 14.192% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-12 { 0.000% { opacity: 0 } 9.231% { opacity: 0 } 9.232% { opacity: 1 } 13.846% { opacity: 1 } 13.847% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-13 { 0.000% { opacity: 0 } 9.231% { opacity: 0 } 9.232% { opacity: 1 } 13.846% { opacity: 1 } 13.847% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-14 { 0.000% { opacity: 0 } 11.962% { opacity: 0 } 12.654% { opacity: 1 } 13.500% { opacity: 1 } 14.192% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-15 { 0.000% { opacity: 0; transform: translate(420px, 159px) } 12.000% { opacity: 0; transform: translate(420px, 159px) } 12.308% { opacity: 1; transform: translate(420px, 159px) } 12.677% { opacity: 1; transform: translate(420px, 122px) } 13.477% { opacity: 1; transform: translate(500px, 122px) } 13.846% { opacity: 1; transform: translate(500px, 159px) } 14.154% { opacity: 0; transform: translate(500px, 159px) } 100.000% { opacity: 0; transform: translate(500px, 159px) } }
+@keyframes mo-runtime-sup-16 { 0.000% { opacity: 0 } 13.500% { opacity: 0 } 14.192% { opacity: 1 } 18.115% { opacity: 1 } 18.808% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-17 { 0.000% { opacity: 0 } 13.846% { opacity: 0 } 13.847% { opacity: 1 } 18.462% { opacity: 1 } 18.463% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-18 { 0.000% { opacity: 0 } 13.846% { opacity: 0 } 13.847% { opacity: 1 } 18.462% { opacity: 1 } 18.463% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-19 { 0.000% { opacity: 0 } 16.577% { opacity: 0 } 17.269% { opacity: 1 } 18.115% { opacity: 1 } 18.808% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-20 { 0.000% { opacity: 0; transform: translate(420px, 159px) } 16.615% { opacity: 0; transform: translate(420px, 159px) } 16.923% { opacity: 1; transform: translate(420px, 159px) } 17.293% { opacity: 1; transform: translate(420px, 122px) } 18.092% { opacity: 1; transform: translate(500px, 122px) } 18.462% { opacity: 1; transform: translate(500px, 159px) } 18.769% { opacity: 0; transform: translate(500px, 159px) } 100.000% { opacity: 0; transform: translate(500px, 159px) } }
+@keyframes mo-runtime-sup-21 { 0.000% { opacity: 0 } 18.115% { opacity: 0 } 18.808% { opacity: 1 } 22.731% { opacity: 1 } 23.423% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-22 { 0.000% { opacity: 0 } 18.462% { opacity: 0 } 18.463% { opacity: 1 } 23.077% { opacity: 1 } 23.078% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-23 { 0.000% { opacity: 0 } 18.462% { opacity: 0 } 18.463% { opacity: 1 } 23.077% { opacity: 1 } 23.078% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-24 { 0.000% { opacity: 0 } 21.192% { opacity: 0 } 21.885% { opacity: 1 } 22.731% { opacity: 1 } 23.423% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-25 { 0.000% { opacity: 0; transform: translate(420px, 159px) } 21.231% { opacity: 0; transform: translate(420px, 159px) } 21.538% { opacity: 1; transform: translate(420px, 159px) } 21.908% { opacity: 1; transform: translate(420px, 122px) } 22.707% { opacity: 1; transform: translate(500px, 122px) } 23.077% { opacity: 1; transform: translate(500px, 159px) } 23.385% { opacity: 0; transform: translate(500px, 159px) } 100.000% { opacity: 0; transform: translate(500px, 159px) } }
+@keyframes mo-runtime-sup-26 { 0.000% { opacity: 0 } 22.731% { opacity: 0 } 23.423% { opacity: 1 } 27.346% { opacity: 1 } 28.038% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-27 { 0.000% { opacity: 0 } 23.077% { opacity: 0 } 23.078% { opacity: 1 } 27.692% { opacity: 1 } 27.693% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-28 { 0.000% { opacity: 0 } 23.077% { opacity: 0 } 23.078% { opacity: 1 } 27.692% { opacity: 1 } 27.693% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-29 { 0.000% { opacity: 0 } 25.808% { opacity: 0 } 26.500% { opacity: 1 } 27.346% { opacity: 1 } 28.038% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-30 { 0.000% { opacity: 0; transform: translate(420px, 159px) } 25.846% { opacity: 0; transform: translate(420px, 159px) } 26.154% { opacity: 1; transform: translate(420px, 159px) } 26.523% { opacity: 1; transform: translate(420px, 122px) } 27.323% { opacity: 1; transform: translate(500px, 122px) } 27.692% { opacity: 1; transform: translate(500px, 159px) } 28.000% { opacity: 0; transform: translate(500px, 159px) } 100.000% { opacity: 0; transform: translate(500px, 159px) } }
+@keyframes mo-runtime-sup-31 { 0.000% { opacity: 0 } 27.346% { opacity: 0 } 28.038% { opacity: 1 } 31.962% { opacity: 1 } 32.654% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-32 { 0.000% { opacity: 0 } 27.692% { opacity: 0 } 27.693% { opacity: 1 } 32.308% { opacity: 1 } 32.309% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-33 { 0.000% { opacity: 0 } 27.692% { opacity: 0 } 27.693% { opacity: 1 } 32.308% { opacity: 1 } 32.309% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-34 { 0.000% { opacity: 0 } 30.423% { opacity: 0 } 31.115% { opacity: 1 } 31.962% { opacity: 1 } 32.654% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-35 { 0.000% { opacity: 0; transform: translate(555px, 184px) } 30.462% { opacity: 0; transform: translate(555px, 184px) } 30.769% { opacity: 1; transform: translate(555px, 184px) } 32.308% { opacity: 1; transform: translate(755px, 184px) } 32.615% { opacity: 0; transform: translate(755px, 184px) } 100.000% { opacity: 0; transform: translate(755px, 184px) } }
+@keyframes mo-runtime-sup-36 { 0.000% { opacity: 0 } 31.962% { opacity: 0 } 32.654% { opacity: 1 } 43.500% { opacity: 1 } 44.192% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-37 { 0.000% { opacity: 0 } 32.308% { opacity: 0 } 32.309% { opacity: 1 } 43.846% { opacity: 1 } 43.847% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-38 { 0.000% { opacity: 0 } 32.308% { opacity: 0 } 32.309% { opacity: 1 } 43.846% { opacity: 1 } 43.847% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-39 { 0.000% { opacity: 0 } 41.962% { opacity: 0 } 42.654% { opacity: 1 } 43.500% { opacity: 1 } 44.192% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-40 { 0.000% { opacity: 0; transform: translate(840px, 209px) } 42.000% { opacity: 0; transform: translate(840px, 209px) } 42.308% { opacity: 1; transform: translate(840px, 209px) } 42.893% { opacity: 1; transform: translate(840px, 384px) } 43.846% { opacity: 1; transform: translate(555px, 384px) } 44.154% { opacity: 0; transform: translate(555px, 384px) } 100.000% { opacity: 0; transform: translate(555px, 384px) } }
+@keyframes mo-runtime-sup-41 { 0.000% { opacity: 0 } 43.500% { opacity: 0 } 44.192% { opacity: 1 } 71.192% { opacity: 1 } 71.885% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-42 { 0.000% { opacity: 0 } 43.500% { opacity: 0 } 44.192% { opacity: 1 } 48.115% { opacity: 1 } 48.808% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-43 { 0.000% { opacity: 0 } 43.846% { opacity: 0 } 43.847% { opacity: 1 } 48.462% { opacity: 1 } 48.463% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-44 { 0.000% { opacity: 0 } 43.846% { opacity: 0 } 43.847% { opacity: 1 } 48.462% { opacity: 1 } 48.463% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-45 { 0.000% { opacity: 0 } 46.577% { opacity: 0 } 47.269% { opacity: 1 } 48.115% { opacity: 1 } 48.808% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-46 { 0.000% { opacity: 0; transform: translate(500px, 409px) } 46.615% { opacity: 0; transform: translate(500px, 409px) } 46.923% { opacity: 1; transform: translate(500px, 409px) } 47.293% { opacity: 1; transform: translate(500px, 446px) } 48.092% { opacity: 1; transform: translate(420px, 446px) } 48.462% { opacity: 1; transform: translate(420px, 409px) } 48.769% { opacity: 0; transform: translate(420px, 409px) } 100.000% { opacity: 0; transform: translate(420px, 409px) } }
+@keyframes mo-runtime-sup-47 { 0.000% { opacity: 0 } 48.115% { opacity: 0 } 48.808% { opacity: 1 } 52.731% { opacity: 1 } 53.423% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-48 { 0.000% { opacity: 0 } 48.462% { opacity: 0 } 48.463% { opacity: 1 } 53.077% { opacity: 1 } 53.078% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-49 { 0.000% { opacity: 0 } 48.462% { opacity: 0 } 48.463% { opacity: 1 } 53.077% { opacity: 1 } 53.078% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-50 { 0.000% { opacity: 0 } 51.192% { opacity: 0 } 51.885% { opacity: 1 } 52.731% { opacity: 1 } 53.423% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-51 { 0.000% { opacity: 0; transform: translate(500px, 409px) } 51.231% { opacity: 0; transform: translate(500px, 409px) } 51.538% { opacity: 1; transform: translate(500px, 409px) } 51.908% { opacity: 1; transform: translate(500px, 446px) } 52.707% { opacity: 1; transform: translate(420px, 446px) } 53.077% { opacity: 1; transform: translate(420px, 409px) } 53.385% { opacity: 0; transform: translate(420px, 409px) } 100.000% { opacity: 0; transform: translate(420px, 409px) } }
+@keyframes mo-runtime-sup-52 { 0.000% { opacity: 0 } 52.731% { opacity: 0 } 53.423% { opacity: 1 } 57.346% { opacity: 1 } 58.038% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-53 { 0.000% { opacity: 0 } 53.077% { opacity: 0 } 53.078% { opacity: 1 } 57.692% { opacity: 1 } 57.693% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-54 { 0.000% { opacity: 0 } 53.077% { opacity: 0 } 53.078% { opacity: 1 } 57.692% { opacity: 1 } 57.693% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-55 { 0.000% { opacity: 0 } 55.808% { opacity: 0 } 56.500% { opacity: 1 } 57.346% { opacity: 1 } 58.038% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-56 { 0.000% { opacity: 0; transform: translate(500px, 409px) } 55.846% { opacity: 0; transform: translate(500px, 409px) } 56.154% { opacity: 1; transform: translate(500px, 409px) } 56.523% { opacity: 1; transform: translate(500px, 446px) } 57.323% { opacity: 1; transform: translate(420px, 446px) } 57.692% { opacity: 1; transform: translate(420px, 409px) } 58.000% { opacity: 0; transform: translate(420px, 409px) } 100.000% { opacity: 0; transform: translate(420px, 409px) } }
+@keyframes mo-runtime-sup-57 { 0.000% { opacity: 0 } 57.346% { opacity: 0 } 58.038% { opacity: 1 } 61.962% { opacity: 1 } 62.654% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-58 { 0.000% { opacity: 0 } 57.692% { opacity: 0 } 57.693% { opacity: 1 } 62.308% { opacity: 1 } 62.309% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-59 { 0.000% { opacity: 0 } 57.692% { opacity: 0 } 57.693% { opacity: 1 } 62.308% { opacity: 1 } 62.309% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-60 { 0.000% { opacity: 0 } 60.423% { opacity: 0 } 61.115% { opacity: 1 } 61.962% { opacity: 1 } 62.654% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-61 { 0.000% { opacity: 0; transform: translate(500px, 409px) } 60.462% { opacity: 0; transform: translate(500px, 409px) } 60.769% { opacity: 1; transform: translate(500px, 409px) } 61.139% { opacity: 1; transform: translate(500px, 446px) } 61.938% { opacity: 1; transform: translate(420px, 446px) } 62.308% { opacity: 1; transform: translate(420px, 409px) } 62.615% { opacity: 0; transform: translate(420px, 409px) } 100.000% { opacity: 0; transform: translate(420px, 409px) } }
+@keyframes mo-runtime-sup-62 { 0.000% { opacity: 0 } 61.962% { opacity: 0 } 62.654% { opacity: 1 } 66.577% { opacity: 1 } 67.269% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-63 { 0.000% { opacity: 0 } 62.308% { opacity: 0 } 62.309% { opacity: 1 } 66.923% { opacity: 1 } 66.924% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-64 { 0.000% { opacity: 0 } 62.308% { opacity: 0 } 62.309% { opacity: 1 } 66.923% { opacity: 1 } 66.924% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-65 { 0.000% { opacity: 0 } 65.038% { opacity: 0 } 65.731% { opacity: 1 } 66.577% { opacity: 1 } 67.269% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-66 { 0.000% { opacity: 0; transform: translate(500px, 409px) } 65.077% { opacity: 0; transform: translate(500px, 409px) } 65.385% { opacity: 1; transform: translate(500px, 409px) } 65.754% { opacity: 1; transform: translate(500px, 446px) } 66.553% { opacity: 1; transform: translate(420px, 446px) } 66.923% { opacity: 1; transform: translate(420px, 409px) } 67.231% { opacity: 0; transform: translate(420px, 409px) } 100.000% { opacity: 0; transform: translate(420px, 409px) } }
+@keyframes mo-runtime-sup-67 { 0.000% { opacity: 0 } 66.577% { opacity: 0 } 67.269% { opacity: 1 } 71.192% { opacity: 1 } 71.885% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-68 { 0.000% { opacity: 0 } 66.923% { opacity: 0 } 66.924% { opacity: 1 } 71.538% { opacity: 1 } 71.539% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-69 { 0.000% { opacity: 0 } 66.923% { opacity: 0 } 66.924% { opacity: 1 } 71.538% { opacity: 1 } 71.539% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-70 { 0.000% { opacity: 0 } 69.654% { opacity: 0 } 70.346% { opacity: 1 } 71.192% { opacity: 1 } 71.885% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-71 { 0.000% { opacity: 0; transform: translate(365px, 384px) } 69.692% { opacity: 0; transform: translate(365px, 384px) } 70.000% { opacity: 1; transform: translate(365px, 384px) } 71.538% { opacity: 1; transform: translate(195px, 384px) } 71.846% { opacity: 0; transform: translate(195px, 384px) } 100.000% { opacity: 0; transform: translate(195px, 384px) } }
+@keyframes mo-runtime-sup-72 { 0.000% { opacity: 0 } 71.192% { opacity: 0 } 71.885% { opacity: 1 } 99.654% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-73 { 0.000% { opacity: 0 } 71.538% { opacity: 0 } 71.539% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-sup-74 { 0.000% { opacity: 0 } 71.538% { opacity: 0 } 71.539% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

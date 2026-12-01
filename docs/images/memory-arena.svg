@@ -1,0 +1,82 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="484" viewBox="-24 0 1120 484"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">AN ARENA</text>
+<text class="f-lead" x="24" y="54">work takes a mark, takes memory front to back, and gives it all back with one rewind</text>
+<text class="f-sub" x="24" y="102">the device layer's scratch arena, 64 KiB, which every script run borrows</text>
+<text class="f-msg" x="24" y="154">a mark</text>
+<text class="f-axl" x="24" y="170">Arena_Mark</text>
+<rect class="f-gap" x="174" y="138" width="874" height="40" rx="2"/>
+<path class="f-br" d="M174 132 L174 184"/>
+<text class="f-bit" x="178" y="129">mark</text>
+<text class="f-sub" x="182" y="194">where the run begins</text>
+<text class="f-msg" x="24" y="242">a run</text>
+<text class="f-axl" x="24" y="258">Arena_Alloc</text>
+<rect class="f-gap" x="174" y="226" width="874" height="40" rx="2"/>
+<rect class="f-amb" x="174" y="226" width="157.32" height="40" rx="2"/>
+<text class="f-aid" x="252.66" y="250.5" text-anchor="middle">tokens</text>
+<rect class="f-amb" x="331.32" y="226" width="192.28" height="40" rx="2"/>
+<text class="f-aid" x="427.46" y="250.5" text-anchor="middle">values</text>
+<rect class="f-amb" x="523.6" y="226" width="104.88" height="40" rx="2"/>
+<text class="f-aid" x="576.04" y="250.5" text-anchor="middle">strings</text>
+<path class="f-br" d="M174 220 L174 272"/>
+<text class="f-bit" x="178" y="217">mark</text>
+<text class="f-sub" x="182" y="282">taken front to back, never freed one by one</text>
+<text class="f-msg" x="24" y="330">a rewind</text>
+<text class="f-axl" x="24" y="346">Arena_Rewind</text>
+<rect class="f-gap" x="174" y="314" width="874" height="40" rx="2"/>
+<path class="f-br" d="M174 308 L174 360"/>
+<text class="f-bit" x="178" y="305">mark</text>
+<text class="f-sub" x="182" y="370">all of it back at once</text>
+<text class="f-msg" x="24" y="398">too much</text>
+<text class="f-axl" x="24" y="414">Arena_Alloc</text>
+<rect class="f-gap" x="174" y="382" width="874" height="40" rx="2"/>
+<rect class="f-amb" x="174" y="382" width="786.6" height="40" rx="2"/>
+<text class="f-aid" x="567.3" y="406.5" text-anchor="middle">a run that asks for more than is left</text>
+<rect class="f-fail" x="960.6" y="382" width="86.4" height="40" rx="2"/>
+<text class="f-sub" x="182" y="438">it gets 0 and the refusal is counted; the run stops with an error, and the rewind still gives it all back</text>
+<g class="mo-memory-arena mo-memory-arena-0"><rect class="f-now" x="174" y="226" width="157.32" height="40" rx="2"/></g>
+<g class="mo-memory-arena mo-memory-arena-1"><rect class="f-now" x="331.32" y="226" width="192.28" height="40" rx="2"/></g>
+<g class="mo-memory-arena mo-memory-arena-2"><rect class="f-now" x="523.6" y="226" width="104.88" height="40" rx="2"/></g>
+<g class="mo-memory-arena mo-memory-arena-3"><rect class="f-alt" x="171" y="223" width="880" height="46" rx="2"/></g>
+<g class="mo-memory-arena mo-memory-arena-4"><rect class="f-now" x="174" y="226" width="262.2" height="40" rx="2"/></g>
+<g class="mo-memory-arena mo-memory-arena-5"><rect class="f-now" x="436.2" y="226" width="139.84" height="40" rx="2"/></g>
+<g class="mo-memory-arena mo-memory-arena-6"><rect class="f-alt" x="171" y="223" width="880" height="46" rx="2"/></g>
+<g class="mo-memory-arena mo-memory-arena-7"><rect class="f-now" x="174" y="226" width="305.9" height="40" rx="2"/></g>
+<g class="mo-memory-arena mo-memory-arena-8"><rect class="f-now" x="479.9" y="226" width="349.6" height="40" rx="2"/></g>
+<g class="mo-memory-arena mo-memory-arena-9"><rect class="f-now" x="829.5" y="226" width="218.5" height="40" rx="2"/></g>
+<g class="mo-memory-arena mo-memory-arena-10"><rect class="f-alt" x="171" y="223" width="880" height="46" rx="2"/></g>
+<rect class="f-amb" x="24" y="459" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="468">taken by the run</text>
+<rect class="f-gap" x="158.48" y="459" width="18" height="12" rx="1"/>
+<text class="f-sub" x="184.48" y="468">free</text>
+<rect class="f-fail" x="232.6" y="459" width="12" height="12" rx="2"/>
+<text class="f-sub" x="255.6" y="468">not there: refused</text>
+<path class="f-br" d="M383.64 459 H379.64 V471 H383.64"/>
+<text class="f-sub" x="400.64" y="468">the mark</text>
+<style>.mo-memory-arena { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-memory-arena { animation-duration: 12s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-memory-arena { animation-play-state: paused; }
+figure.diagram .mo-memory-arena-0 { animation-name: mo-memory-arena-0; }
+figure.diagram .mo-memory-arena-1 { animation-name: mo-memory-arena-1; }
+figure.diagram .mo-memory-arena-2 { animation-name: mo-memory-arena-2; }
+figure.diagram .mo-memory-arena-3 { animation-name: mo-memory-arena-3; }
+figure.diagram .mo-memory-arena-4 { animation-name: mo-memory-arena-4; }
+figure.diagram .mo-memory-arena-5 { animation-name: mo-memory-arena-5; }
+figure.diagram .mo-memory-arena-6 { animation-name: mo-memory-arena-6; }
+figure.diagram .mo-memory-arena-7 { animation-name: mo-memory-arena-7; }
+figure.diagram .mo-memory-arena-8 { animation-name: mo-memory-arena-8; }
+figure.diagram .mo-memory-arena-9 { animation-name: mo-memory-arena-9; }
+figure.diagram .mo-memory-arena-10 { animation-name: mo-memory-arena-10; }
+}
+@keyframes mo-memory-arena-0 { 0.000% { opacity: 0 } 6.750% { opacity: 0 } 8.250% { opacity: 1 } 23.417% { opacity: 1 } 24.917% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-memory-arena-1 { 0.000% { opacity: 0 } 10.917% { opacity: 0 } 12.417% { opacity: 1 } 23.417% { opacity: 1 } 24.917% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-memory-arena-2 { 0.000% { opacity: 0 } 15.083% { opacity: 0 } 16.583% { opacity: 1 } 23.417% { opacity: 1 } 24.917% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-memory-arena-3 { 0.000% { opacity: 0 } 2.583% { opacity: 0 } 4.083% { opacity: 1 } 23.417% { opacity: 1 } 24.917% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-memory-arena-4 { 0.000% { opacity: 0 } 32.583% { opacity: 0 } 34.083% { opacity: 1 } 45.083% { opacity: 1 } 46.583% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-memory-arena-5 { 0.000% { opacity: 0 } 36.750% { opacity: 0 } 38.250% { opacity: 1 } 45.083% { opacity: 1 } 46.583% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-memory-arena-6 { 0.000% { opacity: 0 } 28.417% { opacity: 0 } 29.917% { opacity: 1 } 45.083% { opacity: 1 } 46.583% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-memory-arena-7 { 0.000% { opacity: 0 } 54.250% { opacity: 0 } 55.750% { opacity: 1 } 70.917% { opacity: 1 } 72.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-memory-arena-8 { 0.000% { opacity: 0 } 58.417% { opacity: 0 } 59.917% { opacity: 1 } 70.917% { opacity: 1 } 72.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-memory-arena-9 { 0.000% { opacity: 0 } 62.583% { opacity: 0 } 64.083% { opacity: 1 } 70.917% { opacity: 1 } 72.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-memory-arena-10 { 0.000% { opacity: 0 } 50.083% { opacity: 0 } 51.583% { opacity: 1 } 70.917% { opacity: 1 } 72.417% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

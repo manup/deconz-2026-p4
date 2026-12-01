@@ -1,0 +1,97 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="344" viewBox="-24 0 1120 344"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A NEW REST ID</text>
+<text class="f-lead" x="24" y="54">every id a row holds is never drawn again; lights fill the lowest gap, sensors never fill one</text>
+<text class="f-id" x="24" y="126">/lights</text>
+<text class="f-sub" x="24" y="142">the lowest from 1 no row holds</text>
+<text class="f-axl" x="24" y="102">MODEL_REST_ID_LOWEST_FREE</text>
+<rect class="f-blk" x="235" y="112" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="267.917" y="136.5" text-anchor="middle">1</text>
+<rect class="f-blk" x="302.833" y="112" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="335.75" y="136.5" text-anchor="middle">2</text>
+<rect class="f-blk" x="370.667" y="112" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="403.583" y="136.5" text-anchor="middle">3</text>
+<rect class="f-gap" x="438.5" y="112" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="471.417" y="136.5" text-anchor="middle">4</text>
+<rect class="f-blk" x="506.333" y="112" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="539.25" y="136.5" text-anchor="middle">5</text>
+<rect class="f-blk" x="574.167" y="112" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="607.083" y="136.5" text-anchor="middle">6</text>
+<rect class="f-gap" x="642" y="112" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="674.917" y="136.5" text-anchor="middle">7</text>
+<rect class="f-gap" x="709.833" y="112" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="742.75" y="136.5" text-anchor="middle">8</text>
+<rect class="f-blk" x="777.667" y="112" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="810.583" y="136.5" text-anchor="middle">9</text>
+<rect class="f-gap" x="845.5" y="112" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="878.417" y="136.5" text-anchor="middle">10</text>
+<rect class="f-gap" x="913.333" y="112" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="946.25" y="136.5" text-anchor="middle">11</text>
+<rect class="f-gap" x="981.167" y="112" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="1014.08" y="136.5" text-anchor="middle">12</text>
+<text class="f-id" x="24" y="232">/sensors</text>
+<text class="f-sub" x="24" y="248">up from the largest held below 1000</text>
+<text class="f-axl" x="24" y="208">MODEL_REST_ID_AFTER_LARGEST</text>
+<rect class="f-blk" x="235" y="218" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="267.917" y="242.5" text-anchor="middle">1</text>
+<rect class="f-blk" x="302.833" y="218" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="335.75" y="242.5" text-anchor="middle">2</text>
+<rect class="f-blk" x="370.667" y="218" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="403.583" y="242.5" text-anchor="middle">3</text>
+<rect class="f-gap" x="438.5" y="218" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="471.417" y="242.5" text-anchor="middle">4</text>
+<rect class="f-blk" x="506.333" y="218" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="539.25" y="242.5" text-anchor="middle">5</text>
+<rect class="f-blk" x="574.167" y="218" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="607.083" y="242.5" text-anchor="middle">6</text>
+<rect class="f-gap" x="642" y="218" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="674.917" y="242.5" text-anchor="middle">7</text>
+<rect class="f-gap" x="709.833" y="218" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="742.75" y="242.5" text-anchor="middle">8</text>
+<rect class="f-blk" x="777.667" y="218" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="810.583" y="242.5" text-anchor="middle">9</text>
+<rect class="f-gap" x="845.5" y="218" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="878.417" y="242.5" text-anchor="middle">10</text>
+<rect class="f-gap" x="913.333" y="218" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="946.25" y="242.5" text-anchor="middle">11</text>
+<rect class="f-gap" x="981.167" y="218" width="65.8333" height="40" rx="2"/>
+<text class="f-id" x="1014.08" y="242.5" text-anchor="middle">12</text>
+<g class="mo-model-rest-ids-still"><rect class="f-now" x="438.5" y="112" width="65.8333" height="40" rx="2"/><text class="f-aid" x="471.417" y="136.5" text-anchor="middle">4</text></g>
+<g class="mo-model-rest-ids-still"><rect class="f-now" x="845.5" y="218" width="65.8333" height="40" rx="2"/><text class="f-aid" x="878.417" y="242.5" text-anchor="middle">10</text></g>
+<g class="mo-model-rest-ids mo-model-rest-ids-0"><rect class="f-alt" x="233" y="108" width="69.8333" height="48" rx="2"/></g>
+<g class="mo-model-rest-ids mo-model-rest-ids-1"><rect class="f-alt" x="300.833" y="108" width="69.8333" height="48" rx="2"/></g>
+<g class="mo-model-rest-ids mo-model-rest-ids-2"><rect class="f-alt" x="368.667" y="108" width="69.8333" height="48" rx="2"/></g>
+<g class="mo-model-rest-ids mo-model-rest-ids-3"><rect class="f-alt" x="436.5" y="108" width="69.8333" height="48" rx="2"/></g>
+<g class="mo-model-rest-ids mo-model-rest-ids-4"><rect class="f-now" x="438.5" y="112" width="65.8333" height="40" rx="2"/><text class="f-aid" x="471.417" y="136.5" text-anchor="middle">4</text></g>
+<g class="mo-model-rest-ids mo-model-rest-ids-5"><rect class="f-alt" x="775.667" y="214" width="69.8333" height="48" rx="2"/></g>
+<g class="mo-model-rest-ids mo-model-rest-ids-6"><rect class="f-alt" x="843.5" y="214" width="69.8333" height="48" rx="2"/></g>
+<g class="mo-model-rest-ids mo-model-rest-ids-7"><rect class="f-now" x="845.5" y="218" width="65.8333" height="40" rx="2"/><text class="f-aid" x="878.417" y="242.5" text-anchor="middle">10</text></g>
+<text class="f-sub" x="24" y="294">A new id is written in a row of its own, so deCONZ v2 finds it there too; a kept id of 1000, its old Daylight sensor's, starts no draw.</text>
+<rect class="f-blk" x="24" y="319" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="328">an id a row holds</text>
+<rect class="f-gap" x="163.76" y="319" width="18" height="12" rx="1"/>
+<text class="f-sub" x="189.76" y="328">free</text>
+<rect class="f-now" x="237.88" y="319" width="12" height="12" rx="2"/>
+<text class="f-sub" x="260.88" y="328">the id drawn for the new one</text>
+<style>.mo-model-rest-ids { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-model-rest-ids { animation-duration: 10s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-model-rest-ids { animation-play-state: paused; }
+figure.diagram .mo-model-rest-ids-still { opacity: 0; }
+figure.diagram .mo-model-rest-ids-0 { animation-name: mo-model-rest-ids-0; }
+figure.diagram .mo-model-rest-ids-1 { animation-name: mo-model-rest-ids-1; }
+figure.diagram .mo-model-rest-ids-2 { animation-name: mo-model-rest-ids-2; }
+figure.diagram .mo-model-rest-ids-3 { animation-name: mo-model-rest-ids-3; }
+figure.diagram .mo-model-rest-ids-4 { animation-name: mo-model-rest-ids-4; }
+figure.diagram .mo-model-rest-ids-5 { animation-name: mo-model-rest-ids-5; }
+figure.diagram .mo-model-rest-ids-6 { animation-name: mo-model-rest-ids-6; }
+figure.diagram .mo-model-rest-ids-7 { animation-name: mo-model-rest-ids-7; }
+}
+@keyframes mo-model-rest-ids-0 { 0.000% { opacity: 0 } 4.100% { opacity: 0 } 5.900% { opacity: 1 } 11.100% { opacity: 1 } 12.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-model-rest-ids-1 { 0.000% { opacity: 0 } 11.100% { opacity: 0 } 12.900% { opacity: 1 } 18.100% { opacity: 1 } 19.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-model-rest-ids-2 { 0.000% { opacity: 0 } 18.100% { opacity: 0 } 19.900% { opacity: 1 } 25.100% { opacity: 1 } 26.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-model-rest-ids-3 { 0.000% { opacity: 0 } 25.100% { opacity: 0 } 26.900% { opacity: 1 } 32.100% { opacity: 1 } 33.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-model-rest-ids-4 { 0.000% { opacity: 0 } 25.100% { opacity: 0 } 26.900% { opacity: 1 } 95.100% { opacity: 1 } 96.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-model-rest-ids-5 { 0.000% { opacity: 0 } 38.100% { opacity: 0 } 39.900% { opacity: 1 } 45.100% { opacity: 1 } 46.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-model-rest-ids-6 { 0.000% { opacity: 0 } 45.100% { opacity: 0 } 46.900% { opacity: 1 } 52.100% { opacity: 1 } 53.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-model-rest-ids-7 { 0.000% { opacity: 0 } 45.100% { opacity: 0 } 46.900% { opacity: 1 } 95.100% { opacity: 1 } 96.900% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

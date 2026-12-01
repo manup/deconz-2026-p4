@@ -1,0 +1,100 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="400" viewBox="-24 0 1120 400"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A RULE, FROM A PRESS TO ITS ACTIONS</text>
+<text class="f-lead" x="24" y="54">an event of the item a rule waits on marks it pending if every condition holds; its actions run at the next turn</text>
+<text class="f-lab" x="24" y="98">the events</text>
+<text class="f-sub" x="104.24" y="98">of one press</text>
+<path class="f-rule" d="M24 105 L234 105"/>
+<text class="f-lab" x="384" y="98">rule 3</text>
+<text class="f-sub" x="435.344" y="98">its conditions</text>
+<path class="f-rule" d="M384 105 L724 105"/>
+<text class="f-lab" x="788" y="98">its actions</text>
+<text class="f-sub" x="875.464" y="98">in order</text>
+<path class="f-rule" d="M788 105 L1048 105"/>
+<rect class="f-blk" x="24" y="124" width="210" height="46" rx="2"/>
+<text class="f-id" x="36" y="144">state/buttonevent</text>
+<text class="f-sub" x="36" y="160">/sensors/7, set to 1002</text>
+<rect class="f-blk" x="24" y="204" width="210" height="46" rx="2"/>
+<text class="f-id" x="36" y="224">state/lastupdated</text>
+<text class="f-sub" x="36" y="240">stamped by the same press</text>
+<rect class="f-blk" x="384" y="124" width="340" height="46" rx="2"/>
+<text class="f-id" x="396" y="144">state/buttonevent  eq 1002</text>
+<text class="f-sub" x="396" y="160">read: 1002, not its own event</text>
+<rect class="f-blk" x="384" y="204" width="340" height="46" rx="2"/>
+<text class="f-id" x="396" y="224">state/lastupdated  dx</text>
+<text class="f-sub" x="396" y="240">its own event: any set</text>
+<text class="f-ok" x="712" y="151" text-anchor="end">holds</text>
+<text class="f-ok" x="712" y="231" text-anchor="end">holds</text>
+<path class="f-back" d="M235 147 L382 147" marker-end="url(#a-line)"/>
+<text class="f-err" x="244" y="140">not a trigger</text>
+<path class="f-out" d="M235 227 L382 227" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="244" y="220">triggers</text>
+<text class="f-sub" x="244" y="242">a dx's item alone</text>
+<rect class="f-amb" x="459" y="294" width="190" height="46" rx="2"/>
+<text class="f-aid" x="554" y="314" text-anchor="middle">pending</text>
+<text class="f-asub" x="554" y="330" text-anchor="middle">fires at the next turn</text>
+<path class="f-out" d="M554 251 L554 292" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="562" y="276">Rules_OnItem: every condition holds</text>
+<rect class="f-blk" x="788" y="124" width="260" height="46" rx="2"/>
+<text class="f-id" x="800" y="144">PUT /groups/1/action</text>
+<text class="f-sub" x="800" y="160">{"on": true}</text>
+<text class="f-ok" x="1036" y="151" text-anchor="end">200</text>
+<rect class="f-blk" x="788" y="204" width="260" height="46" rx="2"/>
+<text class="f-id" x="800" y="224">PUT /lights/3/state</text>
+<text class="f-sub" x="800" y="240">{"alert": "select"}</text>
+<text class="f-ok" x="1036" y="231" text-anchor="end">200</text>
+<path class="f-out" d="M650 317 L760 317 L760 147 L786 147" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M760 227 L786 227" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="659" y="335">Rules_Turn</text>
+<text class="f-sub" x="659" y="349">each through api_write, as a client's</text>
+<text class="f-sub" x="788" y="272">a GET, a DELETE or an answer</text>
+<text class="f-sub" x="788" y="286">other than 200 ends the rest</text>
+<g class="mo-rule-run mo-rule-run-0"><rect class="f-now" x="24" y="124" width="210" height="46" rx="2"/><text class="f-aid" x="36" y="144">state/buttonevent</text><text class="f-asub" x="36" y="160">/sensors/7, set to 1002</text></g>
+<g class="mo-rule-run mo-rule-run-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rule-run mo-rule-run-2"><rect class="f-now" x="24" y="204" width="210" height="46" rx="2"/><text class="f-aid" x="36" y="224">state/lastupdated</text><text class="f-asub" x="36" y="240">stamped by the same press</text></g>
+<g class="mo-rule-run mo-rule-run-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rule-run mo-rule-run-4"><rect class="f-now" x="384" y="124" width="340" height="46" rx="2"/><text class="f-aid" x="396" y="144">state/buttonevent  eq 1002</text><text class="f-asub" x="396" y="160">read: 1002, not its own event</text></g>
+<g class="mo-rule-run mo-rule-run-5"><rect class="f-now" x="384" y="204" width="340" height="46" rx="2"/><text class="f-aid" x="396" y="224">state/lastupdated  dx</text><text class="f-asub" x="396" y="240">its own event: any set</text></g>
+<g class="mo-rule-run mo-rule-run-6"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rule-run mo-rule-run-7"><rect class="f-alt" x="455" y="290" width="198" height="54" rx="2"/></g>
+<g class="mo-rule-run mo-rule-run-8"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rule-run mo-rule-run-9"><rect class="f-now" x="788" y="124" width="260" height="46" rx="2"/><text class="f-aid" x="800" y="144">PUT /groups/1/action</text><text class="f-asub" x="800" y="160">{"on": true}</text></g>
+<g class="mo-rule-run mo-rule-run-10"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-rule-run mo-rule-run-11"><rect class="f-now" x="788" y="204" width="260" height="46" rx="2"/><text class="f-aid" x="800" y="224">PUT /lights/3/state</text><text class="f-asub" x="800" y="240">{"alert": "select"}</text></g>
+<rect class="f-blk" x="24" y="375" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="384">an event, a condition, an action</text>
+<rect class="f-amb" x="242.96" y="375" width="18" height="12" rx="1"/>
+<text class="f-sub" x="268.96" y="384">the rule pending</text>
+<path class="f-out" d="M377.44 381 L395.44 381"/>
+<text class="f-sub" x="403.44" y="384">what triggers, what runs</text>
+<path class="f-back" d="M554.16 381 L572.16 381"/>
+<text class="f-sub" x="580.16" y="384">an event that does not trigger</text>
+<style>.mo-rule-run { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-rule-run { animation-duration: 13s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-rule-run { animation-play-state: paused; }
+figure.diagram .mo-rule-run-0 { animation-name: mo-rule-run-0; }
+figure.diagram .mo-rule-run-1 { animation-name: mo-rule-run-1; }
+figure.diagram .mo-rule-run-2 { animation-name: mo-rule-run-2; }
+figure.diagram .mo-rule-run-3 { animation-name: mo-rule-run-3; }
+figure.diagram .mo-rule-run-4 { animation-name: mo-rule-run-4; }
+figure.diagram .mo-rule-run-5 { animation-name: mo-rule-run-5; }
+figure.diagram .mo-rule-run-6 { animation-name: mo-rule-run-6; }
+figure.diagram .mo-rule-run-7 { animation-name: mo-rule-run-7; }
+figure.diagram .mo-rule-run-8 { animation-name: mo-rule-run-8; }
+figure.diagram .mo-rule-run-9 { animation-name: mo-rule-run-9; }
+figure.diagram .mo-rule-run-10 { animation-name: mo-rule-run-10; }
+figure.diagram .mo-rule-run-11 { animation-name: mo-rule-run-11; }
+}
+@keyframes mo-rule-run-0 { 0.000% { opacity: 0 } 2.385% { opacity: 0 } 3.769% { opacity: 1 } 16.231% { opacity: 1 } 17.615% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-run-1 { 0.000% { opacity: 0; transform: translate(235px, 147px) } 5.538% { opacity: 0; transform: translate(235px, 147px) } 6.154% { opacity: 1; transform: translate(235px, 147px) } 10.769% { opacity: 1; transform: translate(382px, 147px) } 11.385% { opacity: 0; transform: translate(382px, 147px) } 100.000% { opacity: 0; transform: translate(382px, 147px) } }
+@keyframes mo-rule-run-2 { 0.000% { opacity: 0 } 16.231% { opacity: 0 } 17.615% { opacity: 1 } 36.231% { opacity: 1 } 37.615% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-run-3 { 0.000% { opacity: 0; transform: translate(235px, 227px) } 18.615% { opacity: 0; transform: translate(235px, 227px) } 19.231% { opacity: 1; transform: translate(235px, 227px) } 23.846% { opacity: 1; transform: translate(382px, 227px) } 24.462% { opacity: 0; transform: translate(382px, 227px) } 100.000% { opacity: 0; transform: translate(382px, 227px) } }
+@keyframes mo-rule-run-4 { 0.000% { opacity: 0 } 23.923% { opacity: 0 } 25.308% { opacity: 1 } 39.308% { opacity: 1 } 40.692% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-run-5 { 0.000% { opacity: 0 } 28.538% { opacity: 0 } 29.923% { opacity: 1 } 39.308% { opacity: 1 } 40.692% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-run-6 { 0.000% { opacity: 0; transform: translate(554px, 251px) } 36.308% { opacity: 0; transform: translate(554px, 251px) } 36.923% { opacity: 1; transform: translate(554px, 251px) } 40.000% { opacity: 1; transform: translate(554px, 292px) } 40.615% { opacity: 0; transform: translate(554px, 292px) } 100.000% { opacity: 0; transform: translate(554px, 292px) } }
+@keyframes mo-rule-run-7 { 0.000% { opacity: 0 } 39.308% { opacity: 0 } 40.692% { opacity: 1 } 53.154% { opacity: 1 } 54.538% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-run-8 { 0.000% { opacity: 0; transform: translate(650px, 317px) } 51.692% { opacity: 0; transform: translate(650px, 317px) } 52.308% { opacity: 1; transform: translate(650px, 317px) } 53.967% { opacity: 1; transform: translate(760px, 317px) } 56.531% { opacity: 1; transform: translate(760px, 147px) } 56.923% { opacity: 1; transform: translate(786px, 147px) } 57.538% { opacity: 0; transform: translate(786px, 147px) } 100.000% { opacity: 0; transform: translate(786px, 147px) } }
+@keyframes mo-rule-run-9 { 0.000% { opacity: 0 } 56.231% { opacity: 0 } 57.615% { opacity: 1 } 68.538% { opacity: 1 } 69.923% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-run-10 { 0.000% { opacity: 0; transform: translate(760px, 147px) } 65.538% { opacity: 0; transform: translate(760px, 147px) } 66.154% { opacity: 1; transform: translate(760px, 147px) } 68.476% { opacity: 1; transform: translate(760px, 227px) } 69.231% { opacity: 1; transform: translate(786px, 227px) } 69.846% { opacity: 0; transform: translate(786px, 227px) } 100.000% { opacity: 0; transform: translate(786px, 227px) } }
+@keyframes mo-rule-run-11 { 0.000% { opacity: 0 } 68.538% { opacity: 0 } 69.923% { opacity: 1 } 80.846% { opacity: 1 } 82.231% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

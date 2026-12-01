@@ -1,0 +1,114 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="522" viewBox="-24 0 1120 522"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">WHEN A CONDITION HOLDS</text>
+<text class="f-lead" x="24" y="54">on an event of its own item, a condition holds only when that event made it so</text>
+<text class="f-lab" x="24" y="120">the item</text>
+<text class="f-sub" x="24" y="136">its value at each set</text>
+<path class="f-rule" d="M174 198 L1048 198"/>
+<path class="f-out" d="M174 198 L246.833 198 L246.833 198 L392.5 198 L392.5 172.667 L538.167 172.667 L538.167 172.667 L683.833 172.667 L683.833 147.333 L829.5 147.333 L829.5 122 L975.167 122 L975.167 198 L1048 198"/>
+<circle class="k-ink" cx="246.833" cy="198" r="3.5"/>
+<text class="f-num" x="254.833" y="192">0</text>
+<circle class="k-ink" cx="392.5" cy="172.667" r="3.5"/>
+<text class="f-num" x="400.5" y="166.667">1</text>
+<circle class="k-ink" cx="538.167" cy="172.667" r="3.5"/>
+<text class="f-num" x="546.167" y="166.667">1</text>
+<circle class="k-ink" cx="683.833" cy="147.333" r="3.5"/>
+<text class="f-num" x="691.833" y="141.333">2</text>
+<circle class="k-ink" cx="829.5" cy="122" r="3.5"/>
+<text class="f-num" x="837.5" y="116">3</text>
+<circle class="k-ink" cx="975.167" cy="198" r="3.5"/>
+<text class="f-num" x="983.167" y="192">0</text>
+<text class="f-lab" x="24" y="228">its event</text>
+<text class="f-axl" x="246.833" y="228" text-anchor="middle">set 1</text>
+<text class="f-axl" x="392.5" y="228" text-anchor="middle">set 2</text>
+<text class="f-axl" x="538.167" y="228" text-anchor="middle">set 3</text>
+<text class="f-axl" x="683.833" y="228" text-anchor="middle">set 4</text>
+<text class="f-axl" x="829.5" y="228" text-anchor="middle">set 5</text>
+<text class="f-axl" x="975.167" y="228" text-anchor="middle">set 6</text>
+<rect class="f-blk" x="24" y="242" width="1024" height="34" rx="2"/>
+<text class="f-id" x="36" y="263.5">eq 1</text>
+<rect class="f-blk" x="24" y="282" width="1024" height="34" rx="2"/>
+<text class="f-id" x="36" y="303.5">ne 1</text>
+<rect class="f-blk" x="24" y="322" width="1024" height="34" rx="2"/>
+<text class="f-id" x="36" y="343.5">gt 1</text>
+<rect class="f-blk" x="24" y="362" width="1024" height="34" rx="2"/>
+<text class="f-id" x="36" y="383.5">lt 1</text>
+<rect class="f-blk" x="24" y="402" width="1024" height="34" rx="2"/>
+<text class="f-id" x="36" y="423.5">dx</text>
+<path class="f-life" d="M319.667 240 L319.667 438"/>
+<path class="f-life" d="M465.333 240 L465.333 438"/>
+<path class="f-life" d="M611 240 L611 438"/>
+<path class="f-life" d="M756.667 240 L756.667 438"/>
+<path class="f-life" d="M902.333 240 L902.333 438"/>
+<g class="mo-rule-edges-still"><rect class="f-pass" x="362.5" y="249" width="60" height="20" rx="3"/><text class="f-num" style="fill: var(--on-amber)" x="392.5" y="263" text-anchor="middle">holds</text></g>
+<g class="mo-rule-edges-still"><rect class="f-pass" x="653.833" y="289" width="60" height="20" rx="3"/><text class="f-num" style="fill: var(--on-amber)" x="683.833" y="303" text-anchor="middle">holds</text></g>
+<g class="mo-rule-edges-still"><rect class="f-pass" x="799.5" y="289" width="60" height="20" rx="3"/><text class="f-num" style="fill: var(--on-amber)" x="829.5" y="303" text-anchor="middle">holds</text></g>
+<g class="mo-rule-edges-still"><rect class="f-pass" x="945.167" y="289" width="60" height="20" rx="3"/><text class="f-num" style="fill: var(--on-amber)" x="975.167" y="303" text-anchor="middle">holds</text></g>
+<g class="mo-rule-edges-still"><rect class="f-pass" x="653.833" y="329" width="60" height="20" rx="3"/><text class="f-num" style="fill: var(--on-amber)" x="683.833" y="343" text-anchor="middle">holds</text></g>
+<g class="mo-rule-edges-still"><rect class="f-pass" x="945.167" y="369" width="60" height="20" rx="3"/><text class="f-num" style="fill: var(--on-amber)" x="975.167" y="383" text-anchor="middle">holds</text></g>
+<g class="mo-rule-edges-still"><rect class="f-pass" x="362.5" y="409" width="60" height="20" rx="3"/><text class="f-num" style="fill: var(--on-amber)" x="392.5" y="423" text-anchor="middle">holds</text></g>
+<g class="mo-rule-edges-still"><rect class="f-pass" x="653.833" y="409" width="60" height="20" rx="3"/><text class="f-num" style="fill: var(--on-amber)" x="683.833" y="423" text-anchor="middle">holds</text></g>
+<g class="mo-rule-edges-still"><rect class="f-pass" x="799.5" y="409" width="60" height="20" rx="3"/><text class="f-num" style="fill: var(--on-amber)" x="829.5" y="423" text-anchor="middle">holds</text></g>
+<g class="mo-rule-edges-still"><rect class="f-pass" x="945.167" y="409" width="60" height="20" rx="3"/><text class="f-num" style="fill: var(--on-amber)" x="975.167" y="423" text-anchor="middle">holds</text></g>
+<g class="mo-rule-edges mo-rule-edges-0"><rect class="f-alt" x="176" y="238" width="141.667" height="200" rx="2"/></g>
+<g class="mo-rule-edges mo-rule-edges-1"><rect class="f-alt" x="321.667" y="238" width="141.667" height="200" rx="2"/></g>
+<g class="mo-rule-edges mo-rule-edges-2"><rect class="f-pass" x="362.5" y="249" width="60" height="20" rx="3"/><text class="f-num" style="fill: var(--on-amber)" x="392.5" y="263" text-anchor="middle">holds</text></g>
+<g class="mo-rule-edges mo-rule-edges-3"><rect class="f-pass" x="362.5" y="409" width="60" height="20" rx="3"/><text class="f-num" style="fill: var(--on-amber)" x="392.5" y="423" text-anchor="middle">holds</text></g>
+<g class="mo-rule-edges mo-rule-edges-4"><rect class="f-alt" x="467.333" y="238" width="141.667" height="200" rx="2"/></g>
+<g class="mo-rule-edges mo-rule-edges-5"><rect class="f-alt" x="613" y="238" width="141.667" height="200" rx="2"/></g>
+<g class="mo-rule-edges mo-rule-edges-6"><rect class="f-pass" x="653.833" y="289" width="60" height="20" rx="3"/><text class="f-num" style="fill: var(--on-amber)" x="683.833" y="303" text-anchor="middle">holds</text></g>
+<g class="mo-rule-edges mo-rule-edges-7"><rect class="f-pass" x="653.833" y="329" width="60" height="20" rx="3"/><text class="f-num" style="fill: var(--on-amber)" x="683.833" y="343" text-anchor="middle">holds</text></g>
+<g class="mo-rule-edges mo-rule-edges-8"><rect class="f-pass" x="653.833" y="409" width="60" height="20" rx="3"/><text class="f-num" style="fill: var(--on-amber)" x="683.833" y="423" text-anchor="middle">holds</text></g>
+<g class="mo-rule-edges mo-rule-edges-9"><rect class="f-alt" x="758.667" y="238" width="141.667" height="200" rx="2"/></g>
+<g class="mo-rule-edges mo-rule-edges-10"><rect class="f-pass" x="799.5" y="289" width="60" height="20" rx="3"/><text class="f-num" style="fill: var(--on-amber)" x="829.5" y="303" text-anchor="middle">holds</text></g>
+<g class="mo-rule-edges mo-rule-edges-11"><rect class="f-pass" x="799.5" y="409" width="60" height="20" rx="3"/><text class="f-num" style="fill: var(--on-amber)" x="829.5" y="423" text-anchor="middle">holds</text></g>
+<g class="mo-rule-edges mo-rule-edges-12"><rect class="f-alt" x="904.333" y="238" width="141.667" height="200" rx="2"/></g>
+<g class="mo-rule-edges mo-rule-edges-13"><rect class="f-pass" x="945.167" y="289" width="60" height="20" rx="3"/><text class="f-num" style="fill: var(--on-amber)" x="975.167" y="303" text-anchor="middle">holds</text></g>
+<g class="mo-rule-edges mo-rule-edges-14"><rect class="f-pass" x="945.167" y="369" width="60" height="20" rx="3"/><text class="f-num" style="fill: var(--on-amber)" x="975.167" y="383" text-anchor="middle">holds</text></g>
+<g class="mo-rule-edges mo-rule-edges-15"><rect class="f-pass" x="945.167" y="409" width="60" height="20" rx="3"/><text class="f-num" style="fill: var(--on-amber)" x="975.167" y="423" text-anchor="middle">holds</text></g>
+<text class="f-sub" x="24" y="460">An event of another item only reads this one: eq 1 then holds while the value is 1.</text>
+<text class="f-sub" x="24" y="476">ddx, in and not in wait on time, a tick each second; stable never triggers, it is only read.</text>
+<rect class="f-pass" x="27" y="497" width="12" height="12" rx="2"/>
+<text class="f-sub" x="50" y="506">the condition holds at this set</text>
+<rect class="f-blk" x="237.68" y="497" width="18" height="12" rx="1"/>
+<text class="f-sub" x="263.68" y="506">a condition on the item</text>
+<path class="f-out" d="M409.12 503 L427.12 503"/>
+<text class="f-sub" x="435.12" y="506">the item's value</text>
+<style>.mo-rule-edges { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-rule-edges { animation-duration: 12s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-rule-edges { animation-play-state: paused; }
+figure.diagram .mo-rule-edges-still { opacity: 0; }
+figure.diagram .mo-rule-edges-0 { animation-name: mo-rule-edges-0; }
+figure.diagram .mo-rule-edges-1 { animation-name: mo-rule-edges-1; }
+figure.diagram .mo-rule-edges-2 { animation-name: mo-rule-edges-2; }
+figure.diagram .mo-rule-edges-3 { animation-name: mo-rule-edges-3; }
+figure.diagram .mo-rule-edges-4 { animation-name: mo-rule-edges-4; }
+figure.diagram .mo-rule-edges-5 { animation-name: mo-rule-edges-5; }
+figure.diagram .mo-rule-edges-6 { animation-name: mo-rule-edges-6; }
+figure.diagram .mo-rule-edges-7 { animation-name: mo-rule-edges-7; }
+figure.diagram .mo-rule-edges-8 { animation-name: mo-rule-edges-8; }
+figure.diagram .mo-rule-edges-9 { animation-name: mo-rule-edges-9; }
+figure.diagram .mo-rule-edges-10 { animation-name: mo-rule-edges-10; }
+figure.diagram .mo-rule-edges-11 { animation-name: mo-rule-edges-11; }
+figure.diagram .mo-rule-edges-12 { animation-name: mo-rule-edges-12; }
+figure.diagram .mo-rule-edges-13 { animation-name: mo-rule-edges-13; }
+figure.diagram .mo-rule-edges-14 { animation-name: mo-rule-edges-14; }
+figure.diagram .mo-rule-edges-15 { animation-name: mo-rule-edges-15; }
+}
+@keyframes mo-rule-edges-0 { 0.000% { opacity: 0 } 4.250% { opacity: 0 } 5.750% { opacity: 1 } 16.750% { opacity: 1 } 18.250% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-edges-1 { 0.000% { opacity: 0 } 16.750% { opacity: 0 } 18.250% { opacity: 1 } 29.250% { opacity: 1 } 30.750% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-edges-2 { 0.000% { opacity: 0 } 18.417% { opacity: 0 } 19.917% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-edges-3 { 0.000% { opacity: 0 } 18.417% { opacity: 0 } 19.917% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-edges-4 { 0.000% { opacity: 0 } 29.250% { opacity: 0 } 30.750% { opacity: 1 } 41.750% { opacity: 1 } 43.250% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-edges-5 { 0.000% { opacity: 0 } 41.750% { opacity: 0 } 43.250% { opacity: 1 } 54.250% { opacity: 1 } 55.750% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-edges-6 { 0.000% { opacity: 0 } 43.417% { opacity: 0 } 44.917% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-edges-7 { 0.000% { opacity: 0 } 43.417% { opacity: 0 } 44.917% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-edges-8 { 0.000% { opacity: 0 } 43.417% { opacity: 0 } 44.917% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-edges-9 { 0.000% { opacity: 0 } 54.250% { opacity: 0 } 55.750% { opacity: 1 } 66.750% { opacity: 1 } 68.250% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-edges-10 { 0.000% { opacity: 0 } 55.917% { opacity: 0 } 57.417% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-edges-11 { 0.000% { opacity: 0 } 55.917% { opacity: 0 } 57.417% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-edges-12 { 0.000% { opacity: 0 } 66.750% { opacity: 0 } 68.250% { opacity: 1 } 79.250% { opacity: 1 } 80.750% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-edges-13 { 0.000% { opacity: 0 } 68.417% { opacity: 0 } 69.917% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-edges-14 { 0.000% { opacity: 0 } 68.417% { opacity: 0 } 69.917% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-edges-15 { 0.000% { opacity: 0 } 68.417% { opacity: 0 } 69.917% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

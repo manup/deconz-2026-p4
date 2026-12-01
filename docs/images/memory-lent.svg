@@ -1,0 +1,88 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="470" viewBox="-24 0 1120 470"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">LENT MEMORY</text>
+<text class="f-lead" x="24" y="54">one owner at a time: the lender touches it again only once it is given back</text>
+<text class="f-msg" x="24" y="102">a body slot</text>
+<text class="f-sub" x="24" y="137">io thread</text>
+<text class="f-sub" x="24" y="207">core thread</text>
+<path class="f-life" d="M174 133 L1048 133"/>
+<path class="f-life" d="M174 203 L1048 203"/>
+<rect class="f-blk" x="174" y="118" width="244.72" height="30" rx="2"/>
+<text class="f-id" x="296.36" y="137.5" text-anchor="middle">fills it with the body</text>
+<rect class="f-amb" x="418.72" y="188" width="384.56" height="30" rx="2"/>
+<text class="f-aid" x="611" y="207.5" text-anchor="middle">the REST actor's: copied out, parsed</text>
+<rect class="f-blk" x="803.28" y="118" width="244.72" height="30" rx="2"/>
+<text class="f-id" x="925.64" y="137.5" text-anchor="middle">the lender's again</text>
+<rect class="f-gap" x="418.72" y="118" width="384.56" height="30" rx="2"/>
+<text class="f-sub" x="611" y="137" text-anchor="middle">not touched</text>
+<path class="f-out" d="M418.72 149 L418.72 186" marker-end="url(#a-ink)"/>
+<path class="f-back" d="M803.28 187 L803.28 150" marker-end="url(#a-line)"/>
+<text class="f-msg" x="426.72" y="166">HTTP_M_REQUEST</text>
+<text class="f-sub" x="426.72" y="180">the slot's number</text>
+<text class="f-msg" x="795.28" y="166" text-anchor="end">HTTP_M_ANSWER</text>
+<text class="f-sub" x="795.28" y="180" text-anchor="end">the slot back</text>
+<text class="f-msg" x="24" y="272">a save</text>
+<text class="f-sub" x="24" y="307">core thread</text>
+<text class="f-sub" x="24" y="377">store thread</text>
+<path class="f-life" d="M174 303 L1048 303"/>
+<path class="f-life" d="M174 373 L1048 373"/>
+<rect class="f-blk" x="174" y="288" width="244.72" height="30" rx="2"/>
+<text class="f-id" x="296.36" y="307.5" text-anchor="middle">fills it: rows, items</text>
+<rect class="f-amb" x="418.72" y="358" width="384.56" height="30" rx="2"/>
+<text class="f-aid" x="611" y="377.5" text-anchor="middle">the store's: written in its job</text>
+<rect class="f-blk" x="803.28" y="288" width="244.72" height="30" rx="2"/>
+<text class="f-id" x="925.64" y="307.5" text-anchor="middle">the lender's again</text>
+<rect class="f-gap" x="418.72" y="288" width="384.56" height="30" rx="2"/>
+<text class="f-sub" x="611" y="307" text-anchor="middle">not touched</text>
+<path class="f-out" d="M418.72 319 L418.72 356" marker-end="url(#a-ink)"/>
+<path class="f-back" d="M803.28 357 L803.28 320" marker-end="url(#a-line)"/>
+<text class="f-msg" x="426.72" y="336">STORE_M_JOB</text>
+<text class="f-sub" x="426.72" y="350">the job's address</text>
+<text class="f-msg" x="795.28" y="336" text-anchor="end">STORE_M_JOB_DONE</text>
+<text class="f-sub" x="795.28" y="350" text-anchor="end">after the commit</text>
+<text class="f-sub" x="24" y="424">The messages carry a number or an address, never the bytes; the memory stays where its owner keeps it.</text>
+<g class="mo-memory-lent mo-memory-lent-0"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-memory-lent mo-memory-lent-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-memory-lent mo-memory-lent-2"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-memory-lent mo-memory-lent-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-memory-lent mo-memory-lent-4"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-memory-lent mo-memory-lent-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-memory-lent mo-memory-lent-6"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-memory-lent mo-memory-lent-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-memory-lent mo-memory-lent-8"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-memory-lent mo-memory-lent-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<rect class="f-blk" x="24" y="445" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="454">the lender holds it</text>
+<rect class="f-amb" x="174.32" y="445" width="18" height="12" rx="1"/>
+<text class="f-sub" x="200.32" y="454">lent: the borrower holds it</text>
+<rect class="f-gap" x="366.88" y="445" width="18" height="12" rx="1"/>
+<text class="f-sub" x="392.88" y="454">the lender's hands off</text>
+<path class="f-out" d="M533.04 451 L551.04 451"/>
+<text class="f-sub" x="559.04" y="454">lent</text>
+<path class="f-back" d="M604.16 451 L622.16 451"/>
+<text class="f-sub" x="630.16" y="454">given back</text>
+<style>.mo-memory-lent { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-memory-lent { animation-duration: 10s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-memory-lent { animation-play-state: paused; }
+figure.diagram .mo-memory-lent-0 { animation-name: mo-memory-lent-0; }
+figure.diagram .mo-memory-lent-1 { animation-name: mo-memory-lent-1; }
+figure.diagram .mo-memory-lent-2 { animation-name: mo-memory-lent-2; }
+figure.diagram .mo-memory-lent-3 { animation-name: mo-memory-lent-3; }
+figure.diagram .mo-memory-lent-4 { animation-name: mo-memory-lent-4; }
+figure.diagram .mo-memory-lent-5 { animation-name: mo-memory-lent-5; }
+figure.diagram .mo-memory-lent-6 { animation-name: mo-memory-lent-6; }
+figure.diagram .mo-memory-lent-7 { animation-name: mo-memory-lent-7; }
+figure.diagram .mo-memory-lent-8 { animation-name: mo-memory-lent-8; }
+figure.diagram .mo-memory-lent-9 { animation-name: mo-memory-lent-9; }
+}
+@keyframes mo-memory-lent-0 { 0.000% { opacity: 0; transform: translate(174px, 110px) } 3.200% { opacity: 0; transform: translate(174px, 110px) } 4.000% { opacity: 1; transform: translate(174px, 110px) } 14.000% { opacity: 1; transform: translate(418.72px, 110px) } 14.800% { opacity: 0; transform: translate(418.72px, 110px) } 100.000% { opacity: 0; transform: translate(418.72px, 110px) } }
+@keyframes mo-memory-lent-1 { 0.000% { opacity: 0; transform: translate(418.72px, 149px) } 13.200% { opacity: 0; transform: translate(418.72px, 149px) } 14.000% { opacity: 1; transform: translate(418.72px, 149px) } 18.000% { opacity: 1; transform: translate(418.72px, 186px) } 18.800% { opacity: 0; transform: translate(418.72px, 186px) } 100.000% { opacity: 0; transform: translate(418.72px, 186px) } }
+@keyframes mo-memory-lent-2 { 0.000% { opacity: 0; transform: translate(418.72px, 226px) } 17.200% { opacity: 0; transform: translate(418.72px, 226px) } 18.000% { opacity: 1; transform: translate(418.72px, 226px) } 32.000% { opacity: 1; transform: translate(803.28px, 226px) } 32.800% { opacity: 0; transform: translate(803.28px, 226px) } 100.000% { opacity: 0; transform: translate(803.28px, 226px) } }
+@keyframes mo-memory-lent-3 { 0.000% { opacity: 0; transform: translate(803.28px, 187px) } 31.200% { opacity: 0; transform: translate(803.28px, 187px) } 32.000% { opacity: 1; transform: translate(803.28px, 187px) } 36.000% { opacity: 1; transform: translate(803.28px, 150px) } 36.800% { opacity: 0; transform: translate(803.28px, 150px) } 100.000% { opacity: 0; transform: translate(803.28px, 150px) } }
+@keyframes mo-memory-lent-4 { 0.000% { opacity: 0; transform: translate(803.28px, 110px) } 35.200% { opacity: 0; transform: translate(803.28px, 110px) } 36.000% { opacity: 1; transform: translate(803.28px, 110px) } 46.000% { opacity: 1; transform: translate(1048px, 110px) } 46.800% { opacity: 0; transform: translate(1048px, 110px) } 100.000% { opacity: 0; transform: translate(1048px, 110px) } }
+@keyframes mo-memory-lent-5 { 0.000% { opacity: 0; transform: translate(174px, 280px) } 51.200% { opacity: 0; transform: translate(174px, 280px) } 52.000% { opacity: 1; transform: translate(174px, 280px) } 62.000% { opacity: 1; transform: translate(418.72px, 280px) } 62.800% { opacity: 0; transform: translate(418.72px, 280px) } 100.000% { opacity: 0; transform: translate(418.72px, 280px) } }
+@keyframes mo-memory-lent-6 { 0.000% { opacity: 0; transform: translate(418.72px, 319px) } 61.200% { opacity: 0; transform: translate(418.72px, 319px) } 62.000% { opacity: 1; transform: translate(418.72px, 319px) } 66.000% { opacity: 1; transform: translate(418.72px, 356px) } 66.800% { opacity: 0; transform: translate(418.72px, 356px) } 100.000% { opacity: 0; transform: translate(418.72px, 356px) } }
+@keyframes mo-memory-lent-7 { 0.000% { opacity: 0; transform: translate(418.72px, 396px) } 65.200% { opacity: 0; transform: translate(418.72px, 396px) } 66.000% { opacity: 1; transform: translate(418.72px, 396px) } 80.000% { opacity: 1; transform: translate(803.28px, 396px) } 80.800% { opacity: 0; transform: translate(803.28px, 396px) } 100.000% { opacity: 0; transform: translate(803.28px, 396px) } }
+@keyframes mo-memory-lent-8 { 0.000% { opacity: 0; transform: translate(803.28px, 357px) } 79.200% { opacity: 0; transform: translate(803.28px, 357px) } 80.000% { opacity: 1; transform: translate(803.28px, 357px) } 84.000% { opacity: 1; transform: translate(803.28px, 320px) } 84.800% { opacity: 0; transform: translate(803.28px, 320px) } 100.000% { opacity: 0; transform: translate(803.28px, 320px) } }
+@keyframes mo-memory-lent-9 { 0.000% { opacity: 0; transform: translate(803.28px, 280px) } 83.200% { opacity: 0; transform: translate(803.28px, 280px) } 84.000% { opacity: 1; transform: translate(803.28px, 280px) } 94.000% { opacity: 1; transform: translate(1048px, 280px) } 94.800% { opacity: 0; transform: translate(1048px, 280px) } 100.000% { opacity: 0; transform: translate(1048px, 280px) } }</style>
+</svg>

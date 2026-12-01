@@ -1,0 +1,150 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="416" viewBox="-24 0 1120 416"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">THE TIMER THREAD</text>
+<text class="f-lead" x="24" y="54">each round takes its messages, sends every timer run out, earliest first, then sleeps one tick</text>
+<rect class="f-band" x="24" y="82" width="298" height="256" rx="3"/>
+<text class="f-cap" x="32" y="96">TIMER THREAD · ONE ROUND</text>
+<rect class="f-blk" x="60" y="116" width="250" height="54" rx="2"/>
+<text class="f-id" x="72" y="140">AM_Tick</text>
+<text class="f-sub" x="72" y="156">starts arm, stops disarm</text>
+<rect class="f-blk" x="60" y="198" width="250" height="54" rx="2"/>
+<text class="f-id" x="72" y="222">TimerTable_TakeExpired</text>
+<text class="f-sub" x="72" y="238">each run out, earliest first</text>
+<rect class="f-blk" x="60" y="280" width="250" height="54" rx="2"/>
+<text class="f-id" x="72" y="304">U_thread_msleep</text>
+<text class="f-sub" x="72" y="320">TIMER_TICK_MS: 10 ms</text>
+<path class="f-out" d="M185 171 L185 196" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M185 253 L185 278" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M59 307 L42 307 L42 143 L58 143" marker-end="url(#a-ink)"/>
+<text class="f-lab" x="374" y="164">the table</text>
+<text class="f-sub" x="447.016" y="164">TIMER_MAX rows, by owner and id</text>
+<path class="f-rule" d="M374 171 L704 171"/>
+<text class="f-axl" x="374" y="190">owner</text>
+<text class="f-axl" x="494" y="190">id</text>
+<text class="f-axl" x="574" y="190">runs out in</text>
+<rect class="f-blk" x="374" y="198" width="330" height="40" rx="2"/>
+<text class="f-id" x="386" y="222.5">supervisor</text>
+<text class="f-msg" x="494" y="222.5">6</text>
+<rect class="f-blk" x="374" y="244" width="330" height="40" rx="2"/>
+<text class="f-id" x="386" y="268.5">model</text>
+<text class="f-msg" x="494" y="268.5">812</text>
+<rect class="f-blk" x="374" y="290" width="330" height="40" rx="2"/>
+<text class="f-id" x="386" y="314.5">stats</text>
+<text class="f-msg" x="494" y="314.5">65536</text>
+<path class="f-out" d="M311 225 L372 225" marker-end="url(#a-ink)"/>
+<rect class="f-tag" x="760" y="123" width="288" height="40" rx="2"/>
+<text class="f-id" x="772" y="140">any actor</text>
+<text class="f-sub" x="772" y="156">arms a timer, or stops it</text>
+<path class="f-out" d="M759 143 L312 143" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="748" y="121" text-anchor="end">TIMER_M_START, TIMER_M_STOP</text>
+<text class="f-sub" x="748" y="136" text-anchor="end">a start is refused when every row is taken</text>
+<rect class="f-tag" x="760" y="244" width="288" height="40" rx="2"/>
+<text class="f-id" x="772" y="261">the owner's queue</text>
+<text class="f-sub" x="772" y="277">TIMER_M_EXPIRED, its id</text>
+<path class="f-back" d="M705 264 L758 264" marker-end="url(#a-line)"/>
+<g class="mo-runtime-timer-still"><text class="f-msg" x="574" y="222.5">14950 ms</text></g>
+<g class="mo-runtime-timer-still"><rect class="f-now" x="374" y="244" width="330" height="40" rx="2"/><text class="f-aid" x="386" y="268.5">model</text><text class="f-msg" style="fill: var(--on-amber)" x="494" y="268.5">812</text><text class="f-msg" style="fill: var(--on-amber)" x="574" y="268.5">0 ms</text></g>
+<g class="mo-runtime-timer-still"><text class="f-msg" x="574" y="314.5">960 ms</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-0"><text class="f-msg" x="574" y="222.5">14980 ms</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-1"><text class="f-msg" x="574" y="268.5">30 ms</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-2"><text class="f-msg" x="574" y="314.5">990 ms</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-3"><rect class="f-now" x="60" y="116" width="250" height="54" rx="2"/><text class="f-aid" x="72" y="140">AM_Tick</text><text class="f-asub" x="72" y="156">starts arm, stops disarm</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-4"><rect class="f-now" x="60" y="198" width="250" height="54" rx="2"/><text class="f-aid" x="72" y="222">TimerTable_TakeExpired</text><text class="f-asub" x="72" y="238">each run out, earliest first</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-5"><rect class="f-now" x="60" y="280" width="250" height="54" rx="2"/><text class="f-aid" x="72" y="304">U_thread_msleep</text><text class="f-asub" x="72" y="320">TIMER_TICK_MS: 10 ms</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-6"><text class="f-msg" x="574" y="222.5">14970 ms</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-7"><text class="f-msg" x="574" y="268.5">20 ms</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-8"><text class="f-msg" x="574" y="314.5">980 ms</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-9"><rect class="f-now" x="60" y="116" width="250" height="54" rx="2"/><text class="f-aid" x="72" y="140">AM_Tick</text><text class="f-asub" x="72" y="156">starts arm, stops disarm</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-10"><rect class="f-now" x="60" y="198" width="250" height="54" rx="2"/><text class="f-aid" x="72" y="222">TimerTable_TakeExpired</text><text class="f-asub" x="72" y="238">each run out, earliest first</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-11"><rect class="f-now" x="60" y="280" width="250" height="54" rx="2"/><text class="f-aid" x="72" y="304">U_thread_msleep</text><text class="f-asub" x="72" y="320">TIMER_TICK_MS: 10 ms</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-12"><text class="f-msg" x="574" y="222.5">14960 ms</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-13"><text class="f-msg" x="574" y="268.5">10 ms</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-14"><text class="f-msg" x="574" y="314.5">970 ms</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-15"><rect class="f-now" x="60" y="116" width="250" height="54" rx="2"/><text class="f-aid" x="72" y="140">AM_Tick</text><text class="f-asub" x="72" y="156">starts arm, stops disarm</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-16"><rect class="f-now" x="60" y="198" width="250" height="54" rx="2"/><text class="f-aid" x="72" y="222">TimerTable_TakeExpired</text><text class="f-asub" x="72" y="238">each run out, earliest first</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-17"><rect class="f-now" x="60" y="280" width="250" height="54" rx="2"/><text class="f-aid" x="72" y="304">U_thread_msleep</text><text class="f-asub" x="72" y="320">TIMER_TICK_MS: 10 ms</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-18"><text class="f-msg" x="574" y="222.5">14950 ms</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-19"><rect class="f-now" x="374" y="244" width="330" height="40" rx="2"/><text class="f-aid" x="386" y="268.5">model</text><text class="f-msg" style="fill: var(--on-amber)" x="494" y="268.5">812</text><text class="f-msg" style="fill: var(--on-amber)" x="574" y="268.5">0 ms</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-20"><text class="f-msg" x="574" y="314.5">960 ms</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-21"><rect class="f-now" x="60" y="116" width="250" height="54" rx="2"/><text class="f-aid" x="72" y="140">AM_Tick</text><text class="f-asub" x="72" y="156">starts arm, stops disarm</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-22"><rect class="f-now" x="60" y="198" width="250" height="54" rx="2"/><text class="f-aid" x="72" y="222">TimerTable_TakeExpired</text><text class="f-asub" x="72" y="238">each run out, earliest first</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-23"><rect class="f-now" x="60" y="280" width="250" height="54" rx="2"/><text class="f-aid" x="72" y="304">U_thread_msleep</text><text class="f-asub" x="72" y="320">TIMER_TICK_MS: 10 ms</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-24"><text class="f-msg" x="574" y="222.5">14940 ms</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-25"><text class="f-msg" x="574" y="314.5">950 ms</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-26"><rect class="f-now" x="60" y="116" width="250" height="54" rx="2"/><text class="f-aid" x="72" y="140">AM_Tick</text><text class="f-asub" x="72" y="156">starts arm, stops disarm</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-27"><rect class="f-now" x="60" y="198" width="250" height="54" rx="2"/><text class="f-aid" x="72" y="222">TimerTable_TakeExpired</text><text class="f-asub" x="72" y="238">each run out, earliest first</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-28"><rect class="f-now" x="60" y="280" width="250" height="54" rx="2"/><text class="f-aid" x="72" y="304">U_thread_msleep</text><text class="f-asub" x="72" y="320">TIMER_TICK_MS: 10 ms</text></g>
+<g class="mo-runtime-timer mo-runtime-timer-29"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<rect class="f-blk" x="24" y="369" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="378">a step of the round, a row</text>
+<rect class="f-now" x="214.28" y="369" width="12" height="12" rx="2"/>
+<text class="f-sub" x="237.28" y="378">a timer run out</text>
+<path class="f-back" d="M340.48 375 L358.48 375"/>
+<text class="f-sub" x="366.48" y="378">its expiry</text>
+<text class="f-sub" x="24" y="400">not to scale: a round is one tick, 10 ms; a timer is sent on the first round after it runs out</text>
+<style>.mo-runtime-timer { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-runtime-timer { animation-duration: 9s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-runtime-timer { animation-play-state: paused; }
+figure.diagram .mo-runtime-timer-still { opacity: 0; }
+figure.diagram .mo-runtime-timer-0 { animation-name: mo-runtime-timer-0; }
+figure.diagram .mo-runtime-timer-1 { animation-name: mo-runtime-timer-1; }
+figure.diagram .mo-runtime-timer-2 { animation-name: mo-runtime-timer-2; }
+figure.diagram .mo-runtime-timer-3 { animation-name: mo-runtime-timer-3; }
+figure.diagram .mo-runtime-timer-4 { animation-name: mo-runtime-timer-4; }
+figure.diagram .mo-runtime-timer-5 { animation-name: mo-runtime-timer-5; }
+figure.diagram .mo-runtime-timer-6 { animation-name: mo-runtime-timer-6; }
+figure.diagram .mo-runtime-timer-7 { animation-name: mo-runtime-timer-7; }
+figure.diagram .mo-runtime-timer-8 { animation-name: mo-runtime-timer-8; }
+figure.diagram .mo-runtime-timer-9 { animation-name: mo-runtime-timer-9; }
+figure.diagram .mo-runtime-timer-10 { animation-name: mo-runtime-timer-10; }
+figure.diagram .mo-runtime-timer-11 { animation-name: mo-runtime-timer-11; }
+figure.diagram .mo-runtime-timer-12 { animation-name: mo-runtime-timer-12; }
+figure.diagram .mo-runtime-timer-13 { animation-name: mo-runtime-timer-13; }
+figure.diagram .mo-runtime-timer-14 { animation-name: mo-runtime-timer-14; }
+figure.diagram .mo-runtime-timer-15 { animation-name: mo-runtime-timer-15; }
+figure.diagram .mo-runtime-timer-16 { animation-name: mo-runtime-timer-16; }
+figure.diagram .mo-runtime-timer-17 { animation-name: mo-runtime-timer-17; }
+figure.diagram .mo-runtime-timer-18 { animation-name: mo-runtime-timer-18; }
+figure.diagram .mo-runtime-timer-19 { animation-name: mo-runtime-timer-19; }
+figure.diagram .mo-runtime-timer-20 { animation-name: mo-runtime-timer-20; }
+figure.diagram .mo-runtime-timer-21 { animation-name: mo-runtime-timer-21; }
+figure.diagram .mo-runtime-timer-22 { animation-name: mo-runtime-timer-22; }
+figure.diagram .mo-runtime-timer-23 { animation-name: mo-runtime-timer-23; }
+figure.diagram .mo-runtime-timer-24 { animation-name: mo-runtime-timer-24; }
+figure.diagram .mo-runtime-timer-25 { animation-name: mo-runtime-timer-25; }
+figure.diagram .mo-runtime-timer-26 { animation-name: mo-runtime-timer-26; }
+figure.diagram .mo-runtime-timer-27 { animation-name: mo-runtime-timer-27; }
+figure.diagram .mo-runtime-timer-28 { animation-name: mo-runtime-timer-28; }
+figure.diagram .mo-runtime-timer-29 { animation-name: mo-runtime-timer-29; }
+}
+@keyframes mo-runtime-timer-0 { 0.000% { opacity: 0 } 4.444% { opacity: 0 } 4.445% { opacity: 1 } 22.222% { opacity: 1 } 22.223% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-1 { 0.000% { opacity: 0 } 4.444% { opacity: 0 } 4.445% { opacity: 1 } 22.222% { opacity: 1 } 22.223% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-2 { 0.000% { opacity: 0 } 4.444% { opacity: 0 } 4.445% { opacity: 1 } 22.222% { opacity: 1 } 22.223% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-3 { 0.000% { opacity: 0 } 3.444% { opacity: 0 } 5.444% { opacity: 1 } 9.370% { opacity: 1 } 11.370% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-4 { 0.000% { opacity: 0 } 9.370% { opacity: 0 } 11.370% { opacity: 1 } 15.296% { opacity: 1 } 17.296% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-5 { 0.000% { opacity: 0 } 15.296% { opacity: 0 } 17.296% { opacity: 1 } 21.222% { opacity: 1 } 23.222% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-6 { 0.000% { opacity: 0 } 22.222% { opacity: 0 } 22.223% { opacity: 1 } 40.000% { opacity: 1 } 40.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-7 { 0.000% { opacity: 0 } 22.222% { opacity: 0 } 22.223% { opacity: 1 } 40.000% { opacity: 1 } 40.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-8 { 0.000% { opacity: 0 } 22.222% { opacity: 0 } 22.223% { opacity: 1 } 40.000% { opacity: 1 } 40.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-9 { 0.000% { opacity: 0 } 21.222% { opacity: 0 } 23.222% { opacity: 1 } 27.148% { opacity: 1 } 29.148% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-10 { 0.000% { opacity: 0 } 27.148% { opacity: 0 } 29.148% { opacity: 1 } 33.074% { opacity: 1 } 35.074% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-11 { 0.000% { opacity: 0 } 33.074% { opacity: 0 } 35.074% { opacity: 1 } 39.000% { opacity: 1 } 41.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-12 { 0.000% { opacity: 0 } 40.000% { opacity: 0 } 40.001% { opacity: 1 } 57.778% { opacity: 1 } 57.779% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-13 { 0.000% { opacity: 0 } 40.000% { opacity: 0 } 40.001% { opacity: 1 } 57.778% { opacity: 1 } 57.779% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-14 { 0.000% { opacity: 0 } 40.000% { opacity: 0 } 40.001% { opacity: 1 } 57.778% { opacity: 1 } 57.779% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-15 { 0.000% { opacity: 0 } 39.000% { opacity: 0 } 41.000% { opacity: 1 } 44.926% { opacity: 1 } 46.926% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-16 { 0.000% { opacity: 0 } 44.926% { opacity: 0 } 46.926% { opacity: 1 } 50.852% { opacity: 1 } 52.852% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-17 { 0.000% { opacity: 0 } 50.852% { opacity: 0 } 52.852% { opacity: 1 } 56.778% { opacity: 1 } 58.778% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-18 { 0.000% { opacity: 0 } 57.778% { opacity: 0 } 57.779% { opacity: 1 } 75.556% { opacity: 1 } 75.557% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-19 { 0.000% { opacity: 0 } 57.778% { opacity: 0 } 57.779% { opacity: 1 } 75.556% { opacity: 1 } 75.557% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-20 { 0.000% { opacity: 0 } 57.778% { opacity: 0 } 57.779% { opacity: 1 } 75.556% { opacity: 1 } 75.557% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-21 { 0.000% { opacity: 0 } 56.778% { opacity: 0 } 58.778% { opacity: 1 } 62.704% { opacity: 1 } 64.704% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-22 { 0.000% { opacity: 0 } 62.704% { opacity: 0 } 64.704% { opacity: 1 } 68.630% { opacity: 1 } 70.630% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-23 { 0.000% { opacity: 0 } 68.630% { opacity: 0 } 70.630% { opacity: 1 } 74.556% { opacity: 1 } 76.556% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-24 { 0.000% { opacity: 0 } 75.556% { opacity: 0 } 75.557% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-25 { 0.000% { opacity: 0 } 75.556% { opacity: 0 } 75.557% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-26 { 0.000% { opacity: 0 } 74.556% { opacity: 0 } 76.556% { opacity: 1 } 80.481% { opacity: 1 } 82.481% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-27 { 0.000% { opacity: 0 } 80.481% { opacity: 0 } 82.481% { opacity: 1 } 86.407% { opacity: 1 } 88.407% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-28 { 0.000% { opacity: 0 } 86.407% { opacity: 0 } 88.407% { opacity: 1 } 92.333% { opacity: 1 } 94.333% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-29 { 0.000% { opacity: 0; transform: translate(705px, 264px) } 62.815% { opacity: 0; transform: translate(705px, 264px) } 63.704% { opacity: 1; transform: translate(705px, 264px) } 68.148% { opacity: 1; transform: translate(758px, 264px) } 69.037% { opacity: 0; transform: translate(758px, 264px) } 100.000% { opacity: 0; transform: translate(758px, 264px) } }</style>
+</svg>

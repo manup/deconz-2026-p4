@@ -72,6 +72,8 @@ The radio is a ConBee I, II or III on USB, or a RaspBee on a UART.
 - **timer.h**, the timer to any actor: a timeout arrives as a message.
 - **core_actor.h**, rest and stats to core: plain function calls on the core thread, the one seam that is not a message.
 
+![A timeline of the process across eight phases of main: options, setup, the DDF index, the runtime, the start, running, the stop and the shutdown. Under it, six thread lanes, core, timer, store, net0, io and discovery, each a bar from its actor's start in the runtime phase, the core's last, to its join at the shutdown. Running is highlighted: between the start and the stop main does nothing but wait for a signal. On the site a cursor walks the phases, each with a line on what main does in it. Not to scale.](images/arch-life.png)
+
 ## Data flow
 
 ![A sequence across five lifelines, from the REST client through http, the core thread and net to the device. In the part marked now, the command goes in and its id comes straight back. In the part marked later, the frame goes out to the device, the device reports its new state, and the outcome reaches the client on a WebSocket. The client's two answers are highlighted: the id at once, the outcome later.](images/dataflow.png)
@@ -80,9 +82,11 @@ A command is answered as soon as the model has taken it. Whether it reached the 
 
 ## Principles
 
-- **The logic stays pure.** net, model and device know no threads, messages or clocks. The actors call them and pass in the time. Keep it that way, or the tests can no longer drive them by hand.
+- **The logic stays pure.** net, model and device know no threads, messages or clocks. Keep it that way, or the tests can no longer drive them by hand.
 - **No heap.** Everything lives in static storage and arenas. Even SQLite and the actor service draw from fixed memory set aside at start.
 - **Stay compatible with deCONZ v2.** zll.db uses deCONZ v2's own tables, extended but never migrated, so the same file works with both programs. The REST API writes JSON exactly as deCONZ v2 does, so existing clients keep working.
+
+![Two columns side by side. In the process, on the core thread: the core actor, with a message from its queue, calls Device_OnIndication and Device_Turn on the device layer and the model, highlighted, handing in now, read once per message from Pl_MonotonicMs; what the layers ask goes through the DeviceSink out as messages, a NET_M_DATA_REQUEST to network 0. In a unit suite, with no thread at all: the test, with a frame it made up, makes the same calls with its own time, moved on by hand, and its own sink keeps what was asked, to check. The point: the layers cannot tell an actor from a test.](images/arch-pure.png)
 
 ## Related docs
 

@@ -10,6 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
+import motion  # noqa: E402
 from figure import MX, S2, S3, S4, D  # noqa: E402
 
 W = 1072
@@ -18,7 +19,7 @@ G = 24
 
 PATHS = ['src/core/core_actor.c', 'src/device/device.h', 'src/runtime/timer.h', 'src/store/store.h',
          'src/net/net_msg.h']
-SYMBOLS = ['Device_Turn', 'Device_NextDeadline', 'Timer_Start', 'Store_Submit', 'Pl_MonotonicMs',
+SYMBOLS = ['Device_Turn', 'Group_Turn', 'Schedules_Turn', 'Rules_Turn', 'Alarm_Turn', 'Device_NextDeadline', 'Timer_Start', 'Store_Submit', 'Pl_MonotonicMs',
            'Model_SetWallClock', 'Device_OnIndication', 'Device_Restore', 'NET_M_DATA_REQUEST',
            'LIFECYCLE_M_START', 'LIFECYCLE_M_STOP']
 
@@ -66,7 +67,7 @@ def build():
     by1 = yd + BH + 16
     f.band(bx0, by0, W - MX - bx0, by1 - by0, 'AFTER EVERY MESSAGE')
     yd = ym - BH / 2.0
-    close = [('turn the layer', 'every deadline due'), ('arm the timer', 'the earliest deadline'),
+    close = [('turn them all', 'each deadline due'), ('arm the timer', 'the earliest deadline'),
              ('next save', 'one device due, if any')]
     xs_ = [xd + i * (wd + 20) for i in range(3)]
     for (name, sub), x in zip(close, xs_):
@@ -87,6 +88,27 @@ def build():
     for (name, sub), x in zip(outs, xs_):
         f.block(x, yo, wd, BH, name, sub, 'tag')
         f.arrow([(x + wd / 2.0, yd + BH + 2), (x + wd / 2.0, yo - 2)], back=True)
+
+    # on the site: a frame from network 0 taken through, then the closing steps in turn
+    m = motion.Motion(f, 'core-turn', period=10)
+
+    def lit(x, y, w, name, sub):
+        return (motion.rect(x, y, w, BH, 'f-now') + motion.text(x + S3, y + BH / 2.0 - 3, name, 'f-aid') +
+                motion.text(x + S3, y + BH / 2.0 + 13, sub, 'f-asub'))
+
+    m.travel([(xa + wa + 2, ym), (xb - 2, ym)], 0.4, 0.9)
+    m.at(0.9, 2.0, lit(xb, ym - BH / 2.0, wb, 'the clock', 'read once: now'))
+    m.travel([(xb + wb + 2, ym), (xj, ym), (xj, ys[0] + BH / 2.0), (xc - 2, ys[0] + BH / 2.0)], 1.8, 2.4)
+    m.at(2.4, 3.6, lit(xc, ys[0], wc, steps[0][0], steps[0][1]))
+    m.travel([(xc + wc + 2, ys[0] + BH / 2.0), (xk, ys[0] + BH / 2.0), (xk, ym), (xd - 2, ym)], 3.4, 4.0)
+    t = 4.0
+    for i, ((name, sub), x) in enumerate(zip(close, xs_)):
+        m.at(t, t + 1.4, motion.rect(x - 4, yd - 4, wd + 8, BH + 8, 'f-alt'))
+        m.travel([(x + wd / 2.0, yd + BH + 2), (x + wd / 2.0, yo - 2)], t + 0.6, t + 1.2)
+        if i < 2:
+            m.travel([(x + wd + 2, ym), (xs_[i + 1] - 2, ym)], t + 1.1, t + 1.4)
+        t += 1.4
+    m.end()
 
     ly = f.legend(yo + BH + 40, [('amb', 'the closing steps'), ('blk', 'a step'),
                                  ('tag', 'another actor'), ('out', 'the order of steps'),

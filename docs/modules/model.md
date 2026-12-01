@@ -12,11 +12,11 @@ The model has no thread or timer of its own and decides nothing. Every change to
 
 **model** holds the tables of devices, resources and items. It also holds the item definitions, which say what an item name means: its type, its range, and whether the REST API shows it. A device gets all its resources at once, from its DDF, when the device layer has matched one.
 
-**model_item** is one item's value and the rules for setting it. Every value passes these rules, whoever sets it: a DDF script, a REST request, or a row read back from zll.db. The same part writes a value as text, for the log and for zll.db.
+**model_item** is one item's value and the rules of its type for setting it, and writes the value as text for the log and for zll.db.
 
-**model_group** works out the groups for a device's config/group item. It gives them the same ids deCONZ v2 does, so a device keeps its groups under both programs. The device layer binds the device to them.
+**model_group** works out the groups for a device's config/group item, as deCONZ v2 does; the device layer binds the device to them.
 
-**model_rest_id** gives each light and each sensor deCONZ v2's id, the one in `/lights/<id>` and `/sensors/<id>`: the id in deCONZ v2's table, or for a new one an id drawn as deCONZ v2 draws it. It writes a new one's row, so each keeps its id under both programs.
+**model_rest_id** gives each light and each sensor deCONZ v2's id, the one in `/lights/<id>` and `/sensors/<id>`: its row's, or a new one drawn as deCONZ v2 draws it.
 
 **model_virtual** holds the sensors of no device: the virtual sensors a client makes and the gateway's Daylight sensor, each with the items of its type's resource file.
 
@@ -24,7 +24,7 @@ The model has no thread or timer of its own and decides nothing. Every change to
 
 **model_neighbor** holds the routers' and the coordinator's neighbour tables, as their last read gave them: in memory only, each replaced whole.
 
-**model_uid** makes and reads deCONZ v2's uniqueids, the ids zll.db and the REST API use for devices, resources and groups.
+**model_uid** makes and reads deCONZ v2's uniqueids.
 
 **model_restore** connects the tables to zll.db. When a device's resources are made, it puts their kept values back into the items. When the core actor asks, it copies out what is due to be written: the device's own rows, and the items that changed since they were last kept.
 
@@ -42,11 +42,25 @@ The REST API only reads the model. A request that changes a device goes through 
 
 Resources and items stay packed, so they move whenever a device before them in the pool is released. The device layer's state moves with them and keeps the same index.
 
+### One gate for every value
+
+![Three setters on the left, a DDF script through the device layer, a REST request through CoreActor_SetItem, and a kept row from zll.db at the start, all lead into model_item, highlighted, which checks the value against its type and range. Three answers fan out on the right: MODEL_ITEM_REFUSED, not of its type or out of its range, which a script sees as a TypeError, a client as an error and the start as a row left out; MODEL_ITEM_SET, the same value again, told to the core actor as MODEL_EVENT_ITEM_SET; and MODEL_ITEM_CHANGED, another value, told as MODEL_EVENT_ITEM_CHANGED. A note says a kept row only sets the value, with no event. Below, three values: state/on true when it was false is CHANGED, true again is SET, a kept bri of "abc" is REFUSED; on the site each runs through the gate in turn.](../images/model-item.png)
+
+### Ids
+
+![Three character strips. A device's uniqueid is its mac, 23 characters of the IEEE address in lower case. A sub-device's is the same mac, then -01 for the endpoint and -0702 for the cluster, which is there only when the DDF states one. A group's is the mac of the device it was made for, then -1 for config/group's entry, from the second entry on; the first is the mac alone. The mac is highlighted in all three. A note says ModelUid_DeviceOf reads the device back from any of them.](../images/model-uid.png)
+
+![Two rows of ids 1 to 12, the same ids held by rows in both: 1, 2, 3, 5, 6 and 9, a deleted row's counted too. For /lights, MODEL_REST_ID_LOWEST_FREE draws 4, the lowest from 1 that no row holds, highlighted. For /sensors, MODEL_REST_ID_AFTER_LARGEST starts at 9, the largest held below 1000, and draws 10, highlighted, leaving 4, 7 and 8 unused. On the site each draw walks from where it starts to its id. A note says a new id is written in a row of its own, and a kept 1000, deCONZ v2's old Daylight sensor, starts no draw.](../images/model-rest-ids.png)
+
+![Left below, config/group as the DDF gives it: "auto", "auto", "null". In the middle, the groups: 20000 already another device's, then 20001 with the uniqueid of the device's mac and 20002 with the mac and -1, both highlighted as made for the device. Arrows take entry 0 to 20001 and entry 1 to 20002, and on to config/group as zll.db keeps it at the top right: 20001, 20002, "null"; "null" is left alone. A note says that in every later run, in p4 or deCONZ v2, a group of that uniqueid is found again, so the device keeps its ids.](../images/model-group.png)
+
 ### Keeping
 
 ![Two rows between zll.db on the left and the tables on the right. On the left is a store-thread band, in the middle a core-queue band, and between them the two highlighted copies. The top row runs at the start, from zll.db to the tables. model_keep reads deCONZ v2's rows into one copy holding every kept device. The device layer adds and matches each device, and model_restore gives the items their values back. The bottom row runs the other way, while p4 runs and at the stop. model_restore picks what is due, and the core actor lends it to the store one device at a time. model_keep writes it to zll.db as deCONZ v2 would.](../images/model-keep.png)
 
-While p4 runs, the core actor saves a device whenever the device layer's events say something about it changed. Before it stops, it writes whatever is still due.
+![zll.db's tables grouped by the one writer each has: the core actor's saves, through model_keep, write deCONZ v2's device, REST and alarm tables; network 0 writes its own net_ tables; the REST actor writes auth. All of them go through the store into the one file. Three of the network's tables are highlighted: model_keep reads them too, but only their IEEE addresses, never a key.](../images/model-zlldb.png)
+
+![On the left, three jobs lent to the store in order: the model's save of a device, network 0's state and the REST actor's new API key. In the store thread's band, for one wake, BEGIN IMMEDIATE, then a SAVEPOINT for each job: the first writes and releases, the second, outlined red, fails and ROLLBACK TO job takes back its writes alone, the third writes and releases; then COMMIT, highlighted. Only after it do the answers go out on the right, STORE_M_JOB_DONE to each lender: DC_OK, an error, DC_OK. A note says a commit that fails answers every job DC_ERR_IO, so DC_OK means written. On the site the jobs run in turn, then the commit, then the three answers together.](../images/store-batch.png)
 
 ## Rules
 

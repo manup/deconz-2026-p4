@@ -49,4 +49,63 @@
 <text class="f-sub" x="313.68" y="620">a stale expiry</text>
 <rect class="f-alt" x="411.6" y="611" width="18" height="12" rx="1"/>
 <text class="f-sub" x="437.6" y="620">one way on</text>
+<g class="mo-runtime-deadline mo-runtime-deadline-0"><path d="M212 154 L708 154" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-deadline mo-runtime-deadline-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-deadline mo-runtime-deadline-2"><path d="M212 188 L458 188" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-deadline mo-runtime-deadline-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-deadline mo-runtime-deadline-4"><path d="M712 228 L738 228 L738 242 L712 242" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-deadline mo-runtime-deadline-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-deadline mo-runtime-deadline-6"><path d="M708 310 L212 310" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-deadline mo-runtime-deadline-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-deadline mo-runtime-deadline-8"><path d="M212 356 L918 356" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-deadline mo-runtime-deadline-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-deadline mo-runtime-deadline-10"><path d="M212 390 L458 390" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-deadline mo-runtime-deadline-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-deadline mo-runtime-deadline-12"><path d="M212 424 L458 424" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-deadline mo-runtime-deadline-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-deadline mo-runtime-deadline-14"><path d="M458 458 L212 458" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-deadline mo-runtime-deadline-15"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-runtime-deadline mo-runtime-deadline-16"><path d="M458 538 L212 538" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-runtime-deadline mo-runtime-deadline-17"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<style>.mo-runtime-deadline { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-runtime-deadline { animation-duration: 12s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-runtime-deadline { animation-play-state: paused; }
+figure.diagram .mo-runtime-deadline-0 { animation-name: mo-runtime-deadline-0; }
+figure.diagram .mo-runtime-deadline-1 { animation-name: mo-runtime-deadline-1; }
+figure.diagram .mo-runtime-deadline-2 { animation-name: mo-runtime-deadline-2; }
+figure.diagram .mo-runtime-deadline-3 { animation-name: mo-runtime-deadline-3; }
+figure.diagram .mo-runtime-deadline-4 { animation-name: mo-runtime-deadline-4; }
+figure.diagram .mo-runtime-deadline-5 { animation-name: mo-runtime-deadline-5; }
+figure.diagram .mo-runtime-deadline-6 { animation-name: mo-runtime-deadline-6; }
+figure.diagram .mo-runtime-deadline-7 { animation-name: mo-runtime-deadline-7; }
+figure.diagram .mo-runtime-deadline-8 { animation-name: mo-runtime-deadline-8; }
+figure.diagram .mo-runtime-deadline-9 { animation-name: mo-runtime-deadline-9; }
+figure.diagram .mo-runtime-deadline-10 { animation-name: mo-runtime-deadline-10; }
+figure.diagram .mo-runtime-deadline-11 { animation-name: mo-runtime-deadline-11; }
+figure.diagram .mo-runtime-deadline-12 { animation-name: mo-runtime-deadline-12; }
+figure.diagram .mo-runtime-deadline-13 { animation-name: mo-runtime-deadline-13; }
+figure.diagram .mo-runtime-deadline-14 { animation-name: mo-runtime-deadline-14; }
+figure.diagram .mo-runtime-deadline-15 { animation-name: mo-runtime-deadline-15; }
+figure.diagram .mo-runtime-deadline-16 { animation-name: mo-runtime-deadline-16; }
+figure.diagram .mo-runtime-deadline-17 { animation-name: mo-runtime-deadline-17; }
+}
+@keyframes mo-runtime-deadline-0 { 0.000% { opacity: 0 } 4.250% { opacity: 0 } 5.750% { opacity: 1 } 13.833% { opacity: 1 } 15.333% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-deadline-1 { 0.000% { opacity: 0; transform: translate(212px, 154px) } 4.333% { opacity: 0; transform: translate(212px, 154px) } 5.000% { opacity: 1; transform: translate(212px, 154px) } 8.750% { opacity: 1; transform: translate(708px, 154px) } 9.417% { opacity: 0; transform: translate(708px, 154px) } 100.000% { opacity: 0; transform: translate(708px, 154px) } }
+@keyframes mo-runtime-deadline-2 { 0.000% { opacity: 0 } 13.833% { opacity: 0 } 15.333% { opacity: 1 } 23.417% { opacity: 1 } 24.917% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-deadline-3 { 0.000% { opacity: 0; transform: translate(212px, 188px) } 13.917% { opacity: 0; transform: translate(212px, 188px) } 14.583% { opacity: 1; transform: translate(212px, 188px) } 18.333% { opacity: 1; transform: translate(458px, 188px) } 19.000% { opacity: 0; transform: translate(458px, 188px) } 100.000% { opacity: 0; transform: translate(458px, 188px) } }
+@keyframes mo-runtime-deadline-4 { 0.000% { opacity: 0 } 23.417% { opacity: 0 } 24.917% { opacity: 1 } 33.000% { opacity: 1 } 34.500% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-deadline-5 { 0.000% { opacity: 0; transform: translate(712px, 228px) } 23.500% { opacity: 0; transform: translate(712px, 228px) } 24.167% { opacity: 1; transform: translate(712px, 228px) } 25.644% { opacity: 1; transform: translate(738px, 228px) } 26.439% { opacity: 1; transform: translate(738px, 242px) } 27.917% { opacity: 1; transform: translate(712px, 242px) } 28.583% { opacity: 0; transform: translate(712px, 242px) } 100.000% { opacity: 0; transform: translate(712px, 242px) } }
+@keyframes mo-runtime-deadline-6 { 0.000% { opacity: 0 } 33.000% { opacity: 0 } 34.500% { opacity: 1 } 42.583% { opacity: 1 } 44.083% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-deadline-7 { 0.000% { opacity: 0; transform: translate(708px, 310px) } 33.083% { opacity: 0; transform: translate(708px, 310px) } 33.750% { opacity: 1; transform: translate(708px, 310px) } 37.500% { opacity: 1; transform: translate(212px, 310px) } 38.167% { opacity: 0; transform: translate(212px, 310px) } 100.000% { opacity: 0; transform: translate(212px, 310px) } }
+@keyframes mo-runtime-deadline-8 { 0.000% { opacity: 0 } 42.583% { opacity: 0 } 44.083% { opacity: 1 } 52.167% { opacity: 1 } 53.667% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-deadline-9 { 0.000% { opacity: 0; transform: translate(212px, 356px) } 42.667% { opacity: 0; transform: translate(212px, 356px) } 43.333% { opacity: 1; transform: translate(212px, 356px) } 47.083% { opacity: 1; transform: translate(918px, 356px) } 47.750% { opacity: 0; transform: translate(918px, 356px) } 100.000% { opacity: 0; transform: translate(918px, 356px) } }
+@keyframes mo-runtime-deadline-10 { 0.000% { opacity: 0 } 52.167% { opacity: 0 } 53.667% { opacity: 1 } 61.750% { opacity: 1 } 63.250% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-deadline-11 { 0.000% { opacity: 0; transform: translate(212px, 390px) } 52.250% { opacity: 0; transform: translate(212px, 390px) } 52.917% { opacity: 1; transform: translate(212px, 390px) } 56.667% { opacity: 1; transform: translate(458px, 390px) } 57.333% { opacity: 0; transform: translate(458px, 390px) } 100.000% { opacity: 0; transform: translate(458px, 390px) } }
+@keyframes mo-runtime-deadline-12 { 0.000% { opacity: 0 } 61.750% { opacity: 0 } 63.250% { opacity: 1 } 71.333% { opacity: 1 } 72.833% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-deadline-13 { 0.000% { opacity: 0; transform: translate(212px, 424px) } 61.833% { opacity: 0; transform: translate(212px, 424px) } 62.500% { opacity: 1; transform: translate(212px, 424px) } 66.250% { opacity: 1; transform: translate(458px, 424px) } 66.917% { opacity: 0; transform: translate(458px, 424px) } 100.000% { opacity: 0; transform: translate(458px, 424px) } }
+@keyframes mo-runtime-deadline-14 { 0.000% { opacity: 0 } 71.333% { opacity: 0 } 72.833% { opacity: 1 } 80.917% { opacity: 1 } 82.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-deadline-15 { 0.000% { opacity: 0; transform: translate(458px, 458px) } 71.417% { opacity: 0; transform: translate(458px, 458px) } 72.083% { opacity: 1; transform: translate(458px, 458px) } 75.833% { opacity: 1; transform: translate(212px, 458px) } 76.500% { opacity: 0; transform: translate(212px, 458px) } 100.000% { opacity: 0; transform: translate(212px, 458px) } }
+@keyframes mo-runtime-deadline-16 { 0.000% { opacity: 0 } 80.917% { opacity: 0 } 82.417% { opacity: 1 } 90.500% { opacity: 1 } 92.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-deadline-17 { 0.000% { opacity: 0; transform: translate(458px, 538px) } 81.000% { opacity: 0; transform: translate(458px, 538px) } 81.667% { opacity: 1; transform: translate(458px, 538px) } 85.417% { opacity: 1; transform: translate(212px, 538px) } 86.083% { opacity: 0; transform: translate(212px, 538px) } 100.000% { opacity: 0; transform: translate(212px, 538px) } }</style>
 </svg>

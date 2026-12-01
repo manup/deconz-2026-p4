@@ -1,0 +1,149 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="444" viewBox="-24 0 1120 444"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">WHAT A FAILURE STOPS</text>
+<text class="f-lead" x="24" y="54">the stop runs from the last component that may hold something down to the store</text>
+<text class="f-msg" x="24" y="112">FAILED at its start</text>
+<text class="f-sub" x="24" y="128">http has let go of all it took</text>
+<rect class="f-blk" x="214" y="98" width="132" height="34" rx="2"/>
+<text class="f-id" x="280" y="119.5" text-anchor="middle">store</text>
+<rect class="f-blk" x="354.4" y="98" width="132" height="34" rx="2"/>
+<text class="f-id" x="420.4" y="119.5" text-anchor="middle">model</text>
+<rect class="f-blk" x="494.8" y="98" width="132" height="34" rx="2"/>
+<text class="f-id" x="560.8" y="119.5" text-anchor="middle">rest</text>
+<rect class="f-fail" x="635.2" y="98" width="132" height="34" rx="2"/>
+<text class="f-id" x="701.2" y="119.5" text-anchor="middle">http</text>
+<rect class="f-gap" x="775.6" y="98" width="132" height="34" rx="2"/>
+<text class="f-id" x="841.6" y="119.5" text-anchor="middle">discovery</text>
+<rect class="f-gap" x="916" y="98" width="132" height="34" rx="2"/>
+<text class="f-id" x="982" y="119.5" text-anchor="middle">network 0</text>
+<path class="f-back" d="M560.8 158 L280 158"/>
+<path class="f-back" d="M560.8 149 L560.8 134" marker-end="url(#a-line)"/>
+<circle class="f-blk" cx="560.8" cy="158" r="9"/>
+<text class="f-num" x="560.8" y="162" text-anchor="middle">1</text>
+<path class="f-back" d="M420.4 149 L420.4 134" marker-end="url(#a-line)"/>
+<circle class="f-blk" cx="420.4" cy="158" r="9"/>
+<text class="f-num" x="420.4" y="162" text-anchor="middle">2</text>
+<path class="f-back" d="M280 149 L280 134" marker-end="url(#a-line)"/>
+<circle class="f-blk" cx="280" cy="158" r="9"/>
+<text class="f-num" x="280" y="162" text-anchor="middle">3</text>
+<text class="f-msg" x="24" y="220">no answer in time</text>
+<text class="f-sub" x="24" y="236">http may hold something</text>
+<rect class="f-blk" x="214" y="206" width="132" height="34" rx="2"/>
+<text class="f-id" x="280" y="227.5" text-anchor="middle">store</text>
+<rect class="f-blk" x="354.4" y="206" width="132" height="34" rx="2"/>
+<text class="f-id" x="420.4" y="227.5" text-anchor="middle">model</text>
+<rect class="f-blk" x="494.8" y="206" width="132" height="34" rx="2"/>
+<text class="f-id" x="560.8" y="227.5" text-anchor="middle">rest</text>
+<rect class="f-fail" x="635.2" y="206" width="132" height="34" rx="2"/>
+<text class="f-id" x="701.2" y="227.5" text-anchor="middle">http</text>
+<rect class="f-gap" x="775.6" y="206" width="132" height="34" rx="2"/>
+<text class="f-id" x="841.6" y="227.5" text-anchor="middle">discovery</text>
+<rect class="f-gap" x="916" y="206" width="132" height="34" rx="2"/>
+<text class="f-id" x="982" y="227.5" text-anchor="middle">network 0</text>
+<path class="f-back" d="M701.2 266 L280 266"/>
+<path class="f-back" d="M701.2 257 L701.2 242" marker-end="url(#a-line)"/>
+<circle class="f-blk" cx="701.2" cy="266" r="9"/>
+<text class="f-num" x="701.2" y="270" text-anchor="middle">1</text>
+<path class="f-back" d="M560.8 257 L560.8 242" marker-end="url(#a-line)"/>
+<circle class="f-blk" cx="560.8" cy="266" r="9"/>
+<text class="f-num" x="560.8" y="270" text-anchor="middle">2</text>
+<path class="f-back" d="M420.4 257 L420.4 242" marker-end="url(#a-line)"/>
+<circle class="f-blk" cx="420.4" cy="266" r="9"/>
+<text class="f-num" x="420.4" y="270" text-anchor="middle">3</text>
+<path class="f-back" d="M280 257 L280 242" marker-end="url(#a-line)"/>
+<circle class="f-blk" cx="280" cy="266" r="9"/>
+<text class="f-num" x="280" y="270" text-anchor="middle">4</text>
+<text class="f-msg" x="24" y="328">FAILED while running</text>
+<text class="f-sub" x="24" y="344">any component, http here</text>
+<rect class="f-blk" x="214" y="314" width="132" height="34" rx="2"/>
+<text class="f-id" x="280" y="335.5" text-anchor="middle">store</text>
+<rect class="f-blk" x="354.4" y="314" width="132" height="34" rx="2"/>
+<text class="f-id" x="420.4" y="335.5" text-anchor="middle">model</text>
+<rect class="f-blk" x="494.8" y="314" width="132" height="34" rx="2"/>
+<text class="f-id" x="560.8" y="335.5" text-anchor="middle">rest</text>
+<rect class="f-fail" x="635.2" y="314" width="132" height="34" rx="2"/>
+<text class="f-id" x="701.2" y="335.5" text-anchor="middle">http</text>
+<rect class="f-blk" x="775.6" y="314" width="132" height="34" rx="2"/>
+<text class="f-id" x="841.6" y="335.5" text-anchor="middle">discovery</text>
+<rect class="f-blk" x="916" y="314" width="132" height="34" rx="2"/>
+<text class="f-id" x="982" y="335.5" text-anchor="middle">network 0</text>
+<path class="f-back" d="M982 374 L280 374"/>
+<path class="f-back" d="M982 365 L982 350" marker-end="url(#a-line)"/>
+<circle class="f-blk" cx="982" cy="374" r="9"/>
+<text class="f-num" x="982" y="378" text-anchor="middle">1</text>
+<path class="f-back" d="M841.6 365 L841.6 350" marker-end="url(#a-line)"/>
+<circle class="f-blk" cx="841.6" cy="374" r="9"/>
+<text class="f-num" x="841.6" y="378" text-anchor="middle">2</text>
+<path class="f-back" d="M701.2 365 L701.2 350" marker-end="url(#a-line)"/>
+<circle class="f-blk" cx="701.2" cy="374" r="9"/>
+<text class="f-num" x="701.2" y="378" text-anchor="middle">3</text>
+<path class="f-back" d="M560.8 365 L560.8 350" marker-end="url(#a-line)"/>
+<circle class="f-blk" cx="560.8" cy="374" r="9"/>
+<text class="f-num" x="560.8" y="378" text-anchor="middle">4</text>
+<path class="f-back" d="M420.4 365 L420.4 350" marker-end="url(#a-line)"/>
+<circle class="f-blk" cx="420.4" cy="374" r="9"/>
+<text class="f-num" x="420.4" y="378" text-anchor="middle">5</text>
+<path class="f-back" d="M280 365 L280 350" marker-end="url(#a-line)"/>
+<circle class="f-blk" cx="280" cy="374" r="9"/>
+<text class="f-num" x="280" y="378" text-anchor="middle">6</text>
+<g class="mo-runtime-order mo-runtime-order-0"><rect class="f-alt" x="16" y="88" width="1040" height="88" rx="2"/></g>
+<g class="mo-runtime-order mo-runtime-order-1"><circle class="f-now" cx="560.8" cy="158" r="9"/><text class="f-num" style="fill: var(--on-amber)" x="560.8" y="162" text-anchor="middle">1</text></g>
+<g class="mo-runtime-order mo-runtime-order-2"><circle class="f-now" cx="420.4" cy="158" r="9"/><text class="f-num" style="fill: var(--on-amber)" x="420.4" y="162" text-anchor="middle">2</text></g>
+<g class="mo-runtime-order mo-runtime-order-3"><circle class="f-now" cx="280" cy="158" r="9"/><text class="f-num" style="fill: var(--on-amber)" x="280" y="162" text-anchor="middle">3</text></g>
+<g class="mo-runtime-order mo-runtime-order-4"><rect class="f-alt" x="16" y="196" width="1040" height="88" rx="2"/></g>
+<g class="mo-runtime-order mo-runtime-order-5"><circle class="f-now" cx="701.2" cy="266" r="9"/><text class="f-num" style="fill: var(--on-amber)" x="701.2" y="270" text-anchor="middle">1</text></g>
+<g class="mo-runtime-order mo-runtime-order-6"><circle class="f-now" cx="560.8" cy="266" r="9"/><text class="f-num" style="fill: var(--on-amber)" x="560.8" y="270" text-anchor="middle">2</text></g>
+<g class="mo-runtime-order mo-runtime-order-7"><circle class="f-now" cx="420.4" cy="266" r="9"/><text class="f-num" style="fill: var(--on-amber)" x="420.4" y="270" text-anchor="middle">3</text></g>
+<g class="mo-runtime-order mo-runtime-order-8"><circle class="f-now" cx="280" cy="266" r="9"/><text class="f-num" style="fill: var(--on-amber)" x="280" y="270" text-anchor="middle">4</text></g>
+<g class="mo-runtime-order mo-runtime-order-9"><rect class="f-alt" x="16" y="304" width="1040" height="88" rx="2"/></g>
+<g class="mo-runtime-order mo-runtime-order-10"><circle class="f-now" cx="982" cy="374" r="9"/><text class="f-num" style="fill: var(--on-amber)" x="982" y="378" text-anchor="middle">1</text></g>
+<g class="mo-runtime-order mo-runtime-order-11"><circle class="f-now" cx="841.6" cy="374" r="9"/><text class="f-num" style="fill: var(--on-amber)" x="841.6" y="378" text-anchor="middle">2</text></g>
+<g class="mo-runtime-order mo-runtime-order-12"><circle class="f-now" cx="701.2" cy="374" r="9"/><text class="f-num" style="fill: var(--on-amber)" x="701.2" y="378" text-anchor="middle">3</text></g>
+<g class="mo-runtime-order mo-runtime-order-13"><circle class="f-now" cx="560.8" cy="374" r="9"/><text class="f-num" style="fill: var(--on-amber)" x="560.8" y="378" text-anchor="middle">4</text></g>
+<g class="mo-runtime-order mo-runtime-order-14"><circle class="f-now" cx="420.4" cy="374" r="9"/><text class="f-num" style="fill: var(--on-amber)" x="420.4" y="378" text-anchor="middle">5</text></g>
+<g class="mo-runtime-order mo-runtime-order-15"><circle class="f-now" cx="280" cy="374" r="9"/><text class="f-num" style="fill: var(--on-amber)" x="280" y="378" text-anchor="middle">6</text></g>
+<rect class="f-blk" x="24" y="419" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="428">started</text>
+<rect class="f-fail" x="113.96" y="419" width="12" height="12" rx="2"/>
+<text class="f-sub" x="136.96" y="428">the one that failed</text>
+<rect class="f-gap" x="261.28" y="419" width="18" height="12" rx="1"/>
+<text class="f-sub" x="287.28" y="428">not started yet</text>
+<path class="f-back" d="M390.48 425 L408.48 425"/>
+<text class="f-sub" x="416.48" y="428">LIFECYCLE_M_STOP, in the order numbered</text>
+<style>.mo-runtime-order { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-runtime-order { animation-duration: 18s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-runtime-order { animation-play-state: paused; }
+figure.diagram .mo-runtime-order-0 { animation-name: mo-runtime-order-0; }
+figure.diagram .mo-runtime-order-1 { animation-name: mo-runtime-order-1; }
+figure.diagram .mo-runtime-order-2 { animation-name: mo-runtime-order-2; }
+figure.diagram .mo-runtime-order-3 { animation-name: mo-runtime-order-3; }
+figure.diagram .mo-runtime-order-4 { animation-name: mo-runtime-order-4; }
+figure.diagram .mo-runtime-order-5 { animation-name: mo-runtime-order-5; }
+figure.diagram .mo-runtime-order-6 { animation-name: mo-runtime-order-6; }
+figure.diagram .mo-runtime-order-7 { animation-name: mo-runtime-order-7; }
+figure.diagram .mo-runtime-order-8 { animation-name: mo-runtime-order-8; }
+figure.diagram .mo-runtime-order-9 { animation-name: mo-runtime-order-9; }
+figure.diagram .mo-runtime-order-10 { animation-name: mo-runtime-order-10; }
+figure.diagram .mo-runtime-order-11 { animation-name: mo-runtime-order-11; }
+figure.diagram .mo-runtime-order-12 { animation-name: mo-runtime-order-12; }
+figure.diagram .mo-runtime-order-13 { animation-name: mo-runtime-order-13; }
+figure.diagram .mo-runtime-order-14 { animation-name: mo-runtime-order-14; }
+figure.diagram .mo-runtime-order-15 { animation-name: mo-runtime-order-15; }
+}
+@keyframes mo-runtime-order-0 { 0.000% { opacity: 0 } 2.833% { opacity: 0 } 3.833% { opacity: 1 } 24.500% { opacity: 1 } 25.500% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-order-1 { 0.000% { opacity: 0 } 6.167% { opacity: 0 } 7.167% { opacity: 1 } 24.500% { opacity: 1 } 25.500% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-order-2 { 0.000% { opacity: 0 } 11.167% { opacity: 0 } 12.167% { opacity: 1 } 24.500% { opacity: 1 } 25.500% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-order-3 { 0.000% { opacity: 0 } 16.167% { opacity: 0 } 17.167% { opacity: 1 } 24.500% { opacity: 1 } 25.500% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-order-4 { 0.000% { opacity: 0 } 26.722% { opacity: 0 } 27.722% { opacity: 1 } 53.389% { opacity: 1 } 54.389% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-order-5 { 0.000% { opacity: 0 } 30.056% { opacity: 0 } 31.056% { opacity: 1 } 53.389% { opacity: 1 } 54.389% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-order-6 { 0.000% { opacity: 0 } 35.056% { opacity: 0 } 36.056% { opacity: 1 } 53.389% { opacity: 1 } 54.389% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-order-7 { 0.000% { opacity: 0 } 40.056% { opacity: 0 } 41.056% { opacity: 1 } 53.389% { opacity: 1 } 54.389% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-order-8 { 0.000% { opacity: 0 } 45.056% { opacity: 0 } 46.056% { opacity: 1 } 53.389% { opacity: 1 } 54.389% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-order-9 { 0.000% { opacity: 0 } 55.611% { opacity: 0 } 56.611% { opacity: 1 } 92.278% { opacity: 1 } 93.278% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-order-10 { 0.000% { opacity: 0 } 58.944% { opacity: 0 } 59.944% { opacity: 1 } 92.278% { opacity: 1 } 93.278% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-order-11 { 0.000% { opacity: 0 } 63.944% { opacity: 0 } 64.944% { opacity: 1 } 92.278% { opacity: 1 } 93.278% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-order-12 { 0.000% { opacity: 0 } 68.944% { opacity: 0 } 69.944% { opacity: 1 } 92.278% { opacity: 1 } 93.278% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-order-13 { 0.000% { opacity: 0 } 73.944% { opacity: 0 } 74.944% { opacity: 1 } 92.278% { opacity: 1 } 93.278% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-order-14 { 0.000% { opacity: 0 } 78.944% { opacity: 0 } 79.944% { opacity: 1 } 92.278% { opacity: 1 } 93.278% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-order-15 { 0.000% { opacity: 0 } 83.944% { opacity: 0 } 84.944% { opacity: 1 } 92.278% { opacity: 1 } 93.278% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

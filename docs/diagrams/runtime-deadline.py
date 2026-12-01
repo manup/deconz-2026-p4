@@ -10,6 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
+import motion  # noqa: E402
 from figure import S2, S4  # noqa: E402
 
 PATHS = ['src/runtime/lifecycle.h', 'src/runtime/timer.h', 'src/app/supervisor.c']
@@ -25,6 +26,7 @@ def build():
                          'timer': (460, 'timer', None),
                          'comp': (710, 'a component', None),
                          'next': (920, 'the next one', None)}, f.top + S2, head_w=160)
+    seq = motion.Replay(seq)
 
     seq.msg('sup', 'comp', 'LIFECYCLE_M_START  tag 4')
     seq.msg('sup', 'timer', 'TIMER_M_START  id 4', 'its deadline, named by the step')
@@ -48,6 +50,9 @@ def build():
 
     ly = f.legend(end + 30, [('out', 'a command'), ('back', 'an answer or an expiry'),
                              ('now', 'a stale expiry'), ('alt', 'one way on')])
+    m = motion.Motion(f, 'runtime-deadline', period=12)
+    seq.play(m, step=1.15)
+    m.end()
     f.h = ly + S4
     return f
 

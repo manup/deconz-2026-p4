@@ -1,0 +1,58 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="550" viewBox="-24 0 1120 550"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">THE LOGIC STAYS PURE</text>
+<text class="f-lead" x="24" y="54">the layers cannot tell an actor from a test: both call them, hand in the time and take what the sink gets</text>
+<text class="f-lab" x="24" y="98">in the process</text>
+<text class="f-sub" x="133.136" y="98">the core thread</text>
+<path class="f-rule" d="M24 105 L506 105"/>
+<rect class="f-blk" x="24" y="122" width="482" height="54" rx="2"/>
+<text class="f-id" x="36" y="146">core actor</text>
+<text class="f-sub" x="36" y="162">a message from its queue</text>
+<rect class="f-tag" x="24" y="192" width="233" height="54" rx="2"/>
+<text class="f-id" x="36" y="216">Pl_MonotonicMs</text>
+<text class="f-sub" x="36" y="232">read once per message</text>
+<rect class="f-amb" x="24" y="320" width="482" height="74" rx="2"/>
+<text class="f-aid" x="36" y="354">device layer, model</text>
+<text class="f-asub" x="36" y="370">the same code: calls in, a sink out, no thread, no clock</text>
+<path class="f-out" d="M332.48 177 L332.48 318" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="340.48" y="206">Device_OnIndication</text>
+<text class="f-sub" x="340.48" y="222">Device_Turn, with now</text>
+<path class="f-out" d="M144.5 247 L144.5 318" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="152.5" y="276">now</text>
+<rect class="f-tag" x="24" y="444" width="482" height="54" rx="2"/>
+<text class="f-id" x="36" y="468">messages out</text>
+<text class="f-sub" x="36" y="484">NET_M_DATA_REQUEST to network 0</text>
+<path class="f-back" d="M265 395 L265 442" marker-end="url(#a-line)"/>
+<text class="f-sub" x="273" y="418">DeviceSink: requests, events</text>
+<text class="f-lab" x="566" y="98">in a unit suite</text>
+<text class="f-sub" x="682.36" y="98">no thread at all</text>
+<path class="f-rule" d="M566 105 L1048 105"/>
+<rect class="f-blk" x="566" y="122" width="482" height="54" rx="2"/>
+<text class="f-id" x="578" y="146">the test</text>
+<text class="f-sub" x="578" y="162">a frame it made up</text>
+<rect class="f-tag" x="566" y="192" width="233" height="54" rx="2"/>
+<text class="f-id" x="578" y="216">its own time</text>
+<text class="f-sub" x="578" y="232">moved on by hand</text>
+<rect class="f-amb" x="566" y="320" width="482" height="74" rx="2"/>
+<text class="f-aid" x="578" y="354">device layer, model</text>
+<text class="f-asub" x="578" y="370">the same code: calls in, a sink out, no thread, no clock</text>
+<path class="f-out" d="M874.48 177 L874.48 318" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="882.48" y="206">Device_OnIndication</text>
+<text class="f-sub" x="882.48" y="222">Device_Turn, with now</text>
+<path class="f-out" d="M686.5 247 L686.5 318" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="694.5" y="276">now</text>
+<rect class="f-tag" x="566" y="444" width="482" height="54" rx="2"/>
+<text class="f-id" x="578" y="468">the test's sink</text>
+<text class="f-sub" x="578" y="484">what was asked, to check</text>
+<path class="f-back" d="M807 395 L807 442" marker-end="url(#a-line)"/>
+<text class="f-sub" x="815" y="418">DeviceSink: requests, events</text>
+<rect class="f-amb" x="24" y="525" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="534">the same layers on both sides</text>
+<rect class="f-blk" x="227.12" y="525" width="18" height="12" rx="1"/>
+<text class="f-sub" x="253.12" y="534">who drives them</text>
+<rect class="f-tag" x="356.32" y="525" width="18" height="12" rx="1"/>
+<text class="f-sub" x="382.32" y="534">what they are given and give back</text>
+<path class="f-out" d="M580.56 531 L598.56 531"/>
+<text class="f-sub" x="606.56" y="534">a call</text>
+<path class="f-back" d="M662.24 531 L680.24 531"/>
+<text class="f-sub" x="688.24" y="534">through the sink</text>
+</svg>

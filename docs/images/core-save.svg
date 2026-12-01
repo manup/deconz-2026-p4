@@ -1,0 +1,125 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="458" viewBox="-24 0 1120 458"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">SAVING, ONE AT A TIME</text>
+<text class="f-lead" x="24" y="54">the core actor lends the store one save; once it is answered, the next thing due goes</text>
+<text class="f-lab" x="24" y="94">the devices</text>
+<text class="f-sub" x="111.464" y="94">in slot order, each marked due by the events about it</text>
+<path class="f-rule" d="M24 101 L1048 101"/>
+<rect class="f-blk" x="24" y="112" width="112" height="58" rx="2"/>
+<text class="f-id" x="34" y="132">device A</text>
+<rect class="f-blk" x="154.286" y="112" width="112" height="58" rx="2"/>
+<text class="f-id" x="164.286" y="132">device B</text>
+<rect class="f-blk" x="284.571" y="112" width="112" height="58" rx="2"/>
+<text class="f-id" x="294.571" y="132">device C</text>
+<rect class="f-blk" x="414.857" y="112" width="112" height="58" rx="2"/>
+<text class="f-id" x="424.857" y="132">device D</text>
+<rect class="f-blk" x="545.143" y="112" width="112" height="58" rx="2"/>
+<text class="f-id" x="555.143" y="132">device E</text>
+<rect class="f-gap" x="675.429" y="112" width="112" height="58" rx="2"/>
+<rect class="f-blk" x="805.714" y="112" width="112" height="58" rx="2"/>
+<text class="f-id" x="815.714" y="132">device F</text>
+<rect class="f-gap" x="936" y="112" width="112" height="58" rx="2"/>
+<rect class="f-amb" x="224" y="232" width="300" height="56" rx="2"/>
+<text class="f-aid" x="236" y="257">the save</text>
+<text class="f-asub" x="236" y="273">one device's rows, up to 64 items, lent</text>
+<rect class="f-tag" x="684" y="232" width="364" height="56" rx="2"/>
+<text class="f-id" x="696" y="257">store</text>
+<text class="f-sub" x="696" y="273">runs it on its thread</text>
+<path class="f-out" d="M525 248 L682 248" marker-end="url(#a-ink)"/>
+<path class="f-back" d="M683 272 L526 272" marker-end="url(#a-line)"/>
+<text class="f-msg" x="534" y="242">Store_Submit</text>
+<text class="f-msg" x="534" y="290">STORE_M_JOB_DONE</text>
+<path class="f-out" d="M80 171 L80 260 L222 260" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="88" y="196">the first due</text>
+<text class="f-lab" x="24" y="332">then the other rows</text>
+<text class="f-sub" x="169.256" y="332">one a save, once no device is due, in this order</text>
+<path class="f-rule" d="M24 339 L1048 339"/>
+<rect class="f-blk" x="24" y="348" width="121" height="34" rx="2"/>
+<text class="f-id" x="84.5" y="369.5" text-anchor="middle">rule</text>
+<rect class="f-blk" x="153" y="348" width="121" height="34" rx="2"/>
+<text class="f-id" x="213.5" y="369.5" text-anchor="middle">schedule</text>
+<rect class="f-blk" x="282" y="348" width="121" height="34" rx="2"/>
+<text class="f-id" x="342.5" y="369.5" text-anchor="middle">resource link</text>
+<rect class="f-blk" x="411" y="348" width="121" height="34" rx="2"/>
+<text class="f-id" x="471.5" y="369.5" text-anchor="middle">alarm</text>
+<rect class="f-blk" x="540" y="348" width="121" height="34" rx="2"/>
+<text class="f-id" x="600.5" y="369.5" text-anchor="middle">scene</text>
+<rect class="f-blk" x="669" y="348" width="121" height="34" rx="2"/>
+<text class="f-id" x="729.5" y="369.5" text-anchor="middle">group</text>
+<rect class="f-blk" x="798" y="348" width="121" height="34" rx="2"/>
+<text class="f-id" x="858.5" y="369.5" text-anchor="middle">coordinator</text>
+<rect class="f-blk" x="927" y="348" width="121" height="34" rx="2"/>
+<text class="f-id" x="987.5" y="369.5" text-anchor="middle">sensor</text>
+<text class="f-sub" x="24" y="408">At the stop every item is due, a state item's delay waived; the stop is reported once the last save is answered.</text>
+<g class="mo-core-save-still"><rect class="f-pass" x="84" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="106" y="158.5" text-anchor="middle">items</text></g>
+<g class="mo-core-save-still"></g>
+<g class="mo-core-save-still"><rect class="f-pass" x="294.571" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="316.571" y="158.5" text-anchor="middle">rows</text><rect class="f-pass" x="344.571" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="366.571" y="158.5" text-anchor="middle">items</text></g>
+<g class="mo-core-save-still"></g>
+<g class="mo-core-save-still"><rect class="f-pass" x="605.143" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="627.143" y="158.5" text-anchor="middle">items</text></g>
+<g class="mo-core-save-still"></g>
+<g class="mo-core-save mo-core-save-0"><rect class="f-now" x="84" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="106" y="158.5" text-anchor="middle">items</text></g>
+<g class="mo-core-save mo-core-save-1"><rect class="f-pass" x="294.571" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="316.571" y="158.5" text-anchor="middle">rows</text><rect class="f-pass" x="344.571" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="366.571" y="158.5" text-anchor="middle">items</text></g>
+<g class="mo-core-save mo-core-save-2"><rect class="f-pass" x="605.143" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="627.143" y="158.5" text-anchor="middle">items</text></g>
+<g class="mo-core-save mo-core-save-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-save mo-core-save-4"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-save mo-core-save-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-save mo-core-save-6"><rect class="f-now" x="294.571" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="316.571" y="158.5" text-anchor="middle">rows</text><rect class="f-now" x="344.571" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="366.571" y="158.5" text-anchor="middle">items</text></g>
+<g class="mo-core-save mo-core-save-7"><rect class="f-pass" x="605.143" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="627.143" y="158.5" text-anchor="middle">items</text></g>
+<g class="mo-core-save mo-core-save-8"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-save mo-core-save-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-save mo-core-save-10"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-save mo-core-save-11"><rect class="f-now" x="605.143" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="627.143" y="158.5" text-anchor="middle">items</text></g>
+<g class="mo-core-save mo-core-save-12"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-save mo-core-save-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-save mo-core-save-14"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-save mo-core-save-15"><rect class="f-now" x="24" y="348" width="121" height="34" rx="2"/><text class="f-aid" x="84.5" y="369.5" text-anchor="middle">rule</text></g>
+<g class="mo-core-save mo-core-save-16"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-save mo-core-save-17"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<rect class="f-pass" x="27" y="433" width="12" height="12" rx="2"/>
+<text class="f-sub" x="50" y="442">due: its rows, its items</text>
+<rect class="f-amb" x="200.72" y="433" width="18" height="12" rx="1"/>
+<text class="f-sub" x="226.72" y="442">the save, lent until answered</text>
+<path class="f-back" d="M403.84 439 L421.84 439"/>
+<text class="f-sub" x="429.84" y="442">its answer</text>
+<style>.mo-core-save { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-core-save { animation-duration: 12s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-core-save { animation-play-state: paused; }
+figure.diagram .mo-core-save-still { opacity: 0; }
+figure.diagram .mo-core-save-0 { animation-name: mo-core-save-0; }
+figure.diagram .mo-core-save-1 { animation-name: mo-core-save-1; }
+figure.diagram .mo-core-save-2 { animation-name: mo-core-save-2; }
+figure.diagram .mo-core-save-3 { animation-name: mo-core-save-3; }
+figure.diagram .mo-core-save-4 { animation-name: mo-core-save-4; }
+figure.diagram .mo-core-save-5 { animation-name: mo-core-save-5; }
+figure.diagram .mo-core-save-6 { animation-name: mo-core-save-6; }
+figure.diagram .mo-core-save-7 { animation-name: mo-core-save-7; }
+figure.diagram .mo-core-save-8 { animation-name: mo-core-save-8; }
+figure.diagram .mo-core-save-9 { animation-name: mo-core-save-9; }
+figure.diagram .mo-core-save-10 { animation-name: mo-core-save-10; }
+figure.diagram .mo-core-save-11 { animation-name: mo-core-save-11; }
+figure.diagram .mo-core-save-12 { animation-name: mo-core-save-12; }
+figure.diagram .mo-core-save-13 { animation-name: mo-core-save-13; }
+figure.diagram .mo-core-save-14 { animation-name: mo-core-save-14; }
+figure.diagram .mo-core-save-15 { animation-name: mo-core-save-15; }
+figure.diagram .mo-core-save-16 { animation-name: mo-core-save-16; }
+figure.diagram .mo-core-save-17 { animation-name: mo-core-save-17; }
+}
+@keyframes mo-core-save-0 { 0.000% { opacity: 0 } 3.333% { opacity: 0 } 3.334% { opacity: 1 } 10.000% { opacity: 1 } 10.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-save-1 { 0.000% { opacity: 0 } 3.333% { opacity: 0 } 3.334% { opacity: 1 } 23.333% { opacity: 1 } 23.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-save-2 { 0.000% { opacity: 0 } 3.333% { opacity: 0 } 3.334% { opacity: 1 } 23.333% { opacity: 1 } 23.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-save-3 { 0.000% { opacity: 0; transform: translate(80px, 171px) } 4.333% { opacity: 0; transform: translate(80px, 171px) } 5.000% { opacity: 1; transform: translate(80px, 171px) } 6.926% { opacity: 1; transform: translate(80px, 260px) } 10.000% { opacity: 1; transform: translate(222px, 260px) } 10.667% { opacity: 0; transform: translate(222px, 260px) } 100.000% { opacity: 0; transform: translate(222px, 260px) } }
+@keyframes mo-core-save-4 { 0.000% { opacity: 0; transform: translate(525px, 248px) } 10.167% { opacity: 0; transform: translate(525px, 248px) } 10.833% { opacity: 1; transform: translate(525px, 248px) } 14.167% { opacity: 1; transform: translate(682px, 248px) } 14.833% { opacity: 0; transform: translate(682px, 248px) } 100.000% { opacity: 0; transform: translate(682px, 248px) } }
+@keyframes mo-core-save-5 { 0.000% { opacity: 0; transform: translate(683px, 272px) } 17.667% { opacity: 0; transform: translate(683px, 272px) } 18.333% { opacity: 1; transform: translate(683px, 272px) } 21.667% { opacity: 1; transform: translate(526px, 272px) } 22.333% { opacity: 0; transform: translate(526px, 272px) } 100.000% { opacity: 0; transform: translate(526px, 272px) } }
+@keyframes mo-core-save-6 { 0.000% { opacity: 0 } 23.333% { opacity: 0 } 23.334% { opacity: 1 } 30.000% { opacity: 1 } 30.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-save-7 { 0.000% { opacity: 0 } 23.333% { opacity: 0 } 23.334% { opacity: 1 } 43.333% { opacity: 1 } 43.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-save-8 { 0.000% { opacity: 0; transform: translate(340.571px, 171px) } 24.333% { opacity: 0; transform: translate(340.571px, 171px) } 25.000% { opacity: 1; transform: translate(340.571px, 171px) } 27.218% { opacity: 1; transform: translate(340.571px, 212px) } 29.026% { opacity: 1; transform: translate(374px, 212px) } 30.000% { opacity: 1; transform: translate(374px, 230px) } 30.667% { opacity: 0; transform: translate(374px, 230px) } 100.000% { opacity: 0; transform: translate(374px, 230px) } }
+@keyframes mo-core-save-9 { 0.000% { opacity: 0; transform: translate(525px, 248px) } 30.167% { opacity: 0; transform: translate(525px, 248px) } 30.833% { opacity: 1; transform: translate(525px, 248px) } 34.167% { opacity: 1; transform: translate(682px, 248px) } 34.833% { opacity: 0; transform: translate(682px, 248px) } 100.000% { opacity: 0; transform: translate(682px, 248px) } }
+@keyframes mo-core-save-10 { 0.000% { opacity: 0; transform: translate(683px, 272px) } 37.667% { opacity: 0; transform: translate(683px, 272px) } 38.333% { opacity: 1; transform: translate(683px, 272px) } 41.667% { opacity: 1; transform: translate(526px, 272px) } 42.333% { opacity: 0; transform: translate(526px, 272px) } 100.000% { opacity: 0; transform: translate(526px, 272px) } }
+@keyframes mo-core-save-11 { 0.000% { opacity: 0 } 43.333% { opacity: 0 } 43.334% { opacity: 1 } 50.000% { opacity: 1 } 50.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-save-12 { 0.000% { opacity: 0; transform: translate(601.143px, 171px) } 44.333% { opacity: 0; transform: translate(601.143px, 171px) } 45.000% { opacity: 1; transform: translate(601.143px, 171px) } 45.716% { opacity: 1; transform: translate(601.143px, 212px) } 49.685% { opacity: 1; transform: translate(374px, 212px) } 50.000% { opacity: 1; transform: translate(374px, 230px) } 50.667% { opacity: 0; transform: translate(374px, 230px) } 100.000% { opacity: 0; transform: translate(374px, 230px) } }
+@keyframes mo-core-save-13 { 0.000% { opacity: 0; transform: translate(525px, 248px) } 50.167% { opacity: 0; transform: translate(525px, 248px) } 50.833% { opacity: 1; transform: translate(525px, 248px) } 54.167% { opacity: 1; transform: translate(682px, 248px) } 54.833% { opacity: 0; transform: translate(682px, 248px) } 100.000% { opacity: 0; transform: translate(682px, 248px) } }
+@keyframes mo-core-save-14 { 0.000% { opacity: 0; transform: translate(683px, 272px) } 57.667% { opacity: 0; transform: translate(683px, 272px) } 58.333% { opacity: 1; transform: translate(683px, 272px) } 61.667% { opacity: 1; transform: translate(526px, 272px) } 62.333% { opacity: 0; transform: translate(526px, 272px) } 100.000% { opacity: 0; transform: translate(526px, 272px) } }
+@keyframes mo-core-save-15 { 0.000% { opacity: 0 } 62.583% { opacity: 0 } 64.083% { opacity: 1 } 75.917% { opacity: 1 } 77.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-save-16 { 0.000% { opacity: 0; transform: translate(525px, 248px) } 65.167% { opacity: 0; transform: translate(525px, 248px) } 65.833% { opacity: 1; transform: translate(525px, 248px) } 69.167% { opacity: 1; transform: translate(682px, 248px) } 69.833% { opacity: 0; transform: translate(682px, 248px) } 100.000% { opacity: 0; transform: translate(682px, 248px) } }
+@keyframes mo-core-save-17 { 0.000% { opacity: 0; transform: translate(683px, 272px) } 71.833% { opacity: 0; transform: translate(683px, 272px) } 72.500% { opacity: 1; transform: translate(683px, 272px) } 75.833% { opacity: 1; transform: translate(526px, 272px) } 76.500% { opacity: 0; transform: translate(526px, 272px) } 100.000% { opacity: 0; transform: translate(526px, 272px) } }</style>
+</svg>

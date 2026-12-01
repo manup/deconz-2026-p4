@@ -11,6 +11,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
+import motion  # noqa: E402
 from figure import S2, S4  # noqa: E402
 
 W = figure.PAGE
@@ -44,6 +45,7 @@ def build():
                          'r': (XR, 'REST actor', 'core thread, its buffers'),
                          'm': (XM, 'model and devices', 'core thread'),
                          'a': (XA, 'answer store', 'lent')}, f.top + S2, head_w=158, step=40)
+    seq = motion.Replay(seq)
     seq.msg('c', 'n', 'PUT .../state', 'into its buffer')
     s0 = seq.msg('n', 's', 'the body, copied')
     seq.msg('n', 'r', 'request message', "the slot's number, not the body")
@@ -64,6 +66,9 @@ def build():
     x = figure.MX + 2 * (18 + S2 + figure.S5) + figure.textW('a copy, a call or a message', 'f-sub') + \
         figure.textW('what comes back', 'f-sub')
     f.rect(x, ly - 9, 18, 12, 'f-tag', rx=1)
+    m = motion.Motion(f, 'memory-request', period=13)
+    seq.play(m, step=1.1)
+    m.end()
     f.h = ly + S4
     return f
 
