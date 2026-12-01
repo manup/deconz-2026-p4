@@ -12,7 +12,7 @@ net has no thread or clock of its own, so a simulation can run it on one thread 
 
 **net** runs one coordinator network on top of the stack. It has its own types for everything it hands out, so the rest of p4 never sees a stack type.
 
-**net_keeper** loads the kept network at start and has it saved while it runs; the store's thread does the writing. A change to the network itself, such as a new key or a new child, is saved within a second. Everything else waits a long while, so a small SD card isn't written every second.
+**net_keeper** loads the kept network at start and has it saved while it runs. The store's thread does the writing. A change to the network itself, such as a new key or a new child, is saved within a second. Everything else waits a long while, so a small SD card isn't written every second.
 
 **net_channel** picks a new network's channel from the stack's energy scan.
 
