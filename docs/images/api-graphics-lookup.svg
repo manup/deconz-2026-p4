@@ -1,0 +1,59 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="490" viewBox="-24 0 1120 490"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">WHICH FILE A NAME GIVES</text>
+<text class="f-lead" x="24" y="54">an upload is served before the library's file of its name; deleting it shows that again</text>
+<text class="f-lab" x="24" y="215">uploads</text>
+<text class="f-lab" x="24" y="291">library</text>
+<text class="f-lab" x="24" y="395">DELETE</text>
+<text class="f-sub" x="24" y="411">what it gives</text>
+<text class="f-id" x="259" y="96" text-anchor="middle">light/bulb-e27</text>
+<rect class="f-tag" x="233" y="116" width="39.478" height="22" rx="1"/>
+<text class="f-id" x="241" y="131.5">GET</text>
+<rect class="f-gap" x="124" y="186" width="270" height="50" rx="2"/>
+<text class="f-id" x="259" y="215.5" text-anchor="middle">none</text>
+<rect class="f-amb" x="124" y="262" width="270" height="50" rx="2"/>
+<text class="f-aid" x="136" y="284">light/bulb-e27</text>
+<text class="f-asub" x="136" y="300">shipped</text>
+<path class="f-out" d="M259 140 L259 154 L146 154 L146 260" marker-end="url(#a-ink)"/>
+<rect class="f-tag" x="124" y="366" width="270" height="50" rx="2"/>
+<text class="f-id" x="136" y="388">403</text>
+<text class="f-sub" x="136" y="404">only shipped: it stays</text>
+<path class="f-back" d="M259 314 L259 364" marker-end="url(#a-line)"/>
+<text class="f-id" x="563" y="96" text-anchor="middle">plan/upstairs</text>
+<rect class="f-tag" x="537" y="116" width="39.478" height="22" rx="1"/>
+<text class="f-id" x="545" y="131.5">GET</text>
+<rect class="f-amb" x="428" y="186" width="270" height="50" rx="2"/>
+<text class="f-aid" x="440" y="208">plan/upstairs.grph</text>
+<text class="f-asub" x="440" y="224">served</text>
+<rect class="f-gap" x="428" y="262" width="270" height="50" rx="2"/>
+<text class="f-id" x="563" y="291.5" text-anchor="middle">none</text>
+<path class="f-out" d="M563 140 L563 154 L450 154 L450 184" marker-end="url(#a-ink)"/>
+<rect class="f-tag" x="428" y="366" width="270" height="50" rx="2"/>
+<text class="f-id" x="440" y="388">deleted</text>
+<text class="f-sub" x="440" y="404">the name gone: 404</text>
+<path class="f-back" d="M563 314 L563 364" marker-end="url(#a-line)"/>
+<text class="f-id" x="867" y="96" text-anchor="middle">plan/ground</text>
+<rect class="f-tag" x="841" y="116" width="39.478" height="22" rx="1"/>
+<text class="f-id" x="849" y="131.5">GET</text>
+<rect class="f-amb" x="732" y="186" width="270" height="50" rx="2"/>
+<text class="f-aid" x="744" y="208">plan/ground.grph</text>
+<text class="f-asub" x="744" y="224">served</text>
+<rect class="f-blk" x="732" y="262" width="270" height="50" rx="2"/>
+<text class="f-id" x="744" y="284">plan/ground</text>
+<text class="f-sub" x="744" y="300">shipped, hidden by the upload</text>
+<path class="f-out" d="M867 140 L867 154 L754 154 L754 184" marker-end="url(#a-ink)"/>
+<rect class="f-tag" x="732" y="366" width="270" height="50" rx="2"/>
+<text class="f-id" x="744" y="388">changed</text>
+<text class="f-sub" x="744" y="404">the shipped one again</text>
+<path class="f-back" d="M867 314 L867 364" marker-end="url(#a-line)"/>
+<text class="f-sub" x="24" y="442">each upload or delete sends its added, changed or deleted event to a socket that asked for them</text>
+<rect class="f-amb" x="24" y="465" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="474">what GET serves</text>
+<rect class="f-blk" x="153.2" y="465" width="18" height="12" rx="1"/>
+<text class="f-sub" x="179.2" y="474">there, not served</text>
+<rect class="f-gap" x="292.96" y="465" width="18" height="12" rx="1"/>
+<text class="f-sub" x="318.96" y="474">none</text>
+<path class="f-out" d="M364.08 471 L382.08 471"/>
+<text class="f-sub" x="390.08" y="474">where GET looks</text>
+<path class="f-back" d="M493.28 471 L511.28 471"/>
+<text class="f-sub" x="519.28" y="474">what a DELETE of the upload gives</text>
+</svg>
