@@ -146,6 +146,10 @@ PLAN_LINKS = {
         (312, ["/sensors/12"]), (404, ["/sensors/20"]), (401, ["/sensors/21"]), (402, ["/sensors/22"]),
         (403, ["/sensors/23"])])
 }
+# the plan's devices that are the map's too, by a uniqueid of DEVICES, so a place is one
+for kind, rid, index in (("lights", "4", 1), ("lights", "5", 2), ("lights", "6", 3), ("sensors", "9", 0),
+                         ("sensors", "10", 0), ("sensors", "11", 0)):
+    PLAN[kind][rid]["uniqueid"] = ":".join(DEVICES[index][0][2:][i:i + 2] for i in range(0, 16, 2)) + "-01"
 LISTENERS = []                          # each WebSocket's queue of legacy's changed events
 
 
@@ -524,7 +528,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-cache")
-        self.send_header("Content-Security-Policy", "default-src 'self'; connect-src 'self'")
+        self.send_header("Content-Security-Policy", "default-src 'self'; connect-src 'self'; img-src 'self' data:")
         self.end_headers()
         self.wfile.write(body)
 

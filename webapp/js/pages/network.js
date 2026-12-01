@@ -28,11 +28,22 @@
 
    A node dropped is pinned at once and its place kept by PUT …/position; one let go
    placed by the layout again. A PUT that fails puts the node back as it was, and says
-   why in the tool bar. */
+   why in the tool bar.
+
+   A device has one place, the map's and the plan's (places.js). With the gateway's plan the
+   map is drawn on it: the plan read once a key, before the map is first drawn, its resource
+   links and the lights' and sensors' uniqueids telling which device each mark is; a device
+   bound to a mark and not pinned held at the mark, the coordinator at the gateway's mark.
+   Each time the page is shown the places are read again, so a mark dragged on the plan is
+   where the map shows its node. A gateway with no plan draws the map as before. */
 
 import * as view from '../views/network.js';
 import {ApsStream} from '../aps.js';
 import {buildNetwork, keyOf, layoutNetwork, tablesToRead} from '../network.js';
+import {read} from '../grph.js';
+import {bindingsOf, planFiles} from '../plan.js';
+import {gatewayPlace, markPlaces} from '../places.js';
+import {PLAN} from './plan.js';
 
 const READ_AGAIN_MS = 60000;
 const UNREAD_AGAIN_MS = 10000;          /* p4 reads the coordinator's 30 s after its start */
@@ -40,12 +51,14 @@ const READY_MS = 45000;                 /* the map drawn without its links after
 const ASK_EVERY_MS = 300;               /* between two calls while some are due */
 const IDLE_MS = 5000;                   /* between two looks when none is */
 
-/* What the layout depends on: the nodes, their hops and parents, the links, the pins. */
-function shapeOf(network, pins) {
+/* What the layout depends on: the nodes, their hops and parents, the links, the pins, a
+   plan's places. */
+function shapeOf(network, pins, ground) {
+    const places = (map) => [...map].map(([key, p]) => key + ':' + p.x + ':' + p.y).sort().join(',');
     return [network.coordinator || '',
             [...network.nodes.values()].map((node) => node.key + ':' + (node.hop ?? '') + ':' + (node.parent || '')).sort().join(','),
-            [...network.links.keys()].sort().join(','),
-            [...pins].map(([key, p]) => key + ':' + p.x + ':' + p.y).sort().join(',')].join(';');
+            [...network.links.keys()].sort().join(','), places(pins),
+            ground ? places(ground.held) + '@' + ground.origin.x + ':' + ground.origin.y : ''].join(';');
 }
 
 export const page = {
@@ -63,6 +76,8 @@ export const page = {
         let nameAsked = new Set();
         let pins = new Map();           /* key → {x, y}: where a device's node was put */
         let pinAsked = new Set();
+        let planAsked = false;
+        let ground = null;              /* {held, origin}: a plan's places, null without one */
         let keyVersion = api.version();
         let devices = null;
         let built = null;
@@ -108,7 +123,7 @@ export const page = {
                 .join(','), [...tables.entries()].map(([k, t]) => k + (t.lastread || '')).join(','),
                            [...names.entries()].map(([k, n]) => k + n).join(',')].join(';');
 
-            const isOpen = built || isLate || !api.hasKey() || (isReady && pinsKnown());
+            const isOpen = built || isLate || !api.hasKey() || (isReady && pinsKnown() && planAsked);
 
             if ((parts === signature && built) || !isOpen)
                 return;
@@ -118,12 +133,18 @@ export const page = {
             layOut();
         }
 
+        /* laid out again with what changed since the map was drawn, if it was */
+        function layOutAgain() {
+            if (built)
+                layOut();
+        }
+
         function layOut() {
-            const next = shapeOf(built, pins);
+            const next = shapeOf(built, pins, ground);
 
             if (next !== shape || !positions) {
                 shape = next;
-                positions = layoutNetwork(built, positions, pins);
+                positions = layoutNetwork(built, positions, pins, ground || {});
             }
 
             drawing.setNetwork(built, positions);
@@ -175,6 +196,9 @@ export const page = {
             nameAsked = new Set();
             pins = new Map();
             pinAsked = new Set();
+            planAsked = false;
+            ground = null;
+            drawing.setGround(null);
             signature = '';
             shape = '';
             positions = null;
@@ -186,6 +210,25 @@ export const page = {
                 return async () => {
                     const config = await api.config();
                     coordinator = keyOf(config && config.bridgeid);
+                };
+
+            /* the plan, its links and its devices' resources: its places, and the map's ground */
+            if (!planAsked)
+                return async () => {
+                    planAsked = true;
+                    try {
+                        const {plan, resolve} = await planFiles((name) => api.graphic(name).then(read), PLAN);
+                        const [links, lights, sensors] = await Promise.all([api.resourceLinks(), api.lights(), api.sensors()]);
+                        const known = new Map([...Object.entries(lights || {}).map(([id, r]) => ['/lights/' + id, r]),
+                                               ...Object.entries(sensors || {}).map(([id, r]) => ['/sensors/' + id, r])]);
+                        const held = markPlaces(plan, bindingsOf(links, PLAN), known);
+                        ground = {held, origin: gatewayPlace(plan) || {x: 0, y: 0}};
+                        drawing.setGround({doc: plan, resolve});
+                        layOutAgain();
+                    } catch (failed) {
+                        if (failed.status !== 404)
+                            throw failed;
+                    }
                 };
 
             /* every place in one turn, one call after another: each is a lookup of p4's */
@@ -203,11 +246,15 @@ export const page = {
 
                             if (position && position.pinned && Number.isFinite(position.x) && Number.isFinite(position.y))
                                 pins.set(key, {x: position.x, y: position.y});
+                            else
+                                pins.delete(key);
                         } catch (failed) {
                             if (failed.status !== 404)
                                 throw failed;
                         }
                     }
+
+                    layOutAgain();
                 };
 
             for (const key of built ? tablesToRead(built) : [coordinator]) {
@@ -303,6 +350,7 @@ export const page = {
 
             show() {
                 shown = true;
+                pinAsked = new Set();   /* the places read again: one moved on the plan is moved here */
                 drawing.show();
                 stream();
                 clearTimeout(timer);

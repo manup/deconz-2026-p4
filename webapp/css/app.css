@@ -1278,6 +1278,12 @@ dd {
     min-width: 0;
 }
 
+/* a plan under the map: its walls and openings faint, so the links and nodes read over them */
+.net-ground {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
 /* on the page's own ground, as the plan is */
 .net-frame {
     overflow-x: auto;

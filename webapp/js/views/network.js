@@ -26,7 +26,12 @@
    its neighbours, each side's LQI and the table's age, and its Delete. Escape, or a press on the map
    beside the nodes, lets it go. A device's node dragged is pinned where it is dropped
    (onPin), marked so, the others laid out around it; the panel's Place automatically
-   lets it go again (onUnpin). The coordinator stays at the centre. */
+   lets it go again (onUnpin). The coordinator stays at the centre.
+
+   With a plan (setGround) the plan is the map's ground, in its frame, a map unit a
+   centimetre of it (places.js): its walls, windows and doors drawn faint under the links,
+   its marks left out, as the nodes are the devices; the drawing fitted to the plan and the
+   nodes both; drawn again when the theme changes. */
 
 import {h, svg, setText, setClass} from '../dom.js';
 import {count, span} from '../format.js';
@@ -35,6 +40,12 @@ import {keyOf, linkLqi, macOfKey, neighboursOf, nwkText, otherEnd} from '../netw
 import {deviceReadings, deviceSummary} from '../values.js';
 import {createLoader, drawControls} from './device-controls.js';
 import {createDelete} from './device-delete.js';
+import {pose} from '../grph-pose.js';
+import {boundsOf, fit, paint} from '../grph-paint.js';
+import {PLAN_PER_UNIT} from '../places.js';
+import {pageTheme} from './plan.js';
+
+const GROUND_PX = 3;                    /* the ground's pixels a map unit: sharp at the map's scale on a dense screen */
 
 const TRAVEL_MS = 700;                  /* a dot along its way */
 const RING_MS = 700;                    /* a landing's ring */
@@ -76,8 +87,9 @@ function createKey() {
 export function create(root, {api, onSelect, onPin, onUnpin, reducedMotion}) {
     const layers = {links: svg('g', {class: 'links'}), routes: svg('g', {class: 'routes'}),
                     nodes: svg('g', {class: 'nodes'}), packets: svg('g', {class: 'packets'})};
+    const ground = svg('image', {class: 'net-ground', 'aria-hidden': 'true'});
     const map = svg('svg', {class: 'net', role: 'group', 'aria-label': 'Network map', preserveAspectRatio: 'xMidYMid meet'},
-                    layers.links, layers.routes, layers.packets, layers.nodes);
+                    ground, layers.links, layers.routes, layers.packets, layers.nodes);
     const panel = h('aside', {class: 'net-panel', 'aria-label': 'Chosen node'});
     const figure = h('figure', {class: 'net-figure'}, h('div', {class: 'net-frame'}, map), createKey());
 
@@ -104,6 +116,8 @@ export function create(root, {api, onSelect, onPin, onUnpin, reducedMotion}) {
     let isClickTaken = false;           /* a drag just ended: its click chooses nothing */
     let raf = 0;
     let shown = false;
+    let plan = null;                    /* {doc, resolve}: the ground's plan, null for none */
+    let groundBox = null;               /* its bounds in map units, {x0, y0, x1, y1} */
 
     const motion = () => !reducedMotion();
 
@@ -324,11 +338,43 @@ export function create(root, {api, onSelect, onPin, onUnpin, reducedMotion}) {
         return {x0: p.x + b.x - PAD, x1: p.x + b.x + b.width + PAD, y0: p.y + b.y - PAD, y1: p.y + b.y + b.height + PAD};
     }
 
+    /* The plan painted without its marks into an image in the map's units, under the links. */
+    function drawGround() {
+        if (!plan) {
+            ground.removeAttribute('href');
+            groundBox = null;
+            return;
+        }
+
+        const marks = new Set(plan.doc.instances.filter((i) => i.file.startsWith('mark/')).map((i) => i.id));
+        const ops = pose(plan.doc, {drawing: true}, null, 0, {resolve: plan.resolve})
+            .filter((op) => !(op.instance.length > 0 && marks.has(op.instance[0])));
+        const b = boundsOf(ops);
+
+        if (!b)
+            return;
+
+        const canvas = document.createElement('canvas');
+        const w = (b[2] - b[0]) / PLAN_PER_UNIT;
+        const hgt = (b[3] - b[1]) / PLAN_PER_UNIT;
+        canvas.width = Math.ceil(w * GROUND_PX);
+        canvas.height = Math.ceil(hgt * GROUND_PX);
+        paint(canvas.getContext('2d'), ops, fit(b, canvas.width, canvas.height, 0), pageTheme(root, GROUND_PX * 0.8));
+        ground.setAttribute('href', canvas.toDataURL());
+        ground.setAttribute('x', (b[0] / PLAN_PER_UNIT).toFixed(1));
+        ground.setAttribute('y', (b[1] / PLAN_PER_UNIT).toFixed(1));
+        ground.setAttribute('width', w.toFixed(1));
+        ground.setAttribute('height', hgt.toFixed(1));
+        groundBox = {x0: b[0] / PLAN_PER_UNIT, y0: b[1] / PLAN_PER_UNIT, x1: b[2] / PLAN_PER_UNIT, y1: b[3] / PLAN_PER_UNIT};
+    }
+
     function fitBox(positions, now) {
         if (positions.size === 0 || (drag && drag.isMoving))
             return;
 
         const reach = [...positions].map(([key, p]) => reachOf(key, p));
+        if (groundBox)
+            reach.push(groundBox);
         const x0 = Math.min(...reach.map((r) => r.x0));
         const x1 = Math.max(...reach.map((r) => r.x1));
         const y0 = Math.min(...reach.map((r) => r.y0));
@@ -887,6 +933,11 @@ export function create(root, {api, onSelect, onPin, onUnpin, reducedMotion}) {
             raf = requestAnimationFrame(frame);
     }
 
+    /* the theme switched by the page, or the system's changed under it: the ground's colours */
+    new MutationObserver(drawGround).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+    if (window.matchMedia)
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawGround);
+
     return {
         setNetwork,
         play,
@@ -911,6 +962,14 @@ export function create(root, {api, onSelect, onPin, onUnpin, reducedMotion}) {
             }
 
             run();
+        },
+
+        /* A plan as the map's ground, {doc, resolve}; null for none. */
+        setGround(next) {
+            plan = next;
+            drawGround();
+            if (positions.size > 0)
+                fitBox(positions, performance.now());
         },
 
         show() {
