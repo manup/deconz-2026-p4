@@ -1,0 +1,196 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="552" viewBox="-24 0 1120 552"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">THE ALARM SYSTEM'S PHASES</text>
+<text class="f-lead" x="24" y="54">a new mode, by its code, begins its exit delay from any phase; a device of the mask sets it off</text>
+<rect class="f-blk" x="25" y="171" width="150" height="50" rx="25"/><text class="f-id" x="100" y="193" text-anchor="middle">disarmed</text><text class="f-sub" x="100" y="209" text-anchor="middle">nothing watched</text>
+<rect class="f-blk" x="312" y="171" width="176" height="50" rx="25"/><text class="f-id" x="400" y="193" text-anchor="middle">exit_delay</text><text class="f-sub" x="400" y="209" text-anchor="middle">counts down, 1 s ticks</text>
+<rect class="f-blk" x="560" y="171" width="160" height="50" rx="25"/><text class="f-id" x="640" y="193" text-anchor="middle">arming_&lt;mode&gt;</text><text class="f-sub" x="640" y="209" text-anchor="middle">one tick</text>
+<rect class="f-blk" x="775" y="171" width="170" height="50" rx="25"/><text class="f-id" x="860" y="193" text-anchor="middle">armed_&lt;mode&gt;</text><text class="f-sub" x="860" y="209" text-anchor="middle">its devices watched</text>
+<rect class="f-blk" x="780" y="305" width="160" height="50" rx="25"/><text class="f-id" x="860" y="327" text-anchor="middle">entry_delay</text><text class="f-sub" x="860" y="343" text-anchor="middle">counts down, 1 s ticks</text>
+<rect class="f-blk" x="560" y="305" width="160" height="50" rx="25"/><text class="f-id" x="640" y="327" text-anchor="middle">in_alarm</text><text class="f-sub" x="640" y="343" text-anchor="middle">for the trigger duration</text>
+<path class="f-out" d="M175 186 L312 186" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="183" y="178">arm, by code</text>
+<path class="f-back" d="M312 208 L175 208" marker-end="url(#a-line)"/>
+<text class="f-msg" x="183" y="230">passed, disarmed</text>
+<path class="f-out" d="M488 196 L560 196" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="524" y="188" text-anchor="middle">passed</text>
+<path class="f-out" d="M720 196 L775 196" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="748" y="188" text-anchor="middle">tick</text>
+<path class="f-out" d="M890 221 L890 305" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="900" y="258">set off</text>
+<text class="f-sub" x="900" y="272">by a device of the mask</text>
+<path class="f-out" d="M780 330 L720 330" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="750" y="322" text-anchor="middle">passed</text>
+<path class="f-out" d="M600 305 L600 263 L820 263 L820 221" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="612" y="256">trigger duration passed</text>
+<path class="f-out" d="M860 171 L860 118 L430 118 L430 171" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="444" y="112">disarm, or another mode, by code</text>
+<path class="f-out" d="M640 355 L640 400 L370 400 L370 221" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M860 355 L860 400 L640 400"/>
+<text class="f-msg" x="382" y="392">the same, from either</text>
+<circle class="k-ink" cx="100" cy="131" r="5"/>
+<path class="f-out" d="M100 131 L100 171" marker-end="url(#a-ink)"/>
+<text class="f-lab" x="24" y="452">state</text>
+<text class="f-sub" x="68.12" y="452">each change sent as a changed event of /alarmsystems/1</text>
+<path class="f-rule" d="M24 459 L1048 459"/>
+<g class="mo-alarm-phases-still"><rect class="f-now" x="775" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="860" y="193" text-anchor="middle">armed_&lt;mode&gt;</text><text class="f-asub" x="860" y="209" text-anchor="middle">its devices watched</text></g>
+<g class="mo-alarm-phases-still"><text class="f-msg" x="24" y="486">{"armstate": "exit_delay", "seconds_remaining": 5}  ...  3, 2, 1, 0  then  "arming_away", "armed_away"</text></g>
+<g class="mo-alarm-phases-still"><text class="f-sub" x="24" y="506">the exit and entry delays count down a second at a time: the delay, then two short of it, to 0</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-0"><rect class="f-now" x="25" y="171" width="150" height="50" rx="25"/><text class="f-aid" x="100" y="193" text-anchor="middle">disarmed</text><text class="f-asub" x="100" y="209" text-anchor="middle">nothing watched</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-1"><text class="f-msg" x="24" y="486">{"armstate": "disarmed", "seconds_remaining": 0}</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-2"><text class="f-sub" x="24" y="506">disarmed; the away delays are set to 5 s, its trigger duration to 3 s</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-3"><path d="M175 186 L312 186" style="fill: none; stroke: var(--amber); stroke-width: 4"/></g>
+<g class="mo-alarm-phases mo-alarm-phases-4"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-alarm-phases mo-alarm-phases-5"><text class="f-sub" x="24" y="506">PUT /alarmsystems/1/arm_away with the code: the away delays are taken, the exit delay begins</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-6"><rect class="f-now" x="312" y="171" width="176" height="50" rx="25"/><text class="f-aid" x="400" y="193" text-anchor="middle">exit_delay</text><text class="f-asub" x="400" y="209" text-anchor="middle">counts down, 1 s ticks</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-7"><text class="f-msg" x="24" y="486">{"armstate": "exit_delay", "seconds_remaining": 5}</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-8"><text class="f-msg" x="24" y="486">{"armstate": "exit_delay", "seconds_remaining": 3}</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-9"><text class="f-msg" x="24" y="486">{"armstate": "exit_delay", "seconds_remaining": 2}</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-10"><text class="f-msg" x="24" y="486">{"armstate": "exit_delay", "seconds_remaining": 1}</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-11"><text class="f-msg" x="24" y="486">{"armstate": "exit_delay", "seconds_remaining": 0}</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-12"><path d="M488 196 L560 196" style="fill: none; stroke: var(--amber); stroke-width: 4"/></g>
+<g class="mo-alarm-phases mo-alarm-phases-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-alarm-phases mo-alarm-phases-14"><rect class="f-now" x="560" y="171" width="160" height="50" rx="25"/><text class="f-aid" x="640" y="193" text-anchor="middle">arming_&lt;mode&gt;</text><text class="f-asub" x="640" y="209" text-anchor="middle">one tick</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-15"><text class="f-msg" x="24" y="486">{"armstate": "arming_away", "seconds_remaining": 0}</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-16"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-alarm-phases mo-alarm-phases-17"><rect class="f-now" x="775" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="860" y="193" text-anchor="middle">armed_&lt;mode&gt;</text><text class="f-asub" x="860" y="209" text-anchor="middle">its devices watched</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-18"><text class="f-msg" x="24" y="486">{"armstate": "armed_away", "seconds_remaining": 0}</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-19"><text class="f-sub" x="24" y="506">one tick in arming_away, then armed_away: its devices of mask A are watched</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-20"><path d="M890 221 L890 305" style="fill: none; stroke: var(--amber); stroke-width: 4"/></g>
+<g class="mo-alarm-phases mo-alarm-phases-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-alarm-phases mo-alarm-phases-22"><text class="f-sub" x="24" y="506">a door contact of mask A reports state/open true: the entry delay begins</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-23"><rect class="f-now" x="780" y="305" width="160" height="50" rx="25"/><text class="f-aid" x="860" y="327" text-anchor="middle">entry_delay</text><text class="f-asub" x="860" y="343" text-anchor="middle">counts down, 1 s ticks</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-24"><text class="f-msg" x="24" y="486">{"armstate": "entry_delay", "seconds_remaining": 5}</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-25"><text class="f-msg" x="24" y="486">{"armstate": "entry_delay", "seconds_remaining": 3}</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-26"><text class="f-msg" x="24" y="486">{"armstate": "entry_delay", "seconds_remaining": 2}</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-27"><text class="f-msg" x="24" y="486">{"armstate": "entry_delay", "seconds_remaining": 1}</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-28"><text class="f-msg" x="24" y="486">{"armstate": "entry_delay", "seconds_remaining": 0}</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-29"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-alarm-phases mo-alarm-phases-30"><rect class="f-now" x="560" y="305" width="160" height="50" rx="25"/><text class="f-aid" x="640" y="327" text-anchor="middle">in_alarm</text><text class="f-asub" x="640" y="343" text-anchor="middle">for the trigger duration</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-31"><text class="f-msg" x="24" y="486">{"armstate": "in_alarm", "seconds_remaining": 0}</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-32"><text class="f-sub" x="24" y="506">in alarm for the trigger duration; a keypad added shows it, its panel in alarm</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-33"><path d="M600 305 L600 263 L820 263 L820 221" style="fill: none; stroke: var(--amber); stroke-width: 4"/></g>
+<g class="mo-alarm-phases mo-alarm-phases-34"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-alarm-phases mo-alarm-phases-35"><rect class="f-now" x="775" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="860" y="193" text-anchor="middle">armed_&lt;mode&gt;</text><text class="f-asub" x="860" y="209" text-anchor="middle">its devices watched</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-36"><text class="f-msg" x="24" y="486">{"armstate": "armed_away", "seconds_remaining": 0}</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-37"><text class="f-sub" x="24" y="506">armed again, still watching</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-38"><path d="M860 171 L860 118 L430 118 L430 171" style="fill: none; stroke: var(--amber); stroke-width: 4"/></g>
+<g class="mo-alarm-phases mo-alarm-phases-39"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-alarm-phases mo-alarm-phases-40"><rect class="f-now" x="312" y="171" width="176" height="50" rx="25"/><text class="f-aid" x="400" y="193" text-anchor="middle">exit_delay</text><text class="f-asub" x="400" y="209" text-anchor="middle">counts down, 1 s ticks</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-41"><text class="f-msg" x="24" y="486">{"armstate": "exit_delay", "seconds_remaining": 0}</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-42"><text class="f-sub" x="24" y="506">PUT /alarmsystems/1/disarm with the code: disarmed_exit_delay, 0 s, runs out at the next tick</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-43"><path d="M312 208 L175 208" style="fill: none; stroke: var(--amber); stroke-width: 4"/></g>
+<g class="mo-alarm-phases mo-alarm-phases-44"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-alarm-phases mo-alarm-phases-45"><rect class="f-now" x="25" y="171" width="150" height="50" rx="25"/><text class="f-aid" x="100" y="193" text-anchor="middle">disarmed</text><text class="f-asub" x="100" y="209" text-anchor="middle">nothing watched</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-46"><text class="f-msg" x="24" y="486">{"armstate": "disarmed", "seconds_remaining": 0}</text></g>
+<g class="mo-alarm-phases mo-alarm-phases-47"><text class="f-sub" x="24" y="506">disarmed</text></g>
+<rect class="f-blk" x="24" y="527" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="536">a phase</text>
+<rect class="f-amb" x="110.96" y="527" width="18" height="12" rx="1"/>
+<text class="f-sub" x="136.96" y="536">armed: where a device sets it off</text>
+<path class="f-out" d="M335.2 533 L353.2 533"/>
+<text class="f-sub" x="361.2" y="536">a change of phase</text>
+<path class="f-back" d="M474.96 533 L492.96 533"/>
+<text class="f-sub" x="500.96" y="536">back to disarmed</text>
+<style>.mo-alarm-phases { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-alarm-phases { animation-duration: 26s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-alarm-phases { animation-play-state: paused; }
+figure.diagram .mo-alarm-phases-still { opacity: 0; }
+figure.diagram .mo-alarm-phases-0 { animation-name: mo-alarm-phases-0; }
+figure.diagram .mo-alarm-phases-1 { animation-name: mo-alarm-phases-1; }
+figure.diagram .mo-alarm-phases-2 { animation-name: mo-alarm-phases-2; }
+figure.diagram .mo-alarm-phases-3 { animation-name: mo-alarm-phases-3; }
+figure.diagram .mo-alarm-phases-4 { animation-name: mo-alarm-phases-4; }
+figure.diagram .mo-alarm-phases-5 { animation-name: mo-alarm-phases-5; }
+figure.diagram .mo-alarm-phases-6 { animation-name: mo-alarm-phases-6; }
+figure.diagram .mo-alarm-phases-7 { animation-name: mo-alarm-phases-7; }
+figure.diagram .mo-alarm-phases-8 { animation-name: mo-alarm-phases-8; }
+figure.diagram .mo-alarm-phases-9 { animation-name: mo-alarm-phases-9; }
+figure.diagram .mo-alarm-phases-10 { animation-name: mo-alarm-phases-10; }
+figure.diagram .mo-alarm-phases-11 { animation-name: mo-alarm-phases-11; }
+figure.diagram .mo-alarm-phases-12 { animation-name: mo-alarm-phases-12; }
+figure.diagram .mo-alarm-phases-13 { animation-name: mo-alarm-phases-13; }
+figure.diagram .mo-alarm-phases-14 { animation-name: mo-alarm-phases-14; }
+figure.diagram .mo-alarm-phases-15 { animation-name: mo-alarm-phases-15; }
+figure.diagram .mo-alarm-phases-16 { animation-name: mo-alarm-phases-16; }
+figure.diagram .mo-alarm-phases-17 { animation-name: mo-alarm-phases-17; }
+figure.diagram .mo-alarm-phases-18 { animation-name: mo-alarm-phases-18; }
+figure.diagram .mo-alarm-phases-19 { animation-name: mo-alarm-phases-19; }
+figure.diagram .mo-alarm-phases-20 { animation-name: mo-alarm-phases-20; }
+figure.diagram .mo-alarm-phases-21 { animation-name: mo-alarm-phases-21; }
+figure.diagram .mo-alarm-phases-22 { animation-name: mo-alarm-phases-22; }
+figure.diagram .mo-alarm-phases-23 { animation-name: mo-alarm-phases-23; }
+figure.diagram .mo-alarm-phases-24 { animation-name: mo-alarm-phases-24; }
+figure.diagram .mo-alarm-phases-25 { animation-name: mo-alarm-phases-25; }
+figure.diagram .mo-alarm-phases-26 { animation-name: mo-alarm-phases-26; }
+figure.diagram .mo-alarm-phases-27 { animation-name: mo-alarm-phases-27; }
+figure.diagram .mo-alarm-phases-28 { animation-name: mo-alarm-phases-28; }
+figure.diagram .mo-alarm-phases-29 { animation-name: mo-alarm-phases-29; }
+figure.diagram .mo-alarm-phases-30 { animation-name: mo-alarm-phases-30; }
+figure.diagram .mo-alarm-phases-31 { animation-name: mo-alarm-phases-31; }
+figure.diagram .mo-alarm-phases-32 { animation-name: mo-alarm-phases-32; }
+figure.diagram .mo-alarm-phases-33 { animation-name: mo-alarm-phases-33; }
+figure.diagram .mo-alarm-phases-34 { animation-name: mo-alarm-phases-34; }
+figure.diagram .mo-alarm-phases-35 { animation-name: mo-alarm-phases-35; }
+figure.diagram .mo-alarm-phases-36 { animation-name: mo-alarm-phases-36; }
+figure.diagram .mo-alarm-phases-37 { animation-name: mo-alarm-phases-37; }
+figure.diagram .mo-alarm-phases-38 { animation-name: mo-alarm-phases-38; }
+figure.diagram .mo-alarm-phases-39 { animation-name: mo-alarm-phases-39; }
+figure.diagram .mo-alarm-phases-40 { animation-name: mo-alarm-phases-40; }
+figure.diagram .mo-alarm-phases-41 { animation-name: mo-alarm-phases-41; }
+figure.diagram .mo-alarm-phases-42 { animation-name: mo-alarm-phases-42; }
+figure.diagram .mo-alarm-phases-43 { animation-name: mo-alarm-phases-43; }
+figure.diagram .mo-alarm-phases-44 { animation-name: mo-alarm-phases-44; }
+figure.diagram .mo-alarm-phases-45 { animation-name: mo-alarm-phases-45; }
+figure.diagram .mo-alarm-phases-46 { animation-name: mo-alarm-phases-46; }
+figure.diagram .mo-alarm-phases-47 { animation-name: mo-alarm-phases-47; }
+}
+@keyframes mo-alarm-phases-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.346% { opacity: 1 } 7.346% { opacity: 1 } 8.038% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 7.692% { opacity: 1 } 7.693% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-2 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 7.692% { opacity: 1 } 7.693% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-3 { 0.000% { opacity: 0 } 5.808% { opacity: 0 } 6.500% { opacity: 1 } 7.346% { opacity: 1 } 8.038% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-4 { 0.000% { opacity: 0; transform: translate(175px, 186px) } 5.846% { opacity: 0; transform: translate(175px, 186px) } 6.154% { opacity: 1; transform: translate(175px, 186px) } 7.692% { opacity: 1; transform: translate(312px, 186px) } 8.000% { opacity: 0; transform: translate(312px, 186px) } 100.000% { opacity: 0; transform: translate(312px, 186px) } }
+@keyframes mo-alarm-phases-5 { 0.000% { opacity: 0 } 7.692% { opacity: 0 } 7.693% { opacity: 1 } 29.231% { opacity: 1 } 29.232% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-6 { 0.000% { opacity: 0 } 7.346% { opacity: 0 } 8.038% { opacity: 1 } 26.577% { opacity: 1 } 27.269% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-7 { 0.000% { opacity: 0 } 7.692% { opacity: 0 } 7.693% { opacity: 1 } 11.538% { opacity: 1 } 11.539% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-8 { 0.000% { opacity: 0 } 11.538% { opacity: 0 } 11.539% { opacity: 1 } 15.385% { opacity: 1 } 15.386% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-9 { 0.000% { opacity: 0 } 15.385% { opacity: 0 } 15.386% { opacity: 1 } 19.231% { opacity: 1 } 19.232% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-10 { 0.000% { opacity: 0 } 19.231% { opacity: 0 } 19.232% { opacity: 1 } 23.077% { opacity: 1 } 23.078% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-11 { 0.000% { opacity: 0 } 23.077% { opacity: 0 } 23.078% { opacity: 1 } 26.923% { opacity: 1 } 26.924% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-12 { 0.000% { opacity: 0 } 25.038% { opacity: 0 } 25.731% { opacity: 1 } 26.577% { opacity: 1 } 27.269% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-13 { 0.000% { opacity: 0; transform: translate(488px, 196px) } 25.077% { opacity: 0; transform: translate(488px, 196px) } 25.385% { opacity: 1; transform: translate(488px, 196px) } 26.923% { opacity: 1; transform: translate(560px, 196px) } 27.231% { opacity: 0; transform: translate(560px, 196px) } 100.000% { opacity: 0; transform: translate(560px, 196px) } }
+@keyframes mo-alarm-phases-14 { 0.000% { opacity: 0 } 26.577% { opacity: 0 } 27.269% { opacity: 1 } 30.423% { opacity: 1 } 31.115% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-15 { 0.000% { opacity: 0 } 26.923% { opacity: 0 } 26.924% { opacity: 1 } 30.769% { opacity: 1 } 30.770% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-16 { 0.000% { opacity: 0; transform: translate(720px, 196px) } 28.923% { opacity: 0; transform: translate(720px, 196px) } 29.231% { opacity: 1; transform: translate(720px, 196px) } 30.769% { opacity: 1; transform: translate(775px, 196px) } 31.077% { opacity: 0; transform: translate(775px, 196px) } 100.000% { opacity: 0; transform: translate(775px, 196px) } }
+@keyframes mo-alarm-phases-17 { 0.000% { opacity: 0 } 30.423% { opacity: 0 } 31.115% { opacity: 1 } 39.654% { opacity: 1 } 40.346% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-18 { 0.000% { opacity: 0 } 30.769% { opacity: 0 } 30.770% { opacity: 1 } 40.000% { opacity: 1 } 40.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-19 { 0.000% { opacity: 0 } 29.231% { opacity: 0 } 29.232% { opacity: 1 } 40.000% { opacity: 1 } 40.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-20 { 0.000% { opacity: 0 } 38.115% { opacity: 0 } 38.808% { opacity: 1 } 39.654% { opacity: 1 } 40.346% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-21 { 0.000% { opacity: 0; transform: translate(890px, 221px) } 38.154% { opacity: 0; transform: translate(890px, 221px) } 38.462% { opacity: 1; transform: translate(890px, 221px) } 40.000% { opacity: 1; transform: translate(890px, 305px) } 40.308% { opacity: 0; transform: translate(890px, 305px) } 100.000% { opacity: 0; transform: translate(890px, 305px) } }
+@keyframes mo-alarm-phases-22 { 0.000% { opacity: 0 } 40.000% { opacity: 0 } 40.001% { opacity: 1 } 59.231% { opacity: 1 } 59.232% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-23 { 0.000% { opacity: 0 } 39.654% { opacity: 0 } 40.346% { opacity: 1 } 58.885% { opacity: 1 } 59.577% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-24 { 0.000% { opacity: 0 } 40.000% { opacity: 0 } 40.001% { opacity: 1 } 43.846% { opacity: 1 } 43.847% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-25 { 0.000% { opacity: 0 } 43.846% { opacity: 0 } 43.847% { opacity: 1 } 47.692% { opacity: 1 } 47.693% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-26 { 0.000% { opacity: 0 } 47.692% { opacity: 0 } 47.693% { opacity: 1 } 51.538% { opacity: 1 } 51.539% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-27 { 0.000% { opacity: 0 } 51.538% { opacity: 0 } 51.539% { opacity: 1 } 55.385% { opacity: 1 } 55.386% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-28 { 0.000% { opacity: 0 } 55.385% { opacity: 0 } 55.386% { opacity: 1 } 59.231% { opacity: 1 } 59.232% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-29 { 0.000% { opacity: 0; transform: translate(780px, 330px) } 57.385% { opacity: 0; transform: translate(780px, 330px) } 57.692% { opacity: 1; transform: translate(780px, 330px) } 59.231% { opacity: 1; transform: translate(720px, 330px) } 59.538% { opacity: 0; transform: translate(720px, 330px) } 100.000% { opacity: 0; transform: translate(720px, 330px) } }
+@keyframes mo-alarm-phases-30 { 0.000% { opacity: 0 } 58.885% { opacity: 0 } 59.577% { opacity: 1 } 70.423% { opacity: 1 } 71.115% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-31 { 0.000% { opacity: 0 } 59.231% { opacity: 0 } 59.232% { opacity: 1 } 70.769% { opacity: 1 } 70.770% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-32 { 0.000% { opacity: 0 } 59.231% { opacity: 0 } 59.232% { opacity: 1 } 70.769% { opacity: 1 } 70.770% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-33 { 0.000% { opacity: 0 } 68.885% { opacity: 0 } 69.577% { opacity: 1 } 70.423% { opacity: 1 } 71.115% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-34 { 0.000% { opacity: 0; transform: translate(600px, 305px) } 68.923% { opacity: 0; transform: translate(600px, 305px) } 69.231% { opacity: 1; transform: translate(600px, 305px) } 69.443% { opacity: 1; transform: translate(600px, 263px) } 70.557% { opacity: 1; transform: translate(820px, 263px) } 70.769% { opacity: 1; transform: translate(820px, 221px) } 71.077% { opacity: 0; transform: translate(820px, 221px) } 100.000% { opacity: 0; transform: translate(820px, 221px) } }
+@keyframes mo-alarm-phases-35 { 0.000% { opacity: 0 } 70.423% { opacity: 0 } 71.115% { opacity: 1 } 80.423% { opacity: 1 } 81.115% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-36 { 0.000% { opacity: 0 } 70.769% { opacity: 0 } 70.770% { opacity: 1 } 80.769% { opacity: 1 } 80.770% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-37 { 0.000% { opacity: 0 } 70.769% { opacity: 0 } 70.770% { opacity: 1 } 80.769% { opacity: 1 } 80.770% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-38 { 0.000% { opacity: 0 } 78.115% { opacity: 0 } 78.808% { opacity: 1 } 80.423% { opacity: 1 } 81.115% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-39 { 0.000% { opacity: 0; transform: translate(860px, 171px) } 78.154% { opacity: 0; transform: translate(860px, 171px) } 78.462% { opacity: 1; transform: translate(860px, 171px) } 78.690% { opacity: 1; transform: translate(860px, 118px) } 80.541% { opacity: 1; transform: translate(430px, 118px) } 80.769% { opacity: 1; transform: translate(430px, 171px) } 81.077% { opacity: 0; transform: translate(430px, 171px) } 100.000% { opacity: 0; transform: translate(430px, 171px) } }
+@keyframes mo-alarm-phases-40 { 0.000% { opacity: 0 } 80.423% { opacity: 0 } 81.115% { opacity: 1 } 84.269% { opacity: 1 } 84.962% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-41 { 0.000% { opacity: 0 } 80.769% { opacity: 0 } 80.770% { opacity: 1 } 84.615% { opacity: 1 } 84.616% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-42 { 0.000% { opacity: 0 } 80.769% { opacity: 0 } 80.770% { opacity: 1 } 86.154% { opacity: 1 } 86.155% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-43 { 0.000% { opacity: 0 } 82.731% { opacity: 0 } 83.423% { opacity: 1 } 84.269% { opacity: 1 } 84.962% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-44 { 0.000% { opacity: 0; transform: translate(312px, 208px) } 82.769% { opacity: 0; transform: translate(312px, 208px) } 83.077% { opacity: 1; transform: translate(312px, 208px) } 84.615% { opacity: 1; transform: translate(175px, 208px) } 84.923% { opacity: 0; transform: translate(175px, 208px) } 100.000% { opacity: 0; transform: translate(175px, 208px) } }
+@keyframes mo-alarm-phases-45 { 0.000% { opacity: 0 } 84.269% { opacity: 0 } 84.962% { opacity: 1 } 99.654% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-46 { 0.000% { opacity: 0 } 84.615% { opacity: 0 } 84.616% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-alarm-phases-47 { 0.000% { opacity: 0 } 86.154% { opacity: 0 } 86.155% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

@@ -2,9 +2,11 @@
 
 ## Overview
 
-An alarm system is armed by a code in one of three modes: away, stay or night. Once armed, it counts down the mode's exit delay. While it is armed, a device added to it can set it off: it then counts down the entry delay, is in alarm for the trigger duration, and is armed again. Keypads arm it too.
+The gateway has one alarm system, id 1, named `default` until it is renamed. It is armed by a code in one of three modes, away, stay or night, by the REST API or by a keypad, and devices added to it set it off. A zll.db that deCONZ v2 kept is read as it is, its code among it. The calls answer as deCONZ v2 does ([coverage](../rest-api.md)), with a few fixes noted below.
 
-The gateway has one alarm system, id 1, named `default` until it is renamed. A zll.db that deCONZ v2 kept is read as it is, its code among it. The calls answer as deCONZ v2 does ([coverage](../rest-api.md)), with a few fixes noted below.
+![A state machine of six phases in two rows. Top row, left to right: disarmed, exit_delay, arming_<mode>, armed_<mode>; arming a mode by its code leads from disarmed into the exit delay, which, once passed, leads through one tick of arming into armed, or back to disarmed when the mode set was disarmed. Below armed, a device of the mode's mask leads into entry_delay, its end into in_alarm, and the end of the trigger duration back up to armed. From armed, entry_delay and in_alarm, disarming or another mode, by the code, leads back into exit_delay. Under it, the state event each change sends: armstate and seconds_remaining, which counts a delay down a second at a time, the delay, then two short of it, to 0.](../images/alarm-phases.png)
+
+The delays are the mode's, taken when the mode is set. Only `armed_<mode>` watches the devices.
 
 ![A tree of the paths rooted at /api/<apikey>/alarmsystems, each with its method beside it. GET on /alarmsystems returns the system by its id. GET on /alarmsystems/<id> returns it, PUT renames it. PUT on /config sets its code and delays. PUT on /disarm, /arm_stay, /arm_night and /arm_away arms or disarms it by its code. PUT on /device/<uniqueid> adds a device, DELETE removes it. All paths are deCONZ v2's.](../images/api-alarmsystems-paths.png)
 
@@ -141,7 +143,7 @@ Content-Length: 46
 
 `PUT /api/<apikey>/alarmsystems/1/disarm`, `/arm_stay`, `/arm_night`, `/arm_away`
 
-Arms the system in a mode, or disarms it, by its code. A new mode starts the mode's exit delay: the system is in `exit_delay`, then `arming_<mode>` for a second, then `armed_<mode>`. Disarming passes through `exit_delay` for `disarmed_exit_delay`. Asking for the mode it has changes nothing.
+Arms the system in a mode, or disarms it, by its code; the phases it then passes are in the [overview](#overview). Asking for the mode it has changes nothing.
 
 **Parameters**
 
