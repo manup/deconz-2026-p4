@@ -30,8 +30,8 @@
 <rect class="f-band" x="522" y="202" width="526" height="104" rx="3"/>
 <text class="f-cap" x="530" y="216">AFTER EVERY MESSAGE</text>
 <rect class="f-amb" x="534" y="238" width="154" height="52" rx="2"/>
-<text class="f-aid" x="546" y="261">turn the layer</text>
-<text class="f-asub" x="546" y="277">every deadline due</text>
+<text class="f-aid" x="546" y="261">turn them all</text>
+<text class="f-asub" x="546" y="277">each deadline due</text>
 <rect class="f-amb" x="708" y="238" width="154" height="52" rx="2"/>
 <text class="f-aid" x="720" y="261">arm the timer</text>
 <text class="f-asub" x="720" y="277">the earliest deadline</text>

@@ -18,7 +18,7 @@ G = 24
 
 PATHS = ['src/core/core_actor.c', 'src/device/device.h', 'src/runtime/timer.h', 'src/store/store.h',
          'src/net/net_msg.h']
-SYMBOLS = ['Device_Turn', 'Device_NextDeadline', 'Timer_Start', 'Store_Submit', 'Pl_MonotonicMs',
+SYMBOLS = ['Device_Turn', 'Group_Turn', 'Schedules_Turn', 'Rules_Turn', 'Alarm_Turn', 'Device_NextDeadline', 'Timer_Start', 'Store_Submit', 'Pl_MonotonicMs',
            'Model_SetWallClock', 'Device_OnIndication', 'Device_Restore', 'NET_M_DATA_REQUEST',
            'LIFECYCLE_M_START', 'LIFECYCLE_M_STOP']
 
@@ -66,7 +66,7 @@ def build():
     by1 = yd + BH + 16
     f.band(bx0, by0, W - MX - bx0, by1 - by0, 'AFTER EVERY MESSAGE')
     yd = ym - BH / 2.0
-    close = [('turn the layer', 'every deadline due'), ('arm the timer', 'the earliest deadline'),
+    close = [('turn them all', 'each deadline due'), ('arm the timer', 'the earliest deadline'),
              ('next save', 'one device due, if any')]
     xs_ = [xd + i * (wd + 20) for i in range(3)]
     for (name, sub), x in zip(close, xs_):
