@@ -1,0 +1,13 @@
+/* The live figures of a page that plays its graphics (webapp/js/grph-figures.js), in the
+   site's own tokens. */
+
+.grph-figure canvas { display: block; max-width: 100%; touch-action: manipulation; }
+.grph-controls { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; margin-top: .75rem;
+  font-size: .875rem; color: var(--muted); }
+.grph-controls label { display: inline-flex; gap: .45rem; align-items: center; }
+.grph-controls input, .grph-controls select { accent-color: var(--ink); }
+.grph-controls output { font-family: var(--mono); color: var(--ink); min-width: 6ch; }
+.grph-controls button { font: inherit; color: var(--ink); background: none; border: 1px solid var(--hair-strong);
+  border-radius: 999px; padding: .15rem .7rem; cursor: pointer; }
+.grph-controls button:hover { border-color: var(--ink); }
+.grph-sent { font-family: var(--mono); font-size: .8125rem; color: var(--muted); min-height: 1.3em; margin: .35rem 0 0; }

@@ -23,8 +23,11 @@
    given again on each press. With `actions`, toggle, on and off sent by a gesture switch
    the instance that sent them, as the web app switches the light it follows.
 
-   Where a file cannot be fetched, a page opened from the disk, the still stays. */
+   The canvas's text is the still's, then each control's value, so a screen reader hears
+   what the picture shows now. Where a file cannot be fetched, a page opened from the
+   disk, the still stays. */
 
+import {h} from './dom.js';
 import {ENUMS, FLAGS, read} from './grph.js';
 import {createRunner, pose} from './grph-pose.js';
 import {boundsOf, fit, paint} from './grph-paint.js';
@@ -35,27 +38,6 @@ const PAD = 16;                         /* px around a figure's graphic */
 const COLOURS = [['Warm white', {ct: 454}], ['White', {ct: 300}], ['Cool white', {ct: 175}],
                  ['Red', {xy: [0.675, 0.322]}], ['Green', {xy: [0.17, 0.7]}], ['Blue', {xy: [0.167, 0.04]}]];
 
-const STYLE = `
-.grph-figure canvas { display: block; max-width: 100%; touch-action: manipulation; }
-.grph-controls { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; margin-top: .75rem;
-  font-size: .875rem; color: var(--muted); }
-.grph-controls label { display: inline-flex; gap: .45rem; align-items: center; }
-.grph-controls input, .grph-controls select { accent-color: var(--ink); }
-.grph-controls output { font-family: var(--mono); color: var(--ink); min-width: 6ch; }
-.grph-controls button { font: inherit; color: var(--ink); background: none; border: 1px solid var(--hair-strong);
-  border-radius: 999px; padding: .15rem .7rem; cursor: pointer; }
-.grph-controls button:hover { border-color: var(--ink); }
-.grph-sent { font-family: var(--mono); font-size: .8125rem; color: var(--muted); min-height: 1.3em; margin: .35rem 0 0; }
-`;
-
-function h(tag, attributes = {}, ...children) {
-    const el = document.createElement(tag);
-    for (const [name, value] of Object.entries(attributes))
-        el.setAttribute(name, value);
-    el.append(...children.filter((c) => c !== null));
-    return el;
-}
-
 /* Each graphic the page links, by its name: <kind>/<name> → its URL. */
 function linkedFiles() {
     const out = new Map();
@@ -63,6 +45,7 @@ function linkedFiles() {
     for (const el of document.querySelectorAll('link[href$=".grph"], a[href$=".grph"]')) {
         const url = new URL(el.getAttribute('href'), document.baseURI);
         const m = url.pathname.match(/([a-z0-9-]+\/[a-z0-9-]+)\.grph$/);
+
         if (m && url.origin === location.origin && !out.has(m[1]))
             out.set(m[1], url.href);
     }
@@ -76,6 +59,7 @@ async function load(name, urls, docs = new Map()) {
         return docs;
 
     const response = await fetch(urls.get(name));
+
     if (!response.ok)
         throw new Error(`${name}: ${response.status}`);
 
@@ -96,6 +80,19 @@ function drawsItself(doc) {
         doc.groups.some((g) => !g.parent && !(g.flags & FLAGS.GROUP_SYMBOL));
 }
 
+/* A control's value as it is said: a number divided and with its unit, a bool yes or no. */
+function spoken(c, kind, value) {
+    if (kind === 'bool')
+        return value ? 'on' : 'off';
+
+    if (kind === 'colour')
+        return (COLOURS.find(([, v]) => JSON.stringify(v) === JSON.stringify(value)) || ['as given'])[0];
+
+    const n = value / (c.divisor || 1);
+    return n.toFixed(c.divisor > 1 ? 1 : 0) + (c.unit ? ' ' + c.unit : '');
+}
+
+/* The still `img` put in place by its graphic played, of the documents `docs`. */
 function play(img, settings, docs) {
     const doc = docs.get(settings.file);
     const symbol = settings.symbol ? doc.symbols.find((s) => s.name === settings.symbol) :
@@ -107,30 +104,37 @@ function play(img, settings, docs) {
     const canvas = h('canvas', {role: 'img', 'aria-label': img.alt});
     const controls = h('div', {class: 'grph-controls'});
     const sent = h('p', {class: 'grph-sent', role: 'status'});
-    const box = h('div', {class: 'grph-figure'}, canvas, controls, sent);
+    const figure = h('div', {class: 'grph-figure'}, canvas, controls, sent);
     const ctx = canvas.getContext('2d');
     const reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     const values = new Map();           /* a control's key, chain and input, → its value as last given */
     const shown = new Map();            /* the same key → how its control shows a value */
+    const said = [];                    /* each control's label and how its value is said */
     let ratio = window.devicePixelRatio || 1;
     let view = null;
     let ops = [];
 
-    /* The instance's symbol and its document, by its chain from the drawing. */
+    /* The symbol an instance draws and its document, by its chain from the drawing. */
     function symbolAt(key) {
         if (key === '')
             return {d: doc, s: symbol};
+
         let d = doc;
         let s = null;
+
         for (const id of key.split('/').map(Number)) {
             const inst = d.instances.find((i) => i.id === id);
+
             if (!inst)
                 return null;
+
             d = inst.file ? docs.get(inst.file) : d;
-            s = inst.file ? d && d.symbols.find((x) => x.name === inst.symbolName) : d.symbols.find((x) => x.id === inst.symbol);
-            if (!d || !s)
+            s = d && (inst.file ? d.symbols.find((x) => x.name === inst.symbolName) : d.symbols.find((x) => x.id === inst.symbol));
+
+            if (!s)
                 return null;
         }
+
         return {d, s};
     }
 
@@ -142,17 +146,21 @@ function play(img, settings, docs) {
         for (const at of ['given', 'min', 'max']) {
             const prepared = (key, d, s) => {
                 const runner = createRunner(d, s, 0);
+
                 for (const input of s.inputs) {
                     const kind = ENUMS.inputKind[input.kind];
                     if (at !== 'given' && (kind === 'bool' || kind === 'number'))
                         runner.setInput(input.name, input[at], 0);
                 }
+
                 for (const [name, value] of Object.entries(at === 'given' ? given.get(key) || {} : {}))
                     runner.setInput(name, value, 0);
+
                 return runner;
             };
             const b = boundsOf(pose(doc, root, symbol ? prepared('', doc, symbol) : null, 0,
                                     {resolve, runnerFor: (chain, inst, d, s) => prepared(chain.join('/'), d, s)}));
+
             if (b)
                 out = out ? [Math.min(out[0], b[0]), Math.min(out[1], b[1]), Math.max(out[2], b[2]), Math.max(out[3], b[3])] : b;
         }
@@ -162,10 +170,12 @@ function play(img, settings, docs) {
 
     const bounds = measure();
 
+    /* The canvas as wide as the figure, the settings' width at most, of their shape, in
+       device pixels at the window's ratio now. */
     function size() {
         ratio = window.devicePixelRatio || 1;
         const [w0, h0] = settings.size;
-        const w = Math.min(w0, box.clientWidth || w0);
+        const w = Math.min(w0, figure.clientWidth || w0);
         const hgt = Math.round((w * h0) / w0);
         canvas.style.width = w + 'px';
         canvas.style.height = hgt + 'px';
@@ -175,9 +185,11 @@ function play(img, settings, docs) {
         player.readTheme();
     }
 
+    /* The graphic posed and painted; false while it has no box. */
     function draw(now) {
         if (!view)
             return false;
+
         ops = pose(doc, root, symbol ? player.runnerFor([], null, doc, symbol) : null, now, {resolve, runnerFor: player.runnerFor});
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -185,21 +197,30 @@ function play(img, settings, docs) {
         return true;
     }
 
-    function set(key, name, value) {
-        values.set(key + ':' + name, value);
-        if (shown.has(key + ':' + name))
-            shown.get(key + ':' + name)(value);
-        player.setInputs(key, {[name]: value});
+    function describe() {
+        canvas.setAttribute('aria-label', [img.alt, ...said.map((say) => say())].join('. '));
     }
 
+    /* An input given by a control or an action: kept, shown by its control, played. */
+    function set(key, name, value) {
+        values.set(key + ':' + name, value);
+
+        if (shown.has(key + ':' + name))
+            shown.get(key + ':' + name)(value);
+
+        player.setInputs(key, {[name]: value});
+        describe();
+    }
+
+    /* An event said under the canvas; toggle, on and off of a gesture applied as an action. */
     function onEvent(chain, event, isGesture) {
         const key = chain.join('/');
-        const on = values.get(key + ':state/on');
         sent.textContent = `Sent ${event.name} ${event.value}`;
 
         if (!settings.actions || !isGesture || !['toggle', 'on', 'off'].includes(event.name))
             return;
 
+        const on = values.get(key + ':state/on');
         set(key, 'state/on', event.name === 'toggle' ? Number(!on) : Number(event.name === 'on'));
     }
 
@@ -209,6 +230,7 @@ function play(img, settings, docs) {
     for (const [key, inputs] of given) {
         for (const [name, value] of Object.entries(inputs))
             values.set(key + ':' + name, value);
+
         player.setInputs(key, inputs);
     }
 
@@ -216,6 +238,7 @@ function play(img, settings, docs) {
         const key = c.instance || '';
         const at = symbolAt(key);
         const input = at && at.s.inputs.find((i) => i.name === c.input);
+
         if (!input)
             continue;
 
@@ -226,30 +249,30 @@ function play(img, settings, docs) {
 
         if (c.values) {
             const buttons = c.values.map((v) => {
-                const b = h('button', {type: 'button', 'aria-label': `${c.label} ${v}`}, String(v));
-                b.addEventListener('click', () => player.give(key, c.input, v));
-                return b;
+                const button = h('button', {type: 'button', 'aria-label': `${c.label} ${v}`}, String(v));
+                button.addEventListener('click', () => player.give(key, c.input, v));
+                return button;
             });
             controls.append(h('span', {}, c.label + ' '), ...buttons);
         } else if (kind === 'trigger') {
-            const b = h('button', {type: 'button'}, c.label);
-            b.addEventListener('click', () => player.give(key, c.input, 1));
-            controls.append(b);
+            const button = h('button', {type: 'button'}, c.label);
+            button.addEventListener('click', () => player.give(key, c.input, 1));
+            controls.append(button);
         } else if (kind === 'bool') {
-            const box = h('input', {type: 'checkbox'});
-            box.checked = Boolean(current);
-            box.addEventListener('change', () => set(key, c.input, Number(box.checked)));
+            const check = h('input', {type: 'checkbox'});
+            check.checked = Boolean(current);
+            check.addEventListener('change', () => set(key, c.input, Number(check.checked)));
             shown.set(id, (v) => {
-                box.checked = Boolean(v);
+                check.checked = Boolean(v);
             });
-            controls.append(h('label', {}, box, c.label));
+            controls.append(h('label', {}, check, c.label));
         } else if (kind === 'number') {
-            const slider = h('input', {type: 'range', min: String(input.min), max: String(input.max), step: '1'});
+            const slider = h('input', {type: 'range', min: input.min, max: input.max, step: 1, value: current});
             const out = h('output', {});
             const say = (v) => {
-                out.textContent = (v / (c.divisor || 1)).toFixed(c.divisor > 1 ? 1 : 0) + (c.unit ? ' ' + c.unit : '');
+                out.textContent = spoken(c, kind, v);
+                slider.setAttribute('aria-valuetext', out.textContent);
             };
-            slider.value = String(current);
             say(current);
             slider.addEventListener('input', () => {
                 say(Number(slider.value));
@@ -258,12 +281,14 @@ function play(img, settings, docs) {
             controls.append(h('label', {}, c.label, slider, out));
         } else if (kind === 'colour') {
             const select = h('select', {});
-            COLOURS.forEach(([name], i) => select.append(h('option', {value: String(i)}, name)));
-            const at0 = COLOURS.findIndex(([, v]) => JSON.stringify(v) === JSON.stringify(current));
-            select.value = String(Math.max(0, at0));
+            COLOURS.forEach(([name], i) => select.append(h('option', {value: i}, name)));
+            select.value = String(Math.max(0, COLOURS.findIndex(([, v]) => JSON.stringify(v) === JSON.stringify(current))));
             select.addEventListener('change', () => set(key, c.input, COLOURS[Number(select.value)][1]));
             controls.append(h('label', {}, c.label, select));
         }
+
+        if (kind !== 'trigger' && !c.values)
+            said.push(() => `${c.label}: ${spoken(c, kind, values.get(id))}`);
     }
 
     /* the pointer's gestures, as the Plan page gives them */
@@ -273,17 +298,20 @@ function play(img, settings, docs) {
     const targetAt = (event) => {
         if (!view || canvas.clientWidth === 0)
             return null;
+
         const k = canvas.width / canvas.clientWidth;
         return player.targetAt(ctx, ops, view, event.offsetX * k, event.offsetY * k);
     };
 
     canvas.addEventListener('pointermove', (event) => {
         const target = targetAt(event);
+
         if ((target && target.key) !== (hovered && hovered.key)) {
             player.gesture(hovered, 'leave');
             player.gesture(target, 'enter');
             hovered = target;
         }
+
         canvas.style.cursor = player.isPressable(target) ? 'pointer' : '';
     });
 
@@ -300,41 +328,46 @@ function play(img, settings, docs) {
     canvas.addEventListener('pointerup', (event) => {
         const target = targetAt(event);
         player.gesture(pressed, 'release');
+
         if (pressed && target && pressed.key === target.key)
             player.gesture(target, 'click');
+
         pressed = null;
     });
 
-    img.replaceWith(box);
+    img.replaceWith(figure);
+    describe();
     size();
     player.request();
 
-    let width = box.clientWidth;
+    let width = figure.clientWidth;
 
     if (typeof ResizeObserver === 'function')
         new ResizeObserver(() => {
-            if (box.clientWidth !== width) {
-                width = box.clientWidth;
+            if (figure.clientWidth !== width) {
+                width = figure.clientWidth;
                 size();
                 player.request();
             }
-        }).observe(box);
+        }).observe(figure);
 }
 
 async function main() {
     const element = document.getElementById('grph-figures');
+
     if (!element)
         return;
 
     const settings = JSON.parse(element.textContent);
     const urls = linkedFiles();
-    document.head.append(h('style', {}, STYLE));
 
     for (const img of document.querySelectorAll('figure img')) {
         const name = new URL(img.src).pathname.split('/').pop().replace(/\.png$/, '');
         const figure = settings[name];
+
         if (!figure)
             continue;
+
         try {
             play(img, figure, await load(figure.file, urls));
         } catch (error) {

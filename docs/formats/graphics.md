@@ -235,7 +235,7 @@ A closed path closes each of its outlines. A fill takes the non-zero rule, so a 
 
 <!-- /grph:TSTY -->
 
-`TEXT`, a label: its `text` at its `anchor`, the top of its first line, broken into lines at `maxWidth` when it is not 0 and at each line feed; a line 1.25 of its size below the last. With an `input`, one of the symbol it is drawn in, its text is a pattern whose first `{}` is the input's value divided by `divisor` (0 read as 1) and shown with `decimals` digits after the point: `{} °C` of `state/temperature` by 100 to one decimal shows `21.5 °C`.
+`TEXT`, a label: its `text` at its `anchor`, the top of its first line, broken into lines at `maxWidth` when it is not 0 and at each line feed; a line 1.25 of its size below the last. With an `input`, one of the symbol it is drawn in, its text is a pattern whose first `{}` is the input's value divided by `divisor` (0 read as 1) and shown with `decimals` digits after the point, 6 at most: `{} °C` of `state/temperature` by 100 to one decimal shows `21.5 °C`. An empty text with an input shows the value alone.
 
 <!-- grph:TEXT -->
 
@@ -655,7 +655,7 @@ What a state entered or a transition taken sends goes to the page, with the inst
 
 ## Validity
 
-A reader refuses a file whose structure is not as above: no RIFF of form `GRPH` filling the file, a chunk past its end, `HEAD` not first or of another version, a chunk twice or more than 64, a known chunk not `8 + count × size` long or of a record shorter than this version's, though it holds none, `STRS` not walked to exactly its size, a text not UTF-8, a text field whose index is past the texts `STRS` holds, any index but 0 where there is no `STRS`. p4 checks the same of a file it is given, and takes one of 1 MiB at most.
+A reader refuses a file whose structure is not as above: no RIFF of form `GRPH` filling the file, a chunk past its end, `HEAD` not first or of another version, a chunk twice or more than 64, a known chunk not `8 + count × size` long or of a record shorter than this version's, though it holds none, `STRS` not walked to exactly its size, a text not UTF-8, a text field whose index is past the texts `STRS` holds, any index but 0 where there is no `STRS`. p4 checks the same of a file it is given, all but its texts, whose UTF-8 and indexes are the reader's, and takes one of 1 MiB at most.
 
 A writer checks besides what a reader does not: every id unique and not 0, every reference to an object of its kind, every run inside its chunk, no group its own parent, no symbol placed inside itself. The renderer draws nothing for what it does not find, so a file that breaks these draws less, never wrongly.
 
@@ -667,12 +667,11 @@ A writer checks besides what a reader does not: every id unique and not 0, every
 - **A device's own.** A DDF bundle may carry one graphic, an `EXTF` chunk of type `GRPH` whose body is the file's octets.
 - **The text form.** `tools/grph` compiles a file from JSON, in millimetres, degrees and fractions, and back, checks one, renders one to a PNG, uploads one.
 
-## Not settled
+## What version 0 keeps but does not run
 
-- The `classid` that marks a graphic's resource link.
-- A transition's `crossfade` is kept in the file and not run: a state's values replace the last's at once.
-- A `HITS` whose object is an instance takes no gesture yet.
-- A graphic in a DDF bundle at 256 KiB at most, proposed.
+- A transition's `crossfade` is kept in the file; a renderer replaces a state's values with the next state's at once.
+- A `HITS` whose object is an instance is kept; a gesture is taken on a path, a label or a group.
+- A graphic's resource link has no `classid` of its own.
 
 <script type="application/json" id="grph-figures">
 {"room": {"file": "example/room", "size": [640, 420], "actions": true,
@@ -687,7 +686,7 @@ A writer checks besides what a reader does not: every id unique and not 0, every
  "door": {"file": "opening/door", "size": [360, 300], "inputs": {"state/open": 1},
           "controls": [{"input": "state/open", "label": "Open"}]},
  "light": {"file": "light/bulb-e27", "size": [360, 300], "actions": true,
-           "inputs": {"state/on": 1, "state/bri": 220, "state/colormode": {"ct": 370}},
+           "inputs": {"state/on": 1, "state/bri": 220, "state/colormode": {"ct": 454}},
            "controls": [{"input": "state/on", "label": "On"}, {"input": "state/bri", "label": "Brightness"},
                         {"input": "state/colormode", "label": "Colour"}]},
  "presence": {"file": "sensor/motion", "size": [360, 300], "time": 300, "inputs": {"state/presence": 1, "state/temperature": 2150},
@@ -712,4 +711,5 @@ A writer checks besides what a reader does not: every id unique and not 0, every
 <link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/motion.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/plug/eu-meter.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/climate-round.grph">
+<link rel="stylesheet" href="figures.css">
 <script type="module" src="../../webapp/js/grph-figures.js"></script>
