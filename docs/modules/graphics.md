@@ -18,7 +18,7 @@ The REST actor keeps the library and calls it on the core thread, for `/graphics
 
 ### A file checked
 
-A file is checked as its octets come, in pieces, so the module never holds a whole file in memory. The figure walks one small file through the check.
+A file is checked as its octets come, in pieces, so the module never holds a whole file in memory.
 
 ![A small graphic file laid out as a strip of fields, its offsets above, not to scale: the RIFF head, then chunks HEAD, STRS with one text, PNTS with two records, and one not known. The check gathers the fixed fields one at a time and skips what a chunk's head says it may: a text's octets, the records, a chunk not known. Under each part are the verdicts it can give; the first wrong field ends the check.](../images/graphics-check.png)
 
