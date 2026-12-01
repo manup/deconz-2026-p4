@@ -19,6 +19,17 @@
    and its state under it at fixed sizes; a room's name, its tag, a caps label in its
    corner. A line of no width is a pixel wide.
 
+   A mark the page names draggable, a device's, is moved by a press held and dragged past
+   DRAG_PX: it follows the pointer and is handed to onPlace where it is dropped, in the
+   plan's frame, and a drag is no click. The page says where marks are in place of their
+   files' points (setPlaces).
+
+   The APS events the page hands on, from one mark to another, are played as the map plays
+   them, in the order of their time a moment late (aps.js): a dot from the source's mark to
+   the destination's, whose ring flashes as it lands, red when it was not delivered; an
+   event of one mark alone, a group's or one whose other end has no mark, flashes that
+   mark. With reduced motion asked for, nothing travels: the ring lights.
+
    A frame is asked of requestAnimationFrame while an input eases or a once state plays;
    while only a loop turns, LOOP_MS after the last; none while nothing moves, the page is
    hidden or the canvas is out of sight. An instance opens at its inputs as they are,
@@ -34,24 +45,39 @@ import {h, keyed, setText} from '../dom.js';
 import {ENUMS} from '../grph.js';
 import {createRunner, pose} from '../grph-pose.js';
 import {THEME_LIGHT, boundsOf, fit, hitTest, paint} from '../grph-paint.js';
+import {Playback} from '../aps.js';
 
 const EASE_MS = 450;
 const LOOP_MS = 33;                     /* a loop alone turns at 30 frames a second */
 const PAD = 24;                         /* px around the plan */
-const BELOW = 24;                       /* px left under the canvas in the window */
+const BELOW = 8;                        /* px left free under the page's end in the window */
 const MIN_HEIGHT = 260;                 /* px: no smaller on a short window */
 const MIN_WIDTH = 640;                  /* px: narrower, its marks and their labels would crowd */
 const MARK_PX = 11;                     /* a mark's radius on the screen */
 const MARK_UNITS = 100;                 /* its radius in its file, 10 mm */
 const LABEL_GAP = 2;                    /* its name below it, in its radii: past its rays at their reach */
 const NAMES = {'mark/gateway': 'Coordinator'};  /* a mark no device's state labels */
+const DRAG_PX = 4;                      /* a press that moves less is a click */
+const TRAVEL_MS = 700;                  /* a packet along its way, as on the map */
+const RING_MS = 700;                    /* a landing's ring */
+const DOT_PX = 3.5;
 
 /* The token each colour number takes: 0, the default, and 1 are both the ink. */
 const TOKENS = ['--ink', '--ink', '--muted', '--hair-strong', '--page', '--amber', '--ok', '--ochre', '--err', '--well'];
 
 const asGiven = (value) => (typeof value === 'boolean' ? Number(value) : value);
 
-export function create(root, {onEvent, reducedMotion}) {
+/* The page's tokens as a painter's theme, read off el's style, a hairline `hairline` of the
+   canvas's pixels wide: the plan's, and the map's ground. */
+export function pageTheme(el, hairline) {
+    const style = getComputedStyle(el);
+    const token = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
+    return {colours: TOKENS.map((t, i) => token(t, THEME_LIGHT.colours[i])), ramps: THEME_LIGHT.ramps,
+            font: token('--sans', THEME_LIGHT.font), hairline, mono: token('--mono', 'monospace'),
+            faint: token('--faint', THEME_LIGHT.colours[2])};
+}
+
+export function create(root, {onEvent, onPlace, reducedMotion}) {
     const canvas = h('canvas', {class: 'plan-canvas', role: 'img', 'aria-label': 'Floor plan'});
     const frameBox = h('div', {class: 'plan-frame'}, canvas);
     const says = h('ul', {class: 'plan-says', 'aria-label': 'On the plan'});
@@ -76,16 +102,19 @@ export function create(root, {onEvent, reducedMotion}) {
     let theme = null;
     let marks = new Map();              /* each mark's chain, '17/4', → its file, as the last pose met them */
     let labels = new Map();             /* a mark's chain → {name, state, attention} */
+    let places = new Map();             /* a mark's chain → its point in place of its file's, as the page says */
+    let draggable = new Set();          /* the chains of the marks a drag moves */
+    let drag = null;                    /* {key, x, y, at, isMoving}: a press on a draggable mark */
+    const playback = new Playback();
+    let flights = [];                   /* {from, to, startAt, isOk}: packets under way, to null for a flash alone */
+    let rings = [];                     /* {key, at, isOk}: landings flashing */
+    let playTimer = 0;
     let ratio = window.devicePixelRatio || 1;   /* the backing store's, as size() made it */
 
     const still = () => Boolean(reducedMotion && reducedMotion.matches);
 
     function readTheme() {
-        const style = getComputedStyle(root);
-        const token = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
-        theme = {colours: TOKENS.map((t, i) => token(t, THEME_LIGHT.colours[i])),
-                 ramps: THEME_LIGHT.ramps, font: token('--sans', THEME_LIGHT.font), hairline: ratio,
-                 mono: token('--mono', 'monospace'), faint: token('--faint', THEME_LIGHT.colours[2])};
+        theme = pageTheme(root, ratio);
     }
 
     function apply(runner, chain, inputs, now) {
@@ -127,8 +156,10 @@ export function create(root, {onEvent, reducedMotion}) {
         const r = ratio;
         const isNarrow = frameBox.clientWidth < MIN_WIDTH;
         const w = Math.max(MIN_WIDTH, frameBox.clientWidth);
-        const top = frameBox.getBoundingClientRect().top + window.scrollY;
-        const room = Math.max(MIN_HEIGHT, window.innerHeight - top - BELOW);
+        /* the window's height less what is above the frame and what the page has below it */
+        const frame = frameBox.getBoundingClientRect();
+        const below = Math.max(0, document.body.getBoundingClientRect().bottom - frame.bottom);
+        const room = Math.max(MIN_HEIGHT, window.innerHeight - (frame.top + window.scrollY) - below - BELOW);
         const bw = Math.max(1, box[2] - box[0]);
         const bh = Math.max(1, box[3] - box[1]);
         const across = (w - 2 * PAD) / bw;
@@ -149,8 +180,9 @@ export function create(root, {onEvent, reducedMotion}) {
         if (!item.file.startsWith('mark/'))
             return null;
 
-        marks.set(chain.join('/'), item.file);
-        return view ? {scale: MARK_PX * ratio / (view[0] * MARK_UNITS)} : null;
+        const key = chain.join('/');
+        marks.set(key, item.file);
+        return view ? {at: places.get(key), scale: MARK_PX * ratio / (view[0] * MARK_UNITS)} : null;
     }
 
     /* The chain of the mark an op was drawn through, or null. */
@@ -267,11 +299,17 @@ export function create(root, {onEvent, reducedMotion}) {
 
         /* the marks again over the labels, so a label's knockout never cuts into one */
         paint(ctx, ops.filter((op) => markOf(op)), view, theme);
+        drawPackets(now);
+
+        const motions = [...runners.values()].map((r) => r.motion());
+
+        if (flights.length > 0 || rings.length > 0)
+            request();
+        else if (playback.next() !== null)
+            wakeForPackets();
 
         if (still())
             return;
-
-        const motions = [...runners.values()].map((r) => r.motion());
 
         if (motions.includes('busy'))
             request();
@@ -280,6 +318,67 @@ export function create(root, {onEvent, reducedMotion}) {
                 loopTimer = 0;
                 request();
             }, LOOP_MS);
+    }
+
+    /* A frame when the next packet is due. */
+    function wakeForPackets() {
+        const next = playback.next();
+
+        clearTimeout(playTimer);
+        if (next !== null)
+            playTimer = setTimeout(() => {
+                playTimer = 0;
+                request();
+            }, Math.max(0, next - performance.now()));
+    }
+
+    /* The packets due set off, those under way drawn, the landings' rings. */
+    function drawPackets(now) {
+        for (const event of playback.due(now)) {
+            if (event.to === null || still())
+                rings.push({key: event.to ?? event.from, at: now, isOk: event.isOk});
+            else
+                flights.push({from: event.from, to: event.to, startAt: now, isOk: event.isOk});
+        }
+
+        const at = markPlaces(ops);
+        const r = ratio;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+        flights = flights.filter((f) => {
+            const k = (now - f.startAt) / TRAVEL_MS;
+            if (k >= 1 || !at.has(f.from) || !at.has(f.to)) {
+                if (at.has(f.to))
+                    rings.push({key: f.to, at: now, isOk: f.isOk});
+                return false;
+            }
+            const e = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k);
+            const [x0, y0] = onScreen(at.get(f.from));
+            const [x1, y1] = onScreen(at.get(f.to));
+            ctx.beginPath();
+            ctx.arc(x0 + (x1 - x0) * e, y0 + (y1 - y0) * e, DOT_PX * r, 0, 2 * Math.PI);
+            ctx.fillStyle = f.isOk ? theme.colours[5] : theme.colours[8];
+            ctx.fill();
+            ctx.lineWidth = r;
+            ctx.strokeStyle = f.isOk ? theme.colours[7] : theme.colours[8];
+            ctx.stroke();
+            return true;
+        });
+
+        rings = rings.filter((ring) => {
+            const k = (now - ring.at) / RING_MS;
+            if (k >= 1 || !at.has(ring.key))
+                return false;
+            const [x, y] = onScreen(at.get(ring.key));
+            ctx.beginPath();
+            ctx.arc(x, y, MARK_PX * r * (1.1 + 0.8 * k), 0, 2 * Math.PI);
+            ctx.globalAlpha = 1 - k;
+            ctx.lineWidth = 1.5 * r;
+            ctx.strokeStyle = ring.isOk ? theme.colours[7] : theme.colours[8];
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+            return true;
+        });
     }
 
     function request() {
@@ -336,7 +435,7 @@ export function create(root, {onEvent, reducedMotion}) {
         }
 
         canvas.style.cursor = target && target.hits.some((x) => ['click', 'press'].includes(ENUMS.gesture[x.gesture])) ?
-            'pointer' : '';
+            'pointer' : markAt(event) ? 'grab' : '';
     });
 
     canvas.addEventListener('pointerleave', () => {
@@ -345,26 +444,65 @@ export function create(root, {onEvent, reducedMotion}) {
         canvas.style.cursor = '';
     });
 
+    /* The canvas's point of a pointer event in the plan's frame. */
+    function planPoint(event) {
+        const k = canvas.width / canvas.clientWidth;
+        return [(event.offsetX * k - view[4]) / view[0], (event.offsetY * k - view[5]) / view[3]];
+    }
+
+    /* The draggable mark under the pointer, by its chain; null for none. */
+    function markAt(event) {
+        if (!view || canvas.clientWidth === 0)
+            return null;
+
+        const k = canvas.width / canvas.clientWidth;
+        const hit = hitTest(ctx, ops, view, event.offsetX * k, event.offsetY * k, theme);
+        const key = hit && markOf(hit);
+        return key && draggable.has(key) ? key : null;
+    }
+
     canvas.addEventListener('pointerdown', (event) => {
+        const key = markAt(event);
+        drag = key ? {key, x: event.offsetX, y: event.offsetY, isMoving: false} : null;
         pressed = targetAt(event);
-        if (pressed && canvas.setPointerCapture)
+        if ((pressed || drag) && canvas.setPointerCapture)
             canvas.setPointerCapture(event.pointerId);
         gesture(pressed, 'press');
     });
 
+    canvas.addEventListener('pointermove', (event) => {
+        if (!drag)
+            return;
+
+        if (!drag.isMoving && Math.hypot(event.offsetX - drag.x, event.offsetY - drag.y) < DRAG_PX)
+            return;
+
+        drag.isMoving = true;
+        drag.at = planPoint(event);
+        places.set(drag.key, drag.at);
+        canvas.style.cursor = 'grabbing';
+        request();
+    });
+
     canvas.addEventListener('pointerup', (event) => {
         const target = targetAt(event);
+        const moved = drag && drag.isMoving ? drag : null;
         gesture(pressed, 'release');
 
-        if (pressed && target && pressed.key === target.key)
+        if (moved)
+            onPlace && onPlace(moved.key, places.get(moved.key));
+        else if (pressed && target && pressed.key === target.key)
             gesture(target, 'click');
 
         pressed = null;
+        drag = null;
+        canvas.style.cursor = '';
     });
 
     canvas.addEventListener('pointercancel', () => {
         gesture(pressed, 'release');
         pressed = null;
+        drag = null;
     });
 
     if (typeof ResizeObserver === 'function')
@@ -446,6 +584,32 @@ export function create(root, {onEvent, reducedMotion}) {
             request();
         },
 
+        /* Where marks are in place of their files' points, by chain: [x, y] in the plan's
+           frame; a mark being dragged keeps where the pointer is. */
+        setPlaces(next) {
+            places = new Map(next);
+            if (drag && drag.isMoving)
+                places.set(drag.key, drag.at);
+            request();
+        },
+
+        /* The chains of the marks a drag moves. */
+        setDraggable(next) {
+            draggable = new Set(next);
+        },
+
+        /* An APS event between marks, by their chains: {at, from, to, isOk}, to null for one
+           of the source's mark alone; played in the order of at, a moment late. */
+        play(event) {
+            playback.add(event, performance.now());
+            wakeForPackets();
+        },
+
+        /* The gateway's clock may have started anew: the events waiting dropped. */
+        replay() {
+            playback.reset();
+        },
+
         /* Each mark's name and state, by its chain: {name, state}. */
         setLabels(next) {
             labels = next;
@@ -484,8 +648,13 @@ export function create(root, {onEvent, reducedMotion}) {
             shown = false;
             cancelAnimationFrame(raf);
             clearTimeout(loopTimer);
+            clearTimeout(playTimer);
             raf = 0;
             loopTimer = 0;
+            playTimer = 0;
+            playback.reset();
+            flights = [];
+            rings = [];
         },
     };
 }

@@ -18,11 +18,24 @@
    removed, the plan is read again. An event an instance sends from the
    user's gesture is asked of the REST API as its action says, a click on a light's
    picture switching the light; one a device's state sent asks nothing. Hidden, the stream
-   is closed and no frame is painted. */
+   is closed and no frame is painted.
+
+   A device has one place, the map's and the plan's (places.js): a mark bound to a device is
+   drawn at the device's pin when it is pinned, read with the plan and again each time the
+   page is shown, so a node dragged on the map is where the plan shows it; a mark dropped on
+   the plan pins its device there, as a node dropped on the map does.
+
+   While the page is shown, and its browser tab is not in the background, a socket asks for
+   the APS events, as the map's does, and each is played from the mark of its source's
+   device to its destination's, by their network addresses in the snapshot, the
+   coordinator's the gateway mark's. */
 
 import * as view from '../views/plan.js';
 import {read} from '../grph.js';
-import {ChangeStream, bindingsOf, callsOf, inputsOf, isGraphicName, isSwitchable, summaryOf, withChange} from '../plan.js';
+import {ChangeStream, bindingsOf, callsOf, inputsOf, isSwitchable, planFiles, summaryOf, withChange} from '../plan.js';
+import {markDevices, marksOf, toMap, toPlan} from '../places.js';
+import {ApsStream} from '../aps.js';
+import {addressOf, keyOf} from '../network.js';
 
 export const PLAN = 'plan/ground';
 
@@ -39,6 +52,11 @@ export const page = {
         let loading = 0;                /* counted up each load: a load overtaken drops what it read */
         let isLoaded = false;
         let names = new Set([PLAN]);    /* the plan's and every file's it names; the plan's before it is read */
+        let devices = new Map();        /* a bound mark's chain → its device's key */
+        let gateway = null;             /* the gateway mark's chain */
+        let snapshot = null;            /* the snapshot's devices, their network addresses */
+        let byNwk = new Map();          /* a network address → the chain of its device's mark */
+        let shown = false;
 
         const drawing = view.create(root.querySelector('#plan'), {
             reducedMotion: window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null,
@@ -47,6 +65,12 @@ export const page = {
                     return;
                 for (const call of callsOf(event, bindings.get(chain.join('/')) || [], known))
                     api.put(call.path, call.body).catch((error) => say(error.message));
+            },
+            onPlace(chain, point) {
+                const key = devices.get(chain);
+                const p = toMap(point);
+                if (key)
+                    api.pin(key, Math.round(p.x), Math.round(p.y)).catch((error) => say(error.message));
             },
         });
 
@@ -97,11 +121,74 @@ export const page = {
                 known.set('/sensors/' + id, sensor);
         }
 
+        /* Each bound device's pin, as the plan's marks' places; a device not pinned at its
+           mark's point. */
+        async function readPlaces() {
+            const places = new Map();
+
+            for (const [chain, key] of devices) {
+                try {
+                    const p = await api.position(key);
+                    if (p && p.pinned && Number.isFinite(p.x) && Number.isFinite(p.y))
+                        places.set(chain, toPlan(p));
+                } catch (failed) {
+                    if (failed.status !== 404)
+                        throw failed;
+                }
+            }
+
+            drawing.setPlaces(places);
+        }
+
+        /* Each network address the snapshot knows, by its device, to that device's mark. */
+        function index() {
+            const chains = new Map([...devices].map(([chain, key]) => [key, chain]));
+            byNwk = new Map(gateway ? [[0, gateway]] : []);
+
+            for (const device of snapshot || []) {
+                const chain = chains.get(keyOf(device.ieee));
+                const nwk = addressOf(device.nwk);
+                if (chain && nwk !== null)
+                    byNwk.set(nwk, chain);
+            }
+        }
+
+        const aps = new ApsStream({
+            url: (location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + location.host + '/',
+            WebSocket,
+            setTimeout: (run, ms) => setTimeout(run, ms),
+            clearTimeout: (id) => clearTimeout(id),
+            onEvent(event) {
+                if (event.src === event.dst)
+                    return;
+                const from = byNwk.get(event.src) ?? null;
+                const to = event.isGroup ? null : byNwk.get(event.dst) ?? null;
+                if (from !== null && to !== null)
+                    drawing.play({at: event.at, from, to, isOk: event.isOk});
+                else if (from !== null || to !== null)
+                    drawing.play({at: event.at, from: from ?? to, to: null, isOk: event.isOk});
+            },
+            onState(word) {
+                if (word === 'live')
+                    drawing.replay();
+            },
+        });
+
+        function streamAps() {
+            if (shown && !document.hidden)
+                aps.start();
+            else
+                aps.stop();
+        }
+
+        document.addEventListener('visibilitychange', streamAps);
+
         async function refresh() {
             if (!isLoaded)
                 return;
             try {
                 await hear();
+                await readPlaces();
                 feed();
             } catch (error) {
                 say(error.message);
@@ -130,24 +217,11 @@ export const page = {
             },
         });
 
-        /* The plan and every file it names, those to any depth, a level at a time. */
+        /* The plan and every file it names. */
         async function files() {
-            const docs = new Map();
-            const plan = read(await api.graphic(PLAN));
-            let level = [plan];
-
-            while (level.length > 0) {
-                const wanted = [...new Set(level.flatMap((d) => d.instances.map((i) => i.file)))]
-                    .filter((name) => isGraphicName(name) && !docs.has(name));
-                for (const name of wanted)
-                    docs.set(name, null);
-                const found = await Promise.all(wanted.map((name) => api.graphic(name).then(read).catch(() => null)));
-                wanted.forEach((name, i) => docs.set(name, found[i]));
-                level = found.filter(Boolean);
-            }
-
-            names = new Set([PLAN, ...docs.keys()]);
-            return {plan, resolve: (name) => docs.get(name) || null};
+            const found = await planFiles((name) => api.graphic(name).then(read), PLAN);
+            names = found.names;
+            return found;
         }
 
         async function load() {
@@ -169,8 +243,13 @@ export const page = {
                     return;
 
                 bindings = bindingsOf(links, PLAN);
+                devices = markDevices(plan, bindings, known);
+                gateway = (marksOf(plan).find((m) => m.item.file === 'mark/gateway') || {}).chain || null;
+                index();
                 drawing.say('');
                 drawing.load(plan, resolve);
+                drawing.setDraggable(devices.keys());
+                await readPlaces();
                 isLoaded = true;
                 feed();
             } catch (error) {
@@ -181,21 +260,29 @@ export const page = {
         }
 
         return {
-            update() {
+            update(state) {
+                if (state && state.devices !== snapshot) {
+                    snapshot = state.devices;
+                    index();
+                }
                 if (loadedFor !== api.version())
                     load();
             },
             show() {
+                shown = true;
                 drawing.show();
                 stream.start();
+                streamAps();
                 if (loadedFor !== api.version())
                     load();
                 else
                     refresh();
             },
             hide() {
+                shown = false;
                 drawing.hide();
                 stream.stop();
+                streamAps();
             },
         };
     },
