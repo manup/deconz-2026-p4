@@ -1,0 +1,95 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="538" viewBox="-24 0 1120 538"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A TRANSITION</text>
+<text class="f-lead" x="24" y="54">the success gives the target at once; GET gives what the light reports as it moves</text>
+<text class="f-msg" x="24" y="86">PUT /lights/5/state {"bri": 254, "transitiontime": ...}  answered at once: [{"success": {"/lights/5/state/bri": 254}}]</text>
+<text class="f-lab" x="24" y="130">"transitiontime": 20</text>
+<text class="f-sub" x="24" y="146">2 s</text>
+<text class="f-axl" x="186" y="152" text-anchor="end">254</text>
+<text class="f-axl" x="186" y="227.574" text-anchor="end">180</text>
+<path class="f-rule" d="M194 244 L1038 244"/>
+<path class="f-life" d="M194 148 L1038 148"/>
+<path class="f-back" d="M194 223.574 L210.88 223.574 L379.68 148 L1038 148"/>
+<path class="f-out" d="M194 223.574 L295.28 223.574 L295.28 180.681 L396.56 180.681 L396.56 148 L1038 148"/>
+<circle class="k-ink" cx="295.28" cy="180.681" r="3.5"/>
+<circle class="k-ink" cx="396.56" cy="148" r="3.5"/>
+<path class="f-br" d="M210.88 256 V262 H632.88 V256"/>
+<text class="f-sub" x="214.88" y="276">waited for at most 5 s</text>
+<path class="f-out" d="M396.56 134 L396.56 146" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="400.56" y="130">finished</text>
+<text class="f-lab" x="24" y="316">"transitiontime": 80</text>
+<text class="f-sub" x="24" y="332">8 s</text>
+<text class="f-axl" x="186" y="338" text-anchor="end">254</text>
+<text class="f-axl" x="186" y="413.574" text-anchor="end">180</text>
+<path class="f-rule" d="M194 430 L1038 430"/>
+<path class="f-life" d="M194 334 L1038 334"/>
+<path class="f-back" d="M194 409.574 L210.88 409.574 L886.08 334 L1038 334"/>
+<path class="f-out" d="M194 409.574 L396.56 409.574 L396.56 391.191 L582.24 391.191 L582.24 370.766 L767.92 370.766 L767.92 350.34 L902.96 350.34 L902.96 334 L1038 334"/>
+<circle class="k-ink" cx="396.56" cy="391.191" r="3.5"/>
+<circle class="k-ink" cx="582.24" cy="370.766" r="3.5"/>
+<circle class="k-ink" cx="767.92" cy="350.34" r="3.5"/>
+<circle class="k-ink" cx="902.96" cy="334" r="3.5"/>
+<path class="f-br" d="M210.88 442 V448 H970.48 V442"/>
+<text class="f-sub" x="214.88" y="462">waited for at most 9 s: the transition and 1 s</text>
+<path class="f-out" d="M902.96 320 L902.96 332" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="906.96" y="316">finished</text>
+<path class="f-tick" d="M194 478 L194 482"/>
+<text class="f-axl" x="194" y="495" text-anchor="middle">0 s</text>
+<path class="f-tick" d="M278.4 478 L278.4 482"/>
+<text class="f-axl" x="278.4" y="495" text-anchor="middle">1 s</text>
+<path class="f-tick" d="M362.8 478 L362.8 482"/>
+<text class="f-axl" x="362.8" y="495" text-anchor="middle">2 s</text>
+<path class="f-tick" d="M447.2 478 L447.2 482"/>
+<text class="f-axl" x="447.2" y="495" text-anchor="middle">3 s</text>
+<path class="f-tick" d="M531.6 478 L531.6 482"/>
+<text class="f-axl" x="531.6" y="495" text-anchor="middle">4 s</text>
+<path class="f-tick" d="M616 478 L616 482"/>
+<text class="f-axl" x="616" y="495" text-anchor="middle">5 s</text>
+<path class="f-tick" d="M700.4 478 L700.4 482"/>
+<text class="f-axl" x="700.4" y="495" text-anchor="middle">6 s</text>
+<path class="f-tick" d="M784.8 478 L784.8 482"/>
+<text class="f-axl" x="784.8" y="495" text-anchor="middle">7 s</text>
+<path class="f-tick" d="M869.2 478 L869.2 482"/>
+<text class="f-axl" x="869.2" y="495" text-anchor="middle">8 s</text>
+<path class="f-tick" d="M953.6 478 L953.6 482"/>
+<text class="f-axl" x="953.6" y="495" text-anchor="middle">9 s</text>
+<path class="f-tick" d="M1038 478 L1038 482"/>
+<text class="f-axl" x="1038" y="495" text-anchor="middle">10 s</text>
+<g class="mo-api-lights-transition mo-api-lights-transition-0"><rect class="f-now" x="-1.5" y="0" width="3" height="336" rx="1"/></g>
+<g class="mo-api-lights-transition mo-api-lights-transition-1"><rect class="f-now" x="912" y="214" width="126" height="22" rx="2"/><text class="f-aid" x="918" y="230">GET "bri": 180</text></g>
+<g class="mo-api-lights-transition mo-api-lights-transition-2"><rect class="f-now" x="912" y="214" width="126" height="22" rx="2"/><text class="f-aid" x="918" y="230">GET "bri": 222</text></g>
+<g class="mo-api-lights-transition mo-api-lights-transition-3"><rect class="f-now" x="912" y="214" width="126" height="22" rx="2"/><text class="f-aid" x="918" y="230">GET "bri": 254</text></g>
+<g class="mo-api-lights-transition mo-api-lights-transition-4"><rect class="f-now" x="912" y="400" width="126" height="22" rx="2"/><text class="f-aid" x="918" y="416">GET "bri": 180</text></g>
+<g class="mo-api-lights-transition mo-api-lights-transition-5"><rect class="f-now" x="912" y="400" width="126" height="22" rx="2"/><text class="f-aid" x="918" y="416">GET "bri": 198</text></g>
+<g class="mo-api-lights-transition mo-api-lights-transition-6"><rect class="f-now" x="912" y="400" width="126" height="22" rx="2"/><text class="f-aid" x="918" y="416">GET "bri": 218</text></g>
+<g class="mo-api-lights-transition mo-api-lights-transition-7"><rect class="f-now" x="912" y="400" width="126" height="22" rx="2"/><text class="f-aid" x="918" y="416">GET "bri": 238</text></g>
+<g class="mo-api-lights-transition mo-api-lights-transition-8"><rect class="f-now" x="912" y="400" width="126" height="22" rx="2"/><text class="f-aid" x="918" y="416">GET "bri": 254</text></g>
+<path class="f-back" d="M24 519 L42 519"/>
+<text class="f-sub" x="50" y="522">the light's own level</text>
+<path class="f-out" d="M184.88 519 L202.88 519"/>
+<text class="f-sub" x="210.88" y="522">GET's state.bri, a dot at each report</text>
+<path class="f-br" d="M439.24 513 H435.24 V525 H439.24"/>
+<text class="f-sub" x="456.24" y="522">how long the report at 254 is waited for</text>
+<style>.mo-api-lights-transition { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-api-lights-transition { animation-duration: 11s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-api-lights-transition { animation-play-state: paused; }
+figure.diagram .mo-api-lights-transition-0 { animation-name: mo-api-lights-transition-0; }
+figure.diagram .mo-api-lights-transition-1 { animation-name: mo-api-lights-transition-1; }
+figure.diagram .mo-api-lights-transition-2 { animation-name: mo-api-lights-transition-2; }
+figure.diagram .mo-api-lights-transition-3 { animation-name: mo-api-lights-transition-3; }
+figure.diagram .mo-api-lights-transition-4 { animation-name: mo-api-lights-transition-4; }
+figure.diagram .mo-api-lights-transition-5 { animation-name: mo-api-lights-transition-5; }
+figure.diagram .mo-api-lights-transition-6 { animation-name: mo-api-lights-transition-6; }
+figure.diagram .mo-api-lights-transition-7 { animation-name: mo-api-lights-transition-7; }
+figure.diagram .mo-api-lights-transition-8 { animation-name: mo-api-lights-transition-8; }
+}
+@keyframes mo-api-lights-transition-0 { 0.000% { opacity: 0; transform: translate(194px, 142px) } 0.001% { opacity: 0; transform: translate(194px, 142px) } 0.002% { opacity: 1; transform: translate(194px, 142px) } 90.909% { opacity: 1; transform: translate(1038px, 142px) } 91.636% { opacity: 0; transform: translate(1038px, 142px) } 100.000% { opacity: 0; transform: translate(1038px, 142px) } }
+@keyframes mo-api-lights-transition-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 10.909% { opacity: 1 } 10.910% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-transition-2 { 0.000% { opacity: 0 } 10.909% { opacity: 0 } 10.910% { opacity: 1 } 21.818% { opacity: 1 } 21.819% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-transition-3 { 0.000% { opacity: 0 } 21.818% { opacity: 0 } 21.819% { opacity: 1 } 90.909% { opacity: 1 } 90.910% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-transition-4 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 21.818% { opacity: 1 } 21.819% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-transition-5 { 0.000% { opacity: 0 } 21.818% { opacity: 0 } 21.819% { opacity: 1 } 41.818% { opacity: 1 } 41.819% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-transition-6 { 0.000% { opacity: 0 } 41.818% { opacity: 0 } 41.819% { opacity: 1 } 61.818% { opacity: 1 } 61.819% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-transition-7 { 0.000% { opacity: 0 } 61.818% { opacity: 0 } 61.819% { opacity: 1 } 76.364% { opacity: 1 } 76.365% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-transition-8 { 0.000% { opacity: 0 } 76.364% { opacity: 0 } 76.365% { opacity: 1 } 90.909% { opacity: 1 } 90.910% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>
