@@ -14,7 +14,8 @@
    named its address's hash (#/devices) and the file names after it (devices-wide-light.png). With
    P4_KEY set, the page holds that REST key, as one pasted would be; with P4_EVAL set, that
    script runs in the page once it is up, P4_EVAL_WAIT ms (1200) before each shot, to show a
-   control in use. Chrome is driven over its DevTools protocol with Node's own WebSocket: no
+   control in use. With P4_WINDOW set, as 1470x800, the wide shots are of a window that size,
+   not grown to the page, and each says whether the page scrolls in it. Chrome is driven over its DevTools protocol with Node's own WebSocket: no
    package. */
 
 import {spawn} from 'node:child_process';
@@ -62,7 +63,9 @@ async function main() {
         socket.send(JSON.stringify({id, method, params}));
     });
 
-    const kinds = [['wide-light', 1440, 'light'], ['wide-dark', 1440, 'dark'], ['narrow-light', 375, 'light']];
+    const [windowWidth, windowHeight] = (process.env.P4_WINDOW || '').split('x').map(Number);
+    const wide = windowWidth || 1440;
+    const kinds = [['wide-light', wide, 'light'], ['wide-dark', wide, 'dark'], ['narrow-light', 375, 'light']];
     const pages = named ? named.split(',') : [''];
     const shots = pages.flatMap((page) => kinds.map(([kind, width, scheme]) => [page ? page + '-' + kind : kind, width, scheme,
                                                                                page ? url.split('#')[0] + '#/' + page : url]));
@@ -74,7 +77,9 @@ async function main() {
     }
 
     for (const [name, width, scheme, address] of shots) {
-        await send('Emulation.setDeviceMetricsOverride', {width, height: 900, deviceScaleFactor: 1, mobile: width < 500});
+        const isWindow = Boolean(windowHeight) && width === wide;
+        await send('Emulation.setDeviceMetricsOverride', {width, height: isWindow ? windowHeight : 900, deviceScaleFactor: 1,
+                                                          mobile: width < 500});
         await send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-color-scheme', value: scheme}]});
         await send('Page.navigate', {url: 'about:blank'});
         await send('Page.navigate', {url: address});
@@ -86,10 +91,11 @@ async function main() {
         }
 
         const {result} = await send('Runtime.evaluate', {expression: 'document.documentElement.scrollHeight', returnByValue: true});
-        await send('Emulation.setDeviceMetricsOverride', {width, height: result.value, deviceScaleFactor: 1, mobile: width < 500});
-        const shot = await send('Page.captureScreenshot', {format: 'png', captureBeyondViewport: true});
+        if (!isWindow)
+            await send('Emulation.setDeviceMetricsOverride', {width, height: result.value, deviceScaleFactor: 1, mobile: width < 500});
+        const shot = await send('Page.captureScreenshot', {format: 'png', captureBeyondViewport: !isWindow});
         writeFileSync(join(out, name + '.png'), Buffer.from(shot.result.data, 'base64'));
-        console.log(join(out, name + '.png'));
+        console.log(join(out, name + '.png') + (isWindow ? (result.value > windowHeight ? ' scrolls: ' + result.value + ' px' : ' fits') : ''));
     }
 
     socket.close();
