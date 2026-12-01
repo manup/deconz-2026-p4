@@ -1,0 +1,208 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="430" viewBox="-24 0 1120 430"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">AN UPLOAD</text>
+<text class="f-lead" x="24" y="54">allowed before a byte is written, checked once every byte is there; only a good file takes its place</text>
+<text class="f-cap" x="24" y="110">a client</text>
+<text class="f-cap" x="237" y="110">core thread</text>
+<text class="f-cap" x="450" y="110">io thread</text>
+<text class="f-cap" x="663" y="110">core thread</text>
+<text class="f-cap" x="876" y="110">on disk</text>
+<rect class="f-tag" x="24" y="122" width="172" height="60" rx="2"/>
+<text class="f-id" x="36" y="149">PUT</text>
+<text class="f-sub" x="36" y="165">…/graphics/plan/house</text>
+<rect class="f-blk" x="237" y="122" width="172" height="60" rx="2"/>
+<text class="f-id" x="249" y="149">Take</text>
+<text class="f-sub" x="249" y="165">name, length, the total</text>
+<rect class="f-blk" x="450" y="122" width="172" height="60" rx="2"/>
+<text class="f-id" x="462" y="149">in-&lt;tag&gt;.part</text>
+<text class="f-sub" x="462" y="165">the body as it comes</text>
+<rect class="f-blk" x="663" y="122" width="172" height="60" rx="2"/>
+<text class="f-id" x="675" y="149">Put</text>
+<text class="f-sub" x="675" y="165">read back, checked</text>
+<rect class="f-blk" x="876" y="122" width="172" height="60" rx="2"/>
+<text class="f-id" x="888" y="149">plan/house.grph</text>
+<text class="f-sub" x="888" y="165">renamed into place</text>
+<path class="f-out" d="M198 152 L235 152" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M411 152 L448 152" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M624 152 L661 152" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M837 152 L874 152" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="417" y="144">taken</text>
+<text class="f-sub" x="630" y="144">all in</text>
+<text class="f-sub" x="843" y="144">good</text>
+<path class="f-out" d="M110 184 L110 236" marker-end="url(#a-ink)"/>
+<rect class="f-fail" x="24" y="238" width="172" height="52" rx="2"/>
+<text class="f-err" x="36" y="256">413</text>
+<text class="f-sub" x="36" y="271">past 1 MiB: the http actor</text>
+<text class="f-sub" x="36" y="284">refuses it before Take</text>
+<path class="f-out" d="M323 184 L323 236" marker-end="url(#a-ink)"/>
+<rect class="f-fail" x="237" y="238" width="172" height="52" rx="2"/>
+<text class="f-err" x="249" y="256">400 · 507</text>
+<text class="f-sub" x="249" y="271">a bad name, or the uploads</text>
+<text class="f-sub" x="249" y="284">full: nothing written</text>
+<path class="f-out" d="M749 184 L749 236" marker-end="url(#a-ink)"/>
+<rect class="f-fail" x="663" y="238" width="172" height="52" rx="2"/>
+<text class="f-err" x="675" y="256">400</text>
+<text class="f-sub" x="675" y="271">the check's verdict, or not</text>
+<text class="f-sub" x="675" y="284">the length taken: removed</text>
+<path class="f-out" d="M962 184 L962 236" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="876" y="238" width="172" height="52" rx="2"/>
+<text class="f-id" x="888" y="261">an event</text>
+<text class="f-sub" x="888" y="277">added, or changed: its hash</text>
+<text class="f-lab" x="24" y="330">step</text>
+<text class="f-sub" x="60.896" y="330">played on the site: a good file, one the check refuses, one too long</text>
+<path class="f-rule" d="M24 337 L1048 337"/>
+<g class="mo-graphics-upload-still"><rect class="f-amb" x="876" y="122" width="172" height="60" rx="2"/><text class="f-aid" x="888" y="149">plan/house.grph</text><text class="f-asub" x="888" y="165">renamed into place</text></g>
+<g class="mo-graphics-upload-still"><text class="f-msg" x="24" y="360">Take, the part file, Put, renamed; the index and its event follow</text></g>
+<g class="mo-graphics-upload-still"><text class="f-sub" x="24" y="378">the part file is in the same tree as its place, so the rename is one step</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-0"><text class="f-msg" x="24" y="360">PUT, 2 KiB</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-1"><text class="f-sub" x="24" y="378">its head held, its body not read yet</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-2"><path d="M198 152 L235 152" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-graphics-upload mo-graphics-upload-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-graphics-upload mo-graphics-upload-4"><rect class="f-now" x="235" y="120" width="176" height="64" rx="3"/><text class="f-aid" x="249" y="149">Take</text><text class="f-asub" x="249" y="165">name, length, the total</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-5"><text class="f-msg" x="24" y="360">Take</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-6"><text class="f-sub" x="24" y="378">the name's form, room in 32 MiB and 256 files: taken, its part file named</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-7"><path d="M411 152 L448 152" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-graphics-upload mo-graphics-upload-8"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-graphics-upload mo-graphics-upload-9"><rect class="f-now" x="448" y="120" width="176" height="64" rx="3"/><text class="f-aid" x="462" y="149">in-&lt;tag&gt;.part</text><text class="f-asub" x="462" y="165">the body as it comes</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-10"><text class="f-msg" x="24" y="360">the part file</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-11"><text class="f-sub" x="24" y="378">the http actor writes the body to it as it comes, then syncs it</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-12"><path d="M624 152 L661 152" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-graphics-upload mo-graphics-upload-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-graphics-upload mo-graphics-upload-14"><rect class="f-now" x="661" y="120" width="176" height="64" rx="3"/><text class="f-aid" x="675" y="149">Put</text><text class="f-asub" x="675" y="165">read back, checked</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-15"><text class="f-msg" x="24" y="360">Put</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-16"><text class="f-sub" x="24" y="378">read back 4096 octets at a time and checked: GOOD, its SHA-1 taken</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-17"><path d="M837 152 L874 152" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-graphics-upload mo-graphics-upload-18"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-graphics-upload mo-graphics-upload-19"><rect class="f-now" x="874" y="120" width="176" height="64" rx="3"/><text class="f-aid" x="888" y="149">plan/house.grph</text><text class="f-asub" x="888" y="165">renamed into place</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-20"><path d="M962 184 L962 236" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-graphics-upload mo-graphics-upload-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-graphics-upload mo-graphics-upload-22"><text class="f-msg" x="24" y="360">in place</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-23"><text class="f-sub" x="24" y="378">renamed over any upload of its name; "added", or "changed", to the sockets that asked</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-24"><text class="f-msg" x="24" y="360">PUT, a file with HEAD second</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-25"><text class="f-sub" x="24" y="378">taken and written as before, then checked</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-26"><path d="M198 152 L235 152" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-graphics-upload mo-graphics-upload-27"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-graphics-upload mo-graphics-upload-28"><path d="M411 152 L448 152" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-graphics-upload mo-graphics-upload-29"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-graphics-upload mo-graphics-upload-30"><path d="M624 152 L661 152" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-graphics-upload mo-graphics-upload-31"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-graphics-upload mo-graphics-upload-32"><rect class="f-now" x="661" y="120" width="176" height="64" rx="3"/><text class="f-aid" x="675" y="149">Put</text><text class="f-asub" x="675" y="165">read back, checked</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-33"><path d="M749 184 L749 236" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-graphics-upload mo-graphics-upload-34"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-graphics-upload mo-graphics-upload-35"><rect class="f-now" x="660" y="235" width="178" height="58" rx="3"/><text class="f-aid" x="675" y="256">400</text><text class="f-asub" x="675" y="271">the check's verdict, or not</text><text class="f-asub" x="675" y="284">the length taken: removed</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-36"><text class="f-msg" x="24" y="360">400: HEAD not first</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-37"><text class="f-sub" x="24" y="378">the part file removed, the library as it was</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-38"><text class="f-msg" x="24" y="360">PUT, 1.5 MiB</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-39"><text class="f-sub" x="24" y="378">its length past the site's most for a body to a file</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-40"><rect class="f-now" x="22" y="120" width="176" height="64" rx="3"/><text class="f-aid" x="36" y="149">PUT</text><text class="f-asub" x="36" y="165">…/graphics/plan/house</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-41"><path d="M110 184 L110 236" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-graphics-upload mo-graphics-upload-42"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-graphics-upload mo-graphics-upload-43"><rect class="f-now" x="21" y="235" width="178" height="58" rx="3"/><text class="f-aid" x="36" y="256">413</text><text class="f-asub" x="36" y="271">past 1 MiB: the http actor</text><text class="f-asub" x="36" y="284">refuses it before Take</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-44"><text class="f-msg" x="24" y="360">413</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-45"><text class="f-sub" x="24" y="378">at once: the answer sent, what of the body comes read and dropped for 2 s at most</text></g>
+<rect class="f-tag" x="24" y="405" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="414">the client</text>
+<rect class="f-blk" x="126.8" y="405" width="18" height="12" rx="1"/>
+<text class="f-sub" x="152.8" y="414">a step</text>
+<rect class="f-amb" x="208.48" y="405" width="18" height="12" rx="1"/>
+<text class="f-sub" x="234.48" y="414">the file in its place</text>
+<rect class="f-fail" x="372.36" y="405" width="12" height="12" rx="2"/>
+<text class="f-sub" x="395.36" y="414">refused</text>
+<style>.mo-graphics-upload { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-graphics-upload { animation-duration: 18s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-graphics-upload { animation-play-state: paused; }
+figure.diagram .mo-graphics-upload-still { opacity: 0; }
+figure.diagram .mo-graphics-upload-0 { animation-name: mo-graphics-upload-0; }
+figure.diagram .mo-graphics-upload-1 { animation-name: mo-graphics-upload-1; }
+figure.diagram .mo-graphics-upload-2 { animation-name: mo-graphics-upload-2; }
+figure.diagram .mo-graphics-upload-3 { animation-name: mo-graphics-upload-3; }
+figure.diagram .mo-graphics-upload-4 { animation-name: mo-graphics-upload-4; }
+figure.diagram .mo-graphics-upload-5 { animation-name: mo-graphics-upload-5; }
+figure.diagram .mo-graphics-upload-6 { animation-name: mo-graphics-upload-6; }
+figure.diagram .mo-graphics-upload-7 { animation-name: mo-graphics-upload-7; }
+figure.diagram .mo-graphics-upload-8 { animation-name: mo-graphics-upload-8; }
+figure.diagram .mo-graphics-upload-9 { animation-name: mo-graphics-upload-9; }
+figure.diagram .mo-graphics-upload-10 { animation-name: mo-graphics-upload-10; }
+figure.diagram .mo-graphics-upload-11 { animation-name: mo-graphics-upload-11; }
+figure.diagram .mo-graphics-upload-12 { animation-name: mo-graphics-upload-12; }
+figure.diagram .mo-graphics-upload-13 { animation-name: mo-graphics-upload-13; }
+figure.diagram .mo-graphics-upload-14 { animation-name: mo-graphics-upload-14; }
+figure.diagram .mo-graphics-upload-15 { animation-name: mo-graphics-upload-15; }
+figure.diagram .mo-graphics-upload-16 { animation-name: mo-graphics-upload-16; }
+figure.diagram .mo-graphics-upload-17 { animation-name: mo-graphics-upload-17; }
+figure.diagram .mo-graphics-upload-18 { animation-name: mo-graphics-upload-18; }
+figure.diagram .mo-graphics-upload-19 { animation-name: mo-graphics-upload-19; }
+figure.diagram .mo-graphics-upload-20 { animation-name: mo-graphics-upload-20; }
+figure.diagram .mo-graphics-upload-21 { animation-name: mo-graphics-upload-21; }
+figure.diagram .mo-graphics-upload-22 { animation-name: mo-graphics-upload-22; }
+figure.diagram .mo-graphics-upload-23 { animation-name: mo-graphics-upload-23; }
+figure.diagram .mo-graphics-upload-24 { animation-name: mo-graphics-upload-24; }
+figure.diagram .mo-graphics-upload-25 { animation-name: mo-graphics-upload-25; }
+figure.diagram .mo-graphics-upload-26 { animation-name: mo-graphics-upload-26; }
+figure.diagram .mo-graphics-upload-27 { animation-name: mo-graphics-upload-27; }
+figure.diagram .mo-graphics-upload-28 { animation-name: mo-graphics-upload-28; }
+figure.diagram .mo-graphics-upload-29 { animation-name: mo-graphics-upload-29; }
+figure.diagram .mo-graphics-upload-30 { animation-name: mo-graphics-upload-30; }
+figure.diagram .mo-graphics-upload-31 { animation-name: mo-graphics-upload-31; }
+figure.diagram .mo-graphics-upload-32 { animation-name: mo-graphics-upload-32; }
+figure.diagram .mo-graphics-upload-33 { animation-name: mo-graphics-upload-33; }
+figure.diagram .mo-graphics-upload-34 { animation-name: mo-graphics-upload-34; }
+figure.diagram .mo-graphics-upload-35 { animation-name: mo-graphics-upload-35; }
+figure.diagram .mo-graphics-upload-36 { animation-name: mo-graphics-upload-36; }
+figure.diagram .mo-graphics-upload-37 { animation-name: mo-graphics-upload-37; }
+figure.diagram .mo-graphics-upload-38 { animation-name: mo-graphics-upload-38; }
+figure.diagram .mo-graphics-upload-39 { animation-name: mo-graphics-upload-39; }
+figure.diagram .mo-graphics-upload-40 { animation-name: mo-graphics-upload-40; }
+figure.diagram .mo-graphics-upload-41 { animation-name: mo-graphics-upload-41; }
+figure.diagram .mo-graphics-upload-42 { animation-name: mo-graphics-upload-42; }
+figure.diagram .mo-graphics-upload-43 { animation-name: mo-graphics-upload-43; }
+figure.diagram .mo-graphics-upload-44 { animation-name: mo-graphics-upload-44; }
+figure.diagram .mo-graphics-upload-45 { animation-name: mo-graphics-upload-45; }
+}
+@keyframes mo-graphics-upload-0 { 0.000% { opacity: 0 } 1.111% { opacity: 0 } 1.112% { opacity: 1 } 8.889% { opacity: 1 } 8.890% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-1 { 0.000% { opacity: 0 } 1.111% { opacity: 0 } 1.112% { opacity: 1 } 8.889% { opacity: 1 } 8.890% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-2 { 0.000% { opacity: 0 } 1.722% { opacity: 0 } 2.722% { opacity: 1 } 7.833% { opacity: 1 } 8.833% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-3 { 0.000% { opacity: 0; transform: translate(198px, 152px) } 1.778% { opacity: 0; transform: translate(198px, 152px) } 2.222% { opacity: 1; transform: translate(198px, 152px) } 5.556% { opacity: 1; transform: translate(235px, 152px) } 6.000% { opacity: 0; transform: translate(235px, 152px) } 100.000% { opacity: 0; transform: translate(235px, 152px) } }
+@keyframes mo-graphics-upload-4 { 0.000% { opacity: 0 } 5.056% { opacity: 0 } 6.056% { opacity: 1 } 13.944% { opacity: 1 } 14.944% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-5 { 0.000% { opacity: 0 } 8.889% { opacity: 0 } 8.890% { opacity: 1 } 14.444% { opacity: 1 } 14.445% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-6 { 0.000% { opacity: 0 } 8.889% { opacity: 0 } 8.890% { opacity: 1 } 14.444% { opacity: 1 } 14.445% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-7 { 0.000% { opacity: 0 } 13.944% { opacity: 0 } 14.944% { opacity: 1 } 20.056% { opacity: 1 } 21.056% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-8 { 0.000% { opacity: 0; transform: translate(411px, 152px) } 14.000% { opacity: 0; transform: translate(411px, 152px) } 14.444% { opacity: 1; transform: translate(411px, 152px) } 17.778% { opacity: 1; transform: translate(448px, 152px) } 18.222% { opacity: 0; transform: translate(448px, 152px) } 100.000% { opacity: 0; transform: translate(448px, 152px) } }
+@keyframes mo-graphics-upload-9 { 0.000% { opacity: 0 } 17.278% { opacity: 0 } 18.278% { opacity: 1 } 25.056% { opacity: 1 } 26.056% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-10 { 0.000% { opacity: 0 } 14.444% { opacity: 0 } 14.445% { opacity: 1 } 25.556% { opacity: 1 } 25.557% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-11 { 0.000% { opacity: 0 } 14.444% { opacity: 0 } 14.445% { opacity: 1 } 25.556% { opacity: 1 } 25.557% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-12 { 0.000% { opacity: 0 } 25.056% { opacity: 0 } 26.056% { opacity: 1 } 31.167% { opacity: 1 } 32.167% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-13 { 0.000% { opacity: 0; transform: translate(624px, 152px) } 25.111% { opacity: 0; transform: translate(624px, 152px) } 25.556% { opacity: 1; transform: translate(624px, 152px) } 28.889% { opacity: 1; transform: translate(661px, 152px) } 29.333% { opacity: 0; transform: translate(661px, 152px) } 100.000% { opacity: 0; transform: translate(661px, 152px) } }
+@keyframes mo-graphics-upload-14 { 0.000% { opacity: 0 } 28.389% { opacity: 0 } 29.389% { opacity: 1 } 36.167% { opacity: 1 } 37.167% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-15 { 0.000% { opacity: 0 } 25.556% { opacity: 0 } 25.557% { opacity: 1 } 36.667% { opacity: 1 } 36.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-16 { 0.000% { opacity: 0 } 25.556% { opacity: 0 } 25.557% { opacity: 1 } 36.667% { opacity: 1 } 36.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-17 { 0.000% { opacity: 0 } 36.167% { opacity: 0 } 37.167% { opacity: 1 } 42.278% { opacity: 1 } 43.278% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-18 { 0.000% { opacity: 0; transform: translate(837px, 152px) } 36.222% { opacity: 0; transform: translate(837px, 152px) } 36.667% { opacity: 1; transform: translate(837px, 152px) } 40.000% { opacity: 1; transform: translate(874px, 152px) } 40.444% { opacity: 0; transform: translate(874px, 152px) } 100.000% { opacity: 0; transform: translate(874px, 152px) } }
+@keyframes mo-graphics-upload-19 { 0.000% { opacity: 0 } 39.500% { opacity: 0 } 40.500% { opacity: 1 } 49.500% { opacity: 1 } 50.500% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-20 { 0.000% { opacity: 0 } 41.722% { opacity: 0 } 42.722% { opacity: 1 } 47.833% { opacity: 1 } 48.833% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-21 { 0.000% { opacity: 0; transform: translate(962px, 184px) } 41.778% { opacity: 0; transform: translate(962px, 184px) } 42.222% { opacity: 1; transform: translate(962px, 184px) } 45.556% { opacity: 1; transform: translate(962px, 236px) } 46.000% { opacity: 0; transform: translate(962px, 236px) } 100.000% { opacity: 0; transform: translate(962px, 236px) } }
+@keyframes mo-graphics-upload-22 { 0.000% { opacity: 0 } 36.667% { opacity: 0 } 36.668% { opacity: 1 } 50.000% { opacity: 1 } 50.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-23 { 0.000% { opacity: 0 } 36.667% { opacity: 0 } 36.668% { opacity: 1 } 50.000% { opacity: 1 } 50.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-24 { 0.000% { opacity: 0 } 52.222% { opacity: 0 } 52.223% { opacity: 1 } 66.667% { opacity: 1 } 66.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-25 { 0.000% { opacity: 0 } 52.222% { opacity: 0 } 52.223% { opacity: 1 } 66.667% { opacity: 1 } 66.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-26 { 0.000% { opacity: 0 } 52.833% { opacity: 0 } 53.833% { opacity: 1 } 57.833% { opacity: 1 } 58.833% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-27 { 0.000% { opacity: 0; transform: translate(198px, 152px) } 52.889% { opacity: 0; transform: translate(198px, 152px) } 53.333% { opacity: 1; transform: translate(198px, 152px) } 55.556% { opacity: 1; transform: translate(235px, 152px) } 56.000% { opacity: 0; transform: translate(235px, 152px) } 100.000% { opacity: 0; transform: translate(235px, 152px) } }
+@keyframes mo-graphics-upload-28 { 0.000% { opacity: 0 } 56.167% { opacity: 0 } 57.167% { opacity: 1 } 61.167% { opacity: 1 } 62.167% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-29 { 0.000% { opacity: 0; transform: translate(411px, 152px) } 56.222% { opacity: 0; transform: translate(411px, 152px) } 56.667% { opacity: 1; transform: translate(411px, 152px) } 58.889% { opacity: 1; transform: translate(448px, 152px) } 59.333% { opacity: 0; transform: translate(448px, 152px) } 100.000% { opacity: 0; transform: translate(448px, 152px) } }
+@keyframes mo-graphics-upload-30 { 0.000% { opacity: 0 } 59.500% { opacity: 0 } 60.500% { opacity: 1 } 64.500% { opacity: 1 } 65.500% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-31 { 0.000% { opacity: 0; transform: translate(624px, 152px) } 59.556% { opacity: 0; transform: translate(624px, 152px) } 60.000% { opacity: 1; transform: translate(624px, 152px) } 62.222% { opacity: 1; transform: translate(661px, 152px) } 62.667% { opacity: 0; transform: translate(661px, 152px) } 100.000% { opacity: 0; transform: translate(661px, 152px) } }
+@keyframes mo-graphics-upload-32 { 0.000% { opacity: 0 } 61.722% { opacity: 0 } 62.722% { opacity: 1 } 66.167% { opacity: 1 } 67.167% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-33 { 0.000% { opacity: 0 } 63.944% { opacity: 0 } 64.944% { opacity: 1 } 68.944% { opacity: 1 } 69.944% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-34 { 0.000% { opacity: 0; transform: translate(749px, 184px) } 64.000% { opacity: 0; transform: translate(749px, 184px) } 64.444% { opacity: 1; transform: translate(749px, 184px) } 66.667% { opacity: 1; transform: translate(749px, 236px) } 67.111% { opacity: 0; transform: translate(749px, 236px) } 100.000% { opacity: 0; transform: translate(749px, 236px) } }
+@keyframes mo-graphics-upload-35 { 0.000% { opacity: 0 } 66.167% { opacity: 0 } 67.167% { opacity: 1 } 71.722% { opacity: 1 } 72.722% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-36 { 0.000% { opacity: 0 } 66.667% { opacity: 0 } 66.668% { opacity: 1 } 72.222% { opacity: 1 } 72.223% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-37 { 0.000% { opacity: 0 } 66.667% { opacity: 0 } 66.668% { opacity: 1 } 72.222% { opacity: 1 } 72.223% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-38 { 0.000% { opacity: 0 } 74.444% { opacity: 0 } 74.445% { opacity: 1 } 80.000% { opacity: 1 } 80.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-39 { 0.000% { opacity: 0 } 74.444% { opacity: 0 } 74.445% { opacity: 1 } 80.000% { opacity: 1 } 80.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-40 { 0.000% { opacity: 0 } 73.944% { opacity: 0 } 74.944% { opacity: 1 } 79.500% { opacity: 1 } 80.500% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-41 { 0.000% { opacity: 0 } 77.278% { opacity: 0 } 78.278% { opacity: 1 } 82.278% { opacity: 1 } 83.278% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-42 { 0.000% { opacity: 0; transform: translate(110px, 184px) } 77.333% { opacity: 0; transform: translate(110px, 184px) } 77.778% { opacity: 1; transform: translate(110px, 184px) } 80.000% { opacity: 1; transform: translate(110px, 236px) } 80.444% { opacity: 0; transform: translate(110px, 236px) } 100.000% { opacity: 0; transform: translate(110px, 236px) } }
+@keyframes mo-graphics-upload-43 { 0.000% { opacity: 0 } 79.500% { opacity: 0 } 80.500% { opacity: 1 } 96.167% { opacity: 1 } 97.167% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-44 { 0.000% { opacity: 0 } 80.000% { opacity: 0 } 80.001% { opacity: 1 } 96.667% { opacity: 1 } 96.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-upload-45 { 0.000% { opacity: 0 } 80.000% { opacity: 0 } 80.001% { opacity: 1 } 96.667% { opacity: 1 } 96.668% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

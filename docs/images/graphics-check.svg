@@ -1,0 +1,238 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="470" viewBox="-24 0 1120 470"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A FILE CHECKED AS IT COMES</text>
+<text class="f-lead" x="24" y="54">each field gathered in turn, nothing of the file kept; a chunk's head says what comes next (not to scale)</text>
+<rect class="f-blk" x="24" y="106" width="66" height="44" rx="2"/>
+<text class="f-id" x="57" y="132.5" text-anchor="middle">RIFF</text>
+<text class="f-bit" x="26" y="102">0</text>
+<rect class="f-blk" x="90" y="106" width="62" height="44" rx="2"/>
+<text class="f-id" x="121" y="125" text-anchor="middle">102</text>
+<text class="f-sub" x="121" y="141" text-anchor="middle">size</text>
+<text class="f-bit" x="92" y="102">4</text>
+<rect class="f-blk" x="152" y="106" width="66" height="44" rx="2"/>
+<text class="f-id" x="185" y="125" text-anchor="middle">GRPH</text>
+<text class="f-sub" x="185" y="141" text-anchor="middle">form</text>
+<text class="f-bit" x="154" y="102">8</text>
+<rect class="f-blk" x="218" y="106" width="66" height="44" rx="2"/>
+<text class="f-id" x="251" y="132.5" text-anchor="middle">HEAD</text>
+<text class="f-bit" x="220" y="102">12</text>
+<rect class="f-blk" x="284" y="106" width="52" height="44" rx="2"/>
+<text class="f-id" x="310" y="125" text-anchor="middle">4</text>
+<text class="f-sub" x="310" y="141" text-anchor="middle">size</text>
+<text class="f-bit" x="286" y="102">16</text>
+<rect class="f-blk" x="336" y="106" width="112" height="44" rx="2"/>
+<text class="f-id" x="392" y="125" text-anchor="middle">0 · 0</text>
+<text class="f-sub" x="392" y="141" text-anchor="middle">version, flags</text>
+<text class="f-bit" x="338" y="102">20</text>
+<rect class="f-blk" x="448" y="106" width="66" height="44" rx="2"/>
+<text class="f-id" x="481" y="132.5" text-anchor="middle">STRS</text>
+<text class="f-bit" x="450" y="102">24</text>
+<rect class="f-blk" x="514" y="106" width="52" height="44" rx="2"/>
+<text class="f-id" x="540" y="125" text-anchor="middle">13</text>
+<text class="f-sub" x="540" y="141" text-anchor="middle">size</text>
+<text class="f-bit" x="516" y="102">28</text>
+<rect class="f-blk" x="566" y="106" width="56" height="44" rx="2"/>
+<text class="f-id" x="594" y="125" text-anchor="middle">1</text>
+<text class="f-sub" x="594" y="141" text-anchor="middle">texts</text>
+<text class="f-bit" x="568" y="102">32</text>
+<rect class="f-blk" x="622" y="106" width="60" height="44" rx="2"/>
+<text class="f-id" x="652" y="125" text-anchor="middle">7</text>
+<text class="f-sub" x="652" y="141" text-anchor="middle">length</text>
+<text class="f-bit" x="624" y="102">36</text>
+<rect class="f-gap" x="682" y="106" width="96" height="44" rx="2"/>
+<text class="f-id" x="730" y="125" text-anchor="middle">kitchen</text>
+<text class="f-sub" x="730" y="141" text-anchor="middle">its octets</text>
+<text class="f-bit" x="684" y="102">38</text>
+<rect class="f-gap" x="778" y="106" width="48" height="44" rx="2"/>
+<text class="f-id" x="802" y="125" text-anchor="middle">·</text>
+<text class="f-sub" x="802" y="141" text-anchor="middle">pad</text>
+<text class="f-bit" x="780" y="102">45</text>
+<rect class="f-blk" x="24" y="242" width="66" height="44" rx="2"/>
+<text class="f-id" x="57" y="268.5" text-anchor="middle">PNTS</text>
+<text class="f-bit" x="26" y="238">46</text>
+<rect class="f-blk" x="90" y="242" width="52" height="44" rx="2"/>
+<text class="f-id" x="116" y="261" text-anchor="middle">40</text>
+<text class="f-sub" x="116" y="277" text-anchor="middle">size</text>
+<text class="f-bit" x="92" y="238">50</text>
+<rect class="f-blk" x="142" y="242" width="66" height="44" rx="2"/>
+<text class="f-id" x="175" y="261" text-anchor="middle">2</text>
+<text class="f-sub" x="175" y="277" text-anchor="middle">records</text>
+<text class="f-bit" x="144" y="238">54</text>
+<rect class="f-blk" x="208" y="242" width="88" height="44" rx="2"/>
+<text class="f-id" x="252" y="261" text-anchor="middle">16</text>
+<text class="f-sub" x="252" y="277" text-anchor="middle">record size</text>
+<text class="f-bit" x="210" y="238">58</text>
+<rect class="f-gap" x="296" y="242" width="176" height="44" rx="2"/>
+<text class="f-id" x="384" y="261" text-anchor="middle">2 × 16 octets</text>
+<text class="f-sub" x="384" y="277" text-anchor="middle">the records</text>
+<text class="f-bit" x="298" y="238">62</text>
+<rect class="f-blk" x="472" y="242" width="88" height="44" rx="2"/>
+<text class="f-id" x="516" y="261" text-anchor="middle">XTRA</text>
+<text class="f-sub" x="516" y="277" text-anchor="middle">not known</text>
+<text class="f-bit" x="474" y="238">94</text>
+<rect class="f-blk" x="560" y="242" width="52" height="44" rx="2"/>
+<text class="f-id" x="586" y="261" text-anchor="middle">8</text>
+<text class="f-sub" x="586" y="277" text-anchor="middle">size</text>
+<text class="f-bit" x="562" y="238">98</text>
+<rect class="f-gap" x="612" y="242" width="120" height="44" rx="2"/>
+<text class="f-id" x="672" y="261" text-anchor="middle">8 octets</text>
+<text class="f-sub" x="672" y="277" text-anchor="middle">its body</text>
+<text class="f-bit" x="614" y="238">102</text>
+<text class="f-bit" x="734" y="238">110</text>
+<path class="f-br" d="M26 156 V162 H216 V156"/>
+<text class="f-lab" x="28" y="178">the RIFF</text>
+<text class="f-err" x="28" y="194">NOT_GRPH · SIZE</text>
+<path class="f-br" d="M220 156 V162 H446 V156"/>
+<text class="f-lab" x="222" y="178">HEAD</text>
+<text class="f-err" x="222" y="194">HEAD · TWICE · SIZE</text>
+<path class="f-br" d="M450 156 V162 H824 V156"/>
+<text class="f-lab" x="452" y="178">STRS: the texts</text>
+<text class="f-err" x="452" y="194">TEXTS · TWICE · SIZE</text>
+<path class="f-br" d="M26 292 V298 H470 V292"/>
+<text class="f-lab" x="28" y="314">PNTS: records</text>
+<text class="f-err" x="28" y="330">RECORDS · TWICE · SIZE</text>
+<path class="f-br" d="M474 292 V298 H730 V292"/>
+<text class="f-lab" x="476" y="314">not known: skipped</text>
+<text class="f-err" x="476" y="330">TWICE · SIZE</text>
+<text class="f-lab" x="24" y="370">step</text>
+<text class="f-sub" x="60.896" y="370">what the next octets are, as GraphicsCheck_Feed gathers them</text>
+<path class="f-rule" d="M24 377 L1048 377"/>
+<g class="mo-graphics-check-still"><text class="f-msg" x="24" y="400">STEP_RIFF, STEP_CHUNK, then the chunk's own steps, … STEP_END</text></g>
+<g class="mo-graphics-check-still"><text class="f-sub" x="24" y="418">a verdict other than GOING ends the check at the octet that broke the format</text></g>
+<g class="mo-graphics-check mo-graphics-check-0"><rect class="f-now" x="24" y="106" width="66" height="44" rx="2"/><text class="f-aid" x="57" y="132.5" text-anchor="middle">RIFF</text><rect class="f-now" x="90" y="106" width="62" height="44" rx="2"/><text class="f-aid" x="121" y="125" text-anchor="middle">102</text><text class="f-asub" x="121" y="141" text-anchor="middle">size</text><rect class="f-now" x="152" y="106" width="66" height="44" rx="2"/><text class="f-aid" x="185" y="125" text-anchor="middle">GRPH</text><text class="f-asub" x="185" y="141" text-anchor="middle">form</text></g>
+<g class="mo-graphics-check mo-graphics-check-1"><text class="f-msg" x="24" y="400">STEP_RIFF</text></g>
+<g class="mo-graphics-check mo-graphics-check-2"><text class="f-sub" x="24" y="418">RIFF, GRPH: the file ends at the size + 8, 110</text></g>
+<g class="mo-graphics-check mo-graphics-check-3"><rect class="f-now" x="218" y="106" width="66" height="44" rx="2"/><text class="f-aid" x="251" y="132.5" text-anchor="middle">HEAD</text><rect class="f-now" x="284" y="106" width="52" height="44" rx="2"/><text class="f-aid" x="310" y="125" text-anchor="middle">4</text><text class="f-asub" x="310" y="141" text-anchor="middle">size</text></g>
+<g class="mo-graphics-check mo-graphics-check-4"><text class="f-msg" x="24" y="400">STEP_CHUNK</text></g>
+<g class="mo-graphics-check mo-graphics-check-5"><text class="f-sub" x="24" y="418">a chunk's head: HEAD first, its size inside the file</text></g>
+<g class="mo-graphics-check mo-graphics-check-6"><rect class="f-now" x="336" y="106" width="112" height="44" rx="2"/><text class="f-aid" x="392" y="125" text-anchor="middle">0 · 0</text><text class="f-asub" x="392" y="141" text-anchor="middle">version, flags</text></g>
+<g class="mo-graphics-check mo-graphics-check-7"><text class="f-msg" x="24" y="400">STEP_HEAD</text></g>
+<g class="mo-graphics-check mo-graphics-check-8"><text class="f-sub" x="24" y="418">version 0, a version known; the rest of HEAD skipped</text></g>
+<g class="mo-graphics-check mo-graphics-check-9"><rect class="f-now" x="448" y="106" width="66" height="44" rx="2"/><text class="f-aid" x="481" y="132.5" text-anchor="middle">STRS</text><rect class="f-now" x="514" y="106" width="52" height="44" rx="2"/><text class="f-aid" x="540" y="125" text-anchor="middle">13</text><text class="f-asub" x="540" y="141" text-anchor="middle">size</text></g>
+<g class="mo-graphics-check mo-graphics-check-10"><text class="f-msg" x="24" y="400">STEP_CHUNK</text></g>
+<g class="mo-graphics-check mo-graphics-check-11"><text class="f-sub" x="24" y="418">STRS once, size 13: odd, so a pad octet comes after it</text></g>
+<g class="mo-graphics-check mo-graphics-check-12"><rect class="f-now" x="566" y="106" width="56" height="44" rx="2"/><text class="f-aid" x="594" y="125" text-anchor="middle">1</text><text class="f-asub" x="594" y="141" text-anchor="middle">texts</text></g>
+<g class="mo-graphics-check mo-graphics-check-13"><text class="f-msg" x="24" y="400">STEP_TEXT_COUNT</text></g>
+<g class="mo-graphics-check mo-graphics-check-14"><text class="f-sub" x="24" y="418">one text to walk</text></g>
+<g class="mo-graphics-check mo-graphics-check-15"><rect class="f-now" x="622" y="106" width="60" height="44" rx="2"/><text class="f-aid" x="652" y="125" text-anchor="middle">7</text><text class="f-asub" x="652" y="141" text-anchor="middle">length</text></g>
+<g class="mo-graphics-check mo-graphics-check-16"><text class="f-msg" x="24" y="400">STEP_TEXT_LENGTH</text></g>
+<g class="mo-graphics-check mo-graphics-check-17"><text class="f-sub" x="24" y="418">7 octets, no more than STRS has left</text></g>
+<g class="mo-graphics-check mo-graphics-check-18"><rect class="f-now" x="682" y="106" width="96" height="44" rx="2"/><text class="f-aid" x="730" y="125" text-anchor="middle">kitchen</text><text class="f-asub" x="730" y="141" text-anchor="middle">its octets</text></g>
+<g class="mo-graphics-check mo-graphics-check-19"><text class="f-msg" x="24" y="400">STEP_TEXT</text></g>
+<g class="mo-graphics-check mo-graphics-check-20"><text class="f-sub" x="24" y="418">skipped: a text's UTF-8 is the renderer's</text></g>
+<g class="mo-graphics-check mo-graphics-check-21"><rect class="f-now" x="778" y="106" width="48" height="44" rx="2"/><text class="f-aid" x="802" y="125" text-anchor="middle">·</text><text class="f-asub" x="802" y="141" text-anchor="middle">pad</text></g>
+<g class="mo-graphics-check mo-graphics-check-22"><text class="f-msg" x="24" y="400">STEP_PAD</text></g>
+<g class="mo-graphics-check mo-graphics-check-23"><text class="f-sub" x="24" y="418">the pad octet: STRS filled exactly</text></g>
+<g class="mo-graphics-check mo-graphics-check-24"><rect class="f-now" x="24" y="242" width="66" height="44" rx="2"/><text class="f-aid" x="57" y="268.5" text-anchor="middle">PNTS</text><rect class="f-now" x="90" y="242" width="52" height="44" rx="2"/><text class="f-aid" x="116" y="261" text-anchor="middle">40</text><text class="f-asub" x="116" y="277" text-anchor="middle">size</text></g>
+<g class="mo-graphics-check mo-graphics-check-25"><text class="f-msg" x="24" y="400">STEP_CHUNK</text></g>
+<g class="mo-graphics-check mo-graphics-check-26"><text class="f-sub" x="24" y="418">PNTS, a chunk of records</text></g>
+<g class="mo-graphics-check mo-graphics-check-27"><rect class="f-now" x="142" y="242" width="66" height="44" rx="2"/><text class="f-aid" x="175" y="261" text-anchor="middle">2</text><text class="f-asub" x="175" y="277" text-anchor="middle">records</text><rect class="f-now" x="208" y="242" width="88" height="44" rx="2"/><text class="f-aid" x="252" y="261" text-anchor="middle">16</text><text class="f-asub" x="252" y="277" text-anchor="middle">record size</text></g>
+<g class="mo-graphics-check mo-graphics-check-28"><text class="f-msg" x="24" y="400">STEP_RECORDS</text></g>
+<g class="mo-graphics-check mo-graphics-check-29"><text class="f-sub" x="24" y="418">16 is PNTS's size at least, and 8 + 2 × 16 is 40</text></g>
+<g class="mo-graphics-check mo-graphics-check-30"><rect class="f-now" x="296" y="242" width="176" height="44" rx="2"/><text class="f-aid" x="384" y="261" text-anchor="middle">2 × 16 octets</text><text class="f-asub" x="384" y="277" text-anchor="middle">the records</text></g>
+<g class="mo-graphics-check mo-graphics-check-31"><text class="f-msg" x="24" y="400">STEP_SKIP</text></g>
+<g class="mo-graphics-check mo-graphics-check-32"><text class="f-sub" x="24" y="418">the records skipped: their fields are the renderer's</text></g>
+<g class="mo-graphics-check mo-graphics-check-33"><rect class="f-now" x="472" y="242" width="88" height="44" rx="2"/><text class="f-aid" x="516" y="261" text-anchor="middle">XTRA</text><text class="f-asub" x="516" y="277" text-anchor="middle">not known</text><rect class="f-now" x="560" y="242" width="52" height="44" rx="2"/><text class="f-aid" x="586" y="261" text-anchor="middle">8</text><text class="f-asub" x="586" y="277" text-anchor="middle">size</text></g>
+<g class="mo-graphics-check mo-graphics-check-34"><text class="f-msg" x="24" y="400">STEP_CHUNK</text></g>
+<g class="mo-graphics-check mo-graphics-check-35"><text class="f-sub" x="24" y="418">XTRA: a tag not known</text></g>
+<g class="mo-graphics-check mo-graphics-check-36"><rect class="f-now" x="612" y="242" width="120" height="44" rx="2"/><text class="f-aid" x="672" y="261" text-anchor="middle">8 octets</text><text class="f-asub" x="672" y="277" text-anchor="middle">its body</text></g>
+<g class="mo-graphics-check mo-graphics-check-37"><text class="f-msg" x="24" y="400">STEP_SKIP</text></g>
+<g class="mo-graphics-check mo-graphics-check-38"><text class="f-sub" x="24" y="418">skipped whole</text></g>
+<g class="mo-graphics-check mo-graphics-check-39"><rect class="f-now" x="729" y="236" width="6" height="56" rx="1"/></g>
+<g class="mo-graphics-check mo-graphics-check-40"><text class="f-msg" x="24" y="400">STEP_END</text></g>
+<g class="mo-graphics-check mo-graphics-check-41"><text class="f-sub" x="24" y="418">110 octets fed, the RIFF's end: GOOD, and the SHA-1 taken beside</text></g>
+<rect class="f-blk" x="24" y="445" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="454">a field the check gathers</text>
+<rect class="f-gap" x="206" y="445" width="18" height="12" rx="1"/>
+<text class="f-sub" x="232" y="454">octets it skips</text>
+<text class="f-sub" x="1048" y="454" text-anchor="end">GRAPHICS_CHECK_… under each part: the verdicts given there</text>
+<style>.mo-graphics-check { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-graphics-check { animation-duration: 18s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-graphics-check { animation-play-state: paused; }
+figure.diagram .mo-graphics-check-still { opacity: 0; }
+figure.diagram .mo-graphics-check-0 { animation-name: mo-graphics-check-0; }
+figure.diagram .mo-graphics-check-1 { animation-name: mo-graphics-check-1; }
+figure.diagram .mo-graphics-check-2 { animation-name: mo-graphics-check-2; }
+figure.diagram .mo-graphics-check-3 { animation-name: mo-graphics-check-3; }
+figure.diagram .mo-graphics-check-4 { animation-name: mo-graphics-check-4; }
+figure.diagram .mo-graphics-check-5 { animation-name: mo-graphics-check-5; }
+figure.diagram .mo-graphics-check-6 { animation-name: mo-graphics-check-6; }
+figure.diagram .mo-graphics-check-7 { animation-name: mo-graphics-check-7; }
+figure.diagram .mo-graphics-check-8 { animation-name: mo-graphics-check-8; }
+figure.diagram .mo-graphics-check-9 { animation-name: mo-graphics-check-9; }
+figure.diagram .mo-graphics-check-10 { animation-name: mo-graphics-check-10; }
+figure.diagram .mo-graphics-check-11 { animation-name: mo-graphics-check-11; }
+figure.diagram .mo-graphics-check-12 { animation-name: mo-graphics-check-12; }
+figure.diagram .mo-graphics-check-13 { animation-name: mo-graphics-check-13; }
+figure.diagram .mo-graphics-check-14 { animation-name: mo-graphics-check-14; }
+figure.diagram .mo-graphics-check-15 { animation-name: mo-graphics-check-15; }
+figure.diagram .mo-graphics-check-16 { animation-name: mo-graphics-check-16; }
+figure.diagram .mo-graphics-check-17 { animation-name: mo-graphics-check-17; }
+figure.diagram .mo-graphics-check-18 { animation-name: mo-graphics-check-18; }
+figure.diagram .mo-graphics-check-19 { animation-name: mo-graphics-check-19; }
+figure.diagram .mo-graphics-check-20 { animation-name: mo-graphics-check-20; }
+figure.diagram .mo-graphics-check-21 { animation-name: mo-graphics-check-21; }
+figure.diagram .mo-graphics-check-22 { animation-name: mo-graphics-check-22; }
+figure.diagram .mo-graphics-check-23 { animation-name: mo-graphics-check-23; }
+figure.diagram .mo-graphics-check-24 { animation-name: mo-graphics-check-24; }
+figure.diagram .mo-graphics-check-25 { animation-name: mo-graphics-check-25; }
+figure.diagram .mo-graphics-check-26 { animation-name: mo-graphics-check-26; }
+figure.diagram .mo-graphics-check-27 { animation-name: mo-graphics-check-27; }
+figure.diagram .mo-graphics-check-28 { animation-name: mo-graphics-check-28; }
+figure.diagram .mo-graphics-check-29 { animation-name: mo-graphics-check-29; }
+figure.diagram .mo-graphics-check-30 { animation-name: mo-graphics-check-30; }
+figure.diagram .mo-graphics-check-31 { animation-name: mo-graphics-check-31; }
+figure.diagram .mo-graphics-check-32 { animation-name: mo-graphics-check-32; }
+figure.diagram .mo-graphics-check-33 { animation-name: mo-graphics-check-33; }
+figure.diagram .mo-graphics-check-34 { animation-name: mo-graphics-check-34; }
+figure.diagram .mo-graphics-check-35 { animation-name: mo-graphics-check-35; }
+figure.diagram .mo-graphics-check-36 { animation-name: mo-graphics-check-36; }
+figure.diagram .mo-graphics-check-37 { animation-name: mo-graphics-check-37; }
+figure.diagram .mo-graphics-check-38 { animation-name: mo-graphics-check-38; }
+figure.diagram .mo-graphics-check-39 { animation-name: mo-graphics-check-39; }
+figure.diagram .mo-graphics-check-40 { animation-name: mo-graphics-check-40; }
+figure.diagram .mo-graphics-check-41 { animation-name: mo-graphics-check-41; }
+}
+@keyframes mo-graphics-check-0 { 0.000% { opacity: 0 } 1.722% { opacity: 0 } 2.722% { opacity: 1 } 8.389% { opacity: 1 } 9.389% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-1 { 0.000% { opacity: 0 } 2.222% { opacity: 0 } 2.223% { opacity: 1 } 8.889% { opacity: 1 } 8.890% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-2 { 0.000% { opacity: 0 } 2.222% { opacity: 0 } 2.223% { opacity: 1 } 8.889% { opacity: 1 } 8.890% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-3 { 0.000% { opacity: 0 } 8.389% { opacity: 0 } 9.389% { opacity: 1 } 15.056% { opacity: 1 } 16.056% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-4 { 0.000% { opacity: 0 } 8.889% { opacity: 0 } 8.890% { opacity: 1 } 15.556% { opacity: 1 } 15.557% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-5 { 0.000% { opacity: 0 } 8.889% { opacity: 0 } 8.890% { opacity: 1 } 15.556% { opacity: 1 } 15.557% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-6 { 0.000% { opacity: 0 } 15.056% { opacity: 0 } 16.056% { opacity: 1 } 21.722% { opacity: 1 } 22.722% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-7 { 0.000% { opacity: 0 } 15.556% { opacity: 0 } 15.557% { opacity: 1 } 22.222% { opacity: 1 } 22.223% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-8 { 0.000% { opacity: 0 } 15.556% { opacity: 0 } 15.557% { opacity: 1 } 22.222% { opacity: 1 } 22.223% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-9 { 0.000% { opacity: 0 } 21.722% { opacity: 0 } 22.722% { opacity: 1 } 28.389% { opacity: 1 } 29.389% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-10 { 0.000% { opacity: 0 } 22.222% { opacity: 0 } 22.223% { opacity: 1 } 28.889% { opacity: 1 } 28.890% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-11 { 0.000% { opacity: 0 } 22.222% { opacity: 0 } 22.223% { opacity: 1 } 28.889% { opacity: 1 } 28.890% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-12 { 0.000% { opacity: 0 } 28.389% { opacity: 0 } 29.389% { opacity: 1 } 35.056% { opacity: 1 } 36.056% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-13 { 0.000% { opacity: 0 } 28.889% { opacity: 0 } 28.890% { opacity: 1 } 35.556% { opacity: 1 } 35.557% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-14 { 0.000% { opacity: 0 } 28.889% { opacity: 0 } 28.890% { opacity: 1 } 35.556% { opacity: 1 } 35.557% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-15 { 0.000% { opacity: 0 } 35.056% { opacity: 0 } 36.056% { opacity: 1 } 41.722% { opacity: 1 } 42.722% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-16 { 0.000% { opacity: 0 } 35.556% { opacity: 0 } 35.557% { opacity: 1 } 42.222% { opacity: 1 } 42.223% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-17 { 0.000% { opacity: 0 } 35.556% { opacity: 0 } 35.557% { opacity: 1 } 42.222% { opacity: 1 } 42.223% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-18 { 0.000% { opacity: 0 } 41.722% { opacity: 0 } 42.722% { opacity: 1 } 48.389% { opacity: 1 } 49.389% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-19 { 0.000% { opacity: 0 } 42.222% { opacity: 0 } 42.223% { opacity: 1 } 48.889% { opacity: 1 } 48.890% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-20 { 0.000% { opacity: 0 } 42.222% { opacity: 0 } 42.223% { opacity: 1 } 48.889% { opacity: 1 } 48.890% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-21 { 0.000% { opacity: 0 } 48.389% { opacity: 0 } 49.389% { opacity: 1 } 55.056% { opacity: 1 } 56.056% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-22 { 0.000% { opacity: 0 } 48.889% { opacity: 0 } 48.890% { opacity: 1 } 55.556% { opacity: 1 } 55.557% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-23 { 0.000% { opacity: 0 } 48.889% { opacity: 0 } 48.890% { opacity: 1 } 55.556% { opacity: 1 } 55.557% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-24 { 0.000% { opacity: 0 } 55.056% { opacity: 0 } 56.056% { opacity: 1 } 61.722% { opacity: 1 } 62.722% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-25 { 0.000% { opacity: 0 } 55.556% { opacity: 0 } 55.557% { opacity: 1 } 62.222% { opacity: 1 } 62.223% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-26 { 0.000% { opacity: 0 } 55.556% { opacity: 0 } 55.557% { opacity: 1 } 62.222% { opacity: 1 } 62.223% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-27 { 0.000% { opacity: 0 } 61.722% { opacity: 0 } 62.722% { opacity: 1 } 68.389% { opacity: 1 } 69.389% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-28 { 0.000% { opacity: 0 } 62.222% { opacity: 0 } 62.223% { opacity: 1 } 68.889% { opacity: 1 } 68.890% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-29 { 0.000% { opacity: 0 } 62.222% { opacity: 0 } 62.223% { opacity: 1 } 68.889% { opacity: 1 } 68.890% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-30 { 0.000% { opacity: 0 } 68.389% { opacity: 0 } 69.389% { opacity: 1 } 75.056% { opacity: 1 } 76.056% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-31 { 0.000% { opacity: 0 } 68.889% { opacity: 0 } 68.890% { opacity: 1 } 75.556% { opacity: 1 } 75.557% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-32 { 0.000% { opacity: 0 } 68.889% { opacity: 0 } 68.890% { opacity: 1 } 75.556% { opacity: 1 } 75.557% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-33 { 0.000% { opacity: 0 } 75.056% { opacity: 0 } 76.056% { opacity: 1 } 81.722% { opacity: 1 } 82.722% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-34 { 0.000% { opacity: 0 } 75.556% { opacity: 0 } 75.557% { opacity: 1 } 82.222% { opacity: 1 } 82.223% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-35 { 0.000% { opacity: 0 } 75.556% { opacity: 0 } 75.557% { opacity: 1 } 82.222% { opacity: 1 } 82.223% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-36 { 0.000% { opacity: 0 } 81.722% { opacity: 0 } 82.722% { opacity: 1 } 88.389% { opacity: 1 } 89.389% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-37 { 0.000% { opacity: 0 } 82.222% { opacity: 0 } 82.223% { opacity: 1 } 88.889% { opacity: 1 } 88.890% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-38 { 0.000% { opacity: 0 } 82.222% { opacity: 0 } 82.223% { opacity: 1 } 88.889% { opacity: 1 } 88.890% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-39 { 0.000% { opacity: 0 } 88.389% { opacity: 0 } 89.389% { opacity: 1 } 95.056% { opacity: 1 } 96.056% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-40 { 0.000% { opacity: 0 } 88.889% { opacity: 0 } 88.890% { opacity: 1 } 95.556% { opacity: 1 } 95.557% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-graphics-check-41 { 0.000% { opacity: 0 } 88.889% { opacity: 0 } 88.890% { opacity: 1 } 95.556% { opacity: 1 } 95.557% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

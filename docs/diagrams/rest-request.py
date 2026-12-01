@@ -10,6 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
+import motion  # noqa: E402
 from figure import D, S4  # noqa: E402
 
 PATHS = ['src/rest/rest_actor.c', 'src/http/http_store.h', 'src/core/core_actor.h']
@@ -25,6 +26,7 @@ def build():
                          'store': (550, 'http store', 'both threads use it'),
                          'rest': (780, 'rest_actor', 'core thread'),
                          'core': (1000, 'core_actor', 'core thread')}, f.top + 8, head_w=180)
+    seq = motion.Replay(seq)
     seq.msg('client', 'http', 'GET /api/<apikey>/devices/…', 'any path that is not a file')
     seq.msg('http', 'rest', 'HTTP_M_REQUEST', 'with a body slot, lent until the answer')
     seq.self_msg('rest', 'route ' + D + ' API key ' + D + ' resource', 'an API key not known: 403')
@@ -37,6 +39,9 @@ def build():
 
     ly = f.legend(end + 30, [('out', 'a message or a call'), ('back', 'an answer'),
                              ('now', 'where the answer lives until it is sent')])
+    m = motion.Motion(f, 'rest-request', period=10)
+    seq.play(m)
+    m.end()
     f.h = ly + S4
     return f
 

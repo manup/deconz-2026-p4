@@ -1,0 +1,186 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="398" viewBox="-24 0 1120 398"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A SLIDER LET GO</text>
+<text class="f-lead" x="24" y="54">it holds what was asked until the device reports it, or 10 s; a faint mark shows the device on its way</text>
+<text class="f-cap" x="24" y="100">THE LIGHT MOVES</text>
+<path class="f-rule" d="M52 332 L504 332"/>
+<path class="f-rule" d="M52 182 L52 332"/>
+<text class="f-axl" x="46" y="336" text-anchor="end">0</text>
+<text class="f-axl" x="46" y="261" text-anchor="end">50</text>
+<text class="f-axl" x="46" y="186" text-anchor="end">100</text>
+<path class="f-tickm" d="M52 332 L52 336"/>
+<text class="f-axl" x="52" y="349" text-anchor="middle">0 s</text>
+<path class="f-tickm" d="M127.333 332 L127.333 336"/>
+<text class="f-axl" x="127.333" y="349" text-anchor="middle">2 s</text>
+<path class="f-tickm" d="M202.667 332 L202.667 336"/>
+<text class="f-axl" x="202.667" y="349" text-anchor="middle">4 s</text>
+<path class="f-tickm" d="M278 332 L278 336"/>
+<text class="f-axl" x="278" y="349" text-anchor="middle">6 s</text>
+<path class="f-tickm" d="M353.333 332 L353.333 336"/>
+<text class="f-axl" x="353.333" y="349" text-anchor="middle">8 s</text>
+<path class="f-tickm" d="M428.667 332 L428.667 336"/>
+<text class="f-axl" x="428.667" y="349" text-anchor="middle">10 s</text>
+<path class="f-tickm" d="M504 332 L504 336"/>
+<text class="f-axl" x="504" y="349" text-anchor="middle">12 s</text>
+<circle class="k-line" cx="89.6667" cy="332" r="2"/>
+<circle class="k-line" cx="127.333" cy="332" r="2"/>
+<circle class="k-line" cx="165" cy="332" r="2"/>
+<circle class="k-line" cx="202.667" cy="332" r="2"/>
+<circle class="k-line" cx="240.333" cy="332" r="2"/>
+<circle class="k-line" cx="278" cy="332" r="2"/>
+<circle class="k-line" cx="315.667" cy="332" r="2"/>
+<circle class="k-line" cx="353.333" cy="332" r="2"/>
+<circle class="k-line" cx="391" cy="332" r="2"/>
+<circle class="k-line" cx="428.667" cy="332" r="2"/>
+<circle class="k-line" cx="466.333" cy="332" r="2"/>
+<path class="f-back" d="M52 302 L89.6667 302 L89.6667 302 L127.333 302 L127.333 302 L165 302 L165 264.5 L202.667 264.5 L202.667 227 L240.333 227 L240.333 212 L278 212 L278 212 L315.667 212 L315.667 212 L353.333 212 L353.333 212 L391 212 L391 212 L428.667 212 L428.667 212 L466.333 212 L466.333 212 L504 212"/>
+<path class="f-out" d="M52 302 L89.6667 302 L89.6667 212 L240.333 212 L240.333 212 L504 212"/>
+<rect class="f-gap" x="89.6667" y="326" width="150.667" height="6" rx="1"/>
+<g class="mo-webapp-hold-still"><rect class="f-amb" x="89.6667" y="326" width="150.667" height="6" rx="1"/></g>
+<text class="f-msg" x="93.6667" y="204">let go at 80 %</text>
+<text class="f-msg" x="246.333" y="230">reported: let go</text>
+<g class="mo-webapp-hold-still"><rect class="f-none" x="52" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="52" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="354.4" cy="134" r="8"/><rect class="f-gap" x="220.6" y="125" width="3" height="18" rx="1"/><text class="f-num" x="444" y="138">80 %</text></g>
+<text class="f-sub" x="52" y="120">at 3.5 s</text>
+<g class="mo-webapp-hold mo-webapp-hold-0"><rect class="f-none" x="52" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="52" y="130" width="75.6" height="8" rx="4"/><circle class="f-hd" cx="127.6" cy="134" r="8"/><text class="f-num" x="444" y="138">20 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-1"><rect class="f-none" x="52" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="52" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="354.4" cy="134" r="8"/><rect class="f-gap" x="126.1" y="125" width="3" height="18" rx="1"/><text class="f-num" x="444" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-2"><rect class="f-none" x="52" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="52" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="354.4" cy="134" r="8"/><rect class="f-gap" x="126.1" y="125" width="3" height="18" rx="1"/><text class="f-num" x="444" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-3"><rect class="f-none" x="52" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="52" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="354.4" cy="134" r="8"/><rect class="f-gap" x="220.6" y="125" width="3" height="18" rx="1"/><text class="f-num" x="444" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-4"><rect class="f-none" x="52" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="52" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="354.4" cy="134" r="8"/><rect class="f-gap" x="315.1" y="125" width="3" height="18" rx="1"/><text class="f-num" x="444" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-5"><rect class="f-none" x="52" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="52" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="354.4" cy="134" r="8"/><text class="f-num" x="444" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-6"><rect class="f-none" x="52" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="52" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="354.4" cy="134" r="8"/><text class="f-num" x="444" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-7"><rect class="f-none" x="52" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="52" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="354.4" cy="134" r="8"/><text class="f-num" x="444" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-8"><rect class="f-none" x="52" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="52" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="354.4" cy="134" r="8"/><text class="f-num" x="444" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-9"><rect class="f-none" x="52" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="52" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="354.4" cy="134" r="8"/><text class="f-num" x="444" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-10"><rect class="f-none" x="52" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="52" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="354.4" cy="134" r="8"/><text class="f-num" x="444" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-11"><rect class="f-none" x="52" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="52" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="354.4" cy="134" r="8"/><text class="f-num" x="444" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-12"><rect class="f-none" x="52" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="52" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="354.4" cy="134" r="8"/><text class="f-num" x="444" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-13"><path d="M0 178 V332" style="stroke: var(--amber); stroke-width: 2"/></g>
+<g class="mo-webapp-hold mo-webapp-hold-14"><rect class="f-amb" x="89.6667" y="326" width="150.667" height="6" rx="1"/></g>
+<text class="f-cap" x="560" y="100">NO REPORT COMES</text>
+<path class="f-rule" d="M588 332 L1040 332"/>
+<path class="f-rule" d="M588 182 L588 332"/>
+<text class="f-axl" x="582" y="336" text-anchor="end">0</text>
+<text class="f-axl" x="582" y="261" text-anchor="end">50</text>
+<text class="f-axl" x="582" y="186" text-anchor="end">100</text>
+<path class="f-tickm" d="M588 332 L588 336"/>
+<text class="f-axl" x="588" y="349" text-anchor="middle">0 s</text>
+<path class="f-tickm" d="M663.333 332 L663.333 336"/>
+<text class="f-axl" x="663.333" y="349" text-anchor="middle">2 s</text>
+<path class="f-tickm" d="M738.667 332 L738.667 336"/>
+<text class="f-axl" x="738.667" y="349" text-anchor="middle">4 s</text>
+<path class="f-tickm" d="M814 332 L814 336"/>
+<text class="f-axl" x="814" y="349" text-anchor="middle">6 s</text>
+<path class="f-tickm" d="M889.333 332 L889.333 336"/>
+<text class="f-axl" x="889.333" y="349" text-anchor="middle">8 s</text>
+<path class="f-tickm" d="M964.667 332 L964.667 336"/>
+<text class="f-axl" x="964.667" y="349" text-anchor="middle">10 s</text>
+<path class="f-tickm" d="M1040 332 L1040 336"/>
+<text class="f-axl" x="1040" y="349" text-anchor="middle">12 s</text>
+<circle class="k-line" cx="625.667" cy="332" r="2"/>
+<circle class="k-line" cx="663.333" cy="332" r="2"/>
+<circle class="k-line" cx="701" cy="332" r="2"/>
+<circle class="k-line" cx="738.667" cy="332" r="2"/>
+<circle class="k-line" cx="776.333" cy="332" r="2"/>
+<circle class="k-line" cx="814" cy="332" r="2"/>
+<circle class="k-line" cx="851.667" cy="332" r="2"/>
+<circle class="k-line" cx="889.333" cy="332" r="2"/>
+<circle class="k-line" cx="927" cy="332" r="2"/>
+<circle class="k-line" cx="964.667" cy="332" r="2"/>
+<circle class="k-line" cx="1002.33" cy="332" r="2"/>
+<path class="f-back" d="M588 302 L625.667 302 L625.667 302 L663.333 302 L663.333 302 L701 302 L701 302 L738.667 302 L738.667 302 L776.333 302 L776.333 302 L814 302 L814 302 L851.667 302 L851.667 302 L889.333 302 L889.333 302 L927 302 L927 302 L964.667 302 L964.667 302 L1002.33 302 L1002.33 302 L1040 302"/>
+<path class="f-out" d="M588 302 L625.667 302 L625.667 212 L1002.33 212 L1002.33 302 L1040 302"/>
+<rect class="f-gap" x="625.667" y="326" width="376.667" height="6" rx="1"/>
+<g class="mo-webapp-hold-still"><rect class="f-amb" x="625.667" y="326" width="376.667" height="6" rx="1"/></g>
+<text class="f-msg" x="629.667" y="204">let go at 80 %</text>
+<text class="f-msg" x="996.333" y="292" text-anchor="end">10 s: it lapses</text>
+<g class="mo-webapp-hold-still"><rect class="f-none" x="588" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="588" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="890.4" cy="134" r="8"/><rect class="f-gap" x="662.1" y="125" width="3" height="18" rx="1"/><text class="f-num" x="980" y="138">80 %</text></g>
+<text class="f-sub" x="588" y="120">at 6.5 s</text>
+<g class="mo-webapp-hold mo-webapp-hold-15"><rect class="f-none" x="588" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="588" y="130" width="75.6" height="8" rx="4"/><circle class="f-hd" cx="663.6" cy="134" r="8"/><text class="f-num" x="980" y="138">20 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-16"><rect class="f-none" x="588" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="588" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="890.4" cy="134" r="8"/><rect class="f-gap" x="662.1" y="125" width="3" height="18" rx="1"/><text class="f-num" x="980" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-17"><rect class="f-none" x="588" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="588" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="890.4" cy="134" r="8"/><rect class="f-gap" x="662.1" y="125" width="3" height="18" rx="1"/><text class="f-num" x="980" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-18"><rect class="f-none" x="588" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="588" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="890.4" cy="134" r="8"/><rect class="f-gap" x="662.1" y="125" width="3" height="18" rx="1"/><text class="f-num" x="980" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-19"><rect class="f-none" x="588" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="588" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="890.4" cy="134" r="8"/><rect class="f-gap" x="662.1" y="125" width="3" height="18" rx="1"/><text class="f-num" x="980" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-20"><rect class="f-none" x="588" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="588" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="890.4" cy="134" r="8"/><rect class="f-gap" x="662.1" y="125" width="3" height="18" rx="1"/><text class="f-num" x="980" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-21"><rect class="f-none" x="588" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="588" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="890.4" cy="134" r="8"/><rect class="f-gap" x="662.1" y="125" width="3" height="18" rx="1"/><text class="f-num" x="980" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-22"><rect class="f-none" x="588" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="588" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="890.4" cy="134" r="8"/><rect class="f-gap" x="662.1" y="125" width="3" height="18" rx="1"/><text class="f-num" x="980" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-23"><rect class="f-none" x="588" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="588" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="890.4" cy="134" r="8"/><rect class="f-gap" x="662.1" y="125" width="3" height="18" rx="1"/><text class="f-num" x="980" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-24"><rect class="f-none" x="588" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="588" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="890.4" cy="134" r="8"/><rect class="f-gap" x="662.1" y="125" width="3" height="18" rx="1"/><text class="f-num" x="980" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-25"><rect class="f-none" x="588" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="588" y="130" width="302.4" height="8" rx="4"/><circle class="f-hd" cx="890.4" cy="134" r="8"/><rect class="f-gap" x="662.1" y="125" width="3" height="18" rx="1"/><text class="f-num" x="980" y="138">80 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-26"><rect class="f-none" x="588" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="588" y="130" width="75.6" height="8" rx="4"/><circle class="f-hd" cx="663.6" cy="134" r="8"/><text class="f-num" x="980" y="138">20 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-27"><rect class="f-none" x="588" y="130" width="378" height="8" rx="4"/><rect class="k-ink" x="588" y="130" width="75.6" height="8" rx="4"/><circle class="f-hd" cx="663.6" cy="134" r="8"/><text class="f-num" x="980" y="138">20 %</text></g>
+<g class="mo-webapp-hold mo-webapp-hold-28"><path d="M0 178 V332" style="stroke: var(--amber); stroke-width: 2"/></g>
+<g class="mo-webapp-hold mo-webapp-hold-29"><rect class="f-amb" x="625.667" y="326" width="376.667" height="6" rx="1"/></g>
+<path class="f-out" d="M24 379 L42 379"/>
+<text class="f-sub" x="50" y="382">what the control shows</text>
+<path class="f-back" d="M190.16 379 L208.16 379"/>
+<text class="f-sub" x="216.16" y="382">what the device reported, a snapshot a second</text>
+<rect class="f-amb" x="477.76" y="373" width="18" height="12" rx="1"/>
+<text class="f-sub" x="503.76" y="382">the hold</text>
+<rect class="f-gap" x="570" y="373" width="18" height="12" rx="1"/>
+<text class="f-sub" x="596" y="382">the faint mark: the device on its way</text>
+<style>.mo-webapp-hold { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-webapp-hold { animation-duration: 13.5s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-webapp-hold { animation-play-state: paused; }
+figure.diagram .mo-webapp-hold-still { opacity: 0; }
+figure.diagram .mo-webapp-hold-0 { animation-name: mo-webapp-hold-0; }
+figure.diagram .mo-webapp-hold-1 { animation-name: mo-webapp-hold-1; }
+figure.diagram .mo-webapp-hold-2 { animation-name: mo-webapp-hold-2; }
+figure.diagram .mo-webapp-hold-3 { animation-name: mo-webapp-hold-3; }
+figure.diagram .mo-webapp-hold-4 { animation-name: mo-webapp-hold-4; }
+figure.diagram .mo-webapp-hold-5 { animation-name: mo-webapp-hold-5; }
+figure.diagram .mo-webapp-hold-6 { animation-name: mo-webapp-hold-6; }
+figure.diagram .mo-webapp-hold-7 { animation-name: mo-webapp-hold-7; }
+figure.diagram .mo-webapp-hold-8 { animation-name: mo-webapp-hold-8; }
+figure.diagram .mo-webapp-hold-9 { animation-name: mo-webapp-hold-9; }
+figure.diagram .mo-webapp-hold-10 { animation-name: mo-webapp-hold-10; }
+figure.diagram .mo-webapp-hold-11 { animation-name: mo-webapp-hold-11; }
+figure.diagram .mo-webapp-hold-12 { animation-name: mo-webapp-hold-12; }
+figure.diagram .mo-webapp-hold-13 { animation-name: mo-webapp-hold-13; }
+figure.diagram .mo-webapp-hold-14 { animation-name: mo-webapp-hold-14; }
+figure.diagram .mo-webapp-hold-15 { animation-name: mo-webapp-hold-15; }
+figure.diagram .mo-webapp-hold-16 { animation-name: mo-webapp-hold-16; }
+figure.diagram .mo-webapp-hold-17 { animation-name: mo-webapp-hold-17; }
+figure.diagram .mo-webapp-hold-18 { animation-name: mo-webapp-hold-18; }
+figure.diagram .mo-webapp-hold-19 { animation-name: mo-webapp-hold-19; }
+figure.diagram .mo-webapp-hold-20 { animation-name: mo-webapp-hold-20; }
+figure.diagram .mo-webapp-hold-21 { animation-name: mo-webapp-hold-21; }
+figure.diagram .mo-webapp-hold-22 { animation-name: mo-webapp-hold-22; }
+figure.diagram .mo-webapp-hold-23 { animation-name: mo-webapp-hold-23; }
+figure.diagram .mo-webapp-hold-24 { animation-name: mo-webapp-hold-24; }
+figure.diagram .mo-webapp-hold-25 { animation-name: mo-webapp-hold-25; }
+figure.diagram .mo-webapp-hold-26 { animation-name: mo-webapp-hold-26; }
+figure.diagram .mo-webapp-hold-27 { animation-name: mo-webapp-hold-27; }
+figure.diagram .mo-webapp-hold-28 { animation-name: mo-webapp-hold-28; }
+figure.diagram .mo-webapp-hold-29 { animation-name: mo-webapp-hold-29; }
+}
+@keyframes mo-webapp-hold-0 { 0.000% { opacity: 0 } 2.222% { opacity: 0 } 2.223% { opacity: 1 } 9.630% { opacity: 1 } 9.631% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-1 { 0.000% { opacity: 0 } 9.630% { opacity: 0 } 9.631% { opacity: 1 } 17.037% { opacity: 1 } 17.038% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-2 { 0.000% { opacity: 0 } 17.037% { opacity: 0 } 17.038% { opacity: 1 } 24.444% { opacity: 1 } 24.445% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-3 { 0.000% { opacity: 0 } 24.444% { opacity: 0 } 24.445% { opacity: 1 } 31.852% { opacity: 1 } 31.853% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-4 { 0.000% { opacity: 0 } 31.852% { opacity: 0 } 31.853% { opacity: 1 } 39.259% { opacity: 1 } 39.260% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-5 { 0.000% { opacity: 0 } 39.259% { opacity: 0 } 39.260% { opacity: 1 } 46.667% { opacity: 1 } 46.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-6 { 0.000% { opacity: 0 } 46.667% { opacity: 0 } 46.668% { opacity: 1 } 54.074% { opacity: 1 } 54.075% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-7 { 0.000% { opacity: 0 } 54.074% { opacity: 0 } 54.075% { opacity: 1 } 61.481% { opacity: 1 } 61.482% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-8 { 0.000% { opacity: 0 } 61.481% { opacity: 0 } 61.482% { opacity: 1 } 68.889% { opacity: 1 } 68.890% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-9 { 0.000% { opacity: 0 } 68.889% { opacity: 0 } 68.890% { opacity: 1 } 76.296% { opacity: 1 } 76.297% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-10 { 0.000% { opacity: 0 } 76.296% { opacity: 0 } 76.297% { opacity: 1 } 83.704% { opacity: 1 } 83.705% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-11 { 0.000% { opacity: 0 } 83.704% { opacity: 0 } 83.705% { opacity: 1 } 91.111% { opacity: 1 } 91.112% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-12 { 0.000% { opacity: 0 } 91.111% { opacity: 0 } 91.112% { opacity: 1 } 98.519% { opacity: 1 } 98.520% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-13 { 0.000% { opacity: 0; transform: translate(52px, 0px) } 1.630% { opacity: 0; transform: translate(52px, 0px) } 2.222% { opacity: 1; transform: translate(52px, 0px) } 91.111% { opacity: 1; transform: translate(504px, 0px) } 91.704% { opacity: 0; transform: translate(504px, 0px) } 100.000% { opacity: 0; transform: translate(504px, 0px) } }
+@keyframes mo-webapp-hold-14 { 0.000% { opacity: 0 } 8.963% { opacity: 0 } 10.296% { opacity: 1 } 38.593% { opacity: 1 } 39.926% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-15 { 0.000% { opacity: 0 } 2.222% { opacity: 0 } 2.223% { opacity: 1 } 9.630% { opacity: 1 } 9.631% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-16 { 0.000% { opacity: 0 } 9.630% { opacity: 0 } 9.631% { opacity: 1 } 17.037% { opacity: 1 } 17.038% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-17 { 0.000% { opacity: 0 } 17.037% { opacity: 0 } 17.038% { opacity: 1 } 24.444% { opacity: 1 } 24.445% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-18 { 0.000% { opacity: 0 } 24.444% { opacity: 0 } 24.445% { opacity: 1 } 31.852% { opacity: 1 } 31.853% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-19 { 0.000% { opacity: 0 } 31.852% { opacity: 0 } 31.853% { opacity: 1 } 39.259% { opacity: 1 } 39.260% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-20 { 0.000% { opacity: 0 } 39.259% { opacity: 0 } 39.260% { opacity: 1 } 46.667% { opacity: 1 } 46.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-21 { 0.000% { opacity: 0 } 46.667% { opacity: 0 } 46.668% { opacity: 1 } 54.074% { opacity: 1 } 54.075% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-22 { 0.000% { opacity: 0 } 54.074% { opacity: 0 } 54.075% { opacity: 1 } 61.481% { opacity: 1 } 61.482% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-23 { 0.000% { opacity: 0 } 61.481% { opacity: 0 } 61.482% { opacity: 1 } 68.889% { opacity: 1 } 68.890% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-24 { 0.000% { opacity: 0 } 68.889% { opacity: 0 } 68.890% { opacity: 1 } 76.296% { opacity: 1 } 76.297% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-25 { 0.000% { opacity: 0 } 76.296% { opacity: 0 } 76.297% { opacity: 1 } 83.704% { opacity: 1 } 83.705% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-26 { 0.000% { opacity: 0 } 83.704% { opacity: 0 } 83.705% { opacity: 1 } 91.111% { opacity: 1 } 91.112% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-27 { 0.000% { opacity: 0 } 91.111% { opacity: 0 } 91.112% { opacity: 1 } 98.519% { opacity: 1 } 98.520% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-hold-28 { 0.000% { opacity: 0; transform: translate(588px, 0px) } 1.630% { opacity: 0; transform: translate(588px, 0px) } 2.222% { opacity: 1; transform: translate(588px, 0px) } 91.111% { opacity: 1; transform: translate(1040px, 0px) } 91.704% { opacity: 0; transform: translate(1040px, 0px) } 100.000% { opacity: 0; transform: translate(1040px, 0px) } }
+@keyframes mo-webapp-hold-29 { 0.000% { opacity: 0 } 8.963% { opacity: 0 } 10.296% { opacity: 1 } 83.037% { opacity: 1 } 84.370% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

@@ -1,0 +1,167 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="552" viewBox="-24 0 1120 552"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">THE PAGE'S LINK</text>
+<text class="f-lead" x="24" y="54">a WebSocket on /stats, opened again after a wait; two that never open, and a GET asks why</text>
+<rect class="f-blk" x="105" y="165" width="170" height="50" rx="25"/><text class="f-id" x="190" y="187" text-anchor="middle">connecting</text><text class="f-sub" x="190" y="203" text-anchor="middle">a socket asked</text>
+<rect class="f-blk" x="435" y="165" width="170" height="50" rx="25"/><text class="f-id" x="520" y="187" text-anchor="middle">open</text><text class="f-sub" x="520" y="203" text-anchor="middle">a frame each second</text>
+<rect class="f-blk" x="265" y="335" width="180" height="50" rx="25"/><text class="f-id" x="355" y="357" text-anchor="middle">closed</text><text class="f-sub" x="355" y="373" text-anchor="middle">waiting to try again</text>
+<rect class="f-blk" x="600" y="335" width="160" height="50" rx="25"/><text class="f-id" x="680" y="357" text-anchor="middle">GET /stats</text><text class="f-sub" x="680" y="373" text-anchor="middle">is p4 up?</text>
+<rect class="f-blk" x="845" y="335" width="170" height="50" rx="25"/><text class="f-id" x="930" y="357" text-anchor="middle">polling</text><text class="f-sub" x="930" y="373" text-anchor="middle">a GET each second</text>
+<circle class="k-ink" cx="65" cy="190" r="5"/>
+<path class="f-out" d="M65 190 L105 190" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M275 190 L435 190" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="288" y="168">it opens</text>
+<text class="f-sub" x="288" y="182">failures back to 0</text>
+<path class="f-out" d="M220 215 L220 275 L310 275 L310 335" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="228" y="253">never opened</text>
+<text class="f-sub" x="228" y="267">one more failure</text>
+<path class="f-out" d="M520 215 L520 275 L400 275 L400 335" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="528" y="253">it closes</text>
+<text class="f-sub" x="528" y="267">it had opened: 1 s</text>
+<path class="f-out" d="M265 360 L150 360 L150 215" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="110" y="400">after 1 s, or 2 s after one failure</text>
+<path class="f-out" d="M445 360 L600 360" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="453" y="352">2 failed</text>
+<path class="f-out" d="M760 360 L845 360" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="768" y="338">answered</text>
+<text class="f-sub" x="768" y="352">a proxy</text>
+<path class="f-out" d="M710 335 L710 120 L190 120 L190 165" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="202" y="114">not answered: p4 is down; a socket again in 5 s</text>
+<text class="f-lab" x="24" y="452">link</text>
+<text class="f-sub" x="60.896" y="452">what the page's masthead shows: connecting, open, closed, polling</text>
+<path class="f-rule" d="M24 459 L1048 459"/>
+<g class="mo-webapp-live-still"><rect class="f-now" x="845" y="335" width="170" height="50" rx="25"/><text class="f-aid" x="930" y="357" text-anchor="middle">polling</text><text class="f-asub" x="930" y="373" text-anchor="middle">a GET each second</text></g>
+<g class="mo-webapp-live-still"><text class="f-msg" x="24" y="482">polling is for good: a proxy that drops the upgrade still passes a GET</text></g>
+<g class="mo-webapp-live-still"><text class="f-sub" x="24" y="500">the same snapshot either way, joined to a round under way or one started</text></g>
+<g class="mo-webapp-live mo-webapp-live-0"><rect class="f-now" x="105" y="165" width="170" height="50" rx="25"/><text class="f-aid" x="190" y="187" text-anchor="middle">connecting</text><text class="f-asub" x="190" y="203" text-anchor="middle">a socket asked</text></g>
+<g class="mo-webapp-live mo-webapp-live-1"><text class="f-msg" x="24" y="482">the page loads behind a proxy</text></g>
+<g class="mo-webapp-live mo-webapp-live-2"><text class="f-sub" x="24" y="500">a socket asked of /stats</text></g>
+<g class="mo-webapp-live mo-webapp-live-3"><path d="M220 215 L220 275 L310 275 L310 335" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-webapp-live mo-webapp-live-4"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-webapp-live mo-webapp-live-5"><rect class="f-now" x="265" y="335" width="180" height="50" rx="25"/><text class="f-aid" x="355" y="357" text-anchor="middle">closed</text><text class="f-asub" x="355" y="373" text-anchor="middle">waiting to try again</text></g>
+<g class="mo-webapp-live mo-webapp-live-6"><text class="f-msg" x="24" y="482">never opened</text></g>
+<g class="mo-webapp-live mo-webapp-live-7"><text class="f-sub" x="24" y="500">one failure: the next socket in 2 s</text></g>
+<g class="mo-webapp-live mo-webapp-live-8"><path d="M265 360 L150 360 L150 215" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-webapp-live mo-webapp-live-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-webapp-live mo-webapp-live-10"><rect class="f-now" x="105" y="165" width="170" height="50" rx="25"/><text class="f-aid" x="190" y="187" text-anchor="middle">connecting</text><text class="f-asub" x="190" y="203" text-anchor="middle">a socket asked</text></g>
+<g class="mo-webapp-live mo-webapp-live-11"><path d="M220 215 L220 275 L310 275 L310 335" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-webapp-live mo-webapp-live-12"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-webapp-live mo-webapp-live-13"><rect class="f-now" x="265" y="335" width="180" height="50" rx="25"/><text class="f-aid" x="355" y="357" text-anchor="middle">closed</text><text class="f-asub" x="355" y="373" text-anchor="middle">waiting to try again</text></g>
+<g class="mo-webapp-live mo-webapp-live-14"><text class="f-msg" x="24" y="482">never opened again</text></g>
+<g class="mo-webapp-live mo-webapp-live-15"><text class="f-sub" x="24" y="500">two failures: ask with a GET</text></g>
+<g class="mo-webapp-live mo-webapp-live-16"><path d="M445 360 L600 360" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-webapp-live mo-webapp-live-17"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-webapp-live mo-webapp-live-18"><rect class="f-now" x="600" y="335" width="160" height="50" rx="25"/><text class="f-aid" x="680" y="357" text-anchor="middle">GET /stats</text><text class="f-asub" x="680" y="373" text-anchor="middle">is p4 up?</text></g>
+<g class="mo-webapp-live mo-webapp-live-19"><path d="M760 360 L845 360" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-webapp-live mo-webapp-live-20"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-webapp-live mo-webapp-live-21"><rect class="f-now" x="845" y="335" width="170" height="50" rx="25"/><text class="f-aid" x="930" y="357" text-anchor="middle">polling</text><text class="f-asub" x="930" y="373" text-anchor="middle">a GET each second</text></g>
+<g class="mo-webapp-live mo-webapp-live-22"><text class="f-msg" x="24" y="482">answered: p4 is up</text></g>
+<g class="mo-webapp-live mo-webapp-live-23"><text class="f-sub" x="24" y="500">the upgrade does not get through, so the page polls each second</text></g>
+<g class="mo-webapp-live mo-webapp-live-24"><rect class="f-now" x="435" y="165" width="170" height="50" rx="25"/><text class="f-aid" x="520" y="187" text-anchor="middle">open</text><text class="f-asub" x="520" y="203" text-anchor="middle">a frame each second</text></g>
+<g class="mo-webapp-live mo-webapp-live-25"><text class="f-msg" x="24" y="482">another page, no proxy</text></g>
+<g class="mo-webapp-live mo-webapp-live-26"><text class="f-sub" x="24" y="500">a frame each second on its socket</text></g>
+<g class="mo-webapp-live mo-webapp-live-27"><path d="M520 215 L520 275 L400 275 L400 335" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-webapp-live mo-webapp-live-28"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-webapp-live mo-webapp-live-29"><rect class="f-now" x="265" y="335" width="180" height="50" rx="25"/><text class="f-aid" x="355" y="357" text-anchor="middle">closed</text><text class="f-asub" x="355" y="373" text-anchor="middle">waiting to try again</text></g>
+<g class="mo-webapp-live mo-webapp-live-30"><text class="f-msg" x="24" y="482">p4 restarts: the socket closes</text></g>
+<g class="mo-webapp-live mo-webapp-live-31"><text class="f-sub" x="24" y="500">it had opened: the next socket in 1 s</text></g>
+<g class="mo-webapp-live mo-webapp-live-32"><path d="M265 360 L150 360 L150 215" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-webapp-live mo-webapp-live-33"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-webapp-live mo-webapp-live-34"><rect class="f-now" x="105" y="165" width="170" height="50" rx="25"/><text class="f-aid" x="190" y="187" text-anchor="middle">connecting</text><text class="f-asub" x="190" y="203" text-anchor="middle">a socket asked</text></g>
+<g class="mo-webapp-live mo-webapp-live-35"><path d="M275 190 L435 190" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-webapp-live mo-webapp-live-36"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-webapp-live mo-webapp-live-37"><rect class="f-now" x="435" y="165" width="170" height="50" rx="25"/><text class="f-aid" x="520" y="187" text-anchor="middle">open</text><text class="f-asub" x="520" y="203" text-anchor="middle">a frame each second</text></g>
+<g class="mo-webapp-live mo-webapp-live-38"><text class="f-msg" x="24" y="482">open again</text></g>
+<g class="mo-webapp-live mo-webapp-live-39"><text class="f-sub" x="24" y="500">the frames resume</text></g>
+<rect class="f-blk" x="24" y="527" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="536">a link</text>
+<rect class="f-now" x="108.68" y="527" width="12" height="12" rx="2"/>
+<text class="f-sub" x="131.68" y="536">polling: the page gave up on sockets</text>
+<path class="f-out" d="M345.76 533 L363.76 533"/>
+<text class="f-sub" x="371.76" y="536">what moves it on</text>
+<style>.mo-webapp-live { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-webapp-live { animation-duration: 14s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-webapp-live { animation-play-state: paused; }
+figure.diagram .mo-webapp-live-still { opacity: 0; }
+figure.diagram .mo-webapp-live-0 { animation-name: mo-webapp-live-0; }
+figure.diagram .mo-webapp-live-1 { animation-name: mo-webapp-live-1; }
+figure.diagram .mo-webapp-live-2 { animation-name: mo-webapp-live-2; }
+figure.diagram .mo-webapp-live-3 { animation-name: mo-webapp-live-3; }
+figure.diagram .mo-webapp-live-4 { animation-name: mo-webapp-live-4; }
+figure.diagram .mo-webapp-live-5 { animation-name: mo-webapp-live-5; }
+figure.diagram .mo-webapp-live-6 { animation-name: mo-webapp-live-6; }
+figure.diagram .mo-webapp-live-7 { animation-name: mo-webapp-live-7; }
+figure.diagram .mo-webapp-live-8 { animation-name: mo-webapp-live-8; }
+figure.diagram .mo-webapp-live-9 { animation-name: mo-webapp-live-9; }
+figure.diagram .mo-webapp-live-10 { animation-name: mo-webapp-live-10; }
+figure.diagram .mo-webapp-live-11 { animation-name: mo-webapp-live-11; }
+figure.diagram .mo-webapp-live-12 { animation-name: mo-webapp-live-12; }
+figure.diagram .mo-webapp-live-13 { animation-name: mo-webapp-live-13; }
+figure.diagram .mo-webapp-live-14 { animation-name: mo-webapp-live-14; }
+figure.diagram .mo-webapp-live-15 { animation-name: mo-webapp-live-15; }
+figure.diagram .mo-webapp-live-16 { animation-name: mo-webapp-live-16; }
+figure.diagram .mo-webapp-live-17 { animation-name: mo-webapp-live-17; }
+figure.diagram .mo-webapp-live-18 { animation-name: mo-webapp-live-18; }
+figure.diagram .mo-webapp-live-19 { animation-name: mo-webapp-live-19; }
+figure.diagram .mo-webapp-live-20 { animation-name: mo-webapp-live-20; }
+figure.diagram .mo-webapp-live-21 { animation-name: mo-webapp-live-21; }
+figure.diagram .mo-webapp-live-22 { animation-name: mo-webapp-live-22; }
+figure.diagram .mo-webapp-live-23 { animation-name: mo-webapp-live-23; }
+figure.diagram .mo-webapp-live-24 { animation-name: mo-webapp-live-24; }
+figure.diagram .mo-webapp-live-25 { animation-name: mo-webapp-live-25; }
+figure.diagram .mo-webapp-live-26 { animation-name: mo-webapp-live-26; }
+figure.diagram .mo-webapp-live-27 { animation-name: mo-webapp-live-27; }
+figure.diagram .mo-webapp-live-28 { animation-name: mo-webapp-live-28; }
+figure.diagram .mo-webapp-live-29 { animation-name: mo-webapp-live-29; }
+figure.diagram .mo-webapp-live-30 { animation-name: mo-webapp-live-30; }
+figure.diagram .mo-webapp-live-31 { animation-name: mo-webapp-live-31; }
+figure.diagram .mo-webapp-live-32 { animation-name: mo-webapp-live-32; }
+figure.diagram .mo-webapp-live-33 { animation-name: mo-webapp-live-33; }
+figure.diagram .mo-webapp-live-34 { animation-name: mo-webapp-live-34; }
+figure.diagram .mo-webapp-live-35 { animation-name: mo-webapp-live-35; }
+figure.diagram .mo-webapp-live-36 { animation-name: mo-webapp-live-36; }
+figure.diagram .mo-webapp-live-37 { animation-name: mo-webapp-live-37; }
+figure.diagram .mo-webapp-live-38 { animation-name: mo-webapp-live-38; }
+figure.diagram .mo-webapp-live-39 { animation-name: mo-webapp-live-39; }
+}
+@keyframes mo-webapp-live-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.643% { opacity: 1 } 2.929% { opacity: 1 } 4.214% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 3.571% { opacity: 1 } 3.572% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-2 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 3.571% { opacity: 1 } 3.572% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-3 { 0.000% { opacity: 0 } 2.929% { opacity: 0 } 4.214% { opacity: 1 } 6.500% { opacity: 1 } 7.786% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-4 { 0.000% { opacity: 0; transform: translate(220px, 215px) } 3.036% { opacity: 0; transform: translate(220px, 215px) } 3.571% { opacity: 1; transform: translate(220px, 215px) } 4.184% { opacity: 1; transform: translate(220px, 275px) } 5.102% { opacity: 1; transform: translate(310px, 275px) } 5.714% { opacity: 1; transform: translate(310px, 335px) } 6.250% { opacity: 0; transform: translate(310px, 335px) } 100.000% { opacity: 0; transform: translate(310px, 335px) } }
+@keyframes mo-webapp-live-5 { 0.000% { opacity: 0 } 5.071% { opacity: 0 } 6.357% { opacity: 1 } 19.357% { opacity: 1 } 20.643% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-6 { 0.000% { opacity: 0 } 3.571% { opacity: 0 } 3.572% { opacity: 1 } 20.000% { opacity: 1 } 20.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-7 { 0.000% { opacity: 0 } 3.571% { opacity: 0 } 3.572% { opacity: 1 } 20.000% { opacity: 1 } 20.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-8 { 0.000% { opacity: 0 } 19.357% { opacity: 0 } 20.643% { opacity: 1 } 22.214% { opacity: 1 } 23.500% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-9 { 0.000% { opacity: 0; transform: translate(265px, 360px) } 19.643% { opacity: 0; transform: translate(265px, 360px) } 20.000% { opacity: 1; transform: translate(265px, 360px) } 20.632% { opacity: 1; transform: translate(150px, 360px) } 21.429% { opacity: 1; transform: translate(150px, 215px) } 21.786% { opacity: 0; transform: translate(150px, 215px) } 100.000% { opacity: 0; transform: translate(150px, 215px) } }
+@keyframes mo-webapp-live-10 { 0.000% { opacity: 0 } 20.786% { opacity: 0 } 22.071% { opacity: 1 } 23.643% { opacity: 1 } 24.929% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-11 { 0.000% { opacity: 0 } 23.643% { opacity: 0 } 24.929% { opacity: 1 } 27.214% { opacity: 1 } 28.500% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-12 { 0.000% { opacity: 0; transform: translate(220px, 215px) } 23.750% { opacity: 0; transform: translate(220px, 215px) } 24.286% { opacity: 1; transform: translate(220px, 215px) } 24.898% { opacity: 1; transform: translate(220px, 275px) } 25.816% { opacity: 1; transform: translate(310px, 275px) } 26.429% { opacity: 1; transform: translate(310px, 335px) } 26.964% { opacity: 0; transform: translate(310px, 335px) } 100.000% { opacity: 0; transform: translate(310px, 335px) } }
+@keyframes mo-webapp-live-13 { 0.000% { opacity: 0 } 25.786% { opacity: 0 } 27.071% { opacity: 1 } 27.929% { opacity: 1 } 29.214% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-14 { 0.000% { opacity: 0 } 20.000% { opacity: 0 } 20.001% { opacity: 1 } 28.571% { opacity: 1 } 28.572% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-15 { 0.000% { opacity: 0 } 20.000% { opacity: 0 } 20.001% { opacity: 1 } 28.571% { opacity: 1 } 28.572% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-16 { 0.000% { opacity: 0 } 27.929% { opacity: 0 } 29.214% { opacity: 1 } 31.500% { opacity: 1 } 32.786% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-17 { 0.000% { opacity: 0; transform: translate(445px, 360px) } 28.036% { opacity: 0; transform: translate(445px, 360px) } 28.571% { opacity: 1; transform: translate(445px, 360px) } 30.714% { opacity: 1; transform: translate(600px, 360px) } 31.250% { opacity: 0; transform: translate(600px, 360px) } 100.000% { opacity: 0; transform: translate(600px, 360px) } }
+@keyframes mo-webapp-live-18 { 0.000% { opacity: 0 } 30.071% { opacity: 0 } 31.357% { opacity: 1 } 32.929% { opacity: 1 } 34.214% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-19 { 0.000% { opacity: 0 } 32.929% { opacity: 0 } 34.214% { opacity: 1 } 36.500% { opacity: 1 } 37.786% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-20 { 0.000% { opacity: 0; transform: translate(760px, 360px) } 33.036% { opacity: 0; transform: translate(760px, 360px) } 33.571% { opacity: 1; transform: translate(760px, 360px) } 35.714% { opacity: 1; transform: translate(845px, 360px) } 36.250% { opacity: 0; transform: translate(845px, 360px) } 100.000% { opacity: 0; transform: translate(845px, 360px) } }
+@keyframes mo-webapp-live-21 { 0.000% { opacity: 0 } 35.071% { opacity: 0 } 36.357% { opacity: 1 } 53.643% { opacity: 1 } 54.929% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-22 { 0.000% { opacity: 0 } 28.571% { opacity: 0 } 28.572% { opacity: 1 } 54.286% { opacity: 1 } 54.287% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-23 { 0.000% { opacity: 0 } 28.571% { opacity: 0 } 28.572% { opacity: 1 } 54.286% { opacity: 1 } 54.287% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-24 { 0.000% { opacity: 0 } 56.500% { opacity: 0 } 57.786% { opacity: 1 } 67.929% { opacity: 1 } 69.214% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-25 { 0.000% { opacity: 0 } 57.143% { opacity: 0 } 57.144% { opacity: 1 } 68.571% { opacity: 1 } 68.572% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-26 { 0.000% { opacity: 0 } 57.143% { opacity: 0 } 57.144% { opacity: 1 } 68.571% { opacity: 1 } 68.572% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-27 { 0.000% { opacity: 0 } 67.929% { opacity: 0 } 69.214% { opacity: 1 } 71.500% { opacity: 1 } 72.786% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-28 { 0.000% { opacity: 0; transform: translate(520px, 215px) } 68.036% { opacity: 0; transform: translate(520px, 215px) } 68.571% { opacity: 1; transform: translate(520px, 215px) } 69.107% { opacity: 1; transform: translate(520px, 275px) } 70.179% { opacity: 1; transform: translate(400px, 275px) } 70.714% { opacity: 1; transform: translate(400px, 335px) } 71.250% { opacity: 0; transform: translate(400px, 335px) } 100.000% { opacity: 0; transform: translate(400px, 335px) } }
+@keyframes mo-webapp-live-29 { 0.000% { opacity: 0 } 70.071% { opacity: 0 } 71.357% { opacity: 1 } 77.214% { opacity: 1 } 78.500% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-30 { 0.000% { opacity: 0 } 68.571% { opacity: 0 } 68.572% { opacity: 1 } 77.857% { opacity: 1 } 77.858% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-31 { 0.000% { opacity: 0 } 68.571% { opacity: 0 } 68.572% { opacity: 1 } 77.857% { opacity: 1 } 77.858% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-32 { 0.000% { opacity: 0 } 77.214% { opacity: 0 } 78.500% { opacity: 1 } 80.071% { opacity: 1 } 81.357% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-33 { 0.000% { opacity: 0; transform: translate(265px, 360px) } 77.500% { opacity: 0; transform: translate(265px, 360px) } 77.857% { opacity: 1; transform: translate(265px, 360px) } 78.489% { opacity: 1; transform: translate(150px, 360px) } 79.286% { opacity: 1; transform: translate(150px, 215px) } 79.643% { opacity: 0; transform: translate(150px, 215px) } 100.000% { opacity: 0; transform: translate(150px, 215px) } }
+@keyframes mo-webapp-live-34 { 0.000% { opacity: 0 } 78.643% { opacity: 0 } 79.929% { opacity: 1 } 81.500% { opacity: 1 } 82.786% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-35 { 0.000% { opacity: 0 } 81.500% { opacity: 0 } 82.786% { opacity: 1 } 85.071% { opacity: 1 } 86.357% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-36 { 0.000% { opacity: 0; transform: translate(275px, 190px) } 81.607% { opacity: 0; transform: translate(275px, 190px) } 82.143% { opacity: 1; transform: translate(275px, 190px) } 84.286% { opacity: 1; transform: translate(435px, 190px) } 84.821% { opacity: 0; transform: translate(435px, 190px) } 100.000% { opacity: 0; transform: translate(435px, 190px) } }
+@keyframes mo-webapp-live-37 { 0.000% { opacity: 0 } 83.643% { opacity: 0 } 84.929% { opacity: 1 } 97.929% { opacity: 1 } 99.214% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-38 { 0.000% { opacity: 0 } 77.857% { opacity: 0 } 77.858% { opacity: 1 } 98.571% { opacity: 1 } 98.572% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-live-39 { 0.000% { opacity: 0 } 77.857% { opacity: 0 } 77.858% { opacity: 1 } 98.571% { opacity: 1 } 98.572% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

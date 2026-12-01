@@ -1,0 +1,102 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="514" viewBox="-24 0 1120 514"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">THE STORE</text>
+<text class="f-lead" x="24" y="54">bodies in chunks from the start, reached by id; a writer begins above the last, sliding live ones down over freed ones</text>
+<text class="f-bit" x="210" y="96">0</text>
+<text class="f-bit" x="1035" y="96" text-anchor="end">its end</text>
+<text class="f-lab" x="24" y="120">four live</text>
+<text class="f-sub" x="24" y="135">answers and events</text>
+<rect class="f-none" x="210" y="102" width="825" height="40" rx="2"/>
+<rect class="f-blk" x="210" y="102" width="60" height="40" rx="2"/><text class="f-num" x="216" y="126">A · 3</text>
+<rect class="f-blk" x="270" y="102" width="45" height="40" rx="2"/><text class="f-num" x="276" y="126">B · 7</text>
+<rect class="f-blk" x="315" y="102" width="90" height="40" rx="2"/><text class="f-num" x="321" y="126">C · 5</text>
+<rect class="f-blk" x="405" y="102" width="45" height="40" rx="2"/><text class="f-num" x="411" y="126">D · 9</text>
+<path class="f-br" d="M450 97 V147"/>
+<text class="f-bit" x="453" y="156">top</text>
+<text class="f-lab" x="24" y="194">B, D let go</text>
+<text class="f-sub" x="24" y="209">by their last readers</text>
+<rect class="f-none" x="210" y="176" width="825" height="40" rx="2"/>
+<rect class="f-blk" x="210" y="176" width="60" height="40" rx="2"/><text class="f-num" x="216" y="200">A · 3</text>
+<rect class="f-gap" x="270" y="176" width="45" height="40" rx="2"/><text class="f-sub" x="276" y="200">freed</text>
+<rect class="f-blk" x="315" y="176" width="90" height="40" rx="2"/><text class="f-num" x="321" y="200">C · 5</text>
+<rect class="f-gap" x="405" y="176" width="45" height="40" rx="2"/><text class="f-sub" x="411" y="200">freed</text>
+<path class="f-br" d="M450 171 V221"/>
+<text class="f-bit" x="453" y="230">top</text>
+<text class="f-lab" x="24" y="268">Begin</text>
+<text class="f-sub" x="24" y="283">a writer comes</text>
+<rect class="f-none" x="210" y="250" width="825" height="40" rx="2"/>
+<rect class="f-blk" x="210" y="250" width="60" height="40" rx="2"/><text class="f-num" x="216" y="274">A · 3</text>
+<rect class="f-blk" x="270" y="250" width="90" height="40" rx="2"/><text class="f-num" x="276" y="274">C · 5</text>
+<rect class="f-gap" x="360" y="250" width="675" height="40" rx="2"/><text class="f-sub" x="366" y="274">all the room above: the writer's</text>
+<path class="f-br" d="M360 245 V295"/>
+<text class="f-bit" x="363" y="304">top</text>
+<text class="f-lab" x="24" y="342">Commit</text>
+<text class="f-sub" x="24" y="357">5 chunks kept</text>
+<rect class="f-none" x="210" y="324" width="825" height="40" rx="2"/>
+<rect class="f-blk" x="210" y="324" width="60" height="40" rx="2"/><text class="f-num" x="216" y="348">A · 3</text>
+<rect class="f-blk" x="270" y="324" width="90" height="40" rx="2"/><text class="f-num" x="276" y="348">C · 5</text>
+<rect class="f-blk" x="360" y="324" width="75" height="40" rx="2"/><text class="f-num" x="366" y="348">E · 11</text>
+<path class="f-br" d="M435 319 V369"/>
+<text class="f-bit" x="438" y="378">top</text>
+<text class="f-lab" x="24" y="414">now</text>
+<text class="f-sub" x="53.672" y="414">A · 3: an object and its id</text>
+<path class="f-rule" d="M24 421 L1048 421"/>
+<g class="mo-http-store-still"><rect class="f-amb" x="360" y="250" width="675" height="40" rx="2"/><text class="f-asub" x="366" y="274">all the room above: the writer's</text></g>
+<g class="mo-http-store-still"><text class="f-msg" x="24" y="444">C moved, its id did not: a reader holds an id, never a pointer</text></g>
+<g class="mo-http-store-still"><text class="f-sub" x="24" y="462">it copies a piece out under a short lock, so nothing moves while it copies</text></g>
+<g class="mo-http-store mo-http-store-0"><rect class="f-now" x="196" y="102" width="6" height="40" rx="1"/></g>
+<g class="mo-http-store mo-http-store-1"><text class="f-msg" x="24" y="444">four bodies</text></g>
+<g class="mo-http-store mo-http-store-2"><text class="f-sub" x="24" y="462">each written by a handler on its thread, kept as an id the http actor reads</text></g>
+<g class="mo-http-store mo-http-store-3"><rect class="f-now" x="196" y="176" width="6" height="40" rx="1"/></g>
+<g class="mo-http-store mo-http-store-4"><text class="f-msg" x="24" y="444">B and D let go</text></g>
+<g class="mo-http-store mo-http-store-5"><text class="f-sub" x="24" y="462">sent, or never sent: their room is not taken back yet</text></g>
+<g class="mo-http-store mo-http-store-6"><rect class="f-now" x="196" y="250" width="6" height="40" rx="1"/></g>
+<g class="mo-http-store mo-http-store-7"><text class="f-msg" x="24" y="444">a writer begins</text></g>
+<g class="mo-http-store mo-http-store-8"><text class="f-sub" x="24" y="462">D, freed at the top, is let go; C slides down over B's room; C is still 5</text></g>
+<g class="mo-http-store mo-http-store-9"><g><rect class="f-now" x="315" y="176" width="90" height="40" rx="2"/><text class="f-aid" x="321" y="200">C · 5</text></g></g>
+<g class="mo-http-store mo-http-store-10"><rect class="f-amb" x="360" y="250" width="675" height="40" rx="2"/><text class="f-asub" x="366" y="274">all the room above: the writer's</text></g>
+<g class="mo-http-store mo-http-store-11"><rect class="f-now" x="196" y="324" width="6" height="40" rx="1"/></g>
+<g class="mo-http-store mo-http-store-12"><text class="f-msg" x="24" y="444">committed</text></g>
+<g class="mo-http-store mo-http-store-13"><text class="f-sub" x="24" y="462">what it wrote kept as E, id 11; the store is the next writer's</text></g>
+<rect class="f-blk" x="24" y="489" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="498">a live object</text>
+<rect class="f-gap" x="142.64" y="489" width="18" height="12" rx="1"/>
+<text class="f-sub" x="168.64" y="498">freed, not yet taken back</text>
+<rect class="f-amb" x="324.64" y="489" width="18" height="12" rx="1"/>
+<text class="f-sub" x="350.64" y="498">the room a writer is given</text>
+<rect class="f-none" x="514.92" y="489" width="12" height="12" rx="2"/>
+<text class="f-sub" x="537.92" y="498">free</text>
+<style>.mo-http-store { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-http-store { animation-duration: 13s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-http-store { animation-play-state: paused; }
+figure.diagram .mo-http-store-still { opacity: 0; }
+figure.diagram .mo-http-store-0 { animation-name: mo-http-store-0; }
+figure.diagram .mo-http-store-1 { animation-name: mo-http-store-1; }
+figure.diagram .mo-http-store-2 { animation-name: mo-http-store-2; }
+figure.diagram .mo-http-store-3 { animation-name: mo-http-store-3; }
+figure.diagram .mo-http-store-4 { animation-name: mo-http-store-4; }
+figure.diagram .mo-http-store-5 { animation-name: mo-http-store-5; }
+figure.diagram .mo-http-store-6 { animation-name: mo-http-store-6; }
+figure.diagram .mo-http-store-7 { animation-name: mo-http-store-7; }
+figure.diagram .mo-http-store-8 { animation-name: mo-http-store-8; }
+figure.diagram .mo-http-store-9 { animation-name: mo-http-store-9; }
+figure.diagram .mo-http-store-10 { animation-name: mo-http-store-10; }
+figure.diagram .mo-http-store-11 { animation-name: mo-http-store-11; }
+figure.diagram .mo-http-store-12 { animation-name: mo-http-store-12; }
+figure.diagram .mo-http-store-13 { animation-name: mo-http-store-13; }
+}
+@keyframes mo-http-store-0 { 0.000% { opacity: 0 } 0.846% { opacity: 0 } 2.231% { opacity: 1 } 22.385% { opacity: 1 } 23.769% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-store-1 { 0.000% { opacity: 0 } 1.538% { opacity: 0 } 1.539% { opacity: 1 } 23.077% { opacity: 1 } 23.078% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-store-2 { 0.000% { opacity: 0 } 1.538% { opacity: 0 } 1.539% { opacity: 1 } 23.077% { opacity: 1 } 23.078% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-store-3 { 0.000% { opacity: 0 } 22.385% { opacity: 0 } 23.769% { opacity: 1 } 45.462% { opacity: 1 } 46.846% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-store-4 { 0.000% { opacity: 0 } 23.077% { opacity: 0 } 23.078% { opacity: 1 } 46.154% { opacity: 1 } 46.155% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-store-5 { 0.000% { opacity: 0 } 23.077% { opacity: 0 } 23.078% { opacity: 1 } 46.154% { opacity: 1 } 46.155% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-store-6 { 0.000% { opacity: 0 } 45.462% { opacity: 0 } 46.846% { opacity: 1 } 74.692% { opacity: 1 } 76.077% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-store-7 { 0.000% { opacity: 0 } 46.154% { opacity: 0 } 46.155% { opacity: 1 } 75.385% { opacity: 1 } 75.386% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-store-8 { 0.000% { opacity: 0 } 46.154% { opacity: 0 } 46.155% { opacity: 1 } 75.385% { opacity: 1 } 75.386% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-store-9 { 0.000% { opacity: 0; transform: translate(0px, 0px) } 48.615% { opacity: 0; transform: translate(0px, 0px) } 49.231% { opacity: 1; transform: translate(0px, 0px) } 58.462% { opacity: 1; transform: translate(-45px, 74px) } 59.077% { opacity: 0; transform: translate(-45px, 74px) } 100.000% { opacity: 0; transform: translate(-45px, 74px) } }
+@keyframes mo-http-store-10 { 0.000% { opacity: 0 } 57.769% { opacity: 0 } 59.154% { opacity: 1 } 74.692% { opacity: 1 } 76.077% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-store-11 { 0.000% { opacity: 0 } 74.692% { opacity: 0 } 76.077% { opacity: 1 } 97.769% { opacity: 1 } 99.154% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-store-12 { 0.000% { opacity: 0 } 75.385% { opacity: 0 } 75.386% { opacity: 1 } 98.462% { opacity: 1 } 98.463% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-store-13 { 0.000% { opacity: 0 } 75.385% { opacity: 0 } 75.386% { opacity: 1 } 98.462% { opacity: 1 } 98.463% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

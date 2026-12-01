@@ -12,6 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
+import motion  # noqa: E402
 from figure import D, S4  # noqa: E402
 
 PATHS = ['src/webapp/stats_actor.c', 'src/webapp/stats_json.c', 'src/runtime/stats.h',
@@ -27,6 +28,7 @@ def build():
                          'stats': (680, 'stats actor', 'core thread'),
                          'own': (930, 'other owners', 'store ' + D + ' network 0')},
                      f.top + 8, head_w=180)
+    seq = motion.Replay(seq)
 
     seq.msg('page', 'http', 'WebSocket on /stats', 'the stats actor takes it')
     y0 = seq.y
@@ -55,6 +57,9 @@ def build():
     ly = f.legend(end + 30, [('out', 'a message'), ('back', 'an answer'),
                              ('now', 'each owner reports itself'),
                              ('alt', 'when it happens')])
+    m = motion.Motion(f, 'webapp-snapshot', period=16)
+    seq.play(m)
+    m.end()
     f.h = ly + S4
     return f
 
