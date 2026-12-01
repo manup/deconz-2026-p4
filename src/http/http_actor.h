@@ -21,10 +21,10 @@
    it; any other GET or HEAD goes to its site's handler as HTTP_M_REQUEST (http_msg.h)
    with a body slot, the request's body in it. The answer's body is the handler's object
    in the store (HttpActor_Store, http_store.h), of any length, sent from there in pieces
-   of HTTP_ACTOR_PIECE_BYTES and let go once sent; the request is answered 504 when the
-   answer has not come in HTTP_ACTOR_ANSWER_MS. A request that finds every slot lent
-   waits for one, oldest first, and is answered 503 when none is let go in
-   HTTP_ACTOR_WAIT_MS; another method is 405.
+   of HTTP_ACTOR_PIECE_BYTES and let go once sent. Another method is 405. A request that
+   finds every slot lent waits for one, oldest first, and is answered 503 when none is
+   let go in HTTP_ACTOR_WAIT_MS. Once at its handler, it is answered 504 when the answer
+   has not come in HTTP_ACTOR_ANSWER_MS.
 
    A WebSocket handshake (RFC 6455) is checked here, 426 for another version and 400
    for a bad key, and goes to the handler as an upgrade, which it takes with a 101. While

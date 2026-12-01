@@ -26,7 +26,8 @@
    the handler, taken into a file after a 100 Continue and asked again with its body in
    the file, octet for octet; one refused before its body, the connection closed; an
    answer sent from a file, 304 for its etag. Slots: six requests at once, the two that
-   find every slot lent waiting for one in turn; one that finds none let go in time, 503. */
+   find every slot lent waiting for one in turn; one that finds none let go in time, 503;
+   one that waited long given its handler's whole time all the same. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -84,11 +85,14 @@ typedef struct Test
     uint32_t kindsTold;
     char paused[8];                 /* the n of each /pause?n= in the order it came; under lock */
     uint32_t parkedCount;
-    HttpMsgRequest parked[HTTP_ACTOR_SLOT_COUNT];   /* /park's, answered once TEST_PARK_TIMER expires */
+    HttpMsgRequest parked[HTTP_ACTOR_SLOT_COUNT];   /* /park's, answered once TEST_PARK_TIMER expires;
+                                                       their tag and slot alone read, the rest gone */
 } Test;
 
-#define TEST_PAUSE_MS 100u              /* a /pause's handler's work */
+#define TEST_PAUSE_MS 300u              /* a /pause's handler's work */
+#define TEST_LONG_MS 1000u              /* a /pause/long's */
 #define TEST_PARK_MS (HTTP_ACTOR_WAIT_MS + 1000u) /* /park's answers: past a waiting request's 503 */
+#define TEST_PARK_SHORT_MS 1500u        /* /park/short's: within their 504, a waiter's slot near its 503 */
 #define TEST_PARK_TIMER 1u
 
 #define TEST_LARGE 300000u              /* an answer far longer than a slot */
@@ -436,13 +440,23 @@ static int testOnMessage(struct am_message *msg)
         }
 
         /* kept, every slot lent, until the timer the first started expires */
-        if (DcStr_Equal(request.path, DC_STR("/park")) && s_test.parkedCount < HTTP_ACTOR_SLOT_COUNT)
+        if ((DcStr_Equal(request.path, DC_STR("/park")) || DcStr_Equal(request.path, DC_STR("/park/short"))) &&
+            s_test.parkedCount < HTTP_ACTOR_SLOT_COUNT)
         {
-            if (s_test.parkedCount == 0)
+            if (s_test.parkedCount == 0 && DcStr_Equal(request.path, DC_STR("/park")))
                 (void)Timer_Start(TEST_HANDLER, TEST_PARK_TIMER, TEST_PARK_MS);
+            else if (s_test.parkedCount == 0)
+                (void)Timer_Start(TEST_HANDLER, TEST_PARK_TIMER, TEST_PARK_SHORT_MS);
 
             s_test.parked[s_test.parkedCount] = request;
             s_test.parkedCount++;
+            return AM_CB_STATUS_OK;
+        }
+
+        if (DcStr_Equal(request.path, DC_STR("/pause/long")))
+        {
+            U_thread_msleep(TEST_LONG_MS);
+            testAnswer(&request, 200, "{\"paused\":true}");
             return AM_CB_STATUS_OK;
         }
 
@@ -831,11 +845,44 @@ static void testSlotsBusy(uint16_t port)
 
     CHECK(late == HTTP_ACTOR_SLOT_COUNT, "the kept ones answered 504, their slots still lent");
 
-    U_thread_msleep(TEST_PARK_MS - HTTP_ACTOR_WAIT_MS + 300);
+    U_thread_msleep(TEST_PARK_MS - HTTP_ACTOR_WAIT_MS + 800);
     CHECK(testConnect("127.0.0.1", port, &socket), "a connection once the late answers came");
     testWrite(&socket, "GET /stats HTTP/1.1\r\nHost: p4\r\n\r\n");
     CHECK(testRead(&socket, 1) == 1 && strstr(s_reply, "{\"stats\":true}"), "the slots back: the next is answered");
     Pl_SocketClose(&socket);
+}
+
+/* A request that waited for a slot nearly as long as HTTP_ACTOR_WAIT_MS: its handler, taking
+   longer than what was left of HTTP_ACTOR_ANSWER_MS since it came, answers in time all the same. */
+static void testSlotsWaitLong(uint16_t port)
+{
+    PlSocket parked[HTTP_ACTOR_SLOT_COUNT];
+    PlSocket socket;
+    uint32_t answered = 0;
+    uint32_t i;
+
+    for (i = 0; i < HTTP_ACTOR_SLOT_COUNT; i++)
+    {
+        CHECK(testConnect("127.0.0.1", port, &parked[i]), "a connection for a request kept a while");
+        testWrite(&parked[i], "GET /park/short HTTP/1.1\r\nHost: p4\r\n\r\n");
+    }
+
+    U_thread_msleep(200);
+    CHECK(testConnect("127.0.0.1", port, &socket), "a connection while every slot is lent");
+    testWrite(&socket, "GET /pause/long HTTP/1.1\r\nHost: p4\r\n\r\n");
+    CHECK(testRead(&socket, 1) == 1 && strncmp(s_reply, "HTTP/1.1 200 ", 13) == 0,
+          "a long wait for a slot takes nothing of its handler's time: 200, not 504");
+    Pl_SocketClose(&socket);
+
+    for (i = 0; i < HTTP_ACTOR_SLOT_COUNT; i++)
+    {
+        if (testRead(&parked[i], 1) == 1 && strncmp(s_reply, "HTTP/1.1 200 ", 13) == 0)
+            answered++;
+
+        Pl_SocketClose(&parked[i]);
+    }
+
+    CHECK(answered == HTTP_ACTOR_SLOT_COUNT, "the kept ones answered in time");
 }
 
 static int testWriteOctets(PlSocket *socket, const uint8_t *octets, uint32_t length)
@@ -1422,6 +1469,7 @@ int main(void)
     testForwarded(port);
     testSlotsWait(port);
     testSlotsBusy(port);
+    testSlotsWaitLong(port);
     testHandshakes(port);
     testSockets(port);
     testSites(port);
@@ -1437,9 +1485,9 @@ int main(void)
     DcLog_Shutdown();
 
     CHECK(!s_test.hasFailed, "the supervisor ends without a failure");
-    CHECK(s_test.requests == 32 && s_test.secondRequests == 4 && stats.forwarded == 36 && stats.answerTimeouts == 5,
-          "twenty-six requests and six handshakes forwarded to the first site, five too late; four handshakes to the second");
-    CHECK(stats.slotsWaited == 3 && stats.slotsBusy == 1, "three requests waited for a slot, one of them in vain");
+    CHECK(s_test.requests == 37 && s_test.secondRequests == 4 && stats.forwarded == 41 && stats.answerTimeouts == 5,
+          "thirty-one requests and six handshakes forwarded to the first site, five too late; four handshakes to the second");
+    CHECK(stats.slotsWaited == 4 && stats.slotsBusy == 1, "four requests waited for a slot, one of them in vain");
     CHECK(stats.bodiesToFiles == 1 && stats.bodiesBroken == 1 && stats.filesSent == 3,
           "one body to a file, one cut off; three answers from one");
     CHECK(stats.filesOpen == 0, "and every file closed, the answer given up on among them");
@@ -1457,7 +1505,7 @@ int main(void)
     CHECK(stats.eventsReplaced > 0, "latest events skipped by the slow ones");
     CHECK(stats.eventsSent > 100 && s_test.events > 100, "events sent");
     CHECK(stats.slotsLent == 0, "every slot back, the late one's and the events' too");
-    CHECK(stats.accepted == 34 && stats.connsOpen == 0 && stats.listening == 0, "every connection and listener closed");
+    CHECK(stats.accepted == 39 && stats.connsOpen == 0 && stats.listening == 0, "every connection and listener closed");
     CHECK(stats.objectsLive == 0 && stats.storePeak >= TEST_LARGE, "every answer's body let go, the late one's too");
     return Harness_Finish("http_actor");
 }

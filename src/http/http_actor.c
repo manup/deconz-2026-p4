@@ -57,6 +57,7 @@ typedef struct HttpClient
     PlSocket socket;
     uint32_t slot;                  /* lent for its request, or being sent; HTTP_ACTOR_NO_SLOT */
     int isForwarded;
+    uint64_t forwardedAtMs;         /* when its request reached its handler: the 504's deadline's base */
     uint8_t isWaiting;              /* its request for its handler, every slot lent: it waits for one */
     uint64_t waitingSinceMs;
     int isHandshake;                /* its request a WebSocket's */
@@ -377,9 +378,8 @@ static void httpTellKinds(uint8_t site)
         s_http.kindsWanted[site] = kinds;
 }
 
-/* A connection's body going to a file let go: one cut off before its end removed, its file
-   no one's; one written is its handler's. */
-/* A body not its handler's yet: being written, or written and waiting for a slot; its file removed. */
+/* A connection's body going to a file let go: one not its handler's yet, being written or
+   written and waiting for a slot, removed; one at its handler is the handler's. */
 static void httpDropBody(HttpClient *client)
 {
     if (client->fileStep == HTTP_FILE_WRITING)
@@ -651,6 +651,7 @@ static void httpForward(HttpClient *client, uint64_t nowMs)
 
     client->slot = slot;
     client->isForwarded = 1;
+    client->forwardedAtMs = nowMs;
     s_http.stats.forwarded++;
 
     if (client->fileStep == HTTP_FILE_AT_HANDLER)
@@ -831,7 +832,8 @@ static void httpRoute(HttpClient *client, uint64_t nowMs)
         httpAnswerEmpty(client, 404, nowMs);
 }
 
-/* Bodies going to files now: held at a handler, being written, or at a handler in their file. */
+/* Bodies going to files now: a head held at its handler or waiting for a slot, a body being
+   written, or one written, at its handler or waiting for a slot. */
 static uint32_t httpFilesBusy(void)
 {
     uint32_t busy = 0;
@@ -909,7 +911,7 @@ static void httpTakeBody(HttpClient *client, DcStr path, uint64_t nowMs)
 }
 
 /* What of a body being written has come, into its file; at its end, synced and closed,
-   the request to its handler again, the file the handler's from then on. */
+   the request to its handler again, the file the handler's once the request reaches it. */
 static void httpWriteBody(HttpClient *client, uint64_t nowMs)
 {
     const uint8_t *data;
@@ -1077,7 +1079,8 @@ static void httpTurnClient(HttpClient *client, uint8_t ready, uint64_t nowMs)
         }
     }
 
-    if (client->isForwarded && nowMs - client->conn.sinceMs >= HTTP_ACTOR_ANSWER_MS)
+    /* the handler's own time: a wait for a slot is not counted */
+    if (client->isForwarded && nowMs - client->forwardedAtMs >= HTTP_ACTOR_ANSWER_MS)
     {
         /* the slot stays lent: the handler may still be writing it */
         s_http.stats.answerTimeouts++;
