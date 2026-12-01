@@ -243,7 +243,7 @@ typedef struct Model
     ModelNames names;
     uint64_t coordinator;           /* the network's own IEEE address, once it is up; 0 before */
     uint64_t keptBridgeId;          /* deCONZ v2's bridge id kept in zll.db; 0: none */
-    uint64_t coordinatorPinned;     /* the coordinator put on the web app's map by its user, whose place
+    uint64_t pinnedCoordinator;     /* the coordinator put on the web app's map by its user, whose place
                                        is below, kept in its device_gui row (model_keep.h); 0: none */
     int32_t coordinatorPinX;        /* in the map's units */
     int32_t coordinatorPinY;

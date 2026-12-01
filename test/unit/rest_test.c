@@ -325,18 +325,25 @@ static void testPositions(void)
               RestDevices_Placeable(&s_model, DC_STR("00:21:2e:ff:ff:0a:0b:0d")) == 0 &&
               RestDevices_Placeable(&s_model, DC_STR("notamac")) == 0,
           "a device and the coordinator are placed, nothing else");
-    testPlace(device->ieee, "{\"pinned\":false}");
-    device->isPinned = 1;
-    device->pinX = -120;
-    device->pinY = 45;
-    testPlace(device->ieee, "{\"pinned\":true,\"x\":-120,\"y\":45}");
+
+    if (device)
+    {
+        testPlace(device->ieee, "{\"pinned\":false}");
+        device->isPinned = 1;
+        device->pinX = -120;
+        device->pinY = 45;
+        testPlace(device->ieee, "{\"pinned\":true,\"x\":-120,\"y\":45}");
+        device->isPinned = 0;
+    }
+
     testPlace(coordinator, "{\"pinned\":false}");
-    s_model.coordinatorPinned = coordinator;
+    s_model.pinnedCoordinator = coordinator;
     s_model.coordinatorPinX = 300;
     s_model.coordinatorPinY = -150;
     testPlace(coordinator, "{\"pinned\":true,\"x\":300,\"y\":-150}");
-    s_model.coordinatorPinned = 0x00212EFFFF001234u;
+    s_model.pinnedCoordinator = 0x00212EFFFF001234u;
     testPlace(coordinator, "{\"pinned\":false}");
+    s_model.pinnedCoordinator = 0;
 
     CHECK(testPosition("{\"x\": -120, \"y\": 45}", &position, &fault) && position.isPinned && position.x == -120 &&
               position.y == 45,
