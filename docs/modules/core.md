@@ -44,7 +44,7 @@ The overview shows every neighbour. `main.c` creates the actor before the core t
 
 ### One message
 
-Every message to the core actor goes through one handler. The clock is read once, and the message first goes to a step for its sender.
+Every message to the core actor goes through one handler, whoever sent it.
 
 ![A flow from left to right. A message comes in from any sender, then the clock is read once. Next the message goes to a step for its sender: network 0's events go to the device layer, the store's answers either restore the loaded devices or finish a save, and a timer expiry only marks the timer as no longer armed. All three steps lead into a highlighted band labelled "after every message": turn every behaviour for each deadline that is due, set the timer for the earliest deadline, then hand the next device due to the store. Dashed arrows run down from these steps to network 0 (the layers' requests), the timer and the store. A separate lane at the top takes the supervisor's start and stop, which load the kept devices or save every item due, and skips the closing steps.](../images/core-turn.png)
 
@@ -52,11 +52,11 @@ Every message ends with the same three steps, so a deadline a message moved or a
 
 ### One frame
 
-A frame from a device passes three behaviours in turn. Each is handed what the one before made of the frame, and the last decides the answer.
+Three behaviours see each frame from a device, and only the last decides the answer.
 
 ![A row left to right: a frame from network 0 goes to the device layer, whose items parse it, then to group, which takes a Groups answer, then to zcl_server, highlighted, which answers what the coordinator serves. Between each pair the arrow asks taken?: each behaviour is handed what the one before made of the frame. From zcl_server three outcomes fan out: ANSWERED, another reply was sent, so no Default Response; TAKEN, SUCCESS unless the frame disabled it; NOT_TAKEN, an error status even if disabled. Below, two example frames: a report of On/Off, which the device layer takes and zcl_server confirms with SUCCESS, and a Read Attributes of the Time cluster, which no item parses and zcl_server answers with the time.](../images/core-frame.png)
 
-All three see every frame, in this order. So when zcl_server answers, it knows whether the device layer or group took the frame.
+When zcl_server answers, it knows whether the device layer or group took the frame.
 
 ### One item changed
 
@@ -68,7 +68,7 @@ The model calls none of them. It only reports the change, and the core actor dec
 
 ### One timer
 
-Six behaviours keep deadlines of their own, but the core actor keeps only one timer on the timer actor. After every message it sets that timer for the earliest deadline.
+Six behaviours keep deadlines of their own, but the core actor keeps only one timer on the timer actor, so a behaviour never arms a timer itself.
 
 ![Six behaviours in a column, each with its next deadline, their lines joining into one: the earliest, highlighted, which the core actor arms its one timer for. The point: one timer serves every behaviour, set again after every message.](../images/core-deadlines.png)
 
@@ -84,7 +84,7 @@ One save writes a limited number of items. A device with more items due stays du
 
 ### Start and stop
 
-The supervisor starts its components in order, store first and network 0 last, and stops them in reverse. The figure shows what the core actor waits for at each end.
+The supervisor starts its components in order, store first and network 0 last, and stops them in reverse.
 
 ![A sequence diagram with four lifelines: supervisor, core actor, store and network 0. The supervisor starts the core actor. The core actor sends the store a load job and, once it is done, restores every kept device before it reports started, which is highlighted. Only then does the supervisor start network 0, whose state "up" tells the core actor the coordinator. While running, save jobs go to the store one device at a time. At the stop, network 0 stops first. The core actor then saves every item due, one device at a time, and reports stopped, which is highlighted, only after the last save is answered. The store stops last.](../images/core-lifecycle.png)
 
@@ -92,19 +92,19 @@ Because the core actor reports started only after the load, every kept device is
 
 ### A rule
 
-A rule runs when an item event makes all its conditions hold. The figure follows one press of a switch, from its events to the rule's actions.
+A press of a switch sets two items, and only one of them triggers the rule below.
 
 ![Three columns. On the left, the two events of one press of a switch: state/buttonevent set to 1002 on /sensors/7, and state/lastupdated, stamped by the same press. In the middle, rule 3's conditions: state/buttonevent eq 1002, read as 1002 though not its own event, and state/lastupdated dx, its own event, any set; both hold. The buttonevent's arrow is dashed and marked not a trigger, since a dx's item alone triggers the rule; the lastupdated's arrow triggers it. Under the conditions the rule is pending, highlighted, which Rules_OnItem marks when every condition holds. On the right, its actions in order, PUT /groups/1/action with on true and PUT /lights/3/state with alert select, each answered 200, run by Rules_Turn through api_write as a client's would be. A note says a GET, a DELETE or an answer other than 200 ends the rest.](../images/rule-run.png)
 
-A rule fires at the core's next turn, never inside the event. A rule that waits on time gets a tick each second.
+The rule fires at the core's next turn, never inside the event, so both items of the press are set before its actions run.
 
-A condition holds only on the event that made it so. The next figure shows when each kind of condition holds on one item's values.
+A condition holds only on the event that made it so. A set that doesn't change the value holds no condition, so a device that reports the same value again doesn't fire the rule again.
 
 ![A step line of one item's value over six sets, 0, 1, 1, 2, 3, 0, above a grid of five conditions on it, eq 1, ne 1, gt 1, lt 1 and dx, with a mark where each holds on its item's event. Each holds only when that event made it so: eq and ne only on a set that changed the value, gt and lt only where it crossed 1, dx at every change, so the second set of 1 holds for none. Notes say an event of another item only reads this one, and that ddx, in and not in wait on time while stable never triggers.](../images/rule-edges.png)
 
 ### A schedule
 
-A schedule waits until its time, runs its command, and then either waits for its next time or ends. A client can disable it and enable it again at any time.
+A schedule waits until its time, runs its command, and then either waits for its next time or ends.
 
 ![A state machine of a schedule: waiting, due, disabled and deleted. At its time a waiting schedule is due; a weekly one, or a timer with runs left, goes back to waiting, the timer from its last time; the rest end disabled, or deleted with autodelete, its default. A PUT moves it between waiting and disabled, and DELETE removes it from any state.](../images/schedule-life.png)
 
