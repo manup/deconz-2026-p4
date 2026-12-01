@@ -1,0 +1,103 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="488" viewBox="-24 0 1120 488"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">WHO SETS IT OFF, AND WHEN</text>
+<text class="f-lead" x="24" y="54">an added device, by its item, only in an armed mode its arm mask holds</text>
+<text class="f-lab" x="24" y="100">device, the item that counts</text>
+<text class="f-lab" x="344" y="100">armmask</text>
+<text class="f-lab" x="510" y="100" text-anchor="middle">armed_away</text>
+<text class="f-lab" x="660" y="100" text-anchor="middle">armed_stay</text>
+<text class="f-lab" x="810" y="100" text-anchor="middle">armed_night</text>
+<text class="f-lab" x="898" y="92">any other</text>
+<text class="f-lab" x="898" y="106">phase</text>
+<rect class="f-blk" x="24" y="120" width="300" height="46" rx="2"/>
+<text class="f-id" x="36" y="140">door contact</text>
+<text class="f-sub" x="36" y="156">state/open set true</text>
+<rect class="f-tag" x="344" y="131" width="31.652" height="24" rx="1"/>
+<text class="f-id" x="352" y="147.5">AS</text>
+<rect class="f-pass" x="440" y="120" width="140" height="46" rx="2"/>
+<text class="f-id" x="510" y="147.5" text-anchor="middle">sets it off</text>
+<rect class="f-pass" x="590" y="120" width="140" height="46" rx="2"/>
+<text class="f-id" x="660" y="147.5" text-anchor="middle">sets it off</text>
+<rect class="f-none" x="740" y="120" width="140" height="46" rx="2"/>
+<text class="f-sub" x="898" y="147.5">never</text>
+<rect class="f-blk" x="24" y="174" width="300" height="46" rx="2"/>
+<text class="f-id" x="36" y="194">motion sensor</text>
+<text class="f-sub" x="36" y="210">state/presence set true</text>
+<rect class="f-tag" x="344" y="185" width="23.826" height="24" rx="1"/>
+<text class="f-id" x="352" y="201.5">A</text>
+<rect class="f-pass" x="440" y="174" width="140" height="46" rx="2"/>
+<text class="f-id" x="510" y="201.5" text-anchor="middle">sets it off</text>
+<rect class="f-none" x="590" y="174" width="140" height="46" rx="2"/>
+<rect class="f-none" x="740" y="174" width="140" height="46" rx="2"/>
+<text class="f-sub" x="898" y="201.5">never</text>
+<rect class="f-blk" x="24" y="228" width="300" height="46" rx="2"/>
+<text class="f-id" x="36" y="248">switch</text>
+<text class="f-sub" x="36" y="264">any state/buttonevent</text>
+<rect class="f-tag" x="344" y="239" width="23.826" height="24" rx="1"/>
+<text class="f-id" x="352" y="255.5">N</text>
+<rect class="f-none" x="440" y="228" width="140" height="46" rx="2"/>
+<rect class="f-none" x="590" y="228" width="140" height="46" rx="2"/>
+<rect class="f-pass" x="740" y="228" width="140" height="46" rx="2"/>
+<text class="f-id" x="810" y="255.5" text-anchor="middle">sets it off</text>
+<text class="f-sub" x="898" y="255.5">never</text>
+<rect class="f-blk" x="24" y="282" width="300" height="46" rx="2"/>
+<text class="f-id" x="36" y="302">light</text>
+<text class="f-sub" x="36" y="318">state/on turned true</text>
+<rect class="f-tag" x="344" y="293" width="23.826" height="24" rx="1"/>
+<text class="f-id" x="352" y="309.5">A</text>
+<rect class="f-pass" x="440" y="282" width="140" height="46" rx="2"/>
+<text class="f-id" x="510" y="309.5" text-anchor="middle">sets it off</text>
+<rect class="f-none" x="590" y="282" width="140" height="46" rx="2"/>
+<rect class="f-none" x="740" y="282" width="140" height="46" rx="2"/>
+<text class="f-sub" x="898" y="309.5">never</text>
+<rect class="f-blk" x="24" y="336" width="300" height="46" rx="2"/>
+<text class="f-id" x="36" y="356">keypad</text>
+<text class="f-sub" x="36" y="372">Emergency, Fire, Panic</text>
+<rect class="f-tag" x="344" y="347" width="47.304" height="24" rx="1"/>
+<text class="f-id" x="352" y="363.5">none</text>
+<rect class="f-none" x="440" y="336" width="140" height="46" rx="2"/>
+<rect class="f-none" x="590" y="336" width="140" height="46" rx="2"/>
+<rect class="f-none" x="740" y="336" width="140" height="46" rx="2"/>
+<text class="f-sub" x="898" y="363.5">never</text>
+<text class="f-lab" x="24" y="408">the system is</text>
+<text class="f-sub" x="125.912" y="408">in a phase, and who sets it off then</text>
+<path class="f-rule" d="M24 415 L1048 415"/>
+<g class="mo-api-alarm-mask-still"><text class="f-msg" x="24" y="440">armed_&lt;mode&gt;: the devices of its column; exit_delay, entry_delay, in_alarm and disarmed: none</text></g>
+<g class="mo-api-alarm-mask mo-api-alarm-mask-0"><rect class="f-alt" x="437" y="114" width="146" height="274" rx="3"/><rect class="f-now" x="440" y="120" width="140" height="46" rx="2"/><text class="f-aid" x="510" y="147.5" text-anchor="middle">sets it off</text><rect class="f-now" x="440" y="174" width="140" height="46" rx="2"/><text class="f-aid" x="510" y="201.5" text-anchor="middle">sets it off</text><rect class="f-now" x="440" y="282" width="140" height="46" rx="2"/><text class="f-aid" x="510" y="309.5" text-anchor="middle">sets it off</text></g>
+<g class="mo-api-alarm-mask mo-api-alarm-mask-1"><text class="f-msg" x="24" y="440">armed_away: the door contact, the motion sensor and the light</text></g>
+<g class="mo-api-alarm-mask mo-api-alarm-mask-2"><rect class="f-alt" x="587" y="114" width="146" height="274" rx="3"/><rect class="f-now" x="590" y="120" width="140" height="46" rx="2"/><text class="f-aid" x="660" y="147.5" text-anchor="middle">sets it off</text></g>
+<g class="mo-api-alarm-mask mo-api-alarm-mask-3"><text class="f-msg" x="24" y="440">armed_stay: the door contact alone</text></g>
+<g class="mo-api-alarm-mask mo-api-alarm-mask-4"><rect class="f-alt" x="737" y="114" width="146" height="274" rx="3"/><rect class="f-now" x="740" y="228" width="140" height="46" rx="2"/><text class="f-aid" x="810" y="255.5" text-anchor="middle">sets it off</text></g>
+<g class="mo-api-alarm-mask mo-api-alarm-mask-5"><text class="f-msg" x="24" y="440">armed_night: the switch alone</text></g>
+<g class="mo-api-alarm-mask mo-api-alarm-mask-6"><rect class="f-alt" x="892" y="114" width="70" height="274" rx="3"/></g>
+<g class="mo-api-alarm-mask mo-api-alarm-mask-7"><text class="f-msg" x="24" y="440">exit_delay, entry_delay, in_alarm, disarmed: nothing sets it off</text></g>
+<rect class="f-pass" x="27" y="463" width="12" height="12" rx="2"/>
+<text class="f-sub" x="50" y="472">in its mask</text>
+<rect class="f-none" x="135.08" y="463" width="12" height="12" rx="2"/>
+<text class="f-sub" x="158.08" y="472">not in its mask</text>
+<rect class="f-now" x="264.28" y="463" width="12" height="12" rx="2"/>
+<text class="f-sub" x="287.28" y="472">sets it off in the mode it is in</text>
+<rect class="f-tag" x="480.24" y="463" width="18" height="12" rx="1"/>
+<text class="f-sub" x="506.24" y="472">its arm mask</text>
+<style>.mo-api-alarm-mask { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-api-alarm-mask { animation-duration: 14s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-api-alarm-mask { animation-play-state: paused; }
+figure.diagram .mo-api-alarm-mask-still { opacity: 0; }
+figure.diagram .mo-api-alarm-mask-0 { animation-name: mo-api-alarm-mask-0; }
+figure.diagram .mo-api-alarm-mask-1 { animation-name: mo-api-alarm-mask-1; }
+figure.diagram .mo-api-alarm-mask-2 { animation-name: mo-api-alarm-mask-2; }
+figure.diagram .mo-api-alarm-mask-3 { animation-name: mo-api-alarm-mask-3; }
+figure.diagram .mo-api-alarm-mask-4 { animation-name: mo-api-alarm-mask-4; }
+figure.diagram .mo-api-alarm-mask-5 { animation-name: mo-api-alarm-mask-5; }
+figure.diagram .mo-api-alarm-mask-6 { animation-name: mo-api-alarm-mask-6; }
+figure.diagram .mo-api-alarm-mask-7 { animation-name: mo-api-alarm-mask-7; }
+}
+@keyframes mo-api-alarm-mask-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.643% { opacity: 1 } 24.357% { opacity: 1 } 25.643% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-alarm-mask-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 25.000% { opacity: 1 } 25.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-alarm-mask-2 { 0.000% { opacity: 0 } 24.357% { opacity: 0 } 25.643% { opacity: 1 } 49.357% { opacity: 1 } 50.643% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-alarm-mask-3 { 0.000% { opacity: 0 } 25.000% { opacity: 0 } 25.001% { opacity: 1 } 50.000% { opacity: 1 } 50.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-alarm-mask-4 { 0.000% { opacity: 0 } 49.357% { opacity: 0 } 50.643% { opacity: 1 } 74.357% { opacity: 1 } 75.643% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-alarm-mask-5 { 0.000% { opacity: 0 } 50.000% { opacity: 0 } 50.001% { opacity: 1 } 75.000% { opacity: 1 } 75.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-alarm-mask-6 { 0.000% { opacity: 0 } 74.357% { opacity: 0 } 75.643% { opacity: 1 } 99.357% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-alarm-mask-7 { 0.000% { opacity: 0 } 75.000% { opacity: 0 } 75.001% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>
