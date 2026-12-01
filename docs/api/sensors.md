@@ -4,7 +4,7 @@
 
 `/sensors` lists the gateway's sensors by their ids and shows each one. A client can also rename a sensor, change its settings, set a switch's button event, search for new sensors, make and set virtual sensors and delete a sensor. Every path starts with `/api/<apikey>`.
 
-![Three rows of three boxes, the sensor in the middle of each. A device's sensor, its uniqueid the MAC, endpoint and cluster, is made by the device when it joins, by its DDF, and its state is set by the device's reports; a switch's buttonevent also by PUT of its state. The Daylight sensor, its uniqueid the coordinator's MAC and -01, is made by the gateway once it knows its coordinator, and its state is set by the gateway every 10 seconds from the sun at its config lat and long. A CLIP sensor, its own uniqueid, is made by a client with POST /sensors and a CLIP type, and its state is set by the client with PUT of its state.](../images/api-sensors-kinds.png)
+![Three rows, one per kind of sensor, each with who makes it and who sets its state. A device's sensor is made by its DDF when the device joins and set by the device's reports; only a switch's buttonevent may also be set by PUT. The Daylight sensor is the gateway's, its uniqueid the coordinator's MAC and -01, set every 10 seconds from the sun at the config's lat and long. A CLIP sensor is made by a client with POST and set by it with PUT.](../images/api-sensors-kinds.png)
 
 A CLIP sensor keeps a value of the client's own, a flag or a status, that rules can read.
 
