@@ -59,7 +59,8 @@ The owner, 2026-11-25, on contributions: "its a prototype, no contribution but o
 source". The README says so.
 
 A page may run the web app's own script: `formats/graphics.md` plays its figures with
-`webapp/js/grph-figures.js` (`graphics-plan.md` §15). suckless-docs' build copies what a
+`webapp/js/grph-figures.js` (`graphics-plan.md` §15), and `api/graphics.md` plays the library's
+devices on their own, as a grid. suckless-docs' build copies what a
 page's raw HTML names by `src` or a `<link>`'s `href`, from outside `docs/` too, into
 `_repo/`, and its workflow publishes on every push to main (2026-12-01).
 
