@@ -35,25 +35,20 @@
    event of one mark alone, a group's or one whose other end has no mark, flashes that
    mark. With reduced motion asked for, nothing travels: the ring lights.
 
-   A frame is asked of requestAnimationFrame while an input eases or a once state plays;
-   while only a loop turns, LOOP_MS after the last; none while nothing moves, the page is
-   hidden or the canvas is out of sight. An instance opens at its inputs as they are,
-   nothing eased. With reduced motion asked for, nothing eases or turns, and a once state
-   is painted at its end. A press, a release, a click, the pointer entering or leaving
-   what an instance painted is given to the instance's symbol as its HITS say; the events
-   it sends are handed to onEvent with the instance's chain, and whether a gesture sent
-   them. The colours are the page's own tokens, read again when the theme changes. What
-   the canvas shows a screen reader does not see is said beside it, in a list that comes
-   into sight when a key's focus is in it. */
+   The instances are played as grph-play.js plays a graphic: a frame while something
+   moves, nothing eased or turning with reduced motion asked for, the page's own colours.
+   A press, a release, a click, the pointer entering or leaving what an instance painted
+   is given to the instance's symbol as its HITS say; the events it sends are handed to
+   onEvent with the instance's chain, and whether a gesture sent them. What the canvas
+   shows a screen reader does not see is said beside it, in a list that comes into sight
+   when a key's focus is in it. */
 
 import {h, keyed, setText} from '../dom.js';
-import {ENUMS} from '../grph.js';
-import {createRunner, pose} from '../grph-pose.js';
-import {THEME_LIGHT, boundsOf, fit, hitTest, paint} from '../grph-paint.js';
+import {pose} from '../grph-pose.js';
+import {boundsOf, fit, hitTest, paint} from '../grph-paint.js';
+import {createPlayer} from '../grph-play.js';
 import {Playback} from '../aps.js';
 
-const EASE_MS = 450;
-const LOOP_MS = 33;                     /* a loop alone turns at 30 frames a second */
 const PAD = 12;                         /* px around the plan */
 const BELOW = 8;                        /* px left free under the page's end in the window */
 const MIN_HEIGHT = 260;                 /* px: no smaller on a short window */
@@ -69,21 +64,6 @@ const DOT_PX = 3;                       /* a packet, as the map's */
 const NAMES_MS = 220;                   /* the names going or coming, the state moving with them */
 const NAME_PX = 15;                     /* the state's line below the name's */
 
-/* The token each colour number takes: 0, the default, and 1 are both the ink. */
-const TOKENS = ['--ink', '--ink', '--muted', '--hair-strong', '--page', '--amber', '--ok', '--ochre', '--err', '--well'];
-
-const asGiven = (value) => (typeof value === 'boolean' ? Number(value) : value);
-
-/* The page's tokens as a painter's theme, read off el's style, a hairline `hairline` of the
-   canvas's pixels wide: the plan's, and the map's ground. */
-export function pageTheme(el, hairline) {
-    const style = getComputedStyle(el);
-    const token = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
-    return {colours: TOKENS.map((t, i) => token(t, THEME_LIGHT.colours[i])), ramps: THEME_LIGHT.ramps,
-            font: token('--sans', THEME_LIGHT.font), hairline, mono: token('--mono', 'monospace'),
-            faint: token('--faint', THEME_LIGHT.colours[2])};
-}
-
 export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
     const canvas = h('canvas', {class: 'plan-canvas', role: 'img', 'aria-label': 'Floor plan'});
     const frameBox = h('div', {class: 'plan-frame'}, canvas);
@@ -96,21 +76,15 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
     root.append(note, layout, says);
 
     const ctx = canvas.getContext('2d');
-    const runners = new Map();          /* an instance's chain, '17/4' → its runner */
-    const pending = new Map();          /* inputs given before the instance was first drawn */
     let doc = null;
     let resolve = null;
     let ops = [];
     let box = null;
     let view = null;
-    let raf = 0;
-    let loopTimer = 0;
     let shown = true;
-    let inSight = true;
     let width = 0;
     let hovered = null;
     let pressed = null;
-    let theme = null;
     let marks = new Map();              /* each mark's chain, '17/4', → its file, as the last pose met them */
     let labels = new Map();             /* a mark's chain → {name, state, attention} */
     let places = new Map();             /* a mark's chain → its point in place of its file's, as the page says */
@@ -126,37 +100,10 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
     let playTimer = 0;
     let ratio = window.devicePixelRatio || 1;   /* the backing store's, as size() made it */
 
-    const still = () => Boolean(reducedMotion && reducedMotion.matches);
-
-    function readTheme() {
-        theme = pageTheme(root, ratio);
-    }
-
-    function apply(runner, chain, inputs, now) {
-        for (const [name, value] of Object.entries(inputs)) {
-            const input = runner.inputByName(name);
-            if (!input || JSON.stringify(runner.inputs.get(input.id)) === JSON.stringify(asGiven(value)))
-                continue;
-            for (const event of runner.setInput(name, value, now))
-                onEvent(chain, event, false);
-        }
-    }
-
-    function runnerFor(chain, instance, d, symbol) {
-        const key = chain.join('/');
-
-        if (!runners.has(key)) {
-            const now = performance.now();
-            const runner = createRunner(d, symbol, now, 0);
-            runners.set(key, runner);
-            if (pending.has(key))
-                apply(runner, chain, pending.get(key), now);
-            pending.delete(key);
-            runner.easing(still() ? 0 : EASE_MS);
-        }
-
-        return runners.get(key);
-    }
+    const player = createPlayer({canvas, themeRoot: root, hairline: () => ratio, reducedMotion, draw: frame, onEvent});
+    const still = player.still;
+    const request = player.request;
+    const runnerFor = player.runnerFor;
 
     /* The canvas as wide as its frame, MIN_WIDTH at least, as tall as the plan's shape asks
        within the window's height below it, in device pixels at the window's ratio now. */
@@ -165,8 +112,7 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
             return;
 
         ratio = window.devicePixelRatio || 1;
-        if (theme)
-            theme.hairline = ratio;
+        player.readTheme();
 
         const r = ratio;
         const isNarrow = frameBox.clientWidth < MIN_WIDTH;
@@ -233,6 +179,7 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
 
     /* Text knocked out of what is under it by the page's colour, so it reads over a wall. */
     function knockout(text, x, y) {
+        const theme = player.theme;
         ctx.lineWidth = 3 * ratio;
         ctx.lineJoin = 'round';
         ctx.strokeStyle = theme.colours[4];
@@ -251,6 +198,7 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
        bold, as the map's, the state moving up to the mark as the names go; the chosen mark
        ringed; each room's name in its corner. Each label's box kept, for a press to find. */
     function drawLabels(drawn, now) {
+        const theme = player.theme;
         const r = ratio;
         const shown = namesShare(now);
 
@@ -315,27 +263,20 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
             ctx.letterSpacing = '0px';
     }
 
+    /* The plan posed and painted, its labels and its packets over it; false while there is
+       nothing to paint. */
     function frame(now) {
-        raf = 0;
-
-        if (!doc || !shown)
-            return;
-
-        for (const [key, runner] of runners) {
-            const chain = key.split('/').map(Number);
-            const sent = runner.tick(now);
-            if (still())
-                sent.push(...runner.settle(now));
-            for (const event of sent)
-                onEvent(chain, event, false);
-        }
+        if (!doc)
+            return false;
 
         if (!box) {
             box = planBounds(pose(doc, {drawing: true}, null, now, {resolve, runnerFor}));
             if (!box)
-                return;
+                return false;
             size();
         }
+
+        const theme = player.theme;
 
         ops = pose(doc, {drawing: true}, null, now, {resolve, runnerFor, place});
         ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -347,23 +288,12 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
         paint(ctx, ops.filter((op) => markOf(op)), view, theme);
         drawPackets(now);
 
-        const motions = [...runners.values()].map((r) => r.motion());
-
         if (flights.length > 0 || rings.length > 0 || (!still() && now - namesAt < NAMES_MS))
             request();
         else if (playback.next() !== null)
             wakeForPackets();
 
-        if (still())
-            return;
-
-        if (motions.includes('busy'))
-            request();
-        else if (motions.includes('loop') && !loopTimer)
-            loopTimer = setTimeout(() => {
-                loopTimer = 0;
-                request();
-            }, LOOP_MS);
+        return true;
     }
 
     /* A frame when the next packet is due. */
@@ -387,6 +317,7 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
                 flights.push({from: event.from, to: event.to, startAt: now, isOk: event.isOk});
         }
 
+        const theme = player.theme;
         const at = markPlaces(ops);
         const r = ratio;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -427,49 +358,16 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
         });
     }
 
-    function request() {
-        if (!raf && doc && shown && inSight)
-            raf = requestAnimationFrame(frame);
-    }
-
-    /* What a gesture at the pointer reaches: the instance whose painting it is on, and the
-       HITS of its symbol on that path or a group around it. */
+    /* What a gesture at the pointer reaches, as the player finds it. */
     function targetAt(event) {
         if (!view || canvas.clientWidth === 0)
             return null;
 
         const k = canvas.width / canvas.clientWidth;
-        const hit = hitTest(ctx, ops, view, event.offsetX * k, event.offsetY * k, theme);
-
-        if (!hit || hit.instance.length === 0)
-            return null;
-
-        const key = hit.instance.join('/');
-        const runner = runners.get(key);
-
-        if (!runner)
-            return null;
-
-        const on = [hit.id, ...hit.groups];
-        const mine = new Set(runner.symbol.inputs.map((i) => i.id));
-        const hits = runner.doc.hits.filter((x) => on.includes(x.object) && mine.has(x.input));
-        return hits.length > 0 ? {key, chain: hit.instance, runner, hits} : null;
+        return player.targetAt(ctx, ops, view, event.offsetX * k, event.offsetY * k);
     }
 
-    function gesture(target, name) {
-        if (!target)
-            return;
-
-        const now = performance.now();
-
-        for (const x of target.hits.filter((g) => ENUMS.gesture[g.gesture] === name)) {
-            const input = target.runner.symbol.inputs.find((i) => i.id === x.input);
-            for (const event of input ? target.runner.setInput(input.name, 1, now) : [])
-                onEvent(target.chain, event, true);
-        }
-
-        request();
-    }
+    const gesture = player.gesture;
 
     canvas.addEventListener('pointermove', (event) => {
         const target = targetAt(event);
@@ -480,8 +378,7 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
             hovered = target;
         }
 
-        canvas.style.cursor = labelAt(event) || (target && target.hits.some((x) => ['click', 'press'].includes(ENUMS.gesture[x.gesture]))) ?
-            'pointer' : markAt(event) ? 'grab' : '';
+        canvas.style.cursor = labelAt(event) || player.isPressable(target) ? 'pointer' : markAt(event) ? 'grab' : '';
     });
 
     canvas.addEventListener('pointerleave', () => {
@@ -516,7 +413,7 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
             return null;
 
         const k = canvas.width / canvas.clientWidth;
-        const hit = hitTest(ctx, ops, view, event.offsetX * k, event.offsetY * k, theme);
+        const hit = hitTest(ctx, ops, view, event.offsetX * k, event.offsetY * k, player.theme);
         return hit ? markOf(hit) : null;
     }
 
@@ -535,7 +432,7 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
             return null;
 
         const k = canvas.width / canvas.clientWidth;
-        const hit = hitTest(ctx, ops, view, event.offsetX * k, event.offsetY * k, theme);
+        const hit = hitTest(ctx, ops, view, event.offsetX * k, event.offsetY * k, player.theme);
         const key = hit && markOf(hit);
         return key && draggable.has(key) ? key : null;
     }
@@ -643,53 +540,20 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
 
     watchRatio();
 
-    if (typeof IntersectionObserver === 'function')
-        new IntersectionObserver((entries) => {
-            inSight = entries.some((e) => e.isIntersecting);
-            request();
-        }).observe(canvas);
-
-    /* the theme switched by the page, or the system's changed under it */
-    const repaint = () => {
-        readTheme();
-        request();
-    };
-
-    new MutationObserver(repaint).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
-    if (window.matchMedia)
-        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', repaint);
-
-    if (reducedMotion && reducedMotion.addEventListener)
-        reducedMotion.addEventListener('change', () => {
-            for (const runner of runners.values())
-                runner.easing(still() ? 0 : EASE_MS);
-            request();
-        });
-
-    readTheme();
-
     return {
         /* A plan's document, and how another file it names is found. */
         load(planDoc, resolveFile) {
             doc = planDoc;
             resolve = resolveFile;
             marks = new Map();
-            runners.clear();
-            pending.clear();
+            player.clear();
             box = null;
             request();
         },
 
         /* An instance's inputs by name: those that changed are given to it. */
         setInputs(key, inputs) {
-            const runner = runners.get(key);
-
-            if (runner)
-                apply(runner, key.split('/').map(Number), inputs, performance.now());
-            else
-                pending.set(key, {...(pending.get(key) || {}), ...inputs});
-
-            request();
+            player.setInputs(key, inputs);
         },
 
         /* Where marks are in place of their files' points, by chain: [x, y] in the plan's
@@ -710,7 +574,7 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
            of the source's mark alone; played in the order of at, a moment late. */
         play(event) {
             /* out of sight nothing is drawn: none is kept to play all at once later */
-            if (!inSight || !shown)
+            if (!player.isInSight || !shown)
                 return;
             playback.add(event, performance.now());
             wakeForPackets();
@@ -784,18 +648,15 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
 
         show() {
             shown = true;
-            readTheme();
+            player.show();
             size();
             request();
         },
 
         hide() {
             shown = false;
-            cancelAnimationFrame(raf);
-            clearTimeout(loopTimer);
+            player.hide();
             clearTimeout(playTimer);
-            raf = 0;
-            loopTimer = 0;
             playTimer = 0;
             playback.reset();
             flights = [];

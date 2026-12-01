@@ -48,7 +48,7 @@ import {devicePanel} from './device-panel.js';
 import {pose} from '../grph-pose.js';
 import {boundsOf, fit, paint} from '../grph-paint.js';
 import {PLAN_PER_UNIT} from '../places.js';
-import {pageTheme} from './plan.js';
+import {pageTheme} from '../grph-play.js';
 
 const GROUND_PX = 3;                    /* the ground's pixels a map unit: sharp at the map's scale on a dense screen */
 const GROUND_PIXELS = 4e6;              /* at most: a large floor's image drawn coarser, within a phone's canvas limit */
