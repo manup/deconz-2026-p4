@@ -2,7 +2,7 @@
 
 ## Overview
 
-`/lights` lists the gateway's lights by their ids and shows each one. A client can also rename a light, switch it, dim it, set its colour and make it blink. Every path starts with `/api/<apikey>`.
+`/lights` lists the gateway's lights by their ids and shows each one. A client can also rename a light, switch it, dim it, set its colour and make it blink. Every path starts with `/api/<apikey>`. These are the paths, each with its methods:
 
 ![A tree of four paths rooted at /api/<apikey>/lights, each with its method beside it. GET on /lights returns every light by its id. GET on /lights/<id> returns one light, and PUT on it renames the light. PUT on /lights/<id>/state switches, dims, sets the colour or alerts. PUT on /lights/<id>/config sets how the light starts and whether it takes a change while off. All four paths are deCONZ v2's.](../images/api-lights-paths.png)
 
@@ -234,9 +234,13 @@ Switches a light, dims it, sets its colour or makes it alert, in one go.
 
 A number given with a fraction, such as a `bri` of 99.6, is rounded to the nearest whole number, as deCONZ v2 rounds it.
 
-![Three rows. On top, the body of a PUT to light 7 as the client wrote it: alert select, ct 300, on true, xy 0.6 and 0.35, bri 200. In the middle, seven commands in a fixed order, left to right: on when true, bri or bri_inc, effect none, one colour of xy, ct, ct_inc or hue and sat, effect colorloop, alert, and off, a colour loop stopped first. Each key of the body sits over its command; ct sits over the colour too, dashed, not sent, because xy wins. At the bottom, the answer: a success for on, bri, xy and alert, in the commands' order. On the site each key drops from the body to its command, then the commands light up in turn with their successes.](../images/api-lights-commands.png)
+The keys of the body may come in any order. The commands go to the light in a fixed order, and the answer follows that order:
+
+![Three rows. On top, the body of a PUT to light 7 as the client wrote it: alert select, ct 300, on true, xy 0.6 and 0.35, bri 200. In the middle, seven commands in a fixed order, left to right: on when true, bri or bri_inc, effect none, one colour of xy, ct, ct_inc or hue and sat, effect colorloop, alert, and off, with a colour loop stopped first. Each key of the body sits over its command. ct sits over the colour too, dashed and not sent, because xy wins. At the bottom, the answer has a success for on, bri, xy and alert, in the order of the commands.](../images/api-lights-commands.png)
 
 One colour is set at a time: `xy` before `ct`, before `ct_inc`, before `hue` and `sat`. A colour, and `effect`, is refused while the light is off, unless the body also has `"on": true` or the light's `config.color.execute_if_off` is `true`.
+
+A `ct` is brought into the light's range once the gateway knows it, and always into the range of the command, 153 to 500 mired:
 
 ![A mired scale from 0 to 700, kelvin under it, warmer to the right, with the ct command's range of 153 to 500 shaded behind two lights. For the IKEA bulb, whose range is 250 to 454, a ct of 100 is sent as 250 and one of 600 as 454. For a light whose range isn't known yet, 100 is sent as 153 and 600 as 500: only the command's range applies.](../images/api-lights-ct.png)
 
@@ -315,7 +319,7 @@ The answer is a list of entries, in this order:
 2. Error 5, if it comes.
 3. One entry per key that is carried out, in the order it goes to the light: `on` when it is `true`, `bri` or `bri_inc`, `effect` when it is `none`, the colour, `effect` when it is `colorloop`, `alert`, then `on` when it is `false`.
 
-`transitiontime`, `wrap` and `colorloopspeed` get no entry, and neither does an ignored `bri`. A success gives the value that was sent, such as 254 for a `bri` of 255; `bri_inc` and `ct_inc` give the brightness or colour temperature they lead to, at `/state/bri` and `/state/ct`. A success means the gateway has taken the commands, not that the light has carried them out: [Lifecycle](#lifecycle) shows what follows.
+`transitiontime`, `wrap` and `colorloopspeed` get no entry, and neither does an ignored `bri`. A success gives the value that was sent, such as 254 for a `bri` of 255; `bri_inc` and `ct_inc` give the brightness or colour temperature they lead to, at `/state/bri` and `/state/ct`. A success means the gateway has taken the commands, not that the light has carried them out yet. [Lifecycle](#lifecycle) shows what follows.
 
 **Errors**
 
@@ -387,15 +391,19 @@ Each key is answered at its own address, in the order of the keys' names, with t
 
 ## Lifecycle
 
-![A sequence between a client, the gateway and bulb 5. The client's PUT of bri 254 is answered at once with its success, highlighted: the commands are taken, not yet done. The gateway sends the bulb Move to Level and gets its APS confirm. A GET meanwhile still shows bri 180, what the light said last. Then the bulb reports level 254, and the gateway sends the client a changed event of the light's whole state, highlighted too. On the site the messages play in order.](../images/api-lights-change.png)
+The answer to Set a light's state comes before the light has done anything. A client learns that the light has carried out the commands from the light's `changed` event. Until then, GET shows what the light said last:
 
-The gateway goes on after the answer until the light says it is at its values:
+![A sequence between a client, the gateway and bulb 5. The PUT of bri 254 is answered at once with its success, which is highlighted: the commands are taken, not yet done. The gateway sends the bulb Move to Level and gets its APS confirm. A GET in the meantime still shows bri 180, what the light said last. Then the bulb reports level 254, and the gateway sends the client a changed event with the whole state of the light, highlighted too.](../images/api-lights-change.png)
 
-![A state machine, its states named as GET of a request on /devices names them: the commands are queued, sent, then the value is waited for in verifying. When the light is heard at its value, the change is finished. The finished result is highlighted. Not heard so within 5 seconds, the value is read back; still not at its value 5 seconds after the read, the commands are sent again. A refusal ends it at once, and 180 seconds after its start it has failed. On the site two cases play in real time: a report lost and read back, and a light that missed the command and is sent it again.](../images/api-lights-statechange.png)
+After the answer, the gateway follows the change until the light says it is at its values. If a report is lost, it reads the value back, and if the light missed the command, it sends it again. The states below have the names that GET of a request on `/devices` gives them:
 
-A later PUT that sets the same state replaces a change still open. A change that ends refused or failed tells nothing of its own: GET keeps what the light said last.
+![A state machine. The commands are queued, then sending, and once the frame is confirmed the change is verifying, where the value is waited for. When the light is heard at its value, the change is finished, the highlighted result. A send that fails, or gets no confirm within 20 seconds, is queued again. If the light isn't heard at its value within 5 seconds, the value is queued for a read and read back. If the light is still not at its value 5 seconds after the read, the commands are sent again. A refusal ends the change at once, and 180 seconds after its start it has failed. Under the machine, GET shows bri 180 until the light says 254.](../images/api-lights-statechange.png)
 
-![Two charts of brightness over 10 seconds, after a PUT of bri 254 from 180 answered at once with 254. With a transitiontime of 20, the light's own level ramps up in 2 seconds; GET's bri steps up with each of its reports, to 254 after 2.4 seconds, and the change finishes there, though it would have waited 5 seconds. With a transitiontime of 80, the level ramps for 8 seconds, GET's bri climbs in four reports, and the gateway waits 9 seconds, the transition and one more, before it reads back. On the site a playhead runs the charts in real time and GET's value follows it.](../images/api-lights-transition.png)
+A later PUT that sets the same state replaces a change still open. A change that ends refused or failed sends no event of its own, and GET keeps what the light said last.
+
+With a `transitiontime`, the light moves to its value gradually, and GET follows its reports on the way. The gateway waits 5 seconds for the value, or the transition and 1 second more when that is longer, so a slow transition isn't read back or sent again halfway:
+
+![Two charts of brightness over 10 seconds, after a PUT of bri 254 from 180 that is answered at once with 254. With a transitiontime of 20, the light's own level ramps up in 2 seconds. The bri that GET gives steps up with each report, to 254 after 2.4 seconds, and the change finishes there, though the gateway would have waited 5 seconds. With a transitiontime of 80, the level ramps up for 8 seconds, and GET's bri climbs in four reports. Here the gateway would have waited 9 seconds, the transition and 1 second more, before it read the value back.](../images/api-lights-transition.png)
 
 ## Errors
 
