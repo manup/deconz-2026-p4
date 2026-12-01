@@ -83,10 +83,15 @@ const ModelDevice *RestDevices_Find(const Model *model, DcStr uniqueId);
    neither. */
 int RestDevices_Neighbors(const Model *model, DcStr uniqueId, JsonWrite *out);
 
-/* GET /devices/<uniqueid>/position, p4's own and a draft for comment: the device's place on
-   the web app's map, kept in zll.db's device_gui, {"pinned": true, "x", "y"} in the map's
-   units with the coordinator at 0, 0, or {"pinned": false} where the map places it itself. */
-void RestDevices_Position(const ModelDevice *device, JsonWrite *out);
+/* The IEEE address of uniqueId's device, or of the coordinator's uniqueid, which /devices does
+   not list: what …/position places; 0 for neither. */
+uint64_t RestDevices_Placeable(const Model *model, DcStr uniqueId);
+
+/* GET /devices/<uniqueid>/position, p4's own and a draft for comment: the place on the web
+   app's map of ieee, a device or the coordinator (RestDevices_Placeable), kept in zll.db's
+   device_gui, {"pinned": true, "x", "y"} in the map's units, or {"pinned": false} where the
+   map places it itself. */
+void RestDevices_Position(const Model *model, uint64_t ieee, JsonWrite *out);
 
 /* A PUT of …/position read: {"x", "y"}, whole numbers within MODEL_KEEP_PIN_MAX, pins
    it there, {"pinned": true} beside them too; {"pinned": false} lets it go. 1 and *out,

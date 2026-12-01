@@ -100,7 +100,8 @@ static void restCommands(const RestCall *call, const RestDevicesRoute *path)
 /* …/position: the device's place on the map, or a PUT's, kept */
 static void restPosition(const RestCall *call, const RestDevicesRoute *path)
 {
-    const ModelDevice *device = RestDevices_Find(CoreActor_Model(), path->device);
+    const Model *model = CoreActor_Model();
+    uint64_t ieee = RestDevices_Placeable(model, path->device);
     RestAnswer *answer = call->answer;
     const char *fault;
     RestDevicesPosition position;
@@ -108,7 +109,7 @@ static void restPosition(const RestCall *call, const RestDevicesRoute *path)
     char text[64];
     U_SStream ss;
 
-    if (!device)
+    if (ieee == 0)
     {
         RestApi_NotAvailableResource(answer, call->route);
         return;
@@ -117,7 +118,7 @@ static void restPosition(const RestCall *call, const RestDevicesRoute *path)
     if (Http_IsGet(call->method))
     {
         answer->status = 200;
-        RestDevices_Position(device, &answer->json);
+        RestDevices_Position(model, ieee, &answer->json);
         return;
     }
 
@@ -150,7 +151,7 @@ static void restPosition(const RestCall *call, const RestDevicesRoute *path)
         return;
     }
 
-    if (CoreActor_Pin(device->ieee, position.isPinned, position.x, position.y) != DC_OK)
+    if (CoreActor_Pin(ieee, position.isPinned, position.x, position.y) != DC_OK)
     {
         RestApi_Error(answer, 500, REST_ERR_INTERNAL, call->route->path.address, DC_STR("the place was not taken"));
         return;
@@ -159,7 +160,7 @@ static void restPosition(const RestCall *call, const RestDevicesRoute *path)
     answer->status = 200;
     JsonWrite_ArrayBegin(&answer->json);
     RestApi_SuccessBegin(&answer->json, DcStr_Make(address, U_sstream_pos(&ss)));
-    RestDevices_Position(device, &answer->json);
+    RestDevices_Position(model, ieee, &answer->json);
     RestApi_SuccessEnd(&answer->json);
     JsonWrite_ArrayEnd(&answer->json);
 }

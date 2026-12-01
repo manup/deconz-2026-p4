@@ -65,6 +65,10 @@ typedef struct CoreActorSave
     int hasVirtual;
     ModelKeptVirtualWrite virtual;
     uint16_t deleteSensor;          /* a sensor deleted alone, its row to delete; 0: none */
+    uint64_t coordinatorPin;        /* the coordinator whose place to write, or to let go; 0: none */
+    uint8_t isCoordinatorPinned;
+    int32_t coordinatorPinX;
+    int32_t coordinatorPinY;
 } CoreActorSave;
 
 typedef struct CoreActor
@@ -100,6 +104,7 @@ typedef struct CoreActor
     int isSaving;
     uint8_t isSaveDue[MODEL_DEVICE_MAX];
     uint8_t isItemsDue[MODEL_DEVICE_MAX];   /* an item of it changed */
+    uint64_t coordinatorPinDue;     /* the coordinator whose place changed; 0: none */
     int isRestored;                 /* the kept devices and sensors restored: the Daylight sensor may be made */
     uint32_t daylightAtMs;          /* the Daylight sensor's next reckoning (core_daylight.h) */
     uint32_t sensorDeleteCount;
@@ -943,6 +948,10 @@ static DcStatus coreActorSaveJob(SqlDb *db, void *context)
     if (status == DC_OK && save->deleteSensor != 0)
         status = ModelKeep_DeleteSensor(db, save->deleteSensor);
 
+    if (status == DC_OK && save->coordinatorPin != 0)
+        status = ModelKeep_WriteCoordinatorPin(db, save->coordinatorPin, save->isCoordinatorPinned,
+                                               save->coordinatorPinX, save->coordinatorPinY);
+
     return status;
 }
 
@@ -1094,6 +1103,28 @@ static int coreActorSaveGroup(CoreActorSave *save)
     return 0;
 }
 
+/* the coordinator's place, 1 when one was due; tried again at the next turn when the store takes none */
+static int coreActorSaveCoordinatorPin(CoreActorSave *save)
+{
+    const Model *model = &s_coreActor.model;
+
+    if (s_coreActor.coordinatorPinDue == 0)
+        return 0;
+
+    save->coordinatorPin = s_coreActor.coordinatorPinDue;
+    save->isCoordinatorPinned = model->coordinatorPinned == save->coordinatorPin;
+    save->coordinatorPinX = model->coordinatorPinX;
+    save->coordinatorPinY = model->coordinatorPinY;
+
+    if (Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_SAVE, &s_coreActor.saveJob) == DC_OK)
+    {
+        s_coreActor.coordinatorPinDue = 0;
+        s_coreActor.isSaving = 1;
+    }
+
+    return 1;
+}
+
 /* a virtual sensor's row, or the row of a sensor deleted alone; tried again at the next turn when
    the store takes none */
 static void coreActorSaveSensor(CoreActorSave *save)
@@ -1160,9 +1191,10 @@ static void coreActorSaveRows(void)
     save->hasResourceLink = 0;
     save->hasRule = 0;
     save->deleteSensor = 0;
+    save->coordinatorPin = 0;
 
     if (coreActorSaveRule(save) || coreActorSaveSchedule(save) || coreActorSaveResourceLink(save) ||
-        coreActorSaveScene(save) || coreActorSaveGroup(save))
+        coreActorSaveScene(save) || coreActorSaveGroup(save) || coreActorSaveCoordinatorPin(save))
         return;
 
     coreActorSaveSensor(save);
@@ -1193,6 +1225,7 @@ static void coreActorSaveNext(void)
         save->hasResourceLink = 0;
         save->hasRule = 0;
         save->deleteSensor = 0;
+        save->coordinatorPin = 0;
 
         if (s_coreActor.isItemsDue[i])
             (void)Model_StoreItems(&s_coreActor.model, device, s_coreActor.isFlushing, &save->items);
@@ -1248,6 +1281,9 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
             coreActorRestoreRules();
             s_coreActor.model.groups.allAddress = s_coreActor.kept.allGroup;
             s_coreActor.model.keptBridgeId = s_coreActor.kept.bridgeId;
+            s_coreActor.model.coordinatorPinned = s_coreActor.kept.coordinatorPinned;
+            s_coreActor.model.coordinatorPinX = s_coreActor.kept.coordinatorPinX;
+            s_coreActor.model.coordinatorPinY = s_coreActor.kept.coordinatorPinY;
             Dc_memcpy(s_coreActor.model.keptUuid, s_coreActor.kept.uuid, sizeof(s_coreActor.model.keptUuid));
             Model_RestoreRestIds(&s_coreActor.model, &s_coreActor.kept.lights, &s_coreActor.kept.sensors);
             Model_RestoreVirtuals(&s_coreActor.model, s_coreActor.kept.virtuals, s_coreActor.kept.virtualCount);
@@ -1921,16 +1957,36 @@ DcStatus CoreActor_Cancel(uint32_t id)
 
 DcStatus CoreActor_Pin(uint64_t ieee, int isPinned, int32_t x, int32_t y)
 {
-    const ModelDevice *found = Model_DeviceOf(&s_coreActor.model, ieee);
+    Model *model = &s_coreActor.model;
+    const ModelDevice *found = Model_DeviceOf(model, ieee);
     ModelDevice *device;
 
-    if (!found)
+    if (!found && (ieee == 0 || ieee != model->coordinator))
         return DC_ERR_NOT_FOUND;
-
-    device = &s_coreActor.model.devices[found - s_coreActor.model.devices];
 
     if (isPinned && (x < -MODEL_KEEP_PIN_MAX || x > MODEL_KEEP_PIN_MAX || y < -MODEL_KEEP_PIN_MAX || y > MODEL_KEEP_PIN_MAX))
         return DC_ERR_INVALID;
+
+    /* the coordinator, no device of the model: its place kept apart, in its own row */
+    if (!found)
+    {
+        model->coordinatorPinned = 0;
+        model->coordinatorPinX = 0;
+        model->coordinatorPinY = 0;
+
+        if (isPinned)
+        {
+            model->coordinatorPinned = ieee;
+            model->coordinatorPinX = x;
+            model->coordinatorPinY = y;
+        }
+
+        s_coreActor.coordinatorPinDue = ieee;
+        coreActorSaveNext();
+        return DC_OK;
+    }
+
+    device = &model->devices[found - model->devices];
 
     device->isPinned = isPinned != 0;
     device->pinX = 0;

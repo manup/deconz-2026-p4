@@ -139,18 +139,44 @@ const ModelDevice *RestDevices_Find(const Model *model, DcStr uniqueId)
     return Model_DeviceOf(model, ieee);
 }
 
-void RestDevices_Position(const ModelDevice *device, JsonWrite *out)
+uint64_t RestDevices_Placeable(const Model *model, DcStr uniqueId)
 {
+    const ModelDevice *device = RestDevices_Find(model, uniqueId);
+    uint64_t ieee;
+
+    if (device)
+        return device->ieee;
+
+    if (!model || ModelUid_DeviceOf(uniqueId, &ieee) != DC_OK || ieee != model->coordinator)
+        return 0;
+
+    return ieee;
+}
+
+void RestDevices_Position(const Model *model, uint64_t ieee, JsonWrite *out)
+{
+    const ModelDevice *device = Model_DeviceOf(model, ieee);
+    int isPinned = ieee != 0 && model->coordinatorPinned == ieee;
+    int32_t x = model->coordinatorPinX;
+    int32_t y = model->coordinatorPinY;
+
+    if (device)
+    {
+        isPinned = device->isPinned;
+        x = device->pinX;
+        y = device->pinY;
+    }
+
     JsonWrite_ObjectBegin(out);
     JsonWrite_Key(out, DC_STR("pinned"));
-    JsonWrite_Bool(out, device->isPinned);
+    JsonWrite_Bool(out, isPinned);
 
-    if (device->isPinned)
+    if (isPinned)
     {
         JsonWrite_Key(out, DC_STR("x"));
-        JsonWrite_Int(out, device->pinX);
+        JsonWrite_Int(out, x);
         JsonWrite_Key(out, DC_STR("y"));
-        JsonWrite_Int(out, device->pinY);
+        JsonWrite_Int(out, y);
     }
 
     JsonWrite_ObjectEnd(out);

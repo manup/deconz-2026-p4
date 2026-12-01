@@ -17,7 +17,9 @@
    (model_keep.h): its row and descriptors, and no names, as the suite gives the model no
    DDF and so it has no sub-device to hold them. In a second run on the same file the
    actor loads it before the network starts, and, as legacy does without the names, its
-   announcement has it interviewed again. */
+   announcement has it interviewed again. In the first run the coordinator is put on the map
+   by an actor of the suite's on the core queue, as the REST API's actor puts it; the file
+   keeps its place in a devices row of its own, and the second run reads it back. */
 
 #include <stdio.h>
 #include <string.h>
@@ -41,10 +43,14 @@
 #define TEST_QUIET_IEEE 0x00212EFFFF0D0E0Fu
 #define TEST_QUIET_ADDRESS 0x1234
 #define TEST_COORDINATOR_IEEE 0x00212EFFFF0E212Eu
+#define TEST_PINNER RT_ACTOR_TEST_FIRST   /* on the core queue: puts the coordinator on the map */
+#define TEST_PIN_X 300
+#define TEST_PIN_Y (-150)
 
 typedef struct Test
 {
     struct am_actor net;
+    struct am_actor pinner;
     U_Semaphore started;
     U_Semaphore answered;
     U_Semaphore done;
@@ -54,6 +60,7 @@ typedef struct Test
     int isQuietDone;
     int hasPosted;
     int hasFailed;
+    DcStatus pinned;                /* CoreActor_Pin's answer on the core queue */
 } Test;
 
 static Test s_test;
@@ -225,6 +232,28 @@ static void testAnnounce(uint64_t ieee, uint16_t networkAddress)
     testSendToModel(msg);
 }
 
+/* On the core queue, as the REST API's actor: the coordinator put on the map. */
+static int testOnPin(struct am_message *msg)
+{
+    (void)msg;
+    s_test.pinned = CoreActor_Pin(TEST_COORDINATOR_IEEE, 1, TEST_PIN_X, TEST_PIN_Y);
+    return AM_CB_STATUS_OK;
+}
+
+/* The pinner asked to put the coordinator on the map; a message holds a tag at least. */
+static void testPin(void)
+{
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_NET0, TEST_PINNER, 1);
+
+    if (msg)
+    {
+        Rt_Api()->msg_put_u16(msg, 0);
+        Rt_Api()->msg_put_u8(msg, 0);
+    }
+
+    testSendToModel(msg);
+}
+
 /* The network up, as the net actor tells its client: the model learns the coordinator from it. */
 static void testState(void)
 {
@@ -257,8 +286,9 @@ static int testStart(const char *path)
         return 0;
 
     AM_INIT_ACTOR(&s_test.net, RT_ACTOR_NET0, testOnMessage);
+    AM_INIT_ACTOR(&s_test.pinner, TEST_PINNER, testOnPin);
 
-    if (Rt_RegisterActor(&s_test.net, TEST_NET_QUEUE) != DC_OK ||
+    if (Rt_RegisterActor(&s_test.net, TEST_NET_QUEUE) != DC_OK || Rt_RegisterActor(&s_test.pinner, RT_QUEUE_CORE) != DC_OK ||
         Supervisor_Init(s_components, 3, testOnDone) != DC_OK)
         return 0;
 
@@ -281,6 +311,9 @@ static void testKept(const char *path)
           DC_TEXT_GET(kept.devices[0].model).length == 0,
           "it keeps the plug's descriptors as its interview found them, no names without a sub-device; the device "
           "that never answered is not kept");
+    CHECK(kept.coordinatorPinned == TEST_COORDINATOR_IEEE && kept.coordinatorPinX == TEST_PIN_X &&
+              kept.coordinatorPinY == TEST_PIN_Y,
+          "and the coordinator's place, in a devices row of its own, which is no device's");
 
     if (db)
         Sql_Close(db);
@@ -311,6 +344,12 @@ int main(int argc, char **argv)
     CHECK(testStart(argv[2]), "the runtime, the store, the model and the scripted network start");
     U_thread_semaphore_wait(&s_test.started);
     testState();
+
+    /* after the state on the same queue: the coordinator is known when it is put */
+    s_test.pinned = DC_ERR_NOT_FOUND;
+    if (!isSecond)
+        testPin();
+
     testAnnounce(TEST_PLUG_IEEE, TEST_PLUG_ADDRESS);
     testAnnounce(TEST_QUIET_IEEE, TEST_QUIET_ADDRESS);
     U_thread_semaphore_wait(&s_test.answered);
@@ -341,6 +380,15 @@ int main(int argc, char **argv)
     CHECK(model->coordinator == TEST_COORDINATOR_IEEE,
           "the network's state message gives the model the coordinator's address, which every binding names");
     CHECK(stats.sendsFailed == 0 && stats.messagesRefused == 0, "and no message was lost on the way");
+
+    if (isSecond)
+        CHECK(model->coordinatorPinned == TEST_COORDINATOR_IEEE && model->coordinatorPinX == TEST_PIN_X &&
+                  model->coordinatorPinY == TEST_PIN_Y,
+              "the coordinator's place, kept by the first run, read back");
+    else
+        CHECK(s_test.pinned == DC_OK && model->coordinatorPinned == TEST_COORDINATOR_IEEE,
+              "the coordinator, no device of the model, put on the map by its address");
+
     testKept(argv[2]);
     return Harness_Finish("integration.core_actor");
 }

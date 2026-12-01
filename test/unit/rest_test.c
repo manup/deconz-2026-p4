@@ -292,14 +292,24 @@ static int testPosition(const char *body, RestDevicesPosition *position, const c
 }
 
 /* GET and PUT /devices/<uniqueid>/position: the route; a device's place as JSON, pinned
-   or not; a PUT's body read: a place, a place let go, each fault by its member. */
-static void testPositions(void)
+   or not, and the coordinator's by its uniqueid; a PUT's body read: a place, a place let go,
+   each fault by its member. The model is the neighbours' test's. */
+static void testPlace(uint64_t ieee, const char *expected)
 {
-    RestDevicesPosition position;
-    ModelDevice device;
-    const char *fault;
     JsonWrite out;
     DcStr text;
+
+    JsonWrite_Init(&out, s_json, sizeof(s_json));
+    RestDevices_Position(&s_model, ieee, &out);
+    CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strcmp(s_json, expected) == 0, expected);
+}
+
+static void testPositions(void)
+{
+    const uint64_t coordinator = 0x00212EFFFF0A0B0Cu;
+    RestDevicesPosition position;
+    ModelDevice *device = (ModelDevice *)Model_DeviceOf(&s_model, 0xF0D1B8FFFE000001u);
+    const char *fault;
 
     testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01/position", HTTP_METHOD_PUT);
     CHECK(s_devices.kind == REST_DEVICES_POSITION && s_devices.isMethodKnown &&
@@ -310,17 +320,23 @@ static void testPositions(void)
     testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01/position", HTTP_METHOD_DELETE);
     CHECK(s_devices.kind == REST_DEVICES_POSITION && !s_devices.isMethodKnown, "no DELETE of it");
 
-    Dc_memset(&device, 0, sizeof(device));
-    JsonWrite_Init(&out, s_json, sizeof(s_json));
-    RestDevices_Position(&device, &out);
-    CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strcmp(s_json, "{\"pinned\":false}") == 0, "a device the map places");
-    device.isPinned = 1;
-    device.pinX = -120;
-    device.pinY = 45;
-    JsonWrite_Init(&out, s_json, sizeof(s_json));
-    RestDevices_Position(&device, &out);
-    CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strcmp(s_json, "{\"pinned\":true,\"x\":-120,\"y\":45}") == 0,
-          "one put in its place");
+    CHECK(device && RestDevices_Placeable(&s_model, DC_STR("f0:d1:b8:ff:fe:00:00:01")) == device->ieee &&
+              RestDevices_Placeable(&s_model, DC_STR("00:21:2e:ff:ff:0a:0b:0c")) == coordinator &&
+              RestDevices_Placeable(&s_model, DC_STR("00:21:2e:ff:ff:0a:0b:0d")) == 0 &&
+              RestDevices_Placeable(&s_model, DC_STR("notamac")) == 0,
+          "a device and the coordinator are placed, nothing else");
+    testPlace(device->ieee, "{\"pinned\":false}");
+    device->isPinned = 1;
+    device->pinX = -120;
+    device->pinY = 45;
+    testPlace(device->ieee, "{\"pinned\":true,\"x\":-120,\"y\":45}");
+    testPlace(coordinator, "{\"pinned\":false}");
+    s_model.coordinatorPinned = coordinator;
+    s_model.coordinatorPinX = 300;
+    s_model.coordinatorPinY = -150;
+    testPlace(coordinator, "{\"pinned\":true,\"x\":300,\"y\":-150}");
+    s_model.coordinatorPinned = 0x00212EFFFF001234u;
+    testPlace(coordinator, "{\"pinned\":false}");
 
     CHECK(testPosition("{\"x\": -120, \"y\": 45}", &position, &fault) && position.isPinned && position.x == -120 &&
               position.y == 45,

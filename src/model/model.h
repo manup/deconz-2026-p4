@@ -124,7 +124,7 @@ typedef struct ModelDevice
     uint32_t framesFailed;          /* of those, failed */
     int isUnreachable;              /* more than DEVICE_UNREACHABLE_AFTER failed in a row: not visited until heard */
     uint8_t isPinned;               /* put on the web app's map by its user, kept in device_gui (model_keep.h) */
-    int32_t pinX;                   /* where, in the map's units, the coordinator at 0, 0; while isPinned */
+    int32_t pinX;                   /* where, in the map's units; while isPinned */
     int32_t pinY;
 } ModelDevice;
 
@@ -243,6 +243,10 @@ typedef struct Model
     ModelNames names;
     uint64_t coordinator;           /* the network's own IEEE address, once it is up; 0 before */
     uint64_t keptBridgeId;          /* deCONZ v2's bridge id kept in zll.db; 0: none */
+    uint64_t coordinatorPinned;     /* the coordinator put on the web app's map by its user, whose place
+                                       is below, kept in its device_gui row (model_keep.h); 0: none */
+    int32_t coordinatorPinX;        /* in the map's units */
+    int32_t coordinatorPinY;
     char keptUuid[MODEL_UUID_SIZE]; /* deCONZ v2's gateway uuid kept in zll.db; empty: none */
     uint32_t defCount;
     ModelItemDef defs[MODEL_ITEM_DEF_MAX];
