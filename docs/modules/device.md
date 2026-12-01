@@ -50,7 +50,7 @@ Interview, bind round, item read and state change all work like this. A machine 
 
 ![The interview's states as rounded boxes in two rows. Along the top: IDLE, then NODE_DESC, ACTIVE_EP and SIMPLE_DESC, each asking one ZDP question; along the bottom, right to left: BASIC, READ and DONE, which is highlighted. SIMPLE_DESC loops once per endpoint and READ once per item a matchexpr reads. Three shortcuts lead straight to DONE: no endpoints, no endpoint serving Basic, nothing to read. In any state that asks, the third failed attempt leads to FAILED, and a START from FAILED begins at NODE_DESC again. On the site it plays a device with two endpoints whose first simple descriptor answer is lost: the state asks again under a new step, and the interview goes on to DONE.](../images/device-interview.png)
 
-A full network costs no attempt: the interview tries the same step again a second later.
+A full network costs no attempt: the interview asks again a second later.
 
 ### Binding rounds
 
