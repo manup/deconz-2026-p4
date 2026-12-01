@@ -68,8 +68,6 @@ def build():
     # motion: three requests in turn, each a token along its path
     m = motion.Motion(f, 'api-config-unlock', period=13)
     cy = yc + BH + 44
-    m.still(motion.text(MX, cy, 'a client on the gateway itself gets a key at any time; one on another host only '
-                        'within the seconds of the unlock', 'f-sub'))
 
     def say(t0, t1, words):
         m.at(t0, t1, m.text(MX, cy, words, 'f-sub'), 0)
