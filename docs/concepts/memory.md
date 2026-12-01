@@ -50,7 +50,7 @@ When a share is full, the new work is refused and counted, and the program goes 
 - An arena that runs out hands out nothing, and the work that asked for it ends. A script run stops with an error; a DDF that doesn't fit is left out.
 - The queues are taken whole at start-up. If they don't fit the runtime's memory, the build fails or the program doesn't start.
 - When SQLite's heap runs out, the job fails, its writes are rolled back, and the actor that lent it is told.
-- When no body slot is free or an answer doesn't fit the store, the client gets a 503.
+- A request that finds no body slot free waits for one, and gets a 503 if none is free within 2 s. An answer that doesn't fit the store is a 503 too.
 
 The main shares report their size, use, peak and refusals to the web app's stats page, so a share running short shows up there first.
 

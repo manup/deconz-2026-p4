@@ -9,5 +9,5 @@ Arrows:    three framed groups in order: a file; a request a handler answers (re
            slot, the handler writes the body into the store and answers with its id, the actor reads
            it piece by piece and lets it go); a request whose answer is late
 Highlight: the late answer, which is what gives the slot back
-Left out:  message field lists, CORS and policy headers, 503 when no slot is free, 414, WebSocket
+Left out:  message field lists, CORS and policy headers, the wait for a free slot, 414, WebSocket
            upgrades (the same path, answered 101), pipelining, the connection's own timeouts

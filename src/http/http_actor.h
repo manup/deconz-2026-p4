@@ -22,8 +22,9 @@
    with a body slot, the request's body in it. The answer's body is the handler's object
    in the store (HttpActor_Store, http_store.h), of any length, sent from there in pieces
    of HTTP_ACTOR_PIECE_BYTES and let go once sent; the request is answered 504 when the
-   answer has not come in
-   HTTP_ACTOR_ANSWER_MS, or 503 when no slot is free; another method is 405.
+   answer has not come in HTTP_ACTOR_ANSWER_MS. A request that finds every slot lent
+   waits for one, oldest first, and is answered 503 when none is let go in
+   HTTP_ACTOR_WAIT_MS; another method is 405.
 
    A WebSocket handshake (RFC 6455) is checked here, 426 for another version and 400
    for a bad key, and goes to the handler as an upgrade, which it takes with a 101. While
@@ -87,6 +88,7 @@
 #define HTTP_ACTOR_SLOT_COUNT 4             /* requests at the handlers at once, each its body's slot */
 #define HTTP_ACTOR_SLOT_BYTES HTTP_CONN_IN_MAX
 #define HTTP_ACTOR_ANSWER_MS 2000u
+#define HTTP_ACTOR_WAIT_MS 2000u            /* a request waits for a slot this long at most */
 #define HTTP_ACTOR_TEXT_MS 250u             /* a socket's texts passed at most so often, the latest kept */
 #define HTTP_ACTOR_QUEUE_MAX 32u            /* a socket's events that must arrive, not sent yet */
 #define HTTP_ACTOR_EVENT_SLOTS 4u           /* a site's latest events' places by default, as many as its slow readers need */
@@ -133,7 +135,8 @@ typedef struct HttpActorStats
     uint32_t files;                 /* answered from the table, 304s among them */
     uint32_t forwarded;
     uint32_t answerTimeouts;        /* 504 */
-    uint32_t slotsBusy;             /* 503 */
+    uint32_t slotsBusy;             /* 503: no slot let go in HTTP_ACTOR_WAIT_MS */
+    uint32_t slotsWaited;           /* requests that found every slot lent and waited */
     uint32_t connsOpen;
     uint32_t connsPeak;
     uint32_t slotsLent;

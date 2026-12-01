@@ -57,6 +57,8 @@ typedef struct HttpClient
     PlSocket socket;
     uint32_t slot;                  /* lent for its request, or being sent; HTTP_ACTOR_NO_SLOT */
     int isForwarded;
+    uint8_t isWaiting;              /* its request for its handler, every slot lent: it waits for one */
+    uint64_t waitingSinceMs;
     int isHandshake;                /* its request a WebSocket's */
     int isSocket;
     uint8_t sites;                  /* its listener's, a bit each of the config's sites */
@@ -94,6 +96,7 @@ typedef struct HttpActor
     uint16_t ports[HTTP_ACTOR_LISTENER_MAX];
     HttpClient clients[HTTP_ACTOR_CONN_MAX];
     HttpSlotState slotStates[HTTP_ACTOR_SLOT_COUNT];
+    uint32_t waitingCount;          /* clients whose request waits for a slot */
     HttpEvents events[HTTP_ACTOR_SITE_MAX]; /* each site's slots of latest events, and who holds which */
     uint32_t places[HTTP_ACTOR_EVENTS_MAX];     /* a latest event's object, by its place in s_http.events */
     uint8_t placeUsed[HTTP_ACTOR_EVENTS_MAX];
@@ -376,6 +379,7 @@ static void httpTellKinds(uint8_t site)
 
 /* A connection's body going to a file let go: one cut off before its end removed, its file
    no one's; one written is its handler's. */
+/* A body not its handler's yet: being written, or written and waiting for a slot; its file removed. */
 static void httpDropBody(HttpClient *client)
 {
     if (client->fileStep == HTTP_FILE_WRITING)
@@ -385,8 +389,35 @@ static void httpDropBody(HttpClient *client)
         s_http.stats.filesOpen--;
         s_http.stats.bodiesBroken++;
     }
+    else if (client->fileStep == HTTP_FILE_AT_HANDLER && !client->isForwarded)
+    {
+        (void)Pl_FileRemove(client->filePath);
+        s_http.stats.bodiesBroken++;
+    }
 
     client->fileStep = HTTP_FILE_NONE;
+}
+
+/* A request for its handler that finds every slot lent: it waits for one, behind those
+   waiting already. */
+static void httpWait(HttpClient *client, uint64_t nowMs)
+{
+    if (client->isWaiting)
+        return;
+
+    client->isWaiting = 1;
+    client->waitingSinceMs = nowMs;
+    s_http.waitingCount++;
+    s_http.stats.slotsWaited++;
+}
+
+static void httpStopWaiting(HttpClient *client)
+{
+    if (client->isWaiting)
+    {
+        client->isWaiting = 0;
+        s_http.waitingCount--;
+    }
 }
 
 static void httpCloseClient(HttpClient *client)
@@ -414,6 +445,7 @@ static void httpCloseClient(HttpClient *client)
     httpReleaseObject(client);
     httpCloseSentFile(client);
     httpDropBody(client);
+    httpStopWaiting(client);
 
     s_http.stats.framesRefused += client->conn.stats.framesRefused;
     s_http.stats.textsIgnored += client->conn.stats.textsIgnored;
@@ -535,34 +567,46 @@ static uint32_t httpLendSlot(void)
     return HTTP_ACTOR_NO_SLOT;
 }
 
+/* A request that does not reach its handler, answered status: its body's file, which the
+   handler never had, removed. */
+static void httpRefuseForward(HttpClient *client, uint16_t status, uint64_t nowMs)
+{
+    httpDropBody(client);
+    httpStopWaiting(client);
+    client->isHandshake = 0;
+    httpAnswerEmpty(client, status, nowMs);
+}
+
 static void httpForward(HttpClient *client, uint64_t nowMs)
 {
     HttpMsgRequest request;
     struct am_message *msg;
     DcStr host = DC_STR("");
-    uint32_t slot;
+    uint32_t slot = HTTP_ACTOR_NO_SLOT;
 
     if (client->conn.request.path.length > HTTP_MSG_PATH_MAX || client->conn.request.query.length > HTTP_MSG_PATH_MAX)
     {
-        httpAnswerEmpty(client, 414, nowMs);
+        httpRefuseForward(client, 414, nowMs);
         return;
     }
 
-    slot = httpLendSlot();
+    /* none passes those waiting already */
+    if (client->isWaiting || s_http.waitingCount == 0)
+        slot = httpLendSlot();
 
     if (slot == HTTP_ACTOR_NO_SLOT)
     {
-        s_http.stats.slotsBusy++;
-        httpAnswerEmpty(client, 503, nowMs);
+        httpWait(client, nowMs);
         return;
     }
 
+    httpStopWaiting(client);
     msg = Rt_NewMessage(RT_ACTOR_HTTP, httpSite(client)->handler, HTTP_M_REQUEST);
 
     if (!msg)
     {
         httpFreeSlot(slot);
-        httpAnswerEmpty(client, 503, nowMs);
+        httpRefuseForward(client, 503, nowMs);
         return;
     }
 
@@ -601,13 +645,45 @@ static void httpForward(HttpClient *client, uint64_t nowMs)
     if (Rt_Send(msg) != DC_OK)
     {
         httpFreeSlot(slot);
-        httpAnswerEmpty(client, 503, nowMs);
+        httpRefuseForward(client, 503, nowMs);
         return;
     }
 
     client->slot = slot;
     client->isForwarded = 1;
     s_http.stats.forwarded++;
+
+    if (client->fileStep == HTTP_FILE_AT_HANDLER)
+        s_http.stats.bodiesToFiles++;
+}
+
+/* The requests waiting, oldest first, each forwarded with a slot let go. */
+static void httpServeWaiting(uint64_t nowMs)
+{
+    HttpClient *oldest;
+    HttpClient *client;
+    uint32_t i;
+
+    while (s_http.waitingCount > 0 && s_http.stats.slotsLent < HTTP_ACTOR_SLOT_COUNT)
+    {
+        oldest = 0;
+
+        for (i = 0; i < HTTP_ACTOR_CONN_MAX; i++)
+        {
+            client = &s_http.clients[i];
+
+            if (client->isOpen && client->isWaiting && (!oldest || client->waitingSinceMs < oldest->waitingSinceMs))
+                oldest = client;
+        }
+
+        if (!oldest)
+            break;
+
+        httpForward(oldest, nowMs);
+
+        if (oldest->isWaiting)
+            break;
+    }
 }
 
 /* A WebSocket's handshake as RFC 6455 §4.2.1 asks it, then its site's handler's to take. */
@@ -804,9 +880,6 @@ static void httpRouteHeld(HttpClient *client, uint64_t nowMs)
 
     client->fileStep = HTTP_FILE_HELD;
     httpForward(client, nowMs);
-
-    if (!client->isForwarded)
-        client->fileStep = HTTP_FILE_NONE;
 }
 
 /* A body taken into the file its handler named: made, and the body streamed to it. */
@@ -866,17 +939,6 @@ static void httpWriteBody(HttpClient *client, uint64_t nowMs)
     s_http.stats.filesOpen--;
     client->fileStep = HTTP_FILE_AT_HANDLER;
     httpForward(client, nowMs);
-
-    /* refused on the way, 503 or 414: the file never reached its handler */
-    if (!client->isForwarded)
-    {
-        (void)Pl_FileRemove(client->filePath);
-        s_http.stats.bodiesBroken++;
-        client->fileStep = HTTP_FILE_NONE;
-        return;
-    }
-
-    s_http.stats.bodiesToFiles++;
 }
 
 /* A socket's client's text frame kept as its latest, replacing one that waits. */
@@ -949,7 +1011,7 @@ static void httpTurnClient(HttpClient *client, uint8_t ready, uint64_t nowMs)
         if (client->fileStep == HTTP_FILE_WRITING && client->conn.state == HTTP_CONN_STREAM)
             httpWriteBody(client, nowMs);
 
-        if (!client->isForwarded && client->fileStep != HTTP_FILE_WRITING)
+        if (!client->isForwarded && !client->isWaiting && client->fileStep != HTTP_FILE_WRITING)
             next = HttpConn_Next(&client->conn, nowMs);
 
         if (next == 1)
@@ -1026,6 +1088,12 @@ static void httpTurnClient(HttpClient *client, uint8_t ready, uint64_t nowMs)
         httpAnswerEmpty(client, 504, nowMs);
     }
 
+    if (client->isWaiting && nowMs - client->waitingSinceMs >= HTTP_ACTOR_WAIT_MS)
+    {
+        s_http.stats.slotsBusy++;
+        httpRefuseForward(client, 503, nowMs);
+    }
+
     /* a socket that takes no frame in time holds the slot every socket is sent from */
     if (HttpConn_Expire(&client->conn, nowMs) && client->isSocket)
         s_http.stats.socketsSlow++;
@@ -1074,6 +1142,7 @@ static void httpAccept(PlSocket *listener, uint8_t sites, uint64_t nowMs)
         client->socket = socket;
         client->slot = HTTP_ACTOR_NO_SLOT;
         client->isForwarded = 0;
+        client->isWaiting = 0;
         client->isHandshake = 0;
         client->isSocket = 0;
         client->sites = sites;
@@ -1240,6 +1309,7 @@ static void httpPoll(void)
             httpTurnClient(s_http.polled[i], s_http.polls[i].ready, nowMs);
     }
 
+    httpServeWaiting(nowMs);
     httpLendEvent();
 }
 
@@ -1611,6 +1681,7 @@ static void httpReport(am_actor_id asker, uint16_t tag)
     Stats_Counter(&report, DC_STR("bodiesBroken"), s_http.stats.bodiesBroken);
     Stats_Counter(&report, DC_STR("filesSent"), s_http.stats.filesSent);
     Stats_Counter(&report, DC_STR("answerTimeouts"), s_http.stats.answerTimeouts);
+    Stats_Counter(&report, DC_STR("slotsWaited"), s_http.stats.slotsWaited);
     Stats_Counter(&report, DC_STR("upgrades"), s_http.stats.upgrades);
     Stats_Counter(&report, DC_STR("socketsOpen"), s_http.stats.socketsOpen);
     Stats_Counter(&report, DC_STR("eventsSent"), s_http.stats.eventsSent);
@@ -1661,6 +1732,7 @@ static int httpOnMessage(struct am_message *msg)
     if (msg->id == HTTP_M_ANSWER && httpSiteOf(msg->src, &site))
     {
         httpOnAnswer(msg);
+        httpServeWaiting(httpNow());
         return AM_CB_STATUS_OK;
     }
 

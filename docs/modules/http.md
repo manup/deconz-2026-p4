@@ -58,9 +58,9 @@ Files never leave the io thread. Everything else crosses to the handler and back
 
 ### The body slots
 
-Each request at a handler holds a body slot until its handler answers. Slots are few, so a request that finds none free is refused at once.
+Each request at a handler holds a body slot until its handler answers. Slots are few, so a request that finds none free waits for one, behind any that wait already. Handlers answer in milliseconds, so the wait is short. A request that gets no slot in 2 s is answered 503 with `Retry-After: 1`.
 
-![Four lanes, slot 0 to slot 3, over three seconds, and a lane of what the clients were answered. Requests a to h lend a slot each while their handler works. Request b's handler is slow: at 2.2 s, two seconds after it came, its client is answered 504, but its slot, highlighted, stays lent until the late answer at 2.9 s frees it. At 1.1 s all four slots are lent, so request h is answered 503 with Retry-After: 1, and a second later h comes again and gets slot 0.](../images/http-slots.png)
+![Four lanes, slot 0 to slot 3, over three seconds, and a lane of what the clients were answered. Requests a to h lend a slot each while their handler works. Request b's handler is slow: at 2.2 s, two seconds after it came, its client is answered 504, but its slot, highlighted, stays lent until the late answer at 2.9 s frees it. At 1.1 s all four slots are lent, so request h waits, shown as a dashed bar in the clients' lane, until e's answer frees slot 2 at 1.45 s. Then h takes slot 2.](../images/http-slots.png)
 
 A slow handler costs its client a 504, but it must still answer, however late, because only its answer frees the slot.
 
