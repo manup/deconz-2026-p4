@@ -22,7 +22,7 @@ SYMBOLS = ['MODEL_EVENT_ITEM_CHANGED', 'CoreActor_WatchModel', 'Rules_OnItem', '
            'CoreLog_ModelEvent']
 
 BH = 50
-OUT = [('REST actor', "its watch: a changed event for the event stream"),
+OUT = [('REST actor', "its watch: the part marked, its event told later"),
        ('rule', 'each rule it triggers checked; pending if every condition holds'),
        ('alarm', 'one of its devices may set it off'),
        ('saving', 'the device due: its items go with its next save'),

@@ -54,7 +54,7 @@ Every message ends with the same three steps, so a deadline a message moved or a
 
 ### One item changed
 
-![On the left, the device layer parses a report of state/on and sets it in the model, which tells MODEL_EVENT_ITEM_CHANGED through its one sink, the core actor, highlighted. From the core actor five numbered arrows fan out in order: 1, the REST actor's watch, a changed event for the event stream; 2, rule, each rule it triggers checked and marked pending if every condition holds; 3, alarm, where one of its devices may set it off; 4, saving, the device marked due so its items go with its next save; 5, core_log, a line with the item and its new value. On the site a token runs from the device layer through the sink to each in turn. The point: the model only reports, and the core actor is the one place an event fans out.](../images/core-events.png)
+![On the left, the device layer parses a report of state/on and sets it in the model, which tells MODEL_EVENT_ITEM_CHANGED through its one sink, the core actor, highlighted. From the core actor five numbered arrows fan out in order: 1, the REST actor's watch, which marks the light's part for a changed event told after the message; 2, rule, each rule it triggers checked and marked pending if every condition holds; 3, alarm, where one of its devices may set it off; 4, saving, the device marked due so its items go with its next save; 5, core_log, a line with the item and its new value. On the site a token runs from the device layer through the sink to each in turn. The point: the model only reports, and the core actor is the one place an event fans out.](../images/core-events.png)
 
 ### One timer
 
