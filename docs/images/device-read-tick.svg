@@ -159,8 +159,8 @@ figure.diagram .mo-device-read-tick-30 { animation-name: mo-device-read-tick-30;
 figure.diagram .mo-device-read-tick-31 { animation-name: mo-device-read-tick-31; }
 }
 @keyframes mo-device-read-tick-0 { 0.000% { opacity: 0; transform: translate(210px, 98px) } 0.001% { opacity: 0; transform: translate(210px, 98px) } 0.002% { opacity: 1; transform: translate(210px, 98px) } 96.591% { opacity: 1; transform: translate(1042px, 98px) } 97.045% { opacity: 0; transform: translate(1042px, 98px) } 100.000% { opacity: 0; transform: translate(1042px, 98px) } }
-@keyframes mo-device-read-tick-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 45.455% { opacity: 1 } 45.456% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-read-tick-2 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 45.455% { opacity: 1 } 45.456% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-1 { 0.000% { opacity: 1 } 45.455% { opacity: 1 } 45.456% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-2 { 0.000% { opacity: 1 } 45.455% { opacity: 1 } 45.456% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-read-tick-3 { 0.000% { opacity: 0 } 44.943% { opacity: 0 } 45.966% { opacity: 1 } 47.784% { opacity: 1 } 48.807% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-read-tick-4 { 0.000% { opacity: 0 } 45.455% { opacity: 0 } 45.456% { opacity: 1 } 51.136% { opacity: 1 } 51.137% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-read-tick-5 { 0.000% { opacity: 0 } 45.455% { opacity: 0 } 45.456% { opacity: 1 } 51.136% { opacity: 1 } 51.137% { opacity: 0 } 100.000% { opacity: 0 } }
@@ -186,8 +186,8 @@ figure.diagram .mo-device-read-tick-31 { animation-name: mo-device-read-tick-31;
 @keyframes mo-device-read-tick-25 { 0.000% { opacity: 0 } 85.227% { opacity: 0 } 85.228% { opacity: 1 } 90.909% { opacity: 1 } 90.910% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-read-tick-26 { 0.000% { opacity: 0 } 85.227% { opacity: 0 } 85.228% { opacity: 1 } 90.909% { opacity: 1 } 90.910% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-read-tick-27 { 0.000% { opacity: 0 } 90.398% { opacity: 0 } 91.420% { opacity: 1 } 93.239% { opacity: 1 } 94.261% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-read-tick-28 { 0.000% { opacity: 0 } 90.909% { opacity: 0 } 90.910% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-read-tick-29 { 0.000% { opacity: 0 } 90.909% { opacity: 0 } 90.910% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-read-tick-28 { 0.000% { opacity: 0 } 90.909% { opacity: 0 } 90.910% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-device-read-tick-29 { 0.000% { opacity: 0 } 90.909% { opacity: 0 } 90.910% { opacity: 1 } 100.000% { opacity: 1 } }
 @keyframes mo-device-read-tick-30 { 0.000% { opacity: 0 } 76.136% { opacity: 0 } 76.137% { opacity: 1 } 79.545% { opacity: 1 } 79.546% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-read-tick-31 { 0.000% { opacity: 0 } 76.136% { opacity: 0 } 76.137% { opacity: 1 } 79.545% { opacity: 1 } 79.546% { opacity: 0 } 100.000% { opacity: 0 } }</style>
 </svg>

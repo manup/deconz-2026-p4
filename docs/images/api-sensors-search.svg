@@ -85,9 +85,9 @@ figure.diagram .mo-api-sensors-search-23 { animation-name: mo-api-sensors-search
 figure.diagram .mo-api-sensors-search-24 { animation-name: mo-api-sensors-search-24; }
 figure.diagram .mo-api-sensors-search-25 { animation-name: mo-api-sensors-search-25; }
 }
-@keyframes mo-api-sensors-search-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.643% { opacity: 1 } 10.071% { opacity: 1 } 11.357% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-sensors-search-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 10.714% { opacity: 1 } 10.715% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-sensors-search-2 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 10.714% { opacity: 1 } 10.715% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-0 { 0.000% { opacity: 1 } 10.071% { opacity: 1 } 11.357% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-1 { 0.000% { opacity: 1 } 10.714% { opacity: 1 } 10.715% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-sensors-search-2 { 0.000% { opacity: 1 } 10.714% { opacity: 1 } 10.715% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-sensors-search-3 { 0.000% { opacity: 0 } 7.214% { opacity: 0 } 8.500% { opacity: 1 } 10.071% { opacity: 1 } 11.357% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-sensors-search-4 { 0.000% { opacity: 0; transform: translate(255px, 188px) } 7.286% { opacity: 0; transform: translate(255px, 188px) } 7.857% { opacity: 1; transform: translate(255px, 188px) } 10.714% { opacity: 1; transform: translate(415px, 188px) } 11.286% { opacity: 0; transform: translate(415px, 188px) } 100.000% { opacity: 0; transform: translate(415px, 188px) } }
 @keyframes mo-api-sensors-search-5 { 0.000% { opacity: 0 } 10.071% { opacity: 0 } 11.357% { opacity: 1 } 52.929% { opacity: 1 } 54.214% { opacity: 0 } 100.000% { opacity: 0 } }
@@ -108,7 +108,7 @@ figure.diagram .mo-api-sensors-search-25 { animation-name: mo-api-sensors-search
 @keyframes mo-api-sensors-search-20 { 0.000% { opacity: 0 } 53.571% { opacity: 0 } 53.572% { opacity: 1 } 78.571% { opacity: 1 } 78.572% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-sensors-search-21 { 0.000% { opacity: 0 } 75.071% { opacity: 0 } 76.357% { opacity: 1 } 77.929% { opacity: 1 } 79.214% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-sensors-search-22 { 0.000% { opacity: 0; transform: translate(880px, 213px) } 75.143% { opacity: 0; transform: translate(880px, 213px) } 75.714% { opacity: 1; transform: translate(880px, 213px) } 76.020% { opacity: 1; transform: translate(880px, 258px) } 78.265% { opacity: 1; transform: translate(550px, 258px) } 78.571% { opacity: 1; transform: translate(550px, 213px) } 79.143% { opacity: 0; transform: translate(550px, 213px) } 100.000% { opacity: 0; transform: translate(550px, 213px) } }
-@keyframes mo-api-sensors-search-23 { 0.000% { opacity: 0 } 77.929% { opacity: 0 } 79.214% { opacity: 1 } 99.357% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-sensors-search-24 { 0.000% { opacity: 0 } 78.571% { opacity: 0 } 78.572% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-sensors-search-25 { 0.000% { opacity: 0 } 78.571% { opacity: 0 } 78.572% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+@keyframes mo-api-sensors-search-23 { 0.000% { opacity: 0 } 77.929% { opacity: 0 } 79.214% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-api-sensors-search-24 { 0.000% { opacity: 0 } 78.571% { opacity: 0 } 78.572% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-api-sensors-search-25 { 0.000% { opacity: 0 } 78.571% { opacity: 0 } 78.572% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>

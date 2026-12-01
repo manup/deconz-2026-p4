@@ -181,7 +181,7 @@ figure.diagram .mo-schedule-life-45 { animation-name: mo-schedule-life-45; }
 @keyframes mo-schedule-life-40 { 0.000% { opacity: 0 } 79.000% { opacity: 0 } 79.001% { opacity: 1 } 87.000% { opacity: 1 } 87.001% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-schedule-life-41 { 0.000% { opacity: 0 } 84.550% { opacity: 0 } 85.450% { opacity: 1 } 86.550% { opacity: 1 } 87.450% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-schedule-life-42 { 0.000% { opacity: 0; transform: translate(400px, 444px) } 84.600% { opacity: 0; transform: translate(400px, 444px) } 85.000% { opacity: 1; transform: translate(400px, 444px) } 87.000% { opacity: 1; transform: translate(650px, 444px) } 87.400% { opacity: 0; transform: translate(650px, 444px) } 100.000% { opacity: 0; transform: translate(650px, 444px) } }
-@keyframes mo-schedule-life-43 { 0.000% { opacity: 0 } 86.550% { opacity: 0 } 87.450% { opacity: 1 } 99.550% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-44 { 0.000% { opacity: 0 } 87.000% { opacity: 0 } 87.001% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-45 { 0.000% { opacity: 0 } 87.000% { opacity: 0 } 87.001% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+@keyframes mo-schedule-life-43 { 0.000% { opacity: 0 } 86.550% { opacity: 0 } 87.450% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-schedule-life-44 { 0.000% { opacity: 0 } 87.000% { opacity: 0 } 87.001% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-schedule-life-45 { 0.000% { opacity: 0 } 87.000% { opacity: 0 } 87.001% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>

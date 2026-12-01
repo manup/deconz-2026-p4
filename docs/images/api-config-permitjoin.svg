@@ -125,7 +125,7 @@ figure.diagram .mo-api-config-permitjoin-19 { animation-name: mo-api-config-perm
 figure.diagram .mo-api-config-permitjoin-20 { animation-name: mo-api-config-permitjoin-20; }
 }
 @keyframes mo-api-config-permitjoin-0 { 0.000% { opacity: 0; transform: translate(174px, 86px) } 0.001% { opacity: 0; transform: translate(174px, 86px) } 0.002% { opacity: 1; transform: translate(174px, 86px) } 94.118% { opacity: 1; transform: translate(1040px, 86px) } 94.588% { opacity: 0; transform: translate(1040px, 86px) } 100.000% { opacity: 0; transform: translate(1040px, 86px) } }
-@keyframes mo-api-config-permitjoin-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 5.882% { opacity: 1 } 5.883% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-permitjoin-1 { 0.000% { opacity: 1 } 5.882% { opacity: 1 } 5.883% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-config-permitjoin-2 { 0.000% { opacity: 0 } 5.882% { opacity: 0 } 5.883% { opacity: 1 } 11.765% { opacity: 1 } 11.766% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-config-permitjoin-3 { 0.000% { opacity: 0 } 11.765% { opacity: 0 } 11.766% { opacity: 1 } 17.647% { opacity: 1 } 17.648% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-config-permitjoin-4 { 0.000% { opacity: 0 } 17.647% { opacity: 0 } 17.648% { opacity: 1 } 23.529% { opacity: 1 } 23.530% { opacity: 0 } 100.000% { opacity: 0 } }

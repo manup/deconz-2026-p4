@@ -143,6 +143,6 @@ figure.diagram .mo-device-backoff-25 { animation-name: mo-device-backoff-25; }
 @keyframes mo-device-backoff-21 { 0.000% { opacity: 0 } 66.250% { opacity: 0 } 66.251% { opacity: 1 } 72.500% { opacity: 1 } 72.501% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-backoff-22 { 0.000% { opacity: 0 } 71.562% { opacity: 0 } 73.438% { opacity: 1 } 80.312% { opacity: 1 } 82.188% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-backoff-23 { 0.000% { opacity: 0 } 72.500% { opacity: 0 } 72.501% { opacity: 1 } 78.750% { opacity: 1 } 78.751% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-backoff-24 { 0.000% { opacity: 0 } 80.312% { opacity: 0 } 82.188% { opacity: 1 } 99.062% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-backoff-25 { 0.000% { opacity: 0 } 78.750% { opacity: 0 } 78.751% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+@keyframes mo-device-backoff-24 { 0.000% { opacity: 0 } 80.312% { opacity: 0 } 82.188% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-device-backoff-25 { 0.000% { opacity: 0 } 78.750% { opacity: 0 } 78.751% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>

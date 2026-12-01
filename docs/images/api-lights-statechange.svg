@@ -182,9 +182,9 @@ figure.diagram .mo-api-lights-statechange-57 { animation-name: mo-api-lights-sta
 figure.diagram .mo-api-lights-statechange-58 { animation-name: mo-api-lights-statechange-58; }
 figure.diagram .mo-api-lights-statechange-59 { animation-name: mo-api-lights-statechange-59; }
 }
-@keyframes mo-api-lights-statechange-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.333% { opacity: 1 } 2.630% { opacity: 1 } 3.296% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-lights-statechange-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 5.926% { opacity: 1 } 5.927% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-lights-statechange-2 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 29.630% { opacity: 1 } 29.631% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-0 { 0.000% { opacity: 1 } 2.630% { opacity: 1 } 3.296% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-1 { 0.000% { opacity: 1 } 5.926% { opacity: 1 } 5.927% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-2 { 0.000% { opacity: 1 } 29.630% { opacity: 1 } 29.631% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-lights-statechange-3 { 0.000% { opacity: 0 } 1.333% { opacity: 0 } 2.000% { opacity: 1 } 2.630% { opacity: 1 } 3.296% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-lights-statechange-4 { 0.000% { opacity: 0; transform: translate(158px, 186px) } 1.370% { opacity: 0; transform: translate(158px, 186px) } 1.667% { opacity: 1; transform: translate(158px, 186px) } 2.963% { opacity: 1; transform: translate(231px, 186px) } 3.259% { opacity: 0; transform: translate(231px, 186px) } 100.000% { opacity: 0; transform: translate(231px, 186px) } }
 @keyframes mo-api-lights-statechange-5 { 0.000% { opacity: 0 } 2.630% { opacity: 0 } 3.296% { opacity: 1 } 5.593% { opacity: 1 } 6.259% { opacity: 0 } 100.000% { opacity: 0 } }
@@ -239,7 +239,7 @@ figure.diagram .mo-api-lights-statechange-59 { animation-name: mo-api-lights-sta
 @keyframes mo-api-lights-statechange-54 { 0.000% { opacity: 0 } 88.926% { opacity: 0 } 89.593% { opacity: 1 } 90.407% { opacity: 1 } 91.074% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-lights-statechange-55 { 0.000% { opacity: 0 } 89.296% { opacity: 0 } 89.963% { opacity: 1 } 90.407% { opacity: 1 } 91.074% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-lights-statechange-56 { 0.000% { opacity: 0; transform: translate(675px, 186px) } 89.352% { opacity: 0; transform: translate(675px, 186px) } 89.630% { opacity: 1; transform: translate(675px, 186px) } 90.741% { opacity: 1; transform: translate(918px, 186px) } 91.019% { opacity: 0; transform: translate(918px, 186px) } 100.000% { opacity: 0; transform: translate(918px, 186px) } }
-@keyframes mo-api-lights-statechange-57 { 0.000% { opacity: 0 } 90.407% { opacity: 0 } 91.074% { opacity: 1 } 99.667% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-lights-statechange-58 { 0.000% { opacity: 0 } 90.741% { opacity: 0 } 90.742% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-lights-statechange-59 { 0.000% { opacity: 0 } 90.741% { opacity: 0 } 90.742% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+@keyframes mo-api-lights-statechange-57 { 0.000% { opacity: 0 } 90.407% { opacity: 0 } 91.074% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-api-lights-statechange-58 { 0.000% { opacity: 0 } 90.741% { opacity: 0 } 90.742% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-api-lights-statechange-59 { 0.000% { opacity: 0 } 90.741% { opacity: 0 } 90.742% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>

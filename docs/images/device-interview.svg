@@ -139,9 +139,9 @@ figure.diagram .mo-device-interview-38 { animation-name: mo-device-interview-38;
 figure.diagram .mo-device-interview-39 { animation-name: mo-device-interview-39; }
 figure.diagram .mo-device-interview-40 { animation-name: mo-device-interview-40; }
 }
-@keyframes mo-device-interview-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.333% { opacity: 1 } 5.593% { opacity: 1 } 6.259% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-interview-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 5.926% { opacity: 1 } 5.927% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-interview-2 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 5.926% { opacity: 1 } 5.927% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-0 { 0.000% { opacity: 1 } 5.593% { opacity: 1 } 6.259% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-1 { 0.000% { opacity: 1 } 5.926% { opacity: 1 } 5.927% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-interview-2 { 0.000% { opacity: 1 } 5.926% { opacity: 1 } 5.927% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-interview-3 { 0.000% { opacity: 0 } 4.111% { opacity: 0 } 4.778% { opacity: 1 } 5.593% { opacity: 1 } 6.259% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-interview-4 { 0.000% { opacity: 0; transform: translate(175px, 164px) } 4.148% { opacity: 0; transform: translate(175px, 164px) } 4.444% { opacity: 1; transform: translate(175px, 164px) } 5.926% { opacity: 1; transform: translate(254px, 164px) } 6.222% { opacity: 0; transform: translate(254px, 164px) } 100.000% { opacity: 0; transform: translate(254px, 164px) } }
 @keyframes mo-device-interview-5 { 0.000% { opacity: 0 } 5.593% { opacity: 0 } 6.259% { opacity: 1 } 15.963% { opacity: 1 } 16.630% { opacity: 0 } 100.000% { opacity: 0 } }
@@ -177,7 +177,7 @@ figure.diagram .mo-device-interview-40 { animation-name: mo-device-interview-40;
 @keyframes mo-device-interview-35 { 0.000% { opacity: 0 } 65.926% { opacity: 0 } 65.927% { opacity: 1 } 76.296% { opacity: 1 } 76.297% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-interview-36 { 0.000% { opacity: 0 } 74.481% { opacity: 0 } 75.148% { opacity: 1 } 75.963% { opacity: 1 } 76.630% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-interview-37 { 0.000% { opacity: 0; transform: translate(506px, 352px) } 74.519% { opacity: 0; transform: translate(506px, 352px) } 74.815% { opacity: 1; transform: translate(506px, 352px) } 76.296% { opacity: 1; transform: translate(426px, 352px) } 76.593% { opacity: 0; transform: translate(426px, 352px) } 100.000% { opacity: 0; transform: translate(426px, 352px) } }
-@keyframes mo-device-interview-38 { 0.000% { opacity: 0 } 75.963% { opacity: 0 } 76.630% { opacity: 1 } 99.667% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-interview-39 { 0.000% { opacity: 0 } 76.296% { opacity: 0 } 76.297% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-interview-40 { 0.000% { opacity: 0 } 76.296% { opacity: 0 } 76.297% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+@keyframes mo-device-interview-38 { 0.000% { opacity: 0 } 75.963% { opacity: 0 } 76.630% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-device-interview-39 { 0.000% { opacity: 0 } 76.296% { opacity: 0 } 76.297% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-device-interview-40 { 0.000% { opacity: 0 } 76.296% { opacity: 0 } 76.297% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>

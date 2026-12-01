@@ -144,9 +144,9 @@ figure.diagram .mo-ddf-load-states-43 { animation-name: mo-ddf-load-states-43; }
 figure.diagram .mo-ddf-load-states-44 { animation-name: mo-ddf-load-states-44; }
 figure.diagram .mo-ddf-load-states-45 { animation-name: mo-ddf-load-states-45; }
 }
-@keyframes mo-ddf-load-states-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.562% { opacity: 1 } 6.937% { opacity: 1 } 8.062% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-ddf-load-states-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 7.500% { opacity: 1 } 7.501% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-ddf-load-states-2 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 7.500% { opacity: 1 } 7.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-0 { 0.000% { opacity: 1 } 6.937% { opacity: 1 } 8.062% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-1 { 0.000% { opacity: 1 } 7.500% { opacity: 1 } 7.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-2 { 0.000% { opacity: 1 } 7.500% { opacity: 1 } 7.501% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-ddf-load-states-3 { 0.000% { opacity: 0 } 6.938% { opacity: 0 } 8.063% { opacity: 1 } 9.438% { opacity: 1 } 10.563% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-ddf-load-states-4 { 0.000% { opacity: 0; transform: translate(215px, 236px) } 7.000% { opacity: 0; transform: translate(215px, 236px) } 7.500% { opacity: 1; transform: translate(215px, 236px) } 10.000% { opacity: 1; transform: translate(258px, 236px) } 10.500% { opacity: 0; transform: translate(258px, 236px) } 100.000% { opacity: 0; transform: translate(258px, 236px) } }
 @keyframes mo-ddf-load-states-5 { 0.000% { opacity: 0 } 9.438% { opacity: 0 } 10.563% { opacity: 1 } 15.688% { opacity: 1 } 16.812% { opacity: 0 } 100.000% { opacity: 0 } }
@@ -187,7 +187,7 @@ figure.diagram .mo-ddf-load-states-45 { animation-name: mo-ddf-load-states-45; }
 @keyframes mo-ddf-load-states-40 { 0.000% { opacity: 0 } 50.000% { opacity: 0 } 50.001% { opacity: 1 } 76.250% { opacity: 1 } 76.251% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-ddf-load-states-41 { 0.000% { opacity: 0 } 76.250% { opacity: 0 } 76.251% { opacity: 1 } 87.500% { opacity: 1 } 87.501% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-ddf-load-states-42 { 0.000% { opacity: 0 } 76.250% { opacity: 0 } 76.251% { opacity: 1 } 87.500% { opacity: 1 } 87.501% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-ddf-load-states-43 { 0.000% { opacity: 0 } 86.938% { opacity: 0 } 88.062% { opacity: 1 } 99.438% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-ddf-load-states-44 { 0.000% { opacity: 0 } 87.500% { opacity: 0 } 87.501% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-ddf-load-states-45 { 0.000% { opacity: 0 } 87.500% { opacity: 0 } 87.501% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+@keyframes mo-ddf-load-states-43 { 0.000% { opacity: 0 } 86.938% { opacity: 0 } 88.062% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-ddf-load-states-44 { 0.000% { opacity: 0 } 87.500% { opacity: 0 } 87.501% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-ddf-load-states-45 { 0.000% { opacity: 0 } 87.500% { opacity: 0 } 87.501% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>

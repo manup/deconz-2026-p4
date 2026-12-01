@@ -202,9 +202,9 @@ figure.diagram .mo-device-bind-round-65 { animation-name: mo-device-bind-round-6
 figure.diagram .mo-device-bind-round-66 { animation-name: mo-device-bind-round-66; }
 figure.diagram .mo-device-bind-round-67 { animation-name: mo-device-bind-round-67; }
 }
-@keyframes mo-device-bind-round-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.300% { opacity: 1 } 4.367% { opacity: 1 } 4.967% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-bind-round-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 4.667% { opacity: 1 } 4.668% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-bind-round-2 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 4.667% { opacity: 1 } 4.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-0 { 0.000% { opacity: 1 } 4.367% { opacity: 1 } 4.967% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-1 { 0.000% { opacity: 1 } 4.667% { opacity: 1 } 4.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-2 { 0.000% { opacity: 1 } 4.667% { opacity: 1 } 4.668% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-bind-round-3 { 0.000% { opacity: 0 } 4.367% { opacity: 0 } 4.967% { opacity: 1 } 5.700% { opacity: 1 } 6.300% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-bind-round-4 { 0.000% { opacity: 0; transform: translate(330px, 153px) } 4.400% { opacity: 0; transform: translate(330px, 153px) } 4.667% { opacity: 1; transform: translate(330px, 153px) } 6.000% { opacity: 1; transform: translate(330px, 189px) } 6.267% { opacity: 0; transform: translate(330px, 189px) } 100.000% { opacity: 0; transform: translate(330px, 189px) } }
 @keyframes mo-device-bind-round-5 { 0.000% { opacity: 0 } 5.700% { opacity: 0 } 6.300% { opacity: 1 } 9.700% { opacity: 1 } 10.300% { opacity: 0 } 100.000% { opacity: 0 } }
@@ -265,9 +265,9 @@ figure.diagram .mo-device-bind-round-67 { animation-name: mo-device-bind-round-6
 @keyframes mo-device-bind-round-60 { 0.000% { opacity: 0; transform: translate(640px, 239px) } 80.400% { opacity: 0; transform: translate(640px, 239px) } 80.667% { opacity: 1; transform: translate(640px, 239px) } 80.830% { opacity: 1; transform: translate(640px, 270px) } 82.679% { opacity: 1; transform: translate(290px, 270px) } 83.333% { opacity: 1; transform: translate(290px, 394px) } 83.600% { opacity: 0; transform: translate(290px, 394px) } 100.000% { opacity: 0; transform: translate(290px, 394px) } }
 @keyframes mo-device-bind-round-61 { 0.000% { opacity: 0 } 83.033% { opacity: 0 } 83.633% { opacity: 1 } 85.700% { opacity: 1 } 86.300% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-bind-round-62 { 0.000% { opacity: 0; transform: translate(290px, 406px) } 83.067% { opacity: 0; transform: translate(290px, 406px) } 83.333% { opacity: 1; transform: translate(290px, 406px) } 83.822% { opacity: 1; transform: translate(290px, 590px) } 84.496% { opacity: 1; transform: translate(36px, 590px) } 85.472% { opacity: 1; transform: translate(36px, 222px) } 86.000% { opacity: 1; transform: translate(235px, 222px) } 86.267% { opacity: 0; transform: translate(235px, 222px) } 100.000% { opacity: 0; transform: translate(235px, 222px) } }
-@keyframes mo-device-bind-round-63 { 0.000% { opacity: 0 } 85.700% { opacity: 0 } 86.300% { opacity: 1 } 99.700% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-bind-round-64 { 0.000% { opacity: 0 } 86.000% { opacity: 0 } 86.001% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-bind-round-65 { 0.000% { opacity: 0 } 86.000% { opacity: 0 } 86.001% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-bind-round-63 { 0.000% { opacity: 0 } 85.700% { opacity: 0 } 86.300% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-device-bind-round-64 { 0.000% { opacity: 0 } 86.000% { opacity: 0 } 86.001% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-device-bind-round-65 { 0.000% { opacity: 0 } 86.000% { opacity: 0 } 86.001% { opacity: 1 } 100.000% { opacity: 1 } }
 @keyframes mo-device-bind-round-66 { 0.000% { opacity: 0 } 80.667% { opacity: 0 } 80.668% { opacity: 1 } 86.000% { opacity: 1 } 86.001% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-bind-round-67 { 0.000% { opacity: 0 } 80.667% { opacity: 0 } 80.668% { opacity: 1 } 86.000% { opacity: 1 } 86.001% { opacity: 0 } 100.000% { opacity: 0 } }</style>
 </svg>

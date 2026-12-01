@@ -146,8 +146,8 @@ figure.diagram .mo-device-tag-22 { animation-name: mo-device-tag-22; }
 figure.diagram .mo-device-tag-23 { animation-name: mo-device-tag-23; }
 figure.diagram .mo-device-tag-24 { animation-name: mo-device-tag-24; }
 }
-@keyframes mo-device-tag-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 12.308% { opacity: 1 } 12.309% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-tag-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 12.308% { opacity: 1 } 12.309% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-0 { 0.000% { opacity: 1 } 12.308% { opacity: 1 } 12.309% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-tag-1 { 0.000% { opacity: 1 } 12.308% { opacity: 1 } 12.309% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-tag-2 { 0.000% { opacity: 0 } 11.615% { opacity: 0 } 13.000% { opacity: 1 } 30.077% { opacity: 1 } 31.462% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-tag-3 { 0.000% { opacity: 0 } 11.615% { opacity: 0 } 13.000% { opacity: 1 } 30.077% { opacity: 1 } 31.462% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-tag-4 { 0.000% { opacity: 0 } 11.615% { opacity: 0 } 13.000% { opacity: 1 } 30.077% { opacity: 1 } 31.462% { opacity: 0 } 100.000% { opacity: 0 } }
@@ -166,9 +166,9 @@ figure.diagram .mo-device-tag-24 { animation-name: mo-device-tag-24; }
 @keyframes mo-device-tag-17 { 0.000% { opacity: 0 } 48.538% { opacity: 0 } 49.923% { opacity: 1 } 71.615% { opacity: 1 } 73.000% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-tag-18 { 0.000% { opacity: 0 } 49.231% { opacity: 0 } 49.232% { opacity: 1 } 72.308% { opacity: 1 } 72.309% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-tag-19 { 0.000% { opacity: 0 } 49.231% { opacity: 0 } 49.232% { opacity: 1 } 72.308% { opacity: 1 } 72.309% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-tag-20 { 0.000% { opacity: 0 } 71.615% { opacity: 0 } 73.000% { opacity: 1 } 99.308% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-tag-21 { 0.000% { opacity: 0 } 71.615% { opacity: 0 } 73.000% { opacity: 1 } 99.308% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-tag-22 { 0.000% { opacity: 0 } 71.615% { opacity: 0 } 73.000% { opacity: 1 } 99.308% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-tag-23 { 0.000% { opacity: 0 } 72.308% { opacity: 0 } 72.309% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-tag-24 { 0.000% { opacity: 0 } 72.308% { opacity: 0 } 72.309% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+@keyframes mo-device-tag-20 { 0.000% { opacity: 0 } 71.615% { opacity: 0 } 73.000% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-device-tag-21 { 0.000% { opacity: 0 } 71.615% { opacity: 0 } 73.000% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-device-tag-22 { 0.000% { opacity: 0 } 71.615% { opacity: 0 } 73.000% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-device-tag-23 { 0.000% { opacity: 0 } 72.308% { opacity: 0 } 72.309% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-device-tag-24 { 0.000% { opacity: 0 } 72.308% { opacity: 0 } 72.309% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>

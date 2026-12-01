@@ -154,7 +154,7 @@ figure.diagram .mo-api-devices-states-36 { animation-name: mo-api-devices-states
 @keyframes mo-api-devices-states-31 { 0.000% { opacity: 0 } 65.333% { opacity: 0 } 65.334% { opacity: 1 } 70.667% { opacity: 1 } 70.668% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-devices-states-32 { 0.000% { opacity: 0 } 70.067% { opacity: 0 } 71.267% { opacity: 1 } 72.733% { opacity: 1 } 73.933% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-devices-states-33 { 0.000% { opacity: 0; transform: translate(775px, 202px) } 70.133% { opacity: 0; transform: translate(775px, 202px) } 70.667% { opacity: 1; transform: translate(775px, 202px) } 73.333% { opacity: 1; transform: translate(885px, 202px) } 73.867% { opacity: 0; transform: translate(885px, 202px) } 100.000% { opacity: 0; transform: translate(885px, 202px) } }
-@keyframes mo-api-devices-states-34 { 0.000% { opacity: 0 } 72.733% { opacity: 0 } 73.933% { opacity: 1 } 99.400% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-devices-states-35 { 0.000% { opacity: 0 } 73.333% { opacity: 0 } 73.334% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-devices-states-36 { 0.000% { opacity: 0 } 73.333% { opacity: 0 } 73.334% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+@keyframes mo-api-devices-states-34 { 0.000% { opacity: 0 } 72.733% { opacity: 0 } 73.933% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-api-devices-states-35 { 0.000% { opacity: 0 } 73.333% { opacity: 0 } 73.334% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-api-devices-states-36 { 0.000% { opacity: 0 } 73.333% { opacity: 0 } 73.334% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>

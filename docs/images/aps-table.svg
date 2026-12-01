@@ -52,8 +52,8 @@ figure.diagram .mo-aps-table-15 { animation-name: mo-aps-table-15; }
 figure.diagram .mo-aps-table-16 { animation-name: mo-aps-table-16; }
 figure.diagram .mo-aps-table-17 { animation-name: mo-aps-table-17; }
 }
-@keyframes mo-aps-table-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 10.714% { opacity: 1 } 10.715% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-aps-table-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 10.714% { opacity: 1 } 10.715% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-table-0 { 0.000% { opacity: 1 } 10.714% { opacity: 1 } 10.715% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-table-1 { 0.000% { opacity: 1 } 10.714% { opacity: 1 } 10.715% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-aps-table-2 { 0.000% { opacity: 0 } 10.714% { opacity: 0 } 10.715% { opacity: 1 } 19.286% { opacity: 1 } 19.287% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-aps-table-3 { 0.000% { opacity: 0 } 10.714% { opacity: 0 } 10.715% { opacity: 1 } 19.286% { opacity: 1 } 19.287% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-aps-table-4 { 0.000% { opacity: 0 } 19.286% { opacity: 0 } 19.287% { opacity: 1 } 27.857% { opacity: 1 } 27.858% { opacity: 0 } 100.000% { opacity: 0 } }

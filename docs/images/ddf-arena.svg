@@ -59,16 +59,16 @@ figure.diagram .mo-ddf-arena-9 { animation-name: mo-ddf-arena-9; }
 figure.diagram .mo-ddf-arena-10 { animation-name: mo-ddf-arena-10; }
 figure.diagram .mo-ddf-arena-11 { animation-name: mo-ddf-arena-11; }
 }
-@keyframes mo-ddf-arena-0 { 0.000% { opacity: 0 } 7.583% { opacity: 0 } 9.083% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-ddf-arena-1 { 0.000% { opacity: 0 } 20.917% { opacity: 0 } 22.417% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-arena-0 { 0.000% { opacity: 0 } 7.583% { opacity: 0 } 9.083% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-ddf-arena-1 { 0.000% { opacity: 0 } 20.917% { opacity: 0 } 22.417% { opacity: 1 } 100.000% { opacity: 1 } }
 @keyframes mo-ddf-arena-2 { 0.000% { opacity: 0 } 35.000% { opacity: 0 } 35.001% { opacity: 1 } 37.500% { opacity: 1 } 37.501% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-ddf-arena-3 { 0.000% { opacity: 0 } 37.500% { opacity: 0 } 37.501% { opacity: 1 } 40.000% { opacity: 1 } 40.001% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-ddf-arena-4 { 0.000% { opacity: 0 } 40.000% { opacity: 0 } 40.001% { opacity: 1 } 42.500% { opacity: 1 } 42.501% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-ddf-arena-5 { 0.000% { opacity: 0 } 42.500% { opacity: 0 } 42.501% { opacity: 1 } 45.000% { opacity: 1 } 45.001% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-ddf-arena-6 { 0.000% { opacity: 0 } 45.000% { opacity: 0 } 45.001% { opacity: 1 } 53.333% { opacity: 1 } 53.334% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-ddf-arena-7 { 0.000% { opacity: 0 } 59.250% { opacity: 0 } 60.750% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-arena-7 { 0.000% { opacity: 0 } 59.250% { opacity: 0 } 60.750% { opacity: 1 } 100.000% { opacity: 1 } }
 @keyframes mo-ddf-arena-8 { 0.000% { opacity: 0 } 8.333% { opacity: 0 } 8.334% { opacity: 1 } 21.667% { opacity: 1 } 21.668% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-ddf-arena-9 { 0.000% { opacity: 0 } 21.667% { opacity: 0 } 21.668% { opacity: 1 } 35.000% { opacity: 1 } 35.001% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-ddf-arena-10 { 0.000% { opacity: 0 } 35.000% { opacity: 0 } 35.001% { opacity: 1 } 60.000% { opacity: 1 } 60.001% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-ddf-arena-11 { 0.000% { opacity: 0 } 60.000% { opacity: 0 } 60.001% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+@keyframes mo-ddf-arena-11 { 0.000% { opacity: 0 } 60.000% { opacity: 0 } 60.001% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>

@@ -73,5 +73,5 @@ figure.diagram .mo-model-uid-7 { animation-name: mo-model-uid-7; }
 @keyframes mo-model-uid-4 { 0.000% { opacity: 0 } 54.556% { opacity: 0 } 56.556% { opacity: 1 } 76.778% { opacity: 1 } 78.778% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-model-uid-5 { 0.000% { opacity: 0 } 31.111% { opacity: 0 } 31.112% { opacity: 1 } 55.556% { opacity: 1 } 55.557% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-model-uid-6 { 0.000% { opacity: 0 } 55.556% { opacity: 0 } 55.557% { opacity: 1 } 80.000% { opacity: 1 } 80.001% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-model-uid-7 { 0.000% { opacity: 0 } 82.222% { opacity: 0 } 82.223% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+@keyframes mo-model-uid-7 { 0.000% { opacity: 0 } 82.222% { opacity: 0 } 82.223% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>

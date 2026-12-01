@@ -174,7 +174,7 @@ figure.diagram .mo-device-item-read-58 { animation-name: mo-device-item-read-58;
 figure.diagram .mo-device-item-read-59 { animation-name: mo-device-item-read-59; }
 figure.diagram .mo-device-item-read-60 { animation-name: mo-device-item-read-60; }
 }
-@keyframes mo-device-item-read-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.375% { opacity: 1 } 5.458% { opacity: 1 } 6.208% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-item-read-0 { 0.000% { opacity: 1 } 5.458% { opacity: 1 } 6.208% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-item-read-1 { 0.000% { opacity: 0 } 5.458% { opacity: 0 } 6.208% { opacity: 1 } 7.125% { opacity: 1 } 7.875% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-item-read-2 { 0.000% { opacity: 0; transform: translate(205px, 166px) } 5.500% { opacity: 0; transform: translate(205px, 166px) } 5.833% { opacity: 1; transform: translate(205px, 166px) } 7.500% { opacity: 1; transform: translate(395px, 166px) } 7.833% { opacity: 0; transform: translate(395px, 166px) } 100.000% { opacity: 0; transform: translate(395px, 166px) } }
 @keyframes mo-device-item-read-3 { 0.000% { opacity: 0 } 7.125% { opacity: 0 } 7.875% { opacity: 1 } 13.792% { opacity: 1 } 14.542% { opacity: 0 } 100.000% { opacity: 0 } }
@@ -188,7 +188,7 @@ figure.diagram .mo-device-item-read-60 { animation-name: mo-device-item-read-60;
 @keyframes mo-device-item-read-11 { 0.000% { opacity: 0 } 15.458% { opacity: 0 } 16.208% { opacity: 1 } 20.458% { opacity: 1 } 21.208% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-item-read-12 { 0.000% { opacity: 0 } 20.458% { opacity: 0 } 21.208% { opacity: 1 } 22.125% { opacity: 1 } 22.875% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-item-read-13 { 0.000% { opacity: 0; transform: translate(785px, 188px) } 20.500% { opacity: 0; transform: translate(785px, 188px) } 20.833% { opacity: 1; transform: translate(785px, 188px) } 22.500% { opacity: 1; transform: translate(605px, 188px) } 22.833% { opacity: 0; transform: translate(605px, 188px) } 100.000% { opacity: 0; transform: translate(605px, 188px) } }
-@keyframes mo-device-item-read-14 { 0.000% { opacity: 0 } 22.500% { opacity: 0 } 22.501% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-item-read-14 { 0.000% { opacity: 0 } 22.500% { opacity: 0 } 22.501% { opacity: 1 } 100.000% { opacity: 1 } }
 @keyframes mo-device-item-read-15 { 0.000% { opacity: 0 } 22.125% { opacity: 0 } 22.875% { opacity: 1 } 28.792% { opacity: 1 } 29.542% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-item-read-16 { 0.000% { opacity: 0 } 22.125% { opacity: 0 } 22.875% { opacity: 1 } 37.125% { opacity: 1 } 37.875% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-item-read-17 { 0.000% { opacity: 0 } 22.125% { opacity: 0 } 22.875% { opacity: 1 } 37.125% { opacity: 1 } 37.875% { opacity: 0 } 100.000% { opacity: 0 } }
@@ -211,7 +211,7 @@ figure.diagram .mo-device-item-read-60 { animation-name: mo-device-item-read-60;
 @keyframes mo-device-item-read-34 { 0.000% { opacity: 0 } 45.458% { opacity: 0 } 46.208% { opacity: 1 } 52.125% { opacity: 1 } 52.875% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-item-read-35 { 0.000% { opacity: 0 } 52.125% { opacity: 0 } 52.875% { opacity: 1 } 53.792% { opacity: 1 } 54.542% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-item-read-36 { 0.000% { opacity: 0; transform: translate(785px, 188px) } 52.167% { opacity: 0; transform: translate(785px, 188px) } 52.500% { opacity: 1; transform: translate(785px, 188px) } 54.167% { opacity: 1; transform: translate(605px, 188px) } 54.500% { opacity: 0; transform: translate(605px, 188px) } 100.000% { opacity: 0; transform: translate(605px, 188px) } }
-@keyframes mo-device-item-read-37 { 0.000% { opacity: 0 } 54.167% { opacity: 0 } 54.168% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-item-read-37 { 0.000% { opacity: 0 } 54.167% { opacity: 0 } 54.168% { opacity: 1 } 100.000% { opacity: 1 } }
 @keyframes mo-device-item-read-38 { 0.000% { opacity: 0 } 53.792% { opacity: 0 } 54.542% { opacity: 1 } 58.792% { opacity: 1 } 59.542% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-item-read-39 { 0.000% { opacity: 0 } 53.792% { opacity: 0 } 54.542% { opacity: 1 } 67.125% { opacity: 1 } 67.875% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-item-read-40 { 0.000% { opacity: 0 } 53.792% { opacity: 0 } 54.542% { opacity: 1 } 67.125% { opacity: 1 } 67.875% { opacity: 0 } 100.000% { opacity: 0 } }
@@ -229,10 +229,10 @@ figure.diagram .mo-device-item-read-60 { animation-name: mo-device-item-read-60;
 @keyframes mo-device-item-read-52 { 0.000% { opacity: 0 } 67.500% { opacity: 0 } 67.501% { opacity: 1 } 79.167% { opacity: 1 } 79.168% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-item-read-53 { 0.000% { opacity: 0 } 67.500% { opacity: 0 } 67.501% { opacity: 1 } 79.167% { opacity: 1 } 79.168% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-item-read-54 { 0.000% { opacity: 0 } 67.500% { opacity: 0 } 67.501% { opacity: 1 } 79.167% { opacity: 1 } 79.168% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-item-read-55 { 0.000% { opacity: 0 } 79.167% { opacity: 0 } 79.168% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-device-item-read-55 { 0.000% { opacity: 0 } 79.167% { opacity: 0 } 79.168% { opacity: 1 } 100.000% { opacity: 1 } }
 @keyframes mo-device-item-read-56 { 0.000% { opacity: 0 } 77.125% { opacity: 0 } 77.875% { opacity: 1 } 78.792% { opacity: 1 } 79.542% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-item-read-57 { 0.000% { opacity: 0; transform: translate(395px, 188px) } 77.167% { opacity: 0; transform: translate(395px, 188px) } 77.500% { opacity: 1; transform: translate(395px, 188px) } 79.167% { opacity: 1; transform: translate(205px, 188px) } 79.500% { opacity: 0; transform: translate(205px, 188px) } 100.000% { opacity: 0; transform: translate(205px, 188px) } }
-@keyframes mo-device-item-read-58 { 0.000% { opacity: 0 } 78.792% { opacity: 0 } 79.542% { opacity: 1 } 99.625% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-item-read-59 { 0.000% { opacity: 0 } 79.167% { opacity: 0 } 79.168% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-device-item-read-60 { 0.000% { opacity: 0 } 79.167% { opacity: 0 } 79.168% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+@keyframes mo-device-item-read-58 { 0.000% { opacity: 0 } 78.792% { opacity: 0 } 79.542% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-device-item-read-59 { 0.000% { opacity: 0 } 79.167% { opacity: 0 } 79.168% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-device-item-read-60 { 0.000% { opacity: 0 } 79.167% { opacity: 0 } 79.168% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>

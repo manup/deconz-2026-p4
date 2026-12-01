@@ -84,10 +84,10 @@ figure.diagram .mo-api-lights-transition-7 { animation-name: mo-api-lights-trans
 figure.diagram .mo-api-lights-transition-8 { animation-name: mo-api-lights-transition-8; }
 }
 @keyframes mo-api-lights-transition-0 { 0.000% { opacity: 0; transform: translate(194px, 142px) } 0.001% { opacity: 0; transform: translate(194px, 142px) } 0.002% { opacity: 1; transform: translate(194px, 142px) } 90.909% { opacity: 1; transform: translate(1038px, 142px) } 91.636% { opacity: 0; transform: translate(1038px, 142px) } 100.000% { opacity: 0; transform: translate(1038px, 142px) } }
-@keyframes mo-api-lights-transition-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 10.909% { opacity: 1 } 10.910% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-transition-1 { 0.000% { opacity: 1 } 10.909% { opacity: 1 } 10.910% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-lights-transition-2 { 0.000% { opacity: 0 } 10.909% { opacity: 0 } 10.910% { opacity: 1 } 21.818% { opacity: 1 } 21.819% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-lights-transition-3 { 0.000% { opacity: 0 } 21.818% { opacity: 0 } 21.819% { opacity: 1 } 90.909% { opacity: 1 } 90.910% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-lights-transition-4 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 21.818% { opacity: 1 } 21.819% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-transition-4 { 0.000% { opacity: 1 } 21.818% { opacity: 1 } 21.819% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-lights-transition-5 { 0.000% { opacity: 0 } 21.818% { opacity: 0 } 21.819% { opacity: 1 } 41.818% { opacity: 1 } 41.819% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-lights-transition-6 { 0.000% { opacity: 0 } 41.818% { opacity: 0 } 41.819% { opacity: 1 } 61.818% { opacity: 1 } 61.819% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-api-lights-transition-7 { 0.000% { opacity: 0 } 61.818% { opacity: 0 } 61.819% { opacity: 1 } 76.364% { opacity: 1 } 76.365% { opacity: 0 } 100.000% { opacity: 0 } }

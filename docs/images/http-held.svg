@@ -127,9 +127,9 @@ figure.diagram .mo-http-held-36 { animation-name: mo-http-held-36; }
 figure.diagram .mo-http-held-37 { animation-name: mo-http-held-37; }
 figure.diagram .mo-http-held-38 { animation-name: mo-http-held-38; }
 }
-@keyframes mo-http-held-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.474% { opacity: 1 } 6.895% { opacity: 1 } 7.842% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-http-held-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 7.368% { opacity: 1 } 7.369% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-http-held-2 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 7.368% { opacity: 1 } 7.369% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-0 { 0.000% { opacity: 1 } 6.895% { opacity: 1 } 7.842% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-1 { 0.000% { opacity: 1 } 7.368% { opacity: 1 } 7.369% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-http-held-2 { 0.000% { opacity: 1 } 7.368% { opacity: 1 } 7.369% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-http-held-3 { 0.000% { opacity: 0 } 6.895% { opacity: 0 } 7.842% { opacity: 1 } 10.053% { opacity: 1 } 11.000% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-http-held-4 { 0.000% { opacity: 0; transform: translate(200px, 176px) } 6.947% { opacity: 0; transform: translate(200px, 176px) } 7.368% { opacity: 1; transform: translate(200px, 176px) } 9.474% { opacity: 1; transform: translate(280px, 176px) } 9.895% { opacity: 0; transform: translate(280px, 176px) } 100.000% { opacity: 0; transform: translate(280px, 176px) } }
 @keyframes mo-http-held-5 { 0.000% { opacity: 0 } 9.000% { opacity: 0 } 9.947% { opacity: 1 } 17.421% { opacity: 1 } 18.368% { opacity: 0 } 100.000% { opacity: 0 } }

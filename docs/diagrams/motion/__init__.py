@@ -89,11 +89,18 @@ class Motion(object):
 
     def during(self, windows, body, fade=None):
         k = self.fade if fade is None else fade
-        pts = [(0, 'opacity: 0')]
+        pts = []
         for t0, t1 in windows:
-            pts += [(max(t0 - k / 2.0, 0), 'opacity: 0'), (t0 + k / 2.0, 'opacity: 1'),
-                    (t1 - k / 2.0, 'opacity: 1'), (min(t1 + k / 2.0, self.period), 'opacity: 0')]
-        pts.append((self.period, 'opacity: 0'))
+            # a window from the loop's start, or to its end, is shown there without a fade, so
+            # that the loop's seam is no flicker
+            pts += [(0, 'opacity: 1')] if t0 <= 0 else [(max(t0 - k / 2.0, 0), 'opacity: 0'),
+                                                       (t0 + k / 2.0, 'opacity: 1')]
+            pts += [(self.period, 'opacity: 1')] if t1 >= self.period else [
+                (t1 - k / 2.0, 'opacity: 1'), (min(t1 + k / 2.0, self.period), 'opacity: 0')]
+        if pts[0][0] > 0:
+            pts.insert(0, (0, 'opacity: 0'))
+        if pts[-1][0] < self.period:
+            pts.append((self.period, 'opacity: 0'))
         return self._add(body, self._frames(pts))
 
     def steps(self, t0, dt, bodies, fade=0.0):

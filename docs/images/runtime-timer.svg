@@ -141,8 +141,8 @@ figure.diagram .mo-runtime-timer-29 { animation-name: mo-runtime-timer-29; }
 @keyframes mo-runtime-timer-21 { 0.000% { opacity: 0 } 56.778% { opacity: 0 } 58.778% { opacity: 1 } 62.704% { opacity: 1 } 64.704% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-runtime-timer-22 { 0.000% { opacity: 0 } 62.704% { opacity: 0 } 64.704% { opacity: 1 } 68.630% { opacity: 1 } 70.630% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-runtime-timer-23 { 0.000% { opacity: 0 } 68.630% { opacity: 0 } 70.630% { opacity: 1 } 74.556% { opacity: 1 } 76.556% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-runtime-timer-24 { 0.000% { opacity: 0 } 75.556% { opacity: 0 } 75.557% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-runtime-timer-25 { 0.000% { opacity: 0 } 75.556% { opacity: 0 } 75.557% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-runtime-timer-24 { 0.000% { opacity: 0 } 75.556% { opacity: 0 } 75.557% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-runtime-timer-25 { 0.000% { opacity: 0 } 75.556% { opacity: 0 } 75.557% { opacity: 1 } 100.000% { opacity: 1 } }
 @keyframes mo-runtime-timer-26 { 0.000% { opacity: 0 } 74.556% { opacity: 0 } 76.556% { opacity: 1 } 80.481% { opacity: 1 } 82.481% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-runtime-timer-27 { 0.000% { opacity: 0 } 80.481% { opacity: 0 } 82.481% { opacity: 1 } 86.407% { opacity: 1 } 88.407% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-runtime-timer-28 { 0.000% { opacity: 0 } 86.407% { opacity: 0 } 88.407% { opacity: 1 } 92.333% { opacity: 1 } 94.333% { opacity: 0 } 100.000% { opacity: 0 } }

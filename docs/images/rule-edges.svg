@@ -97,18 +97,18 @@ figure.diagram .mo-rule-edges-15 { animation-name: mo-rule-edges-15; }
 }
 @keyframes mo-rule-edges-0 { 0.000% { opacity: 0 } 4.250% { opacity: 0 } 5.750% { opacity: 1 } 16.750% { opacity: 1 } 18.250% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-rule-edges-1 { 0.000% { opacity: 0 } 16.750% { opacity: 0 } 18.250% { opacity: 1 } 29.250% { opacity: 1 } 30.750% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-rule-edges-2 { 0.000% { opacity: 0 } 18.417% { opacity: 0 } 19.917% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-rule-edges-3 { 0.000% { opacity: 0 } 18.417% { opacity: 0 } 19.917% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-edges-2 { 0.000% { opacity: 0 } 18.417% { opacity: 0 } 19.917% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-rule-edges-3 { 0.000% { opacity: 0 } 18.417% { opacity: 0 } 19.917% { opacity: 1 } 100.000% { opacity: 1 } }
 @keyframes mo-rule-edges-4 { 0.000% { opacity: 0 } 29.250% { opacity: 0 } 30.750% { opacity: 1 } 41.750% { opacity: 1 } 43.250% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-rule-edges-5 { 0.000% { opacity: 0 } 41.750% { opacity: 0 } 43.250% { opacity: 1 } 54.250% { opacity: 1 } 55.750% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-rule-edges-6 { 0.000% { opacity: 0 } 43.417% { opacity: 0 } 44.917% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-rule-edges-7 { 0.000% { opacity: 0 } 43.417% { opacity: 0 } 44.917% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-rule-edges-8 { 0.000% { opacity: 0 } 43.417% { opacity: 0 } 44.917% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-edges-6 { 0.000% { opacity: 0 } 43.417% { opacity: 0 } 44.917% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-rule-edges-7 { 0.000% { opacity: 0 } 43.417% { opacity: 0 } 44.917% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-rule-edges-8 { 0.000% { opacity: 0 } 43.417% { opacity: 0 } 44.917% { opacity: 1 } 100.000% { opacity: 1 } }
 @keyframes mo-rule-edges-9 { 0.000% { opacity: 0 } 54.250% { opacity: 0 } 55.750% { opacity: 1 } 66.750% { opacity: 1 } 68.250% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-rule-edges-10 { 0.000% { opacity: 0 } 55.917% { opacity: 0 } 57.417% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-rule-edges-11 { 0.000% { opacity: 0 } 55.917% { opacity: 0 } 57.417% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-rule-edges-10 { 0.000% { opacity: 0 } 55.917% { opacity: 0 } 57.417% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-rule-edges-11 { 0.000% { opacity: 0 } 55.917% { opacity: 0 } 57.417% { opacity: 1 } 100.000% { opacity: 1 } }
 @keyframes mo-rule-edges-12 { 0.000% { opacity: 0 } 66.750% { opacity: 0 } 68.250% { opacity: 1 } 79.250% { opacity: 1 } 80.750% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-rule-edges-13 { 0.000% { opacity: 0 } 68.417% { opacity: 0 } 69.917% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-rule-edges-14 { 0.000% { opacity: 0 } 68.417% { opacity: 0 } 69.917% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-rule-edges-15 { 0.000% { opacity: 0 } 68.417% { opacity: 0 } 69.917% { opacity: 1 } 99.250% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+@keyframes mo-rule-edges-13 { 0.000% { opacity: 0 } 68.417% { opacity: 0 } 69.917% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-rule-edges-14 { 0.000% { opacity: 0 } 68.417% { opacity: 0 } 69.917% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-rule-edges-15 { 0.000% { opacity: 0 } 68.417% { opacity: 0 } 69.917% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>
