@@ -255,7 +255,7 @@ A `changed` event on the event stream for each change, with the whole group the 
 
 ![A sequence between a keypad, the gateway and the event stream. An Arm with the code is checked by the alarm system, which begins the exit delay and tells it as events, the keypad's panel and action among them, set as its own items with no frame sent; then the keypad gets its Arm Response, armed_away or a refusal. A Get Panel Status is answered with the phase and the seconds left. A Panic is not answered: it sets the keypad's action, and sets the system off only while it is armed in a mode of the keypad's mask. The two responses are all the keypad hears back.](../images/api-alarm-keypad.png)
 
-Each Arm Response's name, or `emergency`, `fire` or `panic`, becomes the keypad's `state/action`. A Get Panel Status in alarm reports an emergency. A keypad that isn't added is answered `not_ready`, to an Arm and to a Get Panel Status. deCONZ v2 also takes an Arm night or away from a keypad for an emergency; p4 doesn't.
+Each Arm Response's name, or `emergency`, `fire` or `panic`, becomes the keypad's `state/action`; its `state/panel` and `state/seconds_remaining` mirror the system's state. A Get Panel Status in alarm reports an emergency. A keypad that isn't added is answered `not_ready`, to an Arm and to a Get Panel Status. deCONZ v2 also takes an Arm night or away from a keypad for an emergency; p4 doesn't.
 
 ## Errors
 
