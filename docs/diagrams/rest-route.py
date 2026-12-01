@@ -7,6 +7,7 @@ Brief: rest-route.brief.md
 """
 
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -20,8 +21,22 @@ XA, AW = 424, 420          # what each answers
 RH, RG = 42, 22
 
 PATHS = ['src/rest/rest_actor.c', 'src/rest/rest_route.h', 'src/rest/rest_keys.h']
-SYMBOLS = ['RestRoute_Parse', 'REST_ROUTE_NONE', 'REST_ROUTE_CREATE_USER', 'REST_ROUTE_RESOURCE', 'RestKeys_Has',
+SYMBOLS = ['s_resources', 'RestRoute_Parse', 'REST_ROUTE_NONE', 'REST_ROUTE_CREATE_USER', 'REST_ROUTE_RESOURCE', 'RestKeys_Has',
            'REST_ERR_UNAUTHORIZED', 'REST_ERR_LINK_BUTTON', 'REST_ERR_RESOURCE_NOT_AVAILABLE']
+
+WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven',
+         'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen']
+
+
+def resources():
+    """How many resources the REST actor's table routes, counted in its source."""
+    with open(os.path.join(figure.ROOT, 'src/rest/rest_actor.c')) as f:
+        m = re.search(r'static const RestRouteRow s_resources\[\] = \{(.*?)\n\};', f.read(), re.S)
+    if not m:
+        raise SystemExit('rest-route: s_resources is no longer a table in rest_actor.c')
+    n = len(re.findall(r'^\s*\{ "[a-z]+",', m.group(1), re.M))
+    return WORDS[n] if n < len(WORDS) else str(n)
+
 
 # (question, the exit's word, the answer, its line, kind)
 ROWS = [('a path under /api?', 'no', '404', 'resource not available', 'blk'),
@@ -29,7 +44,7 @@ ROWS = [('a path under /api?', 'no', '404', 'resource not available', 'blk'),
          'blk'),
         ('its API key known?', 'no', '403, unauthorized user', 'but a GET of …/config: the basic config', 'blk'),
         ('the API key alone, a GET?', 'yes', 'the full state', 'every resource in one answer', 'blk'),
-        ('a resource of its table?', 'yes', 'its call', 'lights, sensors, groups, devices … ten', 'amb')]
+        ('a resource of its table?', 'yes', 'its call', 'lights, sensors, groups, devices … ' + resources(), 'amb')]
 
 
 def build():

@@ -6,6 +6,7 @@ Brief: core-save.brief.md
 """
 
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -17,6 +18,16 @@ W = 1072
 
 PATHS = ['src/core/core_actor.c', 'src/store/store.h', 'src/model/model_keep.h']
 SYMBOLS = ['Store_Submit', 'STORE_M_JOB_DONE', 'MODEL_KEEP_ITEMS_WRITE_MAX', 'Device_Keep', 'Model_StoreItems']
+
+
+def itemsPerSave():
+    """The items one save writes at most, read from model_keep.h."""
+    with open(os.path.join(figure.ROOT, 'src/model/model_keep.h')) as f:
+        m = re.search(r'#define MODEL_KEEP_ITEMS_WRITE_MAX (\d+)', f.read())
+    if not m:
+        raise SystemExit('core-save: MODEL_KEEP_ITEMS_WRITE_MAX is no longer a number')
+    return int(m.group(1))
+
 
 # each device slot: (name, rows due, items due)
 SLOTS = [('A', False, True), ('B', False, False), ('C', True, True), ('D', False, False),
@@ -54,7 +65,7 @@ def build():
     # the save, the store, the answer
     ly0 = top + SH + 66
     lx, lw = MX + 200, 300
-    f.block(lx, ly0, lw, 56, 'the save', "one device's rows, up to 64 items, lent", 'amb')
+    f.block(lx, ly0, lw, 56, 'the save', "one device's rows, up to %d items, lent" % itemsPerSave(), 'amb')
     stx = lx + lw + 160
     stw = W - MX - stx
     f.block(stx, ly0, stw, 56, 'store', 'runs it on its thread', 'tag')
