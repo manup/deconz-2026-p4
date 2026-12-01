@@ -1,0 +1,140 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="460" viewBox="-24 0 1120 460"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">THE DISCOVERY MODULE</text>
+<text class="f-lead" x="24" y="54">its own thread answers SSDP and /description.xml; the gateway's identity is the REST actor's</text>
+<rect class="f-band" x="542" y="88" width="234" height="320" rx="3"/>
+<text class="f-cap" x="550" y="102">DISCOVERY THREAD</text>
+<rect class="f-band" x="862" y="88" width="198" height="112" rx="3"/>
+<text class="f-cap" x="870" y="102">CORE THREAD</text>
+<rect class="f-band" x="232" y="224" width="234" height="96" rx="3"/>
+<text class="f-cap" x="240" y="238">IO THREAD</text>
+<rect class="f-tag" x="24" y="118" width="150" height="190" rx="2"/>
+<text class="f-id" x="99" y="210" text-anchor="middle">clients</text>
+<text class="f-sub" x="99" y="226" text-anchor="middle">on the LAN</text>
+<text class="f-sub" x="99" y="240" text-anchor="middle">homebridge-deconz,</text>
+<text class="f-sub" x="99" y="254" text-anchor="middle">the Phoscon app</text>
+<rect class="f-tag" x="244" y="118" width="210" height="54" rx="2"/>
+<text class="f-id" x="256" y="142">239.255.255.250</text>
+<text class="f-sub" x="256" y="158">SSDP's group, port 1900</text>
+<rect class="f-blk" x="554" y="118" width="210" height="190" rx="2"/>
+<text class="f-id" x="566" y="210">discovery_actor</text>
+<text class="f-sub" x="566" y="226">answers, tells, asks</text>
+<rect class="f-blk" x="554" y="344" width="210" height="52" rx="2"/>
+<text class="f-id" x="566" y="367">discovery_ssdp</text>
+<text class="f-sub" x="566" y="383">writes SSDP and the description</text>
+<rect class="f-tag" x="874" y="118" width="174" height="70" rx="2"/>
+<text class="f-id" x="886" y="150">REST actor</text>
+<text class="f-sub" x="886" y="166">the gateway's identity:</text>
+<text class="f-sub" x="886" y="180">bridge id, uuid, name, port</text>
+<rect class="f-tag" x="244" y="254" width="210" height="54" rx="2"/>
+<text class="f-id" x="256" y="278">http actor</text>
+<text class="f-sub" x="256" y="294">/description.xml, passed on</text>
+<path class="f-out" d="M176 136 L242 136" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M456 136 L552 136" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="462" y="130">M-SEARCH</text>
+<path class="f-out" d="M552 158 L456 158" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M242 158 L176 158" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="462" y="173">NOTIFY</text>
+<path class="f-out" d="M552 196 L176 196" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="542" y="190" text-anchor="end">an answer, to the searcher alone</text>
+<text class="f-sub" x="542" y="211" text-anchor="end">its LOCATION: http://&lt;address&gt;:&lt;port&gt;/description.xml</text>
+<rect class="f-now" x="210" y="189" width="8" height="14" rx="1"/>
+<path class="f-out" d="M176 272 L242 272" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="182" y="266">GET</text>
+<path class="f-out" d="M456 272 L552 272" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="462" y="266">request</text>
+<path class="f-back" d="M552 294 L456 294" marker-end="url(#a-line)"/>
+<text class="f-sub" x="462" y="309">description</text>
+<path class="f-back" d="M242 294 L176 294" marker-end="url(#a-line)"/>
+<path class="f-out" d="M766 136 L872 136" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="772" y="130">ask</text>
+<path class="f-back" d="M872 158 L766 158" marker-end="url(#a-line)"/>
+<text class="f-sub" x="772" y="173">identity</text>
+<path class="f-out" d="M659 310 L659 342" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="667" y="330">plain calls</text>
+<g class="mo-discovery-overview-still"><text class="f-msg" x="24" y="366">in order</text></g>
+<g class="mo-discovery-overview-still"><text class="f-sub" x="24" y="384">the identity known, NOTIFYs; a search answered; the description read</text></g>
+<g class="mo-discovery-overview mo-discovery-overview-0"><text class="f-msg" x="24" y="366">the identity</text></g>
+<g class="mo-discovery-overview mo-discovery-overview-1"><text class="f-sub" x="24" y="384">asked each second until the bridge id is known; nothing is told before</text></g>
+<g class="mo-discovery-overview mo-discovery-overview-2"><path d="M766 136 L872 136" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-discovery-overview mo-discovery-overview-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-discovery-overview mo-discovery-overview-4"><path d="M872 158 L766 158" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-discovery-overview mo-discovery-overview-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-discovery-overview mo-discovery-overview-6"><text class="f-msg" x="24" y="366">NOTIFY</text></g>
+<g class="mo-discovery-overview mo-discovery-overview-7"><text class="f-sub" x="24" y="384">three to the group, one a target; again every 20 s</text></g>
+<g class="mo-discovery-overview mo-discovery-overview-8"><path d="M552 158 L176 158" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-discovery-overview mo-discovery-overview-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-discovery-overview mo-discovery-overview-10"><text class="f-msg" x="24" y="366">M-SEARCH, answered</text></g>
+<g class="mo-discovery-overview mo-discovery-overview-11"><text class="f-sub" x="24" y="384">each target it names answered apart, to the searcher alone</text></g>
+<g class="mo-discovery-overview mo-discovery-overview-12"><path d="M176 136 L552 136" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-discovery-overview mo-discovery-overview-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-discovery-overview mo-discovery-overview-14"><path d="M552 196 L176 196" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-discovery-overview mo-discovery-overview-15"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-discovery-overview mo-discovery-overview-16"><text class="f-msg" x="24" y="366">GET /description.xml</text></g>
+<g class="mo-discovery-overview mo-discovery-overview-17"><text class="f-sub" x="24" y="384">through the http actor: its name, a serial of its bridge id, its uuid</text></g>
+<g class="mo-discovery-overview mo-discovery-overview-18"><path d="M176 272 L552 272" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-discovery-overview mo-discovery-overview-19"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-discovery-overview mo-discovery-overview-20"><path d="M552 294 L176 294" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-discovery-overview mo-discovery-overview-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<rect class="f-blk" x="24" y="435" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="444">a part of the module</text>
+<rect class="f-tag" x="179.6" y="435" width="18" height="12" rx="1"/>
+<text class="f-sub" x="205.6" y="444">outside the module</text>
+<rect class="f-band" x="324.64" y="435" width="18" height="12" rx="1"/>
+<text class="f-sub" x="350.64" y="444">the thread it runs on</text>
+<path class="f-out" d="M485.52 441 L503.52 441"/>
+<text class="f-sub" x="511.52" y="444">a datagram or a message</text>
+<path class="f-back" d="M656.96 441 L674.96 441"/>
+<text class="f-sub" x="682.96" y="444">an answer</text>
+<rect class="f-now" x="757.48" y="435" width="12" height="12" rx="2"/>
+<text class="f-sub" x="780.48" y="444">what tells the client where the gateway is</text>
+<style>.mo-discovery-overview { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-discovery-overview { animation-duration: 14s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-discovery-overview { animation-play-state: paused; }
+figure.diagram .mo-discovery-overview-still { opacity: 0; }
+figure.diagram .mo-discovery-overview-0 { animation-name: mo-discovery-overview-0; }
+figure.diagram .mo-discovery-overview-1 { animation-name: mo-discovery-overview-1; }
+figure.diagram .mo-discovery-overview-2 { animation-name: mo-discovery-overview-2; }
+figure.diagram .mo-discovery-overview-3 { animation-name: mo-discovery-overview-3; }
+figure.diagram .mo-discovery-overview-4 { animation-name: mo-discovery-overview-4; }
+figure.diagram .mo-discovery-overview-5 { animation-name: mo-discovery-overview-5; }
+figure.diagram .mo-discovery-overview-6 { animation-name: mo-discovery-overview-6; }
+figure.diagram .mo-discovery-overview-7 { animation-name: mo-discovery-overview-7; }
+figure.diagram .mo-discovery-overview-8 { animation-name: mo-discovery-overview-8; }
+figure.diagram .mo-discovery-overview-9 { animation-name: mo-discovery-overview-9; }
+figure.diagram .mo-discovery-overview-10 { animation-name: mo-discovery-overview-10; }
+figure.diagram .mo-discovery-overview-11 { animation-name: mo-discovery-overview-11; }
+figure.diagram .mo-discovery-overview-12 { animation-name: mo-discovery-overview-12; }
+figure.diagram .mo-discovery-overview-13 { animation-name: mo-discovery-overview-13; }
+figure.diagram .mo-discovery-overview-14 { animation-name: mo-discovery-overview-14; }
+figure.diagram .mo-discovery-overview-15 { animation-name: mo-discovery-overview-15; }
+figure.diagram .mo-discovery-overview-16 { animation-name: mo-discovery-overview-16; }
+figure.diagram .mo-discovery-overview-17 { animation-name: mo-discovery-overview-17; }
+figure.diagram .mo-discovery-overview-18 { animation-name: mo-discovery-overview-18; }
+figure.diagram .mo-discovery-overview-19 { animation-name: mo-discovery-overview-19; }
+figure.diagram .mo-discovery-overview-20 { animation-name: mo-discovery-overview-20; }
+figure.diagram .mo-discovery-overview-21 { animation-name: mo-discovery-overview-21; }
+}
+@keyframes mo-discovery-overview-0 { 0.000% { opacity: 0 } 2.857% { opacity: 0 } 2.858% { opacity: 1 } 18.571% { opacity: 1 } 18.572% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-overview-1 { 0.000% { opacity: 0 } 2.857% { opacity: 0 } 2.858% { opacity: 1 } 18.571% { opacity: 1 } 18.572% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-overview-2 { 0.000% { opacity: 0 } 2.214% { opacity: 0 } 3.500% { opacity: 1 } 10.786% { opacity: 1 } 12.071% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-overview-3 { 0.000% { opacity: 0; transform: translate(766px, 136px) } 2.286% { opacity: 0; transform: translate(766px, 136px) } 2.857% { opacity: 1; transform: translate(766px, 136px) } 8.571% { opacity: 1; transform: translate(872px, 136px) } 9.143% { opacity: 0; transform: translate(872px, 136px) } 100.000% { opacity: 0; transform: translate(872px, 136px) } }
+@keyframes mo-discovery-overview-4 { 0.000% { opacity: 0 } 10.786% { opacity: 0 } 12.071% { opacity: 1 } 19.357% { opacity: 1 } 20.643% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-overview-5 { 0.000% { opacity: 0; transform: translate(872px, 158px) } 10.857% { opacity: 0; transform: translate(872px, 158px) } 11.429% { opacity: 1; transform: translate(872px, 158px) } 17.143% { opacity: 1; transform: translate(766px, 158px) } 17.714% { opacity: 0; transform: translate(766px, 158px) } 100.000% { opacity: 0; transform: translate(766px, 158px) } }
+@keyframes mo-discovery-overview-6 { 0.000% { opacity: 0 } 18.571% { opacity: 0 } 18.572% { opacity: 1 } 31.429% { opacity: 1 } 31.430% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-overview-7 { 0.000% { opacity: 0 } 18.571% { opacity: 0 } 18.572% { opacity: 1 } 31.429% { opacity: 1 } 31.430% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-overview-8 { 0.000% { opacity: 0 } 19.357% { opacity: 0 } 20.643% { opacity: 1 } 29.357% { opacity: 1 } 30.643% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-overview-9 { 0.000% { opacity: 0; transform: translate(552px, 158px) } 19.429% { opacity: 0; transform: translate(552px, 158px) } 20.000% { opacity: 1; transform: translate(552px, 158px) } 27.143% { opacity: 1; transform: translate(176px, 158px) } 27.714% { opacity: 0; transform: translate(176px, 158px) } 100.000% { opacity: 0; transform: translate(176px, 158px) } }
+@keyframes mo-discovery-overview-10 { 0.000% { opacity: 0 } 31.429% { opacity: 0 } 31.430% { opacity: 1 } 52.857% { opacity: 1 } 52.858% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-overview-11 { 0.000% { opacity: 0 } 31.429% { opacity: 0 } 31.430% { opacity: 1 } 52.857% { opacity: 1 } 52.858% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-overview-12 { 0.000% { opacity: 0 } 32.214% { opacity: 0 } 33.500% { opacity: 1 } 42.214% { opacity: 1 } 43.500% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-overview-13 { 0.000% { opacity: 0; transform: translate(176px, 136px) } 32.286% { opacity: 0; transform: translate(176px, 136px) } 32.857% { opacity: 1; transform: translate(176px, 136px) } 40.000% { opacity: 1; transform: translate(552px, 136px) } 40.571% { opacity: 0; transform: translate(552px, 136px) } 100.000% { opacity: 0; transform: translate(552px, 136px) } }
+@keyframes mo-discovery-overview-14 { 0.000% { opacity: 0 } 42.214% { opacity: 0 } 43.500% { opacity: 1 } 52.214% { opacity: 1 } 53.500% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-overview-15 { 0.000% { opacity: 0; transform: translate(552px, 196px) } 42.286% { opacity: 0; transform: translate(552px, 196px) } 42.857% { opacity: 1; transform: translate(552px, 196px) } 50.000% { opacity: 1; transform: translate(176px, 196px) } 50.571% { opacity: 0; transform: translate(176px, 196px) } 100.000% { opacity: 0; transform: translate(176px, 196px) } }
+@keyframes mo-discovery-overview-16 { 0.000% { opacity: 0 } 52.857% { opacity: 0 } 52.858% { opacity: 1 } 90.000% { opacity: 1 } 90.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-overview-17 { 0.000% { opacity: 0 } 52.857% { opacity: 0 } 52.858% { opacity: 1 } 90.000% { opacity: 1 } 90.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-overview-18 { 0.000% { opacity: 0 } 53.643% { opacity: 0 } 54.929% { opacity: 1 } 65.071% { opacity: 1 } 66.357% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-overview-19 { 0.000% { opacity: 0; transform: translate(176px, 272px) } 53.714% { opacity: 0; transform: translate(176px, 272px) } 54.286% { opacity: 1; transform: translate(176px, 272px) } 62.857% { opacity: 1; transform: translate(552px, 272px) } 63.429% { opacity: 0; transform: translate(552px, 272px) } 100.000% { opacity: 0; transform: translate(552px, 272px) } }
+@keyframes mo-discovery-overview-20 { 0.000% { opacity: 0 } 67.929% { opacity: 0 } 69.214% { opacity: 1 } 79.357% { opacity: 1 } 80.643% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-overview-21 { 0.000% { opacity: 0; transform: translate(552px, 294px) } 68.000% { opacity: 0; transform: translate(552px, 294px) } 68.571% { opacity: 1; transform: translate(552px, 294px) } 77.143% { opacity: 1; transform: translate(176px, 294px) } 77.714% { opacity: 0; transform: translate(176px, 294px) } 100.000% { opacity: 0; transform: translate(176px, 294px) } }</style>
+</svg>

@@ -1,0 +1,154 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="422" viewBox="-24 0 1120 422"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">WHEN IT TELLS</text>
+<text class="f-lead" x="24" y="54">nothing before the bridge id is known; then three NOTIFYs at once and every 20 s (not to scale past 5 s)</text>
+<text class="f-lab" x="24" y="120">socket</text>
+<text class="f-sub" x="24" y="135">bound, joined to the group</text>
+<path class="f-rule" d="M234 122 L1048 122"/>
+<text class="f-lab" x="24" y="182">identity</text>
+<text class="f-sub" x="24" y="197">asked of the REST actor</text>
+<path class="f-rule" d="M234 184 L1048 184"/>
+<text class="f-lab" x="24" y="244">NOTIFY</text>
+<text class="f-sub" x="24" y="259">three, one a target</text>
+<path class="f-rule" d="M234 246 L1048 246"/>
+<text class="f-lab" x="24" y="306">M-SEARCH</text>
+<text class="f-sub" x="24" y="321">from a client</text>
+<path class="f-rule" d="M234 308 L1048 308"/>
+<path class="f-rule" d="M234 356 L1048 356"/>
+<path class="f-tickm" d="M250 356 L250 361"/>
+<text class="f-axl" x="250" y="374" text-anchor="middle">0 s</text>
+<path class="f-tickm" d="M322 356 L322 361"/>
+<text class="f-axl" x="322" y="374" text-anchor="middle">1 s</text>
+<path class="f-tickm" d="M394 356 L394 361"/>
+<text class="f-axl" x="394" y="374" text-anchor="middle">2 s</text>
+<path class="f-tickm" d="M466 356 L466 361"/>
+<text class="f-axl" x="466" y="374" text-anchor="middle">3 s</text>
+<path class="f-tickm" d="M538 356 L538 361"/>
+<text class="f-axl" x="538" y="374" text-anchor="middle">4 s</text>
+<path class="f-tickm" d="M610 356 L610 361"/>
+<text class="f-axl" x="610" y="374" text-anchor="middle">5 s</text>
+<path class="f-tickm" d="M750 356 L750 361"/>
+<text class="f-axl" x="750" y="374" text-anchor="middle">23 s</text>
+<path class="f-tickm" d="M870 356 L870 361"/>
+<text class="f-axl" x="870" y="374" text-anchor="middle">33 s</text>
+<path class="f-tickm" d="M990 356 L990 361"/>
+<text class="f-axl" x="990" y="374" text-anchor="middle">43 s</text>
+<rect class="f-gap" x="630" y="98" width="50" height="258" rx="2"/>
+<text class="f-axl" x="655" y="374" text-anchor="middle">…</text>
+<rect class="f-fail" x="243" y="115" width="14" height="14" rx="2"/>
+<text class="f-num" x="250" y="109" text-anchor="middle">join</text>
+<rect class="f-fail" x="315" y="115" width="14" height="14" rx="2"/>
+<text class="f-num" x="322" y="109" text-anchor="middle">join</text>
+<rect class="f-pass" x="387" y="115" width="14" height="14" rx="2"/>
+<text class="f-num" x="394" y="109" text-anchor="middle">join</text>
+<text class="f-sub" x="394" y="144" text-anchor="middle">joined</text>
+<rect class="f-none" x="243" y="177" width="14" height="14" rx="2"/>
+<text class="f-sub" x="250" y="206" text-anchor="middle">bridge id 0</text>
+<rect class="f-none" x="315" y="177" width="14" height="14" rx="2"/>
+<text class="f-sub" x="322" y="206" text-anchor="middle">0</text>
+<rect class="f-none" x="387" y="177" width="14" height="14" rx="2"/>
+<text class="f-sub" x="394" y="206" text-anchor="middle">0</text>
+<rect class="f-blk" x="459" y="177" width="14" height="14" rx="2"/>
+<text class="f-sub" x="466" y="206" text-anchor="middle">its bridge id</text>
+<rect class="f-blk" x="743" y="177" width="14" height="14" rx="2"/>
+<rect class="f-blk" x="983" y="177" width="14" height="14" rx="2"/>
+<rect class="f-blk" x="475" y="238" width="6" height="16" rx="1"/>
+<rect class="f-blk" x="483" y="238" width="6" height="16" rx="1"/>
+<rect class="f-blk" x="491" y="238" width="6" height="16" rx="1"/>
+<rect class="f-blk" x="759" y="238" width="6" height="16" rx="1"/>
+<rect class="f-blk" x="767" y="238" width="6" height="16" rx="1"/>
+<rect class="f-blk" x="775" y="238" width="6" height="16" rx="1"/>
+<rect class="f-blk" x="999" y="238" width="6" height="16" rx="1"/>
+<rect class="f-blk" x="1007" y="238" width="6" height="16" rx="1"/>
+<rect class="f-blk" x="1015" y="238" width="6" height="16" rx="1"/>
+<rect class="f-none" x="427" y="301" width="14" height="14" rx="2"/>
+<text class="f-sub" x="434" y="330" text-anchor="middle">no answer</text>
+<rect class="f-blk" x="551" y="301" width="14" height="14" rx="2"/>
+<text class="f-sub" x="558" y="330" text-anchor="middle">ssdp:all: 3 answers</text>
+<rect class="f-blk" x="863" y="301" width="14" height="14" rx="2"/>
+<text class="f-sub" x="870" y="330" text-anchor="middle">rootdevice: 1 answer</text>
+<g class="mo-discovery-timeline-still"><rect class="f-amb" x="459" y="177" width="14" height="14" rx="2"/></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-0"><path d="M0 100 V356" style="stroke: var(--amber); stroke-width: 2"/></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-1"><path d="M0 100 V356" style="stroke: var(--amber); stroke-width: 2"/></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-2"><g transform="translate(750 0)"><path d="M0 100 V356" style="stroke: var(--amber); stroke-width: 2"/></g></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-3"><path d="M0 100 V356" style="stroke: var(--amber); stroke-width: 2"/></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-4"><g transform="translate(870 0)"><path d="M0 100 V356" style="stroke: var(--amber); stroke-width: 2"/></g></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-5"><path d="M0 100 V356" style="stroke: var(--amber); stroke-width: 2"/></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-6"><g transform="translate(990 0)"><path d="M0 100 V356" style="stroke: var(--amber); stroke-width: 2"/></g></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-7"><rect class="f-now" x="243" y="115" width="14" height="14" rx="2"/></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-8"><rect class="f-now" x="315" y="115" width="14" height="14" rx="2"/></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-9"><rect class="f-now" x="387" y="115" width="14" height="14" rx="2"/></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-10"><rect class="f-now" x="243" y="177" width="14" height="14" rx="2"/></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-11"><rect class="f-now" x="315" y="177" width="14" height="14" rx="2"/></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-12"><rect class="f-now" x="387" y="177" width="14" height="14" rx="2"/></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-13"><rect class="f-now" x="459" y="177" width="14" height="14" rx="2"/></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-14"><rect class="f-now" x="743" y="177" width="14" height="14" rx="2"/></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-15"><rect class="f-now" x="983" y="177" width="14" height="14" rx="2"/></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-16"><rect class="f-now" x="475" y="238" width="6" height="16" rx="1"/><rect class="f-now" x="483" y="238" width="6" height="16" rx="1"/><rect class="f-now" x="491" y="238" width="6" height="16" rx="1"/></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-17"><rect class="f-now" x="759" y="238" width="6" height="16" rx="1"/><rect class="f-now" x="767" y="238" width="6" height="16" rx="1"/><rect class="f-now" x="775" y="238" width="6" height="16" rx="1"/></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-18"><rect class="f-now" x="999" y="238" width="6" height="16" rx="1"/><rect class="f-now" x="1007" y="238" width="6" height="16" rx="1"/><rect class="f-now" x="1015" y="238" width="6" height="16" rx="1"/></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-19"><rect class="f-now" x="427" y="301" width="14" height="14" rx="2"/></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-20"><rect class="f-now" x="551" y="301" width="14" height="14" rx="2"/></g>
+<g class="mo-discovery-timeline mo-discovery-timeline-21"><rect class="f-now" x="863" y="301" width="14" height="14" rx="2"/></g>
+<rect class="f-fail" x="27" y="397" width="12" height="12" rx="2"/>
+<text class="f-sub" x="50" y="406">tried, failed</text>
+<rect class="f-pass" x="145.64" y="397" width="12" height="12" rx="2"/>
+<text class="f-sub" x="168.64" y="406">took</text>
+<rect class="f-none" x="216.76" y="397" width="12" height="12" rx="2"/>
+<text class="f-sub" x="239.76" y="406">no bridge id: nothing told</text>
+<rect class="f-blk" x="401.04" y="397" width="18" height="12" rx="1"/>
+<text class="f-sub" x="427.04" y="406">an event</text>
+<rect class="f-amb" x="493.28" y="397" width="18" height="12" rx="1"/>
+<text class="f-sub" x="519.28" y="406">the bridge id known: told from now</text>
+<rect class="f-gap" x="722.8" y="397" width="18" height="12" rx="1"/>
+<text class="f-sub" x="748.8" y="406">not to scale</text>
+<style>.mo-discovery-timeline { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-discovery-timeline { animation-duration: 12s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-discovery-timeline { animation-play-state: paused; }
+figure.diagram .mo-discovery-timeline-still { opacity: 0; }
+figure.diagram .mo-discovery-timeline-0 { animation-name: mo-discovery-timeline-0; }
+figure.diagram .mo-discovery-timeline-1 { animation-name: mo-discovery-timeline-1; }
+figure.diagram .mo-discovery-timeline-2 { animation-name: mo-discovery-timeline-2; }
+figure.diagram .mo-discovery-timeline-3 { animation-name: mo-discovery-timeline-3; }
+figure.diagram .mo-discovery-timeline-4 { animation-name: mo-discovery-timeline-4; }
+figure.diagram .mo-discovery-timeline-5 { animation-name: mo-discovery-timeline-5; }
+figure.diagram .mo-discovery-timeline-6 { animation-name: mo-discovery-timeline-6; }
+figure.diagram .mo-discovery-timeline-7 { animation-name: mo-discovery-timeline-7; }
+figure.diagram .mo-discovery-timeline-8 { animation-name: mo-discovery-timeline-8; }
+figure.diagram .mo-discovery-timeline-9 { animation-name: mo-discovery-timeline-9; }
+figure.diagram .mo-discovery-timeline-10 { animation-name: mo-discovery-timeline-10; }
+figure.diagram .mo-discovery-timeline-11 { animation-name: mo-discovery-timeline-11; }
+figure.diagram .mo-discovery-timeline-12 { animation-name: mo-discovery-timeline-12; }
+figure.diagram .mo-discovery-timeline-13 { animation-name: mo-discovery-timeline-13; }
+figure.diagram .mo-discovery-timeline-14 { animation-name: mo-discovery-timeline-14; }
+figure.diagram .mo-discovery-timeline-15 { animation-name: mo-discovery-timeline-15; }
+figure.diagram .mo-discovery-timeline-16 { animation-name: mo-discovery-timeline-16; }
+figure.diagram .mo-discovery-timeline-17 { animation-name: mo-discovery-timeline-17; }
+figure.diagram .mo-discovery-timeline-18 { animation-name: mo-discovery-timeline-18; }
+figure.diagram .mo-discovery-timeline-19 { animation-name: mo-discovery-timeline-19; }
+figure.diagram .mo-discovery-timeline-20 { animation-name: mo-discovery-timeline-20; }
+figure.diagram .mo-discovery-timeline-21 { animation-name: mo-discovery-timeline-21; }
+}
+@keyframes mo-discovery-timeline-0 { 0.000% { opacity: 0; transform: translate(250px, 0px) } 1.000% { opacity: 0; transform: translate(250px, 0px) } 1.667% { opacity: 1; transform: translate(250px, 0px) } 43.333% { opacity: 1; transform: translate(610px, 0px) } 44.000% { opacity: 0; transform: translate(610px, 0px) } 100.000% { opacity: 0; transform: translate(610px, 0px) } }
+@keyframes mo-discovery-timeline-1 { 0.000% { opacity: 0; transform: translate(610px, 0px) } 42.667% { opacity: 0; transform: translate(610px, 0px) } 43.333% { opacity: 1; transform: translate(610px, 0px) } 48.333% { opacity: 1; transform: translate(750px, 0px) } 49.000% { opacity: 0; transform: translate(750px, 0px) } 100.000% { opacity: 0; transform: translate(750px, 0px) } }
+@keyframes mo-discovery-timeline-2 { 0.000% { opacity: 0 } 47.583% { opacity: 0 } 49.083% { opacity: 1 } 60.917% { opacity: 1 } 62.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-timeline-3 { 0.000% { opacity: 0; transform: translate(750px, 0px) } 61.000% { opacity: 0; transform: translate(750px, 0px) } 61.667% { opacity: 1; transform: translate(750px, 0px) } 65.833% { opacity: 1; transform: translate(870px, 0px) } 66.500% { opacity: 0; transform: translate(870px, 0px) } 100.000% { opacity: 0; transform: translate(870px, 0px) } }
+@keyframes mo-discovery-timeline-4 { 0.000% { opacity: 0 } 65.083% { opacity: 0 } 66.583% { opacity: 1 } 75.917% { opacity: 1 } 77.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-timeline-5 { 0.000% { opacity: 0; transform: translate(870px, 0px) } 76.000% { opacity: 0; transform: translate(870px, 0px) } 76.667% { opacity: 1; transform: translate(870px, 0px) } 80.833% { opacity: 1; transform: translate(990px, 0px) } 81.500% { opacity: 0; transform: translate(990px, 0px) } 100.000% { opacity: 0; transform: translate(990px, 0px) } }
+@keyframes mo-discovery-timeline-6 { 0.000% { opacity: 0 } 80.083% { opacity: 0 } 81.583% { opacity: 1 } 95.917% { opacity: 1 } 97.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-timeline-7 { 0.000% { opacity: 0 } 0.917% { opacity: 0 } 2.417% { opacity: 1 } 7.583% { opacity: 1 } 9.083% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-timeline-8 { 0.000% { opacity: 0 } 9.250% { opacity: 0 } 10.750% { opacity: 1 } 15.917% { opacity: 1 } 17.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-timeline-9 { 0.000% { opacity: 0 } 17.583% { opacity: 0 } 19.083% { opacity: 1 } 24.250% { opacity: 1 } 25.750% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-timeline-10 { 0.000% { opacity: 0 } 0.917% { opacity: 0 } 2.417% { opacity: 1 } 7.583% { opacity: 1 } 9.083% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-timeline-11 { 0.000% { opacity: 0 } 9.250% { opacity: 0 } 10.750% { opacity: 1 } 15.917% { opacity: 1 } 17.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-timeline-12 { 0.000% { opacity: 0 } 17.583% { opacity: 0 } 19.083% { opacity: 1 } 24.250% { opacity: 1 } 25.750% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-timeline-13 { 0.000% { opacity: 0 } 25.917% { opacity: 0 } 27.417% { opacity: 1 } 32.583% { opacity: 1 } 34.083% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-timeline-14 { 0.000% { opacity: 0 } 47.583% { opacity: 0 } 49.083% { opacity: 1 } 54.250% { opacity: 1 } 55.750% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-timeline-15 { 0.000% { opacity: 0 } 80.083% { opacity: 0 } 81.583% { opacity: 1 } 86.750% { opacity: 1 } 88.250% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-timeline-16 { 0.000% { opacity: 0 } 28.000% { opacity: 0 } 29.500% { opacity: 1 } 34.667% { opacity: 1 } 36.167% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-timeline-17 { 0.000% { opacity: 0 } 48.417% { opacity: 0 } 49.917% { opacity: 1 } 55.083% { opacity: 1 } 56.583% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-timeline-18 { 0.000% { opacity: 0 } 80.917% { opacity: 0 } 82.417% { opacity: 1 } 87.583% { opacity: 1 } 89.083% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-timeline-19 { 0.000% { opacity: 0 } 22.213% { opacity: 0 } 23.713% { opacity: 1 } 28.880% { opacity: 1 } 30.380% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-timeline-20 { 0.000% { opacity: 0 } 36.565% { opacity: 0 } 38.065% { opacity: 1 } 43.231% { opacity: 1 } 44.731% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-discovery-timeline-21 { 0.000% { opacity: 0 } 65.083% { opacity: 0 } 66.583% { opacity: 1 } 71.750% { opacity: 1 } 73.250% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

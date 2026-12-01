@@ -1,0 +1,70 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="524" viewBox="-24 0 1120 524"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">THE ADDRESS TOLD</text>
+<text class="f-lead" x="24" y="54">the first question that holds picks it; a request's Host field is never one of them</text>
+<text class="f-lab" x="24" y="86">the host</text>
+<text class="f-sub" x="89.792" y="86">eth0 192.0.2.10/24 · wlan0 198.51.100.7/24 · lo 127.0.0.1/8; the group routed from 192.0.2.10</text>
+<path class="f-rule" d="M24 93 L1048 93"/>
+<text class="f-cap" x="24" y="126">asked in turn</text>
+<text class="f-cap" x="404" y="126">the address told</text>
+<text class="f-cap" x="716" y="126">on this host</text>
+<rect class="f-tag" x="24" y="142" width="300" height="46" rx="2"/>
+<text class="f-id" x="36" y="162">--http-listen names one</text>
+<text class="f-sub" x="36" y="178">IPv4 address</text>
+<rect class="f-blk" x="404" y="142" width="280" height="46" rx="2"/>
+<text class="f-id" x="416" y="162">that address</text>
+<text class="f-sub" x="416" y="178">to every asker</text>
+<path class="f-out" d="M326 165 L402 165" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="332" y="159">yes</text>
+<text class="f-sub" x="716" y="162">--http-listen 192.0.2.10:</text>
+<text class="f-sub" x="716" y="178">every answer says 192.0.2.10</text>
+<path class="f-out" d="M64 190 L64 210" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="72" y="204">no</text>
+<rect class="f-tag" x="24" y="212" width="300" height="46" rx="2"/>
+<text class="f-id" x="36" y="239.5">/description.xml asked</text>
+<rect class="f-blk" x="404" y="212" width="280" height="46" rx="2"/>
+<text class="f-id" x="416" y="232">the address it reached</text>
+<text class="f-sub" x="416" y="248">the client connected to it</text>
+<path class="f-out" d="M326 235 L402 235" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="332" y="229">yes</text>
+<text class="f-sub" x="716" y="232">a GET to 198.51.100.7:</text>
+<text class="f-sub" x="716" y="248">its URLBase is 198.51.100.7</text>
+<path class="f-out" d="M64 260 L64 280" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="72" y="274">no</text>
+<rect class="f-tag" x="24" y="282" width="300" height="46" rx="2"/>
+<text class="f-id" x="36" y="302">the asker on a subnet</text>
+<text class="f-sub" x="36" y="318">of the host's</text>
+<rect class="f-amb" x="404" y="282" width="280" height="46" rx="2"/>
+<text class="f-aid" x="416" y="302">the host's on that subnet</text>
+<text class="f-asub" x="416" y="318">an M-SEARCH's answer</text>
+<path class="f-out" d="M326 305 L402 305" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="332" y="299">yes</text>
+<text class="f-sub" x="716" y="302">an M-SEARCH from 198.51.100.40:</text>
+<text class="f-sub" x="716" y="318">answered with 198.51.100.7</text>
+<path class="f-out" d="M64 330 L64 350" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="72" y="344">no</text>
+<rect class="f-tag" x="24" y="352" width="300" height="46" rx="2"/>
+<text class="f-id" x="36" y="379.5">the group routed</text>
+<rect class="f-blk" x="404" y="352" width="280" height="46" rx="2"/>
+<text class="f-id" x="416" y="372">the address sent from</text>
+<text class="f-sub" x="416" y="388">a NOTIFY, or any other asker</text>
+<path class="f-out" d="M326 375 L402 375" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="332" y="369">yes</text>
+<text class="f-sub" x="716" y="372">a NOTIFY, or a search from</text>
+<text class="f-sub" x="716" y="388">203.0.113.5: 192.0.2.10</text>
+<path class="f-out" d="M64 400 L64 420" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="72" y="414">no</text>
+<rect class="f-tag" x="24" y="422" width="300" height="46" rx="2"/>
+<text class="f-id" x="36" y="449.5">else</text>
+<rect class="f-blk" x="404" y="422" width="280" height="46" rx="2"/>
+<text class="f-id" x="416" y="442">the first IPv4 address</text>
+<text class="f-sub" x="416" y="458">neither loopback nor link-local</text>
+<path class="f-out" d="M326 445 L402 445" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="716" y="442">no route to the group:</text>
+<text class="f-sub" x="716" y="458">192.0.2.10, eth0 the first</text>
+<rect class="f-tag" x="24" y="499" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="508">a question</text>
+<rect class="f-blk" x="126.8" y="499" width="18" height="12" rx="1"/>
+<text class="f-sub" x="152.8" y="508">the address told</text>
+<rect class="f-amb" x="261.28" y="499" width="18" height="12" rx="1"/>
+<text class="f-sub" x="287.28" y="508">the usual answer to a search</text>
+</svg>
