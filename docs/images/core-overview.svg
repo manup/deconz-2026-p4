@@ -1,7 +1,7 @@
-<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="832" viewBox="-24 0 1120 832"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="902" viewBox="-24 0 1120 902"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
 <text class="f-title" x="24" y="34">THE CORE ACTOR</text>
-<text class="f-lead" x="24" y="54">the seam between the threads and the pure layers: device, zcl_server, group, schedule, rule, api_write, model</text>
-<rect class="f-band" x="24" y="216" width="1024" height="560" rx="3"/>
+<text class="f-lead" x="24" y="54">the seam between the threads and the pure layers: device, zcl_server, group, schedule, rule, alarm, api_write, model</text>
+<rect class="f-band" x="24" y="216" width="1024" height="630" rx="3"/>
 <text class="f-cap" x="32" y="230">CORE QUEUE · ONE THREAD</text>
 <rect class="f-tag" x="256" y="82" width="161.333" height="50" rx="2"/>
 <text class="f-id" x="268" y="104">network 0</text>
@@ -27,15 +27,15 @@
 <text class="f-sub" x="673.333" y="195" text-anchor="end">job done</text>
 <text class="f-sub" x="709.333" y="188.5">load and</text>
 <text class="f-sub" x="709.333" y="201.5">save jobs</text>
-<rect class="f-blk" x="40" y="481" width="120" height="56" rx="2"/>
-<text class="f-id" x="52" y="506">supervisor</text>
-<text class="f-sub" x="52" y="522">starts, stops</text>
-<path class="f-out" d="M162 499 L254 499" marker-end="url(#a-ink)"/>
-<path class="f-back" d="M254 519 L162 519" marker-end="url(#a-line)"/>
-<text class="f-sub" x="208" y="491" text-anchor="middle">start, stop</text>
-<text class="f-sub" x="208" y="535" text-anchor="middle">started,</text>
-<text class="f-sub" x="208" y="548" text-anchor="middle">stopped</text>
-<rect class="f-amb" x="256" y="250" width="516" height="510" rx="2"/>
+<rect class="f-blk" x="40" y="516" width="120" height="56" rx="2"/>
+<text class="f-id" x="52" y="541">supervisor</text>
+<text class="f-sub" x="52" y="557">starts, stops</text>
+<path class="f-out" d="M162 534 L254 534" marker-end="url(#a-ink)"/>
+<path class="f-back" d="M254 554 L162 554" marker-end="url(#a-line)"/>
+<text class="f-sub" x="208" y="526" text-anchor="middle">start, stop</text>
+<text class="f-sub" x="208" y="570" text-anchor="middle">started,</text>
+<text class="f-sub" x="208" y="583" text-anchor="middle">stopped</text>
+<rect class="f-amb" x="256" y="250" width="516" height="580" rx="2"/>
 <text class="f-aid" x="268" y="272">core actor</text>
 <text class="f-asub" x="268" y="288">the time in · one timer · joining · saving</text>
 <rect class="f-blk" x="272" y="306" width="218" height="56" rx="2"/>
@@ -54,11 +54,14 @@
 <text class="f-id" x="284" y="611">rule</text>
 <text class="f-sub" x="284" y="627">behaviour: actions on items' events</text>
 <rect class="f-blk" x="272" y="656" width="218" height="56" rx="2"/>
-<text class="f-id" x="284" y="681">api_write</text>
-<text class="f-sub" x="284" y="697">deCONZ v2's writes, one sink</text>
-<rect class="f-blk" x="538" y="306" width="218" height="406" rx="2"/>
-<text class="f-id" x="550" y="506">model</text>
-<text class="f-sub" x="550" y="522">data: devices, resources, items</text>
+<text class="f-id" x="284" y="681">alarm</text>
+<text class="f-sub" x="284" y="697">behaviour: the alarm system</text>
+<rect class="f-blk" x="272" y="726" width="218" height="56" rx="2"/>
+<text class="f-id" x="284" y="751">api_write</text>
+<text class="f-sub" x="284" y="767">deCONZ v2's writes, one sink</text>
+<rect class="f-blk" x="538" y="306" width="218" height="476" rx="2"/>
+<text class="f-id" x="550" y="541">model</text>
+<text class="f-sub" x="550" y="557">data: devices, resources, items</text>
 <path class="f-out" d="M492 334 L536 334" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M492 404 L536 404" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M492 474 L536 474" marker-end="url(#a-ink)"/>
@@ -67,28 +70,28 @@
 <text class="f-sub" x="514" y="466" text-anchor="middle">acts on</text>
 <path class="f-out" d="M492 614 L536 614" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="514" y="606" text-anchor="middle">reads</text>
-<text class="f-asub" x="272" y="738">pure: no thread, no clock; called with the time, they answer through sinks</text>
+<text class="f-asub" x="272" y="808">pure: no thread, no clock; called with the time, they answer through sinks</text>
 <rect class="f-blk" x="884" y="258" width="148" height="56" rx="2"/>
 <text class="f-id" x="896" y="283">REST actor</text>
 <text class="f-sub" x="896" y="299">the REST API</text>
-<rect class="f-blk" x="884" y="696" width="148" height="56" rx="2"/>
-<text class="f-id" x="896" y="721">stats actor</text>
-<text class="f-sub" x="896" y="737">the web app's page</text>
+<rect class="f-blk" x="884" y="766" width="148" height="56" rx="2"/>
+<text class="f-id" x="896" y="791">stats actor</text>
+<text class="f-sub" x="896" y="807">the web app's page</text>
 <path class="f-out" d="M882 276 L774 276" marker-end="url(#a-ink)"/>
 <path class="f-back" d="M774 296 L882 296" marker-end="url(#a-line)"/>
 <text class="f-sub" x="828" y="268" text-anchor="middle">plain calls</text>
 <text class="f-sub" x="828" y="312" text-anchor="middle">its watch:</text>
 <text class="f-sub" x="828" y="325" text-anchor="middle">device events</text>
-<path class="f-out" d="M882 724 L774 724" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="828" y="716" text-anchor="middle">reads</text>
-<rect class="f-amb" x="24" y="807" width="18" height="12" rx="1"/>
-<text class="f-sub" x="50" y="816">the subject: the core actor</text>
-<rect class="f-blk" x="216.56" y="807" width="18" height="12" rx="1"/>
-<text class="f-sub" x="242.56" y="816">on the core thread</text>
-<rect class="f-tag" x="361.6" y="807" width="18" height="12" rx="1"/>
-<text class="f-sub" x="387.6" y="816">on a thread of its own</text>
-<path class="f-out" d="M527.76 813 L545.76 813"/>
-<text class="f-sub" x="553.76" y="816">into the core actor</text>
-<path class="f-back" d="M678.08 813 L696.08 813"/>
-<text class="f-sub" x="704.08" y="816">out of it</text>
+<path class="f-out" d="M882 794 L774 794" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="828" y="786" text-anchor="middle">reads</text>
+<rect class="f-amb" x="24" y="877" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="886">the subject: the core actor</text>
+<rect class="f-blk" x="216.56" y="877" width="18" height="12" rx="1"/>
+<text class="f-sub" x="242.56" y="886">on the core thread</text>
+<rect class="f-tag" x="361.6" y="877" width="18" height="12" rx="1"/>
+<text class="f-sub" x="387.6" y="886">on a thread of its own</text>
+<path class="f-out" d="M527.76 883 L545.76 883"/>
+<text class="f-sub" x="553.76" y="886">into the core actor</text>
+<path class="f-back" d="M678.08 883 L696.08 883"/>
+<text class="f-sub" x="704.08" y="886">out of it</text>
 </svg>

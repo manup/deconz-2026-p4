@@ -1,11 +1,11 @@
 # core-overview
 
 Question:  What does the core actor sit between, and how does each neighbour reach it?
-Point:     The core actor is the one place the threads meet the pure layers, device, zcl_server, group, schedule, rule and model:
+Point:     The core actor is the one place the threads meet the pure layers, device, zcl_server, group, schedule, rule, alarm and model:
            actors on other threads reach it only by messages, the REST and stats actors share its
            thread and call it directly, and the layers inside it never see a thread or a clock.
 Boxes:     the core queue's thread as a band: the supervisor, the core actor (with the device layer,
-           zcl_server, group, schedule, rule, api_write and the model inside it), the REST and stats actors; above it, on threads of their own:
+           zcl_server, group, schedule, rule, alarm, api_write and the model inside it), the REST and stats actors; above it, on threads of their own:
            network 0, the timer, the store
 Arrows:    messages across the band's edge, each neighbour's request one way and its answer back;
            start and stop from the supervisor; plain calls from REST and stats, device events back

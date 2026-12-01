@@ -57,11 +57,12 @@ Home Assistant's deCONZ integration.
 - **One system, id 1.** Served as deCONZ v2 serves it, made with its rows when zll.db has
   none; `POST` 501. Rows of another id come only from a zll.db edited by hand, and are not
   read.
-- **Where it sits** (`layers-plan.md`'s `alarm` behaviour). The system's items are the
-  model's, a resource of their own with their definitions (`item-definitions.md` lists its
-  delays, `armmode` and `armstate` among the items with no file). The machine is `src/alarm/`, a behaviour on the model's
-  events and the core's time, as `schedule` and `rule` are. Its writes from REST go through
-  `api_write`; its reads through `api_state`; its paths through `api_path`.
+- **Where it sits** (`layers-plan.md`'s `alarm` behaviour). `src/alarm/` holds the system,
+  its machine and its devices, pure, owned by the core beside the schedules and the rules and
+  run on the model's events and the core's time as they are. Its items are fields of its own,
+  not the model's: deCONZ v2 holds them in a resource of their own too, and only the keypads'
+  `state/panel` and `state/seconds_remaining` it mirrors are the model's. Its writes from REST
+  go through `api_write`, its reads through `api_state`, its paths through `api_path`.
 - **Its device table** is kept by the device's IEEE address as deCONZ v2 keeps it, loaded
   from `alarm_systems_devices` and written back row by row. deCONZ v2's has no bound; p4's
   holds 64 devices, a PUT past them refused with 503, 901.

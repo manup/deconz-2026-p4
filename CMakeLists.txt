@@ -199,6 +199,11 @@ target_include_directories(deconz_schedule PUBLIC src/schedule)
 target_link_libraries(deconz_schedule PUBLIC deconz_json deconz_base)
 deconz_target_rules(deconz_schedule)
 
+add_library(deconz_alarm STATIC src/alarm/alarm.c)
+target_include_directories(deconz_alarm PUBLIC src/alarm)
+target_link_libraries(deconz_alarm PUBLIC deconz_zcl deconz_base)
+deconz_target_rules(deconz_alarm)
+
 add_library(deconz_group STATIC src/group/group.c)
 target_include_directories(deconz_group PUBLIC src/group)
 target_link_libraries(deconz_group PUBLIC deconz_model deconz_net)
@@ -216,7 +221,7 @@ deconz_target_rules(deconz_api_path)
 
 add_library(deconz_api_state STATIC src/api_state/api_state.c)
 target_include_directories(deconz_api_state PUBLIC src/api_state)
-target_link_libraries(deconz_api_state PUBLIC deconz_device deconz_rule deconz_schedule deconz_model deconz_api_path)
+target_link_libraries(deconz_api_state PUBLIC deconz_device deconz_rule deconz_schedule deconz_alarm deconz_model deconz_api_path)
 deconz_target_rules(deconz_api_state)
 
 add_library(deconz_api_write STATIC src/api_write/api_write.c src/api_write/api_write_light.c src/api_write/api_write_values.c src/api_write/api_write_light_config.c src/api_write/api_write_light_name.c src/api_write/api_write_covering.c src/api_write/api_write_warning.c
@@ -225,13 +230,13 @@ add_library(deconz_api_write STATIC src/api_write/api_write.c src/api_write/api_
             src/api_write/api_write_schedule.c src/api_write/api_write_resourcelink.c src/api_write/api_write_config.c
             src/api_write/api_write_route.c)
 target_include_directories(deconz_api_write PUBLIC src/api_write)
-target_link_libraries(deconz_api_write PUBLIC deconz_device deconz_group deconz_rule deconz_schedule deconz_model
+target_link_libraries(deconz_api_write PUBLIC deconz_device deconz_group deconz_rule deconz_schedule deconz_alarm deconz_model
                       deconz_json deconz_api_path deconz_api_state)
 deconz_target_rules(deconz_api_write)
 
 add_library(deconz_core STATIC src/core/core_actor.c src/core/core_action.c src/core/core_aps.c src/core/core_daylight.c src/core/core_gateway.c src/core/core_log.c)
 target_include_directories(deconz_core PUBLIC src/core)
-target_link_libraries(deconz_core PUBLIC deconz_device deconz_zcl_server deconz_group deconz_schedule deconz_rule
+target_link_libraries(deconz_core PUBLIC deconz_device deconz_zcl_server deconz_group deconz_schedule deconz_alarm deconz_rule
                       deconz_api_write)
 deconz_target_rules(deconz_core)
 

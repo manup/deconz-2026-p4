@@ -21,13 +21,13 @@ RX0 = RX1 - 148
 CX1 = RX0 - 112
 
 PATHS = ['src/core/core_actor.c', 'src/core/core_actor.h', 'src/model/model.h', 'src/device/device.h',
-         'src/zcl_server/zcl_server.h', 'src/group/group.h', 'src/schedule/schedule.h', 'src/rule/rule.h', 'src/api_write/api_write.h',
+         'src/zcl_server/zcl_server.h', 'src/group/group.h', 'src/schedule/schedule.h', 'src/rule/rule.h', 'src/alarm/alarm.h', 'src/api_write/api_write.h',
          'src/net/net_msg.h',
          'src/net/net_msg.h', 'src/store/store.h', 'src/runtime/timer.h', 'src/runtime/lifecycle.h',
          'src/rest/rest_actor.c', 'src/webapp/stats_actor.c']
 SYMBOLS = ['RT_QUEUE_CORE', 'RT_ACTOR_MODEL', 'RT_ACTOR_NET0', 'RT_ACTOR_STORE', 'RT_ACTOR_TIMER',
            'RT_ACTOR_REST', 'RT_ACTOR_STATS', 'CoreActor_Watch', 'CoreActor_RequestCommands',
-           'ZclServer_OnIndication', 'Group_OnIndication', 'Schedules_Turn', 'Rules_OnItem', 'ApiWrite_Action', 'Device_SendAnswer', 'NET_M_FORGET']
+           'ZclServer_OnIndication', 'Group_OnIndication', 'Schedules_Turn', 'Rules_OnItem', 'Alarm_Turn', 'ApiWrite_Action', 'Device_SendAnswer', 'NET_M_FORGET']
 
 
 def vpair(f, x, y0, y1, down, up):
@@ -43,7 +43,7 @@ def vpair(f, x, y0, y1, down, up):
 
 def build():
     f = figure.Fig(W, 700, 'THE CORE ACTOR',
-                   'the seam between the threads and the pure layers: device, zcl_server, group, schedule, rule, api_write, model')
+                   'the seam between the threads and the pure layers: device, zcl_server, group, schedule, rule, alarm, api_write, model')
 
     # ---- outside, above: the actors on threads of their own
     ty = f.top + 4
@@ -59,7 +59,7 @@ def build():
     iy = cy0 + 56                     # the layers inside it: device, zcl_server, group and schedule stacked, the model beside
     ih = 56
     ivg = 14
-    cy1 = iy + 6 * ih + 5 * ivg + 48
+    cy1 = iy + 7 * ih + 6 * ivg + 48
     BH = cy1 - by + 16
     # the band goes under everything drawn into it
     f.band(BX0, by, BX1 - BX0, BH, 'CORE QUEUE ' + D + ' ONE THREAD')
@@ -69,7 +69,7 @@ def build():
         vpair(f, x + tw / 2.0, ty + TH, cy0, down, up)
 
     # the supervisor
-    ym = iy + 3 * ih + 2.5 * ivg
+    ym = iy + 3.5 * ih + 3 * ivg
     f.block(SX0, ym - 28, SX1 - SX0, 56, 'supervisor', 'starts, stops')
     f.arrow([(SX1 + 2, ym - 10), (CX0 - 2, ym - 10)])
     f.arrow([(CX0 - 2, ym + 10), (SX1 + 2, ym + 10)], back=True)
@@ -94,9 +94,11 @@ def build():
     ry = sy + ih + ivg
     f.block(ix0, sy, iw, ih, 'schedule', 'behaviour: commands at their time')
     f.block(ix0, ry, iw, ih, 'rule', "behaviour: actions on items' events")
-    ay = ry + ih + ivg
+    ly0 = ry + ih + ivg
+    f.block(ix0, ly0, iw, ih, 'alarm', 'behaviour: the alarm system')
+    ay = ly0 + ih + ivg
     f.block(ix0, ay, iw, ih, 'api_write', "deCONZ v2's writes, one sink")
-    f.block(ix0 + iw + gap, iy, iw, 6 * ih + 5 * ivg, 'model', 'data: devices, resources, items')
+    f.block(ix0 + iw + gap, iy, iw, 7 * ih + 6 * ivg, 'model', 'data: devices, resources, items')
     for y in (iy + ih / 2.0, zy + ih / 2.0, gy + ih / 2.0):
         f.arrow([(ix0 + iw + 2, y), (ix0 + iw + gap - 2, y)])
     f.text(ix0 + iw + gap / 2.0, iy + ih / 2.0 - 8, 'acts on', 'f-sub', 'middle')
