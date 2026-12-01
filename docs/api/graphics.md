@@ -48,7 +48,7 @@ The file, `application/octet-stream`, its `ETag` its SHA-1 in quotes. A request 
 
 The file is the body, with its `Content-Length`.
 
-![A sequence between a client, the gateway and the event stream. The head of the PUT is checked alone, its name, its length and the room left, before the gateway answers 100 Continue and writes the body to a part file of its own. The part file is then checked and moved into place over any upload of its name; a changed event, or added for a new name, goes out, and the client gets 200 with the file's hash and size. Refused at the head, the rest of the body is drained for 2 seconds at most.](../images/api-graphics-upload.png)
+![A sequence between a client, the gateway and the event stream. The head of the PUT is checked alone, its API key, its name, its length and the room left, before the gateway answers 100 Continue and writes the body to a part file of its own. The part file is then checked and moved into place over any upload of its name; a changed event, or added for a new name, goes out, and the client gets 200 with the file's hash and size. Refused at the head, the rest of the body is drained for 2 seconds at most.](../images/api-graphics-upload.png)
 
 Its API key is checked with its head, before a byte of the body is read. A client that sends `Expect: 100-continue` waits for the `100 Continue`; nothing of a refused body is kept.
 
