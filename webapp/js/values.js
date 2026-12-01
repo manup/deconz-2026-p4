@@ -64,6 +64,11 @@ const SHOWN = [
 const ORDER = new Map(SHOWN.map(([name], i) => [name, i]));
 const BY_NAME = new Map(SHOWN.map(([name, label, value, table, isAlarm]) => [name, {label, value, table, isAlarm: Boolean(isAlarm)}]));
 
+/* 1 for a value of a name this module reads, rather than one shown as it came. */
+export function isReading(name) {
+    return BY_NAME.has(name);
+}
+
 /* {name, label, text, table, attention}, or null when the value says nothing */
 function readingOf(name, value) {
     const known = BY_NAME.get(name);

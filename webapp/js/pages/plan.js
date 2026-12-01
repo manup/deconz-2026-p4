@@ -23,7 +23,7 @@
 import * as view from '../views/plan.js';
 import {read} from '../grph.js';
 import {ChangeStream, bindingsOf, callsOf, inputsOf, isGraphicName, isSwitchable, withChange} from '../plan.js';
-import {deviceSummary} from '../values.js';
+import {deviceSummary, isReading} from '../values.js';
 
 export const PLAN = 'plan/ground';
 
@@ -66,8 +66,9 @@ export const page = {
                     continue;
 
                 const name = heard[0].name || resources[0];
+                /* the values the map reads, not each of a resource's state as it came */
                 const pairs = heard.map((r) => Object.entries(inputsOf(r))
-                    .filter(([k, v]) => typeof v !== 'object' && k !== 'state/reachable'));
+                    .filter(([k, v]) => typeof v !== 'object' && isReading(k)));
                 const summary = deviceSummary(pairs);
                 for (const [chain, bound] of bindings)
                     if (bound.join(' ') === key)

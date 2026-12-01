@@ -10,7 +10,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {deviceReadings, deviceSummary, deviceValues} from '../js/values.js';
+import {deviceReadings, deviceSummary, deviceValues, isReading} from '../js/values.js';
 
 const G = '\u202f';
 const texts = (subDevices) => deviceValues(subDevices).map((value) => value.text);
@@ -68,4 +68,10 @@ test('a device in a few words: two values, a light off only off, the battery onl
     assert.deepEqual(deviceSummary([[['state/water', true]]]), {text: 'water', attention: true});
     assert.equal(deviceSummary([]), null);
     assert.equal(deviceSummary(undefined), null);
+});
+
+test('a name this module reads, told from one it would show as it came', () => {
+    assert.equal(isReading('state/lux'), true);
+    assert.equal(isReading('state/dark'), false);
+    assert.equal(isReading('state/reachable'), false);
 });
