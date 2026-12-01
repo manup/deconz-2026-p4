@@ -98,7 +98,7 @@ A press of a switch sets two items, and only one of them triggers the rule below
 
 The rule fires at the core's next turn, never inside the event, so both items of the press are set before its actions run.
 
-A condition holds only on the event that made it so. A set that doesn't change the value holds no condition, so a device that reports the same value again doesn't fire the rule again.
+A condition holds only on the event that made it so. A set that doesn't change the value holds no condition, with one exception: `dx` on `lastupdated` or `lastannounced` holds at every set. That is how a rule fires again when the same button is pressed twice.
 
 ![A step line of one item's value over six sets, 0, 1, 1, 2, 3, 0, above a grid of five conditions on it, eq 1, ne 1, gt 1, lt 1 and dx, with a mark where each holds on its item's event. Each holds only when that event made it so: eq and ne only on a set that changed the value, gt and lt only where it crossed 1, dx at every change, so the second set of 1 holds for none. Notes say an event of another item only reads this one, and that ddx, in and not in wait on time while stable never triggers.](../images/rule-edges.png)
 
