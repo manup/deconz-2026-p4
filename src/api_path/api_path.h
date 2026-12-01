@@ -55,6 +55,11 @@ typedef enum ApiRouteKind
     API_ROUTE_SCHEDULE,                 /* GET, PUT and DELETE /schedules/<id> */
     API_ROUTE_RESOURCELINKS,            /* GET and POST /resourcelinks */
     API_ROUTE_RESOURCELINK,             /* GET, PUT and DELETE /resourcelinks/<id> */
+    API_ROUTE_ALARMSYSTEMS,             /* GET and POST /alarmsystems */
+    API_ROUTE_ALARMSYSTEM,              /* GET and PUT /alarmsystems/<id> */
+    API_ROUTE_ALARMSYSTEM_CONFIG,       /* PUT /alarmsystems/<id>/config */
+    API_ROUTE_ALARMSYSTEM_ARM,          /* PUT /alarmsystems/<id>/<op>: disarm, arm_stay, arm_night, arm_away */
+    API_ROUTE_ALARMSYSTEM_DEVICE,       /* PUT and DELETE /alarmsystems/<id>/device/<uniqueid> */
     API_ROUTE_CONFIG                    /* GET and PUT /config */
 } ApiRouteKind;
 
@@ -68,6 +73,7 @@ typedef struct ApiRoute
     DcStr sceneText;                    /* a scene's id, next or prev */
     int hasScene;                       /* sceneText an id, below MODEL_SCENE_IDS */
     uint8_t scene;
+    DcStr partText;                     /* an alarm system's op, or its device's uniqueid */
 } ApiRoute;
 
 /* /api/<key>/<resource>/… or a rule's /<resource>/…, empty parts skipped as legacy's split skips
@@ -75,7 +81,7 @@ typedef struct ApiRoute
 int ApiPath_Parse(DcStr path, ApiPath *out);
 
 /* 0 when route names a light, a group, a scene, a rule, a schedule or a resource link by text that
-   is no id;
+   is no id; an alarm system's write answers that itself, as deCONZ v2 answers it;
    else 1. A scene's next or prev counts as an id for a recall only. */
 int ApiRoute_IsNamed(const ApiRoute *route);
 

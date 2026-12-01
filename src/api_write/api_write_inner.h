@@ -260,4 +260,12 @@ void ApiWriteSensor_Create(ApiWrite *write, DcStr body);
 /* DELETE /sensors/<id> as legacy's deleteSensor. 0 for no such sensor. */
 int ApiWriteSensor_Delete(ApiWrite *write, uint16_t id, DcStr body);
 
+/* deCONZ v2's /alarmsystems writes of system 1, each answering itself for another id, as
+   rest_alarmsystems.cpp does, its code never in an answer: PUT /alarmsystems/<id> (its name), its
+   config, an op of its four, a device put or deleted. Always 1. */
+int ApiWriteAlarm_Set(ApiWrite *write, const ApiRoute *route, DcStr body);
+int ApiWriteAlarm_Config(ApiWrite *write, const ApiRoute *route, DcStr body);
+int ApiWriteAlarm_Arm(ApiWrite *write, const ApiRoute *route, DcStr body);
+int ApiWriteAlarm_Device(ApiWrite *write, const ApiRoute *route, HttpMethod method, DcStr body);
+
 #endif /* API_WRITE_INNER_H */

@@ -405,6 +405,54 @@ static const TestRow s_rows[] = {
     { "/resourcelinks/1/x", HTTP_METHOD_DELETE, "none" },
     { "/resourcelinks/1/x", HTTP_METHOD_OPTIONS, "none" },
     { "/resourcelinks/1/x", HTTP_METHOD_PATCH, "none" },
+    { "/alarmsystems", HTTP_METHOD_OTHER, "alarmsystems - not" },
+    { "/alarmsystems", HTTP_METHOD_GET, "alarmsystems - known" },
+    { "/alarmsystems", HTTP_METHOD_HEAD, "alarmsystems - known" },
+    { "/alarmsystems", HTTP_METHOD_POST, "alarmsystems - known" },
+    { "/alarmsystems", HTTP_METHOD_PUT, "alarmsystems - not" },
+    { "/alarmsystems", HTTP_METHOD_DELETE, "alarmsystems - not" },
+    { "/alarmsystems", HTTP_METHOD_OPTIONS, "alarmsystems - not" },
+    { "/alarmsystems", HTTP_METHOD_PATCH, "alarmsystems - not" },
+    { "/alarmsystems/1", HTTP_METHOD_OTHER, "alarmsystem 1 not" },
+    { "/alarmsystems/1", HTTP_METHOD_GET, "alarmsystem 1 known" },
+    { "/alarmsystems/1", HTTP_METHOD_HEAD, "alarmsystem 1 known" },
+    { "/alarmsystems/1", HTTP_METHOD_POST, "alarmsystem 1 not" },
+    { "/alarmsystems/1", HTTP_METHOD_PUT, "alarmsystem 1 known" },
+    { "/alarmsystems/1", HTTP_METHOD_DELETE, "alarmsystem 1 not" },
+    { "/alarmsystems/1", HTTP_METHOD_OPTIONS, "alarmsystem 1 not" },
+    { "/alarmsystems/1", HTTP_METHOD_PATCH, "alarmsystem 1 known" },
+    { "/alarmsystems/1/config", HTTP_METHOD_OTHER, "alarmsystem-config 1 not" },
+    { "/alarmsystems/1/config", HTTP_METHOD_GET, "alarmsystem-config 1 not" },
+    { "/alarmsystems/1/config", HTTP_METHOD_HEAD, "alarmsystem-config 1 not" },
+    { "/alarmsystems/1/config", HTTP_METHOD_POST, "alarmsystem-config 1 not" },
+    { "/alarmsystems/1/config", HTTP_METHOD_PUT, "alarmsystem-config 1 known" },
+    { "/alarmsystems/1/config", HTTP_METHOD_DELETE, "alarmsystem-config 1 not" },
+    { "/alarmsystems/1/config", HTTP_METHOD_OPTIONS, "alarmsystem-config 1 not" },
+    { "/alarmsystems/1/config", HTTP_METHOD_PATCH, "alarmsystem-config 1 known" },
+    { "/alarmsystems/1/arm_night", HTTP_METHOD_OTHER, "alarmsystem-arm 1 'arm_night' not" },
+    { "/alarmsystems/1/arm_night", HTTP_METHOD_GET, "alarmsystem-arm 1 'arm_night' not" },
+    { "/alarmsystems/1/arm_night", HTTP_METHOD_HEAD, "alarmsystem-arm 1 'arm_night' not" },
+    { "/alarmsystems/1/arm_night", HTTP_METHOD_POST, "alarmsystem-arm 1 'arm_night' not" },
+    { "/alarmsystems/1/arm_night", HTTP_METHOD_PUT, "alarmsystem-arm 1 'arm_night' known" },
+    { "/alarmsystems/1/arm_night", HTTP_METHOD_DELETE, "alarmsystem-arm 1 'arm_night' not" },
+    { "/alarmsystems/1/arm_night", HTTP_METHOD_OPTIONS, "alarmsystem-arm 1 'arm_night' not" },
+    { "/alarmsystems/1/arm_night", HTTP_METHOD_PATCH, "alarmsystem-arm 1 'arm_night' known" },
+    { "/alarmsystems/x/device/u", HTTP_METHOD_OTHER, "alarmsystem-device - 'u' not" },
+    { "/alarmsystems/x/device/u", HTTP_METHOD_GET, "alarmsystem-device - 'u' not" },
+    { "/alarmsystems/x/device/u", HTTP_METHOD_HEAD, "alarmsystem-device - 'u' not" },
+    { "/alarmsystems/x/device/u", HTTP_METHOD_POST, "alarmsystem-device - 'u' not" },
+    { "/alarmsystems/x/device/u", HTTP_METHOD_PUT, "alarmsystem-device - 'u' known" },
+    { "/alarmsystems/x/device/u", HTTP_METHOD_DELETE, "alarmsystem-device - 'u' known" },
+    { "/alarmsystems/x/device/u", HTTP_METHOD_OPTIONS, "alarmsystem-device - 'u' not" },
+    { "/alarmsystems/x/device/u", HTTP_METHOD_PATCH, "alarmsystem-device - 'u' known" },
+    { "/alarmsystems/1/arm", HTTP_METHOD_OTHER, "none" },
+    { "/alarmsystems/1/arm", HTTP_METHOD_GET, "none" },
+    { "/alarmsystems/1/arm", HTTP_METHOD_HEAD, "none" },
+    { "/alarmsystems/1/arm", HTTP_METHOD_POST, "none" },
+    { "/alarmsystems/1/arm", HTTP_METHOD_PUT, "none" },
+    { "/alarmsystems/1/arm", HTTP_METHOD_DELETE, "none" },
+    { "/alarmsystems/1/arm", HTTP_METHOD_OPTIONS, "none" },
+    { "/alarmsystems/1/arm", HTTP_METHOD_PATCH, "none" },
     { "/config", HTTP_METHOD_OTHER, "config - not" },
     { "/config", HTTP_METHOD_GET, "config - known" },
     { "/config", HTTP_METHOD_HEAD, "config - known" },
@@ -447,6 +495,11 @@ static const char *const s_kinds[] = {
     [API_ROUTE_SCHEDULE] = "schedule",
     [API_ROUTE_RESOURCELINKS] = "resourcelinks",
     [API_ROUTE_RESOURCELINK] = "resourcelink",
+    [API_ROUTE_ALARMSYSTEMS] = "alarmsystems",
+    [API_ROUTE_ALARMSYSTEM] = "alarmsystem",
+    [API_ROUTE_ALARMSYSTEM_CONFIG] = "alarmsystem-config",
+    [API_ROUTE_ALARMSYSTEM_ARM] = "alarmsystem-arm",
+    [API_ROUTE_ALARMSYSTEM_DEVICE] = "alarmsystem-device",
     [API_ROUTE_CONFIG] = "config",
 };
 
@@ -519,6 +572,13 @@ static void testRouted(const char *path, HttpMethod method, char *out, uint32_t 
         testText(&ss, route.sceneText);
         U_sstream_put_str(&ss, " ");
         testNumber(&ss, route.hasScene, route.scene);
+        break;
+
+    case API_ROUTE_ALARMSYSTEM_ARM:
+    case API_ROUTE_ALARMSYSTEM_DEVICE:
+        U_sstream_put_str(&ss, " ");
+        testNumber(&ss, route.hasId, route.id);
+        testText(&ss, route.partText);
         break;
 
     default:

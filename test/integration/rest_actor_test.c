@@ -39,6 +39,7 @@
 #include "store.h"
 #include "arena.h"
 #include "core_actor.h"
+#include "tls.h"
 #include "ddf_items.h"
 #include "http_actor.h"
 #include "rest_actor.h"
@@ -269,6 +270,8 @@ static int testStart(const char *path)
     if (Rt_Init() != DC_OK)
         return 0;
 
+    /* OpenSSL before the threads, as main.c loads it: an alarm code is hashed by it, where there is one */
+    (void)Tls_Init();
     DdfGeneric_Init(&s_generic, Harness_Atoms());
     Arena_Init(&s_genericArena, s_genericStorage, TEST_GENERIC_ARENA_BYTES);
     core = Rt_CreateQueue(RT_QUEUE_CORE, 32);
@@ -377,7 +380,7 @@ static int testIs(const char *body, const char *status, const char *expected)
 }
 
 static const char s_configFirst[] = "{\"UTC\":\"";
-static const char s_stateFirst[] = "{\"config\":{\"UTC\":\"";
+static const char s_stateFirst[] = "{\"alarmsystems\":{\"1\":{\"config\":{\"armed_away_entry_delay\":120,";
 
 static void testKeys(uint16_t port, uint16_t port6)
 {
@@ -476,6 +479,53 @@ static void testKeys(uint16_t port, uint16_t port6)
     body = testAsk("127.0.0.1", port, "POST /api HTTP/1.1\r\nHost: localhost\r\nContent-Length: 2\r\n\r\n{}");
     CHECK(testIs(body, "HTTP/1.1 400", "[{\"error\":{\"address\":\"/\",\"description\":\"missing parameters in body\",\"type\":5}}]"),
           "no devicetype: missing parameters");
+}
+
+/* /alarmsystems through the actors: system 1 made, POST 501 of no body, its name set; with an
+   OpenSSL, a code set and armed away by it, its delays of 0 run out on the core's timer */
+static void testAlarm(uint16_t port)
+{
+    static const char code[] = "{\"code0\": \"1234\", \"armed_away_exit_delay\": 0}";
+    char request[512];
+    const char *body;
+    uint64_t untilMs;
+
+    body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/alarmsystems HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && strncmp(body, "{\"1\":{\"config\":{", 15) == 0 &&
+              strstr(body, "\"name\":\"default\",\"state\":{\"armstate\":\"disarmed\",\"seconds_remaining\":0}}}"),
+          "GET /alarmsystems: system 1, default, disarmed");
+    body = testAsk("127.0.0.1", port, "POST /api/" TEST_KEY "/alarmsystems HTTP/1.1\r\nHost: localhost\r\n"
+                                      "Content-Length: 2\r\n\r\n{}");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 501", 12) == 0 && body[0] == '\0', "POST /alarmsystems: 501, of no body");
+    body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/alarmsystems/1 HTTP/1.1\r\nHost: localhost\r\n"
+                                      "Content-Length: 16\r\n\r\n{\"name\": \"Haus\"}");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"/alarmsystems/1/name\":\"Haus\"}}]"), "its name set");
+
+    if (strcmp(Tls_BackendName(), "none") == 0)
+        return;
+
+    (void)snprintf(request, sizeof(request),
+                   "PUT /api/" TEST_KEY "/alarmsystems/1/config HTTP/1.1\r\nHost: localhost\r\nContent-Length: %u\r\n\r\n%s",
+                   (unsigned)(sizeof(code) - 1), code);
+    body = testAsk("127.0.0.1", port, request);
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"/alarmsystems/1/config/armed_away_exit_delay\":0}},"
+                                       "{\"success\":{\"/alarmsystems/1/config/configured\":true}}]"),
+          "its code set by OpenSSL's scrypt, its exit delay 0");
+    body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/alarmsystems/1/arm_away HTTP/1.1\r\nHost: localhost\r\n"
+                                      "Content-Length: 17\r\n\r\n{\"code0\": \"1234\"}");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"/alarmsystems/1/config/armmode\":\"armed_away\"}}]"),
+          "armed away by its code");
+    untilMs = Pl_MonotonicMs() + 4000;
+
+    do
+        body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/alarmsystems/1 HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    while (body && !strstr(body, "\"armstate\":\"armed_away\"") && Pl_MonotonicMs() < untilMs);
+
+    CHECK(body && strstr(body, "\"armstate\":\"armed_away\""), "armed away once its exit delay and arming ran out");
+    body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/alarmsystems/1/disarm HTTP/1.1\r\nHost: localhost\r\n"
+                                      "Content-Length: 17\r\n\r\n{\"code0\": \"1234\"}");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"/alarmsystems/1/config/armmode\":\"disarmed\"}}]"),
+          "disarmed by its code");
 }
 
 static void testNotAvailable(uint16_t port)
@@ -1288,6 +1338,7 @@ int main(int argc, char **argv)
     CHECK(port != 0, "listening on loopback");
     testKeys(port, HttpActor_ListenerPort(1));
     testNotAvailable(port);
+    testAlarm(port);
     testConfig(port);
     testStoreFull(port);
     testMerged(port);

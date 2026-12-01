@@ -34,6 +34,8 @@
 #include "rest_groups_api.h"
 #include "rest_rules_api.h"
 #include "rest_resourcelinks_api.h"
+#include "rest_alarmsystems.h"
+#include "rest_alarmsystems_api.h"
 #include "rest_graphics_api.h"
 #include "rest_schedules_api.h"
 #include "rest_aps.h"
@@ -296,6 +298,7 @@ typedef struct RestRouteRow
 } RestRouteRow;
 
 static const RestRouteRow s_resources[] = {
+    { "alarmsystems", RestAlarmSystemsApi_Call, 0 },
     { "config", RestConfigApi_Call, 0 },
     { "devices", RestDevicesApi_Call, RestDevicesApi_Stream },
     { "graphics", RestGraphicsApi_Call, 0 },
@@ -966,6 +969,27 @@ static void restTellPresence(const ModelResource *resource, int isAdded)
         restQueueEvent(entry, &s_eventOut);
 }
 
+/* The alarm system's parts changed, each its changed event at once, as deCONZ v2 pushes each of
+   its items' events: every second of a delay among them. */
+static void restOnAlarm(void *context, uint8_t parts)
+{
+    static const uint8_t each[] = { ALARM_PART_ATTR, ALARM_PART_CONFIG, ALARM_PART_STATE };
+    RestEvent *entry;
+    uint32_t i;
+
+    (void)context;
+
+    for (i = 0; i < sizeof(each) / sizeof(each[0]); i++)
+    {
+        if ((parts & each[i]) == 0)
+            continue;
+
+        entry = restNextEvent(&s_eventOut, REST_STREAM_LEGACY);
+        RestAlarmSystems_Event(CoreActor_Alarm(), each[i], &s_eventOut);
+        restQueueEvent(entry, &s_eventOut);
+    }
+}
+
 /* The model's events as legacy's stream tells them, once the core's message is done
    (restMarkChange): a light's or a sensor's item set (restItemSet), its object of that
    prefix (state, config or attr); a device unreachable or heard again, its lights' state and
@@ -1343,6 +1367,7 @@ DcStatus RestActor_Init(uint16_t httpPort, DcStr version, DcStr deviceName)
     AM_INIT_ACTOR(&s_rest.actor, RT_ACTOR_REST, restOnMessage);
     CoreActor_Watch(restOnDeviceEvent, 0);
     CoreActor_WatchModel(restOnModelEvent, 0);
+    CoreActor_WatchAlarm(restOnAlarm, 0);
     CoreActor_WatchAps(restOnAps, 0);
     return Rt_RegisterActor(&s_rest.actor, RT_QUEUE_CORE);
 }

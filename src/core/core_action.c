@@ -62,6 +62,12 @@ static const ApiWriteSink s_sink = {
     .makeResourceLink = CoreActor_MakeResourceLink,
     .setResourceLink = CoreActor_SetResourceLink,
     .deleteResourceLink = CoreActor_DeleteResourceLink,
+    .setAlarmName = CoreActor_SetAlarmName,
+    .setAlarmDelay = CoreActor_SetAlarmDelay,
+    .setAlarmCode = CoreActor_SetAlarmCode,
+    .armAlarm = CoreActor_ArmAlarm,
+    .putAlarmDevice = CoreActor_PutAlarmDevice,
+    .removeAlarmDevice = CoreActor_RemoveAlarmDevice,
 };
 
 const ApiWriteSink *CoreAction_Sink(void)

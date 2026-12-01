@@ -20,6 +20,7 @@
 #include "model.h"
 #include "rule.h"
 #include "schedule.h"
+#include "alarm.h"
 
 /* The core's state, read only. */
 typedef struct ApiState
@@ -28,6 +29,7 @@ typedef struct ApiState
     const Devices *devices;
     const Rules *rules;
     const Schedules *schedules;
+    const AlarmSystem *alarm;
 } ApiState;
 
 /* The object a route names; all 0 for a list or the config. */
@@ -41,10 +43,11 @@ typedef struct ApiStateFound
     const Rule *rule;
     const Schedule *schedule;
     const ModelResourceLink *resourceLink;
+    const AlarmSystem *alarm;
 } ApiStateFound;
 
-/* 1 and *out when the object route names is there: its light, sensor, group, scene, rule, schedule
-   or resource link; of a list or the config, 1. */
+/* 1 and *out when the object route names is there: its light, sensor, group, scene, rule, schedule,
+   resource link or alarm system; of a list or the config, 1. */
 int ApiState_Find(const ApiState *state, const ApiRoute *route, ApiStateFound *out);
 
 #endif /* API_STATE_H */

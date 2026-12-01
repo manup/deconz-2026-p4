@@ -172,6 +172,23 @@ int ApiWrite_Call(ApiWrite *write, const ApiWriteInputs *in, const ApiRoute *rou
     case API_ROUTE_RESOURCELINK:
         return apiWriteRouteResourceLinkWrite(write, route, method, key, body);
 
+    case API_ROUTE_ALARMSYSTEMS:
+        /* deCONZ v2 makes no alarm system: 501, of no answer */
+        write->status = 501;
+        return 1;
+
+    case API_ROUTE_ALARMSYSTEM:
+        return ApiWriteAlarm_Set(write, route, body);
+
+    case API_ROUTE_ALARMSYSTEM_CONFIG:
+        return ApiWriteAlarm_Config(write, route, body);
+
+    case API_ROUTE_ALARMSYSTEM_ARM:
+        return ApiWriteAlarm_Arm(write, route, body);
+
+    case API_ROUTE_ALARMSYSTEM_DEVICE:
+        return ApiWriteAlarm_Device(write, route, method, body);
+
     case API_ROUTE_CONFIG:
         ApiWriteConfig_Put(write, body);
         return 1;

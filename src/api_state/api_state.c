@@ -56,6 +56,12 @@ int ApiState_Find(const ApiState *state, const ApiRoute *route, ApiStateFound *o
         out->resourceLink = ModelResourceLinks_Find(&model->resourceLinks, route->id);
         return out->resourceLink != 0;
 
+    case API_ROUTE_ALARMSYSTEM:
+        if (route->hasId && route->id == ALARM_ID)
+            out->alarm = state->alarm;
+
+        return out->alarm != 0;
+
     default:
         return route->kind != API_ROUTE_NONE;
     }

@@ -192,6 +192,36 @@ static void apiRouteList(ApiRouteKind list, ApiRouteKind one, const DcStr *parts
         apiRouteId(parts, out);
 }
 
+/* deCONZ v2's alarm systems, an op of its four, its devices */
+static void apiRouteAlarmSystems(const DcStr *parts, uint32_t count, HttpMethod method, ApiRoute *out)
+{
+    static const char *const ops[] = { "disarm", "arm_stay", "arm_night", "arm_away" };
+    uint32_t i;
+
+    if (count == 0)
+        apiRouteIs(out, API_ROUTE_ALARMSYSTEMS, apiRouteHas(method, 1, HTTP_METHOD_POST, 0, 0));
+    else if (count == 1)
+        apiRouteIs(out, API_ROUTE_ALARMSYSTEM, apiRouteHas(method, 1, HTTP_METHOD_PUT, HTTP_METHOD_PATCH, 0));
+    else if (count == 2 && DcStr_EqualText(parts[1], "config"))
+        apiRouteIs(out, API_ROUTE_ALARMSYSTEM_CONFIG, apiRouteIsPut(method));
+    else if (count == 3 && DcStr_EqualText(parts[1], "device"))
+        apiRouteIs(out, API_ROUTE_ALARMSYSTEM_DEVICE, apiRouteIsPut(method) || method == HTTP_METHOD_DELETE);
+
+    for (i = 0; count == 2 && i < sizeof(ops) / sizeof(ops[0]); i++)
+    {
+        if (DcStr_EqualText(parts[1], ops[i]))
+            apiRouteIs(out, API_ROUTE_ALARMSYSTEM_ARM, apiRouteIsPut(method));
+    }
+
+    if (out->kind != API_ROUTE_NONE && count > 0)
+        apiRouteId(parts, out);
+
+    if (out->kind == API_ROUTE_ALARMSYSTEM_ARM)
+        out->partText = parts[1];
+    else if (out->kind == API_ROUTE_ALARMSYSTEM_DEVICE)
+        out->partText = parts[2];
+}
+
 void ApiRoute_Of(const ApiPath *path, HttpMethod method, ApiRoute *out)
 {
     DcStr resource = path->resource;
@@ -212,6 +242,8 @@ void ApiRoute_Of(const ApiPath *path, HttpMethod method, ApiRoute *out)
         apiRouteList(API_ROUTE_SCHEDULES, API_ROUTE_SCHEDULE, parts, count, method, out);
     else if (DcStr_EqualText(resource, "resourcelinks"))
         apiRouteList(API_ROUTE_RESOURCELINKS, API_ROUTE_RESOURCELINK, parts, count, method, out);
+    else if (DcStr_EqualText(resource, "alarmsystems"))
+        apiRouteAlarmSystems(parts, count, method, out);
     else if (DcStr_EqualText(resource, "config") && count == 0)
         apiRouteIs(out, API_ROUTE_CONFIG, apiRouteHas(method, 1, HTTP_METHOD_PUT, HTTP_METHOD_PATCH, 0));
 }

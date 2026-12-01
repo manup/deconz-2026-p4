@@ -9,6 +9,7 @@
  */
 
 #include "core_actor.h"
+#include "core_alarm.h"
 #include "core_action.h"
 #include "core_gateway.h"
 #include "core_daylight.h"
@@ -62,6 +63,9 @@ typedef struct CoreActorSave
     uint8_t isResourceLinkDeleted;
     uint32_t resourceLinkLength;
     char resourceLinkText[MODEL_RESOURCELINK_TEXT_MAX];
+    int hasAlarm;                   /* a row of the alarm system's */
+    AlarmRow alarm;
+    ModelKeepAlarmRow alarmRow;     /* its row, of alarm's texts */
     int hasVirtual;
     ModelKeptVirtualWrite virtual;
     uint16_t deleteSensor;          /* a sensor deleted alone, its row to delete; 0: none */
@@ -83,6 +87,8 @@ typedef struct CoreActor
     CoreGateway gateway;            /* the unlock of PUT /config, a sensor search's rounds */
     Schedules schedules;            /* legacy's schedules, fired on the core's deadline */
     Rules rules;                    /* legacy's rules, on the model's events and the core's deadline */
+    AlarmSystem alarm;              /* deCONZ v2's alarm system 1, on the model's events and the core's deadline */
+    uint8_t alarmPanel;             /* its panel status last logged */
     uint8_t groupOn[MODEL_GROUP_MAX];   /* a group's any_on (2) and all_on (4) last told its rules, 1 known */
     uint8_t isGroupSaveDue[MODEL_GROUP_MAX];
     DeviceGroupMember groupMembers[MODEL_REST_ID_MAX];  /* a group's lights, as its action is sent */
@@ -119,6 +125,8 @@ typedef struct CoreActor
     CoreActorModelWatch modelWatch; /* 0: none */
     void *modelWatchContext;
     CoreActorApsWatch apsWatch;    /* 0: none */
+    CoreActorAlarmWatch alarmWatch; /* 0: none */
+    void *alarmWatchContext;
     void *apsWatchContext;
     int isApsWanted;
     CoreApsRequests apsRequests;   /* the APS requests sent while wanted, their confirms awaited */
@@ -557,6 +565,120 @@ int CoreActor_DeleteResourceLink(uint16_t id)
     return isDeleted;
 }
 
+/* deCONZ v2's alarm system 1 taken back from its rows, or made where it has none, and begun; the
+   kept code's hash forgotten once the system holds it */
+static void coreActorRestoreAlarm(int isKept, uint32_t nowMs)
+{
+    ModelKeptAlarm *kept = &s_coreActor.kept.alarm;
+    uint64_t ieee;
+    uint32_t i;
+
+    for (i = 0; isKept && i < kept->itemCount; i++)
+        (void)Alarm_RestoreItem(&s_coreActor.alarm, DcStr_Bounded(kept->items[i].suffix, sizeof(kept->items[i].suffix)),
+                                DcStr_Make(kept->items[i].value, kept->items[i].valueLength));
+
+    for (i = 0; isKept && i < kept->deviceCount; i++)
+    {
+        if (ModelUid_DeviceOf(DcStr_Bounded(kept->devices[i].uniqueId, sizeof(kept->devices[i].uniqueId)), &ieee) ==
+            DC_OK)
+            (void)Alarm_RestoreDevice(&s_coreActor.alarm,
+                                      DcStr_Bounded(kept->devices[i].uniqueId, sizeof(kept->devices[i].uniqueId)), ieee,
+                                      kept->devices[i].flags);
+    }
+
+    if (isKept && kept->codeLength > 0)
+        (void)Alarm_RestoreCode(&s_coreActor.alarm, DcStr_Make(kept->code, kept->codeLength));
+
+    Dc_memset(kept->code, 0, sizeof(kept->code));
+    Alarm_Start(&s_coreActor.alarm, !isKept || kept->itemCount == 0, nowMs);
+    s_coreActor.alarmPanel = Alarm_Panel(&s_coreActor.alarm);
+}
+
+/* the alarm system's parts changed: its events, and its panel status logged when it moved */
+static void coreActorAlarmChanged(void *context, uint8_t parts)
+{
+    uint8_t panel = Alarm_Panel(&s_coreActor.alarm);
+    DcLogLine line;
+
+    (void)context;
+
+    if (panel != s_coreActor.alarmPanel)
+    {
+        s_coreActor.alarmPanel = panel;
+        DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+        U_sstream_put_str(&line.ss, "alarm system 1 ");
+        U_sstream_put_str(&line.ss, Alarm_PanelName(panel));
+        DcLog_LineEnd(&line);
+    }
+
+    if (s_coreActor.alarmWatch)
+        s_coreActor.alarmWatch(s_coreActor.alarmWatchContext, parts);
+}
+
+const AlarmSystem *CoreActor_Alarm(void)
+{
+    return &s_coreActor.alarm;
+}
+
+int CoreActor_SetAlarmName(DcStr name)
+{
+    int isSet = Alarm_SetName(&s_coreActor.alarm, name);
+
+    coreActorArm(coreActorNowMs());
+    return isSet;
+}
+
+void CoreActor_SetAlarmDelay(AlarmDelay delay, uint8_t seconds)
+{
+    Alarm_SetDelay(&s_coreActor.alarm, delay, seconds);
+    coreActorArm(coreActorNowMs());
+}
+
+AlarmRefusal CoreActor_SetAlarmCode(DcStr code)
+{
+    AlarmRefusal refusal = Alarm_SetCode(&s_coreActor.alarm, code);
+
+    if (refusal != ALARM_REFUSED_NONE)
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "alarm system 1: its code not set, no OpenSSL hashed it");
+
+    coreActorArm(coreActorNowMs());
+    return refusal;
+}
+
+AlarmRefusal CoreActor_ArmAlarm(AlarmMode mode, DcStr code)
+{
+    uint32_t nowMs = coreActorNowMs();
+    AlarmRefusal refusal = Alarm_Arm(&s_coreActor.alarm, mode, code, nowMs);
+
+    if (refusal != ALARM_REFUSED_NONE)
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "alarm system 1: an arm refused, its code not the system's");
+
+    coreActorArm(nowMs);
+    return refusal;
+}
+
+AlarmRefusal CoreActor_PutAlarmDevice(DcStr uniqueId, uint64_t ieee, uint32_t flags)
+{
+    AlarmRefusal refusal = Alarm_PutDevice(&s_coreActor.alarm, uniqueId, ieee, flags);
+
+    coreActorArm(coreActorNowMs());
+    return refusal;
+}
+
+int CoreActor_RemoveAlarmDevice(uint64_t ieee)
+{
+    int isRemoved = Alarm_RemoveDevice(&s_coreActor.alarm, ieee);
+
+    coreActorArm(coreActorNowMs());
+    return isRemoved;
+}
+
+void CoreActor_WatchAlarm(CoreActorAlarmWatch watch, void *context)
+{
+    s_coreActor.alarmWatch = watch;
+    s_coreActor.alarmWatchContext = context;
+}
+
 const Schedules *CoreActor_Schedules(void)
 {
     return &s_coreActor.schedules;
@@ -759,6 +881,14 @@ static void coreActorArm(uint32_t nowMs)
         }
     }
 
+    /* the alarm system's next second among the deadlines */
+    if (s_coreActor.isRestored && Alarm_NextDeadline(&s_coreActor.alarm, &groupAtMs) &&
+        (!hasDeadline || (int32_t)(groupAtMs - atMs) < 0))
+    {
+        atMs = groupAtMs;
+        hasDeadline = 1;
+    }
+
     /* the Daylight sensor's reckoning among the deadlines */
     if (s_coreActor.isRestored && (!hasDeadline || (int32_t)(s_coreActor.daylightAtMs - atMs) < 0))
     {
@@ -942,6 +1072,9 @@ static DcStatus coreActorSaveJob(SqlDb *db, void *context)
                                              DcStr_Make(save->resourceLinkText, save->resourceLinkLength),
                                              save->isResourceLinkDeleted);
 
+    if (status == DC_OK && save->hasAlarm)
+        status = ModelKeep_WriteAlarm(db, &save->alarmRow);
+
     if (status == DC_OK && save->hasVirtual)
         status = ModelKeep_WriteVirtual(db, &save->virtual);
 
@@ -1048,6 +1181,31 @@ static int coreActorSaveResourceLink(CoreActorSave *save)
     }
 
     return 0;
+}
+
+/* a row of the alarm system's, 1 when one was due */
+static int coreActorSaveAlarm(CoreActorSave *save)
+{
+    static const uint8_t kinds[] = { 0, MODEL_KEEP_ALARM_SYSTEM, MODEL_KEEP_ALARM_ITEM, MODEL_KEEP_ALARM_CODE,
+                                     MODEL_KEEP_ALARM_DEVICE, MODEL_KEEP_ALARM_DEVICE_DELETED };
+
+    if (!Alarm_NextRow(&s_coreActor.alarm, &save->alarm) || save->alarm.kind >= sizeof(kinds))
+        return 0;
+
+    save->alarmRow.kind = kinds[save->alarm.kind];
+    save->alarmRow.suffix = save->alarm.suffix;
+    save->alarmRow.value = save->alarm.value;
+    save->alarmRow.uniqueId = save->alarm.uniqueId;
+    save->alarmRow.flags = save->alarm.flags;
+    save->hasAlarm = 1;
+
+    if (Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_SAVE, &s_coreActor.saveJob) == DC_OK)
+    {
+        Alarm_RowSaved(&s_coreActor.alarm, &save->alarm);
+        s_coreActor.isSaving = 1;
+    }
+
+    return 1;
 }
 
 /* a scene's row, 1 when one was due; a deleted one's entry freed once its delete is with the store */
@@ -1176,7 +1334,8 @@ static void coreActorSaveSensor(CoreActorSave *save)
 }
 
 /* The next row due of those not a device's, one a turn, lent to the store once no device is
-   due: a rule's, a schedule's, a resource link's, a scene's, a group's, then a virtual sensor's. */
+   due: a rule's, a schedule's, a resource link's, the alarm system's, a scene's, a group's, then a
+   virtual sensor's. */
 static void coreActorSaveRows(void)
 {
     CoreActorSave *save = &s_coreActor.lent;
@@ -1189,11 +1348,13 @@ static void coreActorSaveRows(void)
     save->hasScene = 0;
     save->hasSchedule = 0;
     save->hasResourceLink = 0;
+    save->hasAlarm = 0;
     save->hasRule = 0;
     save->deleteSensor = 0;
     save->pinCoordinator = 0;
 
     if (coreActorSaveRule(save) || coreActorSaveSchedule(save) || coreActorSaveResourceLink(save) ||
+        coreActorSaveAlarm(save) ||
         coreActorSaveScene(save) || coreActorSaveGroup(save) || coreActorSaveCoordinatorPin(save))
         return;
 
@@ -1223,6 +1384,7 @@ static void coreActorSaveNext(void)
         save->hasScene = 0;
         save->hasSchedule = 0;
         save->hasResourceLink = 0;
+        save->hasAlarm = 0;
         save->hasRule = 0;
         save->deleteSensor = 0;
         save->pinCoordinator = 0;
@@ -1279,6 +1441,7 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
             coreActorRestoreSchedules();
             coreActorRestoreResourceLinks();
             coreActorRestoreRules();
+            coreActorRestoreAlarm(1, nowMs);
             s_coreActor.model.groups.allAddress = s_coreActor.kept.allGroup;
             s_coreActor.model.keptBridgeId = s_coreActor.kept.bridgeId;
             s_coreActor.model.pinnedCoordinator = s_coreActor.kept.pinnedCoordinator;
@@ -1296,6 +1459,10 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
                 s_coreActor.kept.nodesDropped == 0)
                 Device_KnowAllNodes(&s_coreActor.devices);
         }
+
+        /* a load that failed makes system 1 as deCONZ v2 makes it in a new zll.db */
+        if (status != DC_OK)
+            coreActorRestoreAlarm(0, nowMs);
 
         CoreLog_Kept(&s_coreActor.devices, &s_coreActor.kept, status);
         Lifecycle_Report(RT_ACTOR_MODEL, s_coreActor.startTag, LIFECYCLE_STARTED);
@@ -1352,6 +1519,7 @@ static int coreActorOnLifecycle(struct am_message *msg)
         if (!s_coreActor.isKeeping)
         {
             DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "the store took no load: devices are not kept in this run");
+            coreActorRestoreAlarm(0, coreActorNowMs());
             Lifecycle_Report(RT_ACTOR_MODEL, tag, LIFECYCLE_STARTED);
         }
 
@@ -1431,6 +1599,9 @@ static int coreActorOnMessage(struct am_message *msg)
     if (s_coreActor.isRestored)
         Rules_Turn(&s_coreActor.rules, (int64_t)(Pl_WallClockMs() / 1000u));
 
+    if (s_coreActor.isRestored)
+        Alarm_Turn(&s_coreActor.alarm, nowMs);
+
     /* the Daylight sensor, once what was kept is restored, as legacy's daylightTimer */
     if (s_coreActor.isRestored && (int32_t)(nowMs - s_coreActor.daylightAtMs) >= 0)
     {
@@ -1453,6 +1624,7 @@ DcStatus CoreActor_Init(DdfLoad *load, uint32_t ddfStatusMask, const DdfGeneric 
     GroupSink groupSink;
     ScheduleSink scheduleSink;
     RuleSink ruleSink;
+    AlarmSink alarmSink;
 
     Dc_memset(&s_coreActor, 0, sizeof(s_coreActor));
     deviceSink.request = coreActorRequest;
@@ -1489,10 +1661,16 @@ DcStatus CoreActor_Init(DdfLoad *load, uint32_t ddfStatusMask, const DdfGeneric 
     ruleSink.offsetContext = 0;
     ruleSink.context = 0;
     Rules_Init(&s_coreActor.rules, &ruleSink);
+    alarmSink.hash = CoreAlarm_Hash;
+    alarmSink.verify = CoreAlarm_Verify;
+    alarmSink.changed = coreActorAlarmChanged;
+    alarmSink.context = 0;
+    Alarm_Init(&s_coreActor.alarm, &alarmSink);
     s_coreActor.actionInputs.state.model = &s_coreActor.model;
     s_coreActor.actionInputs.state.devices = &s_coreActor.devices;
     s_coreActor.actionInputs.state.rules = &s_coreActor.rules;
     s_coreActor.actionInputs.state.schedules = &s_coreActor.schedules;
+    s_coreActor.actionInputs.state.alarm = &s_coreActor.alarm;
     s_coreActor.actionInputs.sink = CoreAction_Sink();
     if (load)
         Device_SetDdf(&s_coreActor.devices, load, ddfStatusMask);

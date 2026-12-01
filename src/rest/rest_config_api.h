@@ -37,8 +37,9 @@ void RestConfigApi_Identity(const Model *model, DiscoveryIdentity *out);
    v2's basicConfigToMap: what a client finds a gateway by, no UTC and no whitelist. */
 void RestConfigApi_Basic(const RestReads *reads, JsonWrite *out);
 
-/* GET /api/<key> as legacy's getFullState: config, and groups, lights, resourcelinks, rules,
-   schedules and sensors, each an object of its resources, those p4 does not serve empty. */
+/* GET /api/<key> as legacy's getFullState: alarmsystems, config, and groups, lights,
+   resourcelinks, rules, schedules and sensors, each an object of its resources, those p4 does not
+   serve empty. */
 void RestConfigApi_FullState(const RestReads *reads, JsonWrite *out);
 
 #endif /* REST_CONFIG_API_H */

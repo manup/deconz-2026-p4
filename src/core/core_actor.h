@@ -27,6 +27,7 @@
 #include "rule.h"
 #include "api_write.h"
 #include "schedule.h"
+#include "alarm.h"
 
 /* Registers the actor on the core queue, which main.c creates and serves; load, 0 for
    none, compiles a device's DDF on the core thread from then on and outlives the actor,
@@ -125,6 +126,15 @@ uint16_t CoreActor_MakeResourceLink(const ModelResourceLinkInput *input, DcStr o
 ModelResourceLinkRefusal CoreActor_SetResourceLink(uint16_t id, const ModelResourceLinkInput *input);
 int CoreActor_DeleteResourceLink(uint16_t id);
 
+/* deCONZ v2's alarm system 1 (alarm.h), and a client's calls of it, each its rows written. */
+const AlarmSystem *CoreActor_Alarm(void);
+int CoreActor_SetAlarmName(DcStr name);
+void CoreActor_SetAlarmDelay(AlarmDelay delay, uint8_t seconds);
+AlarmRefusal CoreActor_SetAlarmCode(DcStr code);
+AlarmRefusal CoreActor_ArmAlarm(AlarmMode mode, DcStr code);
+AlarmRefusal CoreActor_PutAlarmDevice(DcStr uniqueId, uint64_t ieee, uint32_t flags);
+int CoreActor_RemoveAlarmDevice(uint64_t ieee);
+
 /* The rules (rule.h), and a client's calls of them, each its row written; a rule's owner the
    key of the call that made it. */
 const Rules *CoreActor_Rules(void);
@@ -188,6 +198,12 @@ void CoreActor_WatchModel(CoreActorModelWatch watch, void *context);
    One watcher; set before the runtime runs. */
 typedef void (*CoreActorApsWatch)(void *context, const CoreAps *aps);
 void CoreActor_WatchAps(CoreActorApsWatch watch, void *context);
+
+/* The alarm system's parts changed (ALARM_PART_*), told to watch on the core queue: for the
+   REST API's actor, which sends deCONZ v2's changed events of /alarmsystems. One watcher; set
+   before the runtime runs. */
+typedef void (*CoreActorAlarmWatch)(void *context, uint8_t parts);
+void CoreActor_WatchAlarm(CoreActorAlarmWatch watch, void *context);
 
 /* APS events wanted or not, from the core queue; their confirms awaited forgotten when not. */
 void CoreActor_WantAps(int isWanted);

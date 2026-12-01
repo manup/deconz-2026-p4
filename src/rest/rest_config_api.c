@@ -12,6 +12,7 @@
 #include "rest_groups.h"
 #include "rest_rules.h"
 #include "rest_resourcelinks.h"
+#include "rest_alarmsystems.h"
 #include "rest_schedules.h"
 #include "rest_lights.h"
 #include "rest_sensors.h"
@@ -202,6 +203,8 @@ void RestConfigApi_FullState(const RestReads *reads, JsonWrite *out)
 {
     /* in a QMap's order of the resources */
     JsonWrite_ObjectBegin(out);
+    JsonWrite_Key(out, DC_STR("alarmsystems"));
+    RestAlarmSystems_List(reads->state->alarm, out);
     JsonWrite_Key(out, DC_STR("config"));
     restConfig(reads, out);
     JsonWrite_Key(out, DC_STR("groups"));

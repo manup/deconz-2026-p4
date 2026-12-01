@@ -25,8 +25,9 @@ static Model s_model;
 static Devices s_devices;
 static Rules s_rules;
 static Schedules s_schedules;
+static AlarmSystem s_alarm;
 static ApiState s_state = { .model = &s_model, .devices = &s_devices, .rules = &s_rules,
-                                   .schedules = &s_schedules };
+                                   .schedules = &s_schedules, .alarm = &s_alarm };
 static RestReads s_reads = { .state = &s_state };
 static ApiWrite s_write;
 static HarnessRest s_rest = { .reads = &s_reads, .get = RestConfigApi_Get, .write = &s_write };
@@ -37,6 +38,7 @@ static void testInit(void)
     ModelSink sink;
     RuleSink ruleSink;
     ScheduleSink scheduleSink;
+    AlarmSink alarmSink;
 
     Dc_memset(&sink, 0, sizeof(sink));
     Dc_memset(&ruleSink, 0, sizeof(ruleSink));
@@ -44,6 +46,9 @@ static void testInit(void)
     Model_Init(&s_model, &sink, Harness_Atoms());
     Rules_Init(&s_rules, &ruleSink);
     Schedules_Init(&s_schedules, &scheduleSink);
+    Dc_memset(&alarmSink, 0, sizeof(alarmSink));
+    Alarm_Init(&s_alarm, &alarmSink);
+    Alarm_Start(&s_alarm, 1, 0);
     s_model.coordinator = TEST_COORDINATOR;
     s_devices.network.panId = 0x4237;
     s_devices.network.channel = 12;
@@ -117,7 +122,15 @@ static void testBasic(void)
 
 static void testFullState(void)
 {
-    static const char head[] = "{\"config\":{\"UTC\":";
+    static const char head[] = "{\"alarmsystems\":{\"1\":{\"config\":{\"armed_away_entry_delay\":120,"
+                               "\"armed_away_exit_delay\":120,\"armed_away_trigger_duration\":120,"
+                               "\"armed_night_entry_delay\":120,\"armed_night_exit_delay\":120,"
+                               "\"armed_night_trigger_duration\":120,\"armed_stay_entry_delay\":120,"
+                               "\"armed_stay_exit_delay\":120,\"armed_stay_trigger_duration\":120,"
+                               "\"armmode\":\"disarmed\",\"configured\":false,\"disarmed_entry_delay\":0,"
+                               "\"disarmed_exit_delay\":0},\"devices\":{},\"name\":\"default\","
+                               "\"state\":{\"armstate\":\"disarmed\",\"seconds_remaining\":0}}},"
+                               "\"config\":{\"UTC\":";
     ModelResourceLinkInput link;
     ModelResourceLinkRefusal refusal;
     JsonWrite out;
@@ -128,7 +141,8 @@ static void testFullState(void)
     CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strncmp(s_json, head, sizeof(head) - 1) == 0 &&
               strstr(s_json, "},\"groups\":{},\"lights\":{},\"resourcelinks\":{},\"rules\":{},\"schedules\":{},"
                              "\"sensors\":{}}") != 0,
-          "the full state: config, then each resource in a QMap's order, empty ones as objects");
+          "the full state: each resource in a QMap's order, alarm system 1 first as deCONZ v2 writes it, empty ones as "
+          "objects");
 
     Dc_memset(&link, 0, sizeof(link));
     link.name = DC_STR("\"n\"");

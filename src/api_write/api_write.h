@@ -24,6 +24,7 @@
 #include "model.h"
 #include "rule.h"
 #include "schedule.h"
+#include "alarm.h"
 
 #define API_WRITE_ANSWERS_MAX 168    /* a write's answers: a group's lights each an error, and its other keys */
 #define API_WRITE_ADDRESS_MAX 96
@@ -141,6 +142,14 @@ typedef struct ApiWriteSink
                                  ModelResourceLinkRefusal *refusal);
     ModelResourceLinkRefusal (*setResourceLink)(uint16_t id, const ModelResourceLinkInput *input);
     int (*deleteResourceLink)(uint16_t id);
+    /* the alarm system's calls (alarm.h): its name, 0 when refused; a delay; its code; a mode by its
+       code; a device put or removed by its IEEE address, 0 for none */
+    int (*setAlarmName)(DcStr name);
+    void (*setAlarmDelay)(AlarmDelay delay, uint8_t seconds);
+    AlarmRefusal (*setAlarmCode)(DcStr code);
+    AlarmRefusal (*armAlarm)(AlarmMode mode, DcStr code);
+    AlarmRefusal (*putAlarmDevice)(DcStr uniqueId, uint64_t ieee, uint32_t flags);
+    int (*removeAlarmDevice)(uint64_t ieee);
 } ApiWriteSink;
 
 /* What a write reads and where its effects go: the core's, the same for the REST API and for a
