@@ -32,6 +32,9 @@ const TOKENS = ['--ink', '--ink', '--muted', '--hair-strong', '--page', '--amber
 
 const asGiven = (value) => (typeof value === 'boolean' ? Number(value) : value);
 
+/* An instance's chain of its key: '17/4' → [17, 4]; '' a symbol drawn on its own, []. */
+const chainOf = (key) => (key === '' ? [] : key.split('/').map(Number));
+
 /* The page's tokens as a painter's theme, read off el's style, a hairline `hairline` of the
    canvas's pixels wide. */
 export function pageTheme(el, hairline) {
@@ -78,7 +81,7 @@ export function createPlayer({canvas, themeRoot, hairline, reducedMotion, draw, 
             return;
 
         for (const [key, runner] of runners) {
-            const chain = key.split('/').map(Number);
+            const chain = chainOf(key);
             const sent = runner.tick(now);
             if (still())
                 sent.push(...runner.settle(now));
@@ -145,7 +148,8 @@ export function createPlayer({canvas, themeRoot, hairline, reducedMotion, draw, 
         /* The theme read again, as when the canvas's ratio changed. */
         readTheme,
 
-        /* A nested instance's runner, made when it is first drawn: pose's runnerFor. */
+        /* A nested instance's runner, made when it is first drawn: pose's runnerFor; a symbol
+           drawn on its own has the chain []. */
         runnerFor(chain, instance, doc, symbol) {
             const key = chain.join('/');
 
@@ -173,9 +177,20 @@ export function createPlayer({canvas, themeRoot, hairline, reducedMotion, draw, 
             const runner = runners.get(key);
 
             if (runner)
-                apply(runner, key.split('/').map(Number), inputs, performance.now());
+                apply(runner, chainOf(key), inputs, performance.now());
             else
                 pending.set(key, {...(pending.get(key) || {}), ...inputs});
+
+            request();
+        },
+
+        /* An input given a value as the user gave it, though it holds that value already: a
+           button's event again, a trigger; the events it sends handed on as a gesture's. */
+        give(key, name, value) {
+            const runner = runners.get(key);
+
+            for (const event of runner ? runner.setInput(name, value, performance.now()) : [])
+                onEvent(chainOf(key), event, true);
 
             request();
         },
@@ -185,7 +200,7 @@ export function createPlayer({canvas, themeRoot, hairline, reducedMotion, draw, 
         targetAt(ctx, ops, view, x, y) {
             const hit = hitTest(ctx, ops, view, x, y, theme);
 
-            if (!hit || hit.instance.length === 0)
+            if (!hit)
                 return null;
 
             const key = hit.instance.join('/');
