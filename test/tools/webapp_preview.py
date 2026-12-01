@@ -28,11 +28,11 @@ values then show as a light's reports would: on and off a second later, a bright
 a colour temperature in steps over three seconds.
 
 The Plan page's calls: GET /api/<key>/graphics/<kind>/<name>, the tree's graphics/ files;
-GET /lights, /sensors and /resourcelinks of made-up devices like the bench's, a door's and
-three windows' contacts beside them, each bound to its instance of plan/ground by a link of
-class 15001; PUT /lights/<id>/state's on and bri. Their changes go on the WebSocket on / as
-legacy's changed events: temperatures drifting, presence coming and going, the plug's
-power, the door and a window opening now and then, and a light switched.
+GET /lights, /sensors and /resourcelinks of made-up devices like the bench's, each bound to
+its instance of plan/ground by a link of class 15001, the windows and the door to none;
+PUT /lights/<id>/state's on and bri. Their changes go on the WebSocket on / as legacy's
+changed events: temperatures drifting, presence coming and going, the plug's power, and a
+light switched.
 """
 
 import argparse
@@ -105,7 +105,8 @@ SUBDEVICES = {0: ["ZHATemperature", "ZHAHumidity", "ZHAPressure"], 1: ["On/Off p
 LISTINGS = {(1, 0): SWITCH, (2, 0): {**SWITCH, **LEVEL, **COLOUR}, (3, 0): {**SWITCH, **LEVEL}, (4, 0): SWITCH}
 
 
-# the Plan page's made-up devices, like the bench's, and the contacts it lacks
+# the Plan page's made-up devices, like the bench's; the windows and the door bound to none,
+# drawn shut, at the owner's word
 PLAN = {
     "lights": {
         "1": {"name": "Repeater", "type": "Range extender", "state": {"reachable": True}},
@@ -129,10 +130,6 @@ PLAN = {
         "10": {"name": "Wall humidity", "type": "ZHAHumidity", "state": {"humidity": 5100}},
         "11": {"name": "Wall pressure", "type": "ZHAPressure", "state": {"pressure": 1009}},
         "12": {"name": "Window light level", "type": "ZHALightLevel", "state": {"lightlevel": 22000, "lux": 158}},
-        "20": {"name": "Door", "type": "ZHAOpenClose", "state": {"open": False}},
-        "21": {"name": "Window left", "type": "ZHAOpenClose", "state": {"open": False}},
-        "22": {"name": "Window middle", "type": "ZHAOpenClose", "state": {"open": True}},
-        "23": {"name": "Window right", "type": "ZHAOpenClose", "state": {"open": False}},
     },
 }
 PLAN_LINKS = {
@@ -143,8 +140,7 @@ PLAN_LINKS = {
         (204, ["/lights/4", "/sensors/3", "/sensors/2"]),
         (201, ["/lights/1"]), (306, ["/sensors/6", "/sensors/7", "/sensors/8"]),
         (309, ["/sensors/9", "/sensors/10", "/sensors/11"]), (304, ["/sensors/4", "/sensors/5"]),
-        (312, ["/sensors/12"]), (404, ["/sensors/20"]), (401, ["/sensors/21"]), (402, ["/sensors/22"]),
-        (403, ["/sensors/23"])])
+        (312, ["/sensors/12"])])
 }
 # the plan's devices that are the map's too, by a uniqueid of DEVICES, so a place is one
 for kind, rid, index in (("lights", "4", 1), ("lights", "5", 2), ("lights", "6", 3), ("sensors", "9", 0),
@@ -177,10 +173,6 @@ def plan_weather():
             changed("sensors", "6", {"presence": False})
         if PLAN["lights"]["4"]["state"]["on"]:
             changed("sensors", "3", {"power": max(5, PLAN["sensors"]["3"]["state"]["power"] + random.randint(-12, 12))})
-        if tick % 20 == 5:
-            changed("sensors", "20", {"open": not PLAN["sensors"]["20"]["state"]["open"]})
-        if tick % 26 == 13:
-            changed("sensors", "21", {"open": not PLAN["sensors"]["21"]["state"]["open"]})
         if tick % 4 == 0:
             level = int(20000 + 4000 * math.sin(tick / 30))
             changed("sensors", "12", {"lightlevel": level, "lux": int(10 ** ((level - 1) / 10000))})
