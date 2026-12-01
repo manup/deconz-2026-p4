@@ -1,0 +1,132 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="378" viewBox="-24 0 1120 378"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A FRAME A SECOND</text>
+<text class="f-lead" x="24" y="54">each round ends when every owner has reported, or after 250 ms; the next a second after the last frame</text>
+<text class="f-lab" x="24" y="106">round</text>
+<path class="f-rule" d="M160 102 L1034 102"/>
+<text class="f-lab" x="24" y="150">store</text>
+<path class="f-rule" d="M160 146 L1034 146"/>
+<text class="f-lab" x="24" y="194">network 0</text>
+<path class="f-rule" d="M160 190 L1034 190"/>
+<text class="f-lab" x="24" y="238">http actor</text>
+<path class="f-rule" d="M160 234 L1034 234"/>
+<text class="f-lab" x="24" y="282">the page</text>
+<path class="f-rule" d="M160 278 L1034 278"/>
+<path class="f-rule" d="M160 312 L1034 312"/>
+<path class="f-tickm" d="M170 312 L170 317"/>
+<text class="f-axl" x="170" y="330" text-anchor="middle">0 s</text>
+<path class="f-tickm" d="M440 312 L440 317"/>
+<text class="f-axl" x="440" y="330" text-anchor="middle">1 s</text>
+<path class="f-tickm" d="M710 312 L710 317"/>
+<text class="f-axl" x="710" y="330" text-anchor="middle">2 s</text>
+<path class="f-tickm" d="M980 312 L980 317"/>
+<text class="f-axl" x="980" y="330" text-anchor="middle">3 s</text>
+<rect class="f-blk" x="170" y="93" width="10.8" height="18" rx="2"/>
+<rect class="f-blk" x="450.8" y="93" width="67.5" height="18" rx="2"/>
+<rect class="f-blk" x="788.3" y="93" width="10.8" height="18" rx="2"/>
+<rect class="f-blk" x="872" y="93" width="8.1" height="18" rx="2"/>
+<text class="f-num" x="454.8" y="88">net 0 late: 250 ms</text>
+<text class="f-num" x="878" y="88">a GET's round</text>
+<circle class="k-ink" cx="172.7" cy="146" r="5"/>
+<circle class="k-ink" cx="453.5" cy="146" r="5"/>
+<circle class="k-ink" cx="791" cy="146" r="5"/>
+<circle class="k-ink" cx="874.7" cy="146" r="5"/>
+<circle class="k-ink" cx="178.1" cy="190" r="5"/>
+<circle class="f-gap" cx="548" cy="190" r="5"/>
+<circle class="k-ink" cx="796.4" cy="190" r="5"/>
+<circle class="k-ink" cx="877.4" cy="190" r="5"/>
+<circle class="k-ink" cx="175.4" cy="234" r="5"/>
+<circle class="k-ink" cx="456.2" cy="234" r="5"/>
+<circle class="k-ink" cx="793.7" cy="234" r="5"/>
+<circle class="k-ink" cx="874.7" cy="234" r="5"/>
+<circle class="f-fail" cx="518.3" cy="190" r="5"/>
+<text class="f-sub" x="510.3" y="208" text-anchor="end">its last report, marked not answered</text>
+<text class="f-sub" x="556" y="182">late: kept for the next</text>
+<path class="f-out" d="M180.8 113 L180.8 271" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M518.3 113 L518.3 271" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M799.1 113 L799.1 271" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M880.1 113 L880.1 271" marker-end="url(#a-ink)"/>
+<path class="f-br" d="M180.8 288 V294 H450.8 V288"/>
+<text class="f-num" x="315.8" y="307" text-anchor="middle">1 s</text>
+<path class="f-br" d="M518.3 288 V294 H788.3 V288"/>
+<text class="f-num" x="653.3" y="307" text-anchor="middle">1 s</text>
+<text class="f-num" x="872" y="302">GET /stats</text>
+<g class="mo-webapp-rounds mo-webapp-rounds-0"><path d="M0 88 V312" style="stroke: var(--amber); stroke-width: 2"/></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-1"><g transform="translate(1034 0)"><path d="M0 88 V312" style="stroke: var(--amber); stroke-width: 2"/></g></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-2"><rect class="f-now" x="170" y="93" width="10.8" height="18" rx="2"/></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-3"><rect class="f-now" x="450.8" y="93" width="67.5" height="18" rx="2"/></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-4"><rect class="f-now" x="788.3" y="93" width="10.8" height="18" rx="2"/></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-5"><rect class="f-now" x="872" y="93" width="8.1" height="18" rx="2"/></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-6"><circle class="f-now" cx="172.7" cy="146" r="6"/></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-7"><circle class="f-now" cx="453.5" cy="146" r="6"/></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-8"><circle class="f-now" cx="791" cy="146" r="6"/></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-9"><circle class="f-now" cx="874.7" cy="146" r="6"/></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-10"><circle class="f-now" cx="178.1" cy="190" r="6"/></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-11"><circle class="f-now" cx="548" cy="190" r="6"/></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-12"><circle class="f-now" cx="796.4" cy="190" r="6"/></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-13"><circle class="f-now" cx="877.4" cy="190" r="6"/></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-14"><circle class="f-now" cx="175.4" cy="234" r="6"/></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-15"><circle class="f-now" cx="456.2" cy="234" r="6"/></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-16"><circle class="f-now" cx="793.7" cy="234" r="6"/></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-17"><circle class="f-now" cx="874.7" cy="234" r="6"/></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-18"><path d="M180.8 113 L180.8 271" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-19"><path d="M518.3 113 L518.3 271" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-20"><path d="M799.1 113 L799.1 271" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-webapp-rounds mo-webapp-rounds-21"><path d="M880.1 113 L880.1 271" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-webapp-rounds-still"><rect class="f-amb" x="450.8" y="93" width="67.5" height="18" rx="2"/></g>
+<rect class="f-blk" x="24" y="353" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="362">a round, asks to snapshot</text>
+<rect class="f-amb" x="206" y="353" width="18" height="12" rx="1"/>
+<text class="f-sub" x="232" y="362">a round that waits for a late owner</text>
+<path class="f-out" d="M440.8 359 L458.8 359"/>
+<text class="f-sub" x="466.8" y="362">a frame to the page</text>
+<style>.mo-webapp-rounds { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-webapp-rounds { animation-duration: 5s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-webapp-rounds { animation-play-state: paused; }
+figure.diagram .mo-webapp-rounds-still { opacity: 0; }
+figure.diagram .mo-webapp-rounds-0 { animation-name: mo-webapp-rounds-0; }
+figure.diagram .mo-webapp-rounds-1 { animation-name: mo-webapp-rounds-1; }
+figure.diagram .mo-webapp-rounds-2 { animation-name: mo-webapp-rounds-2; }
+figure.diagram .mo-webapp-rounds-3 { animation-name: mo-webapp-rounds-3; }
+figure.diagram .mo-webapp-rounds-4 { animation-name: mo-webapp-rounds-4; }
+figure.diagram .mo-webapp-rounds-5 { animation-name: mo-webapp-rounds-5; }
+figure.diagram .mo-webapp-rounds-6 { animation-name: mo-webapp-rounds-6; }
+figure.diagram .mo-webapp-rounds-7 { animation-name: mo-webapp-rounds-7; }
+figure.diagram .mo-webapp-rounds-8 { animation-name: mo-webapp-rounds-8; }
+figure.diagram .mo-webapp-rounds-9 { animation-name: mo-webapp-rounds-9; }
+figure.diagram .mo-webapp-rounds-10 { animation-name: mo-webapp-rounds-10; }
+figure.diagram .mo-webapp-rounds-11 { animation-name: mo-webapp-rounds-11; }
+figure.diagram .mo-webapp-rounds-12 { animation-name: mo-webapp-rounds-12; }
+figure.diagram .mo-webapp-rounds-13 { animation-name: mo-webapp-rounds-13; }
+figure.diagram .mo-webapp-rounds-14 { animation-name: mo-webapp-rounds-14; }
+figure.diagram .mo-webapp-rounds-15 { animation-name: mo-webapp-rounds-15; }
+figure.diagram .mo-webapp-rounds-16 { animation-name: mo-webapp-rounds-16; }
+figure.diagram .mo-webapp-rounds-17 { animation-name: mo-webapp-rounds-17; }
+figure.diagram .mo-webapp-rounds-18 { animation-name: mo-webapp-rounds-18; }
+figure.diagram .mo-webapp-rounds-19 { animation-name: mo-webapp-rounds-19; }
+figure.diagram .mo-webapp-rounds-20 { animation-name: mo-webapp-rounds-20; }
+figure.diagram .mo-webapp-rounds-21 { animation-name: mo-webapp-rounds-21; }
+}
+@keyframes mo-webapp-rounds-0 { 0.000% { opacity: 0; transform: translate(170px, 0px) } 4.400% { opacity: 0; transform: translate(170px, 0px) } 6.000% { opacity: 1; transform: translate(170px, 0px) } 70.000% { opacity: 1; transform: translate(1034px, 0px) } 71.600% { opacity: 0; transform: translate(1034px, 0px) } 100.000% { opacity: 0; transform: translate(1034px, 0px) } }
+@keyframes mo-webapp-rounds-1 { 0.000% { opacity: 0 } 68.200% { opacity: 0 } 71.800% { opacity: 1 } 90.200% { opacity: 1 } 93.800% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-rounds-2 { 0.000% { opacity: 0 } 4.200% { opacity: 0 } 7.800% { opacity: 1 } 12.200% { opacity: 1 } 15.800% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-rounds-3 { 0.000% { opacity: 0 } 25.000% { opacity: 0 } 28.600% { opacity: 1 } 33.000% { opacity: 1 } 36.600% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-rounds-4 { 0.000% { opacity: 0 } 50.000% { opacity: 0 } 53.600% { opacity: 1 } 58.000% { opacity: 1 } 61.600% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-rounds-5 { 0.000% { opacity: 0 } 56.200% { opacity: 0 } 59.800% { opacity: 1 } 64.200% { opacity: 1 } 67.800% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-rounds-6 { 0.000% { opacity: 0 } 4.400% { opacity: 0 } 8.000% { opacity: 1 } 12.400% { opacity: 1 } 16.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-rounds-7 { 0.000% { opacity: 0 } 25.200% { opacity: 0 } 28.800% { opacity: 1 } 33.200% { opacity: 1 } 36.800% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-rounds-8 { 0.000% { opacity: 0 } 50.200% { opacity: 0 } 53.800% { opacity: 1 } 58.200% { opacity: 1 } 61.800% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-rounds-9 { 0.000% { opacity: 0 } 56.400% { opacity: 0 } 60.000% { opacity: 1 } 64.400% { opacity: 1 } 68.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-rounds-10 { 0.000% { opacity: 0 } 4.800% { opacity: 0 } 8.400% { opacity: 1 } 12.800% { opacity: 1 } 16.400% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-rounds-11 { 0.000% { opacity: 0 } 32.200% { opacity: 0 } 35.800% { opacity: 1 } 40.200% { opacity: 1 } 43.800% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-rounds-12 { 0.000% { opacity: 0 } 50.600% { opacity: 0 } 54.200% { opacity: 1 } 58.600% { opacity: 1 } 62.200% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-rounds-13 { 0.000% { opacity: 0 } 56.600% { opacity: 0 } 60.200% { opacity: 1 } 64.600% { opacity: 1 } 68.200% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-rounds-14 { 0.000% { opacity: 0 } 4.600% { opacity: 0 } 8.200% { opacity: 1 } 12.600% { opacity: 1 } 16.200% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-rounds-15 { 0.000% { opacity: 0 } 25.400% { opacity: 0 } 29.000% { opacity: 1 } 33.400% { opacity: 1 } 37.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-rounds-16 { 0.000% { opacity: 0 } 50.400% { opacity: 0 } 54.000% { opacity: 1 } 58.400% { opacity: 1 } 62.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-rounds-17 { 0.000% { opacity: 0 } 56.400% { opacity: 0 } 60.000% { opacity: 1 } 64.400% { opacity: 1 } 68.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-rounds-18 { 0.000% { opacity: 0 } 5.000% { opacity: 0 } 8.600% { opacity: 1 } 13.000% { opacity: 1 } 16.600% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-rounds-19 { 0.000% { opacity: 0 } 30.000% { opacity: 0 } 33.600% { opacity: 1 } 38.000% { opacity: 1 } 41.600% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-rounds-20 { 0.000% { opacity: 0 } 50.800% { opacity: 0 } 54.400% { opacity: 1 } 58.800% { opacity: 1 } 62.400% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-webapp-rounds-21 { 0.000% { opacity: 0 } 56.800% { opacity: 0 } 60.400% { opacity: 1 } 64.800% { opacity: 1 } 68.400% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

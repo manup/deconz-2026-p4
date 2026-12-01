@@ -16,7 +16,7 @@ The page reads snapshots, which need no API key. It writes through the REST API 
 
 **webapp_files** is the page, built into the program from `webapp/`. A change to the page needs a rebuild.
 
-**live** is the page's only link to the process. It keeps a WebSocket on `/stats` open, and falls back to polling when sockets can't get through, as behind some proxies.
+**live** is the page's only link to the process: a WebSocket on `/stats`, or polling where sockets can't get through.
 
 **state** folds each snapshot into the page's state and works out what the views draw. It never changes a state in place, so a view can tell what changed.
 
@@ -34,13 +34,23 @@ The page is a client of `/stats` and of the REST API, as the Overview shows. On 
 
 ![A sequence diagram with four lifelines: the page, the http actor on the io thread, the stats actor on the core thread, and the other owners, the store and network 0. The page opens a WebSocket on /stats. Then, in a loop while a socket is open: the http actor lends the stats actor a place for the next frame. The stats actor waits until one is due, asks the owners for their reports, and each owner answers with a copy made on its own thread; this report is highlighted. An owner that answers too late is shown with its last report, marked not answered. The stats actor reads the model, DDFs, atoms and runtime itself, writes the snapshot as JSON into the http store, and sends it to the http actor as the latest event, which replaces the one before. The page gets it as a frame, and a slow socket skips to the newest. Below, as the alternative, the page polls GET /stats, which joins a round under way or starts one and is answered with the same snapshot.](../images/webapp-snapshot.png)
 
-Nothing is gathered until someone waits for a snapshot, so a process with no page open does no work for the web app. A timer of the web app's own would make it work for nobody. One round then answers everyone waiting, sockets and GETs alike.
+Nothing is gathered until someone waits for a snapshot, so a process with no page open does no work for the web app. One round answers everyone waiting, sockets and GETs alike.
+
+### A round
+
+![Lanes over three seconds: the stats actor's rounds, the reports of the store, network 0 and the http actor, and the frames to the page. The first round asks the three owners, all report within a few milliseconds, and its frame goes to the page. A second later the next round starts; network 0 does not answer, so the round, highlighted, waits 250 ms and ends with network 0's last report, marked not answered; its late report comes after and is kept for the next. A second after that frame the next round starts and ends at once. A GET of /stats then starts a round of its own, whose snapshot also goes to the socket. On the site a playhead runs across at the real pace, lighting each round, report and frame.](../images/webapp-rounds.png)
+
+### The link
+
+![A state machine of five states: connecting, the initial state; open, a frame each second; closed, waiting to try again; GET /stats, asking whether p4 is up; and polling, highlighted, a GET each second. A socket that opens leads to open; one that closes leads to closed, its failures back to 0; one that never opened leads to closed with one more failure. From closed the page asks a socket again after 1 s, or 2 s after one failure. After two failures it sends the GET instead: answered means a proxy drops the upgrade, and the page polls for good; not answered means p4 is down, and a socket is asked again in 5 s. On the site the machine plays a page behind a proxy that ends up polling, then a socket closed by a restart and opened again a second later.](../images/webapp-live.png)
 
 ### A control
 
 ![A sequence diagram with four lifelines: the page with an API key held, the core thread with the REST actor and the model, the stats actor, and the device over the network. First, once for each interviewed device, the page asks the REST API for the device and for each sub-device's commands, and gets on, off, bri and ct with their ranges; a control is drawn only where a command is offered. Then a slider is let go: the page POSTs the command and gets back only that it was taken. An amber bar on the page's lifeline shows that from here the page holds the value it asked for. The core thread sends the command to the device, the device reports the new brightness into the model on the core thread, the stats actor reads the model in its next round, and the next snapshot carries it to the page, which lets the hold go and shows what the device reported. If no report comes for a while, the hold lapses and the reported value shows. Below, joining works the same way: a PUT of /config permitjoin, and the next snapshot says joining is open and how long it stays open.](../images/webapp-controls.png)
 
-The REST API's answer only means the command was taken. A control shows what the device last reported, and the hold covers the time in between, so a light that reports late doesn't make the slider jump back.
+The REST API's answer only means the command was taken. A control shows what the device last reported, and the hold covers the time in between.
+
+![Two panels over twelve seconds, each with the brightness slider at one moment above a chart of what the control shows, a solid line, and what the device reported, a dashed line that steps at each snapshot a second apart. The light moves: the slider is let go at 80 % at 1 s while the device reports 20 %; the control holds 80 %, a faint mark on its track at the device's 45 %, while the reports climb to 45 and 70 and reach 80 at 5 s, where the hold, highlighted, is let go. No report comes: the control holds 80 % while the device stays at 20 %, and after 10 s the hold lapses and the control shows 20 %. On the site a playhead runs across both at the real pace and the sliders move each second.](../images/webapp-hold.png)
 
 ## Rules
 
