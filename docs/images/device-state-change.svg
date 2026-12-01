@@ -103,8 +103,8 @@
 <text class="f-sub" x="50" y="684">a state, a result</text>
 <path class="f-out" d="M163.76 681 L181.76 681"/>
 <text class="f-sub" x="189.76" y="684">as labelled</text>
-<rect class="f-amb" x="271.84" y="675" width="18" height="12" rx="1"/>
-<text class="f-sub" x="297.84" y="684">the result a request hopes for</text>
+<g class="mo-device-state-change-still"><rect class="f-amb" x="271.84" y="675" width="18" height="12" rx="1"/><text class="f-sub" x="297.84" y="684">the result a request hopes for</text></g>
+<g class="mo-device-state-change mo-device-state-change-45"><rect class="f-now" x="271.84" y="675" width="18" height="12" rx="1"/><text class="f-sub" x="297.84" y="684">the state it is in, then its result</text></g>
 <style>.mo-device-state-change { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
 figure.diagram .mo-device-state-change { animation-duration: 14s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
@@ -155,6 +155,7 @@ figure.diagram .mo-device-state-change-41 { animation-name: mo-device-state-chan
 figure.diagram .mo-device-state-change-42 { animation-name: mo-device-state-change-42; }
 figure.diagram .mo-device-state-change-43 { animation-name: mo-device-state-change-43; }
 figure.diagram .mo-device-state-change-44 { animation-name: mo-device-state-change-44; }
+figure.diagram .mo-device-state-change-45 { animation-name: mo-device-state-change-45; }
 }
 @keyframes mo-device-state-change-0 { 0.000% { opacity: 1 } 7.143% { opacity: 1 } 7.144% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-device-state-change-1 { 0.000% { opacity: 1 } 7.143% { opacity: 1 } 7.144% { opacity: 0 } 100.000% { opacity: 0 } }
@@ -200,5 +201,6 @@ figure.diagram .mo-device-state-change-44 { animation-name: mo-device-state-chan
 @keyframes mo-device-state-change-41 { 0.000% { opacity: 0 } 67.929% { opacity: 0 } 69.214% { opacity: 1 } 100.000% { opacity: 1 } }
 @keyframes mo-device-state-change-42 { 0.000% { opacity: 0 } 67.929% { opacity: 0 } 69.214% { opacity: 1 } 100.000% { opacity: 1 } }
 @keyframes mo-device-state-change-43 { 0.000% { opacity: 0 } 68.571% { opacity: 0 } 68.572% { opacity: 1 } 100.000% { opacity: 1 } }
-@keyframes mo-device-state-change-44 { 0.000% { opacity: 0 } 68.571% { opacity: 0 } 68.572% { opacity: 1 } 100.000% { opacity: 1 } }</style>
+@keyframes mo-device-state-change-44 { 0.000% { opacity: 0 } 68.571% { opacity: 0 } 68.572% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-device-state-change-45 { 0.000% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>
