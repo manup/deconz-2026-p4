@@ -1,50 +1,223 @@
 {
-  "grph": 0,
-  "points": {
-    "o": [0, 0],
-    "jl1": [0, -300], "jl2": [40, -300], "jl3": [40, 0], "jl4": [0, 0],
-    "jr1": [860, -300], "jr2": [900, -300], "jr3": [900, 0], "jr4": [860, 0],
-    "sill1": [40, 0], "sill2": [860, 0], "head1": [40, -300], "head2": [860, -300],
-    "hinge": [860, 0], "shut": [40, 0], "wide": [860, 820],
-    "l1": [0, 0], "l2": [-820, 0], "l3": [-820, 40], "l4": [0, 40]
+ "grph": 0,
+ "points": {
+  "o": [
+   0,
+   0
+  ],
+  "hinge": [
+   880,
+   0
+  ],
+  "shut": [
+   0,
+   0
+  ],
+  "wide": [
+   880,
+   880
+  ],
+  "j1": [
+   0,
+   0
+  ],
+  "j1b": [
+   0,
+   -100
+  ],
+  "j2": [
+   880,
+   0
+  ],
+  "j2b": [
+   880,
+   -100
+  ],
+  "l1": [
+   0,
+   0
+  ],
+  "l2": [
+   -880,
+   0
+  ],
+  "l3": [
+   -880,
+   30
+  ],
+  "l4": [
+   0,
+   30
+  ]
+ },
+ "styles": {
+  "jamb": {
+   "width": 0,
+   "stroke": 1
   },
-  "styles": {
-    "frame": {"width": 0, "stroke": 1, "fill": 4, "fillKind": "solid"},
-    "line": {"width": 0, "stroke": 2},
-    "head": {"width": 0, "stroke": 2, "line": "dashed"},
-    "leaf": {"width": 0, "stroke": 1, "fill": 4, "fillKind": "solid"},
-    "swing": {"width": 0, "stroke": 1, "line": "dashed"}
+  "leaf": {
+   "width": 0,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid"
   },
-  "groups": {
-    "door": {"symbol": true},
-    "leaf": {"parent": "door", "origin": "hinge", "order": 4}
-  },
-  "paths": {
-    "jamb-l": {"group": "door", "style": "frame", "order": 1, "closed": true, "start": "jl1",
-               "segments": [["line", "jl2"], ["line", "jl3"], ["line", "jl4"]]},
-    "jamb-r": {"group": "door", "style": "frame", "order": 1, "closed": true, "start": "jr1",
-               "segments": [["line", "jr2"], ["line", "jr3"], ["line", "jr4"]]},
-    "sill": {"group": "door", "style": "line", "order": 2, "start": "sill1", "segments": [["line", "sill2"]]},
-    "head": {"group": "door", "style": "head", "order": 2, "start": "head1", "segments": [["line", "head2"]]},
-    "swing": {"group": "door", "style": "swing", "order": 3, "start": "shut", "segments": [["arc", "wide", "hinge", "ccw"]]},
-    "leaf": {"group": "leaf", "style": "leaf", "closed": true, "start": "l1",
-             "segments": [["line", "l2"], ["line", "l3"], ["line", "l4"]]}
-  },
-  "symbols": {
-    "door": {
-      "root": "door",
-      "inputs": {"state/open": {"kind": "bool", "min": 0, "max": 1, "initial": 0}},
-      "timelines": {
-        "swing": {"length": 1000, "tracks": [
-          ["leaf", "rotation", [[0, 0], [1000, -90]]],
-          ["swing", "trimEnd", [[0, 0], [1000, 1]]],
-          ["leaf", "stroke", [[0, 1], [1, 5]]],
-          ["swing", "stroke", [[0, 1], [1, 5]]]
-        ]}
-      },
-      "machines": {
-        "door": {"initial": "s", "states": {"s": {"timeline": "swing", "mode": "scrub", "input": "state/open"}}}
-      }
-    }
+  "swing": {
+   "width": 0,
+   "stroke": 2
   }
+ },
+ "groups": {
+  "door": {
+   "symbol": true
+  },
+  "leaf": {
+   "parent": "door",
+   "origin": "hinge",
+   "order": 4
+  }
+ },
+ "paths": {
+  "jambs": {
+   "group": "door",
+   "style": "jamb",
+   "order": 1,
+   "start": "j1",
+   "segments": [
+    [
+     "line",
+     "j1b"
+    ],
+    [
+     "move",
+     "j2"
+    ],
+    [
+     "line",
+     "j2b"
+    ]
+   ]
+  },
+  "swing": {
+   "group": "door",
+   "style": "swing",
+   "order": 3,
+   "start": "shut",
+   "segments": [
+    [
+     "arc",
+     "wide",
+     "hinge",
+     "ccw"
+    ]
+   ]
+  },
+  "leaf": {
+   "group": "leaf",
+   "style": "leaf",
+   "closed": true,
+   "start": "l1",
+   "segments": [
+    [
+     "line",
+     "l2"
+    ],
+    [
+     "line",
+     "l3"
+    ],
+    [
+     "line",
+     "l4"
+    ]
+   ]
+  }
+ },
+ "symbols": {
+  "door": {
+   "root": "door",
+   "inputs": {
+    "state/open": {
+     "kind": "bool",
+     "min": 0,
+     "max": 1,
+     "initial": 0
+    }
+   },
+   "timelines": {
+    "swing": {
+     "length": 1000,
+     "tracks": [
+      [
+       "leaf",
+       "rotation",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1000,
+         -90
+        ]
+       ]
+      ],
+      [
+       "swing",
+       "trimEnd",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ],
+      [
+       "leaf",
+       "stroke",
+       [
+        [
+         0,
+         1
+        ],
+        [
+         1,
+         7
+        ]
+       ]
+      ],
+      [
+       "swing",
+       "stroke",
+       [
+        [
+         0,
+         2
+        ],
+        [
+         1,
+         7
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "door": {
+     "initial": "s",
+     "states": {
+      "s": {
+       "timeline": "swing",
+       "mode": "scrub",
+       "input": "state/open"
+      }
+     }
+    }
+   }
+  }
+ }
 }

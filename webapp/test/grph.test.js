@@ -297,6 +297,25 @@ test('a group\'s clip, an instance\'s frame and a file it names', () => {
     assert.ok(!ops.some((o) => o.id === 6 && o.instance.length === 0), 'a symbol\'s group is drawn only where placed');
 });
 
+test('an instance placed where its caller says, at its scale, the others as their file says', () => {
+    const doc = switchDoc();
+    doc.instances.push({id: 22, group: 0, symbol: 9, file: '', symbolName: '', position: 2, rotation: 0,
+                        scaleX: 2000, scaleY: 2000, flags: 1, order: 1});
+    doc.instances.push({id: 24, group: 0, symbol: 9, file: '', symbolName: '', position: 2, rotation: 0,
+                        scaleX: 2000, scaleY: 2000, flags: 0, order: 2});
+    const asked = [];
+    const place = (chain, item) => {
+        asked.push(chain.join('/'));
+        return item.id === 22 ? {at: [7, 9], scale: 0.5} : null;
+    };
+    const ops = pose(doc, {drawing: true}, null, 0, {place});
+    const moved = ops.find((o) => o.instance[0] === 22 && o.kind === 'path');
+    const kept = ops.find((o) => o.instance[0] === 24 && o.kind === 'path');
+    assert.deepEqual(moved.matrix, [-0.5, 0, 0, 0.5, 7, 9], 'at its caller\'s point and scale, still mirrored');
+    assert.deepEqual(kept.matrix.map((v) => Math.round(v)), [2, 0, 0, 2, 100, 0], 'the other at its file\'s');
+    assert.deepEqual(asked, ['22', '24']);
+});
+
 test('one floor placed twice: its instances told apart by the ids down to them', () => {
     const floor = switchDoc();
     floor.instances.push({id: 30, group: 0, symbol: 9, file: '', symbolName: '', position: 2, rotation: 0,
@@ -418,14 +437,14 @@ test('an eased input moves a scrub smoothly, its transition tested at once on th
 
 test('an input a drive alone reads is not eased, so nothing waits on it; a loop asks fewer frames', () => {
     const files = Object.fromEntries(libraryFiles().map((f) => [f.slice(GRAPHICS.length, -5), read(new Uint8Array(readFileSync(f)))]));
-    const glow = files['light/glow'];
-    const runner = createRunner(glow, glow.symbols[0], 0, 450);
+    const light = files['mark/light'];
+    const runner = createRunner(light, light.symbols[0], 0, 450);
     runner.setInput('state/on', true, 0);
     runner.tick(16);
-    assert.equal(runner.motion(), 'none', 'state/on drives the glow visible: nothing eases');
+    assert.equal(runner.motion(), 'none', 'state/on drives the rays visible: nothing eases');
     runner.setInput('state/bri', 100, 16);
     runner.tick(32);
-    assert.equal(runner.motion(), 'busy', 'state/bri scrubs its opacity: eased');
+    assert.equal(runner.motion(), 'busy', 'state/bri scrubs their reach: eased');
     runner.tick(500);
     assert.equal(runner.motion(), 'none', 'eased, it stops by time alone');
     runner.setInput('state/bri', 100, 600);

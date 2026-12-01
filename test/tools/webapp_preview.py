@@ -139,8 +139,8 @@ PLAN_LINKS = {
     str(n + 1): {"classid": 15001, "description": "", "name": f"plan/ground {inst}", "owner": KEY, "recycle": False,
                  "type": "Link", "links": [f"/graphics/plan/ground/{inst}", *resources]}
     for n, (inst, resources) in enumerate([
-        (208, ["/lights/8"]), (108, ["/lights/8"]), (205, ["/lights/5"]), (105, ["/lights/5"]),
-        (206, ["/lights/6"]), (106, ["/lights/6"]), (204, ["/lights/4", "/sensors/3", "/sensors/2"]),
+        (208, ["/lights/8"]), (205, ["/lights/5"]), (206, ["/lights/6"]),
+        (204, ["/lights/4", "/sensors/3", "/sensors/2"]),
         (201, ["/lights/1"]), (306, ["/sensors/6", "/sensors/7", "/sensors/8"]),
         (309, ["/sensors/9", "/sensors/10", "/sensors/11"]), (304, ["/sensors/4", "/sensors/5"]),
         (312, ["/sensors/12"]), (404, ["/sensors/20"]), (401, ["/sensors/21"]), (402, ["/sensors/22"]),
