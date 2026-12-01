@@ -21,8 +21,8 @@ PCOLS = 3                # the partly served, three to a row
 
 # (resource, what of it works)
 PARTLY = [
-    ('/api', 'make an API key, on the gateway'),
-    ('/config', 'open and close joining'),
+    ('/api', 'make an API key'),
+    ('/config', 'open joining, unlock'),
     ('/devices', 'list, read, delete one'),
     ('/lights', 'read, rename, switch, dim, colour'),
     ('/sensors', 'read, set, make, delete'),

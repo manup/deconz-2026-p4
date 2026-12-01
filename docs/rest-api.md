@@ -4,19 +4,19 @@
 
 This page lists deCONZ v2's REST API calls and says, for each one, whether deCONZ p4 serves it.
 
-![Eighteen blocks in two groups. Eleven amber blocks on top are partly served: /api, where an API key can be made on the gateway itself; /config, which opens and closes joining; /devices, which lists devices and reads one; /lights, whose lights can be read, renamed, switched, dimmed and given a colour; /sensors, whose sensors can be read, set, made and deleted; /groups, whose groups can be read, made, changed, deleted and switched; /schedules, whose schedules can be read, made, changed and deleted, and run their commands; /rules, whose rules can be read, made, changed and deleted, and run their actions; /resourcelinks, whose links can be read, made, changed and deleted; /alarmsystems, whose one alarm system can be read, configured, armed and given devices; and the event stream, which tells lights', sensors', groups' and the alarm system's changes. Under them, seven dashed blocks are not served yet: every other deCONZ v2 resource.](images/rest-api-coverage.png)
+![Eighteen blocks in two groups. Eleven amber blocks on top are partly served: /api, where an API key can be made; /config, which opens joining and unlocks the gateway; /devices, which lists devices and reads one; /lights, whose lights can be read, renamed, switched, dimmed and given a colour; /sensors, whose sensors can be read, set, made and deleted; /groups, whose groups can be read, made, changed, deleted and switched; /schedules, whose schedules can be read, made, changed and deleted, and run their commands; /rules, whose rules can be read, made, changed and deleted, and run their actions; /resourcelinks, whose links can be read, made, changed and deleted; /alarmsystems, whose one alarm system can be read, configured, armed and given devices; and the event stream, which tells lights', sensors', groups' and the alarm system's changes. Under them, seven dashed blocks are not served yet: every other deCONZ v2 resource.](images/rest-api-coverage.png)
 
 A client can make an API key, open the network for joining, read devices, read, rename and switch lights, read, set, make and delete sensors, read, make, change, delete and switch groups, keep schedules, rules and resource links, run the alarm system, and follow lights', sensors', groups' and the alarm system's changes on the event stream. Nothing else from deCONZ v2 works yet. p4 also has a few new draft calls under `/devices`, listed at the end.
 
 Paths below start with `/api/<apikey>` unless they are written out in full. PUT also means PATCH where deCONZ v2 takes both.
 
-A call with an API key p4 doesn't know answers 403, error 1, but `GET /config`, which answers the short configuration. A call p4 doesn't serve answers 404: error 3 for a GET, error 4 for any other method.
+![A column of five questions a request meets in order, each with its answer to the right for a no. Not a path under /api, and no file of the web app either: 404, error 3. No API key in it: POST /api makes a key, any other method gets 404, error 4. The key not known: GET of its config gives the short configuration, anything else 403, error 1. No resource named: GET /api/<apikey> gives everything at once. A resource p4 doesn't serve: 404, error 3 for a GET, error 4 for any other method. Past all five, highlighted, the resource's call answers; a path or method it lacks goes back to that same 404. On the site four requests play in turn: a known light, the short configuration, a key not known, and a resource not served.](images/rest-api-route.png)
 
 ## API keys: /api
 
 | Call | What it does | p4 |
 | --- | --- | --- |
-| `POST /api` | Make an API key | partly: only from the gateway itself, addressed as `localhost` or `127.0.0.1`; the link button doesn't work |
+| `POST /api` | Make an API key | served: from the gateway itself, addressed as `localhost` or `127.0.0.1`, or from any host while `PUT /config`'s `unlock` holds |
 | `GET /api/challenge` | Get a challenge to make an API key with | not served: 403, error 1 |
 | `GET /api/<apikey>` | Read everything at once | served: `alarmsystems`, `config`, `groups`, `lights`, `resourcelinks`, `rules`, `schedules` and `sensors` |
 
