@@ -10,7 +10,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
-import motion  # noqa: E402
 from figure import S2, S4  # noqa: E402
 
 W = 1000
@@ -26,7 +25,6 @@ def build():
                          'nat': (540, 'js_native', 'built-ins, host objects'),
                          'run': (850, 'js_run', 'walks the tree')},
                      f.top + S2, head_w=210)
-    seq = motion.Replay(seq)
 
     seq.msg('dev', 'run', 'Js_Run(program, host, scratch)', 'a parse: Item, Attr and ZclFrame exist')
     seq.msg('run', 'nat', 'get Attr.val')
@@ -45,9 +43,6 @@ def build():
 
     ly = f.legend(end + 30, [('out', 'a call'), ('back', 'its answer'),
                              ('now', 'a host callback into the device layer')])
-    m = motion.Motion(f, 'js-run', period=16)
-    seq.play(m, step=1.1)
-    m.end()
     f.h = ly + S4
     return f
 

@@ -26,7 +26,7 @@
 <path class="f-back" d="M678 248 L422 248" marker-end="url(#a-line)"/>
 <text class="f-msg" x="408" y="276" text-anchor="end">NET_M_POLLED</text>
 <path class="f-back" d="M418 282 L142 282" marker-end="url(#a-line)"/>
-<g class="mo-zigbee-poll-still"><rect class="f-now" x="166" y="275" width="8" height="14" rx="1"/></g>
+<rect class="f-now" x="166" y="275" width="8" height="14" rx="1"/>
 <text class="f-sub" x="408" y="297" text-anchor="end">it listens now</text>
 <path class="f-out" d="M142 322 L168 322 L168 336 L142 336" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="176" y="333">what waits for it is sent</text>
@@ -52,79 +52,4 @@
 <text class="f-sub" x="189.76" y="650">a report up, an answer</text>
 <rect class="f-now" x="332.92" y="641" width="12" height="12" rx="2"/>
 <text class="f-sub" x="355.92" y="650">when the device layer may send</text>
-<g class="mo-zigbee-poll mo-zigbee-poll-0"><path d="M142 158 L168 158 L168 172 L142 172" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-2"><path d="M938 202 L682 202" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-4"><path d="M678 248 L422 248" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-6"><path d="M418 282 L142 282" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-8"><rect class="f-now" x="166" y="275" width="8" height="14" rx="1"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-9"><path d="M142 322 L168 322 L168 336 L142 336" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-10"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-11"><path d="M142 378 L418 378" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-12"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-13"><path d="M422 412 L678 412" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-14"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-15"><path d="M682 440 L708 440 L708 454 L682 454" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-16"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-17"><path d="M938 484 L682 484" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-18"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-19"><path d="M682 530 L938 530" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-20"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-21"><path d="M938 576 L142 576" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-poll mo-zigbee-poll-22"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<style>.mo-zigbee-poll { opacity: 0; }
-@media (prefers-reduced-motion: no-preference) {
-figure.diagram .mo-zigbee-poll { animation-duration: 14s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
-figure.diagram:hover .mo-zigbee-poll { animation-play-state: paused; }
-figure.diagram .mo-zigbee-poll-still { opacity: 0; }
-figure.diagram .mo-zigbee-poll-0 { animation-name: mo-zigbee-poll-0; }
-figure.diagram .mo-zigbee-poll-1 { animation-name: mo-zigbee-poll-1; }
-figure.diagram .mo-zigbee-poll-2 { animation-name: mo-zigbee-poll-2; }
-figure.diagram .mo-zigbee-poll-3 { animation-name: mo-zigbee-poll-3; }
-figure.diagram .mo-zigbee-poll-4 { animation-name: mo-zigbee-poll-4; }
-figure.diagram .mo-zigbee-poll-5 { animation-name: mo-zigbee-poll-5; }
-figure.diagram .mo-zigbee-poll-6 { animation-name: mo-zigbee-poll-6; }
-figure.diagram .mo-zigbee-poll-7 { animation-name: mo-zigbee-poll-7; }
-figure.diagram .mo-zigbee-poll-8 { animation-name: mo-zigbee-poll-8; }
-figure.diagram .mo-zigbee-poll-9 { animation-name: mo-zigbee-poll-9; }
-figure.diagram .mo-zigbee-poll-10 { animation-name: mo-zigbee-poll-10; }
-figure.diagram .mo-zigbee-poll-11 { animation-name: mo-zigbee-poll-11; }
-figure.diagram .mo-zigbee-poll-12 { animation-name: mo-zigbee-poll-12; }
-figure.diagram .mo-zigbee-poll-13 { animation-name: mo-zigbee-poll-13; }
-figure.diagram .mo-zigbee-poll-14 { animation-name: mo-zigbee-poll-14; }
-figure.diagram .mo-zigbee-poll-15 { animation-name: mo-zigbee-poll-15; }
-figure.diagram .mo-zigbee-poll-16 { animation-name: mo-zigbee-poll-16; }
-figure.diagram .mo-zigbee-poll-17 { animation-name: mo-zigbee-poll-17; }
-figure.diagram .mo-zigbee-poll-18 { animation-name: mo-zigbee-poll-18; }
-figure.diagram .mo-zigbee-poll-19 { animation-name: mo-zigbee-poll-19; }
-figure.diagram .mo-zigbee-poll-20 { animation-name: mo-zigbee-poll-20; }
-figure.diagram .mo-zigbee-poll-21 { animation-name: mo-zigbee-poll-21; }
-figure.diagram .mo-zigbee-poll-22 { animation-name: mo-zigbee-poll-22; }
-}
-@keyframes mo-zigbee-poll-0 { 0.000% { opacity: 0 } 3.643% { opacity: 0 } 4.929% { opacity: 1 } 11.500% { opacity: 1 } 12.786% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-poll-1 { 0.000% { opacity: 0; transform: translate(142px, 158px) } 3.714% { opacity: 0; transform: translate(142px, 158px) } 4.286% { opacity: 1; transform: translate(142px, 158px) } 5.552% { opacity: 1; transform: translate(168px, 158px) } 6.234% { opacity: 1; transform: translate(168px, 172px) } 7.500% { opacity: 1; transform: translate(142px, 172px) } 8.071% { opacity: 0; transform: translate(142px, 172px) } 100.000% { opacity: 0; transform: translate(142px, 172px) } }
-@keyframes mo-zigbee-poll-2 { 0.000% { opacity: 0 } 11.500% { opacity: 0 } 12.786% { opacity: 1 } 19.357% { opacity: 1 } 20.643% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-poll-3 { 0.000% { opacity: 0; transform: translate(938px, 202px) } 11.571% { opacity: 0; transform: translate(938px, 202px) } 12.143% { opacity: 1; transform: translate(938px, 202px) } 15.357% { opacity: 1; transform: translate(682px, 202px) } 15.929% { opacity: 0; transform: translate(682px, 202px) } 100.000% { opacity: 0; transform: translate(682px, 202px) } }
-@keyframes mo-zigbee-poll-4 { 0.000% { opacity: 0 } 19.357% { opacity: 0 } 20.643% { opacity: 1 } 27.214% { opacity: 1 } 28.500% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-poll-5 { 0.000% { opacity: 0; transform: translate(678px, 248px) } 19.429% { opacity: 0; transform: translate(678px, 248px) } 20.000% { opacity: 1; transform: translate(678px, 248px) } 23.214% { opacity: 1; transform: translate(422px, 248px) } 23.786% { opacity: 0; transform: translate(422px, 248px) } 100.000% { opacity: 0; transform: translate(422px, 248px) } }
-@keyframes mo-zigbee-poll-6 { 0.000% { opacity: 0 } 27.214% { opacity: 0 } 28.500% { opacity: 1 } 35.071% { opacity: 1 } 36.357% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-poll-7 { 0.000% { opacity: 0; transform: translate(418px, 282px) } 27.286% { opacity: 0; transform: translate(418px, 282px) } 27.857% { opacity: 1; transform: translate(418px, 282px) } 31.071% { opacity: 1; transform: translate(142px, 282px) } 31.643% { opacity: 0; transform: translate(142px, 282px) } 100.000% { opacity: 0; transform: translate(142px, 282px) } }
-@keyframes mo-zigbee-poll-8 { 0.000% { opacity: 0 } 30.429% { opacity: 0 } 31.714% { opacity: 1 } 100.000% { opacity: 1 } }
-@keyframes mo-zigbee-poll-9 { 0.000% { opacity: 0 } 35.071% { opacity: 0 } 36.357% { opacity: 1 } 42.929% { opacity: 1 } 44.214% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-poll-10 { 0.000% { opacity: 0; transform: translate(142px, 322px) } 35.143% { opacity: 0; transform: translate(142px, 322px) } 35.714% { opacity: 1; transform: translate(142px, 322px) } 36.981% { opacity: 1; transform: translate(168px, 322px) } 37.662% { opacity: 1; transform: translate(168px, 336px) } 38.929% { opacity: 1; transform: translate(142px, 336px) } 39.500% { opacity: 0; transform: translate(142px, 336px) } 100.000% { opacity: 0; transform: translate(142px, 336px) } }
-@keyframes mo-zigbee-poll-11 { 0.000% { opacity: 0 } 42.929% { opacity: 0 } 44.214% { opacity: 1 } 50.786% { opacity: 1 } 52.071% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-poll-12 { 0.000% { opacity: 0; transform: translate(142px, 378px) } 43.000% { opacity: 0; transform: translate(142px, 378px) } 43.571% { opacity: 1; transform: translate(142px, 378px) } 46.786% { opacity: 1; transform: translate(418px, 378px) } 47.357% { opacity: 0; transform: translate(418px, 378px) } 100.000% { opacity: 0; transform: translate(418px, 378px) } }
-@keyframes mo-zigbee-poll-13 { 0.000% { opacity: 0 } 50.786% { opacity: 0 } 52.071% { opacity: 1 } 58.643% { opacity: 1 } 59.929% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-poll-14 { 0.000% { opacity: 0; transform: translate(422px, 412px) } 50.857% { opacity: 0; transform: translate(422px, 412px) } 51.429% { opacity: 1; transform: translate(422px, 412px) } 54.643% { opacity: 1; transform: translate(678px, 412px) } 55.214% { opacity: 0; transform: translate(678px, 412px) } 100.000% { opacity: 0; transform: translate(678px, 412px) } }
-@keyframes mo-zigbee-poll-15 { 0.000% { opacity: 0 } 58.643% { opacity: 0 } 59.929% { opacity: 1 } 66.500% { opacity: 1 } 67.786% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-poll-16 { 0.000% { opacity: 0; transform: translate(682px, 440px) } 58.714% { opacity: 0; transform: translate(682px, 440px) } 59.286% { opacity: 1; transform: translate(682px, 440px) } 60.552% { opacity: 1; transform: translate(708px, 440px) } 61.234% { opacity: 1; transform: translate(708px, 454px) } 62.500% { opacity: 1; transform: translate(682px, 454px) } 63.071% { opacity: 0; transform: translate(682px, 454px) } 100.000% { opacity: 0; transform: translate(682px, 454px) } }
-@keyframes mo-zigbee-poll-17 { 0.000% { opacity: 0 } 66.500% { opacity: 0 } 67.786% { opacity: 1 } 74.357% { opacity: 1 } 75.643% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-poll-18 { 0.000% { opacity: 0; transform: translate(938px, 484px) } 66.571% { opacity: 0; transform: translate(938px, 484px) } 67.143% { opacity: 1; transform: translate(938px, 484px) } 70.357% { opacity: 1; transform: translate(682px, 484px) } 70.929% { opacity: 0; transform: translate(682px, 484px) } 100.000% { opacity: 0; transform: translate(682px, 484px) } }
-@keyframes mo-zigbee-poll-19 { 0.000% { opacity: 0 } 74.357% { opacity: 0 } 75.643% { opacity: 1 } 82.214% { opacity: 1 } 83.500% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-poll-20 { 0.000% { opacity: 0; transform: translate(682px, 530px) } 74.429% { opacity: 0; transform: translate(682px, 530px) } 75.000% { opacity: 1; transform: translate(682px, 530px) } 78.214% { opacity: 1; transform: translate(938px, 530px) } 78.786% { opacity: 0; transform: translate(938px, 530px) } 100.000% { opacity: 0; transform: translate(938px, 530px) } }
-@keyframes mo-zigbee-poll-21 { 0.000% { opacity: 0 } 82.214% { opacity: 0 } 83.500% { opacity: 1 } 90.071% { opacity: 1 } 91.357% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-poll-22 { 0.000% { opacity: 0; transform: translate(938px, 576px) } 82.286% { opacity: 0; transform: translate(938px, 576px) } 82.857% { opacity: 1; transform: translate(938px, 576px) } 86.071% { opacity: 1; transform: translate(142px, 576px) } 86.643% { opacity: 0; transform: translate(142px, 576px) } 100.000% { opacity: 0; transform: translate(142px, 576px) } }</style>
 </svg>

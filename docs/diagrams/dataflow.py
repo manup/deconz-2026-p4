@@ -12,7 +12,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
-import motion  # noqa: E402
 from figure import D, MX, S2, S4  # noqa: E402
 
 W = 1120
@@ -31,7 +30,7 @@ def build():
         'net': (830, 'net', 'net0 thread'),
         'dev': (1010, 'device', 'beyond the RCP'),
     }
-    s = motion.Replay(figure.Seq(f, heads, f.top + S2, head_w=150, step=40))
+    s = figure.Seq(f, heads, f.top + S2, head_w=150, step=40)
 
     s.label('NOW', x=MX)
     s.msg('cli', 'http', 'POST .../commands', 'a sub-device\'s commands')
@@ -54,9 +53,6 @@ def build():
 
     ly = f.legend(bottom + 30, [('now', 'what the client gets'), ('out', 'a message or a call'),
                                 ('back', 'an answer')])
-    m = motion.Motion(f, 'dataflow', period=16)
-    s.play(m, step=1.1)
-    m.end()
     f.h = ly + S4
     return f
 

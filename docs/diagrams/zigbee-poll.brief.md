@@ -8,5 +8,4 @@ Boxes:     the device layer, net, phoscon_zbstack as the parent, a sleeper
 Arrows:    a read waits; the poll and its message up; the request down; held; the next poll; the
            frame; the answer up
 Highlight: the poll's message: when the device layer may send
-Motion:    each message in turn, 1.1 s apart, in a loop of 14 s; not to scale
 Left out:  a sleeper whose parent is a router, which holds the frame instead; the confirm

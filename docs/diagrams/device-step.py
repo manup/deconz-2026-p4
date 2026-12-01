@@ -10,7 +10,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
-import motion  # noqa: E402
 from figure import D, S2, S4  # noqa: E402
 
 PATHS = ['src/device/device_tag.h', 'src/device/device.c', 'src/core/core_actor.c']
@@ -28,7 +27,6 @@ def build():
                          'd': (370, 'device layer', 'the glue'),
                          'n': (720, 'network', 'via the core actor'),
                          'x': (900, 'device', 'on the air')}, f.top + S2, head_w=170)
-    seq = motion.Replay(seq)
 
     seq.msg('m', 'd', 'SEND  step 7', 'what to ask, and a deadline', back=True)
     seq.msg('d', 'n', 'data request', 'tag: ' + TAG + ' 7', amber=True)
@@ -57,9 +55,6 @@ def build():
 
     ly = f.legend(end + 30, [('out', 'an event, or a request sent'), ('back', 'an action, or what comes back'),
                              ('now', 'where the tag decides')])
-    m = motion.Motion(f, 'device-step', period=19)
-    seq.play(m, step=1.1)
-    m.end()
     f.h = ly + S4
     return f
 

@@ -10,7 +10,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
-import motion  # noqa: E402
 from figure import S4  # noqa: E402
 
 W = 1072
@@ -26,7 +25,6 @@ def build():
                          'net': (420, 'net', 'network thread'),
                          'stk': (680, 'phoscon_zbstack', 'its parent'),
                          'zb': (940, 'a sleeper', 'its radio off')}, f.top + 8, head_w=170)
-    seq = motion.Replay(seq)
 
     seq.self_msg('dev', 'an item read is due: it waits')
     seq.msg('zb', 'stk', 'poll', 'it wakes, asks for frames')
@@ -43,9 +41,6 @@ def build():
 
     ly = f.legend(end + 30, [('out', 'a request, a poll'), ('back', 'a report up, an answer'),
                              ('now', 'when the device layer may send')])
-    m = motion.Motion(f, 'zigbee-poll', period=14)
-    seq.play(m, step=1.1)
-    m.end()
     f.h = ly + S4
     return f
 

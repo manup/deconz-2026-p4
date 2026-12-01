@@ -25,12 +25,12 @@
 <text class="f-sub" x="510" y="247">of those reachable: on, bri, colour</text>
 <text class="f-msg" x="486" y="272">Add Scene 3, 1, 1 s</text>
 <path class="f-out" d="M476 278 L948 278" marker-end="url(#a-ink)"/>
-<g class="mo-api-groups-scenes-still"><rect class="f-now" x="916" y="271" width="8" height="14" rx="1"/></g>
+<rect class="f-now" x="916" y="271" width="8" height="14" rx="1"/>
 <text class="f-sub" x="486" y="293">empty: only its transition time</text>
 <circle class="k-ink" cx="750" cy="278" r="4"/>
 <text class="f-msg" x="486" y="318">Store Scene 3, 1</text>
 <path class="f-out" d="M476 324 L948 324" marker-end="url(#a-ink)"/>
-<g class="mo-api-groups-scenes-still"><rect class="f-now" x="916" y="317" width="8" height="14" rx="1"/></g>
+<rect class="f-now" x="916" y="317" width="8" height="14" rx="1"/>
 <text class="f-sub" x="486" y="339">each light stores what it shows</text>
 <circle class="k-ink" cx="750" cy="324" r="4"/>
 <text class="f-msg" x="462" y="364" text-anchor="end">[{"success": {"id": "1"}}]</text>
@@ -41,7 +41,7 @@
 <path class="f-out" d="M112 430 L472 430" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="486" y="458">Recall Scene 3, 1</text>
 <path class="f-out" d="M476 464 L948 464" marker-end="url(#a-ink)"/>
-<g class="mo-api-groups-scenes-still"><rect class="f-now" x="916" y="457" width="8" height="14" rx="1"/></g>
+<rect class="f-now" x="916" y="457" width="8" height="14" rx="1"/>
 <text class="f-sub" x="486" y="479">each light goes to its own</text>
 <circle class="k-ink" cx="750" cy="464" r="4"/>
 <text class="f-msg" x="462" y="504" text-anchor="end">[{"success": {"id": "1"}}]</text>
@@ -64,85 +64,4 @@
 <text class="f-sub" x="303.12" y="710">one message to the group's address</text>
 <rect class="f-alt" x="506.64" y="701" width="18" height="12" rx="1"/>
 <text class="f-sub" x="532.64" y="710">one call</text>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-0"><path d="M112 182 L472 182" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-2"><path d="M476 222 L502 222 L502 236 L476 236" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-4"><path d="M476 278 L948 278" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-6"><rect class="f-now" x="916" y="271" width="8" height="14" rx="1"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-7"><path d="M476 324 L948 324" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-8"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-9"><rect class="f-now" x="916" y="317" width="8" height="14" rx="1"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-10"><path d="M472 370 L112 370" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-12"><path d="M112 430 L472 430" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-14"><path d="M476 464 L948 464" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-15"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-16"><rect class="f-now" x="916" y="457" width="8" height="14" rx="1"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-17"><path d="M472 510 L112 510" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-18"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-19"><path d="M476 538 L502 538 L502 552 L476 552" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-20"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-21"><path d="M476 594 L748 594" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-22"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-23"><path d="M748 640 L476 640" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-api-groups-scenes mo-api-groups-scenes-24"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<style>.mo-api-groups-scenes { opacity: 0; }
-@media (prefers-reduced-motion: no-preference) {
-figure.diagram .mo-api-groups-scenes { animation-duration: 13s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
-figure.diagram:hover .mo-api-groups-scenes { animation-play-state: paused; }
-figure.diagram .mo-api-groups-scenes-still { opacity: 0; }
-figure.diagram .mo-api-groups-scenes-0 { animation-name: mo-api-groups-scenes-0; }
-figure.diagram .mo-api-groups-scenes-1 { animation-name: mo-api-groups-scenes-1; }
-figure.diagram .mo-api-groups-scenes-2 { animation-name: mo-api-groups-scenes-2; }
-figure.diagram .mo-api-groups-scenes-3 { animation-name: mo-api-groups-scenes-3; }
-figure.diagram .mo-api-groups-scenes-4 { animation-name: mo-api-groups-scenes-4; }
-figure.diagram .mo-api-groups-scenes-5 { animation-name: mo-api-groups-scenes-5; }
-figure.diagram .mo-api-groups-scenes-6 { animation-name: mo-api-groups-scenes-6; }
-figure.diagram .mo-api-groups-scenes-7 { animation-name: mo-api-groups-scenes-7; }
-figure.diagram .mo-api-groups-scenes-8 { animation-name: mo-api-groups-scenes-8; }
-figure.diagram .mo-api-groups-scenes-9 { animation-name: mo-api-groups-scenes-9; }
-figure.diagram .mo-api-groups-scenes-10 { animation-name: mo-api-groups-scenes-10; }
-figure.diagram .mo-api-groups-scenes-11 { animation-name: mo-api-groups-scenes-11; }
-figure.diagram .mo-api-groups-scenes-12 { animation-name: mo-api-groups-scenes-12; }
-figure.diagram .mo-api-groups-scenes-13 { animation-name: mo-api-groups-scenes-13; }
-figure.diagram .mo-api-groups-scenes-14 { animation-name: mo-api-groups-scenes-14; }
-figure.diagram .mo-api-groups-scenes-15 { animation-name: mo-api-groups-scenes-15; }
-figure.diagram .mo-api-groups-scenes-16 { animation-name: mo-api-groups-scenes-16; }
-figure.diagram .mo-api-groups-scenes-17 { animation-name: mo-api-groups-scenes-17; }
-figure.diagram .mo-api-groups-scenes-18 { animation-name: mo-api-groups-scenes-18; }
-figure.diagram .mo-api-groups-scenes-19 { animation-name: mo-api-groups-scenes-19; }
-figure.diagram .mo-api-groups-scenes-20 { animation-name: mo-api-groups-scenes-20; }
-figure.diagram .mo-api-groups-scenes-21 { animation-name: mo-api-groups-scenes-21; }
-figure.diagram .mo-api-groups-scenes-22 { animation-name: mo-api-groups-scenes-22; }
-figure.diagram .mo-api-groups-scenes-23 { animation-name: mo-api-groups-scenes-23; }
-figure.diagram .mo-api-groups-scenes-24 { animation-name: mo-api-groups-scenes-24; }
-}
-@keyframes mo-api-groups-scenes-0 { 0.000% { opacity: 0 } 3.923% { opacity: 0 } 5.308% { opacity: 1 } 12.000% { opacity: 1 } 13.385% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-groups-scenes-1 { 0.000% { opacity: 0; transform: translate(112px, 182px) } 4.000% { opacity: 0; transform: translate(112px, 182px) } 4.615% { opacity: 1; transform: translate(112px, 182px) } 8.077% { opacity: 1; transform: translate(472px, 182px) } 8.692% { opacity: 0; transform: translate(472px, 182px) } 100.000% { opacity: 0; transform: translate(472px, 182px) } }
-@keyframes mo-api-groups-scenes-2 { 0.000% { opacity: 0 } 12.000% { opacity: 0 } 13.385% { opacity: 1 } 20.077% { opacity: 1 } 21.462% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-groups-scenes-3 { 0.000% { opacity: 0; transform: translate(476px, 222px) } 12.077% { opacity: 0; transform: translate(476px, 222px) } 12.692% { opacity: 1; transform: translate(476px, 222px) } 14.056% { opacity: 1; transform: translate(502px, 222px) } 14.790% { opacity: 1; transform: translate(502px, 236px) } 16.154% { opacity: 1; transform: translate(476px, 236px) } 16.769% { opacity: 0; transform: translate(476px, 236px) } 100.000% { opacity: 0; transform: translate(476px, 236px) } }
-@keyframes mo-api-groups-scenes-4 { 0.000% { opacity: 0 } 20.077% { opacity: 0 } 21.462% { opacity: 1 } 28.154% { opacity: 1 } 29.538% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-groups-scenes-5 { 0.000% { opacity: 0; transform: translate(476px, 278px) } 20.154% { opacity: 0; transform: translate(476px, 278px) } 20.769% { opacity: 1; transform: translate(476px, 278px) } 24.231% { opacity: 1; transform: translate(948px, 278px) } 24.846% { opacity: 0; transform: translate(948px, 278px) } 100.000% { opacity: 0; transform: translate(948px, 278px) } }
-@keyframes mo-api-groups-scenes-6 { 0.000% { opacity: 0 } 23.538% { opacity: 0 } 24.923% { opacity: 1 } 100.000% { opacity: 1 } }
-@keyframes mo-api-groups-scenes-7 { 0.000% { opacity: 0 } 28.154% { opacity: 0 } 29.538% { opacity: 1 } 36.231% { opacity: 1 } 37.615% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-groups-scenes-8 { 0.000% { opacity: 0; transform: translate(476px, 324px) } 28.231% { opacity: 0; transform: translate(476px, 324px) } 28.846% { opacity: 1; transform: translate(476px, 324px) } 32.308% { opacity: 1; transform: translate(948px, 324px) } 32.923% { opacity: 0; transform: translate(948px, 324px) } 100.000% { opacity: 0; transform: translate(948px, 324px) } }
-@keyframes mo-api-groups-scenes-9 { 0.000% { opacity: 0 } 31.615% { opacity: 0 } 33.000% { opacity: 1 } 100.000% { opacity: 1 } }
-@keyframes mo-api-groups-scenes-10 { 0.000% { opacity: 0 } 36.231% { opacity: 0 } 37.615% { opacity: 1 } 44.308% { opacity: 1 } 45.692% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-groups-scenes-11 { 0.000% { opacity: 0; transform: translate(472px, 370px) } 36.308% { opacity: 0; transform: translate(472px, 370px) } 36.923% { opacity: 1; transform: translate(472px, 370px) } 40.385% { opacity: 1; transform: translate(112px, 370px) } 41.000% { opacity: 0; transform: translate(112px, 370px) } 100.000% { opacity: 0; transform: translate(112px, 370px) } }
-@keyframes mo-api-groups-scenes-12 { 0.000% { opacity: 0 } 44.308% { opacity: 0 } 45.692% { opacity: 1 } 52.385% { opacity: 1 } 53.769% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-groups-scenes-13 { 0.000% { opacity: 0; transform: translate(112px, 430px) } 44.385% { opacity: 0; transform: translate(112px, 430px) } 45.000% { opacity: 1; transform: translate(112px, 430px) } 48.462% { opacity: 1; transform: translate(472px, 430px) } 49.077% { opacity: 0; transform: translate(472px, 430px) } 100.000% { opacity: 0; transform: translate(472px, 430px) } }
-@keyframes mo-api-groups-scenes-14 { 0.000% { opacity: 0 } 52.385% { opacity: 0 } 53.769% { opacity: 1 } 60.462% { opacity: 1 } 61.846% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-groups-scenes-15 { 0.000% { opacity: 0; transform: translate(476px, 464px) } 52.462% { opacity: 0; transform: translate(476px, 464px) } 53.077% { opacity: 1; transform: translate(476px, 464px) } 56.538% { opacity: 1; transform: translate(948px, 464px) } 57.154% { opacity: 0; transform: translate(948px, 464px) } 100.000% { opacity: 0; transform: translate(948px, 464px) } }
-@keyframes mo-api-groups-scenes-16 { 0.000% { opacity: 0 } 55.846% { opacity: 0 } 57.231% { opacity: 1 } 100.000% { opacity: 1 } }
-@keyframes mo-api-groups-scenes-17 { 0.000% { opacity: 0 } 60.462% { opacity: 0 } 61.846% { opacity: 1 } 68.538% { opacity: 1 } 69.923% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-groups-scenes-18 { 0.000% { opacity: 0; transform: translate(472px, 510px) } 60.538% { opacity: 0; transform: translate(472px, 510px) } 61.154% { opacity: 1; transform: translate(472px, 510px) } 64.615% { opacity: 1; transform: translate(112px, 510px) } 65.231% { opacity: 0; transform: translate(112px, 510px) } 100.000% { opacity: 0; transform: translate(112px, 510px) } }
-@keyframes mo-api-groups-scenes-19 { 0.000% { opacity: 0 } 68.538% { opacity: 0 } 69.923% { opacity: 1 } 76.615% { opacity: 1 } 78.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-groups-scenes-20 { 0.000% { opacity: 0; transform: translate(476px, 538px) } 68.615% { opacity: 0; transform: translate(476px, 538px) } 69.231% { opacity: 1; transform: translate(476px, 538px) } 70.594% { opacity: 1; transform: translate(502px, 538px) } 71.329% { opacity: 1; transform: translate(502px, 552px) } 72.692% { opacity: 1; transform: translate(476px, 552px) } 73.308% { opacity: 0; transform: translate(476px, 552px) } 100.000% { opacity: 0; transform: translate(476px, 552px) } }
-@keyframes mo-api-groups-scenes-21 { 0.000% { opacity: 0 } 76.615% { opacity: 0 } 78.000% { opacity: 1 } 84.692% { opacity: 1 } 86.077% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-groups-scenes-22 { 0.000% { opacity: 0; transform: translate(476px, 594px) } 76.692% { opacity: 0; transform: translate(476px, 594px) } 77.308% { opacity: 1; transform: translate(476px, 594px) } 80.769% { opacity: 1; transform: translate(748px, 594px) } 81.385% { opacity: 0; transform: translate(748px, 594px) } 100.000% { opacity: 0; transform: translate(748px, 594px) } }
-@keyframes mo-api-groups-scenes-23 { 0.000% { opacity: 0 } 84.692% { opacity: 0 } 86.077% { opacity: 1 } 92.769% { opacity: 1 } 94.154% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-api-groups-scenes-24 { 0.000% { opacity: 0; transform: translate(748px, 640px) } 84.769% { opacity: 0; transform: translate(748px, 640px) } 85.385% { opacity: 1; transform: translate(748px, 640px) } 88.846% { opacity: 1; transform: translate(476px, 640px) } 89.462% { opacity: 0; transform: translate(476px, 640px) } 100.000% { opacity: 0; transform: translate(476px, 640px) } }</style>
 </svg>

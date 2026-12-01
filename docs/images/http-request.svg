@@ -60,7 +60,7 @@
 <text class="f-sub" x="418" y="825" text-anchor="end">no answer in time</text>
 <text class="f-msg" x="908" y="860" text-anchor="end">the late answer</text>
 <path class="f-out" d="M918 866 L432 866" marker-end="url(#a-ink)"/>
-<g class="mo-http-request-still"><rect class="f-now" x="456" y="859" width="8" height="14" rx="1"/></g>
+<rect class="f-now" x="456" y="859" width="8" height="14" rx="1"/>
 <text class="f-sub" x="908" y="881" text-anchor="end">only now is the slot free</text>
 <text class="f-msg" x="442" y="906">let it go</text>
 <path class="f-out" d="M432 912 L688 912" marker-end="url(#a-ink)"/>
@@ -76,115 +76,4 @@
 <text class="f-sub" x="329.52" y="994">what gives a late slot back</text>
 <rect class="f-alt" x="496.08" y="985" width="18" height="12" rx="1"/>
 <text class="f-sub" x="522.08" y="994">one case</text>
-<g class="mo-http-request mo-http-request-0"><path d="M122 194 L428 194" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-http-request mo-http-request-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-http-request mo-http-request-2"><path d="M428 228 L122 228" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-http-request mo-http-request-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-http-request mo-http-request-4"><path d="M122 312 L428 312" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-http-request mo-http-request-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-http-request mo-http-request-6"><path d="M432 340 L458 340 L458 354 L432 354" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-http-request mo-http-request-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-http-request mo-http-request-8"><path d="M432 396 L918 396" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-http-request mo-http-request-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-http-request mo-http-request-10"><path d="M918 430 L692 430" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-http-request mo-http-request-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-http-request mo-http-request-12"><path d="M692 476 L918 476" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-http-request mo-http-request-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-http-request mo-http-request-14"><path d="M918 510 L432 510" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-http-request mo-http-request-15"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-http-request mo-http-request-16"><path d="M432 556 L688 556" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-http-request mo-http-request-17"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-http-request mo-http-request-18"><path d="M688 590 L432 590" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-http-request mo-http-request-19"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-http-request mo-http-request-20"><path d="M428 624 L122 624" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-http-request mo-http-request-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-http-request mo-http-request-22"><path d="M432 658 L688 658" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-http-request mo-http-request-23"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-http-request mo-http-request-24"><path d="M122 742 L428 742" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-http-request mo-http-request-25"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-http-request mo-http-request-26"><path d="M432 776 L918 776" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-http-request mo-http-request-27"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-http-request mo-http-request-28"><path d="M428 810 L122 810" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-http-request mo-http-request-29"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-http-request mo-http-request-30"><path d="M918 866 L432 866" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-http-request mo-http-request-31"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-http-request mo-http-request-32"><rect class="f-now" x="456" y="859" width="8" height="14" rx="1"/></g>
-<g class="mo-http-request mo-http-request-33"><path d="M432 912 L688 912" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-http-request mo-http-request-34"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<style>.mo-http-request { opacity: 0; }
-@media (prefers-reduced-motion: no-preference) {
-figure.diagram .mo-http-request { animation-duration: 20s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
-figure.diagram:hover .mo-http-request { animation-play-state: paused; }
-figure.diagram .mo-http-request-still { opacity: 0; }
-figure.diagram .mo-http-request-0 { animation-name: mo-http-request-0; }
-figure.diagram .mo-http-request-1 { animation-name: mo-http-request-1; }
-figure.diagram .mo-http-request-2 { animation-name: mo-http-request-2; }
-figure.diagram .mo-http-request-3 { animation-name: mo-http-request-3; }
-figure.diagram .mo-http-request-4 { animation-name: mo-http-request-4; }
-figure.diagram .mo-http-request-5 { animation-name: mo-http-request-5; }
-figure.diagram .mo-http-request-6 { animation-name: mo-http-request-6; }
-figure.diagram .mo-http-request-7 { animation-name: mo-http-request-7; }
-figure.diagram .mo-http-request-8 { animation-name: mo-http-request-8; }
-figure.diagram .mo-http-request-9 { animation-name: mo-http-request-9; }
-figure.diagram .mo-http-request-10 { animation-name: mo-http-request-10; }
-figure.diagram .mo-http-request-11 { animation-name: mo-http-request-11; }
-figure.diagram .mo-http-request-12 { animation-name: mo-http-request-12; }
-figure.diagram .mo-http-request-13 { animation-name: mo-http-request-13; }
-figure.diagram .mo-http-request-14 { animation-name: mo-http-request-14; }
-figure.diagram .mo-http-request-15 { animation-name: mo-http-request-15; }
-figure.diagram .mo-http-request-16 { animation-name: mo-http-request-16; }
-figure.diagram .mo-http-request-17 { animation-name: mo-http-request-17; }
-figure.diagram .mo-http-request-18 { animation-name: mo-http-request-18; }
-figure.diagram .mo-http-request-19 { animation-name: mo-http-request-19; }
-figure.diagram .mo-http-request-20 { animation-name: mo-http-request-20; }
-figure.diagram .mo-http-request-21 { animation-name: mo-http-request-21; }
-figure.diagram .mo-http-request-22 { animation-name: mo-http-request-22; }
-figure.diagram .mo-http-request-23 { animation-name: mo-http-request-23; }
-figure.diagram .mo-http-request-24 { animation-name: mo-http-request-24; }
-figure.diagram .mo-http-request-25 { animation-name: mo-http-request-25; }
-figure.diagram .mo-http-request-26 { animation-name: mo-http-request-26; }
-figure.diagram .mo-http-request-27 { animation-name: mo-http-request-27; }
-figure.diagram .mo-http-request-28 { animation-name: mo-http-request-28; }
-figure.diagram .mo-http-request-29 { animation-name: mo-http-request-29; }
-figure.diagram .mo-http-request-30 { animation-name: mo-http-request-30; }
-figure.diagram .mo-http-request-31 { animation-name: mo-http-request-31; }
-figure.diagram .mo-http-request-32 { animation-name: mo-http-request-32; }
-figure.diagram .mo-http-request-33 { animation-name: mo-http-request-33; }
-figure.diagram .mo-http-request-34 { animation-name: mo-http-request-34; }
-}
-@keyframes mo-http-request-0 { 0.000% { opacity: 0 } 2.550% { opacity: 0 } 3.450% { opacity: 1 } 8.050% { opacity: 1 } 8.950% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-http-request-1 { 0.000% { opacity: 0; transform: translate(122px, 194px) } 2.600% { opacity: 0; transform: translate(122px, 194px) } 3.000% { opacity: 1; transform: translate(122px, 194px) } 5.250% { opacity: 1; transform: translate(428px, 194px) } 5.650% { opacity: 0; transform: translate(428px, 194px) } 100.000% { opacity: 0; transform: translate(428px, 194px) } }
-@keyframes mo-http-request-2 { 0.000% { opacity: 0 } 8.050% { opacity: 0 } 8.950% { opacity: 1 } 13.550% { opacity: 1 } 14.450% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-http-request-3 { 0.000% { opacity: 0; transform: translate(428px, 228px) } 8.100% { opacity: 0; transform: translate(428px, 228px) } 8.500% { opacity: 1; transform: translate(428px, 228px) } 10.750% { opacity: 1; transform: translate(122px, 228px) } 11.150% { opacity: 0; transform: translate(122px, 228px) } 100.000% { opacity: 0; transform: translate(122px, 228px) } }
-@keyframes mo-http-request-4 { 0.000% { opacity: 0 } 13.550% { opacity: 0 } 14.450% { opacity: 1 } 19.050% { opacity: 1 } 19.950% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-http-request-5 { 0.000% { opacity: 0; transform: translate(122px, 312px) } 13.600% { opacity: 0; transform: translate(122px, 312px) } 14.000% { opacity: 1; transform: translate(122px, 312px) } 16.250% { opacity: 1; transform: translate(428px, 312px) } 16.650% { opacity: 0; transform: translate(428px, 312px) } 100.000% { opacity: 0; transform: translate(428px, 312px) } }
-@keyframes mo-http-request-6 { 0.000% { opacity: 0 } 19.050% { opacity: 0 } 19.950% { opacity: 1 } 24.550% { opacity: 1 } 25.450% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-http-request-7 { 0.000% { opacity: 0; transform: translate(432px, 340px) } 19.100% { opacity: 0; transform: translate(432px, 340px) } 19.500% { opacity: 1; transform: translate(432px, 340px) } 20.386% { opacity: 1; transform: translate(458px, 340px) } 20.864% { opacity: 1; transform: translate(458px, 354px) } 21.750% { opacity: 1; transform: translate(432px, 354px) } 22.150% { opacity: 0; transform: translate(432px, 354px) } 100.000% { opacity: 0; transform: translate(432px, 354px) } }
-@keyframes mo-http-request-8 { 0.000% { opacity: 0 } 24.550% { opacity: 0 } 25.450% { opacity: 1 } 30.050% { opacity: 1 } 30.950% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-http-request-9 { 0.000% { opacity: 0; transform: translate(432px, 396px) } 24.600% { opacity: 0; transform: translate(432px, 396px) } 25.000% { opacity: 1; transform: translate(432px, 396px) } 27.250% { opacity: 1; transform: translate(918px, 396px) } 27.650% { opacity: 0; transform: translate(918px, 396px) } 100.000% { opacity: 0; transform: translate(918px, 396px) } }
-@keyframes mo-http-request-10 { 0.000% { opacity: 0 } 30.050% { opacity: 0 } 30.950% { opacity: 1 } 35.550% { opacity: 1 } 36.450% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-http-request-11 { 0.000% { opacity: 0; transform: translate(918px, 430px) } 30.100% { opacity: 0; transform: translate(918px, 430px) } 30.500% { opacity: 1; transform: translate(918px, 430px) } 32.750% { opacity: 1; transform: translate(692px, 430px) } 33.150% { opacity: 0; transform: translate(692px, 430px) } 100.000% { opacity: 0; transform: translate(692px, 430px) } }
-@keyframes mo-http-request-12 { 0.000% { opacity: 0 } 35.550% { opacity: 0 } 36.450% { opacity: 1 } 41.050% { opacity: 1 } 41.950% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-http-request-13 { 0.000% { opacity: 0; transform: translate(692px, 476px) } 35.600% { opacity: 0; transform: translate(692px, 476px) } 36.000% { opacity: 1; transform: translate(692px, 476px) } 38.250% { opacity: 1; transform: translate(918px, 476px) } 38.650% { opacity: 0; transform: translate(918px, 476px) } 100.000% { opacity: 0; transform: translate(918px, 476px) } }
-@keyframes mo-http-request-14 { 0.000% { opacity: 0 } 41.050% { opacity: 0 } 41.950% { opacity: 1 } 46.550% { opacity: 1 } 47.450% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-http-request-15 { 0.000% { opacity: 0; transform: translate(918px, 510px) } 41.100% { opacity: 0; transform: translate(918px, 510px) } 41.500% { opacity: 1; transform: translate(918px, 510px) } 43.750% { opacity: 1; transform: translate(432px, 510px) } 44.150% { opacity: 0; transform: translate(432px, 510px) } 100.000% { opacity: 0; transform: translate(432px, 510px) } }
-@keyframes mo-http-request-16 { 0.000% { opacity: 0 } 46.550% { opacity: 0 } 47.450% { opacity: 1 } 52.050% { opacity: 1 } 52.950% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-http-request-17 { 0.000% { opacity: 0; transform: translate(432px, 556px) } 46.600% { opacity: 0; transform: translate(432px, 556px) } 47.000% { opacity: 1; transform: translate(432px, 556px) } 49.250% { opacity: 1; transform: translate(688px, 556px) } 49.650% { opacity: 0; transform: translate(688px, 556px) } 100.000% { opacity: 0; transform: translate(688px, 556px) } }
-@keyframes mo-http-request-18 { 0.000% { opacity: 0 } 52.050% { opacity: 0 } 52.950% { opacity: 1 } 57.550% { opacity: 1 } 58.450% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-http-request-19 { 0.000% { opacity: 0; transform: translate(688px, 590px) } 52.100% { opacity: 0; transform: translate(688px, 590px) } 52.500% { opacity: 1; transform: translate(688px, 590px) } 54.750% { opacity: 1; transform: translate(432px, 590px) } 55.150% { opacity: 0; transform: translate(432px, 590px) } 100.000% { opacity: 0; transform: translate(432px, 590px) } }
-@keyframes mo-http-request-20 { 0.000% { opacity: 0 } 57.550% { opacity: 0 } 58.450% { opacity: 1 } 63.050% { opacity: 1 } 63.950% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-http-request-21 { 0.000% { opacity: 0; transform: translate(428px, 624px) } 57.600% { opacity: 0; transform: translate(428px, 624px) } 58.000% { opacity: 1; transform: translate(428px, 624px) } 60.250% { opacity: 1; transform: translate(122px, 624px) } 60.650% { opacity: 0; transform: translate(122px, 624px) } 100.000% { opacity: 0; transform: translate(122px, 624px) } }
-@keyframes mo-http-request-22 { 0.000% { opacity: 0 } 63.050% { opacity: 0 } 63.950% { opacity: 1 } 68.550% { opacity: 1 } 69.450% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-http-request-23 { 0.000% { opacity: 0; transform: translate(432px, 658px) } 63.100% { opacity: 0; transform: translate(432px, 658px) } 63.500% { opacity: 1; transform: translate(432px, 658px) } 65.750% { opacity: 1; transform: translate(688px, 658px) } 66.150% { opacity: 0; transform: translate(688px, 658px) } 100.000% { opacity: 0; transform: translate(688px, 658px) } }
-@keyframes mo-http-request-24 { 0.000% { opacity: 0 } 68.550% { opacity: 0 } 69.450% { opacity: 1 } 74.050% { opacity: 1 } 74.950% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-http-request-25 { 0.000% { opacity: 0; transform: translate(122px, 742px) } 68.600% { opacity: 0; transform: translate(122px, 742px) } 69.000% { opacity: 1; transform: translate(122px, 742px) } 71.250% { opacity: 1; transform: translate(428px, 742px) } 71.650% { opacity: 0; transform: translate(428px, 742px) } 100.000% { opacity: 0; transform: translate(428px, 742px) } }
-@keyframes mo-http-request-26 { 0.000% { opacity: 0 } 74.050% { opacity: 0 } 74.950% { opacity: 1 } 79.550% { opacity: 1 } 80.450% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-http-request-27 { 0.000% { opacity: 0; transform: translate(432px, 776px) } 74.100% { opacity: 0; transform: translate(432px, 776px) } 74.500% { opacity: 1; transform: translate(432px, 776px) } 76.750% { opacity: 1; transform: translate(918px, 776px) } 77.150% { opacity: 0; transform: translate(918px, 776px) } 100.000% { opacity: 0; transform: translate(918px, 776px) } }
-@keyframes mo-http-request-28 { 0.000% { opacity: 0 } 79.550% { opacity: 0 } 80.450% { opacity: 1 } 85.050% { opacity: 1 } 85.950% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-http-request-29 { 0.000% { opacity: 0; transform: translate(428px, 810px) } 79.600% { opacity: 0; transform: translate(428px, 810px) } 80.000% { opacity: 1; transform: translate(428px, 810px) } 82.250% { opacity: 1; transform: translate(122px, 810px) } 82.650% { opacity: 0; transform: translate(122px, 810px) } 100.000% { opacity: 0; transform: translate(122px, 810px) } }
-@keyframes mo-http-request-30 { 0.000% { opacity: 0 } 85.050% { opacity: 0 } 85.950% { opacity: 1 } 90.550% { opacity: 1 } 91.450% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-http-request-31 { 0.000% { opacity: 0; transform: translate(918px, 866px) } 85.100% { opacity: 0; transform: translate(918px, 866px) } 85.500% { opacity: 1; transform: translate(918px, 866px) } 87.750% { opacity: 1; transform: translate(432px, 866px) } 88.150% { opacity: 0; transform: translate(432px, 866px) } 100.000% { opacity: 0; transform: translate(432px, 866px) } }
-@keyframes mo-http-request-32 { 0.000% { opacity: 0 } 87.300% { opacity: 0 } 88.200% { opacity: 1 } 100.000% { opacity: 1 } }
-@keyframes mo-http-request-33 { 0.000% { opacity: 0 } 90.550% { opacity: 0 } 91.450% { opacity: 1 } 96.050% { opacity: 1 } 96.950% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-http-request-34 { 0.000% { opacity: 0; transform: translate(432px, 912px) } 90.600% { opacity: 0; transform: translate(432px, 912px) } 91.000% { opacity: 1; transform: translate(432px, 912px) } 93.250% { opacity: 1; transform: translate(688px, 912px) } 93.650% { opacity: 0; transform: translate(688px, 912px) } 100.000% { opacity: 0; transform: translate(688px, 912px) } }</style>
 </svg>

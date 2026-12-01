@@ -11,7 +11,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
-import motion  # noqa: E402
 from figure import S4  # noqa: E402
 
 W = 1072
@@ -27,7 +26,6 @@ def build():
     seq = figure.Seq(f, {'client': (130, 'client', 'REST and its socket'),
                          'gw': (520, 'gateway', 'its items, their writes'),
                          'dev': (900, 'motion sensor', 'asleep, waking to report')}, f.top + 8, head_w=180)
-    seq = motion.Replay(seq)
 
     seq.label('A SETTING THE DEVICE KEEPS', x=142)
     seq.msg('client', 'gw', 'PUT …/config {"delay": 60}', 'its DDF has a write for it: a request')
@@ -49,9 +47,6 @@ def build():
 
     ly = f.legend(end + 30, [('out', 'a call or a frame'), ('back', 'an answer, a report, an event'),
                              ('now', 'where the client learns it is done')])
-    m = motion.Motion(f, 'api-sensors-config', period=15)
-    seq.play(m, step=1.1)
-    m.end()
     f.h = ly + S4
     return f
 

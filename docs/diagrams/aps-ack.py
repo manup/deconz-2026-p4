@@ -10,7 +10,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
-import motion  # noqa: E402
 from figure import S4  # noqa: E402
 
 W = 1072
@@ -27,7 +26,6 @@ def build():
                          'net': (470, 'net', 'network thread'),
                          'stk': (720, 'the stack', 'and the RCP'),
                          'dev': (965, 'the device', None)}, f.top + 8, head_w=150)
-    seq = motion.Replay(seq)
 
     seq.label('ACKNOWLEDGED')
     seq.msg('snd', 'net', 'data request', 'interview, binding, writes, OTA')
@@ -49,9 +47,6 @@ def build():
 
     ly = f.legend(end + 30, [('out', 'a request, a frame'), ('back', 'a confirm, an answer'),
                              ('now', 'what tells the sender the device has it')])
-    m = motion.Motion(f, 'aps-ack', period=17)
-    seq.play(m, step=1.15)
-    m.end()
     f.h = ly + S4
     return f
 

@@ -10,7 +10,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
-import motion  # noqa: E402
 from figure import S4  # noqa: E402
 
 W = 1072
@@ -29,7 +28,6 @@ def build():
                          'gw': (474, 'gateway', 'p4'),
                          'l5': (L5, 'light 5', 'in group 3'),
                          'l6': (L6, 'light 6', 'in group 3')}, f.top + 8, head_w=180)
-    seq = motion.Replay(seq)
 
     def cast(name, sub):
         y = seq.msg('gw', 'l6', name, sub, amber=True)
@@ -57,9 +55,6 @@ def build():
 
     ly = f.legend(end + 30, [('out', 'a request, a command'), ('back', 'an answer'),
                              ('now', 'one message to the group\'s address'), ('alt', 'one call')])
-    m = motion.Motion(f, 'api-groups-scenes', period=13)
-    seq.play(m, step=1.05)
-    m.end()
     f.h = ly + S4
     return f
 

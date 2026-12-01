@@ -9,7 +9,5 @@ Boxes:     the device layer, net, phoscon_zbstack with the RCP, the device
 Arrows:    the join and announcement up; the interview's four questions and answers; the binding
            round's four requests and answers, in the order bind_round.c sends them; the first report
 Highlight: the report, what the round is for
-Motion:    each message in turn, 1 s apart, in a loop of 26 s; the order is the code's, the pace
-           is not
 Left out:  the key exchange, a device already known, item reads, a sleeper's polls, retries,
            a stray binding removed, the round's paging and its per-binding loop

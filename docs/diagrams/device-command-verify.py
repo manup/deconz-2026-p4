@@ -10,7 +10,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
-import motion  # noqa: E402
 from figure import S2, S4  # noqa: E402
 
 W = 1072
@@ -27,7 +26,6 @@ def build():
     seq = figure.Seq(f, {'rest': (120, 'REST API', 'the client\'s POST'),
                          'dev': (470, 'device layer', 'the request\'s change'),
                          'plug': (900, 'plug', 'state/on false')}, f.top + S2, head_w=180)
-    seq = motion.Replay(seq)
 
     seq.msg('rest', 'dev', 'POST commands: toggle', 'state/on\'s target: !Item.val, true')
     seq.msg('dev', 'plug', 'On/Off Toggle', 'SENDING: the frame, before any target')
@@ -51,9 +49,6 @@ def build():
 
     ly = f.legend(end + 30, [('out', 'a request, a frame sent'), ('back', 'what comes back'),
                              ('now', 'what keeps a toggle from undoing itself'), ('alt', 'the other answer')])
-    m = motion.Motion(f, 'device-command-verify', period=16)
-    seq.play(m, step=1.15)
-    m.end()
     f.h = ly + S4
     return f
 

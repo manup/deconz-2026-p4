@@ -66,7 +66,7 @@ page's raw HTML names by `src` or a `<link>`'s `href`, from outside `docs/` too,
 The owner, 2026-12-01: "I really like the graphics within the docs, and would like to see 3
 times as much, especially the animated ones or with state machines, lets lighten up prose where
 graphics would descripe it better, be creative." So a figure may move on the site: a state
-machine played through a case, a sequence's messages in order, a token along a path. What moves
+machine played through a case, a token along a path, a timeline. What moves
 is drawn by `docs/diagrams/motion/`, in a folder of its own so that `all.py` does not run it as a
 figure, and hidden in the still: the PNG, GitHub's view and a reader asking for less motion get a
 complete figure, and `--check` stays byte-exact. Its timing is a claim on the code as its labels

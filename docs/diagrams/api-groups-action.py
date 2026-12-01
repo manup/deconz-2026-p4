@@ -10,7 +10,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
-import motion  # noqa: E402
 from figure import S4  # noqa: E402
 
 W = 1072
@@ -28,7 +27,6 @@ def build():
                          'gw': (474, 'gateway', 'p4'),
                          'l5': (750, 'light 5', 'in group 3'),
                          'l6': (950, 'light 6', 'in group 3')}, f.top + 8, head_w=180)
-    seq = motion.Replay(seq)
     seq.msg('client', 'gw', 'PUT /groups/3/action {"on": true}')
     seq.msg('gw', 'client', '[{"success": {"/groups/3/action/on": true}}]', 'at once', back=True)
     y = seq.msg('gw', 'l6', 'On, to group 3', 'one groupcast: both lights hear it', amber=True)
@@ -44,9 +42,6 @@ def build():
 
     ly = f.legend(end + 30, [('out', 'a request, a command, a read'), ('back', 'an answer, a report, an event'),
                              ('now', 'one message for the whole group')])
-    m = motion.Motion(f, 'api-groups-action', period=12)
-    seq.play(m, step=1.1)
-    m.end()
     f.h = ly + S4
     return f
 

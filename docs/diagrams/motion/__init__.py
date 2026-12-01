@@ -22,7 +22,7 @@ figure.
     m.end()                                 # the style, last
 
 A state machine is laid out by States, its state lit by hot(), an edge's points returned for a
-token; a sequence drawn through Replay is played message by message.
+token. A sequence stays still: played message by message, it distracts more than it shows.
 """
 
 import math
@@ -222,58 +222,3 @@ def hotEdge(pts):
     d = 'M%g %g ' % pts[0] + ' '.join('L%g %g' % p for p in pts[1:])
     return '<path d="%s" style="fill: none; stroke: var(--amber); stroke-width: 3"/>' % d
 
-
-# ---------------------------------------------------------------- a sequence played
-
-class Replay(object):
-    """A sequence played: each message lit in turn, a token running along its arrow.
-
-    It stands in for a figure.Seq while the figure is drawn: msg and self_msg draw as the Seq does
-    and keep each arrow's points; the rest is the Seq's. play() then lights them in order.
-    """
-
-    def __init__(self, seq):
-        self.seq = seq
-        self.arrows = []
-        self.marks = {}            # an arrow's order: its amber mark, shown once it has arrived
-
-    def __getattr__(self, name):
-        return getattr(self.seq, name)
-
-    def msg(self, a, b, name, sub=None, **kw):
-        n = len(self.seq.f.parts)
-        y = self.seq.msg(a, b, name, sub, **kw)
-        if kw.get('amber'):
-            self.marks[len(self.arrows)] = [p for p in self.seq.f.parts[n:] if 'class="f-now"' in p][0]
-        xa, xb = self.seq.x[a], self.seq.x[b]
-        k = 2 if xb > xa else -2
-        self.arrows.append([(xa + k, y), (xb - k, y)])
-        return y
-
-    def self_msg(self, a, name, sub=None, side='right'):
-        y = self.seq.self_msg(a, name, sub, side)
-        x = self.seq.x[a]
-        k, e = (28, 2) if side == 'right' else (-28, -2)
-        self.arrows.append([(x + e, y), (x + k, y), (x + k, y + 14), (x + e, y + 14)])
-        return y
-
-    def play(self, m, t0=0.6, step=1.1, run=0.45, only=None):
-        """Each message from t0, `step` seconds apart, lit while it is the one under way, a token
-        along it; `only` picks the arrows by their order. Returns the time the last token arrives."""
-        order = list(range(len(self.arrows))) if only is None else list(only)
-        parts = self.seq.f.parts
-        t = t0
-        for i in order:
-            pts = self.arrows[i]
-            m.at(t, t + step, hotEdge(pts))
-            m.travel(pts, t, t + run)
-            if i in self.marks:
-                # the still's mark of what is waited for, shown in motion once its message arrived
-                parts[parts.index(self.marks[i])] = '<g class="%s-still">%s</g>' % (m.p, self.marks[i])
-                m.stills = True
-                m.at(t + run, m.period, self.marks[i])
-            t += step
-        if t - step + run > m.period - 0.6:
-            raise SystemExit('motion: %d messages need %.1f s, the loop is %.1f s'
-                             % (len(order), t - step + run + 0.6, m.period))
-        return t - step + run

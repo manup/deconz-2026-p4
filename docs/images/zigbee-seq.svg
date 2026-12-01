@@ -26,11 +26,11 @@
 <path class="f-out" d="M602 278 L898 278" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="888" y="306" text-anchor="end">Default Response  seq 42</text>
 <path class="f-back" d="M898 312 L602 312" marker-end="url(#a-line)"/>
-<g class="mo-zigbee-seq-still"><rect class="f-now" x="626" y="305" width="8" height="14" rx="1"/></g>
+<rect class="f-now" x="626" y="305" width="8" height="14" rx="1"/>
 <text class="f-sub" x="888" y="327" text-anchor="end">found by its number</text>
 <text class="f-msg" x="888" y="352" text-anchor="end">Read Attributes Response  seq 41</text>
 <path class="f-back" d="M898 358 L362 358" marker-end="url(#a-line)"/>
-<g class="mo-zigbee-seq-still"><rect class="f-now" x="386" y="351" width="8" height="14" rx="1"/></g>
+<rect class="f-now" x="386" y="351" width="8" height="14" rx="1"/>
 <text class="f-sub" x="888" y="373" text-anchor="end">found by its number</text>
 <text class="f-sub" x="24" y="428">zcl_server's own frames take theirs from the same counter, through its sink; a Default Response repeats the frame's</text>
 <path class="f-out" d="M24 459 L42 459"/>
@@ -39,52 +39,4 @@
 <text class="f-sub" x="221.44" y="462">an answer</text>
 <rect class="f-now" x="295.96" y="453" width="12" height="12" rx="2"/>
 <text class="f-sub" x="318.96" y="462">an answer matched to its sender</text>
-<g class="mo-zigbee-seq mo-zigbee-seq-0"><path d="M122 164 L358 164" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-seq mo-zigbee-seq-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-seq mo-zigbee-seq-2"><path d="M362 198 L898 198" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-seq mo-zigbee-seq-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-seq mo-zigbee-seq-4"><path d="M122 244 L598 244" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-seq mo-zigbee-seq-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-seq mo-zigbee-seq-6"><path d="M602 278 L898 278" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-seq mo-zigbee-seq-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-seq mo-zigbee-seq-8"><path d="M898 312 L602 312" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-seq mo-zigbee-seq-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-seq mo-zigbee-seq-10"><rect class="f-now" x="626" y="305" width="8" height="14" rx="1"/></g>
-<g class="mo-zigbee-seq mo-zigbee-seq-11"><path d="M898 358 L362 358" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-zigbee-seq mo-zigbee-seq-12"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-seq mo-zigbee-seq-13"><rect class="f-now" x="386" y="351" width="8" height="14" rx="1"/></g>
-<style>.mo-zigbee-seq { opacity: 0; }
-@media (prefers-reduced-motion: no-preference) {
-figure.diagram .mo-zigbee-seq { animation-duration: 9s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
-figure.diagram:hover .mo-zigbee-seq { animation-play-state: paused; }
-figure.diagram .mo-zigbee-seq-still { opacity: 0; }
-figure.diagram .mo-zigbee-seq-0 { animation-name: mo-zigbee-seq-0; }
-figure.diagram .mo-zigbee-seq-1 { animation-name: mo-zigbee-seq-1; }
-figure.diagram .mo-zigbee-seq-2 { animation-name: mo-zigbee-seq-2; }
-figure.diagram .mo-zigbee-seq-3 { animation-name: mo-zigbee-seq-3; }
-figure.diagram .mo-zigbee-seq-4 { animation-name: mo-zigbee-seq-4; }
-figure.diagram .mo-zigbee-seq-5 { animation-name: mo-zigbee-seq-5; }
-figure.diagram .mo-zigbee-seq-6 { animation-name: mo-zigbee-seq-6; }
-figure.diagram .mo-zigbee-seq-7 { animation-name: mo-zigbee-seq-7; }
-figure.diagram .mo-zigbee-seq-8 { animation-name: mo-zigbee-seq-8; }
-figure.diagram .mo-zigbee-seq-9 { animation-name: mo-zigbee-seq-9; }
-figure.diagram .mo-zigbee-seq-10 { animation-name: mo-zigbee-seq-10; }
-figure.diagram .mo-zigbee-seq-11 { animation-name: mo-zigbee-seq-11; }
-figure.diagram .mo-zigbee-seq-12 { animation-name: mo-zigbee-seq-12; }
-figure.diagram .mo-zigbee-seq-13 { animation-name: mo-zigbee-seq-13; }
-}
-@keyframes mo-zigbee-seq-0 { 0.000% { opacity: 0 } 5.667% { opacity: 0 } 7.667% { opacity: 1 } 19.000% { opacity: 1 } 21.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-seq-1 { 0.000% { opacity: 0; transform: translate(122px, 164px) } 5.778% { opacity: 0; transform: translate(122px, 164px) } 6.667% { opacity: 1; transform: translate(122px, 164px) } 11.667% { opacity: 1; transform: translate(358px, 164px) } 12.556% { opacity: 0; transform: translate(358px, 164px) } 100.000% { opacity: 0; transform: translate(358px, 164px) } }
-@keyframes mo-zigbee-seq-2 { 0.000% { opacity: 0 } 19.000% { opacity: 0 } 21.000% { opacity: 1 } 32.333% { opacity: 1 } 34.333% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-seq-3 { 0.000% { opacity: 0; transform: translate(362px, 198px) } 19.111% { opacity: 0; transform: translate(362px, 198px) } 20.000% { opacity: 1; transform: translate(362px, 198px) } 25.000% { opacity: 1; transform: translate(898px, 198px) } 25.889% { opacity: 0; transform: translate(898px, 198px) } 100.000% { opacity: 0; transform: translate(898px, 198px) } }
-@keyframes mo-zigbee-seq-4 { 0.000% { opacity: 0 } 32.333% { opacity: 0 } 34.333% { opacity: 1 } 45.667% { opacity: 1 } 47.667% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-seq-5 { 0.000% { opacity: 0; transform: translate(122px, 244px) } 32.444% { opacity: 0; transform: translate(122px, 244px) } 33.333% { opacity: 1; transform: translate(122px, 244px) } 38.333% { opacity: 1; transform: translate(598px, 244px) } 39.222% { opacity: 0; transform: translate(598px, 244px) } 100.000% { opacity: 0; transform: translate(598px, 244px) } }
-@keyframes mo-zigbee-seq-6 { 0.000% { opacity: 0 } 45.667% { opacity: 0 } 47.667% { opacity: 1 } 59.000% { opacity: 1 } 61.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-seq-7 { 0.000% { opacity: 0; transform: translate(602px, 278px) } 45.778% { opacity: 0; transform: translate(602px, 278px) } 46.667% { opacity: 1; transform: translate(602px, 278px) } 51.667% { opacity: 1; transform: translate(898px, 278px) } 52.556% { opacity: 0; transform: translate(898px, 278px) } 100.000% { opacity: 0; transform: translate(898px, 278px) } }
-@keyframes mo-zigbee-seq-8 { 0.000% { opacity: 0 } 59.000% { opacity: 0 } 61.000% { opacity: 1 } 72.333% { opacity: 1 } 74.333% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-seq-9 { 0.000% { opacity: 0; transform: translate(898px, 312px) } 59.111% { opacity: 0; transform: translate(898px, 312px) } 60.000% { opacity: 1; transform: translate(898px, 312px) } 65.000% { opacity: 1; transform: translate(602px, 312px) } 65.889% { opacity: 0; transform: translate(602px, 312px) } 100.000% { opacity: 0; transform: translate(602px, 312px) } }
-@keyframes mo-zigbee-seq-10 { 0.000% { opacity: 0 } 64.000% { opacity: 0 } 66.000% { opacity: 1 } 100.000% { opacity: 1 } }
-@keyframes mo-zigbee-seq-11 { 0.000% { opacity: 0 } 72.333% { opacity: 0 } 74.333% { opacity: 1 } 85.667% { opacity: 1 } 87.667% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-seq-12 { 0.000% { opacity: 0; transform: translate(898px, 358px) } 72.444% { opacity: 0; transform: translate(898px, 358px) } 73.333% { opacity: 1; transform: translate(898px, 358px) } 78.333% { opacity: 1; transform: translate(362px, 358px) } 79.222% { opacity: 0; transform: translate(362px, 358px) } 100.000% { opacity: 0; transform: translate(362px, 358px) } }
-@keyframes mo-zigbee-seq-13 { 0.000% { opacity: 0 } 77.333% { opacity: 0 } 79.333% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>

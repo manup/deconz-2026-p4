@@ -10,7 +10,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
-import motion  # noqa: E402
 from figure import S4  # noqa: E402
 
 W = 1072
@@ -29,7 +28,6 @@ def build():
                          'net': (420, 'net', 'network thread'),
                          'stk': (680, 'phoscon_zbstack', 'and the RCP'),
                          'zb': (940, 'the device', 'a new sensor')}, f.top + 8, head_w=170)
-    seq = motion.Replay(seq)
 
     seq.msg('zb', 'stk', 'joins', 'the stack lets it in, sends the key')
     seq.msg('zb', 'stk', 'Device_annce')
@@ -63,9 +61,6 @@ def build():
            'as Sending and Receiving show', 'f-sub')
     ly = f.legend(end + 58, [('out', 'a request, an announcement'), ('back', 'an answer, a report'),
                              ('now', 'what the round is for')])
-    m = motion.Motion(f, 'zigbee-join', period=26)
-    seq.play(m, step=1.0)
-    m.end()
     f.h = ly + S4
     return f
 

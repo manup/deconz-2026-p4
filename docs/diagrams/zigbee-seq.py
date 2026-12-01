@@ -10,7 +10,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
-import motion  # noqa: E402
 from figure import MX, S4  # noqa: E402
 
 W = 1072
@@ -26,7 +25,6 @@ def build():
                          'rd': (360, 'item read', None),
                          'rq': (600, 'a request', 'its commands'),
                          'zb': (900, 'one light', None)}, f.top + 8, head_w=170)
-    seq = motion.Replay(seq)
 
     seq.msg('ctr', 'rd', '41')
     seq.msg('rd', 'zb', 'Read Attributes  seq 41', 'on/off, brightness')
@@ -40,9 +38,6 @@ def build():
            'Response repeats the frame\'s', 'f-sub')
     ly = f.legend(end + 60, [('out', 'a number taken, a frame'), ('back', 'an answer'),
                              ('now', 'an answer matched to its sender')])
-    m = motion.Motion(f, 'zigbee-seq', period=9)
-    seq.play(m, step=1.2)
-    m.end()
     f.h = ly + S4
     return f
 

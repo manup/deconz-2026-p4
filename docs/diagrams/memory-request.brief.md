@@ -11,5 +11,4 @@ Boxes:     lifelines for pieces of memory, not actors: the client, the connectio
            store (lent)
 Arrows:    copies between the pieces, in order; the two messages as notes across the threads
 Highlight: how long the slot and the answer are held, as bars on their lifelines
-Motion:    one loop of 13 s, not to scale: the steps in order, 1.1 s apart
 Left out:  sizes, tags, the 504 and 503 cases (http.md), WebSocket events, the stats actor

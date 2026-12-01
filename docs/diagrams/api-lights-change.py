@@ -10,7 +10,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
-import motion  # noqa: E402
 from figure import S4  # noqa: E402
 
 W = 1072
@@ -26,7 +25,6 @@ def build():
     seq = figure.Seq(f, {'client': (126, 'client', 'REST and its event stream'),
                          'gw': (566, 'gateway', 'p4'),
                          'light': (936, 'bulb 5', 'over Zigbee')}, f.top + 8, head_w=200)
-    seq = motion.Replay(seq)
     seq.msg('client', 'gw', 'PUT /lights/5/state {"bri": 254}')
     seq.msg('gw', 'client', '[{"success": {"/lights/5/state/bri": 254}}]', 'the commands taken, not yet done', back=True,
             amber=True)
@@ -41,9 +39,6 @@ def build():
 
     ly = f.legend(end + 30, [('out', 'a request or a command'), ('back', 'an answer, a report, an event'),
                              ('now', 'what a client waits for')])
-    m = motion.Motion(f, 'api-lights-change', period=11)
-    seq.play(m, step=1.2)
-    m.end()
     f.h = ly + S4
     return f
 

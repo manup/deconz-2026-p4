@@ -36,7 +36,7 @@
 <text class="f-sub" x="568" y="343" text-anchor="end">success, and the request's id</text>
 <text class="f-msg" x="318" y="368" text-anchor="end">200</text>
 <path class="f-back" d="M328 374 L112 374" marker-end="url(#a-line)"/>
-<g class="mo-dataflow-still"><rect class="f-now" x="136" y="367" width="8" height="14" rx="1"/></g>
+<rect class="f-now" x="136" y="367" width="8" height="14" rx="1"/>
 <text class="f-sub" x="318" y="389" text-anchor="end">the id</text>
 <text class="f-cap" x="24" y="428">LATER</text>
 <text class="f-msg" x="592" y="444">NET_M_DATA_REQUEST</text>
@@ -62,7 +62,7 @@
 <text class="f-sub" x="568" y="745" text-anchor="end">the request handled</text>
 <text class="f-msg" x="318" y="770" text-anchor="end">WebSocket frame</text>
 <path class="f-out" d="M328 776 L112 776" marker-end="url(#a-ink)"/>
-<g class="mo-dataflow-still"><rect class="f-now" x="136" y="769" width="8" height="14" rx="1"/></g>
+<rect class="f-now" x="136" y="769" width="8" height="14" rx="1"/>
 <text class="f-sub" x="318" y="791" text-anchor="end">on .../devices/requests</text>
 <rect class="f-now" x="27" y="841" width="12" height="12" rx="2"/>
 <text class="f-sub" x="50" y="850">what the client gets</text>
@@ -70,94 +70,4 @@
 <text class="f-sub" x="205.6" y="850">a message or a call</text>
 <path class="f-back" d="M329.92 847 L347.92 847"/>
 <text class="f-sub" x="355.92" y="850">an answer</text>
-<g class="mo-dataflow mo-dataflow-0"><path d="M112 186 L328 186" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-dataflow mo-dataflow-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-dataflow mo-dataflow-2"><path d="M332 232 L578 232" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-dataflow mo-dataflow-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-dataflow mo-dataflow-4"><path d="M582 272 L608 272 L608 286 L582 286" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-dataflow mo-dataflow-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-dataflow mo-dataflow-6"><path d="M578 328 L332 328" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-dataflow mo-dataflow-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-dataflow mo-dataflow-8"><path d="M328 374 L112 374" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-dataflow mo-dataflow-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-dataflow mo-dataflow-10"><rect class="f-now" x="136" y="367" width="8" height="14" rx="1"/></g>
-<g class="mo-dataflow mo-dataflow-11"><path d="M582 450 L828 450" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-dataflow mo-dataflow-12"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-dataflow mo-dataflow-13"><path d="M832 496 L1008 496" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-dataflow mo-dataflow-14"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-dataflow mo-dataflow-15"><path d="M828 542 L582 542" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-dataflow mo-dataflow-16"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-dataflow mo-dataflow-17"><path d="M1008 588 L832 588" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-dataflow mo-dataflow-18"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-dataflow mo-dataflow-19"><path d="M828 634 L582 634" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-dataflow mo-dataflow-20"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-dataflow mo-dataflow-21"><path d="M582 674 L608 674 L608 688 L582 688" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-dataflow mo-dataflow-22"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-dataflow mo-dataflow-23"><path d="M578 730 L332 730" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-dataflow mo-dataflow-24"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-dataflow mo-dataflow-25"><path d="M328 776 L112 776" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-dataflow mo-dataflow-26"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-dataflow mo-dataflow-27"><rect class="f-now" x="136" y="769" width="8" height="14" rx="1"/></g>
-<style>.mo-dataflow { opacity: 0; }
-@media (prefers-reduced-motion: no-preference) {
-figure.diagram .mo-dataflow { animation-duration: 16s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
-figure.diagram:hover .mo-dataflow { animation-play-state: paused; }
-figure.diagram .mo-dataflow-still { opacity: 0; }
-figure.diagram .mo-dataflow-0 { animation-name: mo-dataflow-0; }
-figure.diagram .mo-dataflow-1 { animation-name: mo-dataflow-1; }
-figure.diagram .mo-dataflow-2 { animation-name: mo-dataflow-2; }
-figure.diagram .mo-dataflow-3 { animation-name: mo-dataflow-3; }
-figure.diagram .mo-dataflow-4 { animation-name: mo-dataflow-4; }
-figure.diagram .mo-dataflow-5 { animation-name: mo-dataflow-5; }
-figure.diagram .mo-dataflow-6 { animation-name: mo-dataflow-6; }
-figure.diagram .mo-dataflow-7 { animation-name: mo-dataflow-7; }
-figure.diagram .mo-dataflow-8 { animation-name: mo-dataflow-8; }
-figure.diagram .mo-dataflow-9 { animation-name: mo-dataflow-9; }
-figure.diagram .mo-dataflow-10 { animation-name: mo-dataflow-10; }
-figure.diagram .mo-dataflow-11 { animation-name: mo-dataflow-11; }
-figure.diagram .mo-dataflow-12 { animation-name: mo-dataflow-12; }
-figure.diagram .mo-dataflow-13 { animation-name: mo-dataflow-13; }
-figure.diagram .mo-dataflow-14 { animation-name: mo-dataflow-14; }
-figure.diagram .mo-dataflow-15 { animation-name: mo-dataflow-15; }
-figure.diagram .mo-dataflow-16 { animation-name: mo-dataflow-16; }
-figure.diagram .mo-dataflow-17 { animation-name: mo-dataflow-17; }
-figure.diagram .mo-dataflow-18 { animation-name: mo-dataflow-18; }
-figure.diagram .mo-dataflow-19 { animation-name: mo-dataflow-19; }
-figure.diagram .mo-dataflow-20 { animation-name: mo-dataflow-20; }
-figure.diagram .mo-dataflow-21 { animation-name: mo-dataflow-21; }
-figure.diagram .mo-dataflow-22 { animation-name: mo-dataflow-22; }
-figure.diagram .mo-dataflow-23 { animation-name: mo-dataflow-23; }
-figure.diagram .mo-dataflow-24 { animation-name: mo-dataflow-24; }
-figure.diagram .mo-dataflow-25 { animation-name: mo-dataflow-25; }
-figure.diagram .mo-dataflow-26 { animation-name: mo-dataflow-26; }
-figure.diagram .mo-dataflow-27 { animation-name: mo-dataflow-27; }
-}
-@keyframes mo-dataflow-0 { 0.000% { opacity: 0 } 3.188% { opacity: 0 } 4.312% { opacity: 1 } 10.062% { opacity: 1 } 11.188% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-dataflow-1 { 0.000% { opacity: 0; transform: translate(112px, 186px) } 3.250% { opacity: 0; transform: translate(112px, 186px) } 3.750% { opacity: 1; transform: translate(112px, 186px) } 6.562% { opacity: 1; transform: translate(328px, 186px) } 7.063% { opacity: 0; transform: translate(328px, 186px) } 100.000% { opacity: 0; transform: translate(328px, 186px) } }
-@keyframes mo-dataflow-2 { 0.000% { opacity: 0 } 10.062% { opacity: 0 } 11.188% { opacity: 1 } 16.938% { opacity: 1 } 18.062% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-dataflow-3 { 0.000% { opacity: 0; transform: translate(332px, 232px) } 10.125% { opacity: 0; transform: translate(332px, 232px) } 10.625% { opacity: 1; transform: translate(332px, 232px) } 13.438% { opacity: 1; transform: translate(578px, 232px) } 13.938% { opacity: 0; transform: translate(578px, 232px) } 100.000% { opacity: 0; transform: translate(578px, 232px) } }
-@keyframes mo-dataflow-4 { 0.000% { opacity: 0 } 16.938% { opacity: 0 } 18.062% { opacity: 1 } 23.813% { opacity: 1 } 24.938% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-dataflow-5 { 0.000% { opacity: 0; transform: translate(582px, 272px) } 17.000% { opacity: 0; transform: translate(582px, 272px) } 17.500% { opacity: 1; transform: translate(582px, 272px) } 18.608% { opacity: 1; transform: translate(608px, 272px) } 19.205% { opacity: 1; transform: translate(608px, 286px) } 20.313% { opacity: 1; transform: translate(582px, 286px) } 20.813% { opacity: 0; transform: translate(582px, 286px) } 100.000% { opacity: 0; transform: translate(582px, 286px) } }
-@keyframes mo-dataflow-6 { 0.000% { opacity: 0 } 23.813% { opacity: 0 } 24.938% { opacity: 1 } 30.688% { opacity: 1 } 31.812% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-dataflow-7 { 0.000% { opacity: 0; transform: translate(578px, 328px) } 23.875% { opacity: 0; transform: translate(578px, 328px) } 24.375% { opacity: 1; transform: translate(578px, 328px) } 27.188% { opacity: 1; transform: translate(332px, 328px) } 27.688% { opacity: 0; transform: translate(332px, 328px) } 100.000% { opacity: 0; transform: translate(332px, 328px) } }
-@keyframes mo-dataflow-8 { 0.000% { opacity: 0 } 30.688% { opacity: 0 } 31.812% { opacity: 1 } 37.562% { opacity: 1 } 38.688% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-dataflow-9 { 0.000% { opacity: 0; transform: translate(328px, 374px) } 30.750% { opacity: 0; transform: translate(328px, 374px) } 31.250% { opacity: 1; transform: translate(328px, 374px) } 34.062% { opacity: 1; transform: translate(112px, 374px) } 34.562% { opacity: 0; transform: translate(112px, 374px) } 100.000% { opacity: 0; transform: translate(112px, 374px) } }
-@keyframes mo-dataflow-10 { 0.000% { opacity: 0 } 33.500% { opacity: 0 } 34.625% { opacity: 1 } 100.000% { opacity: 1 } }
-@keyframes mo-dataflow-11 { 0.000% { opacity: 0 } 37.562% { opacity: 0 } 38.688% { opacity: 1 } 44.438% { opacity: 1 } 45.562% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-dataflow-12 { 0.000% { opacity: 0; transform: translate(582px, 450px) } 37.625% { opacity: 0; transform: translate(582px, 450px) } 38.125% { opacity: 1; transform: translate(582px, 450px) } 40.938% { opacity: 1; transform: translate(828px, 450px) } 41.438% { opacity: 0; transform: translate(828px, 450px) } 100.000% { opacity: 0; transform: translate(828px, 450px) } }
-@keyframes mo-dataflow-13 { 0.000% { opacity: 0 } 44.438% { opacity: 0 } 45.562% { opacity: 1 } 51.312% { opacity: 1 } 52.437% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-dataflow-14 { 0.000% { opacity: 0; transform: translate(832px, 496px) } 44.500% { opacity: 0; transform: translate(832px, 496px) } 45.000% { opacity: 1; transform: translate(832px, 496px) } 47.812% { opacity: 1; transform: translate(1008px, 496px) } 48.312% { opacity: 0; transform: translate(1008px, 496px) } 100.000% { opacity: 0; transform: translate(1008px, 496px) } }
-@keyframes mo-dataflow-15 { 0.000% { opacity: 0 } 51.312% { opacity: 0 } 52.437% { opacity: 1 } 58.187% { opacity: 1 } 59.312% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-dataflow-16 { 0.000% { opacity: 0; transform: translate(828px, 542px) } 51.375% { opacity: 0; transform: translate(828px, 542px) } 51.875% { opacity: 1; transform: translate(828px, 542px) } 54.687% { opacity: 1; transform: translate(582px, 542px) } 55.187% { opacity: 0; transform: translate(582px, 542px) } 100.000% { opacity: 0; transform: translate(582px, 542px) } }
-@keyframes mo-dataflow-17 { 0.000% { opacity: 0 } 58.187% { opacity: 0 } 59.312% { opacity: 1 } 65.062% { opacity: 1 } 66.187% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-dataflow-18 { 0.000% { opacity: 0; transform: translate(1008px, 588px) } 58.250% { opacity: 0; transform: translate(1008px, 588px) } 58.750% { opacity: 1; transform: translate(1008px, 588px) } 61.562% { opacity: 1; transform: translate(832px, 588px) } 62.062% { opacity: 0; transform: translate(832px, 588px) } 100.000% { opacity: 0; transform: translate(832px, 588px) } }
-@keyframes mo-dataflow-19 { 0.000% { opacity: 0 } 65.062% { opacity: 0 } 66.187% { opacity: 1 } 71.937% { opacity: 1 } 73.062% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-dataflow-20 { 0.000% { opacity: 0; transform: translate(828px, 634px) } 65.125% { opacity: 0; transform: translate(828px, 634px) } 65.625% { opacity: 1; transform: translate(828px, 634px) } 68.437% { opacity: 1; transform: translate(582px, 634px) } 68.937% { opacity: 0; transform: translate(582px, 634px) } 100.000% { opacity: 0; transform: translate(582px, 634px) } }
-@keyframes mo-dataflow-21 { 0.000% { opacity: 0 } 71.937% { opacity: 0 } 73.062% { opacity: 1 } 78.812% { opacity: 1 } 79.937% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-dataflow-22 { 0.000% { opacity: 0; transform: translate(582px, 674px) } 72.000% { opacity: 0; transform: translate(582px, 674px) } 72.500% { opacity: 1; transform: translate(582px, 674px) } 73.608% { opacity: 1; transform: translate(608px, 674px) } 74.205% { opacity: 1; transform: translate(608px, 688px) } 75.312% { opacity: 1; transform: translate(582px, 688px) } 75.812% { opacity: 0; transform: translate(582px, 688px) } 100.000% { opacity: 0; transform: translate(582px, 688px) } }
-@keyframes mo-dataflow-23 { 0.000% { opacity: 0 } 78.812% { opacity: 0 } 79.937% { opacity: 1 } 85.687% { opacity: 1 } 86.812% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-dataflow-24 { 0.000% { opacity: 0; transform: translate(578px, 730px) } 78.875% { opacity: 0; transform: translate(578px, 730px) } 79.375% { opacity: 1; transform: translate(578px, 730px) } 82.187% { opacity: 1; transform: translate(332px, 730px) } 82.687% { opacity: 0; transform: translate(332px, 730px) } 100.000% { opacity: 0; transform: translate(332px, 730px) } }
-@keyframes mo-dataflow-25 { 0.000% { opacity: 0 } 85.687% { opacity: 0 } 86.812% { opacity: 1 } 92.562% { opacity: 1 } 93.687% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-dataflow-26 { 0.000% { opacity: 0; transform: translate(328px, 776px) } 85.750% { opacity: 0; transform: translate(328px, 776px) } 86.250% { opacity: 1; transform: translate(328px, 776px) } 89.062% { opacity: 1; transform: translate(112px, 776px) } 89.562% { opacity: 0; transform: translate(112px, 776px) } 100.000% { opacity: 0; transform: translate(112px, 776px) } }
-@keyframes mo-dataflow-27 { 0.000% { opacity: 0 } 88.500% { opacity: 0 } 89.625% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>

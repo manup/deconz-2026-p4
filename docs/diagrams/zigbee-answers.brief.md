@@ -11,7 +11,5 @@ Arrows:    a REST request of commands: the POST and its id at once, the data req
            event by id; then a sender waiting for a reply: its request, the reply found by its
            numbers, and the confirm after it
 Highlight: in each part, the answer its sender waits for
-Motion:    on the site, each message in turn, 1.1 s apart, in a loop of 17 s; the order is the
-           code's, the pace is not
 Left out:  the tag's layout, timeouts, a request's read-back and resend, the interview's and the
            binding round's own requests (they wait like the read drawn)

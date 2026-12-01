@@ -20,7 +20,7 @@
 <path class="f-out" d="M848 210 L542 210" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="528" y="238" text-anchor="end">attrGet("val")</text>
 <path class="f-out" d="M538 244 L192 244" marker-end="url(#a-ink)"/>
-<g class="mo-js-run-still"><rect class="f-now" x="216" y="237" width="8" height="14" rx="1"/></g>
+<rect class="f-now" x="216" y="237" width="8" height="14" rx="1"/>
 <text class="f-sub" x="528" y="259" text-anchor="end">asked now, nothing is cached</text>
 <text class="f-msg" x="202" y="284">2700</text>
 <path class="f-back" d="M192 290 L538 290" marker-end="url(#a-line)"/>
@@ -38,7 +38,7 @@
 <path class="f-out" d="M848 488 L542 488" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="528" y="516" text-anchor="end">itemSet(Item, 270)</text>
 <path class="f-out" d="M538 522 L192 522" marker-end="url(#a-ink)"/>
-<g class="mo-js-run-still"><rect class="f-now" x="216" y="515" width="8" height="14" rx="1"/></g>
+<rect class="f-now" x="216" y="515" width="8" height="14" rx="1"/>
 <text class="f-sub" x="528" y="537" text-anchor="end">a refusal becomes a TypeError</text>
 <text class="f-msg" x="202" y="562">DC_OK</text>
 <path class="f-back" d="M192 568 L538 568" marker-end="url(#a-line)"/>
@@ -55,94 +55,4 @@
 <text class="f-sub" x="131.68" y="738">its answer</text>
 <rect class="f-now" x="211.48" y="729" width="12" height="12" rx="2"/>
 <text class="f-sub" x="234.48" y="738">a host callback into the device layer</text>
-<g class="mo-js-run mo-js-run-0"><path d="M192 164 L848 164" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-js-run mo-js-run-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-js-run mo-js-run-2"><path d="M848 210 L542 210" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-js-run mo-js-run-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-js-run mo-js-run-4"><path d="M538 244 L192 244" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-js-run mo-js-run-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-js-run mo-js-run-6"><rect class="f-now" x="216" y="237" width="8" height="14" rx="1"/></g>
-<g class="mo-js-run mo-js-run-7"><path d="M192 290 L538 290" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-js-run mo-js-run-8"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-js-run mo-js-run-9"><path d="M542 336 L848 336" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-js-run mo-js-run-10"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-js-run mo-js-run-11"><path d="M848 364 L822 364 L822 378 L848 378" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-js-run mo-js-run-12"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-js-run mo-js-run-13"><path d="M848 408 L542 408" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-js-run mo-js-run-14"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-js-run mo-js-run-15"><path d="M542 442 L848 442" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-js-run mo-js-run-16"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-js-run mo-js-run-17"><path d="M848 488 L542 488" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-js-run mo-js-run-18"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-js-run mo-js-run-19"><path d="M538 522 L192 522" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-js-run mo-js-run-20"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-js-run mo-js-run-21"><rect class="f-now" x="216" y="515" width="8" height="14" rx="1"/></g>
-<g class="mo-js-run mo-js-run-22"><path d="M192 568 L538 568" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-js-run mo-js-run-23"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-js-run mo-js-run-24"><path d="M848 614 L192 614" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-js-run mo-js-run-25"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-js-run mo-js-run-26"><path d="M192 654 L218 654 L218 668 L192 668" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
-<g class="mo-js-run mo-js-run-27"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<style>.mo-js-run { opacity: 0; }
-@media (prefers-reduced-motion: no-preference) {
-figure.diagram .mo-js-run { animation-duration: 16s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
-figure.diagram:hover .mo-js-run { animation-play-state: paused; }
-figure.diagram .mo-js-run-still { opacity: 0; }
-figure.diagram .mo-js-run-0 { animation-name: mo-js-run-0; }
-figure.diagram .mo-js-run-1 { animation-name: mo-js-run-1; }
-figure.diagram .mo-js-run-2 { animation-name: mo-js-run-2; }
-figure.diagram .mo-js-run-3 { animation-name: mo-js-run-3; }
-figure.diagram .mo-js-run-4 { animation-name: mo-js-run-4; }
-figure.diagram .mo-js-run-5 { animation-name: mo-js-run-5; }
-figure.diagram .mo-js-run-6 { animation-name: mo-js-run-6; }
-figure.diagram .mo-js-run-7 { animation-name: mo-js-run-7; }
-figure.diagram .mo-js-run-8 { animation-name: mo-js-run-8; }
-figure.diagram .mo-js-run-9 { animation-name: mo-js-run-9; }
-figure.diagram .mo-js-run-10 { animation-name: mo-js-run-10; }
-figure.diagram .mo-js-run-11 { animation-name: mo-js-run-11; }
-figure.diagram .mo-js-run-12 { animation-name: mo-js-run-12; }
-figure.diagram .mo-js-run-13 { animation-name: mo-js-run-13; }
-figure.diagram .mo-js-run-14 { animation-name: mo-js-run-14; }
-figure.diagram .mo-js-run-15 { animation-name: mo-js-run-15; }
-figure.diagram .mo-js-run-16 { animation-name: mo-js-run-16; }
-figure.diagram .mo-js-run-17 { animation-name: mo-js-run-17; }
-figure.diagram .mo-js-run-18 { animation-name: mo-js-run-18; }
-figure.diagram .mo-js-run-19 { animation-name: mo-js-run-19; }
-figure.diagram .mo-js-run-20 { animation-name: mo-js-run-20; }
-figure.diagram .mo-js-run-21 { animation-name: mo-js-run-21; }
-figure.diagram .mo-js-run-22 { animation-name: mo-js-run-22; }
-figure.diagram .mo-js-run-23 { animation-name: mo-js-run-23; }
-figure.diagram .mo-js-run-24 { animation-name: mo-js-run-24; }
-figure.diagram .mo-js-run-25 { animation-name: mo-js-run-25; }
-figure.diagram .mo-js-run-26 { animation-name: mo-js-run-26; }
-figure.diagram .mo-js-run-27 { animation-name: mo-js-run-27; }
-}
-@keyframes mo-js-run-0 { 0.000% { opacity: 0 } 3.188% { opacity: 0 } 4.312% { opacity: 1 } 10.062% { opacity: 1 } 11.188% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-js-run-1 { 0.000% { opacity: 0; transform: translate(192px, 164px) } 3.250% { opacity: 0; transform: translate(192px, 164px) } 3.750% { opacity: 1; transform: translate(192px, 164px) } 6.562% { opacity: 1; transform: translate(848px, 164px) } 7.063% { opacity: 0; transform: translate(848px, 164px) } 100.000% { opacity: 0; transform: translate(848px, 164px) } }
-@keyframes mo-js-run-2 { 0.000% { opacity: 0 } 10.062% { opacity: 0 } 11.188% { opacity: 1 } 16.938% { opacity: 1 } 18.062% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-js-run-3 { 0.000% { opacity: 0; transform: translate(848px, 210px) } 10.125% { opacity: 0; transform: translate(848px, 210px) } 10.625% { opacity: 1; transform: translate(848px, 210px) } 13.438% { opacity: 1; transform: translate(542px, 210px) } 13.938% { opacity: 0; transform: translate(542px, 210px) } 100.000% { opacity: 0; transform: translate(542px, 210px) } }
-@keyframes mo-js-run-4 { 0.000% { opacity: 0 } 16.938% { opacity: 0 } 18.062% { opacity: 1 } 23.813% { opacity: 1 } 24.938% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-js-run-5 { 0.000% { opacity: 0; transform: translate(538px, 244px) } 17.000% { opacity: 0; transform: translate(538px, 244px) } 17.500% { opacity: 1; transform: translate(538px, 244px) } 20.313% { opacity: 1; transform: translate(192px, 244px) } 20.813% { opacity: 0; transform: translate(192px, 244px) } 100.000% { opacity: 0; transform: translate(192px, 244px) } }
-@keyframes mo-js-run-6 { 0.000% { opacity: 0 } 19.750% { opacity: 0 } 20.875% { opacity: 1 } 100.000% { opacity: 1 } }
-@keyframes mo-js-run-7 { 0.000% { opacity: 0 } 23.813% { opacity: 0 } 24.938% { opacity: 1 } 30.688% { opacity: 1 } 31.812% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-js-run-8 { 0.000% { opacity: 0; transform: translate(192px, 290px) } 23.875% { opacity: 0; transform: translate(192px, 290px) } 24.375% { opacity: 1; transform: translate(192px, 290px) } 27.188% { opacity: 1; transform: translate(538px, 290px) } 27.688% { opacity: 0; transform: translate(538px, 290px) } 100.000% { opacity: 0; transform: translate(538px, 290px) } }
-@keyframes mo-js-run-9 { 0.000% { opacity: 0 } 30.688% { opacity: 0 } 31.812% { opacity: 1 } 37.562% { opacity: 1 } 38.688% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-js-run-10 { 0.000% { opacity: 0; transform: translate(542px, 336px) } 30.750% { opacity: 0; transform: translate(542px, 336px) } 31.250% { opacity: 1; transform: translate(542px, 336px) } 34.062% { opacity: 1; transform: translate(848px, 336px) } 34.562% { opacity: 0; transform: translate(848px, 336px) } 100.000% { opacity: 0; transform: translate(848px, 336px) } }
-@keyframes mo-js-run-11 { 0.000% { opacity: 0 } 37.562% { opacity: 0 } 38.688% { opacity: 1 } 44.438% { opacity: 1 } 45.562% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-js-run-12 { 0.000% { opacity: 0; transform: translate(848px, 364px) } 37.625% { opacity: 0; transform: translate(848px, 364px) } 38.125% { opacity: 1; transform: translate(848px, 364px) } 39.233% { opacity: 1; transform: translate(822px, 364px) } 39.830% { opacity: 1; transform: translate(822px, 378px) } 40.938% { opacity: 1; transform: translate(848px, 378px) } 41.438% { opacity: 0; transform: translate(848px, 378px) } 100.000% { opacity: 0; transform: translate(848px, 378px) } }
-@keyframes mo-js-run-13 { 0.000% { opacity: 0 } 44.438% { opacity: 0 } 45.562% { opacity: 1 } 51.312% { opacity: 1 } 52.437% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-js-run-14 { 0.000% { opacity: 0; transform: translate(848px, 408px) } 44.500% { opacity: 0; transform: translate(848px, 408px) } 45.000% { opacity: 1; transform: translate(848px, 408px) } 47.812% { opacity: 1; transform: translate(542px, 408px) } 48.312% { opacity: 0; transform: translate(542px, 408px) } 100.000% { opacity: 0; transform: translate(542px, 408px) } }
-@keyframes mo-js-run-15 { 0.000% { opacity: 0 } 51.312% { opacity: 0 } 52.437% { opacity: 1 } 58.187% { opacity: 1 } 59.312% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-js-run-16 { 0.000% { opacity: 0; transform: translate(542px, 442px) } 51.375% { opacity: 0; transform: translate(542px, 442px) } 51.875% { opacity: 1; transform: translate(542px, 442px) } 54.687% { opacity: 1; transform: translate(848px, 442px) } 55.187% { opacity: 0; transform: translate(848px, 442px) } 100.000% { opacity: 0; transform: translate(848px, 442px) } }
-@keyframes mo-js-run-17 { 0.000% { opacity: 0 } 58.187% { opacity: 0 } 59.312% { opacity: 1 } 65.062% { opacity: 1 } 66.187% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-js-run-18 { 0.000% { opacity: 0; transform: translate(848px, 488px) } 58.250% { opacity: 0; transform: translate(848px, 488px) } 58.750% { opacity: 1; transform: translate(848px, 488px) } 61.562% { opacity: 1; transform: translate(542px, 488px) } 62.062% { opacity: 0; transform: translate(542px, 488px) } 100.000% { opacity: 0; transform: translate(542px, 488px) } }
-@keyframes mo-js-run-19 { 0.000% { opacity: 0 } 65.062% { opacity: 0 } 66.187% { opacity: 1 } 71.937% { opacity: 1 } 73.062% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-js-run-20 { 0.000% { opacity: 0; transform: translate(538px, 522px) } 65.125% { opacity: 0; transform: translate(538px, 522px) } 65.625% { opacity: 1; transform: translate(538px, 522px) } 68.437% { opacity: 1; transform: translate(192px, 522px) } 68.937% { opacity: 0; transform: translate(192px, 522px) } 100.000% { opacity: 0; transform: translate(192px, 522px) } }
-@keyframes mo-js-run-21 { 0.000% { opacity: 0 } 67.875% { opacity: 0 } 69.000% { opacity: 1 } 100.000% { opacity: 1 } }
-@keyframes mo-js-run-22 { 0.000% { opacity: 0 } 71.937% { opacity: 0 } 73.062% { opacity: 1 } 78.812% { opacity: 1 } 79.937% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-js-run-23 { 0.000% { opacity: 0; transform: translate(192px, 568px) } 72.000% { opacity: 0; transform: translate(192px, 568px) } 72.500% { opacity: 1; transform: translate(192px, 568px) } 75.312% { opacity: 1; transform: translate(538px, 568px) } 75.812% { opacity: 0; transform: translate(538px, 568px) } 100.000% { opacity: 0; transform: translate(538px, 568px) } }
-@keyframes mo-js-run-24 { 0.000% { opacity: 0 } 78.812% { opacity: 0 } 79.937% { opacity: 1 } 85.687% { opacity: 1 } 86.812% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-js-run-25 { 0.000% { opacity: 0; transform: translate(848px, 614px) } 78.875% { opacity: 0; transform: translate(848px, 614px) } 79.375% { opacity: 1; transform: translate(848px, 614px) } 82.187% { opacity: 1; transform: translate(192px, 614px) } 82.687% { opacity: 0; transform: translate(192px, 614px) } 100.000% { opacity: 0; transform: translate(192px, 614px) } }
-@keyframes mo-js-run-26 { 0.000% { opacity: 0 } 85.687% { opacity: 0 } 86.812% { opacity: 1 } 92.562% { opacity: 1 } 93.687% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-js-run-27 { 0.000% { opacity: 0; transform: translate(192px, 654px) } 85.750% { opacity: 0; transform: translate(192px, 654px) } 86.250% { opacity: 1; transform: translate(192px, 654px) } 87.358% { opacity: 1; transform: translate(218px, 654px) } 87.955% { opacity: 1; transform: translate(218px, 668px) } 89.062% { opacity: 1; transform: translate(192px, 668px) } 89.562% { opacity: 0; transform: translate(192px, 668px) } 100.000% { opacity: 0; transform: translate(192px, 668px) } }</style>
 </svg>

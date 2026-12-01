@@ -10,7 +10,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
-import motion  # noqa: E402
 from figure import S2, S4  # noqa: E402
 
 W = 1040
@@ -35,7 +34,6 @@ def build():
                          'a': (XA, 'http actor', 'io thread'),
                          's': (XS, 'store', 'both threads'),
                          'h': (XH, 'handler', 'core thread')}, f.top + S2, head_w=170)
-    seq = motion.Replay(seq)
 
     y0 = seq.y
     seq.skip(30)
@@ -71,9 +69,6 @@ def build():
     ly = f.legend(end + 30, [('out', 'a request or a call'), ('back', 'what comes back'),
                              ('now', 'what gives a late slot back'),
                              ('alt', 'one case')])
-    m = motion.Motion(f, 'http-request', period=20)
-    seq.play(m)
-    m.end()
     f.h = ly + S4
     return f
 

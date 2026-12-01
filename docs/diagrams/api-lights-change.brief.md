@@ -8,5 +8,4 @@ Boxes:     client, gateway, bulb 5 as lifelines
 Arrows:    PUT and its success; the command and its APS confirm; a GET meanwhile and its old
            value; the light's report; the changed event
 Highlight: the success and the changed event: what a client waits for
-Motion:    one loop of 11 s, the messages in order, 1.2 s apart; not to scale
 Left out:  a read back, a send again, groups, errors, the event's other keys

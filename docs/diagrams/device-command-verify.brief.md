@@ -8,5 +8,4 @@ Arrows:    POST toggle; On/Off Toggle; confirm; a stale report; 5 s passed; Read
            confirm; the answer at its value; handled; as the alternative, the answer not at its
            value, 5 s, the toggle again
 Highlight: the read back instead of a resend, and the only resend
-Motion:    each message lit in turn by Replay, 1.15 s apart, in a loop of 16 s
 Left out:  the change's states, which device-state-change shows; several sends; the 180 s timeout
