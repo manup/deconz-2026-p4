@@ -31,7 +31,11 @@
    With a plan (setGround) the plan is the map's ground, in its frame, a map unit a
    centimetre of it (places.js): its walls, windows and doors drawn faint under the links,
    its marks left out, as the nodes are the devices; the drawing fitted to the plan and the
-   nodes both; drawn again when the theme changes. */
+   nodes both; drawn again when the theme changes.
+
+   The drawing is never shown larger than a pixel a unit: a few nodes close together are
+   drawn at their sizes, the space about them left, rather than magnified to fill the
+   frame; fitted again when the frame's size changes. */
 
 import {h, svg, setText, setClass} from '../dom.js';
 import {count} from '../format.js';
@@ -375,8 +379,9 @@ export function create(root, {api, onSelect, onPin, onUnpin, onRenamed, reducedM
         const x1 = Math.max(...reach.map((r) => r.x1));
         const y0 = Math.min(...reach.map((r) => r.y0));
         const y1 = Math.max(...reach.map((r) => r.y1));
-        const w = Math.max(MIN_W, x1 - x0);
-        const hgt = Math.max(MIN_H, y1 - y0);
+        const frame = map.getBoundingClientRect();
+        const w = Math.max(MIN_W, x1 - x0, frame.width);
+        const hgt = Math.max(MIN_H, y1 - y0, frame.height);
         const target = {x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - hgt / 2, w, h: hgt};
 
         map.style.minWidth = Math.round(w * MIN_SCALE) + 'px';
@@ -884,6 +889,13 @@ export function create(root, {api, onSelect, onPin, onUnpin, onRenamed, reducedM
         if (shown && !raf)
             raf = requestAnimationFrame(frame);
     }
+
+    /* the frame shown, or made wider or narrower: no larger than a pixel a unit again */
+    if (typeof ResizeObserver === 'function')
+        new ResizeObserver(() => {
+            if (positions.size > 0)
+                fitBox(positions, performance.now());
+        }).observe(map);
 
     /* the theme switched by the page, or the system's changed under it: the ground's colours */
     new MutationObserver(drawGround).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});

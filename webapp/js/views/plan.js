@@ -65,7 +65,7 @@ const NAMES = {'mark/gateway': 'Coordinator'};  /* a mark no device's state labe
 const DRAG_PX = 4;                      /* a press that moves less is a click */
 const TRAVEL_MS = 700;                  /* a packet along its way, as on the map */
 const RING_MS = 700;                    /* a landing's ring */
-const DOT_PX = 3.5;
+const DOT_PX = 3;                       /* a packet, as the map's */
 const NAMES_MS = 220;                   /* the names going or coming, the state moving with them */
 const NAME_PX = 15;                     /* the state's line below the name's */
 
@@ -403,10 +403,10 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
             const [x1, y1] = onScreen(at.get(f.to));
             ctx.beginPath();
             ctx.arc(x0 + (x1 - x0) * e, y0 + (y1 - y0) * e, DOT_PX * r, 0, 2 * Math.PI);
-            ctx.fillStyle = f.isOk ? theme.colours[5] : theme.colours[8];
+            ctx.fillStyle = f.isOk ? theme.colours[5] : theme.colours[4];
             ctx.fill();
-            ctx.lineWidth = r;
-            ctx.strokeStyle = f.isOk ? theme.colours[7] : theme.colours[8];
+            ctx.lineWidth = (f.isOk ? 0.8 : 1.4) * r;
+            ctx.strokeStyle = f.isOk ? theme.colours[0] : theme.colours[8];
             ctx.stroke();
             return true;
         });

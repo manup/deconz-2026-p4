@@ -166,6 +166,13 @@ The owner, 2026-11-26:
   So the map is drawn on the page's ground alone; the plan still gives the places, a bound
   device at its mark and the coordinator at the gateway mark, the same on both pages.
 
+- On the packets, 2026-12-01: "the sending of packets between nodes now looks way too
+  cartoonish and bold, that was better before we started with the graphics feature
+  branch". The map's units became a plan's centimetres, so a room's few metres were
+  magnified to fill the frame, the dots, rings, links and names with them. So the map is
+  never drawn larger than a pixel a unit, its nodes and packets at their own sizes; the
+  plan's packets are the map's, a small amber dot edged in ink.
+
 So step 4 of §4 becomes: the socket's commands (the http actor reading a client's text
 frames, a socket's event kinds), the frame events on deCONZ v2's stream to the sockets that
 asked, their rate.
