@@ -145,7 +145,7 @@ bitmap of 8 KiB, so no id bound follows from the count. Each refusal counted; th
 checked against the budget with `memory-map.py`, at 100 and at a build's own count.
 
 The owner, 2026-12-01, of a graphic's links, one for each instance bound
-(`graphics-plan.md` §6): "we might need to raise the limits on desktop we have no memory
+(`graphics-plan.md` §7): "we might need to raise the limits on desktop we have no memory
 issue". A desktop build's count is proposed at 1000, the pool then 1.25 MiB.
 
 ## 5. Steps

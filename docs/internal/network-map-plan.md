@@ -145,7 +145,7 @@ The owner, 2026-11-26:
   details on the right side we can draw also the actual graphics". So a floor plan is the
   map's ground, the nodes where the map places them; a node drawn as its device's graphic
   or its mark, as chosen; the panel drawing the chosen device's graphic
-  (`graphics-plan.md` §7).
+  (`graphics-plan.md` §8).
 
 So step 4 of §4 becomes: the socket's commands (the http actor reading a client's text
 frames, a socket's event kinds), the frame events on deCONZ v2's stream to the sockets that
