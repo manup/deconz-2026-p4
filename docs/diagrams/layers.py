@@ -37,7 +37,7 @@ ROWS = [
     ([('store', 'the database'), ('http', 'HTTP and WebSockets'), ('js', 'the DDFs\' JavaScript')],
      [('sqlite3', None)]),
     ([('runtime', 'actors, threads, timers'), ('json', 'JSON out')], [('actor_model', 'the actor service')]),
-    ([('log', 'the process log')], []),
+    ([('log', 'the process log'), ('graphics', 'graphic files: checked, a library')], []),
 ]
 PLATFORM = [('pl_posix', 'Linux %s macOS %s the BSDs' % (D, D), 'blk'),
             ('pl_win32', 'Windows: a stub', 'owe')]

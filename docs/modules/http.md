@@ -52,6 +52,12 @@ Files never leave the io thread. Everything else crosses to the handler and back
 
 A handler sends one event at a time, and only when the http actor asks for it. The REST API's events must all arrive, so a socket that falls too far behind is closed. The web app only needs its newest snapshot, so a slow socket simply skips the old ones. A droppable event is for a client that asked for it and can do without some: a socket's whole text frame goes to the handler, at most one every 250 ms and the latest winning, so no client floods the handler's queue; the handler names the kinds of event the socket takes, and the http actor tells the handler whenever the kinds any socket takes change, so it makes none nobody wants.
 
+### Bodies to files
+
+A site may name the requests whose bodies go to a file, as the REST API names a graphic's upload. Such a request's head goes to the handler held, its body not read yet. The handler checks what it can, the key, the name, the length, and either refuses it, and the answer goes and the connection closes, or takes it with the name of a new file. The http actor then sends a `100 Continue` if the client asked for one, writes the body to that file as it comes, syncs it, and sends the request to the handler again, its body in the file, which is the handler's from then on. At most two bodies go to files at once. A connection gone before its body's end removes its file.
+
+An answer may name a file in place of a body in the store: the http actor sends it in pieces from the file, or answers 304 when the request names the file's etag.
+
 ## Rules
 
 - A handler fills every event place it is lent, or gives it back empty. Until it does, its site's sockets get no more events.

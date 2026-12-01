@@ -20,7 +20,11 @@ The module runs on the core thread, next to the model. So it reads the model wit
 
 **rest_lights_api** and **rest_sensors_api** answer `/lights` and `/sensors` as deCONZ v2 does; **rest_lights** and **rest_sensors** write a light or a sensor from its sub-device's items. **rest_resource_json** holds what every deCONZ v2 resource's object shares: its keys, their order, its etag and its event. **rest_id** reads, writes and orders deCONZ v2's ids as text. **rest_resourcelinks** writes `/resourcelinks`' objects, each link's JSON as the model keeps it. A path of `/lights`, `/sensors`, `/groups`, `/rules`, `/schedules` or `/resourcelinks` is routed by api_path's table of deCONZ v2's paths, and every call of one dispatched alike: a write carried out by api_write, which gives back deCONZ v2's answers for REST to write out, a GET of an object api_state finds answered by the resource's module from what the call reads, which the actor gathers once a call.
 
-**rest_aps** keeps the APS indications and requests waiting for their events, at most 20 a second, writes each one's event and reads a socket's `{"aps": true}` or `{"aps": false}`. It needs no threads either.
+**rest_aps** keeps the APS indications and requests waiting for their events, at most 20 a second, and writes each one's event. It needs no threads either.
+
+**rest_socket** reads a socket's command, `{"aps": true}`, `{"graphics": true}` or `false` to stop, and keeps each socket's kinds of event.
+
+**rest_graphics_api** answers `/graphics` from the graphics module's library: the list, a file sent from where it lies, an upload checked before its body is read, a delete; and makes the event of each file put or removed.
 
 ## Interface
 
@@ -51,6 +55,7 @@ A client on deCONZ v2's stream that sends `{"aps": true}` gets an event for each
 - Answers and errors keep deCONZ v2's JSON, because existing apps parse it.
 - Handled events go only to the requests stream. deCONZ v2 clients on the other sockets don't know them.
 - APS events go only to the sockets that asked for them, as droppable events: a deCONZ v2 client never sees one.
+- The graphic files' events go only to the sockets that asked for them, queued: a deCONZ v2 client, homebridge-deconz among them, never sees one.
 - p4 only adds rows to the `auth` table and keeps deCONZ v2's columns, so deCONZ v2 can still read the API keys.
 - An API key is made only for a request from this host whose Host is `localhost` or `127.0.0.1`.
 - An API key is never logged.
@@ -68,6 +73,7 @@ This runs the unit test of the pure parts, and an integration test that starts t
 ## Related docs
 
 - [/devices](../api/devices.md): the calls a client makes, with examples.
+- [/graphics](../api/graphics.md): the graphic files.
 - [model](model.md): the model the API reads.
 - [http](http.md): the http actor and its store, on the other side of every request.
 - [net](net.md): where commands go after the model.

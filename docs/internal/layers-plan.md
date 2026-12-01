@@ -28,6 +28,7 @@ what act/ does perhaps find a better name to it", "ext/ is also not descriptive"
 | `keep` | the model and zll.db, every table, on the store's thread | behaviour |
 | `rest`, `webapp` | the API, a module a resource; the page and `/stats`. Read the view; write through `api_write` | the model's insides |
 | `http_client` | the HTTP requests p4 makes of other hosts, on the io thread: webhooks, the OTA index, phoscon.de's discovery | |
+| `graphics` | the graphic files: a file's structure checked, the library of them, low so that `ddf`'s bundles may use it (2026-12-01, `graphics-plan.md` §12) | everything above |
 | `discovery` | how a client on the LAN finds the gateway: SSDP on its own thread and `/description.xml`, the identity asked of `rest` (2026-11-30, `homebridge-plan.md` step 5) | the model |
 
 Named as the owner asked, 2026-11-23: "if it is about rules /act should have something

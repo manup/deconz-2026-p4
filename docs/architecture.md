@@ -50,6 +50,8 @@ Each module is a library that links only the modules below it.
 
 **discovery** lets a client on the LAN find the gateway, by SSDP and `/description.xml`, on a thread of its own.
 
+**graphics** keeps the graphic files, floor plans and device pictures: it checks each file as it is uploaded and keeps the library of them, which the REST API serves.
+
 **http** handles every socket: HTTP/1.1 and WebSockets. It has no routes of its own and passes each request to the module that serves it.
 
 **runtime** provides the actors: the threads they run on, the timer, and starting and stopping. It is built on the vendored actor service.

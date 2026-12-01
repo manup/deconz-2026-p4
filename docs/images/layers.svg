@@ -71,9 +71,12 @@
 <rect class="f-keep" x="768" y="622" width="308" height="44" rx="2"/>
 <text class="f-id" x="780" y="641">actor_model</text>
 <text class="f-sub" x="780" y="657">the actor service</text>
-<rect class="f-blk" x="80" y="674" width="660" height="44" rx="2"/>
+<rect class="f-blk" x="80" y="674" width="326" height="44" rx="2"/>
 <text class="f-id" x="92" y="693">log</text>
 <text class="f-sub" x="92" y="709">the process log</text>
+<rect class="f-blk" x="414" y="674" width="326" height="44" rx="2"/>
+<text class="f-id" x="426" y="693">graphics</text>
+<text class="f-sub" x="426" y="709">graphic files: checked, a library</text>
 <rect class="f-tag" x="80" y="734" width="47.304" height="24" rx="1"/>
 <text class="f-id" x="88" y="750.5">pl.h</text>
 <rect class="f-tag" x="131.304" y="734" width="78.608" height="24" rx="1"/>

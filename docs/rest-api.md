@@ -147,6 +147,8 @@ These calls are new: deCONZ v2 has none of them. They are a draft, open for comm
 | `GET /devices/requests/<id>` | Read an open request | served |
 | `DELETE /devices/requests/<id>` | Cancel a request | served |
 | `GET /devices/<uniqueid>/neighbors` | Read a router's or the coordinator's neighbour table | served |
+| `GET /graphics`, `GET`, `PUT` and `DELETE /graphics/<kind>/<name>` | List, read, upload and delete graphic files | served |
+| `{"graphics": true}` on the event stream | Get an event each time a graphic file is uploaded or deleted | served |
 | `DELETE /devices/<uniqueid>` | Delete a device: ask it to leave, forget its link key | served |
 | `{"aps": true}` on the event stream | Get an event for each APS frame the gateway receives or sends | served |
 | WebSocket on `/api/<apikey>/devices/requests` | Get each request's `handled` event | served |
@@ -158,3 +160,4 @@ These calls are new: deCONZ v2 has none of them. They are a draft, open for comm
 - [/sensors](api/sensors.md): reading sensors.
 - [/groups](api/groups.md): groups, switching them, and their scenes.
 - [/resourcelinks](api/resourcelinks.md): the links clients keep on the gateway.
+- [/graphics](api/graphics.md): floor plans and device pictures.
