@@ -264,6 +264,7 @@ static int testStart(const char *path)
     config.sites[1].isApi = 1;
     config.sites[1].eventSlots = 1;
     config.sites[1].takesFile = RestGraphicsApi_TakesFile;
+    config.sites[1].fileBytesMax = GRAPHICS_FILE_BYTES_MAX;
 
     if (Rt_Init() != DC_OK)
         return 0;

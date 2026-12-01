@@ -248,6 +248,7 @@ static void httpCloseSentFile(HttpClient *client)
 
     Pl_FileClose(&client->file);
     client->isSendingFile = 0;
+    s_http.stats.filesOpen--;
 }
 
 /* The next piece of the answer being sent, when the connection asks for one; 0 when the
@@ -303,17 +304,6 @@ static void httpFrameDone(HttpClient *client)
 
     client->sending = HTTP_SEND_NONE;
     httpReleaseObject(client);
-    httpCloseSentFile(client);
-
-    /* a body cut off before its end: its file is no one's */
-    if (client->fileStep == HTTP_FILE_WRITING)
-    {
-        Pl_FileClose(&client->file);
-        (void)Pl_FileRemove(client->filePath);
-        s_http.stats.bodiesBroken++;
-    }
-
-    client->fileStep = HTTP_FILE_NONE;
 }
 
 /* A frame of the store's object id, sent in pieces as an answer's body is. */
@@ -384,6 +374,21 @@ static void httpTellKinds(uint8_t site)
         s_http.kindsWanted[site] = kinds;
 }
 
+/* A connection's body going to a file let go: one cut off before its end removed, its file
+   no one's; one written is its handler's. */
+static void httpDropBody(HttpClient *client)
+{
+    if (client->fileStep == HTTP_FILE_WRITING)
+    {
+        Pl_FileClose(&client->file);
+        (void)Pl_FileRemove(client->filePath);
+        s_http.stats.filesOpen--;
+        s_http.stats.bodiesBroken++;
+    }
+
+    client->fileStep = HTTP_FILE_NONE;
+}
+
 static void httpCloseClient(HttpClient *client)
 {
     uint8_t hadKinds = client->isSocket && client->kinds != 0;
@@ -407,6 +412,8 @@ static void httpCloseClient(HttpClient *client)
 
     client->sending = HTTP_SEND_NONE;
     httpReleaseObject(client);
+    httpCloseSentFile(client);
+    httpDropBody(client);
 
     s_http.stats.framesRefused += client->conn.stats.framesRefused;
     s_http.stats.textsIgnored += client->conn.stats.textsIgnored;
@@ -472,15 +479,23 @@ static void httpAnswerEmpty(HttpClient *client, uint16_t status, uint64_t nowMs)
     HttpConn_Answer(&client->conn, &answer, 0, nowMs);
 }
 
+/* 1 when the request names etag in its If-None-Match: its answer a 304. */
+static int httpIsNotModified(const HttpClient *client, DcStr etag)
+{
+    DcStr given;
+
+    return etag.length > 0 && Http_Header(&client->conn.request, DC_STR("if-none-match"), &given) &&
+           Http_ListHas(given, etag);
+}
+
 static void httpAnswerFile(HttpClient *client, const HttpFile *file, uint64_t nowMs)
 {
     HttpAnswer answer;
     DcStr tag = DcStr_Bounded(file->etag, 64);
-    DcStr given;
 
     s_http.stats.files++;
 
-    if (Http_Header(&client->conn.request, DC_STR("if-none-match"), &given) && Http_ListHas(given, tag))
+    if (httpIsNotModified(client, tag))
     {
         HttpAnswer_Init(&answer, 304, 1);
         answer.etag = tag;
@@ -775,6 +790,12 @@ static void httpRouteHeld(HttpClient *client, uint64_t nowMs)
 
     s_http.stats.requests++;
 
+    if (request->contentLength > site->fileBytesMax)
+    {
+        httpAnswerEmpty(client, 413, nowMs);
+        return;
+    }
+
     if (httpFilesBusy() >= HTTP_ACTOR_FILES_AT_ONCE)
     {
         httpAnswerEmpty(client, 503, nowMs);
@@ -810,6 +831,7 @@ static void httpTakeBody(HttpClient *client, DcStr path, uint64_t nowMs)
     }
 
     client->fileStep = HTTP_FILE_WRITING;
+    s_http.stats.filesOpen++;
     (void)HttpConn_StreamBody(&client->conn, nowMs);
 }
 
@@ -841,9 +863,20 @@ static void httpWriteBody(HttpClient *client, uint64_t nowMs)
     }
 
     Pl_FileClose(&client->file);
+    s_http.stats.filesOpen--;
     client->fileStep = HTTP_FILE_AT_HANDLER;
-    s_http.stats.bodiesToFiles++;
     httpForward(client, nowMs);
+
+    /* refused on the way, 503 or 414: the file never reached its handler */
+    if (!client->isForwarded)
+    {
+        (void)Pl_FileRemove(client->filePath);
+        s_http.stats.bodiesBroken++;
+        client->fileStep = HTTP_FILE_NONE;
+        return;
+    }
+
+    s_http.stats.bodiesToFiles++;
 }
 
 /* A socket's client's text frame kept as its latest, replacing one that waits. */
@@ -948,6 +981,13 @@ static void httpTurnClient(HttpClient *client, uint8_t ready, uint64_t nowMs)
             break;
 
         HttpConn_Sent(&client->conn, count, nowMs);
+
+        /* a refusal sent whole, its body draining: the client told no more comes */
+        if (client->conn.wantsShutdown)
+        {
+            Pl_TcpShutdownWrite(&client->socket);
+            client->conn.wantsShutdown = 0;
+        }
 
         if (client->object != HTTP_STORE_NONE && !HttpConn_HoldsBody(&client->conn))
             httpReleaseObject(client);
@@ -1321,16 +1361,14 @@ static void httpOnEvent(struct am_message *msg, uint8_t site)
     httpLendEvent();
 }
 
-/* A handler's answer: its slot taken back at once, as the body is in the store, and the
-   body sent from there; for a connection gone, given up on or another site's, the body
-   let go too. */
 /* An answer whose body is a file: 304 when the request names its etag, else sent from it
-   in pieces; 500 when it cannot be opened. */
+   in pieces; 500 when it cannot be opened, 503 when it is no longer the size its handler
+   saw, replaced on the way. */
 static void httpAnswerFromFile(HttpClient *client, const HttpMsgAnswer *answer, uint64_t nowMs)
 {
     char path[PL_PATH_MAX];
     HttpAnswer head;
-    DcStr given;
+    uint64_t size = 0;
 
     s_http.stats.filesSent++;
     HttpAnswer_Init(&head, answer->status, 1);
@@ -1338,8 +1376,7 @@ static void httpAnswerFromFile(HttpClient *client, const HttpMsgAnswer *answer, 
     head.cacheControl = answer->cacheControl;
     httpSiteFields(client, &head);
 
-    if (answer->etag.length > 0 && Http_Header(&client->conn.request, DC_STR("if-none-match"), &given) &&
-        Http_ListHas(given, answer->etag))
+    if (httpIsNotModified(client, answer->etag))
     {
         head.status = 304;
         HttpConn_Answer(&client->conn, &head, 0, nowMs);
@@ -1361,6 +1398,14 @@ static void httpAnswerFromFile(HttpClient *client, const HttpMsgAnswer *answer, 
         return;
     }
 
+    if (Pl_FileSize(&client->file, &size) != DC_OK || size != answer->fileLength)
+    {
+        Pl_FileClose(&client->file);
+        httpAnswerEmpty(client, 503, nowMs);
+        return;
+    }
+
+    s_http.stats.filesOpen++;
     client->isSendingFile = 1;
     client->fileOffset = 0;
     head.contentLength = answer->fileLength;
@@ -1376,6 +1421,9 @@ static void httpAnswerFromFile(HttpClient *client, const HttpMsgAnswer *answer, 
         httpCloseSentFile(client);
 }
 
+/* A handler's answer: its slot taken back at once, as the body is in the store, and the
+   body sent from there; for a connection gone, given up on or another site's, the body
+   let go too. */
 static void httpOnAnswer(struct am_message *msg)
 {
     HttpMsgAnswer answer;
@@ -1434,7 +1482,9 @@ static void httpOnAnswer(struct am_message *msg)
     if (answer.file.length > 0 && answer.object == HTTP_STORE_NONE)
     {
         httpAnswerFromFile(client, &answer, nowMs);
-        httpTurnClient(client, 0, nowMs);
+
+        if (client->isOpen)
+            httpTurnClient(client, 0, nowMs);
         return;
     }
 

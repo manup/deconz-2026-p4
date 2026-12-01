@@ -229,6 +229,7 @@ static void appHttp(const AppArgs *args, AppSetup *setup)
     http->sites[APP_SITE_API].isApi = 1;
     http->sites[APP_SITE_API].eventSlots = 1;   /* legacy's events must all arrive: queued */
     http->sites[APP_SITE_API].takesFile = RestGraphicsApi_TakesFile;
+    http->sites[APP_SITE_API].fileBytesMax = GRAPHICS_FILE_BYTES_MAX;
     http->sites[APP_SITE_DISCOVERY].handler = RT_ACTOR_DISCOVERY;
     http->sites[APP_SITE_DISCOVERY].path = DC_STR("/description.xml");
     http->sites[APP_SITE_DISCOVERY].eventSlots = 1;

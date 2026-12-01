@@ -61,8 +61,9 @@
    goes to the handler marked held, no body read, the connection's heads held for it
    (http_conn.h). Taken with HTTP_MSG_TAKE and a file, the body is written to that new
    file as it comes, synced, and the request sent to the handler again, its body in the
-   file; the handler owns the file from then on. Refused with any other status, the answer
-   is sent and the connection closed, the body never read. At most
+   file; the handler owns the file from then on. Refused with any other status, or longer
+   than the site's fileBytesMax, the answer is sent and the connection closed, the body
+   never read. At most
    HTTP_ACTOR_FILES_AT_ONCE bodies go to files at once, 503 past them; a connection gone
    before its body's end removes the file. An answer may name a file in place of an
    object: sent from it in pieces, or 304 when the request names its etag.
@@ -111,6 +112,7 @@ typedef struct HttpActorSite
     uint32_t eventSlots;            /* its latest events' places, at most HTTP_ACTOR_EVENT_SLOTS, which 0
                                        stands for; 1 is enough when all are queued */
     int (*takesFile)(uint8_t method, DcStr path); /* 1 for a request whose body goes to a file; 0: none does */
+    uint32_t fileBytesMax;          /* the most octets of such a body: a longer one 413 before its handler sees it */
 } HttpActorSite;
 
 typedef struct HttpActorConfig
@@ -153,6 +155,7 @@ typedef struct HttpActorStats
     uint32_t bodiesToFiles;         /* bodies written to a file its handler named */
     uint32_t bodiesBroken;          /* a file not made or not written, or its connection gone */
     uint32_t filesSent;             /* answers sent from a file, 304s among them */
+    uint32_t filesOpen;             /* now: bodies being written, answers being sent from a file */
 } HttpActorStats;
 
 /* Creates the queue, registers the actor and starts its thread; the listeners open on

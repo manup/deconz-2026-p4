@@ -62,7 +62,7 @@ Expect: 100-continue
 | 507 | 11 | The uploads would come past 32 MiB together, or 256 files. |
 | 503 | | Two uploads are under way already. |
 
-A refusal closes the connection, as its body was never read.
+A refusal closes the connection, as its body is never kept: the gateway reads on for two seconds at most, so that the client sees the status rather than a reset.
 
 The check is the file's structure, as the gateway reads it back: a RIFF of form `GRPH` of its own length, every chunk inside it, its version known, no chunk twice, every chunk of records its count of records long. What the records refer to is the tool's to check before it uploads.
 

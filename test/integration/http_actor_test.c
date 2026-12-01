@@ -88,6 +88,9 @@ typedef struct Test
 #define TEST_PART "http_actor_test.part"
 #define TEST_SENT "http_actor_test.sent"
 #define TEST_SENT_BYTES 10000u
+#define TEST_BIG "http_actor_test.big"
+#define TEST_BIG_BYTES (8u * 1024 * 1024) /* an answer longer than both ends' socket buffers */
+#define TEST_FILE_BYTES_MAX 100000u     /* the most a body to a file may be */
 
 static Test s_test;
 static char s_reply[8192];
@@ -168,8 +171,8 @@ static void testAnswerTake(const HttpMsgRequest *request)
     Rt_Send(msg);
 }
 
-/* TEST_SENT as the answer's body, its etag "f1". */
-static void testAnswerFile(const HttpMsgRequest *request)
+/* The file at path, of length octets, as the answer's body, its etag "f1". */
+static void testAnswerFile(const HttpMsgRequest *request, const char *path, uint32_t length)
 {
     HttpMsgAnswer answer;
     struct am_message *msg;
@@ -179,9 +182,9 @@ static void testAnswerFile(const HttpMsgRequest *request)
     answer.slot = request->slot;
     answer.status = 200;
     answer.contentType = DC_STR("application/octet-stream");
-    answer.file = DC_STR(TEST_SENT);
+    answer.file = DcStr_Bounded(path, PL_PATH_MAX);
     answer.etag = DC_STR("\"f1\"");
-    answer.fileLength = TEST_SENT_BYTES;
+    answer.fileLength = length;
     msg = Rt_NewMessage(TEST_HANDLER, RT_ACTOR_HTTP, HTTP_M_ANSWER);
     HttpMsg_PutAnswer(msg, &answer);
     Rt_Send(msg);
@@ -391,7 +394,13 @@ static int testOnMessage(struct am_message *msg)
 
         if (DcStr_Equal(request.path, DC_STR("/file")))
         {
-            testAnswerFile(&request);
+            testAnswerFile(&request, TEST_SENT, TEST_SENT_BYTES);
+            return AM_CB_STATUS_OK;
+        }
+
+        if (DcStr_Equal(request.path, DC_STR("/big")))
+        {
+            testAnswerFile(&request, TEST_BIG, TEST_BIG_BYTES);
             return AM_CB_STATUS_OK;
         }
 
@@ -470,6 +479,7 @@ static int testStart(void)
     config.sites[0].handler = TEST_HANDLER;
     config.sites[0].securityPolicy = DC_STR(TEST_POLICY);
     config.sites[0].takesFile = testTakesFile;
+    config.sites[0].fileBytesMax = TEST_FILE_BYTES_MAX;
     config.sites[1].handler = TEST_SECOND;
     config.sites[1].path = DC_STR("/second");
 
@@ -1148,6 +1158,83 @@ static int testTakesFile(uint8_t method, DcStr path)
     return method == HTTP_METHOD_PUT && DcStr_StartsWith(path, DC_STR("/upload/"));
 }
 
+/* 1 when the file at path is gone within a second. */
+static int testGone(const char *path)
+{
+    PlFile file;
+    uint32_t i;
+
+    for (i = 0; i < 100; i++)
+    {
+        if (Pl_FileOpen(&file, path) != DC_OK)
+            return 1;
+
+        Pl_FileClose(&file);
+        U_thread_msleep(10);
+    }
+
+    return 0;
+}
+
+/* TEST_BIG written, in pieces. */
+static int testWriteBig(void)
+{
+    static uint8_t piece[64 * 1024];
+    PlFile file;
+    uint32_t i;
+    int isWritten;
+
+    (void)Pl_FileRemove(TEST_BIG);
+
+    if (Pl_FileCreate(&file, TEST_BIG) != DC_OK)
+        return 0;
+
+    for (i = 0, isWritten = 1; isWritten && i < TEST_BIG_BYTES / sizeof(piece); i++)
+        isWritten = Pl_FileWrite(&file, piece, sizeof(piece)) == DC_OK;
+
+    Pl_FileClose(&file);
+    return isWritten;
+}
+
+/* Bodies cut off and answers given up on: a body longer than the site takes refused before
+   it is read; one whose connection goes in the middle of it, its file removed; an answer
+   from a file whose client goes before its end. The files' closing is told at the end, by
+   the stats. */
+static void testUploadsBroken(uint16_t port)
+{
+    static char half[TEST_UPLOAD_BYTES / 2 + 1];
+    char head[256];
+    PlSocket socket;
+    uint32_t i;
+
+    CHECK(testConnect("127.0.0.1", port, &socket), "a connection for a body past the site's most");
+    testWrite(&socket, "PUT /upload/a HTTP/1.1\r\nHost: p4\r\nContent-Length: 4294967297\r\n\r\n");
+    CHECK(testRead(&socket, 1) == 1 && strncmp(s_reply, "HTTP/1.1 413 ", 13) == 0 &&
+              strstr(s_reply, "Connection: close") != 0,
+          "a length past 4 GiB, which 32 bits would cut short, refused 413 before its handler sees it");
+    Pl_SocketClose(&socket);
+
+    for (i = 0; i < TEST_UPLOAD_BYTES / 2; i++)
+        half[i] = (char)('a' + i % 26);
+    CHECK(testConnect("127.0.0.1", port, &socket), "a connection to be cut off in its body");
+    snprintf(head, sizeof(head), "PUT /upload/a HTTP/1.1\r\nHost: p4\r\nExpect: 100-continue\r\nContent-Length: %u\r\n\r\n",
+             TEST_UPLOAD_BYTES);
+    testWrite(&socket, head);
+    CHECK(testRead(&socket, 1) == 1 && strncmp(s_reply, "HTTP/1.1 100 Continue\r\n\r\n", 25) == 0, "taken");
+    testWrite(&socket, half);
+    U_thread_msleep(100);
+    Pl_SocketClose(&socket);
+    CHECK(testGone(TEST_PART), "half its body sent, the connection gone: its file removed");
+
+    CHECK(testWriteBig(), "a file far longer than a socket holds");
+    CHECK(testConnect("127.0.0.1", port, &socket), "a connection to give up on an answer");
+    testWrite(&socket, "GET /big HTTP/1.1\r\nHost: p4\r\n\r\n");
+    CHECK(testWait(&socket, PL_POLL_READ), "its answer begun");
+    Pl_SocketClose(&socket);
+    U_thread_msleep(100);
+    (void)Pl_FileRemove(TEST_BIG);
+}
+
 static void testUploads(uint16_t port)
 {
     static char body[TEST_UPLOAD_BYTES + 1];
@@ -1214,6 +1301,7 @@ int main(void)
     testKinds(port);
     testLargeAnswer(port);
     testUploads(port);
+    testUploadsBroken(port);
 
     Supervisor_RequestStop();
     U_thread_semaphore_wait(&s_test.done);
@@ -1222,9 +1310,11 @@ int main(void)
     DcLog_Shutdown();
 
     CHECK(!s_test.hasFailed, "the supervisor ends without a failure");
-    CHECK(s_test.requests == 19 && s_test.secondRequests == 4 && stats.forwarded == 23 && stats.answerTimeouts == 1,
-          "thirteen requests and six handshakes forwarded to the first site, one too late; four handshakes to the second");
-    CHECK(stats.bodiesToFiles == 1 && stats.bodiesBroken == 0 && stats.filesSent == 2, "one body to a file, two answers from one");
+    CHECK(s_test.requests == 21 && s_test.secondRequests == 4 && stats.forwarded == 25 && stats.answerTimeouts == 1,
+          "fifteen requests and six handshakes forwarded to the first site, one too late; four handshakes to the second");
+    CHECK(stats.bodiesToFiles == 1 && stats.bodiesBroken == 1 && stats.filesSent == 3,
+          "one body to a file, one cut off; three answers from one");
+    CHECK(stats.filesOpen == 0, "and every file closed, the answer given up on among them");
     CHECK(stats.upgrades == 9 && stats.socketsOpen == 0, "nine sockets, none open");
     /* of the burst's 21 texts the last is passed (its kind told, above), each other passed or
        replaced: the first passed alone when the actor read it before the rest came, replaced
@@ -1239,7 +1329,7 @@ int main(void)
     CHECK(stats.eventsReplaced > 0, "latest events skipped by the slow ones");
     CHECK(stats.eventsSent > 100 && s_test.events > 100, "events sent");
     CHECK(stats.slotsLent == 0, "every slot back, the late one's and the events' too");
-    CHECK(stats.accepted == 19 && stats.connsOpen == 0 && stats.listening == 0, "every connection and listener closed");
+    CHECK(stats.accepted == 22 && stats.connsOpen == 0 && stats.listening == 0, "every connection and listener closed");
     CHECK(stats.objectsLive == 0 && stats.storePeak >= TEST_LARGE, "every answer's body let go, the late one's too");
     return Harness_Finish("http_actor");
 }
