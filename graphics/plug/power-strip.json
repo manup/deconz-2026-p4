@@ -1,0 +1,116 @@
+{
+  "grph": 0,
+  "points": {
+    "recess.a": [-14, -19], "recess.b": [14, -19], "recess.bc": [14, -14], "recess.c": [19, -14],
+    "recess.d": [19, 14], "recess.dc": [14, 14], "recess.e": [14, 19], "recess.f": [-14, 19], "recess.fc": [-14, 14],
+    "recess.g": [-19, 14], "recess.h": [-19, -14], "recess.hc": [-14, -14], "ring.c": [0, 0], "ring.o": [16.4, 0],
+    "ring.i": [14, 0], "ring.j": [-14, 0], "socket.c": [0, 0], "socket.s": [13, 0], "hole-l.c": [-5.6, 0],
+    "hole-l.s": [-3.5, 0], "hole-r.c": [5.6, 0], "hole-r.s": [7.7, 0], "earth-t.a": [-3.6, -13.6],
+    "earth-t.b": [3.6, -13.6], "earth-t.bc": [3.6, -13.2], "earth-t.c": [4, -13.2], "earth-t.d": [4, -11.2],
+    "earth-t.dc": [3.6, -11.2], "earth-t.e": [3.6, -10.8], "earth-t.f": [-3.6, -10.8], "earth-t.fc": [-3.6, -11.2],
+    "earth-t.g": [-4, -11.2], "earth-t.h": [-4, -13.2], "earth-t.hc": [-3.6, -13.2], "earth-b.a": [-3.6, 10.8],
+    "earth-b.b": [3.6, 10.8], "earth-b.bc": [3.6, 11.2], "earth-b.c": [4, 11.2], "earth-b.d": [4, 13.2],
+    "earth-b.dc": [3.6, 13.2], "earth-b.e": [3.6, 13.6], "earth-b.f": [-3.6, 13.6], "earth-b.fc": [-3.6, 13.2],
+    "earth-b.g": [-4, 13.2], "earth-b.h": [-4, 11.2], "earth-b.hc": [-3.6, 11.2], "led-off.c": [15.2, -15.2],
+    "led-off.s": [16.5, -15.2], "led-on.c": [15.2, -15.2], "led-on.s": [16.5, -15.2], "strip.a": [-67, -24],
+    "strip.b": [67, -24], "strip.bc": [67, -15], "strip.c": [76, -15], "strip.d": [76, 15], "strip.dc": [67, 15],
+    "strip.e": [67, 24], "strip.f": [-67, 24], "strip.fc": [-67, 15], "strip.g": [-76, 15], "strip.h": [-76, -15],
+    "strip.hc": [-67, -15], "strip-seam.0": [-70, 19.5], "strip-seam.1": [70, 19.5], "strain.a": [-82, -5],
+    "strain.b": [-77.5, -5], "strain.bc": [-77.5, -3], "strain.c": [-75.5, -3], "strain.d": [-75.5, 3],
+    "strain.dc": [-77.5, 3], "strain.e": [-77.5, 5], "strain.f": [-82, 5], "strain.fc": [-82, 3],
+    "strain.g": [-84, 3], "strain.h": [-84, -3], "strain.hc": [-82, -3], "cord.s": [-84, 0], "cord.1": [-96, 0],
+    "cord.2": [-96, 22], "cord.3": [-108, 24]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "detail": {"width": 0.6, "stroke": 2, "cap": "round", "join": "round"},
+    "detail-fill": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "fine": {"width": 0.45, "stroke": 3, "cap": "round", "join": "round"},
+    "amber": {"fill": 5, "fillKind": "solid", "line": "none"},
+    "ink": {"fill": 1, "fillKind": "solid", "line": "none"},
+    "none": {"fillKind": "none", "line": "none"},
+    "cord": {"width": 2.2, "stroke": 1, "cap": "round"},
+    "led-off": {"width": 0.5, "stroke": 2, "fill": 3, "fillKind": "solid"},
+    "led-on": {"fill": 6, "fillKind": "solid", "line": "none"}
+  },
+  "groups": {
+    "outlet": {"symbol": true},
+    "ring-g": {"parent": "outlet", "order": 1},
+    "led-g": {"parent": "outlet", "order": 6}
+  },
+  "paths": {
+    "recess": {"group": "outlet", "style": "detail-fill", "closed": true, "start": "recess.a", "segments": [["line", "recess.b"], ["arc", "recess.c", "recess.bc"], ["line", "recess.d"], ["arc", "recess.e", "recess.dc"], ["line", "recess.f"], ["arc", "recess.g", "recess.fc"], ["line", "recess.h"], ["arc", "recess.a", "recess.hc"]]},
+    "ring": {"group": "ring-g", "style": "amber", "closed": true, "start": "ring.o", "segments": [["circle", "ring.c"], ["move", "ring.i"], ["arc", "ring.j", "ring.c", "ccw"], ["arc", "ring.i", "ring.c", "ccw"]]},
+    "socket": {"group": "outlet", "style": "body", "order": 2, "start": "socket.s", "segments": [["circle", "socket.c"]]},
+    "hole-l": {"group": "outlet", "style": "ink", "order": 3, "start": "hole-l.s", "segments": [["circle", "hole-l.c"]]},
+    "hole-r": {"group": "outlet", "style": "ink", "order": 3, "start": "hole-r.s", "segments": [["circle", "hole-r.c"]]},
+    "earth-t": {"group": "outlet", "style": "detail-fill", "closed": true, "order": 4, "start": "earth-t.a", "segments": [["line", "earth-t.b"], ["arc", "earth-t.c", "earth-t.bc"], ["line", "earth-t.d"], ["arc", "earth-t.e", "earth-t.dc"], ["line", "earth-t.f"], ["arc", "earth-t.g", "earth-t.fc"], ["line", "earth-t.h"], ["arc", "earth-t.a", "earth-t.hc"]]},
+    "earth-b": {"group": "outlet", "style": "detail-fill", "closed": true, "order": 4, "start": "earth-b.a", "segments": [["line", "earth-b.b"], ["arc", "earth-b.c", "earth-b.bc"], ["line", "earth-b.d"], ["arc", "earth-b.e", "earth-b.dc"], ["line", "earth-b.f"], ["arc", "earth-b.g", "earth-b.fc"], ["line", "earth-b.h"], ["arc", "earth-b.a", "earth-b.hc"]]},
+    "led-off": {"group": "outlet", "style": "led-off", "order": 5, "start": "led-off.s", "segments": [["circle", "led-off.c"]]},
+    "led-on": {"group": "led-g", "style": "led-on", "start": "led-on.s", "segments": [["circle", "led-on.c"]]},
+    "strip": {"group": null, "style": "body", "closed": true, "start": "strip.a", "segments": [["line", "strip.b"], ["arc", "strip.c", "strip.bc"], ["line", "strip.d"], ["arc", "strip.e", "strip.dc"], ["line", "strip.f"], ["arc", "strip.g", "strip.fc"], ["line", "strip.h"], ["arc", "strip.a", "strip.hc"]]},
+    "strip-seam": {"group": null, "style": "fine", "order": 1, "start": "strip-seam.0", "segments": [["line", "strip-seam.1"]]},
+    "strain": {"group": null, "style": "detail-fill", "closed": true, "order": -1, "start": "strain.a", "segments": [["line", "strain.b"], ["arc", "strain.c", "strain.bc"], ["line", "strain.d"], ["arc", "strain.e", "strain.dc"], ["line", "strain.f"], ["arc", "strain.g", "strain.fc"], ["line", "strain.h"], ["arc", "strain.a", "strain.hc"]]},
+    "cord": {"group": null, "style": "cord", "order": -2, "start": "cord.s", "segments": [["cubic", "cord.1", "cord.2", "cord.3"]]}
+  },
+  "instances": {
+    "outlet-1": {"id": 1, "symbol": "outlet", "at": [-46, -1.5], "order": 2},
+    "outlet-2": {"id": 2, "symbol": "outlet", "at": [0, -1.5], "order": 2},
+    "outlet-3": {"id": 3, "symbol": "outlet", "at": [46, -1.5], "order": 2}
+  },
+  "symbols": {
+    "outlet": {
+      "root": "outlet",
+      "inputs": {
+        "state/on": {
+          "kind": "bool",
+          "min": 0,
+          "max": 1,
+          "initial": 0
+        },
+        "pressed": {
+          "kind": "trigger"
+        }
+      },
+      "hits": [
+        [
+          "outlet",
+          "click",
+          "pressed"
+        ]
+      ],
+      "drives": [
+        [
+          "state/on",
+          "ring-g",
+          "visible"
+        ],
+        [
+          "state/on",
+          "led-g",
+          "visible"
+        ]
+      ],
+      "machines": {
+        "switch": {
+          "initial": "idle",
+          "states": {
+            "idle": {}
+          },
+          "transitions": [
+            {
+              "from": "*",
+              "to": "idle",
+              "input": "pressed",
+              "test": "any",
+              "event": [
+                "toggle",
+                0
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}
