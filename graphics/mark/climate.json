@@ -9,21 +9,77 @@
    10,
    0
   ],
-  "s1": [
-   0,
-   -5.5
+  "t1": [
+   -2.2,
+   2.4
   ],
-  "s2": [
+  "t2": [
+   -2.2,
+   -4.6
+  ],
+  "tc": [
    0,
-   1.5
+   -4.6
+  ],
+  "t3": [
+   2.2,
+   -4.6
+  ],
+  "t4": [
+   2.2,
+   2.4
   ],
   "bc": [
    0,
-   4
+   4.2
+  ],
+  "m1": [
+   -1.1,
+   -4.6
+  ],
+  "m2": [
+   1.1,
+   -4.6
+  ],
+  "m3": [
+   1.1,
+   3.2
+  ],
+  "m4": [
+   -1.1,
+   3.2
+  ],
+  "foot": [
+   0,
+   3.2
   ],
   "be": [
-   2.4,
-   4
+   2.05,
+   4.2
+  ],
+  "s1a": [
+   3.4,
+   -4
+  ],
+  "s1b": [
+   4.8,
+   -4
+  ],
+  "s2a": [
+   3.4,
+   -1.2
+  ],
+  "s2b": [
+   4.4,
+   -1.2
+  ],
+  "s3a": [
+   3.4,
+   1.6
+  ],
+  "s3b": [
+   4.8,
+   1.6
   ]
  },
  "styles": {
@@ -33,21 +89,20 @@
    "fill": 4,
    "fillKind": "solid"
   },
-  "glyph": {
+  "glass": {
    "width": 1.2,
    "stroke": 1,
    "fillKind": "none",
-   "cap": "round",
    "join": "round"
   },
-  "ink": {
+  "mercury": {
    "fill": 1,
-   "fillKind": "solid",
+   "fillKind": "ramp",
    "line": "none"
   },
-  "stem": {
-   "width": 2,
-   "stroke": 1,
+  "scale": {
+   "width": 0.9,
+   "stroke": 2,
    "fillKind": "none",
    "cap": "round"
   }
@@ -55,6 +110,11 @@
  "groups": {
   "mark": {
    "symbol": true
+  },
+  "level": {
+   "parent": "mark",
+   "origin": "foot",
+   "order": 1
   }
  },
  "paths": {
@@ -70,21 +130,29 @@
     ]
    ]
   },
-  "stem": {
-   "group": "mark",
-   "style": "stem",
-   "order": 2,
-   "start": "s1",
+  "column": {
+   "group": "level",
+   "style": "mercury",
+   "closed": true,
+   "start": "m1",
    "segments": [
     [
      "line",
-     "s2"
+     "m2"
+    ],
+    [
+     "line",
+     "m3"
+    ],
+    [
+     "line",
+     "m4"
     ]
    ]
   },
   "bulb": {
    "group": "mark",
-   "style": "ink",
+   "style": "mercury",
    "order": 2,
    "start": "be",
    "segments": [
@@ -93,11 +161,123 @@
      "bc"
     ]
    ]
+  },
+  "glass": {
+   "group": "mark",
+   "style": "glass",
+   "order": 3,
+   "closed": true,
+   "start": "t1",
+   "segments": [
+    [
+     "line",
+     "t2"
+    ],
+    [
+     "arc",
+     "t3",
+     "tc",
+     "cw"
+    ],
+    [
+     "line",
+     "t4"
+    ],
+    [
+     "arc",
+     "t1",
+     "bc",
+     "cw"
+    ]
+   ]
+  },
+  "scale": {
+   "group": "mark",
+   "style": "scale",
+   "order": 4,
+   "start": "s1a",
+   "segments": [
+    [
+     "line",
+     "s1b"
+    ],
+    [
+     "move",
+     "s2a"
+    ],
+    [
+     "line",
+     "s2b"
+    ],
+    [
+     "move",
+     "s3a"
+    ],
+    [
+     "line",
+     "s3b"
+    ]
+   ]
   }
  },
  "symbols": {
   "climate": {
-   "root": "mark"
+   "root": "mark",
+   "inputs": {
+    "state/temperature": {
+     "kind": "number",
+     "min": 1000,
+     "max": 3000,
+     "initial": 2000
+    }
+   },
+   "timelines": {
+    "level": {
+     "length": 1000,
+     "tracks": [
+      [
+       "level",
+       "scaleY",
+       [
+        [
+         0,
+         0.08
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ],
+      [
+       "mercury",
+       "place",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "climate": {
+     "initial": "s",
+     "states": {
+      "s": {
+       "timeline": "level",
+       "mode": "scrub",
+       "input": "state/temperature"
+      }
+     }
+    }
+   }
   }
  }
 }

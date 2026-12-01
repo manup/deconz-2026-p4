@@ -262,13 +262,68 @@
      "initial": 0
     }
    },
-   "drives": [
-    [
-     "state/presence",
-     "rays",
-     "visible"
-    ]
-   ]
+   "drives": [],
+   "timelines": {
+    "power": {
+     "length": 1000,
+     "tracks": [
+      [
+       "rays",
+       "opacity",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ],
+      [
+       "rays",
+       "scaleX",
+       [
+        [
+         0,
+         0.6
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ],
+      [
+       "rays",
+       "scaleY",
+       [
+        [
+         0,
+         0.6
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "presence": {
+     "initial": "s",
+     "states": {
+      "s": {
+       "timeline": "power",
+       "mode": "scrub",
+       "input": "state/presence"
+      }
+     }
+    }
+   }
   }
  }
 }

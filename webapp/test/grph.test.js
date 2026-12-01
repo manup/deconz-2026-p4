@@ -435,19 +435,23 @@ test('an eased input moves a scrub smoothly, its transition tested at once on th
     assert.ok(!runner.isMoving(), 'eased, nothing moves');
 });
 
-test('an input a drive alone reads is not eased, so nothing waits on it; a loop asks fewer frames', () => {
+test('an input a drive alone reads is not eased, one a scrub reads is; a loop asks fewer frames', () => {
     const files = Object.fromEntries(libraryFiles().map((f) => [f.slice(GRAPHICS.length, -5), read(new Uint8Array(readFileSync(f)))]));
     const light = files['mark/light'];
     const runner = createRunner(light, light.symbols[0], 0, 450);
-    runner.setInput('state/on', true, 0);
+    runner.setInput('state/colormode', {ct: 300}, 0);
     runner.tick(16);
-    assert.equal(runner.motion(), 'none', 'state/on drives the rays visible: nothing eases');
-    runner.setInput('state/bri', 100, 16);
+    assert.equal(runner.motion(), 'none', 'state/colormode drives the glass\'s colour: nothing eases');
+    runner.setInput('state/on', true, 16);
     runner.tick(32);
-    assert.equal(runner.motion(), 'busy', 'state/bri scrubs their reach: eased');
+    assert.equal(runner.motion(), 'busy', 'state/on scrubs the rays in: eased, so a light switched on is seen to');
     runner.tick(500);
     assert.equal(runner.motion(), 'none', 'eased, it stops by time alone');
     runner.setInput('state/bri', 100, 600);
+    runner.tick(616);
+    assert.equal(runner.motion(), 'busy', 'state/bri scrubs their reach: eased');
+    runner.tick(1100);
+    runner.setInput('state/bri', 100, 1200);
     assert.equal(runner.motion(), 'none', 'the same value again eases nothing');
 
     const plug = files['plug/eu-meter'];

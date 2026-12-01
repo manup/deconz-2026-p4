@@ -113,14 +113,18 @@
   "mark": {
    "symbol": true
   },
-  "rays": {
+  "lit-g": {
+   "parent": "mark",
+   "order": 1
+  },
+  "reach": {
    "parent": "mark",
    "origin": "o",
    "order": 5
   },
-  "lit-g": {
-   "parent": "mark",
-   "order": 1
+  "rays": {
+   "parent": "reach",
+   "origin": "o"
   }
  },
  "paths": {
@@ -252,16 +256,6 @@
    },
    "drives": [
     [
-     "state/on",
-     "rays",
-     "visible"
-    ],
-    [
-     "state/on",
-     "lit-g",
-     "visible"
-    ],
-    [
      "state/colormode",
      "lit",
      "fill"
@@ -272,7 +266,7 @@
      "length": 1000,
      "tracks": [
       [
-       "rays",
+       "reach",
        "scaleX",
        [
         [
@@ -286,7 +280,7 @@
        ]
       ],
       [
-       "rays",
+       "reach",
        "scaleY",
        [
         [
@@ -296,6 +290,67 @@
         [
          1000,
          1.12
+        ]
+       ]
+      ]
+     ]
+    },
+    "power": {
+     "length": 1000,
+     "tracks": [
+      [
+       "rays",
+       "opacity",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ],
+      [
+       "rays",
+       "scaleX",
+       [
+        [
+         0,
+         0.6
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ],
+      [
+       "rays",
+       "scaleY",
+       [
+        [
+         0,
+         0.6
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ],
+      [
+       "lit-g",
+       "opacity",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1000,
+         1
         ]
        ]
       ]
@@ -324,6 +379,16 @@
        ]
       }
      ]
+    },
+    "power": {
+     "initial": "s",
+     "states": {
+      "s": {
+       "timeline": "power",
+       "mode": "scrub",
+       "input": "state/on"
+      }
+     }
     }
    },
    "hits": [
