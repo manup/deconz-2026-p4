@@ -1,0 +1,145 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="796" viewBox="-24 0 1120 796"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<path class="f-life" d="M220 128 V750"/>
+<path class="f-life" d="M470 128 V750"/>
+<path class="f-life" d="M720 128 V750"/>
+<path class="f-life" d="M965 128 V750"/>
+<text class="f-title" x="24" y="34">WHAT A GOOD CONFIRM MEANS</text>
+<text class="f-lead" x="24" y="54">with an APS acknowledgement, that the device has the frame; without one, only that it left</text>
+<rect class="f-hd" x="145" y="86" width="150" height="40" rx="2"/>
+<text class="f-head" x="220" y="103" text-anchor="middle">a sender</text>
+<text class="f-sub" x="220" y="119" text-anchor="middle">core thread</text>
+<rect class="f-hd" x="395" y="86" width="150" height="40" rx="2"/>
+<text class="f-head" x="470" y="103" text-anchor="middle">net</text>
+<text class="f-sub" x="470" y="119" text-anchor="middle">network thread</text>
+<rect class="f-hd" x="645" y="86" width="150" height="40" rx="2"/>
+<text class="f-head" x="720" y="103" text-anchor="middle">the stack</text>
+<text class="f-sub" x="720" y="119" text-anchor="middle">and the RCP</text>
+<rect class="f-hd" x="890" y="86" width="150" height="30" rx="2"/>
+<text class="f-head" x="965" y="105.5" text-anchor="middle">the device</text>
+<text class="f-cap" x="24" y="164">ACKNOWLEDGED</text>
+<text class="f-msg" x="232" y="180">data request</text>
+<path class="f-out" d="M222 186 L468 186" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="232" y="201">interview, binding, writes</text>
+<text class="f-msg" x="482" y="226">APS request</text>
+<path class="f-out" d="M472 232 L718 232" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="482" y="247">net's own tag</text>
+<text class="f-msg" x="732" y="272">the frame</text>
+<path class="f-out" d="M722 278 L963 278" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="953" y="306" text-anchor="end">APS ack</text>
+<path class="f-back" d="M963 312 L722 312" marker-end="url(#a-line)"/>
+<text class="f-msg" x="708" y="340" text-anchor="end">delivered</text>
+<path class="f-back" d="M718 346 L472 346" marker-end="url(#a-line)"/>
+<text class="f-msg" x="458" y="374" text-anchor="end">confirm: success</text>
+<path class="f-back" d="M468 380 L222 380" marker-end="url(#a-line)"/>
+<rect class="f-now" x="246" y="373" width="8" height="14" rx="1"/>
+<text class="f-sub" x="458" y="395" text-anchor="end">the device has it</text>
+<text class="f-msg" x="953" y="420" text-anchor="end">the answer, if one is due</text>
+<path class="f-back" d="M963 426 L222 426" marker-end="url(#a-line)"/>
+<text class="f-sub" x="953" y="441" text-anchor="end">up like any other frame</text>
+<text class="f-cap" x="24" y="490">NOT ACKNOWLEDGED</text>
+<text class="f-msg" x="232" y="506">data request</text>
+<path class="f-out" d="M222 512 L468 512" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="232" y="527">item reads, commands</text>
+<text class="f-msg" x="482" y="552">APS request</text>
+<path class="f-out" d="M472 558 L718 558" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="732" y="586">the frame</text>
+<path class="f-out" d="M722 592 L963 592" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="708" y="620" text-anchor="end">sent</text>
+<path class="f-back" d="M718 626 L472 626" marker-end="url(#a-line)"/>
+<text class="f-msg" x="458" y="654" text-anchor="end">confirm: success</text>
+<path class="f-back" d="M468 660 L222 660" marker-end="url(#a-line)"/>
+<text class="f-sub" x="458" y="675" text-anchor="end">it left, nothing more</text>
+<text class="f-msg" x="953" y="700" text-anchor="end">the answer</text>
+<path class="f-back" d="M963 706 L222 706" marker-end="url(#a-line)"/>
+<rect class="f-now" x="246" y="699" width="8" height="14" rx="1"/>
+<text class="f-sub" x="953" y="721" text-anchor="end">the only sign it arrived</text>
+<path class="f-out" d="M24 777 L42 777"/>
+<text class="f-sub" x="50" y="780">a request, a frame</text>
+<path class="f-back" d="M169.04 777 L187.04 777"/>
+<text class="f-sub" x="195.04" y="780">a confirm, an answer</text>
+<rect class="f-now" x="327.64" y="771" width="12" height="12" rx="2"/>
+<text class="f-sub" x="350.64" y="780">what tells the sender the device has it</text>
+<g class="mo-aps-ack mo-aps-ack-0"><path d="M222 186 L468 186" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-aps-ack mo-aps-ack-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-aps-ack mo-aps-ack-2"><path d="M472 232 L718 232" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-aps-ack mo-aps-ack-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-aps-ack mo-aps-ack-4"><path d="M722 278 L963 278" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-aps-ack mo-aps-ack-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-aps-ack mo-aps-ack-6"><path d="M963 312 L722 312" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-aps-ack mo-aps-ack-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-aps-ack mo-aps-ack-8"><path d="M718 346 L472 346" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-aps-ack mo-aps-ack-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-aps-ack mo-aps-ack-10"><path d="M468 380 L222 380" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-aps-ack mo-aps-ack-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-aps-ack mo-aps-ack-12"><path d="M963 426 L222 426" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-aps-ack mo-aps-ack-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-aps-ack mo-aps-ack-14"><path d="M222 512 L468 512" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-aps-ack mo-aps-ack-15"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-aps-ack mo-aps-ack-16"><path d="M472 558 L718 558" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-aps-ack mo-aps-ack-17"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-aps-ack mo-aps-ack-18"><path d="M722 592 L963 592" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-aps-ack mo-aps-ack-19"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-aps-ack mo-aps-ack-20"><path d="M718 626 L472 626" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-aps-ack mo-aps-ack-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-aps-ack mo-aps-ack-22"><path d="M468 660 L222 660" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-aps-ack mo-aps-ack-23"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-aps-ack mo-aps-ack-24"><path d="M963 706 L222 706" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-aps-ack mo-aps-ack-25"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<style>.mo-aps-ack { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-aps-ack { animation-duration: 17s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-aps-ack { animation-play-state: paused; }
+figure.diagram .mo-aps-ack-0 { animation-name: mo-aps-ack-0; }
+figure.diagram .mo-aps-ack-1 { animation-name: mo-aps-ack-1; }
+figure.diagram .mo-aps-ack-2 { animation-name: mo-aps-ack-2; }
+figure.diagram .mo-aps-ack-3 { animation-name: mo-aps-ack-3; }
+figure.diagram .mo-aps-ack-4 { animation-name: mo-aps-ack-4; }
+figure.diagram .mo-aps-ack-5 { animation-name: mo-aps-ack-5; }
+figure.diagram .mo-aps-ack-6 { animation-name: mo-aps-ack-6; }
+figure.diagram .mo-aps-ack-7 { animation-name: mo-aps-ack-7; }
+figure.diagram .mo-aps-ack-8 { animation-name: mo-aps-ack-8; }
+figure.diagram .mo-aps-ack-9 { animation-name: mo-aps-ack-9; }
+figure.diagram .mo-aps-ack-10 { animation-name: mo-aps-ack-10; }
+figure.diagram .mo-aps-ack-11 { animation-name: mo-aps-ack-11; }
+figure.diagram .mo-aps-ack-12 { animation-name: mo-aps-ack-12; }
+figure.diagram .mo-aps-ack-13 { animation-name: mo-aps-ack-13; }
+figure.diagram .mo-aps-ack-14 { animation-name: mo-aps-ack-14; }
+figure.diagram .mo-aps-ack-15 { animation-name: mo-aps-ack-15; }
+figure.diagram .mo-aps-ack-16 { animation-name: mo-aps-ack-16; }
+figure.diagram .mo-aps-ack-17 { animation-name: mo-aps-ack-17; }
+figure.diagram .mo-aps-ack-18 { animation-name: mo-aps-ack-18; }
+figure.diagram .mo-aps-ack-19 { animation-name: mo-aps-ack-19; }
+figure.diagram .mo-aps-ack-20 { animation-name: mo-aps-ack-20; }
+figure.diagram .mo-aps-ack-21 { animation-name: mo-aps-ack-21; }
+figure.diagram .mo-aps-ack-22 { animation-name: mo-aps-ack-22; }
+figure.diagram .mo-aps-ack-23 { animation-name: mo-aps-ack-23; }
+figure.diagram .mo-aps-ack-24 { animation-name: mo-aps-ack-24; }
+figure.diagram .mo-aps-ack-25 { animation-name: mo-aps-ack-25; }
+}
+@keyframes mo-aps-ack-0 { 0.000% { opacity: 0 } 3.000% { opacity: 0 } 4.059% { opacity: 1 } 9.765% { opacity: 1 } 10.824% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-ack-1 { 0.000% { opacity: 0; transform: translate(222px, 186px) } 3.059% { opacity: 0; transform: translate(222px, 186px) } 3.529% { opacity: 1; transform: translate(222px, 186px) } 6.176% { opacity: 1; transform: translate(468px, 186px) } 6.647% { opacity: 0; transform: translate(468px, 186px) } 100.000% { opacity: 0; transform: translate(468px, 186px) } }
+@keyframes mo-aps-ack-2 { 0.000% { opacity: 0 } 9.765% { opacity: 0 } 10.824% { opacity: 1 } 16.529% { opacity: 1 } 17.588% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-ack-3 { 0.000% { opacity: 0; transform: translate(472px, 232px) } 9.824% { opacity: 0; transform: translate(472px, 232px) } 10.294% { opacity: 1; transform: translate(472px, 232px) } 12.941% { opacity: 1; transform: translate(718px, 232px) } 13.412% { opacity: 0; transform: translate(718px, 232px) } 100.000% { opacity: 0; transform: translate(718px, 232px) } }
+@keyframes mo-aps-ack-4 { 0.000% { opacity: 0 } 16.529% { opacity: 0 } 17.588% { opacity: 1 } 23.294% { opacity: 1 } 24.353% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-ack-5 { 0.000% { opacity: 0; transform: translate(722px, 278px) } 16.588% { opacity: 0; transform: translate(722px, 278px) } 17.059% { opacity: 1; transform: translate(722px, 278px) } 19.706% { opacity: 1; transform: translate(963px, 278px) } 20.176% { opacity: 0; transform: translate(963px, 278px) } 100.000% { opacity: 0; transform: translate(963px, 278px) } }
+@keyframes mo-aps-ack-6 { 0.000% { opacity: 0 } 23.294% { opacity: 0 } 24.353% { opacity: 1 } 30.059% { opacity: 1 } 31.118% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-ack-7 { 0.000% { opacity: 0; transform: translate(963px, 312px) } 23.353% { opacity: 0; transform: translate(963px, 312px) } 23.824% { opacity: 1; transform: translate(963px, 312px) } 26.471% { opacity: 1; transform: translate(722px, 312px) } 26.941% { opacity: 0; transform: translate(722px, 312px) } 100.000% { opacity: 0; transform: translate(722px, 312px) } }
+@keyframes mo-aps-ack-8 { 0.000% { opacity: 0 } 30.059% { opacity: 0 } 31.118% { opacity: 1 } 36.824% { opacity: 1 } 37.882% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-ack-9 { 0.000% { opacity: 0; transform: translate(718px, 346px) } 30.118% { opacity: 0; transform: translate(718px, 346px) } 30.588% { opacity: 1; transform: translate(718px, 346px) } 33.235% { opacity: 1; transform: translate(472px, 346px) } 33.706% { opacity: 0; transform: translate(472px, 346px) } 100.000% { opacity: 0; transform: translate(472px, 346px) } }
+@keyframes mo-aps-ack-10 { 0.000% { opacity: 0 } 36.824% { opacity: 0 } 37.882% { opacity: 1 } 43.588% { opacity: 1 } 44.647% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-ack-11 { 0.000% { opacity: 0; transform: translate(468px, 380px) } 36.882% { opacity: 0; transform: translate(468px, 380px) } 37.353% { opacity: 1; transform: translate(468px, 380px) } 40.000% { opacity: 1; transform: translate(222px, 380px) } 40.471% { opacity: 0; transform: translate(222px, 380px) } 100.000% { opacity: 0; transform: translate(222px, 380px) } }
+@keyframes mo-aps-ack-12 { 0.000% { opacity: 0 } 43.588% { opacity: 0 } 44.647% { opacity: 1 } 50.353% { opacity: 1 } 51.412% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-ack-13 { 0.000% { opacity: 0; transform: translate(963px, 426px) } 43.647% { opacity: 0; transform: translate(963px, 426px) } 44.118% { opacity: 1; transform: translate(963px, 426px) } 46.765% { opacity: 1; transform: translate(222px, 426px) } 47.235% { opacity: 0; transform: translate(222px, 426px) } 100.000% { opacity: 0; transform: translate(222px, 426px) } }
+@keyframes mo-aps-ack-14 { 0.000% { opacity: 0 } 50.353% { opacity: 0 } 51.412% { opacity: 1 } 57.118% { opacity: 1 } 58.176% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-ack-15 { 0.000% { opacity: 0; transform: translate(222px, 512px) } 50.412% { opacity: 0; transform: translate(222px, 512px) } 50.882% { opacity: 1; transform: translate(222px, 512px) } 53.529% { opacity: 1; transform: translate(468px, 512px) } 54.000% { opacity: 0; transform: translate(468px, 512px) } 100.000% { opacity: 0; transform: translate(468px, 512px) } }
+@keyframes mo-aps-ack-16 { 0.000% { opacity: 0 } 57.118% { opacity: 0 } 58.176% { opacity: 1 } 63.882% { opacity: 1 } 64.941% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-ack-17 { 0.000% { opacity: 0; transform: translate(472px, 558px) } 57.176% { opacity: 0; transform: translate(472px, 558px) } 57.647% { opacity: 1; transform: translate(472px, 558px) } 60.294% { opacity: 1; transform: translate(718px, 558px) } 60.765% { opacity: 0; transform: translate(718px, 558px) } 100.000% { opacity: 0; transform: translate(718px, 558px) } }
+@keyframes mo-aps-ack-18 { 0.000% { opacity: 0 } 63.882% { opacity: 0 } 64.941% { opacity: 1 } 70.647% { opacity: 1 } 71.706% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-ack-19 { 0.000% { opacity: 0; transform: translate(722px, 592px) } 63.941% { opacity: 0; transform: translate(722px, 592px) } 64.412% { opacity: 1; transform: translate(722px, 592px) } 67.059% { opacity: 1; transform: translate(963px, 592px) } 67.529% { opacity: 0; transform: translate(963px, 592px) } 100.000% { opacity: 0; transform: translate(963px, 592px) } }
+@keyframes mo-aps-ack-20 { 0.000% { opacity: 0 } 70.647% { opacity: 0 } 71.706% { opacity: 1 } 77.412% { opacity: 1 } 78.471% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-ack-21 { 0.000% { opacity: 0; transform: translate(718px, 626px) } 70.706% { opacity: 0; transform: translate(718px, 626px) } 71.176% { opacity: 1; transform: translate(718px, 626px) } 73.824% { opacity: 1; transform: translate(472px, 626px) } 74.294% { opacity: 0; transform: translate(472px, 626px) } 100.000% { opacity: 0; transform: translate(472px, 626px) } }
+@keyframes mo-aps-ack-22 { 0.000% { opacity: 0 } 77.412% { opacity: 0 } 78.471% { opacity: 1 } 84.176% { opacity: 1 } 85.235% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-ack-23 { 0.000% { opacity: 0; transform: translate(468px, 660px) } 77.471% { opacity: 0; transform: translate(468px, 660px) } 77.941% { opacity: 1; transform: translate(468px, 660px) } 80.588% { opacity: 1; transform: translate(222px, 660px) } 81.059% { opacity: 0; transform: translate(222px, 660px) } 100.000% { opacity: 0; transform: translate(222px, 660px) } }
+@keyframes mo-aps-ack-24 { 0.000% { opacity: 0 } 84.176% { opacity: 0 } 85.235% { opacity: 1 } 90.941% { opacity: 1 } 92.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-aps-ack-25 { 0.000% { opacity: 0; transform: translate(963px, 706px) } 84.235% { opacity: 0; transform: translate(963px, 706px) } 84.706% { opacity: 1; transform: translate(963px, 706px) } 87.353% { opacity: 1; transform: translate(222px, 706px) } 87.824% { opacity: 0; transform: translate(222px, 706px) } 100.000% { opacity: 0; transform: translate(222px, 706px) } }</style>
+</svg>

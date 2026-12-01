@@ -10,6 +10,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
+import motion  # noqa: E402
 from figure import MX, S2, S3, S4  # noqa: E402
 
 EW, BW, BH = 100, 160, 56
@@ -25,6 +26,13 @@ SYMBOLS = ['NET_M_DATA_REQUEST', 'NET_M_DATA_CONFIRM', 'Net_Request', 'NET_FLOW_
            'NET_FLOW_SENT', 'NetFlow_Confirm', 'NET_CONFIRM_SUCCESS', 'NET_CONFIRM_FAILED',
            'NET_CONFIRM_REFUSED', 'NET_CONFIRM_NO_SPACE', 'NET_CONFIRM_NOT_UP',
            'NET_CONFIRM_STOPPED', 'NET_CONFIRM_TIMEOUT', 'NET_CONFIRM_INVALID']
+
+
+def svgOf(draw):
+    """What draw puts on a figure, as SVG text, for motion to show or the still to keep."""
+    g = figure.Fig(W, 10)
+    draw(g)
+    return ''.join(g.parts)
 
 
 def exit_down(f, x, y0, y1, lines, sub=None, room=150):
@@ -86,8 +94,12 @@ def build():
     f.text(xc + S3, yE + 51, 'STOPPED', 'f-msg')
     f.text(xc + S3, yE + 69, 'from either', 'f-sub')
 
-    f.block(XA, yB, XS + BW - XA, BBH, 'exactly one confirm per request',
-            'its status says which way the request left', 'amb')
+    def bar(g, kind):
+        g.block(XA, yB, XS + BW - XA, BBH, 'exactly one confirm per request',
+                'its status says which way the request left', kind)
+
+    m = motion.Motion(f, 'net-requests', period=12)
+    m.still(svgOf(lambda g: bar(g, 'amb')))
     yc = yB + BBH / 2.0
     f.arrow([(XA - 1, yc), (XM + EW + 2, yc)])
     f.text(XM + EW + S3, yc - 7, 'NET_M_DATA_CONFIRM', 'f-msg')
@@ -96,6 +108,34 @@ def build():
     ly = f.legend(yEnd + 40, [('amb', 'the one way out'), ('blk', 'a step'),
                                ('tag', 'outside the module'), ('out', 'a request moves'),
                                ('back', 'the stack answers')])
+
+    # played: one request sent and confirmed by the stack; then one the full table refuses
+    def lit(x, name, sub):
+        return svgOf(lambda g: g.block(x, yT, BW, BH, name, sub, 'amb'))
+
+    m.at(0, m.period - 0.02, svgOf(lambda g: bar(g, 'blk')), 0)
+    tok = m.travel
+    tok([(XM + EW + 1, ym), (XA - 2, ym)], 0.3, 0.9)
+    m.at(0.9, 1.6, lit(XA, 'decode', 'then Net_Request'))
+    tok([(XA + BW + 1, ym), (XQ - 2, ym)], 1.6, 2.0)
+    m.at(2.0, 3.2, lit(XQ, 'queued', 'waits for its turn'))
+    tok([(XQ + BW + 1, ym), (XS - 2, ym)], 3.2, 3.6)
+    m.at(3.6, 5.6, lit(XS, 'sent', 'holds a stack tag'))
+    tok([(XS + BW + 1, ym), (XZ - 2, ym)], 3.6, 4.1)
+    tok([(XZ - 1, yb), (XS + BW + 2, yb)], 5.0, 5.5)
+    down = [(XS + 64, yE + 2), (XS + 64, yB - 2)]
+    m.at(5.6, 6.1, motion.hotEdge(down))
+    tok(down, 5.6, 6.1)
+    m.at(6.1, 7.2, svgOf(lambda g: bar(g, 'amb')))
+    tok([(XA - 1, yc), (XM + EW + 2, yc)], 6.6, 7.2)
+    tok([(XM + EW + 1, ym), (XA - 2, ym)], 8.0, 8.6)
+    m.at(8.6, 9.2, lit(XA, 'decode', 'then Net_Request'))
+    down = [(XA + 16, yE + 2), (XA + 16, yB - 2)]
+    m.at(9.2, 9.7, motion.hotEdge(down))
+    tok(down, 9.2, 9.7)
+    m.at(9.7, 11.6, svgOf(lambda g: bar(g, 'amb')))
+    tok([(XA - 1, yc), (XM + EW + 2, yc)], 10.2, 10.8)
+    m.end()
     f.h = ly + S4
     return f
 

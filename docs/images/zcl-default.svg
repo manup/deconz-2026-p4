@@ -1,0 +1,145 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="486" viewBox="-24 0 1120 486"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">THE DEFAULT RESPONSE DUE</text>
+<text class="f-lead" x="24" y="54">SUCCESS only when the frame asks for one; an error even when it does not</text>
+<text class="f-sub" x="24" y="98">a unicast frame, after the device layer and zcl_server had it</text>
+<rect class="f-blk" x="24" y="112" width="200" height="56" rx="2"/>
+<text class="f-id" x="36" y="137">an answer itself?</text>
+<text class="f-sub" x="36" y="153">a Default Response, or answered</text>
+<rect class="f-blk" x="294" y="112" width="200" height="56" rx="2"/>
+<text class="f-id" x="306" y="137">taken?</text>
+<text class="f-sub" x="306" y="153">or a report or a response</text>
+<rect class="f-blk" x="564" y="112" width="200" height="56" rx="2"/>
+<text class="f-id" x="576" y="137">to endpoint 0xFF?</text>
+<text class="f-sub" x="576" y="153">the broadcast endpoint</text>
+<rect class="f-blk" x="834" y="92" width="214" height="44" rx="2"/>
+<text class="f-id" x="846" y="111">MALFORMED_COMMAND</text>
+<text class="f-sub" x="846" y="127">its fields wrong</text>
+<g class="mo-zcl-default-still"><rect class="f-amb" x="834" y="92" width="214" height="44" rx="2"/><text class="f-aid" x="846" y="111">MALFORMED_COMMAND</text><text class="f-asub" x="846" y="127">its fields wrong</text></g>
+<rect class="f-blk" x="834" y="142" width="214" height="44" rx="2"/>
+<text class="f-id" x="846" y="161">UNSUPPORTED_CLUSTER</text>
+<text class="f-sub" x="846" y="177">a server side not served</text>
+<g class="mo-zcl-default-still"><rect class="f-amb" x="834" y="142" width="214" height="44" rx="2"/><text class="f-aid" x="846" y="161">UNSUPPORTED_CLUSTER</text><text class="f-asub" x="846" y="177">a server side not served</text></g>
+<rect class="f-blk" x="834" y="192" width="214" height="44" rx="2"/>
+<text class="f-id" x="846" y="211">UNSUP_COMMAND</text>
+<text class="f-sub" x="846" y="227">any other</text>
+<g class="mo-zcl-default-still"><rect class="f-amb" x="834" y="192" width="214" height="44" rx="2"/><text class="f-aid" x="846" y="211">UNSUP_COMMAND</text><text class="f-asub" x="846" y="227">any other</text></g>
+<rect class="f-blk" x="294" y="244" width="200" height="56" rx="2"/>
+<text class="f-id" x="306" y="269">asks for one?</text>
+<text class="f-sub" x="306" y="285">default response not disabled</text>
+<rect class="f-blk" x="564" y="244" width="140" height="56" rx="2"/>
+<text class="f-id" x="576" y="276.5">SUCCESS</text>
+<rect class="f-gap" x="24" y="356" width="740" height="44" rx="2"/>
+<text class="f-id" x="36" y="382.5">no Default Response</text>
+<path class="f-out" d="M225 140 L292 140" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="259" y="133" text-anchor="middle">no</text>
+<path class="f-out" d="M495 140 L562 140" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="529" y="133" text-anchor="middle">no</text>
+<path class="f-out" d="M765 140 L832 140" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="799" y="133" text-anchor="middle">no</text>
+<path class="f-out" d="M394 169 L394 242" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="402" y="210">yes</text>
+<path class="f-out" d="M495 272 L562 272" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="529" y="265" text-anchor="middle">yes</text>
+<path class="f-out" d="M394 301 L394 354" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="402" y="332">no</text>
+<path class="f-out" d="M124 169 L124 354" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="132" y="210">yes</text>
+<path class="f-out" d="M740 169 L740 354" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="748" y="210">yes</text>
+<text class="f-sub" x="834" y="254">the first that holds; sent even</text>
+<text class="f-sub" x="834" y="269">when the frame disabled it</text>
+<g class="mo-zcl-default-still"><text class="f-sub" x="24" y="434">the codec decides; zcl_server sends it, its direction turned and its own default response disabled</text></g>
+<g class="mo-zcl-default mo-zcl-default-0"><rect class="f-amb" x="24" y="112" width="200" height="56" rx="2"/><text class="f-aid" x="36" y="137">an answer itself?</text><text class="f-asub" x="36" y="153">a Default Response, or answered</text></g>
+<g class="mo-zcl-default mo-zcl-default-1"><path d="M225 140 L292 140" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zcl-default mo-zcl-default-2"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zcl-default mo-zcl-default-3"><rect class="f-amb" x="294" y="112" width="200" height="56" rx="2"/><text class="f-aid" x="306" y="137">taken?</text><text class="f-asub" x="306" y="153">or a report or a response</text></g>
+<g class="mo-zcl-default mo-zcl-default-4"><path d="M394 169 L394 242" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zcl-default mo-zcl-default-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zcl-default mo-zcl-default-6"><rect class="f-amb" x="294" y="244" width="200" height="56" rx="2"/><text class="f-aid" x="306" y="269">asks for one?</text><text class="f-asub" x="306" y="285">default response not disabled</text></g>
+<g class="mo-zcl-default mo-zcl-default-7"><path d="M495 272 L562 272" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zcl-default mo-zcl-default-8"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zcl-default mo-zcl-default-9"><rect class="f-amb" x="564" y="244" width="140" height="56" rx="2"/><text class="f-aid" x="576" y="276.5">SUCCESS</text></g>
+<g class="mo-zcl-default mo-zcl-default-10"><text class="f-sub" x="24" y="434">a temperature report that asks for a Default Response</text></g>
+<g class="mo-zcl-default mo-zcl-default-11"><rect class="f-amb" x="24" y="112" width="200" height="56" rx="2"/><text class="f-aid" x="36" y="137">an answer itself?</text><text class="f-asub" x="36" y="153">a Default Response, or answered</text></g>
+<g class="mo-zcl-default mo-zcl-default-12"><path d="M225 140 L292 140" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zcl-default mo-zcl-default-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zcl-default mo-zcl-default-14"><rect class="f-amb" x="294" y="112" width="200" height="56" rx="2"/><text class="f-aid" x="306" y="137">taken?</text><text class="f-asub" x="306" y="153">or a report or a response</text></g>
+<g class="mo-zcl-default mo-zcl-default-15"><path d="M495 140 L562 140" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zcl-default mo-zcl-default-16"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zcl-default mo-zcl-default-17"><rect class="f-amb" x="564" y="112" width="200" height="56" rx="2"/><text class="f-aid" x="576" y="137">to endpoint 0xFF?</text><text class="f-asub" x="576" y="153">the broadcast endpoint</text></g>
+<g class="mo-zcl-default mo-zcl-default-18"><path d="M765 140 L832 140" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zcl-default mo-zcl-default-19"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zcl-default mo-zcl-default-20"><rect class="f-amb" x="834" y="142" width="214" height="44" rx="2"/><text class="f-aid" x="846" y="161">UNSUPPORTED_CLUSTER</text><text class="f-asub" x="846" y="177">a server side not served</text></g>
+<g class="mo-zcl-default mo-zcl-default-21"><text class="f-sub" x="24" y="434">a cluster command to a server the coordinator's endpoint has not</text></g>
+<g class="mo-zcl-default mo-zcl-default-22"><rect class="f-amb" x="24" y="112" width="200" height="56" rx="2"/><text class="f-aid" x="36" y="137">an answer itself?</text><text class="f-asub" x="36" y="153">a Default Response, or answered</text></g>
+<g class="mo-zcl-default mo-zcl-default-23"><path d="M124 169 L124 354" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zcl-default mo-zcl-default-24"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zcl-default mo-zcl-default-25"><rect class="f-amb" x="24" y="356" width="740" height="44" rx="2"/><text class="f-aid" x="36" y="382.5">no Default Response</text></g>
+<g class="mo-zcl-default mo-zcl-default-26"><text class="f-sub" x="24" y="434">a Default Response from the device</text></g>
+<rect class="f-blk" x="24" y="461" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="470">a question</text>
+<rect class="f-amb" x="126.8" y="461" width="18" height="12" rx="1"/>
+<text class="f-sub" x="152.8" y="470">an error: always sent</text>
+<rect class="f-gap" x="287.68" y="461" width="18" height="12" rx="1"/>
+<text class="f-sub" x="313.68" y="470">no Default Response</text>
+<style>.mo-zcl-default { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-zcl-default { animation-duration: 18s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-zcl-default { animation-play-state: paused; }
+figure.diagram .mo-zcl-default-still { opacity: 0; }
+figure.diagram .mo-zcl-default-0 { animation-name: mo-zcl-default-0; }
+figure.diagram .mo-zcl-default-1 { animation-name: mo-zcl-default-1; }
+figure.diagram .mo-zcl-default-2 { animation-name: mo-zcl-default-2; }
+figure.diagram .mo-zcl-default-3 { animation-name: mo-zcl-default-3; }
+figure.diagram .mo-zcl-default-4 { animation-name: mo-zcl-default-4; }
+figure.diagram .mo-zcl-default-5 { animation-name: mo-zcl-default-5; }
+figure.diagram .mo-zcl-default-6 { animation-name: mo-zcl-default-6; }
+figure.diagram .mo-zcl-default-7 { animation-name: mo-zcl-default-7; }
+figure.diagram .mo-zcl-default-8 { animation-name: mo-zcl-default-8; }
+figure.diagram .mo-zcl-default-9 { animation-name: mo-zcl-default-9; }
+figure.diagram .mo-zcl-default-10 { animation-name: mo-zcl-default-10; }
+figure.diagram .mo-zcl-default-11 { animation-name: mo-zcl-default-11; }
+figure.diagram .mo-zcl-default-12 { animation-name: mo-zcl-default-12; }
+figure.diagram .mo-zcl-default-13 { animation-name: mo-zcl-default-13; }
+figure.diagram .mo-zcl-default-14 { animation-name: mo-zcl-default-14; }
+figure.diagram .mo-zcl-default-15 { animation-name: mo-zcl-default-15; }
+figure.diagram .mo-zcl-default-16 { animation-name: mo-zcl-default-16; }
+figure.diagram .mo-zcl-default-17 { animation-name: mo-zcl-default-17; }
+figure.diagram .mo-zcl-default-18 { animation-name: mo-zcl-default-18; }
+figure.diagram .mo-zcl-default-19 { animation-name: mo-zcl-default-19; }
+figure.diagram .mo-zcl-default-20 { animation-name: mo-zcl-default-20; }
+figure.diagram .mo-zcl-default-21 { animation-name: mo-zcl-default-21; }
+figure.diagram .mo-zcl-default-22 { animation-name: mo-zcl-default-22; }
+figure.diagram .mo-zcl-default-23 { animation-name: mo-zcl-default-23; }
+figure.diagram .mo-zcl-default-24 { animation-name: mo-zcl-default-24; }
+figure.diagram .mo-zcl-default-25 { animation-name: mo-zcl-default-25; }
+figure.diagram .mo-zcl-default-26 { animation-name: mo-zcl-default-26; }
+}
+@keyframes mo-zcl-default-0 { 0.000% { opacity: 0 } 1.722% { opacity: 0 } 2.722% { opacity: 1 } 6.167% { opacity: 1 } 7.167% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-default-1 { 0.000% { opacity: 0 } 6.167% { opacity: 0 } 7.167% { opacity: 1 } 8.389% { opacity: 1 } 9.389% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-default-2 { 0.000% { opacity: 0; transform: translate(225px, 140px) } 6.222% { opacity: 0; transform: translate(225px, 140px) } 6.667% { opacity: 1; transform: translate(225px, 140px) } 8.889% { opacity: 1; transform: translate(292px, 140px) } 9.333% { opacity: 0; transform: translate(292px, 140px) } 100.000% { opacity: 0; transform: translate(292px, 140px) } }
+@keyframes mo-zcl-default-3 { 0.000% { opacity: 0 } 8.389% { opacity: 0 } 9.389% { opacity: 1 } 12.833% { opacity: 1 } 13.833% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-default-4 { 0.000% { opacity: 0 } 12.833% { opacity: 0 } 13.833% { opacity: 1 } 15.056% { opacity: 1 } 16.056% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-default-5 { 0.000% { opacity: 0; transform: translate(394px, 169px) } 12.889% { opacity: 0; transform: translate(394px, 169px) } 13.333% { opacity: 1; transform: translate(394px, 169px) } 15.556% { opacity: 1; transform: translate(394px, 242px) } 16.000% { opacity: 0; transform: translate(394px, 242px) } 100.000% { opacity: 0; transform: translate(394px, 242px) } }
+@keyframes mo-zcl-default-6 { 0.000% { opacity: 0 } 15.056% { opacity: 0 } 16.056% { opacity: 1 } 19.500% { opacity: 1 } 20.500% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-default-7 { 0.000% { opacity: 0 } 19.500% { opacity: 0 } 20.500% { opacity: 1 } 21.722% { opacity: 1 } 22.722% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-default-8 { 0.000% { opacity: 0; transform: translate(495px, 272px) } 19.556% { opacity: 0; transform: translate(495px, 272px) } 20.000% { opacity: 1; transform: translate(495px, 272px) } 22.222% { opacity: 1; transform: translate(562px, 272px) } 22.667% { opacity: 0; transform: translate(562px, 272px) } 100.000% { opacity: 0; transform: translate(562px, 272px) } }
+@keyframes mo-zcl-default-9 { 0.000% { opacity: 0 } 21.722% { opacity: 0 } 22.722% { opacity: 1 } 32.833% { opacity: 1 } 33.833% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-default-10 { 0.000% { opacity: 0 } 2.222% { opacity: 0 } 2.223% { opacity: 1 } 33.333% { opacity: 1 } 33.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-default-11 { 0.000% { opacity: 0 } 34.500% { opacity: 0 } 35.500% { opacity: 1 } 38.944% { opacity: 1 } 39.944% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-default-12 { 0.000% { opacity: 0 } 38.944% { opacity: 0 } 39.944% { opacity: 1 } 41.167% { opacity: 1 } 42.167% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-default-13 { 0.000% { opacity: 0; transform: translate(225px, 140px) } 39.000% { opacity: 0; transform: translate(225px, 140px) } 39.444% { opacity: 1; transform: translate(225px, 140px) } 41.667% { opacity: 1; transform: translate(292px, 140px) } 42.111% { opacity: 0; transform: translate(292px, 140px) } 100.000% { opacity: 0; transform: translate(292px, 140px) } }
+@keyframes mo-zcl-default-14 { 0.000% { opacity: 0 } 41.167% { opacity: 0 } 42.167% { opacity: 1 } 45.611% { opacity: 1 } 46.611% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-default-15 { 0.000% { opacity: 0 } 45.611% { opacity: 0 } 46.611% { opacity: 1 } 47.833% { opacity: 1 } 48.833% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-default-16 { 0.000% { opacity: 0; transform: translate(495px, 140px) } 45.667% { opacity: 0; transform: translate(495px, 140px) } 46.111% { opacity: 1; transform: translate(495px, 140px) } 48.333% { opacity: 1; transform: translate(562px, 140px) } 48.778% { opacity: 0; transform: translate(562px, 140px) } 100.000% { opacity: 0; transform: translate(562px, 140px) } }
+@keyframes mo-zcl-default-17 { 0.000% { opacity: 0 } 47.833% { opacity: 0 } 48.833% { opacity: 1 } 52.278% { opacity: 1 } 53.278% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-default-18 { 0.000% { opacity: 0 } 52.278% { opacity: 0 } 53.278% { opacity: 1 } 54.500% { opacity: 1 } 55.500% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-default-19 { 0.000% { opacity: 0; transform: translate(765px, 140px) } 52.333% { opacity: 0; transform: translate(765px, 140px) } 52.778% { opacity: 1; transform: translate(765px, 140px) } 55.000% { opacity: 1; transform: translate(832px, 140px) } 55.444% { opacity: 0; transform: translate(832px, 140px) } 100.000% { opacity: 0; transform: translate(832px, 140px) } }
+@keyframes mo-zcl-default-20 { 0.000% { opacity: 0 } 54.500% { opacity: 0 } 55.500% { opacity: 1 } 65.611% { opacity: 1 } 66.611% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-default-21 { 0.000% { opacity: 0 } 35.000% { opacity: 0 } 35.001% { opacity: 1 } 66.111% { opacity: 1 } 66.112% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-default-22 { 0.000% { opacity: 0 } 67.278% { opacity: 0 } 68.278% { opacity: 1 } 71.722% { opacity: 1 } 72.722% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-default-23 { 0.000% { opacity: 0 } 71.722% { opacity: 0 } 72.722% { opacity: 1 } 73.944% { opacity: 1 } 74.944% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-default-24 { 0.000% { opacity: 0; transform: translate(124px, 169px) } 71.778% { opacity: 0; transform: translate(124px, 169px) } 72.222% { opacity: 1; transform: translate(124px, 169px) } 74.444% { opacity: 1; transform: translate(124px, 354px) } 74.889% { opacity: 0; transform: translate(124px, 354px) } 100.000% { opacity: 0; transform: translate(124px, 354px) } }
+@keyframes mo-zcl-default-25 { 0.000% { opacity: 0 } 73.944% { opacity: 0 } 74.944% { opacity: 1 } 85.056% { opacity: 1 } 86.056% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-default-26 { 0.000% { opacity: 0 } 67.778% { opacity: 0 } 67.779% { opacity: 1 } 85.556% { opacity: 1 } 85.557% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

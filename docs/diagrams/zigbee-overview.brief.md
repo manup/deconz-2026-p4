@@ -8,5 +8,7 @@ Boxes:     the RCP and a REST client (outside); phoscon_zbstack and net on the n
 Arrows:    top row in: RCP -> stack -> net -> messages -> device -> model
            bottom row out: REST client -> rest -> device -> messages -> net -> stack -> RCP
 Highlight: the net actor's messages, the only crossing
+Motion:    on the site, a frame travels the top row in, then a command the bottom row out, the
+           crossing ringed as it passes; a loop of 12 s, not to scale
 Left out:  the http actor and its thread, the store, the timer, zcl and ddf (inside device's work),
            message names, the request table's size

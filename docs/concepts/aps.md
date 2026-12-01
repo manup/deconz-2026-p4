@@ -8,13 +8,21 @@ Every frame p4 sends to a device goes out as an APS data request, and every requ
 
 ![Layers from top to bottom. A band for the core thread holds the device layer's five senders in a row, each with its own limit: interviews and binding rounds run for a few devices at once, no visit of item reads starts and no REST request sends while a few requests are out, and the OTA answer is never held back. A note says each sender but the OTA answer waits on one request for a device at a time. All five lead down into the one send, which hands each request to the network thread and counts it until its confirm. In a band for the network thread, net's request table is highlighted: it holds a fixed number of requests from every device, confirms each within a deadline of being taken, and answers "no room" at once when full. Inside it a request is queued until the network is up and the stack has room, then sent until the stack's confirm. Below, outside p4, phoscon_zbstack takes a request when it has room and sends it through the RCP. On the right, the confirm climbs back up: from the stack to the table by net's tag, and from the table to the one send by the sender's own tag.](../images/aps-limits.png)
 
-Each sender limits itself. The network's table is the only limit they share. The table doesn't know about devices, so below the device layer nothing stops one device from filling many slots.
+Each sender limits itself. The network's table is the only limit they share.
+
+![Two rows of sixteen slots, the network's request table. In the still, twenty slots hold requests sent and awaiting their confirm, six hold requests queued for the stack, and six are free; each slot carries an invented device's letter, and the letters repeat. On the site the table is played: requests taken and held while the network comes up, sent oldest first once it is up, slots freed as confirms come back, the table filling until a request is answered "no room" at once.](../images/aps-table.png)
+
+The table doesn't know about devices, so below the device layer nothing stops one device from filling many slots.
 
 ## Forms
 
-**A request** is made by a sender in the device layer and goes out through the one send. It is addressed to one device and carries a ZCL or ZDP frame. It lives until its confirm. Interviews, binding rounds, attribute writes and OTA answers ask the device for an APS acknowledgement. Item reads and command frames don't, so for them a good confirm means only that the frame left, and only the device's answer shows it arrived.
+**A request** is made by a sender in the device layer and goes out through the one send. It is addressed to one device, carries a ZCL or ZDP frame, and lives until its confirm.
 
-**The tag** is a number the sender puts on its request, and the confirm carries it back. It names the device, the sender and the sender's current step, so a confirm reaches the right sender, and one from an earlier step is ignored. Net gives the stack a tag of its own and leaves the sender's alone.
+![A sequence in two parts across four lifelines: a sender on the core thread, net, the stack with the RCP, and the device. Acknowledged, as for interviews, binding rounds and writes: the request goes to net, net hands it to the stack under its own tag, the frame reaches the device, the device's APS ack comes back, the stack reports delivered, and the sender's confirm of success, highlighted, means the device has the frame; an answer, if one is due, comes up like any other frame. Not acknowledged, as for item reads and commands: the stack reports the frame sent, the confirm of success means only that it left, and the device's answer, highlighted, is the only sign it arrived.](../images/aps-ack.png)
+
+**The tag** is a number the sender puts on its request, and the confirm carries it back.
+
+![The tag of an invented item read: a slot field naming the device, a kind field naming the sender, and a step field with the low six bits of the sender's step, drawn over the tag's sixteen bits. Below, the tag of an answer no sender waits for: 0x7f, which is no device's slot, and the device's index. At the bottom two confirms of the same read come back while it waits at step 13: the one of step 12 is late and ignored; the one of step 13, highlighted, is taken.](../images/aps-tag.png)
 
 **The confirm** ends the request. It comes back once for every request, even one that never left: net confirms at once a request it can't take, its table confirms one it flushes or that runs out of time, and otherwise the stack's outcome does. Its status says which happened.
 
@@ -30,7 +38,9 @@ Every sender waits for a confirm with a deadline of its own as well, so no sende
 
 Each sender decides for itself how often to try again and how long to back off; that is in the device module. One exception to the picture: an item read counts "no room" as a failed try.
 
-Unreachable stops item reads and REST sends only to devices whose receiver is on. Interviews and binding rounds ignore it. A sleeping device is sent to only right after it was heard, whatever its count.
+![A row of confirms for one device, each a letter, and the count of failures in a row under each. Two failures and a "no room" that leaves the count at two, a third failure, then a delivered confirm that clears it to zero. Then failures and timeouts alternate, counting up to seventeen, one more than the limit, and the device's bar turns highlighted: unreachable. No item read or REST send goes to it until a frame or a poll is heard from it; then it is visited again. Interviews and binding rounds ignore the count, and a sleeper is sent to only right after it was heard.](../images/aps-unreachable.png)
+
+Unreachable stops item reads and REST sends only to devices whose receiver is on.
 
 ## Limits
 

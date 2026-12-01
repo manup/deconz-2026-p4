@@ -1,0 +1,118 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="490" viewBox="-24 0 1120 490"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<path class="f-life" d="M130 128 V440"/>
+<path class="f-life" d="M520 128 V440"/>
+<text class="f-title" x="24" y="34">A NEIGHBOUR TABLE, PAGE BY PAGE</text>
+<text class="f-lead" x="24" y="54">each answer holds at most three records; the next request starts where it ended</text>
+<rect class="f-hd" x="45" y="86" width="170" height="40" rx="2"/>
+<text class="f-head" x="130" y="103" text-anchor="middle">device layer</text>
+<text class="f-sub" x="130" y="119" text-anchor="middle">core thread</text>
+<rect class="f-hd" x="435" y="86" width="170" height="40" rx="2"/>
+<text class="f-head" x="520" y="103" text-anchor="middle">a router</text>
+<text class="f-sub" x="520" y="119" text-anchor="middle">its endpoint 0</text>
+<text class="f-msg" x="142" y="158">Mgmt_Lqi_req  start 0</text>
+<path class="f-out" d="M132 164 L518 164" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="142" y="179">its step as sequence number</text>
+<text class="f-msg" x="508" y="204" text-anchor="end">Mgmt_Lqi_rsp  3 of 7 from 0</text>
+<path class="f-back" d="M518 210 L132 210" marker-end="url(#a-line)"/>
+<text class="f-sub" x="508" y="225" text-anchor="end">entries, start index, the page's records</text>
+<text class="f-msg" x="142" y="250">Mgmt_Lqi_req  start 3</text>
+<path class="f-out" d="M132 256 L518 256" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="508" y="284" text-anchor="end">Mgmt_Lqi_rsp  3 of 7 from 3</text>
+<path class="f-back" d="M518 290 L132 290" marker-end="url(#a-line)"/>
+<text class="f-msg" x="142" y="318">Mgmt_Lqi_req  start 6</text>
+<path class="f-out" d="M132 324 L518 324" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="508" y="352" text-anchor="end">Mgmt_Lqi_rsp  1 of 7 from 6</text>
+<path class="f-back" d="M518 358 L132 358" marker-end="url(#a-line)"/>
+<path class="f-out" d="M132 386 L158 386 L158 400 L132 400" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="166" y="397">start 7: all 7 read</text>
+<text class="f-sub" x="166" y="411">the round ends; the next table in a minute</text>
+<text class="f-lab" x="690" y="98">gathered</text>
+<text class="f-sub" x="755.792" y="98">the router's neighbours</text>
+<path class="f-rule" d="M690 105 L1048 105"/>
+<rect class="f-blk" x="730" y="120" width="318" height="24" rx="2"/>
+<text class="f-id" x="742" y="136.5">neighbour 0</text>
+<rect class="f-blk" x="730" y="146" width="318" height="24" rx="2"/>
+<text class="f-id" x="742" y="162.5">neighbour 1</text>
+<rect class="f-blk" x="730" y="172" width="318" height="24" rx="2"/>
+<text class="f-id" x="742" y="188.5">neighbour 2</text>
+<path class="f-br" d="M722 121 H716 V195 H722"/>
+<text class="f-num" x="712" y="162" text-anchor="end">page 1</text>
+<rect class="f-blk" x="730" y="198" width="318" height="24" rx="2"/>
+<text class="f-id" x="742" y="214.5">neighbour 3</text>
+<rect class="f-blk" x="730" y="224" width="318" height="24" rx="2"/>
+<text class="f-id" x="742" y="240.5">neighbour 4</text>
+<rect class="f-blk" x="730" y="250" width="318" height="24" rx="2"/>
+<text class="f-id" x="742" y="266.5">neighbour 5</text>
+<path class="f-br" d="M722 199 H716 V273 H722"/>
+<text class="f-num" x="712" y="240" text-anchor="end">page 2</text>
+<rect class="f-blk" x="730" y="276" width="318" height="24" rx="2"/>
+<text class="f-id" x="742" y="292.5">neighbour 6</text>
+<path class="f-br" d="M722 277 H716 V299 H722"/>
+<text class="f-num" x="712" y="292" text-anchor="end">page 3</text>
+<text class="f-sub" x="690" y="320">it stops at the table's end, at an empty page,</text>
+<text class="f-sub" x="690" y="335">at 64 records or at 24 pages</text>
+<path class="f-out" d="M24 471 L42 471"/>
+<text class="f-sub" x="50" y="474">a request</text>
+<path class="f-back" d="M121.52 471 L139.52 471"/>
+<text class="f-sub" x="147.52" y="474">an answer</text>
+<rect class="f-blk" x="219.04" y="465" width="18" height="12" rx="1"/>
+<text class="f-sub" x="245.04" y="474">a neighbour record</text>
+<path class="f-br" d="M373.08 465 H369.08 V477 H373.08"/>
+<text class="f-sub" x="390.08" y="474">one answer's records</text>
+<g class="mo-zdp-lqi mo-zdp-lqi-0"><path d="M132 164 L518 164" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zdp-lqi mo-zdp-lqi-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zdp-lqi mo-zdp-lqi-2"><path d="M518 210 L132 210" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zdp-lqi mo-zdp-lqi-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zdp-lqi mo-zdp-lqi-4"><path d="M132 256 L518 256" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zdp-lqi mo-zdp-lqi-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zdp-lqi mo-zdp-lqi-6"><path d="M518 290 L132 290" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zdp-lqi mo-zdp-lqi-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zdp-lqi mo-zdp-lqi-8"><path d="M132 324 L518 324" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zdp-lqi mo-zdp-lqi-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zdp-lqi mo-zdp-lqi-10"><path d="M518 358 L132 358" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zdp-lqi mo-zdp-lqi-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zdp-lqi mo-zdp-lqi-12"><path d="M132 386 L158 386 L158 400 L132 400" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zdp-lqi mo-zdp-lqi-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zdp-lqi mo-zdp-lqi-14"><rect class="f-amb" x="730" y="120" width="318" height="24" rx="2"/><text class="f-aid" x="742" y="136.5">neighbour 0</text><rect class="f-amb" x="730" y="146" width="318" height="24" rx="2"/><text class="f-aid" x="742" y="162.5">neighbour 1</text><rect class="f-amb" x="730" y="172" width="318" height="24" rx="2"/><text class="f-aid" x="742" y="188.5">neighbour 2</text></g>
+<g class="mo-zdp-lqi mo-zdp-lqi-15"><rect class="f-amb" x="730" y="198" width="318" height="24" rx="2"/><text class="f-aid" x="742" y="214.5">neighbour 3</text><rect class="f-amb" x="730" y="224" width="318" height="24" rx="2"/><text class="f-aid" x="742" y="240.5">neighbour 4</text><rect class="f-amb" x="730" y="250" width="318" height="24" rx="2"/><text class="f-aid" x="742" y="266.5">neighbour 5</text></g>
+<g class="mo-zdp-lqi mo-zdp-lqi-16"><rect class="f-amb" x="730" y="276" width="318" height="24" rx="2"/><text class="f-aid" x="742" y="292.5">neighbour 6</text></g>
+<style>.mo-zdp-lqi { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-zdp-lqi { animation-duration: 12s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-zdp-lqi { animation-play-state: paused; }
+figure.diagram .mo-zdp-lqi-0 { animation-name: mo-zdp-lqi-0; }
+figure.diagram .mo-zdp-lqi-1 { animation-name: mo-zdp-lqi-1; }
+figure.diagram .mo-zdp-lqi-2 { animation-name: mo-zdp-lqi-2; }
+figure.diagram .mo-zdp-lqi-3 { animation-name: mo-zdp-lqi-3; }
+figure.diagram .mo-zdp-lqi-4 { animation-name: mo-zdp-lqi-4; }
+figure.diagram .mo-zdp-lqi-5 { animation-name: mo-zdp-lqi-5; }
+figure.diagram .mo-zdp-lqi-6 { animation-name: mo-zdp-lqi-6; }
+figure.diagram .mo-zdp-lqi-7 { animation-name: mo-zdp-lqi-7; }
+figure.diagram .mo-zdp-lqi-8 { animation-name: mo-zdp-lqi-8; }
+figure.diagram .mo-zdp-lqi-9 { animation-name: mo-zdp-lqi-9; }
+figure.diagram .mo-zdp-lqi-10 { animation-name: mo-zdp-lqi-10; }
+figure.diagram .mo-zdp-lqi-11 { animation-name: mo-zdp-lqi-11; }
+figure.diagram .mo-zdp-lqi-12 { animation-name: mo-zdp-lqi-12; }
+figure.diagram .mo-zdp-lqi-13 { animation-name: mo-zdp-lqi-13; }
+figure.diagram .mo-zdp-lqi-14 { animation-name: mo-zdp-lqi-14; }
+figure.diagram .mo-zdp-lqi-15 { animation-name: mo-zdp-lqi-15; }
+figure.diagram .mo-zdp-lqi-16 { animation-name: mo-zdp-lqi-16; }
+}
+@keyframes mo-zdp-lqi-0 { 0.000% { opacity: 0 } 4.250% { opacity: 0 } 5.750% { opacity: 1 } 15.917% { opacity: 1 } 17.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-lqi-1 { 0.000% { opacity: 0; transform: translate(132px, 164px) } 4.333% { opacity: 0; transform: translate(132px, 164px) } 5.000% { opacity: 1; transform: translate(132px, 164px) } 8.750% { opacity: 1; transform: translate(518px, 164px) } 9.417% { opacity: 0; transform: translate(518px, 164px) } 100.000% { opacity: 0; transform: translate(518px, 164px) } }
+@keyframes mo-zdp-lqi-2 { 0.000% { opacity: 0 } 15.917% { opacity: 0 } 17.417% { opacity: 1 } 27.583% { opacity: 1 } 29.083% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-lqi-3 { 0.000% { opacity: 0; transform: translate(518px, 210px) } 16.000% { opacity: 0; transform: translate(518px, 210px) } 16.667% { opacity: 1; transform: translate(518px, 210px) } 20.417% { opacity: 1; transform: translate(132px, 210px) } 21.083% { opacity: 0; transform: translate(132px, 210px) } 100.000% { opacity: 0; transform: translate(132px, 210px) } }
+@keyframes mo-zdp-lqi-4 { 0.000% { opacity: 0 } 27.583% { opacity: 0 } 29.083% { opacity: 1 } 39.250% { opacity: 1 } 40.750% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-lqi-5 { 0.000% { opacity: 0; transform: translate(132px, 256px) } 27.667% { opacity: 0; transform: translate(132px, 256px) } 28.333% { opacity: 1; transform: translate(132px, 256px) } 32.083% { opacity: 1; transform: translate(518px, 256px) } 32.750% { opacity: 0; transform: translate(518px, 256px) } 100.000% { opacity: 0; transform: translate(518px, 256px) } }
+@keyframes mo-zdp-lqi-6 { 0.000% { opacity: 0 } 39.250% { opacity: 0 } 40.750% { opacity: 1 } 50.917% { opacity: 1 } 52.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-lqi-7 { 0.000% { opacity: 0; transform: translate(518px, 290px) } 39.333% { opacity: 0; transform: translate(518px, 290px) } 40.000% { opacity: 1; transform: translate(518px, 290px) } 43.750% { opacity: 1; transform: translate(132px, 290px) } 44.417% { opacity: 0; transform: translate(132px, 290px) } 100.000% { opacity: 0; transform: translate(132px, 290px) } }
+@keyframes mo-zdp-lqi-8 { 0.000% { opacity: 0 } 50.917% { opacity: 0 } 52.417% { opacity: 1 } 62.583% { opacity: 1 } 64.083% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-lqi-9 { 0.000% { opacity: 0; transform: translate(132px, 324px) } 51.000% { opacity: 0; transform: translate(132px, 324px) } 51.667% { opacity: 1; transform: translate(132px, 324px) } 55.417% { opacity: 1; transform: translate(518px, 324px) } 56.083% { opacity: 0; transform: translate(518px, 324px) } 100.000% { opacity: 0; transform: translate(518px, 324px) } }
+@keyframes mo-zdp-lqi-10 { 0.000% { opacity: 0 } 62.583% { opacity: 0 } 64.083% { opacity: 1 } 74.250% { opacity: 1 } 75.750% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-lqi-11 { 0.000% { opacity: 0; transform: translate(518px, 358px) } 62.667% { opacity: 0; transform: translate(518px, 358px) } 63.333% { opacity: 1; transform: translate(518px, 358px) } 67.083% { opacity: 1; transform: translate(132px, 358px) } 67.750% { opacity: 0; transform: translate(132px, 358px) } 100.000% { opacity: 0; transform: translate(132px, 358px) } }
+@keyframes mo-zdp-lqi-12 { 0.000% { opacity: 0 } 74.250% { opacity: 0 } 75.750% { opacity: 1 } 85.917% { opacity: 1 } 87.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-lqi-13 { 0.000% { opacity: 0; transform: translate(132px, 386px) } 74.333% { opacity: 0; transform: translate(132px, 386px) } 75.000% { opacity: 1; transform: translate(132px, 386px) } 76.477% { opacity: 1; transform: translate(158px, 386px) } 77.273% { opacity: 1; transform: translate(158px, 400px) } 78.750% { opacity: 1; transform: translate(132px, 400px) } 79.417% { opacity: 0; transform: translate(132px, 400px) } 100.000% { opacity: 0; transform: translate(132px, 400px) } }
+@keyframes mo-zdp-lqi-14 { 0.000% { opacity: 0 } 19.667% { opacity: 0 } 21.167% { opacity: 1 } 28.000% { opacity: 1 } 29.500% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-lqi-15 { 0.000% { opacity: 0 } 43.000% { opacity: 0 } 44.500% { opacity: 1 } 51.333% { opacity: 1 } 52.833% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zdp-lqi-16 { 0.000% { opacity: 0 } 66.333% { opacity: 0 } 67.833% { opacity: 1 } 74.667% { opacity: 1 } 76.167% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

@@ -62,4 +62,21 @@
 <text class="f-sub" x="548.48" y="338">hardware</text>
 <rect class="f-tag" x="614.72" y="329" width="18" height="12" rx="1"/>
 <text class="f-sub" x="640.72" y="338">outside</text>
+<g class="mo-zigbee-overview mo-zigbee-overview-0"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-overview mo-zigbee-overview-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-zigbee-overview mo-zigbee-overview-2"><rect x="475" y="119" width="152" height="58" rx="3" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-overview mo-zigbee-overview-3"><rect x="475" y="235" width="152" height="58" rx="3" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<style>.mo-zigbee-overview { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-zigbee-overview { animation-duration: 12s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-zigbee-overview { animation-play-state: paused; }
+figure.diagram .mo-zigbee-overview-0 { animation-name: mo-zigbee-overview-0; }
+figure.diagram .mo-zigbee-overview-1 { animation-name: mo-zigbee-overview-1; }
+figure.diagram .mo-zigbee-overview-2 { animation-name: mo-zigbee-overview-2; }
+figure.diagram .mo-zigbee-overview-3 { animation-name: mo-zigbee-overview-3; }
+}
+@keyframes mo-zigbee-overview-0 { 0.000% { opacity: 0; transform: translate(108px, 148px) } 2.667% { opacity: 0; transform: translate(108px, 148px) } 3.333% { opacity: 1; transform: translate(108px, 148px) } 40.000% { opacity: 1; transform: translate(895px, 148px) } 40.667% { opacity: 0; transform: translate(895px, 148px) } 100.000% { opacity: 0; transform: translate(895px, 148px) } }
+@keyframes mo-zigbee-overview-1 { 0.000% { opacity: 0; transform: translate(994px, 264px) } 49.333% { opacity: 0; transform: translate(994px, 264px) } 50.000% { opacity: 1; transform: translate(994px, 264px) } 91.667% { opacity: 1; transform: translate(108px, 264px) } 92.333% { opacity: 0; transform: translate(108px, 264px) } 100.000% { opacity: 0; transform: translate(108px, 264px) } }
+@keyframes mo-zigbee-overview-2 { 0.000% { opacity: 0 } 19.056% { opacity: 0 } 20.556% { opacity: 1 } 27.390% { opacity: 1 } 28.890% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zigbee-overview-3 { 0.000% { opacity: 0 } 65.917% { opacity: 0 } 67.417% { opacity: 1 } 74.250% { opacity: 1 } 75.750% { opacity: 0 } 100.000% { opacity: 0 } }</style>
 </svg>

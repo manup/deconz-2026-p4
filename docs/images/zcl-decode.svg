@@ -1,0 +1,129 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="414" viewBox="-24 0 1120 414"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A REPORT, OCTET BY OCTET</text>
+<text class="f-lead" x="24" y="54">the frame control says what follows; the type says how long the value is</text>
+<text class="f-lab" x="24" y="98">Report Attributes</text>
+<text class="f-sub" x="154.808" y="98">Temperature Measurement, from a sensor; invented values</text>
+<path class="f-rule" d="M24 105 L1048 105"/>
+<rect class="f-blk" x="24" y="158" width="112" height="48" rx="2"/>
+<text class="f-id" x="80" y="179" text-anchor="middle">08</text>
+<text class="f-sub" x="80" y="195" text-anchor="middle">frame control</text>
+<text class="f-bit" x="26" y="154">0</text>
+<rect class="f-blk" x="136" y="158" width="112" height="48" rx="2"/>
+<text class="f-id" x="192" y="179" text-anchor="middle">2a</text>
+<text class="f-sub" x="192" y="195" text-anchor="middle">sequence</text>
+<text class="f-bit" x="138" y="154">1</text>
+<rect class="f-blk" x="248" y="158" width="112" height="48" rx="2"/>
+<text class="f-id" x="304" y="179" text-anchor="middle">0a</text>
+<text class="f-sub" x="304" y="195" text-anchor="middle">command</text>
+<text class="f-bit" x="250" y="154">2</text>
+<rect class="f-blk" x="360" y="158" width="224" height="48" rx="2"/>
+<text class="f-id" x="472" y="179" text-anchor="middle">00 00</text>
+<text class="f-sub" x="472" y="195" text-anchor="middle">attribute</text>
+<text class="f-bit" x="362" y="154">3</text>
+<rect class="f-blk" x="584" y="158" width="112" height="48" rx="2"/>
+<text class="f-id" x="640" y="179" text-anchor="middle">29</text>
+<text class="f-sub" x="640" y="195" text-anchor="middle">type</text>
+<text class="f-bit" x="586" y="154">5</text>
+<rect class="f-blk" x="696" y="158" width="224" height="48" rx="2"/>
+<text class="f-id" x="808" y="179" text-anchor="middle">c4 09</text>
+<text class="f-sub" x="808" y="195" text-anchor="middle">value</text>
+<text class="f-bit" x="698" y="154">6</text>
+<rect class="f-gap" x="920" y="158" width="112" height="48" rx="2"/>
+<text class="f-id" x="976" y="179" text-anchor="middle">…</text>
+<text class="f-sub" x="976" y="195" text-anchor="middle">next</text>
+<path class="f-br" d="M24 140 V134 H360 V140"/>
+<text class="f-num" x="192" y="130" text-anchor="middle">the header</text>
+<path class="f-br" d="M360 140 V134 H920 V140"/>
+<text class="f-num" x="640" y="130" text-anchor="middle">the payload: one attribute</text>
+<path class="f-rule" d="M24 206 L24 260"/>
+<path class="f-rule" d="M136 206 L1048 260"/>
+<rect class="f-gap" x="24" y="262" width="204.8" height="48" rx="2"/>
+<text class="f-id" x="126.4" y="283" text-anchor="middle">000</text>
+<text class="f-sub" x="126.4" y="299" text-anchor="middle">reserved</text>
+<text class="f-bit" x="26" y="258">bit 7-5</text>
+<rect class="f-blk" x="228.8" y="262" width="204.8" height="48" rx="2"/>
+<text class="f-id" x="331.2" y="283" text-anchor="middle">0</text>
+<text class="f-sub" x="331.2" y="299" text-anchor="middle">disable default response</text>
+<text class="f-bit" x="230.8" y="258">bit 4</text>
+<text class="f-sub" x="331.2" y="326" text-anchor="middle">one is wanted</text>
+<rect class="f-blk" x="433.6" y="262" width="204.8" height="48" rx="2"/>
+<text class="f-id" x="536" y="283" text-anchor="middle">1</text>
+<text class="f-sub" x="536" y="299" text-anchor="middle">direction</text>
+<text class="f-bit" x="435.6" y="258">bit 3</text>
+<text class="f-sub" x="536" y="326" text-anchor="middle">server to client</text>
+<rect class="f-blk" x="638.4" y="262" width="204.8" height="48" rx="2"/>
+<text class="f-id" x="740.8" y="283" text-anchor="middle">0</text>
+<text class="f-sub" x="740.8" y="299" text-anchor="middle">manufacturer specific</text>
+<text class="f-bit" x="640.4" y="258">bit 2</text>
+<text class="f-sub" x="740.8" y="326" text-anchor="middle">no code follows</text>
+<rect class="f-blk" x="843.2" y="262" width="204.8" height="48" rx="2"/>
+<text class="f-id" x="945.6" y="283" text-anchor="middle">00</text>
+<text class="f-sub" x="945.6" y="299" text-anchor="middle">frame type</text>
+<text class="f-bit" x="845.2" y="258">bit 1-0</text>
+<text class="f-sub" x="945.6" y="326" text-anchor="middle">a general command</text>
+<g class="mo-zcl-decode-still"><text class="f-sub" x="24" y="362">ZclCodec_ParseHeader reads the header; ZclCodec_NextAttribute reads one attribute and finds where the next begins</text></g>
+<g class="mo-zcl-decode mo-zcl-decode-0"><rect class="f-amb" x="24" y="158" width="112" height="48" rx="2"/><text class="f-aid" x="80" y="179" text-anchor="middle">08</text><text class="f-asub" x="80" y="195" text-anchor="middle">frame control</text></g>
+<g class="mo-zcl-decode mo-zcl-decode-1"><text class="f-sub" x="24" y="362">frame control 0x08: a general command, from the server side, no manufacturer code, a Default Response wanted</text></g>
+<g class="mo-zcl-decode mo-zcl-decode-2"><rect class="f-amb" x="228.8" y="262" width="204.8" height="48" rx="2"/><text class="f-aid" x="331.2" y="283" text-anchor="middle">0</text><text class="f-asub" x="331.2" y="299" text-anchor="middle">disable default response</text></g>
+<g class="mo-zcl-decode mo-zcl-decode-3"><rect class="f-amb" x="433.6" y="262" width="204.8" height="48" rx="2"/><text class="f-aid" x="536" y="283" text-anchor="middle">1</text><text class="f-asub" x="536" y="299" text-anchor="middle">direction</text></g>
+<g class="mo-zcl-decode mo-zcl-decode-4"><rect class="f-amb" x="638.4" y="262" width="204.8" height="48" rx="2"/><text class="f-aid" x="740.8" y="283" text-anchor="middle">0</text><text class="f-asub" x="740.8" y="299" text-anchor="middle">manufacturer specific</text></g>
+<g class="mo-zcl-decode mo-zcl-decode-5"><rect class="f-amb" x="843.2" y="262" width="204.8" height="48" rx="2"/><text class="f-aid" x="945.6" y="283" text-anchor="middle">00</text><text class="f-asub" x="945.6" y="299" text-anchor="middle">frame type</text></g>
+<g class="mo-zcl-decode mo-zcl-decode-6"><rect class="f-amb" x="136" y="158" width="112" height="48" rx="2"/><text class="f-aid" x="192" y="179" text-anchor="middle">2a</text><text class="f-asub" x="192" y="195" text-anchor="middle">sequence</text></g>
+<g class="mo-zcl-decode mo-zcl-decode-7"><text class="f-sub" x="24" y="362">sequence 0x2a: the device's own, repeated in the Default Response</text></g>
+<g class="mo-zcl-decode mo-zcl-decode-8"><rect class="f-amb" x="248" y="158" width="112" height="48" rx="2"/><text class="f-aid" x="304" y="179" text-anchor="middle">0a</text><text class="f-asub" x="304" y="195" text-anchor="middle">command</text></g>
+<g class="mo-zcl-decode mo-zcl-decode-9"><text class="f-sub" x="24" y="362">command 0x0a: Report Attributes; the payload follows</text></g>
+<g class="mo-zcl-decode mo-zcl-decode-10"><rect class="f-amb" x="360" y="158" width="224" height="48" rx="2"/><text class="f-aid" x="472" y="179" text-anchor="middle">00 00</text><text class="f-asub" x="472" y="195" text-anchor="middle">attribute</text></g>
+<g class="mo-zcl-decode mo-zcl-decode-11"><text class="f-sub" x="24" y="362">attribute 0x0000: MeasuredValue of Temperature Measurement</text></g>
+<g class="mo-zcl-decode mo-zcl-decode-12"><rect class="f-amb" x="584" y="158" width="112" height="48" rx="2"/><text class="f-aid" x="640" y="179" text-anchor="middle">29</text><text class="f-asub" x="640" y="195" text-anchor="middle">type</text></g>
+<g class="mo-zcl-decode mo-zcl-decode-13"><text class="f-sub" x="24" y="362">type 0x29: a signed 16-bit integer, so two octets follow</text></g>
+<g class="mo-zcl-decode mo-zcl-decode-14"><rect class="f-amb" x="696" y="158" width="224" height="48" rx="2"/><text class="f-aid" x="808" y="179" text-anchor="middle">c4 09</text><text class="f-asub" x="808" y="195" text-anchor="middle">value</text></g>
+<g class="mo-zcl-decode mo-zcl-decode-15"><text class="f-sub" x="24" y="362">value 0x09c4, low octet first: 2500, hundredths of a degree</text></g>
+<g class="mo-zcl-decode mo-zcl-decode-16"><rect class="f-amb" x="920" y="158" width="112" height="48" rx="2"/><text class="f-aid" x="976" y="179" text-anchor="middle">…</text><text class="f-asub" x="976" y="195" text-anchor="middle">next</text></g>
+<g class="mo-zcl-decode mo-zcl-decode-17"><text class="f-sub" x="24" y="362">the frame ends: no next attribute</text></g>
+<rect class="f-blk" x="24" y="389" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="398">a field, its octets as sent</text>
+<rect class="f-gap" x="216.56" y="389" width="18" height="12" rx="1"/>
+<text class="f-sub" x="242.56" y="398">reserved, or not there</text>
+<style>.mo-zcl-decode { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-zcl-decode { animation-duration: 13s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-zcl-decode { animation-play-state: paused; }
+figure.diagram .mo-zcl-decode-still { opacity: 0; }
+figure.diagram .mo-zcl-decode-0 { animation-name: mo-zcl-decode-0; }
+figure.diagram .mo-zcl-decode-1 { animation-name: mo-zcl-decode-1; }
+figure.diagram .mo-zcl-decode-2 { animation-name: mo-zcl-decode-2; }
+figure.diagram .mo-zcl-decode-3 { animation-name: mo-zcl-decode-3; }
+figure.diagram .mo-zcl-decode-4 { animation-name: mo-zcl-decode-4; }
+figure.diagram .mo-zcl-decode-5 { animation-name: mo-zcl-decode-5; }
+figure.diagram .mo-zcl-decode-6 { animation-name: mo-zcl-decode-6; }
+figure.diagram .mo-zcl-decode-7 { animation-name: mo-zcl-decode-7; }
+figure.diagram .mo-zcl-decode-8 { animation-name: mo-zcl-decode-8; }
+figure.diagram .mo-zcl-decode-9 { animation-name: mo-zcl-decode-9; }
+figure.diagram .mo-zcl-decode-10 { animation-name: mo-zcl-decode-10; }
+figure.diagram .mo-zcl-decode-11 { animation-name: mo-zcl-decode-11; }
+figure.diagram .mo-zcl-decode-12 { animation-name: mo-zcl-decode-12; }
+figure.diagram .mo-zcl-decode-13 { animation-name: mo-zcl-decode-13; }
+figure.diagram .mo-zcl-decode-14 { animation-name: mo-zcl-decode-14; }
+figure.diagram .mo-zcl-decode-15 { animation-name: mo-zcl-decode-15; }
+figure.diagram .mo-zcl-decode-16 { animation-name: mo-zcl-decode-16; }
+figure.diagram .mo-zcl-decode-17 { animation-name: mo-zcl-decode-17; }
+}
+@keyframes mo-zcl-decode-0 { 0.000% { opacity: 0 } 2.385% { opacity: 0 } 3.769% { opacity: 1 } 22.385% { opacity: 1 } 23.769% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-decode-1 { 0.000% { opacity: 0 } 3.077% { opacity: 0 } 3.078% { opacity: 1 } 23.077% { opacity: 1 } 23.078% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-decode-2 { 0.000% { opacity: 0 } 5.462% { opacity: 0 } 6.846% { opacity: 1 } 22.385% { opacity: 1 } 23.769% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-decode-3 { 0.000% { opacity: 0 } 8.538% { opacity: 0 } 9.923% { opacity: 1 } 22.385% { opacity: 1 } 23.769% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-decode-4 { 0.000% { opacity: 0 } 11.615% { opacity: 0 } 13.000% { opacity: 1 } 22.385% { opacity: 1 } 23.769% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-decode-5 { 0.000% { opacity: 0 } 14.692% { opacity: 0 } 16.077% { opacity: 1 } 22.385% { opacity: 1 } 23.769% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-decode-6 { 0.000% { opacity: 0 } 22.385% { opacity: 0 } 23.769% { opacity: 1 } 33.923% { opacity: 1 } 35.308% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-decode-7 { 0.000% { opacity: 0 } 23.077% { opacity: 0 } 23.078% { opacity: 1 } 34.615% { opacity: 1 } 34.616% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-decode-8 { 0.000% { opacity: 0 } 33.923% { opacity: 0 } 35.308% { opacity: 1 } 45.462% { opacity: 1 } 46.846% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-decode-9 { 0.000% { opacity: 0 } 34.615% { opacity: 0 } 34.616% { opacity: 1 } 46.154% { opacity: 1 } 46.155% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-decode-10 { 0.000% { opacity: 0 } 45.462% { opacity: 0 } 46.846% { opacity: 1 } 57.000% { opacity: 1 } 58.385% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-decode-11 { 0.000% { opacity: 0 } 46.154% { opacity: 0 } 46.155% { opacity: 1 } 57.692% { opacity: 1 } 57.693% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-decode-12 { 0.000% { opacity: 0 } 57.000% { opacity: 0 } 58.385% { opacity: 1 } 68.538% { opacity: 1 } 69.923% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-decode-13 { 0.000% { opacity: 0 } 57.692% { opacity: 0 } 57.693% { opacity: 1 } 69.231% { opacity: 1 } 69.232% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-decode-14 { 0.000% { opacity: 0 } 68.538% { opacity: 0 } 69.923% { opacity: 1 } 80.077% { opacity: 1 } 81.462% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-decode-15 { 0.000% { opacity: 0 } 69.231% { opacity: 0 } 69.232% { opacity: 1 } 80.769% { opacity: 1 } 80.770% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-decode-16 { 0.000% { opacity: 0 } 80.077% { opacity: 0 } 81.462% { opacity: 1 } 91.615% { opacity: 1 } 93.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-zcl-decode-17 { 0.000% { opacity: 0 } 80.769% { opacity: 0 } 80.770% { opacity: 1 } 92.308% { opacity: 1 } 92.309% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

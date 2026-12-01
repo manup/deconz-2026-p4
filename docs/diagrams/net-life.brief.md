@@ -11,5 +11,8 @@ Arrows:    load -> STARTING (kept, or new on a named channel); load -> SCANNING 
            UP <-> LOST; stop: UP or LOST -> last save -> STOPPING -> STOPPED, other states
            straight to STOPPING
 Highlight: start fails: nothing is formed over a kept network
+Motion:    on the site, a first run played: nothing kept and no channel, so SCANNING, STARTING,
+           UP, the RCP lost and back, a stop through the last save to STOPPED; each state lit
+           1.8 s in a loop of 22 s. States follow events, not timers: not to scale.
 Left out:  IDLE, SCANNING -> FAILED, the periodic save's policy, what the supervisor hears,
            the stack's own events

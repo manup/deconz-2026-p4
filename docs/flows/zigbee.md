@@ -14,7 +14,13 @@ The network thread runs the stack and talks to the radio, but knows nothing abou
 
 Once the device layer has found the sender, no single sender owns the frame. Everything waiting on that device sees it.
 
-Joins, leaves, address changes and polls from sleeping devices come up as net messages of their own, not as frames. A poll means the device is listening right now, so whatever waits to be sent to it goes out.
+Joins, leaves, address changes and polls from sleeping devices come up as net messages of their own, not as frames.
+
+![A sequence across the device layer, net, phoscon_zbstack with the RCP, and a new device. The device joins and announces itself to the stack, which passes the join up through net as NET_M_JOINED; the device layer adds the device and starts the interview. Then four questions and their answers cross net and the stack: the node descriptor, the active endpoints, each endpoint's simple descriptor, and Basic's manufacturer and model. A DDF matches, and the binding round sends its bindings and its reporting configuration. Last, highlighted, the device reports its attributes by itself.](../images/zigbee-join.png)
+
+![A sequence across the device layer, net, phoscon_zbstack as the parent, and a sleeping device. An item read for the sleeper is due but waits. The sleeper wakes and polls; the stack passes the poll up through net, and NET_M_POLLED, highlighted, tells the device layer the device listens now. What waits for it is sent: the request goes through net to the stack, which holds it for the child. When the sleeper polls again soon after, the frame goes out as the poll's answer, and the device's answer comes up like any frame.](../images/zigbee-poll.png)
+
+A sleeper whose parent is a router polls the router, which holds its frames instead.
 
 ## Sending
 
@@ -22,7 +28,7 @@ Joins, leaves, address changes and polls from sleeping devices come up as net me
 
 Every request gets exactly one confirm, whether the frame went out, failed, or never got that far.
 
-Each sender decides for itself whether a device can be sent to right now. A sleeping device is sent to only just after it was heard.
+Each sender decides for itself whether a device can be sent to right now.
 
 ## Layers
 
@@ -60,11 +66,14 @@ An answer comes back at three levels, and each finds what was sent in its own wa
 - **A device's reply** comes up as an indication like any other frame. Only the device layer decides whether a frame is a reply. Each sender waiting on that device looks for its own by cluster and sequence number, and takes it even if it comes before the confirm.
 - **The REST client** gets the request's id at once. Later it learns on the WebSocket, under the same id, how the request ended.
 
+![A sequence between a counter, an item read, a request and one light. The item read takes number 41 from the counter and sends Read Attributes with it; the request takes 42 and sends Move to Level. The light answers the command first with a Default Response numbered 42, which reaches the request, and then the read with its response numbered 41, which reaches the item read; both answers are highlighted as matched.](../images/zigbee-seq.png)
+
+Every ZCL frame p4 starts, zcl_server's own among them, takes its number from this one counter, so two answers from one device never mix.
+
 A request ends when its items are at their targets. It usually sees that in the device's own frames, once the DDF has set the items. A Default Response that refuses one of its commands ends it early, as refused.
 
 ## Rules
 
-- Item reads and a request's frames take their ZCL sequence numbers from one counter, so the answer to one is never taken for the answer to another.
 - Net messages carry only p4's own types, never the stack's.
 
 ## Related docs

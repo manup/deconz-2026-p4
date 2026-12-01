@@ -22,9 +22,7 @@
 <rect class="f-blk" x="740" y="242" width="168" height="52" rx="2"/>
 <text class="f-id" x="752" y="265">LOST</text>
 <text class="f-sub" x="752" y="281">the RCP is away</text>
-<rect class="f-amb" x="40" y="352" width="168" height="52" rx="2"/>
-<text class="f-aid" x="52" y="375">start fails</text>
-<text class="f-asub" x="52" y="391">nothing is formed over it</text>
+<g class="mo-net-life-still"><rect class="f-amb" x="40" y="352" width="168" height="52" rx="2"/><text class="f-aid" x="52" y="375">start fails</text><text class="f-asub" x="52" y="391">nothing is formed over it</text></g>
 <rect class="f-blk" x="500" y="352" width="168" height="52" rx="2"/>
 <text class="f-id" x="512" y="375">FAILED</text>
 <text class="f-sub" x="512" y="391">did not come up</text>
@@ -70,4 +68,88 @@
 <text class="f-sub" x="429.84" y="574">a kept network is never replaced</text>
 <path class="f-out" d="M622.8 571 L640.8 571"/>
 <text class="f-sub" x="648.8" y="574">a transition</text>
+<g class="mo-net-life mo-net-life-0"><rect class="f-blk" x="40" y="352" width="168" height="52" rx="2"/><text class="f-id" x="52" y="375">start fails</text><text class="f-sub" x="52" y="391">nothing is formed over it</text></g>
+<g class="mo-net-life mo-net-life-1"><rect class="f-amb" x="40" y="122" width="168" height="52" rx="2"/><text class="f-aid" x="52" y="145">load</text><text class="f-asub" x="52" y="161">the kept network, if any</text></g>
+<g class="mo-net-life mo-net-life-2"><path d="M168 175 L168 268 L268 268" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-net-life mo-net-life-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-net-life mo-net-life-4"><rect class="f-amb" x="270" y="242" width="168" height="52" rx="2"/><text class="f-aid" x="282" y="265">SCANNING</text><text class="f-asub" x="282" y="281">picks the channel</text></g>
+<g class="mo-net-life mo-net-life-5"><path d="M439 268 L540 268 L540 176" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-net-life mo-net-life-6"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-net-life mo-net-life-7"><rect class="f-amb" x="500" y="122" width="168" height="52" rx="2"/><text class="f-aid" x="512" y="145">STARTING</text><text class="f-asub" x="512" y="161">the RCP comes up</text></g>
+<g class="mo-net-life mo-net-life-8"><path d="M669 148 L738 148" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-net-life mo-net-life-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-net-life mo-net-life-10"><rect class="f-amb" x="740" y="122" width="168" height="52" rx="2"/><text class="f-aid" x="752" y="145">UP</text><text class="f-asub" x="752" y="161">saved now, then when due</text></g>
+<g class="mo-net-life mo-net-life-11"><path d="M790 175 L790 240" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-net-life mo-net-life-12"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-net-life mo-net-life-13"><rect class="f-amb" x="740" y="242" width="168" height="52" rx="2"/><text class="f-aid" x="752" y="265">LOST</text><text class="f-asub" x="752" y="281">the RCP is away</text></g>
+<g class="mo-net-life mo-net-life-14"><path d="M850 241 L850 176" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-net-life mo-net-life-15"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-net-life mo-net-life-16"><rect class="f-amb" x="740" y="122" width="168" height="52" rx="2"/><text class="f-aid" x="752" y="145">UP</text><text class="f-asub" x="752" y="161">saved now, then when due</text></g>
+<g class="mo-net-life mo-net-life-17"><path d="M860 295 L860 480" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-net-life mo-net-life-18"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-net-life mo-net-life-19"><rect class="f-amb" x="740" y="482" width="168" height="52" rx="2"/><text class="f-aid" x="752" y="505">last save</text><text class="f-asub" x="752" y="521">the network as it is</text></g>
+<g class="mo-net-life mo-net-life-20"><path d="M739 508 L670 508" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-net-life mo-net-life-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-net-life mo-net-life-22"><rect class="f-amb" x="500" y="482" width="168" height="52" rx="2"/><text class="f-aid" x="512" y="505">STOPPING</text><text class="f-asub" x="512" y="521">requests flushed</text></g>
+<g class="mo-net-life mo-net-life-23"><path d="M499 508 L440 508" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-net-life mo-net-life-24"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-net-life mo-net-life-25"><rect class="f-amb" x="270" y="482" width="168" height="52" rx="2"/><text class="f-aid" x="282" y="512.5">STOPPED</text></g>
+<style>.mo-net-life { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-net-life { animation-duration: 22s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-net-life { animation-play-state: paused; }
+figure.diagram .mo-net-life-still { opacity: 0; }
+figure.diagram .mo-net-life-0 { animation-name: mo-net-life-0; }
+figure.diagram .mo-net-life-1 { animation-name: mo-net-life-1; }
+figure.diagram .mo-net-life-2 { animation-name: mo-net-life-2; }
+figure.diagram .mo-net-life-3 { animation-name: mo-net-life-3; }
+figure.diagram .mo-net-life-4 { animation-name: mo-net-life-4; }
+figure.diagram .mo-net-life-5 { animation-name: mo-net-life-5; }
+figure.diagram .mo-net-life-6 { animation-name: mo-net-life-6; }
+figure.diagram .mo-net-life-7 { animation-name: mo-net-life-7; }
+figure.diagram .mo-net-life-8 { animation-name: mo-net-life-8; }
+figure.diagram .mo-net-life-9 { animation-name: mo-net-life-9; }
+figure.diagram .mo-net-life-10 { animation-name: mo-net-life-10; }
+figure.diagram .mo-net-life-11 { animation-name: mo-net-life-11; }
+figure.diagram .mo-net-life-12 { animation-name: mo-net-life-12; }
+figure.diagram .mo-net-life-13 { animation-name: mo-net-life-13; }
+figure.diagram .mo-net-life-14 { animation-name: mo-net-life-14; }
+figure.diagram .mo-net-life-15 { animation-name: mo-net-life-15; }
+figure.diagram .mo-net-life-16 { animation-name: mo-net-life-16; }
+figure.diagram .mo-net-life-17 { animation-name: mo-net-life-17; }
+figure.diagram .mo-net-life-18 { animation-name: mo-net-life-18; }
+figure.diagram .mo-net-life-19 { animation-name: mo-net-life-19; }
+figure.diagram .mo-net-life-20 { animation-name: mo-net-life-20; }
+figure.diagram .mo-net-life-21 { animation-name: mo-net-life-21; }
+figure.diagram .mo-net-life-22 { animation-name: mo-net-life-22; }
+figure.diagram .mo-net-life-23 { animation-name: mo-net-life-23; }
+figure.diagram .mo-net-life-24 { animation-name: mo-net-life-24; }
+figure.diagram .mo-net-life-25 { animation-name: mo-net-life-25; }
+}
+@keyframes mo-net-life-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 99.909% { opacity: 1 } 99.910% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-life-1 { 0.000% { opacity: 0 } 1.409% { opacity: 0 } 2.227% { opacity: 1 } 9.591% { opacity: 1 } 10.409% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-life-2 { 0.000% { opacity: 0 } 9.591% { opacity: 0 } 10.409% { opacity: 1 } 11.864% { opacity: 1 } 12.682% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-life-3 { 0.000% { opacity: 0; transform: translate(168px, 175px) } 9.636% { opacity: 0; transform: translate(168px, 175px) } 10.000% { opacity: 1; transform: translate(168px, 175px) } 11.095% { opacity: 1; transform: translate(168px, 268px) } 12.273% { opacity: 1; transform: translate(268px, 268px) } 12.636% { opacity: 0; transform: translate(268px, 268px) } 100.000% { opacity: 0; transform: translate(268px, 268px) } }
+@keyframes mo-net-life-4 { 0.000% { opacity: 0 } 11.864% { opacity: 0 } 12.682% { opacity: 1 } 20.045% { opacity: 1 } 20.864% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-life-5 { 0.000% { opacity: 0 } 20.045% { opacity: 0 } 20.864% { opacity: 1 } 22.318% { opacity: 1 } 23.136% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-life-6 { 0.000% { opacity: 0; transform: translate(439px, 268px) } 20.091% { opacity: 0; transform: translate(439px, 268px) } 20.455% { opacity: 1; transform: translate(439px, 268px) } 21.644% { opacity: 1; transform: translate(540px, 268px) } 22.727% { opacity: 1; transform: translate(540px, 176px) } 23.091% { opacity: 0; transform: translate(540px, 176px) } 100.000% { opacity: 0; transform: translate(540px, 176px) } }
+@keyframes mo-net-life-7 { 0.000% { opacity: 0 } 22.318% { opacity: 0 } 23.136% { opacity: 1 } 30.500% { opacity: 1 } 31.318% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-life-8 { 0.000% { opacity: 0 } 30.500% { opacity: 0 } 31.318% { opacity: 1 } 32.773% { opacity: 1 } 33.591% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-life-9 { 0.000% { opacity: 0; transform: translate(669px, 148px) } 30.545% { opacity: 0; transform: translate(669px, 148px) } 30.909% { opacity: 1; transform: translate(669px, 148px) } 33.182% { opacity: 1; transform: translate(738px, 148px) } 33.545% { opacity: 0; transform: translate(738px, 148px) } 100.000% { opacity: 0; transform: translate(738px, 148px) } }
+@keyframes mo-net-life-10 { 0.000% { opacity: 0 } 32.773% { opacity: 0 } 33.591% { opacity: 1 } 40.955% { opacity: 1 } 41.773% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-life-11 { 0.000% { opacity: 0 } 40.955% { opacity: 0 } 41.773% { opacity: 1 } 43.227% { opacity: 1 } 44.045% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-life-12 { 0.000% { opacity: 0; transform: translate(790px, 175px) } 41.000% { opacity: 0; transform: translate(790px, 175px) } 41.364% { opacity: 1; transform: translate(790px, 175px) } 43.636% { opacity: 1; transform: translate(790px, 240px) } 44.000% { opacity: 0; transform: translate(790px, 240px) } 100.000% { opacity: 0; transform: translate(790px, 240px) } }
+@keyframes mo-net-life-13 { 0.000% { opacity: 0 } 43.227% { opacity: 0 } 44.045% { opacity: 1 } 51.409% { opacity: 1 } 52.227% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-life-14 { 0.000% { opacity: 0 } 51.409% { opacity: 0 } 52.227% { opacity: 1 } 53.682% { opacity: 1 } 54.500% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-life-15 { 0.000% { opacity: 0; transform: translate(850px, 241px) } 51.455% { opacity: 0; transform: translate(850px, 241px) } 51.818% { opacity: 1; transform: translate(850px, 241px) } 54.091% { opacity: 1; transform: translate(850px, 176px) } 54.455% { opacity: 0; transform: translate(850px, 176px) } 100.000% { opacity: 0; transform: translate(850px, 176px) } }
+@keyframes mo-net-life-16 { 0.000% { opacity: 0 } 53.682% { opacity: 0 } 54.500% { opacity: 1 } 61.864% { opacity: 1 } 62.682% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-life-17 { 0.000% { opacity: 0 } 61.864% { opacity: 0 } 62.682% { opacity: 1 } 64.136% { opacity: 1 } 64.955% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-life-18 { 0.000% { opacity: 0; transform: translate(860px, 295px) } 61.909% { opacity: 0; transform: translate(860px, 295px) } 62.273% { opacity: 1; transform: translate(860px, 295px) } 64.545% { opacity: 1; transform: translate(860px, 480px) } 64.909% { opacity: 0; transform: translate(860px, 480px) } 100.000% { opacity: 0; transform: translate(860px, 480px) } }
+@keyframes mo-net-life-19 { 0.000% { opacity: 0 } 64.136% { opacity: 0 } 64.955% { opacity: 1 } 72.318% { opacity: 1 } 73.136% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-life-20 { 0.000% { opacity: 0 } 72.318% { opacity: 0 } 73.136% { opacity: 1 } 74.591% { opacity: 1 } 75.409% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-life-21 { 0.000% { opacity: 0; transform: translate(739px, 508px) } 72.364% { opacity: 0; transform: translate(739px, 508px) } 72.727% { opacity: 1; transform: translate(739px, 508px) } 75.000% { opacity: 1; transform: translate(670px, 508px) } 75.364% { opacity: 0; transform: translate(670px, 508px) } 100.000% { opacity: 0; transform: translate(670px, 508px) } }
+@keyframes mo-net-life-22 { 0.000% { opacity: 0 } 74.591% { opacity: 0 } 75.409% { opacity: 1 } 82.773% { opacity: 1 } 83.591% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-life-23 { 0.000% { opacity: 0 } 82.773% { opacity: 0 } 83.591% { opacity: 1 } 85.045% { opacity: 1 } 85.864% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-life-24 { 0.000% { opacity: 0; transform: translate(499px, 508px) } 82.818% { opacity: 0; transform: translate(499px, 508px) } 83.182% { opacity: 1; transform: translate(499px, 508px) } 85.455% { opacity: 1; transform: translate(440px, 508px) } 85.818% { opacity: 0; transform: translate(440px, 508px) } 100.000% { opacity: 0; transform: translate(440px, 508px) } }
+@keyframes mo-net-life-25 { 0.000% { opacity: 0 } 85.045% { opacity: 0 } 85.864% { opacity: 1 } 98.227% { opacity: 1 } 99.045% { opacity: 0 } 100.000% { opacity: 0 } }</style>
 </svg>

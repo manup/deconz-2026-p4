@@ -1,0 +1,157 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="478" viewBox="-24 0 1120 478"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">WHEN THE NETWORK IS WRITTEN</text>
+<text class="f-lead" x="24" y="54">captured every second, written by what changed: at once, before a counter runs too far, or after ten quiet minutes (not to scale)</text>
+<text class="f-lab" x="24" y="102">captured</text>
+<text class="f-sub" x="24" y="117">every second</text>
+<path class="f-rule" d="M236 98 L1040 98"/>
+<path class="f-out" d="M242 92 L242 104"/>
+<path class="f-out" d="M256 92 L256 104"/>
+<path class="f-out" d="M270 92 L270 104"/>
+<path class="f-out" d="M284 92 L284 104"/>
+<path class="f-out" d="M298 92 L298 104"/>
+<path class="f-out" d="M312 92 L312 104"/>
+<path class="f-out" d="M326 92 L326 104"/>
+<path class="f-out" d="M340 92 L340 104"/>
+<path class="f-out" d="M354 92 L354 104"/>
+<path class="f-out" d="M368 92 L368 104"/>
+<path class="f-out" d="M382 92 L382 104"/>
+<path class="f-out" d="M396 92 L396 104"/>
+<path class="f-out" d="M410 92 L410 104"/>
+<path class="f-out" d="M424 92 L424 104"/>
+<path class="f-out" d="M438 92 L438 104"/>
+<path class="f-out" d="M452 92 L452 104"/>
+<path class="f-out" d="M466 92 L466 104"/>
+<path class="f-out" d="M480 92 L480 104"/>
+<path class="f-out" d="M494 92 L494 104"/>
+<path class="f-out" d="M508 92 L508 104"/>
+<path class="f-out" d="M522 92 L522 104"/>
+<path class="f-out" d="M536 92 L536 104"/>
+<path class="f-out" d="M550 92 L550 104"/>
+<path class="f-out" d="M564 92 L564 104"/>
+<path class="f-out" d="M578 92 L578 104"/>
+<path class="f-out" d="M592 92 L592 104"/>
+<path class="f-out" d="M606 92 L606 104"/>
+<path class="f-out" d="M620 92 L620 104"/>
+<path class="f-out" d="M634 92 L634 104"/>
+<path class="f-out" d="M648 92 L648 104"/>
+<path class="f-out" d="M662 92 L662 104"/>
+<path class="f-out" d="M676 92 L676 104"/>
+<path class="f-out" d="M690 92 L690 104"/>
+<path class="f-out" d="M704 92 L704 104"/>
+<path class="f-out" d="M718 92 L718 104"/>
+<path class="f-out" d="M732 92 L732 104"/>
+<path class="f-out" d="M746 92 L746 104"/>
+<path class="f-out" d="M760 92 L760 104"/>
+<path class="f-out" d="M774 92 L774 104"/>
+<path class="f-out" d="M788 92 L788 104"/>
+<path class="f-out" d="M802 92 L802 104"/>
+<path class="f-out" d="M816 92 L816 104"/>
+<path class="f-out" d="M830 92 L830 104"/>
+<path class="f-out" d="M844 92 L844 104"/>
+<path class="f-out" d="M858 92 L858 104"/>
+<path class="f-out" d="M872 92 L872 104"/>
+<path class="f-out" d="M886 92 L886 104"/>
+<path class="f-out" d="M900 92 L900 104"/>
+<path class="f-out" d="M914 92 L914 104"/>
+<path class="f-out" d="M928 92 L928 104"/>
+<path class="f-out" d="M942 92 L942 104"/>
+<path class="f-out" d="M956 92 L956 104"/>
+<path class="f-out" d="M970 92 L970 104"/>
+<path class="f-out" d="M984 92 L984 104"/>
+<path class="f-out" d="M998 92 L998 104"/>
+<path class="f-out" d="M1012 92 L1012 104"/>
+<path class="f-out" d="M1026 92 L1026 104"/>
+<text class="f-lab" x="24" y="166">what it is</text>
+<text class="f-sub" x="24" y="181">keys, link keys, children</text>
+<path class="f-rule" d="M236 162 L1040 162"/>
+<circle class="k-ink" cx="440" cy="162" r="5"/>
+<text class="f-msg" x="428" y="154" text-anchor="end">a device joins</text>
+<text class="f-lab" x="24" y="252">counters</text>
+<text class="f-sub" x="24" y="267">run since written</text>
+<path class="f-rule" d="M236 248 L1040 248"/>
+<path class="f-back" d="M236 188 L1040 188"/>
+<text class="f-sub" x="452" y="182">a quarter of the counter bank</text>
+<path class="f-out" d="M256 248 L440 218 L440 248 L676 188 L676 248 L986 230 L986 248 L1040 245"/>
+<text class="f-lab" x="24" y="324">the rest</text>
+<text class="f-sub" x="24" y="339">windows, sequence numbers</text>
+<path class="f-rule" d="M236 320 L1040 320"/>
+<circle class="k-ink" cx="250" cy="312" r="2"/>
+<circle class="k-ink" cx="272" cy="312" r="2"/>
+<circle class="k-ink" cx="294" cy="312" r="2"/>
+<circle class="k-ink" cx="316" cy="312" r="2"/>
+<circle class="k-ink" cx="338" cy="312" r="2"/>
+<circle class="k-ink" cx="360" cy="312" r="2"/>
+<circle class="k-ink" cx="382" cy="312" r="2"/>
+<circle class="k-ink" cx="404" cy="312" r="2"/>
+<circle class="k-ink" cx="426" cy="312" r="2"/>
+<circle class="k-ink" cx="448" cy="312" r="2"/>
+<circle class="k-ink" cx="470" cy="312" r="2"/>
+<circle class="k-ink" cx="492" cy="312" r="2"/>
+<circle class="k-ink" cx="514" cy="312" r="2"/>
+<circle class="k-ink" cx="536" cy="312" r="2"/>
+<circle class="k-ink" cx="558" cy="312" r="2"/>
+<circle class="k-ink" cx="580" cy="312" r="2"/>
+<circle class="k-ink" cx="602" cy="312" r="2"/>
+<circle class="k-ink" cx="624" cy="312" r="2"/>
+<circle class="k-ink" cx="646" cy="312" r="2"/>
+<circle class="k-ink" cx="668" cy="312" r="2"/>
+<circle class="k-ink" cx="690" cy="312" r="2"/>
+<circle class="k-ink" cx="712" cy="312" r="2"/>
+<circle class="k-ink" cx="734" cy="312" r="2"/>
+<circle class="k-ink" cx="756" cy="312" r="2"/>
+<circle class="k-ink" cx="778" cy="312" r="2"/>
+<circle class="k-ink" cx="800" cy="312" r="2"/>
+<circle class="k-ink" cx="822" cy="312" r="2"/>
+<circle class="k-ink" cx="844" cy="312" r="2"/>
+<circle class="k-ink" cx="866" cy="312" r="2"/>
+<circle class="k-ink" cx="888" cy="312" r="2"/>
+<circle class="k-ink" cx="910" cy="312" r="2"/>
+<circle class="k-ink" cx="932" cy="312" r="2"/>
+<circle class="k-ink" cx="954" cy="312" r="2"/>
+<circle class="k-ink" cx="976" cy="312" r="2"/>
+<circle class="k-ink" cx="998" cy="312" r="2"/>
+<circle class="k-ink" cx="1020" cy="312" r="2"/>
+<path class="f-br" d="M676 332 V338 H986 V332"/>
+<text class="f-num" x="831" y="351" text-anchor="middle">ten minutes since the last write</text>
+<text class="f-lab" x="24" y="402">written</text>
+<text class="f-sub" x="24" y="417">a job to the store</text>
+<path class="f-rule" d="M236 398 L1040 398"/>
+<rect class="f-now" x="250" y="389" width="12" height="18" rx="1"/>
+<path class="f-life" d="M256 106 L256 388"/>
+<text class="f-sub" x="256" y="424" text-anchor="middle">up: at once</text>
+<rect class="f-now" x="434" y="389" width="12" height="18" rx="1"/>
+<path class="f-life" d="M440 106 L440 388"/>
+<text class="f-sub" x="440" y="424" text-anchor="middle">the next capture</text>
+<rect class="f-now" x="670" y="389" width="12" height="18" rx="1"/>
+<path class="f-life" d="M676 106 L676 388"/>
+<text class="f-sub" x="676" y="424" text-anchor="middle">counter at the margin</text>
+<rect class="f-now" x="980" y="389" width="12" height="18" rx="1"/>
+<path class="f-life" d="M986 106 L986 388"/>
+<text class="f-sub" x="986" y="424" text-anchor="end">quiet, but changed</text>
+<rect class="f-now" x="27" y="453" width="12" height="12" rx="2"/>
+<text class="f-sub" x="50" y="462">a write</text>
+<path class="f-out" d="M110.96 459 L128.96 459"/>
+<text class="f-sub" x="136.96" y="462">a counter's run since the last write</text>
+<path class="f-back" d="M351.04 459 L369.04 459"/>
+<text class="f-sub" x="377.04" y="462">the margin: written before it</text>
+<g class="mo-net-save mo-net-save-0"><path d="M0 84 V410" style="fill: none; stroke: var(--amber); stroke-width: 2"/></g>
+<g class="mo-net-save mo-net-save-1"><rect class="f-now" x="245" y="384" width="22" height="28" rx="2"/></g>
+<g class="mo-net-save mo-net-save-2"><rect class="f-now" x="429" y="384" width="22" height="28" rx="2"/></g>
+<g class="mo-net-save mo-net-save-3"><rect class="f-now" x="665" y="384" width="22" height="28" rx="2"/></g>
+<g class="mo-net-save mo-net-save-4"><rect class="f-now" x="975" y="384" width="22" height="28" rx="2"/></g>
+<style>.mo-net-save { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-net-save { animation-duration: 14s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-net-save { animation-play-state: paused; }
+figure.diagram .mo-net-save-0 { animation-name: mo-net-save-0; }
+figure.diagram .mo-net-save-1 { animation-name: mo-net-save-1; }
+figure.diagram .mo-net-save-2 { animation-name: mo-net-save-2; }
+figure.diagram .mo-net-save-3 { animation-name: mo-net-save-3; }
+figure.diagram .mo-net-save-4 { animation-name: mo-net-save-4; }
+}
+@keyframes mo-net-save-0 { 0.000% { opacity: 0; transform: translate(236px, 0px) } 3.714% { opacity: 0; transform: translate(236px, 0px) } 4.286% { opacity: 1; transform: translate(236px, 0px) } 90.000% { opacity: 1; transform: translate(1040px, 0px) } 90.571% { opacity: 0; transform: translate(1040px, 0px) } 100.000% { opacity: 0; transform: translate(1040px, 0px) } }
+@keyframes mo-net-save-1 { 0.000% { opacity: 0 } 5.775% { opacity: 0 } 7.061% { opacity: 1 } 15.775% { opacity: 1 } 17.061% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-save-2 { 0.000% { opacity: 0 } 25.391% { opacity: 0 } 26.677% { opacity: 1 } 35.391% { opacity: 1 } 36.677% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-save-3 { 0.000% { opacity: 0 } 50.551% { opacity: 0 } 51.837% { opacity: 1 } 60.551% { opacity: 1 } 61.837% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-net-save-4 { 0.000% { opacity: 0 } 83.600% { opacity: 0 } 84.886% { opacity: 1 } 93.600% { opacity: 1 } 94.886% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>
