@@ -18,7 +18,11 @@
    hidden or the canvas is out of sight. An instance opens at its inputs as they are,
    nothing eased. With reduced motion asked for, nothing eases or turns, and a once state
    is played to its end. The colours are the page's own tokens, read again when the theme
-   changes. */
+   changes.
+
+   A cycle gives a graphic its inputs over time, with no control: a list of steps, each a
+   set of inputs, each held for its time in turn and the first again after the last. The
+   cycles of one page run on one clock, so their offsets keep them apart. */
 
 import {ENUMS} from './grph.js';
 import {createRunner} from './grph-pose.js';
@@ -48,8 +52,8 @@ export function pageTheme(el, hairline) {
 /* A player of the graphic `draw(now)` poses and paints on `canvas`, false when it has
    nothing to paint yet; `themeRoot` the element whose tokens colour it, `hairline()` a
    hairline's width in the canvas's pixels; onEvent(chain, event, isGesture) told each event
-   an instance sends, and whether a gesture sent it. */
-export function createPlayer({canvas, themeRoot, hairline, reducedMotion, draw, onEvent}) {
+   an instance sends, and whether a gesture sent it; `easeMs` how long a number given eases. */
+export function createPlayer({canvas, themeRoot, hairline, reducedMotion, draw, onEvent, easeMs = EASE_MS}) {
     const runners = new Map();          /* an instance's chain, '17/4' → its runner */
     const pending = new Map();          /* inputs given before the instance was first drawn */
     let raf = 0;
@@ -127,7 +131,7 @@ export function createPlayer({canvas, themeRoot, hairline, reducedMotion, draw, 
     if (reducedMotion && reducedMotion.addEventListener)
         reducedMotion.addEventListener('change', () => {
             for (const runner of runners.values())
-                runner.easing(still() ? 0 : EASE_MS);
+                runner.easing(still() ? 0 : easeMs);
             request();
         });
 
@@ -160,7 +164,7 @@ export function createPlayer({canvas, themeRoot, hairline, reducedMotion, draw, 
                 if (pending.has(key))
                     apply(runner, chain, pending.get(key), now);
                 pending.delete(key);
-                runner.easing(still() ? 0 : EASE_MS);
+                runner.easing(still() ? 0 : easeMs);
             }
 
             return runners.get(key);
@@ -249,6 +253,123 @@ export function createPlayer({canvas, themeRoot, hairline, reducedMotion, draw, 
             clearTimeout(loopTimer);
             raf = 0;
             loopTimer = 0;
+        },
+    };
+}
+
+/* Where `cycle` is `t` ms after it began, {step, next}: the index of the step it shows and
+   when the step after it begins, Infinity for a cycle of one step. A cycle is {steps,
+   every, offset}: `every` the ms each step is held, a number for all or one for each, and
+   the first step held `offset` ms longer the first time, so cycles of one pace stay apart. */
+export function cycleAt(cycle, t) {
+    const n = cycle.steps.length;
+    const holds = cycle.steps.map((s, i) => (Array.isArray(cycle.every) ? cycle.every[i] : cycle.every));
+    const period = holds.reduce((a, b) => a + b, 0);
+    const offset = cycle.offset || 0;
+
+    if (n < 2 || !(period > 0))
+        return {step: 0, next: Infinity};
+
+    if (t < offset + holds[0])
+        return {step: 0, next: offset + holds[0]};
+
+    const since = t - offset;
+    const into = since % period;
+    let step = 0;
+    let end = holds[0];
+
+    while (into >= end) {
+        step++;
+        end += holds[step];
+    }
+
+    return {step, next: t - into + end};
+}
+
+/* The cycles of a page on one clock: add(cycle, show) has show(step) told each step its
+   cycle comes to, the first at once; start() runs them from now, pause() holds the clock,
+   as while the page is hidden, and resume() goes on from where it held, each cycle shown
+   where it is with no step caught up on. `now`, `setTimer` and `clearTimer` are the
+   clock's, performance.now and setTimeout in a page. */
+export function createCycles({now, setTimer, clearTimer}) {
+    const cycles = [];                  /* {cycle, show, step} */
+    let elapsed = 0;                    /* ms run before the clock last went on */
+    let since = null;                   /* when it last went on; null while held */
+    let timer = 0;
+
+    const at = () => elapsed + (since === null ? 0 : now() - since);
+
+    function run() {
+        const t = at();
+        let next = Infinity;
+
+        timer = 0;
+
+        for (const c of cycles) {
+            const {step, next: due} = cycleAt(c.cycle, t);
+
+            if (step !== c.step) {
+                c.step = step;
+                c.show(step);
+            }
+
+            next = Math.min(next, due);
+        }
+
+        if (since !== null && next !== Infinity)
+            timer = setTimer(run, next - t);
+    }
+
+    function hold() {
+        if (timer)
+            clearTimer(timer);
+        timer = 0;
+    }
+
+    return {
+        add(cycle, show) {
+            cycles.push({cycle, show, step: 0});
+            show(0);
+        },
+
+        start() {
+            hold();
+            elapsed = 0;
+            since = now();
+            for (const c of cycles)
+                c.step = 0;
+            run();
+        },
+
+        pause() {
+            if (since === null)
+                return;
+            elapsed = at();
+            since = null;
+            hold();
+        },
+
+        resume() {
+            if (since !== null)
+                return;
+            since = now();
+            run();
+        },
+
+        /* Every cycle at its first step, the clock held there. */
+        reset() {
+            hold();
+            elapsed = 0;
+            since = null;
+            for (const c of cycles) {
+                if (c.step !== 0)
+                    c.show(0);
+                c.step = 0;
+            }
+        },
+
+        get isRunning() {
+            return since !== null;
         },
     };
 }
