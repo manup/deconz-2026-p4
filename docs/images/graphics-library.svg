@@ -1,0 +1,51 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="330" viewBox="-24 0 1120 330"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">WHICH FILE A NAME SERVES</text>
+<text class="f-lead" x="24" y="54">an upload before the shipped file of its name; the shipped one again once the upload is gone</text>
+<text class="f-cap" x="24" y="96">SHIPPED ONLY</text>
+<text class="f-cap" x="286" y="96">UPLOADED OVER IT</text>
+<text class="f-cap" x="548" y="96">THE UPLOAD DELETED</text>
+<text class="f-cap" x="810" y="96">THE SCAN AT START</text>
+<rect class="f-amb" x="24" y="112" width="238" height="46" rx="2"/>
+<text class="f-aid" x="36" y="132">plan/house.grph</text>
+<text class="f-asub" x="36" y="148">shipped: served</text>
+<rect class="f-gap" x="24" y="172" width="238" height="46" rx="2"/>
+<text class="f-id" x="36" y="192">no upload</text>
+<text class="f-sub" x="36" y="208">of its name</text>
+<text class="f-msg" x="24" y="244">GET: the shipped file</text>
+<text class="f-sub" x="24" y="261">DELETE: 403, a shipped file stays</text>
+<rect class="f-keep" x="286" y="112" width="238" height="46" rx="2"/>
+<text class="f-id" x="298" y="132">plan/house.grph</text>
+<text class="f-sub" x="298" y="148">shipped: hidden</text>
+<rect class="f-amb" x="286" y="172" width="238" height="46" rx="2"/>
+<text class="f-aid" x="298" y="192">plan/house.grph</text>
+<text class="f-asub" x="298" y="208">uploaded: served</text>
+<text class="f-msg" x="286" y="244">GET: the upload</text>
+<text class="f-sub" x="286" y="261">its PUT told as "changed"</text>
+<rect class="f-amb" x="548" y="112" width="238" height="46" rx="2"/>
+<text class="f-aid" x="560" y="132">plan/house.grph</text>
+<text class="f-asub" x="560" y="148">shipped: served again</text>
+<rect class="f-gap" x="548" y="172" width="238" height="46" rx="2"/>
+<text class="f-id" x="560" y="192">no upload</text>
+<text class="f-sub" x="560" y="208">of its name</text>
+<text class="f-msg" x="548" y="244">DELETE: 200</text>
+<text class="f-sub" x="548" y="261">told as "changed", the shipped hash</text>
+<rect class="f-blk" x="810" y="112" width="238" height="46" rx="2"/>
+<text class="f-id" x="822" y="132">plan/house.grph</text>
+<text class="f-sub" x="822" y="148">good: indexed, its SHA-1</text>
+<rect class="f-fail" x="810" y="172" width="238" height="46" rx="2"/>
+<text class="f-id" x="822" y="192">plan/old.grph</text>
+<text class="f-sub" x="822" y="208">refused by the check: left out</text>
+<rect class="f-gap" x="810" y="232" width="238" height="46" rx="2"/>
+<text class="f-id" x="822" y="252">.part/in-&lt;tag&gt;.part</text>
+<text class="f-sub" x="822" y="268">a run left it: removed</text>
+<rect class="f-keep" x="24" y="305" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="314">shipped: under --graphics-root, never written</text>
+<rect class="f-blk" x="311.6" y="305" width="18" height="12" rx="1"/>
+<text class="f-sub" x="337.6" y="314">uploaded or indexed</text>
+<rect class="f-amb" x="461.92" y="305" width="18" height="12" rx="1"/>
+<text class="f-sub" x="487.92" y="314">the file the name serves</text>
+<rect class="f-gap" x="638.64" y="305" width="18" height="12" rx="1"/>
+<text class="f-sub" x="664.64" y="314">none, or removed</text>
+<rect class="f-fail" x="776.12" y="305" width="12" height="12" rx="2"/>
+<text class="f-sub" x="799.12" y="314">left out</text>
+</svg>
