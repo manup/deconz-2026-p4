@@ -1,0 +1,99 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="552" viewBox="-24 0 1120 552"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<path class="f-life" d="M126 128 V506"/>
+<path class="f-life" d="M566 128 V506"/>
+<path class="f-life" d="M936 128 V506"/>
+<text class="f-title" x="24" y="34">A LIGHT'S STATE SET</text>
+<text class="f-lead" x="24" y="54">the success says the gateway took it; the changed event says the light did it</text>
+<rect class="f-hd" x="26" y="86" width="200" height="40" rx="2"/>
+<text class="f-head" x="126" y="103" text-anchor="middle">client</text>
+<text class="f-sub" x="126" y="119" text-anchor="middle">REST and its event stream</text>
+<rect class="f-hd" x="466" y="86" width="200" height="40" rx="2"/>
+<text class="f-head" x="566" y="103" text-anchor="middle">gateway</text>
+<text class="f-sub" x="566" y="119" text-anchor="middle">p4</text>
+<rect class="f-hd" x="836" y="86" width="200" height="40" rx="2"/>
+<text class="f-head" x="936" y="103" text-anchor="middle">bulb 5</text>
+<text class="f-sub" x="936" y="119" text-anchor="middle">over Zigbee</text>
+<text class="f-msg" x="138" y="158">PUT /lights/5/state {"bri": 254}</text>
+<path class="f-out" d="M128 164 L564 164" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="554" y="192" text-anchor="end">[{"success": {"/lights/5/state/bri": 254}}]</text>
+<path class="f-back" d="M564 198 L128 198" marker-end="url(#a-line)"/>
+<rect class="f-now" x="152" y="191" width="8" height="14" rx="1"/>
+<text class="f-sub" x="554" y="213" text-anchor="end">the commands taken, not yet done</text>
+<text class="f-msg" x="578" y="238">Move to Level, 254</text>
+<path class="f-out" d="M568 244 L934 244" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="578" y="259">as soon as the light may be sent to</text>
+<text class="f-msg" x="924" y="284" text-anchor="end">APS confirm</text>
+<path class="f-back" d="M934 290 L568 290" marker-end="url(#a-line)"/>
+<text class="f-sub" x="924" y="305" text-anchor="end">the frame is on its way</text>
+<text class="f-msg" x="138" y="330">GET /lights/5</text>
+<path class="f-out" d="M128 336 L564 336" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="554" y="364" text-anchor="end">"state": {"bri": 180, ...}</text>
+<path class="f-back" d="M564 370 L128 370" marker-end="url(#a-line)"/>
+<text class="f-sub" x="554" y="385" text-anchor="end">what the light said last</text>
+<text class="f-msg" x="924" y="410" text-anchor="end">Report Attributes, level 254</text>
+<path class="f-back" d="M934 416 L568 416" marker-end="url(#a-line)"/>
+<text class="f-sub" x="924" y="431" text-anchor="end">at the light's pace, or when read</text>
+<text class="f-msg" x="554" y="456" text-anchor="end">{"e": "changed", "r": "lights", "id": "5", ...}</text>
+<path class="f-back" d="M564 462 L128 462" marker-end="url(#a-line)"/>
+<rect class="f-now" x="152" y="455" width="8" height="14" rx="1"/>
+<text class="f-sub" x="554" y="477" text-anchor="end">its whole state, "bri": 254</text>
+<path class="f-out" d="M24 533 L42 533"/>
+<text class="f-sub" x="50" y="536">a request or a command</text>
+<path class="f-back" d="M190.16 533 L208.16 533"/>
+<text class="f-sub" x="216.16" y="536">an answer, a report, an event</text>
+<rect class="f-now" x="396.28" y="527" width="12" height="12" rx="2"/>
+<text class="f-sub" x="419.28" y="536">what a client waits for</text>
+<g class="mo-api-lights-change mo-api-lights-change-0"><path d="M128 164 L564 164" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-change mo-api-lights-change-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-change mo-api-lights-change-2"><path d="M564 198 L128 198" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-change mo-api-lights-change-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-change mo-api-lights-change-4"><path d="M568 244 L934 244" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-change mo-api-lights-change-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-change mo-api-lights-change-6"><path d="M934 290 L568 290" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-change mo-api-lights-change-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-change mo-api-lights-change-8"><path d="M128 336 L564 336" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-change mo-api-lights-change-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-change mo-api-lights-change-10"><path d="M564 370 L128 370" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-change mo-api-lights-change-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-change mo-api-lights-change-12"><path d="M934 416 L568 416" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-change mo-api-lights-change-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-change mo-api-lights-change-14"><path d="M564 462 L128 462" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-change mo-api-lights-change-15"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<style>.mo-api-lights-change { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-api-lights-change { animation-duration: 11s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-api-lights-change { animation-play-state: paused; }
+figure.diagram .mo-api-lights-change-0 { animation-name: mo-api-lights-change-0; }
+figure.diagram .mo-api-lights-change-1 { animation-name: mo-api-lights-change-1; }
+figure.diagram .mo-api-lights-change-2 { animation-name: mo-api-lights-change-2; }
+figure.diagram .mo-api-lights-change-3 { animation-name: mo-api-lights-change-3; }
+figure.diagram .mo-api-lights-change-4 { animation-name: mo-api-lights-change-4; }
+figure.diagram .mo-api-lights-change-5 { animation-name: mo-api-lights-change-5; }
+figure.diagram .mo-api-lights-change-6 { animation-name: mo-api-lights-change-6; }
+figure.diagram .mo-api-lights-change-7 { animation-name: mo-api-lights-change-7; }
+figure.diagram .mo-api-lights-change-8 { animation-name: mo-api-lights-change-8; }
+figure.diagram .mo-api-lights-change-9 { animation-name: mo-api-lights-change-9; }
+figure.diagram .mo-api-lights-change-10 { animation-name: mo-api-lights-change-10; }
+figure.diagram .mo-api-lights-change-11 { animation-name: mo-api-lights-change-11; }
+figure.diagram .mo-api-lights-change-12 { animation-name: mo-api-lights-change-12; }
+figure.diagram .mo-api-lights-change-13 { animation-name: mo-api-lights-change-13; }
+figure.diagram .mo-api-lights-change-14 { animation-name: mo-api-lights-change-14; }
+figure.diagram .mo-api-lights-change-15 { animation-name: mo-api-lights-change-15; }
+}
+@keyframes mo-api-lights-change-0 { 0.000% { opacity: 0 } 4.636% { opacity: 0 } 6.273% { opacity: 1 } 15.545% { opacity: 1 } 17.182% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-change-1 { 0.000% { opacity: 0; transform: translate(128px, 164px) } 4.727% { opacity: 0; transform: translate(128px, 164px) } 5.455% { opacity: 1; transform: translate(128px, 164px) } 9.545% { opacity: 1; transform: translate(564px, 164px) } 10.273% { opacity: 0; transform: translate(564px, 164px) } 100.000% { opacity: 0; transform: translate(564px, 164px) } }
+@keyframes mo-api-lights-change-2 { 0.000% { opacity: 0 } 15.545% { opacity: 0 } 17.182% { opacity: 1 } 26.455% { opacity: 1 } 28.091% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-change-3 { 0.000% { opacity: 0; transform: translate(564px, 198px) } 15.636% { opacity: 0; transform: translate(564px, 198px) } 16.364% { opacity: 1; transform: translate(564px, 198px) } 20.455% { opacity: 1; transform: translate(128px, 198px) } 21.182% { opacity: 0; transform: translate(128px, 198px) } 100.000% { opacity: 0; transform: translate(128px, 198px) } }
+@keyframes mo-api-lights-change-4 { 0.000% { opacity: 0 } 26.455% { opacity: 0 } 28.091% { opacity: 1 } 37.364% { opacity: 1 } 39.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-change-5 { 0.000% { opacity: 0; transform: translate(568px, 244px) } 26.545% { opacity: 0; transform: translate(568px, 244px) } 27.273% { opacity: 1; transform: translate(568px, 244px) } 31.364% { opacity: 1; transform: translate(934px, 244px) } 32.091% { opacity: 0; transform: translate(934px, 244px) } 100.000% { opacity: 0; transform: translate(934px, 244px) } }
+@keyframes mo-api-lights-change-6 { 0.000% { opacity: 0 } 37.364% { opacity: 0 } 39.000% { opacity: 1 } 48.273% { opacity: 1 } 49.909% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-change-7 { 0.000% { opacity: 0; transform: translate(934px, 290px) } 37.455% { opacity: 0; transform: translate(934px, 290px) } 38.182% { opacity: 1; transform: translate(934px, 290px) } 42.273% { opacity: 1; transform: translate(568px, 290px) } 43.000% { opacity: 0; transform: translate(568px, 290px) } 100.000% { opacity: 0; transform: translate(568px, 290px) } }
+@keyframes mo-api-lights-change-8 { 0.000% { opacity: 0 } 48.273% { opacity: 0 } 49.909% { opacity: 1 } 59.182% { opacity: 1 } 60.818% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-change-9 { 0.000% { opacity: 0; transform: translate(128px, 336px) } 48.364% { opacity: 0; transform: translate(128px, 336px) } 49.091% { opacity: 1; transform: translate(128px, 336px) } 53.182% { opacity: 1; transform: translate(564px, 336px) } 53.909% { opacity: 0; transform: translate(564px, 336px) } 100.000% { opacity: 0; transform: translate(564px, 336px) } }
+@keyframes mo-api-lights-change-10 { 0.000% { opacity: 0 } 59.182% { opacity: 0 } 60.818% { opacity: 1 } 70.091% { opacity: 1 } 71.727% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-change-11 { 0.000% { opacity: 0; transform: translate(564px, 370px) } 59.273% { opacity: 0; transform: translate(564px, 370px) } 60.000% { opacity: 1; transform: translate(564px, 370px) } 64.091% { opacity: 1; transform: translate(128px, 370px) } 64.818% { opacity: 0; transform: translate(128px, 370px) } 100.000% { opacity: 0; transform: translate(128px, 370px) } }
+@keyframes mo-api-lights-change-12 { 0.000% { opacity: 0 } 70.091% { opacity: 0 } 71.727% { opacity: 1 } 81.000% { opacity: 1 } 82.636% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-change-13 { 0.000% { opacity: 0; transform: translate(934px, 416px) } 70.182% { opacity: 0; transform: translate(934px, 416px) } 70.909% { opacity: 1; transform: translate(934px, 416px) } 75.000% { opacity: 1; transform: translate(568px, 416px) } 75.727% { opacity: 0; transform: translate(568px, 416px) } 100.000% { opacity: 0; transform: translate(568px, 416px) } }
+@keyframes mo-api-lights-change-14 { 0.000% { opacity: 0 } 81.000% { opacity: 0 } 82.636% { opacity: 1 } 91.909% { opacity: 1 } 93.545% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-change-15 { 0.000% { opacity: 0; transform: translate(564px, 462px) } 81.091% { opacity: 0; transform: translate(564px, 462px) } 81.818% { opacity: 1; transform: translate(564px, 462px) } 85.909% { opacity: 1; transform: translate(128px, 462px) } 86.636% { opacity: 0; transform: translate(128px, 462px) } 100.000% { opacity: 0; transform: translate(128px, 462px) } }</style>
+</svg>

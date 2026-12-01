@@ -1,0 +1,120 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="636" viewBox="-24 0 1120 636"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<path class="f-life" d="M110 128 V590"/>
+<path class="f-life" d="M474 128 V590"/>
+<path class="f-life" d="M750 128 V590"/>
+<path class="f-life" d="M950 128 V590"/>
+<text class="f-title" x="24" y="34">A GROUP SWITCHED</text>
+<text class="f-lead" x="24" y="54">one message to the group's address, which every light in it hears; then each light read back</text>
+<rect class="f-hd" x="20" y="86" width="180" height="40" rx="2"/>
+<text class="f-head" x="110" y="103" text-anchor="middle">client</text>
+<text class="f-sub" x="110" y="119" text-anchor="middle">REST and its event stream</text>
+<rect class="f-hd" x="384" y="86" width="180" height="40" rx="2"/>
+<text class="f-head" x="474" y="103" text-anchor="middle">gateway</text>
+<text class="f-sub" x="474" y="119" text-anchor="middle">p4</text>
+<rect class="f-hd" x="660" y="86" width="180" height="40" rx="2"/>
+<text class="f-head" x="750" y="103" text-anchor="middle">light 5</text>
+<text class="f-sub" x="750" y="119" text-anchor="middle">in group 3</text>
+<rect class="f-hd" x="860" y="86" width="180" height="40" rx="2"/>
+<text class="f-head" x="950" y="103" text-anchor="middle">light 6</text>
+<text class="f-sub" x="950" y="119" text-anchor="middle">in group 3</text>
+<text class="f-msg" x="122" y="158">PUT /groups/3/action {"on": true}</text>
+<path class="f-out" d="M112 164 L472 164" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="462" y="192" text-anchor="end">[{"success": {"/groups/3/action/on": true}}]</text>
+<path class="f-back" d="M472 198 L112 198" marker-end="url(#a-line)"/>
+<text class="f-sub" x="462" y="213" text-anchor="end">at once</text>
+<text class="f-msg" x="486" y="238">On, to group 3</text>
+<path class="f-out" d="M476 244 L948 244" marker-end="url(#a-ink)"/>
+<rect class="f-now" x="916" y="237" width="8" height="14" rx="1"/>
+<text class="f-sub" x="486" y="259">one groupcast: both lights hear it</text>
+<circle class="k-ink" cx="750" cy="244" r="4"/>
+<path class="f-out" d="M476 284 L502 284 L502 298 L476 298" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="510" y="295">wait 1.4 s</text>
+<text class="f-sub" x="510" y="309">the transition, 0.4 s for the groupcast, 1 s</text>
+<text class="f-msg" x="486" y="334">read its state</text>
+<path class="f-out" d="M476 340 L748 340" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="486" y="355">at its next turn</text>
+<text class="f-msg" x="738" y="380" text-anchor="end">on</text>
+<path class="f-back" d="M748 386 L476 386" marker-end="url(#a-line)"/>
+<text class="f-msg" x="462" y="414" text-anchor="end">"state": {"all_on": false, "any_on": true}</text>
+<path class="f-back" d="M472 420 L112 420" marker-end="url(#a-line)"/>
+<text class="f-sub" x="462" y="435" text-anchor="end">group 3's changed event</text>
+<text class="f-msg" x="486" y="460">read its state</text>
+<path class="f-out" d="M476 466 L948 466" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="486" y="481">250 ms after the last</text>
+<text class="f-msg" x="938" y="506" text-anchor="end">on</text>
+<path class="f-back" d="M948 512 L476 512" marker-end="url(#a-line)"/>
+<text class="f-msg" x="462" y="540" text-anchor="end">"state": {"all_on": true, "any_on": true}</text>
+<path class="f-back" d="M472 546 L112 546" marker-end="url(#a-line)"/>
+<text class="f-sub" x="462" y="561" text-anchor="end">and again, all on now</text>
+<path class="f-out" d="M24 617 L42 617"/>
+<text class="f-sub" x="50" y="620">a request, a command, a read</text>
+<path class="f-back" d="M221.84 617 L239.84 617"/>
+<text class="f-sub" x="247.84" y="620">an answer, a report, an event</text>
+<rect class="f-now" x="427.96" y="611" width="12" height="12" rx="2"/>
+<text class="f-sub" x="450.96" y="620">one message for the whole group</text>
+<g class="mo-api-groups-action mo-api-groups-action-0"><path d="M112 164 L472 164" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-2"><path d="M472 198 L112 198" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-4"><path d="M476 244 L948 244" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-6"><path d="M476 284 L502 284 L502 298 L476 298" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-8"><path d="M476 340 L748 340" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-10"><path d="M748 386 L476 386" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-12"><path d="M472 420 L112 420" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-14"><path d="M476 466 L948 466" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-15"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-16"><path d="M948 512 L476 512" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-17"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-18"><path d="M472 546 L112 546" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-groups-action mo-api-groups-action-19"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<style>.mo-api-groups-action { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-api-groups-action { animation-duration: 12s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-api-groups-action { animation-play-state: paused; }
+figure.diagram .mo-api-groups-action-0 { animation-name: mo-api-groups-action-0; }
+figure.diagram .mo-api-groups-action-1 { animation-name: mo-api-groups-action-1; }
+figure.diagram .mo-api-groups-action-2 { animation-name: mo-api-groups-action-2; }
+figure.diagram .mo-api-groups-action-3 { animation-name: mo-api-groups-action-3; }
+figure.diagram .mo-api-groups-action-4 { animation-name: mo-api-groups-action-4; }
+figure.diagram .mo-api-groups-action-5 { animation-name: mo-api-groups-action-5; }
+figure.diagram .mo-api-groups-action-6 { animation-name: mo-api-groups-action-6; }
+figure.diagram .mo-api-groups-action-7 { animation-name: mo-api-groups-action-7; }
+figure.diagram .mo-api-groups-action-8 { animation-name: mo-api-groups-action-8; }
+figure.diagram .mo-api-groups-action-9 { animation-name: mo-api-groups-action-9; }
+figure.diagram .mo-api-groups-action-10 { animation-name: mo-api-groups-action-10; }
+figure.diagram .mo-api-groups-action-11 { animation-name: mo-api-groups-action-11; }
+figure.diagram .mo-api-groups-action-12 { animation-name: mo-api-groups-action-12; }
+figure.diagram .mo-api-groups-action-13 { animation-name: mo-api-groups-action-13; }
+figure.diagram .mo-api-groups-action-14 { animation-name: mo-api-groups-action-14; }
+figure.diagram .mo-api-groups-action-15 { animation-name: mo-api-groups-action-15; }
+figure.diagram .mo-api-groups-action-16 { animation-name: mo-api-groups-action-16; }
+figure.diagram .mo-api-groups-action-17 { animation-name: mo-api-groups-action-17; }
+figure.diagram .mo-api-groups-action-18 { animation-name: mo-api-groups-action-18; }
+figure.diagram .mo-api-groups-action-19 { animation-name: mo-api-groups-action-19; }
+}
+@keyframes mo-api-groups-action-0 { 0.000% { opacity: 0 } 4.250% { opacity: 0 } 5.750% { opacity: 1 } 13.417% { opacity: 1 } 14.917% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-groups-action-1 { 0.000% { opacity: 0; transform: translate(112px, 164px) } 4.333% { opacity: 0; transform: translate(112px, 164px) } 5.000% { opacity: 1; transform: translate(112px, 164px) } 8.750% { opacity: 1; transform: translate(472px, 164px) } 9.417% { opacity: 0; transform: translate(472px, 164px) } 100.000% { opacity: 0; transform: translate(472px, 164px) } }
+@keyframes mo-api-groups-action-2 { 0.000% { opacity: 0 } 13.417% { opacity: 0 } 14.917% { opacity: 1 } 22.583% { opacity: 1 } 24.083% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-groups-action-3 { 0.000% { opacity: 0; transform: translate(472px, 198px) } 13.500% { opacity: 0; transform: translate(472px, 198px) } 14.167% { opacity: 1; transform: translate(472px, 198px) } 17.917% { opacity: 1; transform: translate(112px, 198px) } 18.583% { opacity: 0; transform: translate(112px, 198px) } 100.000% { opacity: 0; transform: translate(112px, 198px) } }
+@keyframes mo-api-groups-action-4 { 0.000% { opacity: 0 } 22.583% { opacity: 0 } 24.083% { opacity: 1 } 31.750% { opacity: 1 } 33.250% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-groups-action-5 { 0.000% { opacity: 0; transform: translate(476px, 244px) } 22.667% { opacity: 0; transform: translate(476px, 244px) } 23.333% { opacity: 1; transform: translate(476px, 244px) } 27.083% { opacity: 1; transform: translate(948px, 244px) } 27.750% { opacity: 0; transform: translate(948px, 244px) } 100.000% { opacity: 0; transform: translate(948px, 244px) } }
+@keyframes mo-api-groups-action-6 { 0.000% { opacity: 0 } 31.750% { opacity: 0 } 33.250% { opacity: 1 } 40.917% { opacity: 1 } 42.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-groups-action-7 { 0.000% { opacity: 0; transform: translate(476px, 284px) } 31.833% { opacity: 0; transform: translate(476px, 284px) } 32.500% { opacity: 1; transform: translate(476px, 284px) } 33.977% { opacity: 1; transform: translate(502px, 284px) } 34.773% { opacity: 1; transform: translate(502px, 298px) } 36.250% { opacity: 1; transform: translate(476px, 298px) } 36.917% { opacity: 0; transform: translate(476px, 298px) } 100.000% { opacity: 0; transform: translate(476px, 298px) } }
+@keyframes mo-api-groups-action-8 { 0.000% { opacity: 0 } 40.917% { opacity: 0 } 42.417% { opacity: 1 } 50.083% { opacity: 1 } 51.583% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-groups-action-9 { 0.000% { opacity: 0; transform: translate(476px, 340px) } 41.000% { opacity: 0; transform: translate(476px, 340px) } 41.667% { opacity: 1; transform: translate(476px, 340px) } 45.417% { opacity: 1; transform: translate(748px, 340px) } 46.083% { opacity: 0; transform: translate(748px, 340px) } 100.000% { opacity: 0; transform: translate(748px, 340px) } }
+@keyframes mo-api-groups-action-10 { 0.000% { opacity: 0 } 50.083% { opacity: 0 } 51.583% { opacity: 1 } 59.250% { opacity: 1 } 60.750% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-groups-action-11 { 0.000% { opacity: 0; transform: translate(748px, 386px) } 50.167% { opacity: 0; transform: translate(748px, 386px) } 50.833% { opacity: 1; transform: translate(748px, 386px) } 54.583% { opacity: 1; transform: translate(476px, 386px) } 55.250% { opacity: 0; transform: translate(476px, 386px) } 100.000% { opacity: 0; transform: translate(476px, 386px) } }
+@keyframes mo-api-groups-action-12 { 0.000% { opacity: 0 } 59.250% { opacity: 0 } 60.750% { opacity: 1 } 68.417% { opacity: 1 } 69.917% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-groups-action-13 { 0.000% { opacity: 0; transform: translate(472px, 420px) } 59.333% { opacity: 0; transform: translate(472px, 420px) } 60.000% { opacity: 1; transform: translate(472px, 420px) } 63.750% { opacity: 1; transform: translate(112px, 420px) } 64.417% { opacity: 0; transform: translate(112px, 420px) } 100.000% { opacity: 0; transform: translate(112px, 420px) } }
+@keyframes mo-api-groups-action-14 { 0.000% { opacity: 0 } 68.417% { opacity: 0 } 69.917% { opacity: 1 } 77.583% { opacity: 1 } 79.083% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-groups-action-15 { 0.000% { opacity: 0; transform: translate(476px, 466px) } 68.500% { opacity: 0; transform: translate(476px, 466px) } 69.167% { opacity: 1; transform: translate(476px, 466px) } 72.917% { opacity: 1; transform: translate(948px, 466px) } 73.583% { opacity: 0; transform: translate(948px, 466px) } 100.000% { opacity: 0; transform: translate(948px, 466px) } }
+@keyframes mo-api-groups-action-16 { 0.000% { opacity: 0 } 77.583% { opacity: 0 } 79.083% { opacity: 1 } 86.750% { opacity: 1 } 88.250% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-groups-action-17 { 0.000% { opacity: 0; transform: translate(948px, 512px) } 77.667% { opacity: 0; transform: translate(948px, 512px) } 78.333% { opacity: 1; transform: translate(948px, 512px) } 82.083% { opacity: 1; transform: translate(476px, 512px) } 82.750% { opacity: 0; transform: translate(476px, 512px) } 100.000% { opacity: 0; transform: translate(476px, 512px) } }
+@keyframes mo-api-groups-action-18 { 0.000% { opacity: 0 } 86.750% { opacity: 0 } 88.250% { opacity: 1 } 95.917% { opacity: 1 } 97.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-groups-action-19 { 0.000% { opacity: 0; transform: translate(472px, 546px) } 86.833% { opacity: 0; transform: translate(472px, 546px) } 87.500% { opacity: 1; transform: translate(472px, 546px) } 91.250% { opacity: 1; transform: translate(112px, 546px) } 91.917% { opacity: 0; transform: translate(112px, 546px) } 100.000% { opacity: 0; transform: translate(112px, 546px) } }</style>
+</svg>

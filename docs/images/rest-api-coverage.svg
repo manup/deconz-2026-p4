@@ -4,10 +4,10 @@
 <text class="f-cap" x="24" y="90">PARTLY SERVED</text>
 <rect class="f-amb" x="24" y="100" width="296" height="50" rx="2"/>
 <text class="f-aid" x="36" y="122">/api</text>
-<text class="f-asub" x="36" y="138">make an API key, on the gateway</text>
+<text class="f-asub" x="36" y="138">make an API key</text>
 <rect class="f-amb" x="332" y="100" width="296" height="50" rx="2"/>
 <text class="f-aid" x="344" y="122">/config</text>
-<text class="f-asub" x="344" y="138">open and close joining</text>
+<text class="f-asub" x="344" y="138">open joining, unlock</text>
 <rect class="f-amb" x="640" y="100" width="296" height="50" rx="2"/>
 <text class="f-aid" x="652" y="122">/devices</text>
 <text class="f-asub" x="652" y="138">list, read, delete one</text>

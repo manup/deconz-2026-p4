@@ -2,7 +2,9 @@
 
 ## Overview
 
-`/config` tells a client about the gateway, opens the Zigbee network so new devices can join, and unlocks the gateway so a client on another host can get an API key. It has three calls.
+`/config` tells a client about the gateway, opens the Zigbee network so new devices can join, and unlocks the gateway so a client on another host can get an API key.
+
+![A tree of three paths under /api, each with its method beside it. GET on /api/config returns the short configuration without an API key. GET on /api/<apikey>/config returns the whole configuration, or the short one for an API key the gateway doesn't know. PUT on /api/<apikey>/config opens or closes joining and unlocks the gateway. All three are deCONZ v2's.](../images/api-config-paths.png)
 
 The calls answer as deCONZ v2 does ([coverage](../rest-api.md)).
 
@@ -26,7 +28,7 @@ Host: localhost:8080
  "devicename": "ConBee II", "factorynew": false, "fwversion": "0x03010000", "linkbutton": false,
  "localtime": "2026-11-28T13:00:00", "modelid": "deCONZ", "name": "Phoscon-GW", "panid": 16951, "permitjoin": 0,
  "replacesbridgeid": null, "starterkitid": "", "swversion": "0.1.0", "timezone": "Europe/Berlin",
- "websocketnotifyall": true, "websocketport": 8080, "whitelist": {}, "zigbeechannel": 12}
+ "uuid": "4238efb5-566d-481b-a0db-a9e972c9f4c3", "websocketnotifyall": true, "websocketport": 8080, "whitelist": {}, "zigbeechannel": 12}
 ```
 
 **Fields**
@@ -42,6 +44,7 @@ Host: localhost:8080
 | `panid`, `zigbeechannel` | number | The network's PAN id and channel. |
 | `permitjoin` | number | The seconds joining stays open, 0 when closed. |
 | `apiversion`, `swversion` | string | p4's version. |
+| `uuid` | string | The gateway's UUID, the one deCONZ v2 kept in zll.db, else one made of `bridgeid`. |
 | `whitelist` | object | Empty: deCONZ v2 lists every API key here, p4 lists none. |
 
 ### Read the short configuration
@@ -112,15 +115,19 @@ Content-Length: 17
 [{"success": {"/config/permitjoin": 0}}]
 ```
 
-The answer gives back the seconds as sent. A success means the gateway has asked the network to open or close. No REST call or event tells how many seconds are left, so a client that shows a countdown keeps its own.
+![A time line of 16 seconds: PUTs above, the open windows in the middle, GET's permitjoin in each second below. A window counts down a second at a time to 0; a new PUT replaces the seconds left, and a PUT of 0 closes it at once. On the site a playhead runs the line in real time.](../images/api-config-permitjoin.png)
+
+The answer gives back the seconds as sent, once the gateway has asked the network to open or close. No event tells the seconds left; GET /config's `permitjoin` does.
+
+![A decision from POST /api to its answer. The request first meets the question this host?: a client on the gateway's own loopback, addressed as localhost or 127.0.0.1, gets a key at once. Any other client meets the question unlocked?, which reads the window PUT /config's unlock opened, while linkbutton is true. Inside it the client gets a key; outside it the answer is 403 with error 101, link button not pressed. On the site three requests play in turn: one from the gateway itself, one from a phone inside the 60 seconds of an unlock, one after them.](../images/api-config-unlock.png)
 
 **Errors**
 
 | Status | Error | When |
 | --- | --- | --- |
 | 400 | 2, `body contains invalid JSON` | The body isn't a JSON object. |
-| 400 | 5, `missing parameters in body` | The body has no `permitjoin`. |
-| 400 | 7, `invalid value, <value>, for parameter, permitjoin` | `permitjoin` isn't a whole number from 0 to 254, such as `300`, `"60"` or `true`. `<value>` is what was sent, at most 16 characters of it. |
+| 400 | 5, `missing parameters in body` | The body has neither `permitjoin` nor `unlock`. |
+| 400 | 7, `invalid value, <value>, for parameter, <key>` | `permitjoin` isn't a whole number from 0 to 254, such as `300`, `"60"` or `true`, or `unlock` isn't one from 0 to 600. `<value>` is what was sent, at most 16 characters of it. |
 | 503 | 951, `the network is not up, or busy`, `Retry-After: 1` | The network isn't up yet, or the gateway can't take the request right now. Ask again after a second. |
 
 The answer to `{"permitjoin": 300}`:

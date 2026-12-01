@@ -1,0 +1,125 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="446" viewBox="-24 0 1120 446"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">WHO GETS AN API KEY</text>
+<text class="f-lead" x="24" y="54">POST /api makes one for the gateway's own host; for any other only while unlocked</text>
+<rect class="f-tag" x="24" y="90" width="140" height="50" rx="2"/>
+<text class="f-id" x="36" y="112">POST /api</text>
+<text class="f-sub" x="36" y="128">a devicetype</text>
+<rect class="f-blk" x="260" y="90" width="280" height="50" rx="2"/>
+<text class="f-id" x="272" y="112">this host?</text>
+<text class="f-sub" x="272" y="128">loopback, Host localhost or 127.0.0.1</text>
+<rect class="f-blk" x="260" y="196" width="280" height="50" rx="2"/>
+<text class="f-id" x="272" y="218">unlocked?</text>
+<text class="f-sub" x="272" y="234">linkbutton true</text>
+<rect class="f-blk" x="798" y="90" width="250" height="50" rx="2"/>
+<text class="f-id" x="810" y="112">a key</text>
+<text class="f-sub" x="810" y="128">200, its username</text>
+<rect class="f-gap" x="260" y="302" width="280" height="50" rx="2"/>
+<text class="f-id" x="272" y="324">403, error 101</text>
+<text class="f-sub" x="272" y="340">link button not pressed</text>
+<path class="f-out" d="M166 115 L258 115" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M542 115 L796 115" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M400 142 L400 194" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M542 221 L923 221 L923 142" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M400 248 L400 300" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="554" y="108">yes</text>
+<text class="f-sub" x="408" y="172">no</text>
+<text class="f-sub" x="554" y="214">yes</text>
+<text class="f-sub" x="408" y="278">no</text>
+<text class="f-msg" x="648" y="298">PUT /config {"unlock": 60}</text>
+<rect class="f-band" x="648" y="310" width="400" height="22" rx="2"/>
+<rect class="f-blk" x="648" y="310" width="248" height="22" rx="2"/>
+<text class="f-sub" x="656" y="325">linkbutton true, 60 s</text>
+<text class="f-sub" x="904" y="325">false</text>
+<text class="f-sub" x="648" y="350">not to scale; 600 s at most, 0 locks at once</text>
+<path class="f-back" d="M642 321 L564 321 L564 242 L542 242" marker-end="url(#a-line)"/>
+<g class="mo-api-config-unlock-still"><text class="f-sub" x="24" y="396">a client on the gateway itself gets a key at any time; one on another host only within the seconds of the unlock</text></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-0"><text class="f-sub" x="24" y="396">curl on the gateway itself, to localhost:8080: a key, unlocked or not</text></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-1"><path d="M166 115 L258 115" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-2"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-3"><path d="M542 115 L796 115" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-4"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-5"><rect class="f-now" x="798" y="90" width="250" height="50" rx="2"/><text class="f-aid" x="810" y="112">a key</text><text class="f-asub" x="810" y="128">200, its username</text></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-6"><text class="f-sub" x="24" y="396">a phone on the network, 40 s after the unlock: a key</text></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-7"><rect class="f-now" x="814.5" y="306" width="3" height="30" rx="1"/></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-8"><path d="M166 115 L258 115" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-10"><path d="M400 142 L400 194" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-12"><path d="M542 221 L923 221 L923 142" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-14"><rect class="f-now" x="260" y="196" width="280" height="50" rx="2"/><text class="f-aid" x="272" y="218">unlocked?</text><text class="f-asub" x="272" y="234">linkbutton true</text></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-15"><rect class="f-now" x="798" y="90" width="250" height="50" rx="2"/><text class="f-aid" x="810" y="112">a key</text><text class="f-asub" x="810" y="128">200, its username</text></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-16"><text class="f-sub" x="24" y="396">the same phone once the 60 s passed: refused</text></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-17"><rect class="f-now" x="986.5" y="306" width="3" height="30" rx="1"/></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-18"><path d="M166 115 L258 115" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-19"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-20"><path d="M400 142 L400 194" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-22"><path d="M400 248 L400 300" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-23"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-config-unlock mo-api-config-unlock-24"><rect class="f-now" x="260" y="302" width="280" height="50" rx="2"/><text class="f-aid" x="272" y="324">403, error 101</text><text class="f-asub" x="272" y="340">link button not pressed</text></g>
+<rect class="f-tag" x="24" y="421" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="430">the request</text>
+<rect class="f-blk" x="132.08" y="421" width="18" height="12" rx="1"/>
+<text class="f-sub" x="158.08" y="430">what decides</text>
+<rect class="f-gap" x="245.44" y="421" width="18" height="12" rx="1"/>
+<text class="f-sub" x="271.44" y="430">refused</text>
+<path class="f-back" d="M332.4 427 L350.4 427"/>
+<text class="f-sub" x="358.4" y="430">what unlocked reads</text>
+<style>.mo-api-config-unlock { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-api-config-unlock { animation-duration: 13s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-api-config-unlock { animation-play-state: paused; }
+figure.diagram .mo-api-config-unlock-still { opacity: 0; }
+figure.diagram .mo-api-config-unlock-0 { animation-name: mo-api-config-unlock-0; }
+figure.diagram .mo-api-config-unlock-1 { animation-name: mo-api-config-unlock-1; }
+figure.diagram .mo-api-config-unlock-2 { animation-name: mo-api-config-unlock-2; }
+figure.diagram .mo-api-config-unlock-3 { animation-name: mo-api-config-unlock-3; }
+figure.diagram .mo-api-config-unlock-4 { animation-name: mo-api-config-unlock-4; }
+figure.diagram .mo-api-config-unlock-5 { animation-name: mo-api-config-unlock-5; }
+figure.diagram .mo-api-config-unlock-6 { animation-name: mo-api-config-unlock-6; }
+figure.diagram .mo-api-config-unlock-7 { animation-name: mo-api-config-unlock-7; }
+figure.diagram .mo-api-config-unlock-8 { animation-name: mo-api-config-unlock-8; }
+figure.diagram .mo-api-config-unlock-9 { animation-name: mo-api-config-unlock-9; }
+figure.diagram .mo-api-config-unlock-10 { animation-name: mo-api-config-unlock-10; }
+figure.diagram .mo-api-config-unlock-11 { animation-name: mo-api-config-unlock-11; }
+figure.diagram .mo-api-config-unlock-12 { animation-name: mo-api-config-unlock-12; }
+figure.diagram .mo-api-config-unlock-13 { animation-name: mo-api-config-unlock-13; }
+figure.diagram .mo-api-config-unlock-14 { animation-name: mo-api-config-unlock-14; }
+figure.diagram .mo-api-config-unlock-15 { animation-name: mo-api-config-unlock-15; }
+figure.diagram .mo-api-config-unlock-16 { animation-name: mo-api-config-unlock-16; }
+figure.diagram .mo-api-config-unlock-17 { animation-name: mo-api-config-unlock-17; }
+figure.diagram .mo-api-config-unlock-18 { animation-name: mo-api-config-unlock-18; }
+figure.diagram .mo-api-config-unlock-19 { animation-name: mo-api-config-unlock-19; }
+figure.diagram .mo-api-config-unlock-20 { animation-name: mo-api-config-unlock-20; }
+figure.diagram .mo-api-config-unlock-21 { animation-name: mo-api-config-unlock-21; }
+figure.diagram .mo-api-config-unlock-22 { animation-name: mo-api-config-unlock-22; }
+figure.diagram .mo-api-config-unlock-23 { animation-name: mo-api-config-unlock-23; }
+figure.diagram .mo-api-config-unlock-24 { animation-name: mo-api-config-unlock-24; }
+}
+@keyframes mo-api-config-unlock-0 { 0.000% { opacity: 0 } 2.308% { opacity: 0 } 2.309% { opacity: 1 } 30.769% { opacity: 1 } 30.770% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-unlock-1 { 0.000% { opacity: 0 } 3.154% { opacity: 0 } 4.538% { opacity: 1 } 8.538% { opacity: 1 } 9.923% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-unlock-2 { 0.000% { opacity: 0; transform: translate(166px, 115px) } 3.231% { opacity: 0; transform: translate(166px, 115px) } 3.846% { opacity: 1; transform: translate(166px, 115px) } 8.154% { opacity: 1; transform: translate(258px, 115px) } 8.769% { opacity: 0; transform: translate(258px, 115px) } 100.000% { opacity: 0; transform: translate(258px, 115px) } }
+@keyframes mo-api-config-unlock-3 { 0.000% { opacity: 0 } 8.538% { opacity: 0 } 9.923% { opacity: 1 } 13.923% { opacity: 1 } 15.308% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-unlock-4 { 0.000% { opacity: 0; transform: translate(542px, 115px) } 8.615% { opacity: 0; transform: translate(542px, 115px) } 9.231% { opacity: 1; transform: translate(542px, 115px) } 13.538% { opacity: 1; transform: translate(796px, 115px) } 14.154% { opacity: 0; transform: translate(796px, 115px) } 100.000% { opacity: 0; transform: translate(796px, 115px) } }
+@keyframes mo-api-config-unlock-5 { 0.000% { opacity: 0 } 13.923% { opacity: 0 } 15.308% { opacity: 1 } 30.077% { opacity: 1 } 31.462% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-unlock-6 { 0.000% { opacity: 0 } 32.308% { opacity: 0 } 32.309% { opacity: 1 } 64.615% { opacity: 1 } 64.616% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-unlock-7 { 0.000% { opacity: 0 } 31.615% { opacity: 0 } 33.000% { opacity: 1 } 63.923% { opacity: 1 } 65.308% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-unlock-8 { 0.000% { opacity: 0 } 33.154% { opacity: 0 } 34.538% { opacity: 1 } 38.538% { opacity: 1 } 39.923% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-unlock-9 { 0.000% { opacity: 0; transform: translate(166px, 115px) } 33.231% { opacity: 0; transform: translate(166px, 115px) } 33.846% { opacity: 1; transform: translate(166px, 115px) } 38.154% { opacity: 1; transform: translate(258px, 115px) } 38.769% { opacity: 0; transform: translate(258px, 115px) } 100.000% { opacity: 0; transform: translate(258px, 115px) } }
+@keyframes mo-api-config-unlock-10 { 0.000% { opacity: 0 } 38.538% { opacity: 0 } 39.923% { opacity: 1 } 43.923% { opacity: 1 } 45.308% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-unlock-11 { 0.000% { opacity: 0; transform: translate(400px, 142px) } 38.615% { opacity: 0; transform: translate(400px, 142px) } 39.231% { opacity: 1; transform: translate(400px, 142px) } 43.538% { opacity: 1; transform: translate(400px, 194px) } 44.154% { opacity: 0; transform: translate(400px, 194px) } 100.000% { opacity: 0; transform: translate(400px, 194px) } }
+@keyframes mo-api-config-unlock-12 { 0.000% { opacity: 0 } 43.923% { opacity: 0 } 45.308% { opacity: 1 } 49.308% { opacity: 1 } 50.692% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-unlock-13 { 0.000% { opacity: 0; transform: translate(542px, 221px) } 44.000% { opacity: 0; transform: translate(542px, 221px) } 44.615% { opacity: 1; transform: translate(542px, 221px) } 48.183% { opacity: 1; transform: translate(923px, 221px) } 48.923% { opacity: 1; transform: translate(923px, 142px) } 49.538% { opacity: 0; transform: translate(923px, 142px) } 100.000% { opacity: 0; transform: translate(923px, 142px) } }
+@keyframes mo-api-config-unlock-14 { 0.000% { opacity: 0 } 43.923% { opacity: 0 } 45.308% { opacity: 1 } 63.923% { opacity: 1 } 65.308% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-unlock-15 { 0.000% { opacity: 0 } 49.308% { opacity: 0 } 50.692% { opacity: 1 } 63.923% { opacity: 1 } 65.308% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-unlock-16 { 0.000% { opacity: 0 } 66.154% { opacity: 0 } 66.155% { opacity: 1 } 98.462% { opacity: 1 } 98.463% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-unlock-17 { 0.000% { opacity: 0 } 65.462% { opacity: 0 } 66.846% { opacity: 1 } 97.769% { opacity: 1 } 99.154% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-unlock-18 { 0.000% { opacity: 0 } 67.000% { opacity: 0 } 68.385% { opacity: 1 } 72.385% { opacity: 1 } 73.769% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-unlock-19 { 0.000% { opacity: 0; transform: translate(166px, 115px) } 67.077% { opacity: 0; transform: translate(166px, 115px) } 67.692% { opacity: 1; transform: translate(166px, 115px) } 72.000% { opacity: 1; transform: translate(258px, 115px) } 72.615% { opacity: 0; transform: translate(258px, 115px) } 100.000% { opacity: 0; transform: translate(258px, 115px) } }
+@keyframes mo-api-config-unlock-20 { 0.000% { opacity: 0 } 72.385% { opacity: 0 } 73.769% { opacity: 1 } 77.769% { opacity: 1 } 79.154% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-unlock-21 { 0.000% { opacity: 0; transform: translate(400px, 142px) } 72.462% { opacity: 0; transform: translate(400px, 142px) } 73.077% { opacity: 1; transform: translate(400px, 142px) } 77.385% { opacity: 1; transform: translate(400px, 194px) } 78.000% { opacity: 0; transform: translate(400px, 194px) } 100.000% { opacity: 0; transform: translate(400px, 194px) } }
+@keyframes mo-api-config-unlock-22 { 0.000% { opacity: 0 } 77.769% { opacity: 0 } 79.154% { opacity: 1 } 83.154% { opacity: 1 } 84.538% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-config-unlock-23 { 0.000% { opacity: 0; transform: translate(400px, 248px) } 77.846% { opacity: 0; transform: translate(400px, 248px) } 78.462% { opacity: 1; transform: translate(400px, 248px) } 82.769% { opacity: 1; transform: translate(400px, 300px) } 83.385% { opacity: 0; transform: translate(400px, 300px) } 100.000% { opacity: 0; transform: translate(400px, 300px) } }
+@keyframes mo-api-config-unlock-24 { 0.000% { opacity: 0 } 83.154% { opacity: 0 } 84.538% { opacity: 1 } 97.769% { opacity: 1 } 99.154% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

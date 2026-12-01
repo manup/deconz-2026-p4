@@ -230,11 +230,15 @@ Switches a light, dims it, sets its colour or makes it alert, in one go.
 | `effect` | string | `colorloop` runs through the hues, `none` stops it. |
 | `colorloopspeed` | number | With `effect: colorloop`: seconds for a whole loop, a whole number from 0 to 65535, 0 taken as 1. Without it, 25. The light is sent its lowest eight bits, as deCONZ v2 sends it, so 300 runs as 44. |
 | `alert` | string | `select` blinks for 2 seconds, `lselect` for 15, `none` stops; `blink`, `breathe`, `okay`, `channelchange`, `finish` and `stop` are the light's own effects. |
-| `transitiontime` | number | How long a change of brightness or colour takes, in tenths of a second, a whole number from 0 to 65535. Without it, 4. It has no effect on `on`. |
+| `transitiontime` | number | How long a change of brightness or colour takes, in tenths of a second, a whole number from 0 to 65535, 65535 sent as 65534. Without it, 4. It has no effect on `on`. |
 
 A number given with a fraction, such as a `bri` of 99.6, is rounded to the nearest whole number, as deCONZ v2 rounds it.
 
-One colour is set at a time: `xy` before `ct`, before `ct_inc`, before `hue` and `sat`. A colour, and `effect`, is refused while the light is off, unless the body also has `"on": true` or the light's `config.color.execute_if_off` is `true`.
+![Three rows. On top, the body of a PUT to light 7 as the client wrote it: alert select, ct 300, on true, xy 0.6 and 0.35, bri 200. In the middle, seven commands in a fixed order, left to right: on when true, bri or bri_inc, effect none, one colour of xy, ct, ct_inc or hue and sat, effect colorloop, alert, and off, a colour loop stopped first. Each key of the body sits over its command; ct sits over the colour too, dashed, not sent, because xy wins. At the bottom, the answer: a success for on, bri, xy and alert, in the commands' order. On the site each key drops from the body to its command, then the commands light up in turn with their successes.](../images/api-lights-commands.png)
+
+A colour, and `effect`, is refused while the light is off, unless the body also has `"on": true` or the light's `config.color.execute_if_off` is `true`.
+
+![A mired scale from 0 to 700, kelvin under it, warmer to the right, with the ct command's range of 153 to 500 shaded behind two lights. For the IKEA bulb, whose range is 250 to 454, a ct of 100 is sent as 250 and one of 600 as 454. For a light whose range isn't known yet, 100 is sent as 153 and 600 as 500: only the command's range applies.](../images/api-lights-ct.png)
 
 **A window covering** (`type` "Window covering device" or "Window covering controller") takes other keys, each only when it has the state item named:
 
@@ -311,7 +315,7 @@ The answer is a list of entries, in this order:
 2. Error 5, if it comes.
 3. One entry per key that is carried out, in the order it goes to the light: `on` when it is `true`, `bri` or `bri_inc`, `effect` when it is `none`, the colour, `effect` when it is `colorloop`, `alert`, then `on` when it is `false`.
 
-`transitiontime`, `wrap` and `colorloopspeed` get no entry, and neither does an ignored `bri`. A success gives the value that was sent, such as 254 for a `bri` of 255; `bri_inc` and `ct_inc` give the brightness or colour temperature they lead to, at `/state/bri` and `/state/ct`. A success means the gateway has taken the commands, not that the light has carried them out yet.
+`transitiontime`, `wrap` and `colorloopspeed` get no entry, and neither does an ignored `bri`. A success gives the value that was sent, such as 254 for a `bri` of 255; `bri_inc` and `ct_inc` give the brightness or colour temperature they lead to, at `/state/bri` and `/state/ct`. A success means the gateway has taken the commands, not that the light has carried them out: [Lifecycle](#lifecycle) shows what follows.
 
 **Errors**
 
@@ -380,6 +384,18 @@ Each key is answered at its own address, in the order of the keys' names, with t
 | 200 | 8, `parameter, <key>, not modifiable` | An item whose value comes from the light and that its DDF doesn't write. |
 | 200 | 901, `Internal error, 951` | The gateway couldn't take the request just now. Ask again. |
 | 200 | 608, `Could not set attribute` | The light's DDF refused the write. |
+
+## Lifecycle
+
+![A sequence between a client, the gateway and bulb 5. The client's PUT of bri 254 is answered at once with its success, highlighted: the commands are taken, not yet done. The gateway sends the bulb Move to Level and gets its APS confirm. A GET meanwhile still shows bri 180, what the light said last. Then the bulb reports level 254, and the gateway sends the client a changed event of the light's whole state, highlighted too. On the site the messages play in order.](../images/api-lights-change.png)
+
+The gateway goes on after the answer until the light says it is at its values:
+
+![A state machine: the commands are sent, then the value is waited for in SYNC, highlighted. Heard at its value, the change is finished. Not heard so within 5 seconds, the value is read back; still not at its value 5 seconds after the read, the commands are sent again. A refusal ends it at once, and 180 seconds after its start it has failed. On the site two cases play in real time: a report lost and read back, and a light that missed the command and is sent it again.](../images/api-lights-statechange.png)
+
+A later PUT that sets the same state replaces a change still open. A change that ends REFUSED or FAILED tells nothing of its own: GET keeps what the light said last.
+
+![Two charts of brightness over 10 seconds, after a PUT of bri 254 from 180 answered at once with 254. With a transitiontime of 20, the light's own level ramps up in 2 seconds; GET's bri steps up with each of its reports, to 254 after 2.4 seconds, and the change finishes there, though it would have waited 5 seconds. With a transitiontime of 80, the level ramps for 8 seconds, GET's bri climbs in four reports, and the gateway waits 9 seconds, the transition and one more, before it reads back. On the site a playhead runs the charts in real time and GET's value follows it.](../images/api-lights-transition.png)
 
 ## Errors
 

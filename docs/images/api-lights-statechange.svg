@@ -1,0 +1,245 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="592" viewBox="-24 0 1120 592"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A LIGHT'S CHANGE, AFTER THE ANSWER</text>
+<text class="f-lead" x="24" y="54">its command sent, then its value waited for; read when not heard as sent, sent again when the read disagrees</text>
+<rect class="f-blk" x="34" y="171" width="124" height="50" rx="25"/><text class="f-id" x="96" y="193" text-anchor="middle">CALL</text><text class="f-sub" x="96" y="209" text-anchor="middle">a send due</text>
+<rect class="f-blk" x="231" y="171" width="170" height="50" rx="25"/><text class="f-id" x="316" y="193" text-anchor="middle">SENDING</text><text class="f-sub" x="316" y="209" text-anchor="middle">its confirm waited for</text>
+<rect class="f-blk" x="505" y="171" width="170" height="50" rx="25"/><text class="f-id" x="590" y="193" text-anchor="middle">SYNC</text><text class="f-sub" x="590" y="209" text-anchor="middle">the value waited for</text>
+<rect class="f-blk" x="520" y="307" width="140" height="50" rx="25"/><text class="f-id" x="590" y="329" text-anchor="middle">READ</text><text class="f-sub" x="590" y="345" text-anchor="middle">a read due</text>
+<rect class="f-blk" x="727" y="307" width="170" height="50" rx="25"/><text class="f-id" x="812" y="329" text-anchor="middle">READING</text><text class="f-sub" x="812" y="345" text-anchor="middle">its confirm waited for</text>
+<circle class="k-ink" cx="4" cy="196" r="5"/>
+<path class="f-out" d="M4 196 L34 196" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="920" y="172" width="128" height="48" rx="2"/>
+<text class="f-id" x="932" y="193">FINISHED</text>
+<text class="f-sub" x="932" y="209">at its value: done</text>
+<rect class="f-gap" x="920" y="348" width="128" height="48" rx="2"/>
+<text class="f-id" x="932" y="369">REFUSED</text>
+<text class="f-sub" x="932" y="385">not SUCCESS</text>
+<rect class="f-gap" x="920" y="412" width="128" height="48" rx="2"/>
+<text class="f-id" x="932" y="433">FAILED</text>
+<text class="f-sub" x="932" y="449">after 180 s</text>
+<path class="f-out" d="M158 186 L231 186" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="176" y="178">turn</text>
+<path class="f-back" d="M231 208 L158 208" marker-end="url(#a-line)"/>
+<text class="f-msg" x="166" y="240">not sent, or</text>
+<text class="f-sub" x="166" y="254">20 s, no confirm</text>
+<path class="f-out" d="M401 196 L505 196" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="431" y="188">confirmed</text>
+<path class="f-out" d="M675 186 L918 186" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="685" y="178">heard at its value, any time</text>
+<path class="f-out" d="M560 221 L560 307" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="550" y="258" text-anchor="end">5 s, not heard</text>
+<text class="f-sub" x="550" y="272" text-anchor="end">at its value</text>
+<path class="f-out" d="M660 332 L727 332" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="682" y="324">turn</text>
+<path class="f-out" d="M812 307 L812 206 L675 206" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="820" y="278">confirmed</text>
+<path class="f-out" d="M590 171 L590 124 L96 124 L96 171" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="108" y="118">5 s after a read, still not at its value: sent again</text>
+<path class="f-out" d="M898 342 L898 436"/>
+<path class="f-out" d="M898 372 L918 372" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M898 436 L918 436" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="892" y="398" text-anchor="end">from any</text>
+<text class="f-sub" x="892" y="412" text-anchor="end">state</text>
+<text class="f-lab" x="24" y="492">GET /lights/5</text>
+<text class="f-sub" x="125.912" y="492">state.bri as the light last said it; a changed event when it changes</text>
+<path class="f-rule" d="M24 499 L1048 499"/>
+<g class="mo-api-lights-statechange-still"><rect class="f-now" x="505" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="590" y="193" text-anchor="middle">SYNC</text><text class="f-asub" x="590" y="209" text-anchor="middle">the value waited for</text></g>
+<g class="mo-api-lights-statechange-still"><text class="f-msg" x="24" y="524">"bri": 180  until the light says 254, then  "bri": 254</text></g>
+<g class="mo-api-lights-statechange-still"><text class="f-sub" x="24" y="544">the PUT was answered before any of this: [{"success": {"/lights/5/state/bri": 254}}]</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-0"><rect class="f-now" x="34" y="171" width="124" height="50" rx="25"/><text class="f-aid" x="96" y="193" text-anchor="middle">CALL</text><text class="f-asub" x="96" y="209" text-anchor="middle">a send due</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-1"><text class="f-sub" x="24" y="544">PUT {"bri": 254}, answered at once; Move to Level due at the light's next turn</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-2"><text class="f-msg" x="24" y="524">"bri": 180</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-3"><path d="M158 186 L231 186" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-4"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-5"><rect class="f-now" x="231" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="316" y="193" text-anchor="middle">SENDING</text><text class="f-asub" x="316" y="209" text-anchor="middle">its confirm waited for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-6"><path d="M401 196 L505 196" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-8"><rect class="f-now" x="505" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="590" y="193" text-anchor="middle">SYNC</text><text class="f-asub" x="590" y="209" text-anchor="middle">the value waited for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-9"><text class="f-sub" x="24" y="544">its APS confirm came: the report waited for, 5 s; it is lost on its way</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-10"><path d="M560 221 L560 307" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-12"><rect class="f-now" x="520" y="307" width="140" height="50" rx="25"/><text class="f-aid" x="590" y="329" text-anchor="middle">READ</text><text class="f-asub" x="590" y="345" text-anchor="middle">a read due</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-13"><path d="M660 332 L727 332" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-14"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-15"><rect class="f-now" x="727" y="307" width="170" height="50" rx="25"/><text class="f-aid" x="812" y="329" text-anchor="middle">READING</text><text class="f-asub" x="812" y="345" text-anchor="middle">its confirm waited for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-16"><text class="f-sub" x="24" y="544">not heard: state/bri read</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-17"><path d="M812 307 L812 206 L675 206" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-18"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-19"><rect class="f-now" x="505" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="590" y="193" text-anchor="middle">SYNC</text><text class="f-asub" x="590" y="209" text-anchor="middle">the value waited for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-20"><path d="M675 186 L918 186" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-22"><rect class="f-now" x="920" y="172" width="128" height="48" rx="2"/><text class="f-aid" x="932" y="193">FINISHED</text><text class="f-asub" x="932" y="209">at its value: done</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-23"><text class="f-msg" x="24" y="524">"bri": 254</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-24"><text class="f-sub" x="24" y="544">the read's answer says 254: finished, and the changed event tells it</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-25"><rect class="f-now" x="34" y="171" width="124" height="50" rx="25"/><text class="f-aid" x="96" y="193" text-anchor="middle">CALL</text><text class="f-asub" x="96" y="209" text-anchor="middle">a send due</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-26"><text class="f-sub" x="24" y="544">PUT {"bri": 254} again, from 180</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-27"><text class="f-msg" x="24" y="524">"bri": 180</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-28"><path d="M158 186 L231 186" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-29"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-30"><rect class="f-now" x="231" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="316" y="193" text-anchor="middle">SENDING</text><text class="f-asub" x="316" y="209" text-anchor="middle">its confirm waited for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-31"><path d="M401 196 L505 196" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-32"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-33"><rect class="f-now" x="505" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="590" y="193" text-anchor="middle">SYNC</text><text class="f-asub" x="590" y="209" text-anchor="middle">the value waited for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-34"><text class="f-sub" x="24" y="544">confirmed, but the light missed it: its report says 180, no event, 5 s waited</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-35"><path d="M560 221 L560 307" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-36"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-37"><rect class="f-now" x="520" y="307" width="140" height="50" rx="25"/><text class="f-aid" x="590" y="329" text-anchor="middle">READ</text><text class="f-asub" x="590" y="345" text-anchor="middle">a read due</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-38"><path d="M660 332 L727 332" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-39"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-40"><rect class="f-now" x="727" y="307" width="170" height="50" rx="25"/><text class="f-aid" x="812" y="329" text-anchor="middle">READING</text><text class="f-asub" x="812" y="345" text-anchor="middle">its confirm waited for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-41"><path d="M812 307 L812 206 L675 206" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-42"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-43"><rect class="f-now" x="505" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="590" y="193" text-anchor="middle">SYNC</text><text class="f-asub" x="590" y="209" text-anchor="middle">the value waited for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-44"><text class="f-sub" x="24" y="544">read back, in case the report was stale: it says 180 too; 5 s waited again</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-45"><path d="M590 171 L590 124 L96 124 L96 171" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-46"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-47"><rect class="f-now" x="34" y="171" width="124" height="50" rx="25"/><text class="f-aid" x="96" y="193" text-anchor="middle">CALL</text><text class="f-asub" x="96" y="209" text-anchor="middle">a send due</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-48"><text class="f-sub" x="24" y="544">sent again</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-49"><path d="M158 186 L231 186" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-50"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-51"><rect class="f-now" x="231" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="316" y="193" text-anchor="middle">SENDING</text><text class="f-asub" x="316" y="209" text-anchor="middle">its confirm waited for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-52"><path d="M401 196 L505 196" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-53"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-54"><rect class="f-now" x="505" y="171" width="170" height="50" rx="25"/><text class="f-aid" x="590" y="193" text-anchor="middle">SYNC</text><text class="f-asub" x="590" y="209" text-anchor="middle">the value waited for</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-55"><path d="M675 186 L918 186" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-56"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-57"><rect class="f-now" x="920" y="172" width="128" height="48" rx="2"/><text class="f-aid" x="932" y="193">FINISHED</text><text class="f-asub" x="932" y="209">at its value: done</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-58"><text class="f-msg" x="24" y="524">"bri": 254</text></g>
+<g class="mo-api-lights-statechange mo-api-lights-statechange-59"><text class="f-sub" x="24" y="544">its report says 254: finished</text></g>
+<rect class="f-now" x="27" y="567" width="12" height="12" rx="2"/>
+<text class="f-sub" x="50" y="576">where it waits for the light</text>
+<rect class="f-blk" x="221.84" y="567" width="18" height="12" rx="1"/>
+<text class="f-sub" x="247.84" y="576">a state, or its end</text>
+<rect class="f-gap" x="372.16" y="567" width="18" height="12" rx="1"/>
+<text class="f-sub" x="398.16" y="576">an end, nothing changed</text>
+<path class="f-out" d="M543.6 573 L561.6 573"/>
+<text class="f-sub" x="569.6" y="576">what moves it</text>
+<path class="f-back" d="M662.24 573 L680.24 573"/>
+<text class="f-sub" x="688.24" y="576">its send tried again</text>
+<style>.mo-api-lights-statechange { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-api-lights-statechange { animation-duration: 27s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-api-lights-statechange { animation-play-state: paused; }
+figure.diagram .mo-api-lights-statechange-still { opacity: 0; }
+figure.diagram .mo-api-lights-statechange-0 { animation-name: mo-api-lights-statechange-0; }
+figure.diagram .mo-api-lights-statechange-1 { animation-name: mo-api-lights-statechange-1; }
+figure.diagram .mo-api-lights-statechange-2 { animation-name: mo-api-lights-statechange-2; }
+figure.diagram .mo-api-lights-statechange-3 { animation-name: mo-api-lights-statechange-3; }
+figure.diagram .mo-api-lights-statechange-4 { animation-name: mo-api-lights-statechange-4; }
+figure.diagram .mo-api-lights-statechange-5 { animation-name: mo-api-lights-statechange-5; }
+figure.diagram .mo-api-lights-statechange-6 { animation-name: mo-api-lights-statechange-6; }
+figure.diagram .mo-api-lights-statechange-7 { animation-name: mo-api-lights-statechange-7; }
+figure.diagram .mo-api-lights-statechange-8 { animation-name: mo-api-lights-statechange-8; }
+figure.diagram .mo-api-lights-statechange-9 { animation-name: mo-api-lights-statechange-9; }
+figure.diagram .mo-api-lights-statechange-10 { animation-name: mo-api-lights-statechange-10; }
+figure.diagram .mo-api-lights-statechange-11 { animation-name: mo-api-lights-statechange-11; }
+figure.diagram .mo-api-lights-statechange-12 { animation-name: mo-api-lights-statechange-12; }
+figure.diagram .mo-api-lights-statechange-13 { animation-name: mo-api-lights-statechange-13; }
+figure.diagram .mo-api-lights-statechange-14 { animation-name: mo-api-lights-statechange-14; }
+figure.diagram .mo-api-lights-statechange-15 { animation-name: mo-api-lights-statechange-15; }
+figure.diagram .mo-api-lights-statechange-16 { animation-name: mo-api-lights-statechange-16; }
+figure.diagram .mo-api-lights-statechange-17 { animation-name: mo-api-lights-statechange-17; }
+figure.diagram .mo-api-lights-statechange-18 { animation-name: mo-api-lights-statechange-18; }
+figure.diagram .mo-api-lights-statechange-19 { animation-name: mo-api-lights-statechange-19; }
+figure.diagram .mo-api-lights-statechange-20 { animation-name: mo-api-lights-statechange-20; }
+figure.diagram .mo-api-lights-statechange-21 { animation-name: mo-api-lights-statechange-21; }
+figure.diagram .mo-api-lights-statechange-22 { animation-name: mo-api-lights-statechange-22; }
+figure.diagram .mo-api-lights-statechange-23 { animation-name: mo-api-lights-statechange-23; }
+figure.diagram .mo-api-lights-statechange-24 { animation-name: mo-api-lights-statechange-24; }
+figure.diagram .mo-api-lights-statechange-25 { animation-name: mo-api-lights-statechange-25; }
+figure.diagram .mo-api-lights-statechange-26 { animation-name: mo-api-lights-statechange-26; }
+figure.diagram .mo-api-lights-statechange-27 { animation-name: mo-api-lights-statechange-27; }
+figure.diagram .mo-api-lights-statechange-28 { animation-name: mo-api-lights-statechange-28; }
+figure.diagram .mo-api-lights-statechange-29 { animation-name: mo-api-lights-statechange-29; }
+figure.diagram .mo-api-lights-statechange-30 { animation-name: mo-api-lights-statechange-30; }
+figure.diagram .mo-api-lights-statechange-31 { animation-name: mo-api-lights-statechange-31; }
+figure.diagram .mo-api-lights-statechange-32 { animation-name: mo-api-lights-statechange-32; }
+figure.diagram .mo-api-lights-statechange-33 { animation-name: mo-api-lights-statechange-33; }
+figure.diagram .mo-api-lights-statechange-34 { animation-name: mo-api-lights-statechange-34; }
+figure.diagram .mo-api-lights-statechange-35 { animation-name: mo-api-lights-statechange-35; }
+figure.diagram .mo-api-lights-statechange-36 { animation-name: mo-api-lights-statechange-36; }
+figure.diagram .mo-api-lights-statechange-37 { animation-name: mo-api-lights-statechange-37; }
+figure.diagram .mo-api-lights-statechange-38 { animation-name: mo-api-lights-statechange-38; }
+figure.diagram .mo-api-lights-statechange-39 { animation-name: mo-api-lights-statechange-39; }
+figure.diagram .mo-api-lights-statechange-40 { animation-name: mo-api-lights-statechange-40; }
+figure.diagram .mo-api-lights-statechange-41 { animation-name: mo-api-lights-statechange-41; }
+figure.diagram .mo-api-lights-statechange-42 { animation-name: mo-api-lights-statechange-42; }
+figure.diagram .mo-api-lights-statechange-43 { animation-name: mo-api-lights-statechange-43; }
+figure.diagram .mo-api-lights-statechange-44 { animation-name: mo-api-lights-statechange-44; }
+figure.diagram .mo-api-lights-statechange-45 { animation-name: mo-api-lights-statechange-45; }
+figure.diagram .mo-api-lights-statechange-46 { animation-name: mo-api-lights-statechange-46; }
+figure.diagram .mo-api-lights-statechange-47 { animation-name: mo-api-lights-statechange-47; }
+figure.diagram .mo-api-lights-statechange-48 { animation-name: mo-api-lights-statechange-48; }
+figure.diagram .mo-api-lights-statechange-49 { animation-name: mo-api-lights-statechange-49; }
+figure.diagram .mo-api-lights-statechange-50 { animation-name: mo-api-lights-statechange-50; }
+figure.diagram .mo-api-lights-statechange-51 { animation-name: mo-api-lights-statechange-51; }
+figure.diagram .mo-api-lights-statechange-52 { animation-name: mo-api-lights-statechange-52; }
+figure.diagram .mo-api-lights-statechange-53 { animation-name: mo-api-lights-statechange-53; }
+figure.diagram .mo-api-lights-statechange-54 { animation-name: mo-api-lights-statechange-54; }
+figure.diagram .mo-api-lights-statechange-55 { animation-name: mo-api-lights-statechange-55; }
+figure.diagram .mo-api-lights-statechange-56 { animation-name: mo-api-lights-statechange-56; }
+figure.diagram .mo-api-lights-statechange-57 { animation-name: mo-api-lights-statechange-57; }
+figure.diagram .mo-api-lights-statechange-58 { animation-name: mo-api-lights-statechange-58; }
+figure.diagram .mo-api-lights-statechange-59 { animation-name: mo-api-lights-statechange-59; }
+}
+@keyframes mo-api-lights-statechange-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.333% { opacity: 1 } 2.630% { opacity: 1 } 3.296% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 5.926% { opacity: 1 } 5.927% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-2 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 29.630% { opacity: 1 } 29.631% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-3 { 0.000% { opacity: 0 } 1.333% { opacity: 0 } 2.000% { opacity: 1 } 2.630% { opacity: 1 } 3.296% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-4 { 0.000% { opacity: 0; transform: translate(158px, 186px) } 1.370% { opacity: 0; transform: translate(158px, 186px) } 1.667% { opacity: 1; transform: translate(158px, 186px) } 2.963% { opacity: 1; transform: translate(231px, 186px) } 3.259% { opacity: 0; transform: translate(231px, 186px) } 100.000% { opacity: 0; transform: translate(231px, 186px) } }
+@keyframes mo-api-lights-statechange-5 { 0.000% { opacity: 0 } 2.630% { opacity: 0 } 3.296% { opacity: 1 } 5.593% { opacity: 1 } 6.259% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-6 { 0.000% { opacity: 0 } 4.296% { opacity: 0 } 4.963% { opacity: 1 } 5.593% { opacity: 1 } 6.259% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-7 { 0.000% { opacity: 0; transform: translate(401px, 196px) } 4.333% { opacity: 0; transform: translate(401px, 196px) } 4.630% { opacity: 1; transform: translate(401px, 196px) } 5.926% { opacity: 1; transform: translate(505px, 196px) } 6.222% { opacity: 0; transform: translate(505px, 196px) } 100.000% { opacity: 0; transform: translate(505px, 196px) } }
+@keyframes mo-api-lights-statechange-8 { 0.000% { opacity: 0 } 5.593% { opacity: 0 } 6.259% { opacity: 1 } 24.111% { opacity: 1 } 24.778% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-9 { 0.000% { opacity: 0 } 5.926% { opacity: 0 } 5.927% { opacity: 1 } 24.444% { opacity: 1 } 24.445% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-10 { 0.000% { opacity: 0 } 22.815% { opacity: 0 } 23.481% { opacity: 1 } 24.111% { opacity: 1 } 24.778% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-11 { 0.000% { opacity: 0; transform: translate(560px, 221px) } 22.852% { opacity: 0; transform: translate(560px, 221px) } 23.148% { opacity: 1; transform: translate(560px, 221px) } 24.444% { opacity: 1; transform: translate(560px, 307px) } 24.741% { opacity: 0; transform: translate(560px, 307px) } 100.000% { opacity: 0; transform: translate(560px, 307px) } }
+@keyframes mo-api-lights-statechange-12 { 0.000% { opacity: 0 } 24.111% { opacity: 0 } 24.778% { opacity: 1 } 25.593% { opacity: 1 } 26.259% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-13 { 0.000% { opacity: 0 } 24.296% { opacity: 0 } 24.963% { opacity: 1 } 25.593% { opacity: 1 } 26.259% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-14 { 0.000% { opacity: 0; transform: translate(660px, 332px) } 24.333% { opacity: 0; transform: translate(660px, 332px) } 24.630% { opacity: 1; transform: translate(660px, 332px) } 25.926% { opacity: 1; transform: translate(727px, 332px) } 26.222% { opacity: 0; transform: translate(727px, 332px) } 100.000% { opacity: 0; transform: translate(727px, 332px) } }
+@keyframes mo-api-lights-statechange-15 { 0.000% { opacity: 0 } 25.593% { opacity: 0 } 26.259% { opacity: 1 } 27.815% { opacity: 1 } 28.481% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-16 { 0.000% { opacity: 0 } 24.444% { opacity: 0 } 24.445% { opacity: 1 } 29.630% { opacity: 1 } 29.631% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-17 { 0.000% { opacity: 0 } 26.519% { opacity: 0 } 27.185% { opacity: 1 } 27.815% { opacity: 1 } 28.481% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-18 { 0.000% { opacity: 0; transform: translate(812px, 307px) } 26.556% { opacity: 0; transform: translate(812px, 307px) } 26.852% { opacity: 1; transform: translate(812px, 307px) } 27.402% { opacity: 1; transform: translate(812px, 206px) } 28.148% { opacity: 1; transform: translate(675px, 206px) } 28.444% { opacity: 0; transform: translate(675px, 206px) } 100.000% { opacity: 0; transform: translate(675px, 206px) } }
+@keyframes mo-api-lights-statechange-19 { 0.000% { opacity: 0 } 27.815% { opacity: 0 } 28.481% { opacity: 1 } 29.296% { opacity: 1 } 29.963% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-20 { 0.000% { opacity: 0 } 28.185% { opacity: 0 } 28.852% { opacity: 1 } 29.296% { opacity: 1 } 29.963% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-21 { 0.000% { opacity: 0; transform: translate(675px, 186px) } 28.241% { opacity: 0; transform: translate(675px, 186px) } 28.519% { opacity: 1; transform: translate(675px, 186px) } 29.630% { opacity: 1; transform: translate(918px, 186px) } 29.907% { opacity: 0; transform: translate(918px, 186px) } 100.000% { opacity: 0; transform: translate(918px, 186px) } }
+@keyframes mo-api-lights-statechange-22 { 0.000% { opacity: 0 } 29.296% { opacity: 0 } 29.963% { opacity: 1 } 38.185% { opacity: 1 } 38.852% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-23 { 0.000% { opacity: 0 } 29.630% { opacity: 0 } 29.631% { opacity: 1 } 38.519% { opacity: 1 } 38.520% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-24 { 0.000% { opacity: 0 } 29.630% { opacity: 0 } 29.631% { opacity: 1 } 38.519% { opacity: 1 } 38.520% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-25 { 0.000% { opacity: 0 } 38.185% { opacity: 0 } 38.852% { opacity: 1 } 41.148% { opacity: 1 } 41.815% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-26 { 0.000% { opacity: 0 } 38.519% { opacity: 0 } 38.520% { opacity: 1 } 44.815% { opacity: 1 } 44.816% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-27 { 0.000% { opacity: 0 } 38.519% { opacity: 0 } 38.520% { opacity: 1 } 90.741% { opacity: 1 } 90.742% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-28 { 0.000% { opacity: 0 } 39.852% { opacity: 0 } 40.519% { opacity: 1 } 41.148% { opacity: 1 } 41.815% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-29 { 0.000% { opacity: 0; transform: translate(158px, 186px) } 39.889% { opacity: 0; transform: translate(158px, 186px) } 40.185% { opacity: 1; transform: translate(158px, 186px) } 41.481% { opacity: 1; transform: translate(231px, 186px) } 41.778% { opacity: 0; transform: translate(231px, 186px) } 100.000% { opacity: 0; transform: translate(231px, 186px) } }
+@keyframes mo-api-lights-statechange-30 { 0.000% { opacity: 0 } 41.148% { opacity: 0 } 41.815% { opacity: 1 } 44.481% { opacity: 1 } 45.148% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-31 { 0.000% { opacity: 0 } 43.185% { opacity: 0 } 43.852% { opacity: 1 } 44.481% { opacity: 1 } 45.148% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-32 { 0.000% { opacity: 0; transform: translate(401px, 196px) } 43.222% { opacity: 0; transform: translate(401px, 196px) } 43.519% { opacity: 1; transform: translate(401px, 196px) } 44.815% { opacity: 1; transform: translate(505px, 196px) } 45.111% { opacity: 0; transform: translate(505px, 196px) } 100.000% { opacity: 0; transform: translate(505px, 196px) } }
+@keyframes mo-api-lights-statechange-33 { 0.000% { opacity: 0 } 44.481% { opacity: 0 } 45.148% { opacity: 1 } 63.000% { opacity: 1 } 63.667% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-34 { 0.000% { opacity: 0 } 44.815% { opacity: 0 } 44.816% { opacity: 1 } 63.333% { opacity: 1 } 63.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-35 { 0.000% { opacity: 0 } 61.704% { opacity: 0 } 62.370% { opacity: 1 } 63.000% { opacity: 1 } 63.667% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-36 { 0.000% { opacity: 0; transform: translate(560px, 221px) } 61.741% { opacity: 0; transform: translate(560px, 221px) } 62.037% { opacity: 1; transform: translate(560px, 221px) } 63.333% { opacity: 1; transform: translate(560px, 307px) } 63.630% { opacity: 0; transform: translate(560px, 307px) } 100.000% { opacity: 0; transform: translate(560px, 307px) } }
+@keyframes mo-api-lights-statechange-37 { 0.000% { opacity: 0 } 63.000% { opacity: 0 } 63.667% { opacity: 1 } 64.481% { opacity: 1 } 65.148% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-38 { 0.000% { opacity: 0 } 63.185% { opacity: 0 } 63.852% { opacity: 1 } 64.481% { opacity: 1 } 65.148% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-39 { 0.000% { opacity: 0; transform: translate(660px, 332px) } 63.222% { opacity: 0; transform: translate(660px, 332px) } 63.519% { opacity: 1; transform: translate(660px, 332px) } 64.815% { opacity: 1; transform: translate(727px, 332px) } 65.111% { opacity: 0; transform: translate(727px, 332px) } 100.000% { opacity: 0; transform: translate(727px, 332px) } }
+@keyframes mo-api-lights-statechange-40 { 0.000% { opacity: 0 } 64.481% { opacity: 0 } 65.148% { opacity: 1 } 66.704% { opacity: 1 } 67.370% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-41 { 0.000% { opacity: 0 } 65.407% { opacity: 0 } 66.074% { opacity: 1 } 66.704% { opacity: 1 } 67.370% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-42 { 0.000% { opacity: 0; transform: translate(812px, 307px) } 65.444% { opacity: 0; transform: translate(812px, 307px) } 65.741% { opacity: 1; transform: translate(812px, 307px) } 66.291% { opacity: 1; transform: translate(812px, 206px) } 67.037% { opacity: 1; transform: translate(675px, 206px) } 67.333% { opacity: 0; transform: translate(675px, 206px) } 100.000% { opacity: 0; transform: translate(675px, 206px) } }
+@keyframes mo-api-lights-statechange-43 { 0.000% { opacity: 0 } 66.704% { opacity: 0 } 67.370% { opacity: 1 } 85.222% { opacity: 1 } 85.889% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-44 { 0.000% { opacity: 0 } 63.333% { opacity: 0 } 63.334% { opacity: 1 } 85.556% { opacity: 1 } 85.557% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-45 { 0.000% { opacity: 0 } 83.000% { opacity: 0 } 83.667% { opacity: 1 } 85.222% { opacity: 1 } 85.889% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-46 { 0.000% { opacity: 0; transform: translate(590px, 171px) } 83.037% { opacity: 0; transform: translate(590px, 171px) } 83.333% { opacity: 1; transform: translate(590px, 171px) } 83.511% { opacity: 1; transform: translate(590px, 124px) } 85.378% { opacity: 1; transform: translate(96px, 124px) } 85.556% { opacity: 1; transform: translate(96px, 171px) } 85.852% { opacity: 0; transform: translate(96px, 171px) } 100.000% { opacity: 0; transform: translate(96px, 171px) } }
+@keyframes mo-api-lights-statechange-47 { 0.000% { opacity: 0 } 85.222% { opacity: 0 } 85.889% { opacity: 1 } 86.704% { opacity: 1 } 87.370% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-48 { 0.000% { opacity: 0 } 85.556% { opacity: 0 } 85.557% { opacity: 1 } 90.741% { opacity: 1 } 90.742% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-49 { 0.000% { opacity: 0 } 85.407% { opacity: 0 } 86.074% { opacity: 1 } 86.704% { opacity: 1 } 87.370% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-50 { 0.000% { opacity: 0; transform: translate(158px, 186px) } 85.444% { opacity: 0; transform: translate(158px, 186px) } 85.741% { opacity: 1; transform: translate(158px, 186px) } 87.037% { opacity: 1; transform: translate(231px, 186px) } 87.333% { opacity: 0; transform: translate(231px, 186px) } 100.000% { opacity: 0; transform: translate(231px, 186px) } }
+@keyframes mo-api-lights-statechange-51 { 0.000% { opacity: 0 } 86.704% { opacity: 0 } 87.370% { opacity: 1 } 88.926% { opacity: 1 } 89.593% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-52 { 0.000% { opacity: 0 } 87.630% { opacity: 0 } 88.296% { opacity: 1 } 88.926% { opacity: 1 } 89.593% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-53 { 0.000% { opacity: 0; transform: translate(401px, 196px) } 87.667% { opacity: 0; transform: translate(401px, 196px) } 87.963% { opacity: 1; transform: translate(401px, 196px) } 89.259% { opacity: 1; transform: translate(505px, 196px) } 89.556% { opacity: 0; transform: translate(505px, 196px) } 100.000% { opacity: 0; transform: translate(505px, 196px) } }
+@keyframes mo-api-lights-statechange-54 { 0.000% { opacity: 0 } 88.926% { opacity: 0 } 89.593% { opacity: 1 } 90.407% { opacity: 1 } 91.074% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-55 { 0.000% { opacity: 0 } 89.296% { opacity: 0 } 89.963% { opacity: 1 } 90.407% { opacity: 1 } 91.074% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-56 { 0.000% { opacity: 0; transform: translate(675px, 186px) } 89.352% { opacity: 0; transform: translate(675px, 186px) } 89.630% { opacity: 1; transform: translate(675px, 186px) } 90.741% { opacity: 1; transform: translate(918px, 186px) } 91.019% { opacity: 0; transform: translate(918px, 186px) } 100.000% { opacity: 0; transform: translate(918px, 186px) } }
+@keyframes mo-api-lights-statechange-57 { 0.000% { opacity: 0 } 90.407% { opacity: 0 } 91.074% { opacity: 1 } 99.667% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-58 { 0.000% { opacity: 0 } 90.741% { opacity: 0 } 90.742% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-api-lights-statechange-59 { 0.000% { opacity: 0 } 90.741% { opacity: 0 } 90.742% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>
