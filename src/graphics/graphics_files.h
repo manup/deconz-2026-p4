@@ -69,7 +69,6 @@ typedef struct GraphicsFilesStats
     uint32_t put;
     uint32_t badPuts;
     uint32_t removed;
-    uint32_t unsynced;              /* uploads put whose directory could not be synced after */
 } GraphicsFilesStats;
 
 typedef struct GraphicsFiles

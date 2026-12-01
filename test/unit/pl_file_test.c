@@ -9,7 +9,7 @@
  */
 
 /* src/platform's files in pieces: one made new, written, synced, its size told and read
-   back; one there already refused; renamed over another, its directory synced, removed,
+   back; one there already refused; renamed over another, removed,
    and what is not there told so. Its files in the directory the suite is given, made
    fresh. */
 
@@ -48,20 +48,19 @@ static void testWriteRead(void)
     CHECK(total == sizeof(text) - 1 && memcmp(out, text, total) == 0, "read back four octets at a time, whole");
 }
 
-static void testRenameRemove(const char *dir)
+static void testRenameRemove(void)
 {
     uint8_t out[64];
     uint32_t length = 0;
     PlFile none;
 
     CHECK(Pl_WriteFile(s_b, (const uint8_t *)"old", 3, 0) == DC_OK, "another file there");
-    CHECK(Pl_FileRename(s_a, s_b) == DC_OK && Pl_DirSync(dir) == DC_OK, "renamed over it, the directory synced");
+    CHECK(Pl_FileRename(s_a, s_b) == DC_OK, "renamed over it");
     CHECK(Pl_ReadFile(s_b, out, sizeof(out), &length) == DC_OK && length == 19 && memcmp(out, "RIFF", 4) == 0,
           "which now holds the file moved");
     CHECK(Pl_FileRename(s_a, s_b) == DC_ERR_NOT_FOUND, "a file not there is not moved");
     CHECK(Pl_FileRemove(s_b) == DC_OK && Pl_FileRemove(s_b) == DC_ERR_NOT_FOUND, "removed, and then not there");
     CHECK(Pl_FileOpen(&none, s_b) == DC_ERR_NOT_FOUND && none.handle == -1, "a file not there is not opened");
-    CHECK(Pl_DirSync(s_b) == DC_ERR_IO, "nor a directory not there synced");
 }
 
 int main(int argc, char **argv)
@@ -71,7 +70,7 @@ int main(int argc, char **argv)
         Pl_PathJoin(s_b, sizeof(s_b), argv[1], "b.grph") == DC_OK)
     {
         testWriteRead();
-        testRenameRemove(argv[1]);
+        testRenameRemove();
     }
     return Harness_Finish("pl_file");
 }

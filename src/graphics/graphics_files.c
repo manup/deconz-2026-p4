@@ -240,17 +240,20 @@ static void graphicsScanRoot(GraphicsFiles *files, const char *root, int isUploa
     /* an entry whose name is too long for one of the library's skipped, not the end */
     while ((next = Pl_DirNext(&kinds, kind, sizeof(kind), &isDirectory)) != DC_ERR_NOT_FOUND)
     {
-        kindLength = Dc_strnlen(kind, sizeof(kind));
-
         if (next != DC_OK || !isDirectory || Pl_PathJoin(dir, sizeof(dir), root, kind) != DC_OK ||
             Pl_DirOpen(&leaves, dir) != DC_OK)
             continue;
 
+        kindLength = Dc_strnlen(kind, sizeof(kind));
+
         while ((next = Pl_DirNext(&leaves, leaf, sizeof(leaf), &isDirectory)) != DC_ERR_NOT_FOUND)
         {
+            if (next != DC_OK)
+                continue;
+
             leafLength = Dc_strnlen(leaf, sizeof(leaf));
 
-            if (next != DC_OK || isDirectory || leafLength <= GRAPHICS_SUFFIX_LENGTH ||
+            if (isDirectory || leafLength <= GRAPHICS_SUFFIX_LENGTH ||
                 !Dc_streq(leaf + leafLength - GRAPHICS_SUFFIX_LENGTH, GRAPHICS_SUFFIX) ||
                 kindLength + 1 + leafLength - GRAPHICS_SUFFIX_LENGTH > GRAPHICS_NAME_MAX)
                 continue;
@@ -405,10 +408,6 @@ GraphicsFilesVerdict GraphicsFiles_Put(GraphicsFiles *files, DcStr name, const c
             graphicsPath(files->uploads, name, path, sizeof(path)) != DC_OK || Pl_FileRename(part, path) != DC_OK)
             verdict = GRAPHICS_FILES_IO;
     }
-
-    /* the move on the disk too; one not synced is there all the same, until a power cut */
-    if (verdict == GRAPHICS_FILES_OK && Pl_DirSync(kindDir) != DC_OK)
-        files->stats.unsynced += 1;
 
     if (verdict != GRAPHICS_FILES_OK)
     {

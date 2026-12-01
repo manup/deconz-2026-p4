@@ -145,12 +145,6 @@ DcStatus Pl_FileRemove(const char *path)
     return DC_ERR_UNSUPPORTED;
 }
 
-DcStatus Pl_DirSync(const char *path)
-{
-    (void)path;
-    return DC_ERR_UNSUPPORTED;
-}
-
 DcStatus Pl_DirOpen(PlDir *dir, const char *path)
 {
     (void)path;

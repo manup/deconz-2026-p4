@@ -489,23 +489,6 @@ DcStatus Pl_FileRemove(const char *path)
     return DC_ERR_IO;
 }
 
-DcStatus Pl_DirSync(const char *path)
-{
-    int fd = open(path, O_RDONLY);
-    int status;
-
-    if (fd < 0)
-        return DC_ERR_IO;
-
-    status = fsync(fd);
-    close(fd);
-
-    if (status != 0)
-        return DC_ERR_IO;
-
-    return DC_OK;
-}
-
 DcStatus Pl_LibraryOpen(PlLibrary *out, const char *path)
 {
     out->handle = dlopen(path, RTLD_NOW | RTLD_LOCAL);

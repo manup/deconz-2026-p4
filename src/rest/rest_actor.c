@@ -1104,6 +1104,20 @@ static void restOnKindsWanted(struct am_message *msg)
     CoreActor_WantAps((kinds & REST_SOCKET_APS) != 0);
 }
 
+/* A request's body file removed once its call is over: one the call put in place is gone
+   already, and one it never reached, a key refused on the way or no slot, is no one's. */
+static void restForgetBodyFile(DcStr file)
+{
+    char path[PL_PATH_MAX];
+
+    if (file.length == 0 || file.length >= sizeof(path))
+        return;
+
+    Dc_memcpy(path, file.text, file.length);
+    path[file.length] = '\0';
+    (void)Pl_FileRemove(path);
+}
+
 static void restOnRequest(struct am_message *msg)
 {
     HttpMsgRequest request;
@@ -1123,7 +1137,10 @@ static void restOnRequest(struct am_message *msg)
     slot = HttpActor_Slot(request.slot, &cap);
 
     if (!slot)
+    {
+        restForgetBodyFile(request.bodyFile);
         return;
+    }
 
     if (request.isUpgrade)
     {
@@ -1146,6 +1163,7 @@ static void restOnRequest(struct am_message *msg)
     room = HttpStore_Begin(store, &cap);
     JsonWrite_Init(&answer.json, (char *)room, cap);
     restHandle(&request, bodyLength, &answer);
+    restForgetBodyFile(request.bodyFile);
     status = DC_OK;
 
     if (!answer.isEmpty)

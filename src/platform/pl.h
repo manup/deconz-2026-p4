@@ -120,9 +120,6 @@ void Pl_FileClose(PlFile *file);
 DcStatus Pl_FileRename(const char *from, const char *to);
 /* The file at path removed; DC_ERR_NOT_FOUND when none is there, DC_ERR_IO when it cannot be. */
 DcStatus Pl_FileRemove(const char *path);
-/* The names in the directory at path, a file moved or removed there among them, on the disk
-   before it returns; DC_ERR_IO when they are not. */
-DcStatus Pl_DirSync(const char *path);
 
 /* Numbers for the DDF JavaScript, the C library's behind this layer
    (pl_math.c, the same on every platform). Decimal text is read and written in the C
