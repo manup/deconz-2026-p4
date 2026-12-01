@@ -83,6 +83,61 @@ DcStatus Pl_WriteFile(const char *path, const uint8_t *data, uint32_t length, in
     return DC_ERR_UNSUPPORTED;
 }
 
+DcStatus Pl_FileCreate(PlFile *file, const char *path)
+{
+    (void)path;
+    file->handle = -1;
+    return DC_ERR_UNSUPPORTED;
+}
+
+DcStatus Pl_FileOpen(PlFile *file, const char *path)
+{
+    (void)path;
+    file->handle = -1;
+    return DC_ERR_UNSUPPORTED;
+}
+
+DcStatus Pl_FileRead(PlFile *file, uint8_t *out, uint32_t cap, uint32_t *count)
+{
+    (void)file;
+    (void)out;
+    (void)cap;
+    *count = 0;
+    return DC_ERR_UNSUPPORTED;
+}
+
+DcStatus Pl_FileWrite(PlFile *file, const uint8_t *data, uint32_t length)
+{
+    (void)file;
+    (void)data;
+    (void)length;
+    return DC_ERR_UNSUPPORTED;
+}
+
+DcStatus Pl_FileSync(PlFile *file)
+{
+    (void)file;
+    return DC_ERR_UNSUPPORTED;
+}
+
+void Pl_FileClose(PlFile *file)
+{
+    file->handle = -1;
+}
+
+DcStatus Pl_FileRename(const char *from, const char *to)
+{
+    (void)from;
+    (void)to;
+    return DC_ERR_UNSUPPORTED;
+}
+
+DcStatus Pl_FileRemove(const char *path)
+{
+    (void)path;
+    return DC_ERR_UNSUPPORTED;
+}
+
 DcStatus Pl_DirOpen(PlDir *dir, const char *path)
 {
     (void)path;

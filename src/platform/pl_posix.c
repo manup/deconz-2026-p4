@@ -377,6 +377,105 @@ void Pl_DirClose(PlDir *dir)
     dir->handle = 0;
 }
 
+DcStatus Pl_FileCreate(PlFile *file, const char *path)
+{
+    int fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0644);
+
+    file->handle = fd;
+    if (fd < 0)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
+DcStatus Pl_FileOpen(PlFile *file, const char *path)
+{
+    int fd = open(path, O_RDONLY);
+
+    file->handle = fd;
+    if (fd < 0)
+        return DC_ERR_NOT_FOUND;
+
+    return DC_OK;
+}
+
+DcStatus Pl_FileRead(PlFile *file, uint8_t *out, uint32_t cap, uint32_t *count)
+{
+    ssize_t n;
+
+    *count = 0;
+
+    n = read((int)file->handle, out, cap);
+
+    while (n < 0 && errno == EINTR)
+        n = read((int)file->handle, out, cap);
+
+    if (n < 0)
+        return DC_ERR_IO;
+
+    *count = (uint32_t)n;
+    return DC_OK;
+}
+
+DcStatus Pl_FileWrite(PlFile *file, const uint8_t *data, uint32_t length)
+{
+    uint32_t done = 0;
+    ssize_t n;
+
+    while (done < length)
+    {
+        n = write((int)file->handle, data + done, length - done);
+
+        if (n < 0 && errno == EINTR)
+            continue;
+
+        if (n <= 0)
+            return DC_ERR_IO;
+
+        done += (uint32_t)n;
+    }
+
+    return DC_OK;
+}
+
+DcStatus Pl_FileSync(PlFile *file)
+{
+    if (fsync((int)file->handle) != 0)
+        return DC_ERR_IO;
+
+    return DC_OK;
+}
+
+void Pl_FileClose(PlFile *file)
+{
+    if (file->handle >= 0)
+        close((int)file->handle);
+
+    file->handle = -1;
+}
+
+DcStatus Pl_FileRename(const char *from, const char *to)
+{
+    if (rename(from, to) == 0)
+        return DC_OK;
+
+    if (errno == ENOENT)
+        return DC_ERR_NOT_FOUND;
+
+    return DC_ERR_IO;
+}
+
+DcStatus Pl_FileRemove(const char *path)
+{
+    if (unlink(path) == 0)
+        return DC_OK;
+
+    if (errno == ENOENT)
+        return DC_ERR_NOT_FOUND;
+
+    return DC_ERR_IO;
+}
+
 DcStatus Pl_LibraryOpen(PlLibrary *out, const char *path)
 {
     out->handle = dlopen(path, RTLD_NOW | RTLD_LOCAL);

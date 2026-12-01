@@ -94,6 +94,31 @@ DcStatus Pl_DirOpen(PlDir *dir, const char *path);
 DcStatus Pl_DirNext(PlDir *dir, char *name, uint32_t cap, int *isDirectory);
 void Pl_DirClose(PlDir *dir);
 
+/* A file read or written in pieces: the caller's struct, its handle -1 while closed. */
+typedef struct PlFile
+{
+    intptr_t handle;
+} PlFile;
+
+/* A new file at path to write, readable by all, writable by the user (0644): DC_ERR_IO
+   when it cannot be made, one there already among the reasons. */
+DcStatus Pl_FileCreate(PlFile *file, const char *path);
+/* The file at path to read: DC_ERR_NOT_FOUND when it cannot be opened. */
+DcStatus Pl_FileOpen(PlFile *file, const char *path);
+/* Up to cap octets into out and their count, 0 at the file's end; DC_ERR_IO when reading fails. */
+DcStatus Pl_FileRead(PlFile *file, uint8_t *out, uint32_t cap, uint32_t *count);
+/* All length octets of data at the file's end; DC_ERR_IO when any is not written. */
+DcStatus Pl_FileWrite(PlFile *file, const uint8_t *data, uint32_t length);
+/* What was written, on the disk before it returns; DC_ERR_IO when it is not. */
+DcStatus Pl_FileSync(PlFile *file);
+/* Closed, its handle -1; a file closed already is left. */
+void Pl_FileClose(PlFile *file);
+/* The file at from moved to to, over any there, at once as a reader sees it, both on one
+   file system; DC_ERR_NOT_FOUND when from is not there, DC_ERR_IO when it cannot be moved. */
+DcStatus Pl_FileRename(const char *from, const char *to);
+/* The file at path removed; DC_ERR_NOT_FOUND when none is there, DC_ERR_IO when it cannot be. */
+DcStatus Pl_FileRemove(const char *path);
+
 /* Numbers for the DDF JavaScript, the C library's behind this layer
    (pl_math.c, the same on every platform). Decimal text is read and written in the C
    locale: this program never calls setlocale. */
