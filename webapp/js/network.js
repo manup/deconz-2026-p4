@@ -197,9 +197,12 @@ function hopsOf(network, previous) {
    links pull, the nodes push each other off and each is held to its ring, a fixed number
    of rounds, and nodes still too close are pushed apart. A node that was drawn stays near
    where it was. A pinned node (pins, {key → {x, y}}, where its user put it) stays exactly
-   there, held as the coordinator is, the others laid out around it. The unlinked go in
-   rows below, but for the pinned. */
-export function layoutNetwork(network, previous, pins = new Map()) {
+   there, held as the coordinator is, the others laid out around it. A node held
+   (options.held, {key → {x, y}}, where a plan's mark puts it) stays there too, but not
+   marked pinned; a pin goes before it. The coordinator is at options.origin, {x, y}, the
+   middle when none is given. The unlinked go in rows below, but for the pinned and the
+   held. */
+export function layoutNetwork(network, previous, pins = new Map(), {origin = {x: 0, y: 0}, held = new Map()} = {}) {
     const {nodes, coordinator} = network;
     const at = new Map();
     const children = new Map([...nodes.keys()].map((key) => [key, []]));
@@ -222,7 +225,7 @@ export function layoutNetwork(network, previous, pins = new Map()) {
 
     if (coordinator && nodes.has(coordinator)) {
         weigh(coordinator);
-        at.set(coordinator, {x: 0, y: 0});
+        at.set(coordinator, {x: origin.x, y: origin.y});
 
         const place = (key, from, to) => {
             const total = Math.max(1, children.get(key).reduce((sum, child) => sum + weight.get(child), 0));
@@ -232,7 +235,7 @@ export function layoutNetwork(network, previous, pins = new Map()) {
                 const share = (to - from) * weight.get(child) / total;
                 const angle = start + share / 2 + (turnOf(child) - 0.5) * Math.min(share, 0.6);
                 const radius = nodes.get(child).hop * RING;
-                at.set(child, {x: radius * Math.cos(angle), y: radius * Math.sin(angle)});
+                at.set(child, {x: origin.x + radius * Math.cos(angle), y: origin.y + radius * Math.sin(angle)});
                 place(child, start, start + share);
                 start += share;
             }
@@ -250,6 +253,13 @@ export function layoutNetwork(network, previous, pins = new Map()) {
     }
 
     const fixed = new Set(coordinator && at.has(coordinator) ? [coordinator] : []);
+
+    for (const [key, p] of held) {
+        if (nodes.has(key) && key !== coordinator && !pins.has(key)) {
+            at.set(key, {x: p.x, y: p.y});
+            fixed.add(key);
+        }
+    }
 
     for (const [key, pin] of pins) {
         if (nodes.has(key) && key !== coordinator) {
@@ -275,7 +285,7 @@ export function layoutNetwork(network, previous, pins = new Map()) {
             const row = Math.floor(i / perRow);
             const inRow = Math.min(perRow, unlinked.length - row * perRow);
             const rowWidth = (inRow - 1) * ROW_SPACING;
-            at.set(key, {x: -width / 2 + (width - rowWidth) / 2 + (i % perRow) * ROW_SPACING, y: top + row * 70,
+            at.set(key, {x: origin.x - width / 2 + (width - rowWidth) / 2 + (i % perRow) * ROW_SPACING, y: top + row * 70,
                          isApart: true});
         });
     }

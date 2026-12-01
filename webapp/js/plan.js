@@ -86,6 +86,28 @@ export function inputsOf(resource) {
     return out;
 }
 
+/* A plan and every file it names, those to any depth, a level at a time: {plan, resolve,
+   names}, resolve(name) a named file's document or null, names the plan's and theirs. docOf
+   (name) reads one, a promise of its document; a named file that cannot be read is null,
+   the plan's own failure the promise's. */
+export async function planFiles(docOf, name) {
+    const docs = new Map();
+    const plan = await docOf(name);
+    let level = [plan];
+
+    while (level.length > 0) {
+        const wanted = [...new Set(level.flatMap((d) => d.instances.map((i) => i.file)))]
+            .filter((file) => isGraphicName(file) && !docs.has(file));
+        for (const file of wanted)
+            docs.set(file, null);
+        const found = await Promise.all(wanted.map((file) => docOf(file).catch(() => null)));
+        wanted.forEach((file, i) => docs.set(file, found[i]));
+        level = found.filter(Boolean);
+    }
+
+    return {plan, resolve: (file) => docs.get(file) || null, names: new Set([name, ...docs.keys()])};
+}
+
 /* What a mark says under it of the resources it follows as last heard, in the map's words:
    {name, state, attention}, the name the first heard's; the values values.js reads, not
    each of a resource's state as it came; null when none is heard. */

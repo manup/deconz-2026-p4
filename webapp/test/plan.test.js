@@ -10,7 +10,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BACKOFF_MS, ChangeStream, LINK_CLASSID, bindingsOf, callsOf, changeOf, graphicOf, inputsOf, isGraphicName, summaryOf,
+import {BACKOFF_MS, ChangeStream, LINK_CLASSID, bindingsOf, callsOf, changeOf, graphicOf, inputsOf, isGraphicName, planFiles, summaryOf,
         isSwitchable, withChange} from '../js/plan.js';
 
 test('an instance\'s resources by its chain, of the plan named and the links of its class alone', () => {
@@ -140,4 +140,22 @@ test('a mark says its device\'s name and state in the map\'s words, the values i
     assert.deepEqual(summaryOf(['/sensors/30'], known), {name: 'Leak 30', state: 'water', attention: true},
                      'an alarm gone off asks to be looked at');
     assert.equal(summaryOf(['/lights/99'], known), null, 'none heard: nothing said');
+});
+
+test('a plan and every file it names, to any depth; one that cannot be read is none, a name not of the form never asked', async () => {
+    const file = (...names) => ({instances: names.map((n) => ({file: n}))});
+    const docs = {'plan/ground': file('mark/light', 'opening/door', '../etc', ''), 'opening/door': file('mark/light'),
+                  'mark/light': file()};
+    const asked = [];
+    const docOf = (name) => {
+        asked.push(name);
+        return name in docs ? Promise.resolve(docs[name]) : Promise.reject(new Error('404'));
+    };
+    const found = await planFiles(docOf, 'plan/ground');
+    assert.equal(found.plan, docs['plan/ground']);
+    assert.equal(found.resolve('opening/door'), docs['opening/door']);
+    assert.equal(found.resolve('mark/none'), null);
+    assert.deepEqual([...found.names], ['plan/ground', 'mark/light', 'opening/door']);
+    assert.deepEqual(asked, ['plan/ground', 'mark/light', 'opening/door'], 'each once, nothing else');
+    await assert.rejects(planFiles(docOf, 'plan/none'), 'the plan\'s own failure is the promise\'s');
 });

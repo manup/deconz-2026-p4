@@ -166,3 +166,14 @@ test("a node's neighbours: the relationship from its own table, else turned roun
     assert.equal(router[1].heardHere, 139);
     assert.equal(router[1].heardThere, 151);
 });
+
+test('on a plan: the coordinator at the gateway, a node held at its mark and not pinned, a pin before a mark', () => {
+    const origin = {x: 400, y: 300};
+    const held = new Map([['000b57fffe000002', {x: 100, y: 50}], ['000b57fffe000001', {x: 600, y: 80}]]);
+    const pins = new Map([['000b57fffe000001', {x: 520, y: 120}]]);
+    const at = layoutNetwork(sample(), null, pins, {origin, held});
+
+    assert.deepEqual(at.get(C), origin);
+    assert.deepEqual(at.get('000b57fffe000002'), {x: 100, y: 50}, 'held where its mark is, not marked pinned');
+    assert.deepEqual(at.get('000b57fffe000001'), {x: 520, y: 120, isPinned: true}, 'its pin, not its mark');
+});
