@@ -6,8 +6,6 @@ The discovery module is how a client on the LAN finds the gateway without being 
 
 ![Five columns. On the left, the clients on the LAN; next, SSDP's multicast group 239.255.255.250 port 1900 and, below it on the io thread, the http actor; in the middle, on a thread of its own, discovery_actor with discovery_ssdp under it; on the right, on the core thread, the REST actor. A client's M-SEARCH reaches the actor through the group, and the actor's NOTIFYs reach the clients through it. The actor answers a search straight to the searcher, highlighted: the answer's LOCATION is the address of /description.xml. The client then GETs that file through the http actor, which passes the request to the actor and the description back. The actor asks the REST actor for the gateway's identity: bridge id, uuid, name and port. On the site the figure plays these steps in order, with a caption for each.](../images/discovery-overview.png)
 
-A search is answered to the searcher alone. What the gateway tells, its bridge id, uuid, name and port, is the REST actor's; the discovery actor only asks.
-
 ## Parts
 
 **discovery_actor** owns the SSDP socket and is the handler of `/description.xml`'s site.
@@ -26,7 +24,7 @@ Nothing is told before the bridge id is known. Asking again every 20 s picks up 
 
 ### The address told
 
-![Five questions asked top to bottom, each answered yes to the right with the address told, or no down to the next, with an example from a host whose interfaces are 192.0.2.10/24 and 198.51.100.7/24. First: does --http-listen name one IPv4 address? Then that address, to every asker. Second: is it /description.xml? Then the address the client connected to. Third, highlighted, the usual answer to a search: is the asker on a subnet of the host's? Then the host's address on that subnet: an M-SEARCH from 198.51.100.40 is answered with 198.51.100.7. Fourth: does the system route to the group? Then the address it sends from, for a NOTIFY or an asker on no subnet of the host's. Else, the first IPv4 address that is neither loopback nor link-local.](../images/discovery-address.png)
+![Five questions asked top to bottom, each answered yes to the right with the address told, or no down to the next, with an example from a host of two interfaces: does --http-listen name one IPv4 address; is it /description.xml, which gets the address the client connected to; is the asker on a subnet of the host's, highlighted, the usual answer to a search; does the system route to the group; else the first IPv4 address neither loopback nor link-local. A request's Host field is never one of the questions.](../images/discovery-address.png)
 
 `--upnp=0` turns SSDP off, as in deCONZ v2. SSDP is off too when `--http-listen` is a loopback address or an IPv6 one, since no client on the LAN could reach the API at the IPv4 address SSDP tells. `/description.xml` is served either way.
 
