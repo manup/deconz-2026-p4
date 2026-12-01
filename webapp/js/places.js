@@ -45,12 +45,16 @@ export function marksOf(doc) {
 }
 
 /* Each bound mark's device, by the first of its resources that names one: chain → key. A
-   device bound to two marks keeps the first, as one device has one place. */
+   device bound to two marks keeps the first, as one device has one place; the gateway mark
+   is the coordinator's, never a device's. */
 export function markDevices(doc, bindings, known) {
     const out = new Map();
     const taken = new Set();
 
-    for (const {chain} of marksOf(doc)) {
+    for (const {chain, item} of marksOf(doc)) {
+        if (item.file === 'mark/gateway')
+            continue;
+
         const key = (bindings.get(chain) || []).map((r) => deviceKeyOf(known.get(r))).find(Boolean);
 
         if (key && !taken.has(key)) {
@@ -74,8 +78,18 @@ export function markPlaces(doc, bindings, known) {
     return out;
 }
 
-/* The coordinator's place: the plan's gateway mark as a map place; null without one. */
+/* The coordinator's place: the plan's gateway mark as a map place; without one the middle
+   of the plan's points, so it is not drawn in the plan's corner. */
 export function gatewayPlace(doc) {
     const gateway = marksOf(doc).find((m) => m.item.file === 'mark/gateway');
-    return gateway ? toMap(gateway.at) : null;
+
+    if (gateway)
+        return toMap(gateway.at);
+
+    if (doc.points.length === 0)
+        return {x: 0, y: 0};
+
+    const xs = doc.points.map((p) => p.x);
+    const ys = doc.points.map((p) => p.y);
+    return toMap([(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]);
 }

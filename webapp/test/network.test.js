@@ -10,7 +10,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {SPACING, addressOf, buildNetwork, keyOf, layoutNetwork, linkLqi, neighboursOf, tablesToRead}
+import {RING, SPACING, addressOf, buildNetwork, keyOf, layoutNetwork, linkLqi, neighboursOf, tablesToRead}
     from '../js/network.js';
 
 const C = '00212effff0a0b0c';
@@ -176,4 +176,21 @@ test('on a plan: the coordinator at the gateway, a node held at its mark and not
     assert.deepEqual(at.get(C), origin);
     assert.deepEqual(at.get('000b57fffe000002'), {x: 100, y: 50}, 'held where its mark is, not marked pinned');
     assert.deepEqual(at.get('000b57fffe000001'), {x: 520, y: 120, isPinned: true}, 'its pin, not its mark');
+});
+
+test('about a gateway away from the middle: the nodes on their rings about it, a coordinator drawn before moved to it', () => {
+    const origin = {x: 900, y: 700};
+    const at = layoutNetwork(sample(), null, new Map(), {origin});
+    const network = sample();
+
+    for (const [key, p] of at) {
+        const node = network.nodes.get(key);
+        if (key === C || p.isApart || node.hop !== 1)
+            continue;
+        const r = Math.hypot(p.x - origin.x, p.y - origin.y);
+        assert.ok(Math.abs(r - RING) < RING * 0.5, key + ' ' + r.toFixed(0) + ' from the gateway, its ring ' + RING);
+    }
+
+    const before = layoutNetwork(sample());
+    assert.deepEqual(layoutNetwork(sample(), before, new Map(), {origin}).get(C), origin);
 });

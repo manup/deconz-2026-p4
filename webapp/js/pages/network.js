@@ -31,7 +31,7 @@
    why in the tool bar.
 
    A device has one place, the map's and the plan's (places.js). With the gateway's plan the
-   map is drawn on it: the plan read once a key, before the map is first drawn, its resource
+   map is drawn on it: the plan read each time the page is shown, before the map is first drawn, its resource
    links and the lights' and sensors' uniqueids telling which device each mark is; a device
    bound to a mark and not pinned held at the mark, the coordinator at the gateway's mark.
    Each time the page is shown the places are read again, so a mark dragged on the plan is
@@ -96,6 +96,10 @@ export const page = {
             reducedMotion: () => Boolean(reducedMotion && reducedMotion.matches),
             onPin: (key, p) => place(key, p),
             onUnpin: (key) => place(key, null),
+            onRenamed(key, name) {
+                names.set(key, name);
+                rebuild();
+            },
         });
 
         const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -222,12 +226,18 @@ export const page = {
                         const known = new Map([...Object.entries(lights || {}).map(([id, r]) => ['/lights/' + id, r]),
                                                ...Object.entries(sensors || {}).map(([id, r]) => ['/sensors/' + id, r])]);
                         const held = markPlaces(plan, bindingsOf(links, PLAN), known);
-                        ground = {held, origin: gatewayPlace(plan) || {x: 0, y: 0}};
+                        ground = {held, origin: gatewayPlace(plan)};
                         drawing.setGround({doc: plan, resolve});
                         layOutAgain();
                     } catch (failed) {
-                        if (failed.status !== 404)
+                        /* none: the map as without a plan; else asked again in its turn */
+                        if (failed.status !== 404) {
+                            planAsked = false;
                             throw failed;
+                        }
+                        ground = null;
+                        drawing.setGround(null);
+                        layOutAgain();
                     }
                 };
 
@@ -350,7 +360,8 @@ export const page = {
 
             show() {
                 shown = true;
-                pinAsked = new Set();   /* the places read again: one moved on the plan is moved here */
+                pinAsked = new Set();   /* the places read again: one moved on the plan is moved here, */
+                planAsked = false;      /* and the plan's, a mark bound since or a plan put */
                 drawing.show();
                 stream();
                 clearTimeout(timer);

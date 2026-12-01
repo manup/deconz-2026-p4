@@ -247,7 +247,7 @@ export function layoutNetwork(network, previous, pins = new Map(), {origin = {x:
         for (const [key, p] of at) {
             const before = previous && previous.get(key);
 
-            if (before && !before.isApart)
+            if (before && !before.isApart && key !== coordinator)
                 at.set(key, {x: before.x, y: before.y});
         }
     }
@@ -269,7 +269,7 @@ export function layoutNetwork(network, previous, pins = new Map(), {origin = {x:
     }
 
     if (coordinator && at.has(coordinator)) {
-        settle(at, network, fixed, previous ? 60 : FORCE_ROUNDS);
+        settle(at, network, fixed, previous ? 60 : FORCE_ROUNDS, origin);
         relax(at, fixed);
     }
 
@@ -301,9 +301,9 @@ function turnOf(key) {
 }
 
 /* The links as springs RING long, every two nodes pushing each other off, each node held
-   to its hop's ring; rounds rounds, each moving less than the one before. The fixed, the
+   to its hop's ring about origin, the coordinator's place; rounds rounds, each moving less than the one before. The fixed, the
    coordinator and the pinned, are held; a node of no hop known is held to no ring. */
-function settle(at, network, fixed, rounds) {
+function settle(at, network, fixed, rounds, origin) {
     const keys = [...at.keys()].sort();
     const links = [...network.links.values()].filter((link) => at.has(link.a) && at.has(link.b));
     const push = new Map(keys.map((key) => [key, {x: 0, y: 0}]));
@@ -354,11 +354,14 @@ function settle(at, network, fixed, rounds) {
             const d = push.get(key);
             const hop = network.nodes.get(key).hop;
 
+            /* its ring about the coordinator, wherever that is */
             if (hop !== null) {
-                const r = Math.max(Math.hypot(p.x, p.y), 1);
+                const ox = p.x - origin.x;
+                const oy = p.y - origin.y;
+                const r = Math.max(Math.hypot(ox, oy), 1);
                 const f = (hop * RING - r) * 0.2;
-                d.x += p.x / r * f;
-                d.y += p.y / r * f;
+                d.x += ox / r * f;
+                d.y += oy / r * f;
             }
 
             const length = Math.hypot(d.x, d.y);

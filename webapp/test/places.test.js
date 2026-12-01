@@ -47,5 +47,8 @@ test('the plan\'s marks, a bound one\'s device, one place a device', () => {
                      [['208', '000b57fffe265680'], ['204', 'f0d1b8be240ad56a']], 'a device bound twice keeps its first mark');
     assert.deepEqual(markPlaces(plan(), bindings, known).get('f0d1b8be240ad56a'), {x: 70, y: 325});
     assert.deepEqual(gatewayPlace(plan()), {x: 190, y: 335});
-    assert.equal(gatewayPlace({points: [], instances: []}), null);
+    assert.deepEqual(gatewayPlace({points: [{id: 1, x: 0, y: 0}, {id: 2, x: 60000, y: 40000}], instances: []}),
+                     {x: 300, y: 200}, 'no gateway mark: the middle of the plan');
+    const bound = new Map([['100', ['/lights/8']]]);
+    assert.equal(markDevices(plan(), bound, known).size, 0, 'the gateway mark is never a device\'s');
 });
