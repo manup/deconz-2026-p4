@@ -2,7 +2,9 @@
 
 ## Overview
 
-A resource link is a named list of addresses that a client keeps on the gateway, to find its own setup again: the Phoscon App keeps one for each switch it set up, homebridge-deconz one listing what it shows. The gateway stores a link and never acts on it.
+A resource link is a named list of addresses that a client keeps on the gateway, to find its own setup again: the Phoscon App keeps one for each switch it set up, homebridge-deconz one listing what it shows.
+
+![Before and after, side by side. Before: the link /resourcelinks/1, homebridge-deconz, lists "/lights/1" and "/sensors/2", and both are there. After DELETE /lights/1: the light is gone, but the link is unchanged and still lists "/lights/1"; tidying it is the client's.](../images/api-resourcelinks-targets.png)
 
 The calls answer as deCONZ v2 does ([coverage](../rest-api.md)).
 
@@ -14,7 +16,9 @@ The calls answer as deCONZ v2 does ([coverage](../rest-api.md)).
 
 `POST /api/<apikey>/resourcelinks`
 
-Makes a link at the lowest id from 1 not given since the gateway started; a deleted link's id is not given again until it restarts.
+Makes a link at the lowest id from 1 not given since the gateway started.
+
+![Five calls down the left, each with the ids 1 to 5 after it. POST three links gives ids 1, 2 and 3. DELETE of link 2 leaves its id not given again for the run. The next POST gets id 4, not 2. After the gateway restarts, zll.db holds 1, 3 and 4, and 2 is free again; the next POST gets id 2.](../images/api-resourcelinks-ids.png)
 
 **Parameters**
 
