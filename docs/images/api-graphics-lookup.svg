@@ -22,7 +22,7 @@
 <rect class="f-tag" x="537" y="116" width="39.478" height="22" rx="1"/>
 <text class="f-id" x="545" y="131.5">GET</text>
 <rect class="f-amb" x="428" y="186" width="270" height="50" rx="2"/>
-<text class="f-aid" x="440" y="208">plan/upstairs.grph</text>
+<text class="f-aid" x="440" y="208">plan/upstairs</text>
 <text class="f-asub" x="440" y="224">served</text>
 <rect class="f-gap" x="428" y="262" width="270" height="50" rx="2"/>
 <text class="f-id" x="563" y="291.5" text-anchor="middle">none</text>
@@ -35,7 +35,7 @@
 <rect class="f-tag" x="841" y="116" width="39.478" height="22" rx="1"/>
 <text class="f-id" x="849" y="131.5">GET</text>
 <rect class="f-amb" x="732" y="186" width="270" height="50" rx="2"/>
-<text class="f-aid" x="744" y="208">plan/ground.grph</text>
+<text class="f-aid" x="744" y="208">plan/ground</text>
 <text class="f-asub" x="744" y="224">served</text>
 <rect class="f-blk" x="732" y="262" width="270" height="50" rx="2"/>
 <text class="f-id" x="744" y="284">plan/ground</text>

@@ -48,7 +48,7 @@ def build():
         f.text(cx, y0 + 10, name, 'f-id', 'middle')
         f.chip(cx - 26, yg - 4, 'GET', h=22)
         if up:
-            f.block(x, yu, CW, BH, name + '.grph', 'served', 'amb')
+            f.block(x, yu, CW, BH, name, 'served', 'amb')
         else:
             f.block(x, yu, CW, BH, 'none', None, 'gap', center=True)
         if sh:
