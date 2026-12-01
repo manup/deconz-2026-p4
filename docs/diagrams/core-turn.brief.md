@@ -13,5 +13,7 @@ Arrows:    left to right through the steps; from each sender's step into the clo
            from the closing steps to the actors they message; what the layers tell comes back
            through their sinks
 Highlight: the closing steps, run after every message
+Motion:    one loop of 10 s, not to scale: a frame from network 0 through the clock and its step,
+           then each closing step in turn and what it sends
 Left out:  function names, log lines, the refusal counters, message names, the timer's id, the device layer's own
            deadlines and what they are for

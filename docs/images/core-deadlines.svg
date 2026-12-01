@@ -1,0 +1,107 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="484" viewBox="-24 0 1120 484"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">ONE TIMER FOR SIX BEHAVIOURS</text>
+<text class="f-lead" x="24" y="54">after every message the core actor arms its one timer for the earliest deadline of all</text>
+<text class="f-lab" x="24" y="90">each behaviour's next deadline</text>
+<text class="f-sub" x="248.72" y="90">an example, in time from now</text>
+<path class="f-rule" d="M24 97 L554 97"/>
+<rect class="f-blk" x="24" y="102" width="420" height="46" rx="2"/>
+<text class="f-id" x="36" y="122">device layer</text>
+<text class="f-sub" x="36" y="138">a request's retry, a read, an interview step</text>
+<text class="f-msg" x="460" y="129">120 ms</text>
+<rect class="f-blk" x="24" y="158" width="420" height="46" rx="2"/>
+<text class="f-id" x="36" y="178">group</text>
+<text class="f-sub" x="36" y="194">its next Add or Remove Group, 250 ms apart</text>
+<text class="f-msg" x="460" y="185">250 ms</text>
+<rect class="f-blk" x="24" y="214" width="420" height="46" rx="2"/>
+<text class="f-id" x="36" y="234">schedule</text>
+<text class="f-sub" x="36" y="250">the next one due, a day ahead at most</text>
+<text class="f-msg" x="460" y="241">60 min</text>
+<rect class="f-blk" x="24" y="270" width="420" height="46" rx="2"/>
+<text class="f-id" x="36" y="290">rule</text>
+<text class="f-sub" x="36" y="306">one pending now, or the next second</text>
+<text class="f-msg" x="460" y="297">1.0 s</text>
+<rect class="f-gap" x="24" y="326" width="420" height="46" rx="2"/>
+<text class="f-id" x="36" y="346">alarm</text>
+<text class="f-sub" x="36" y="362">its next second, while it counts down</text>
+<text class="f-msg" x="460" y="353">none</text>
+<rect class="f-blk" x="24" y="382" width="420" height="46" rx="2"/>
+<text class="f-id" x="36" y="402">Daylight sensor</text>
+<text class="f-sub" x="36" y="418">its next reckoning, every 10 s</text>
+<text class="f-msg" x="460" y="409">6.4 s</text>
+<path class="f-out" d="M560 125 L586 125"/>
+<path class="f-out" d="M560 181 L586 181"/>
+<path class="f-out" d="M560 237 L586 237"/>
+<path class="f-out" d="M560 293 L586 293"/>
+<path class="f-out" d="M560 405 L586 405"/>
+<path class="f-out" d="M586 125 L586 405"/>
+<rect class="f-amb" x="626" y="235" width="150" height="60" rx="2"/>
+<text class="f-aid" x="638" y="262">the earliest</text>
+<text class="f-asub" x="638" y="278">120 ms, device layer</text>
+<path class="f-out" d="M586 265 L624 265" marker-end="url(#a-ink)"/>
+<rect class="f-tag" x="826" y="235" width="222" height="60" rx="2"/>
+<text class="f-id" x="838" y="262">timer</text>
+<text class="f-sub" x="838" y="278">Timer_Start, a new id</text>
+<path class="f-out" d="M777 265 L824 265" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="826" y="315">the same time already armed:</text>
+<text class="f-sub" x="826" y="329">nothing sent</text>
+<text class="f-sub" x="826" y="347">no deadline at all:</text>
+<text class="f-sub" x="826" y="361">Timer_Stop</text>
+<g class="mo-core-deadlines-still"><rect class="f-now" x="454" y="110" width="92" height="30" rx="3"/><text class="f-msg" style="fill: var(--on-amber)" x="460" y="129">120 ms</text></g>
+<g class="mo-core-deadlines mo-core-deadlines-0"><rect class="f-alt" x="20" y="99" width="530" height="52" rx="2"/></g>
+<g class="mo-core-deadlines mo-core-deadlines-1"><rect class="f-now" x="454" y="110" width="92" height="30" rx="3"/><text class="f-msg" style="fill: var(--on-amber)" x="460" y="129">120 ms</text></g>
+<g class="mo-core-deadlines mo-core-deadlines-2"><rect class="f-alt" x="20" y="155" width="530" height="52" rx="2"/></g>
+<g class="mo-core-deadlines mo-core-deadlines-3"><rect class="f-now" x="454" y="110" width="92" height="30" rx="3"/><text class="f-msg" style="fill: var(--on-amber)" x="460" y="129">120 ms</text></g>
+<g class="mo-core-deadlines mo-core-deadlines-4"><rect class="f-alt" x="20" y="211" width="530" height="52" rx="2"/></g>
+<g class="mo-core-deadlines mo-core-deadlines-5"><rect class="f-now" x="454" y="110" width="92" height="30" rx="3"/><text class="f-msg" style="fill: var(--on-amber)" x="460" y="129">120 ms</text></g>
+<g class="mo-core-deadlines mo-core-deadlines-6"><rect class="f-alt" x="20" y="267" width="530" height="52" rx="2"/></g>
+<g class="mo-core-deadlines mo-core-deadlines-7"><rect class="f-now" x="454" y="110" width="92" height="30" rx="3"/><text class="f-msg" style="fill: var(--on-amber)" x="460" y="129">120 ms</text></g>
+<g class="mo-core-deadlines mo-core-deadlines-8"><rect class="f-alt" x="20" y="323" width="530" height="52" rx="2"/></g>
+<g class="mo-core-deadlines mo-core-deadlines-9"><rect class="f-now" x="454" y="110" width="92" height="30" rx="3"/><text class="f-msg" style="fill: var(--on-amber)" x="460" y="129">120 ms</text></g>
+<g class="mo-core-deadlines mo-core-deadlines-10"><rect class="f-alt" x="20" y="379" width="530" height="52" rx="2"/></g>
+<g class="mo-core-deadlines mo-core-deadlines-11"><rect class="f-now" x="454" y="110" width="92" height="30" rx="3"/><text class="f-msg" style="fill: var(--on-amber)" x="460" y="129">120 ms</text></g>
+<g class="mo-core-deadlines mo-core-deadlines-12"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-deadlines mo-core-deadlines-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-deadlines mo-core-deadlines-14"><rect class="f-now" x="826" y="235" width="222" height="60" rx="2"/><text class="f-aid" x="838" y="262">timer</text><text class="f-asub" x="838" y="278">armed: 120 ms</text></g>
+<rect class="f-amb" x="24" y="459" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="468">the deadline the timer is armed for</text>
+<rect class="f-blk" x="258.8" y="459" width="18" height="12" rx="1"/>
+<text class="f-sub" x="284.8" y="468">a behaviour</text>
+<rect class="f-gap" x="366.88" y="459" width="18" height="12" rx="1"/>
+<text class="f-sub" x="392.88" y="468">none now: the alarm counts nothing down</text>
+<style>.mo-core-deadlines { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-core-deadlines { animation-duration: 10s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-core-deadlines { animation-play-state: paused; }
+figure.diagram .mo-core-deadlines-still { opacity: 0; }
+figure.diagram .mo-core-deadlines-0 { animation-name: mo-core-deadlines-0; }
+figure.diagram .mo-core-deadlines-1 { animation-name: mo-core-deadlines-1; }
+figure.diagram .mo-core-deadlines-2 { animation-name: mo-core-deadlines-2; }
+figure.diagram .mo-core-deadlines-3 { animation-name: mo-core-deadlines-3; }
+figure.diagram .mo-core-deadlines-4 { animation-name: mo-core-deadlines-4; }
+figure.diagram .mo-core-deadlines-5 { animation-name: mo-core-deadlines-5; }
+figure.diagram .mo-core-deadlines-6 { animation-name: mo-core-deadlines-6; }
+figure.diagram .mo-core-deadlines-7 { animation-name: mo-core-deadlines-7; }
+figure.diagram .mo-core-deadlines-8 { animation-name: mo-core-deadlines-8; }
+figure.diagram .mo-core-deadlines-9 { animation-name: mo-core-deadlines-9; }
+figure.diagram .mo-core-deadlines-10 { animation-name: mo-core-deadlines-10; }
+figure.diagram .mo-core-deadlines-11 { animation-name: mo-core-deadlines-11; }
+figure.diagram .mo-core-deadlines-12 { animation-name: mo-core-deadlines-12; }
+figure.diagram .mo-core-deadlines-13 { animation-name: mo-core-deadlines-13; }
+figure.diagram .mo-core-deadlines-14 { animation-name: mo-core-deadlines-14; }
+}
+@keyframes mo-core-deadlines-0 { 0.000% { opacity: 0 } 4.100% { opacity: 0 } 5.900% { opacity: 1 } 13.100% { opacity: 1 } 14.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-deadlines-1 { 0.000% { opacity: 0 } 7.100% { opacity: 0 } 8.900% { opacity: 1 } 13.100% { opacity: 1 } 14.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-deadlines-2 { 0.000% { opacity: 0 } 13.100% { opacity: 0 } 14.900% { opacity: 1 } 22.100% { opacity: 1 } 23.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-deadlines-3 { 0.000% { opacity: 0 } 16.100% { opacity: 0 } 17.900% { opacity: 1 } 22.100% { opacity: 1 } 23.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-deadlines-4 { 0.000% { opacity: 0 } 22.100% { opacity: 0 } 23.900% { opacity: 1 } 31.100% { opacity: 1 } 32.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-deadlines-5 { 0.000% { opacity: 0 } 25.100% { opacity: 0 } 26.900% { opacity: 1 } 31.100% { opacity: 1 } 32.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-deadlines-6 { 0.000% { opacity: 0 } 31.100% { opacity: 0 } 32.900% { opacity: 1 } 40.100% { opacity: 1 } 41.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-deadlines-7 { 0.000% { opacity: 0 } 34.100% { opacity: 0 } 35.900% { opacity: 1 } 40.100% { opacity: 1 } 41.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-deadlines-8 { 0.000% { opacity: 0 } 40.100% { opacity: 0 } 41.900% { opacity: 1 } 49.100% { opacity: 1 } 50.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-deadlines-9 { 0.000% { opacity: 0 } 43.100% { opacity: 0 } 44.900% { opacity: 1 } 49.100% { opacity: 1 } 50.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-deadlines-10 { 0.000% { opacity: 0 } 49.100% { opacity: 0 } 50.900% { opacity: 1 } 58.100% { opacity: 1 } 59.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-deadlines-11 { 0.000% { opacity: 0 } 52.100% { opacity: 0 } 53.900% { opacity: 1 } 74.100% { opacity: 1 } 75.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-deadlines-12 { 0.000% { opacity: 0; transform: translate(560px, 125px) } 58.200% { opacity: 0; transform: translate(560px, 125px) } 59.000% { opacity: 1; transform: translate(560px, 125px) } 59.765% { opacity: 1; transform: translate(586px, 125px) } 63.882% { opacity: 1; transform: translate(586px, 265px) } 65.000% { opacity: 1; transform: translate(624px, 265px) } 65.800% { opacity: 0; transform: translate(624px, 265px) } 100.000% { opacity: 0; transform: translate(624px, 265px) } }
+@keyframes mo-core-deadlines-13 { 0.000% { opacity: 0; transform: translate(777px, 265px) } 66.200% { opacity: 0; transform: translate(777px, 265px) } 67.000% { opacity: 1; transform: translate(777px, 265px) } 72.000% { opacity: 1; transform: translate(824px, 265px) } 72.800% { opacity: 0; transform: translate(824px, 265px) } 100.000% { opacity: 0; transform: translate(824px, 265px) } }
+@keyframes mo-core-deadlines-14 { 0.000% { opacity: 0 } 71.100% { opacity: 0 } 72.900% { opacity: 1 } 94.100% { opacity: 1 } 95.900% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

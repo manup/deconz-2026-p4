@@ -1,0 +1,133 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="424" viewBox="-24 0 1120 424"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">ONE FRAME, THREE BEHAVIOURS</text>
+<text class="f-lead" x="24" y="54">each behaviour is handed what the one before made of the frame; the last decides the answer</text>
+<rect class="f-tag" x="24" y="134" width="90" height="50" rx="2"/>
+<text class="f-id" x="69" y="163.5" text-anchor="middle">a frame</text>
+<text class="f-axl" x="24" y="204">NET_M_DATA_INDICATION</text>
+<path class="f-out" d="M115 159 L138 159" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="140" y="128" width="170" height="62" rx="2"/>
+<text class="f-id" x="152" y="156">device layer</text>
+<text class="f-sub" x="152" y="172">its items parse it</text>
+<text class="f-axl" x="140" y="120">Device_OnIndication</text>
+<rect class="f-blk" x="358" y="128" width="170" height="62" rx="2"/>
+<text class="f-id" x="370" y="156">group</text>
+<text class="f-sub" x="370" y="172">takes a Groups answer</text>
+<text class="f-axl" x="358" y="120">Group_OnIndication</text>
+<rect class="f-blk" x="576" y="128" width="170" height="62" rx="2"/>
+<text class="f-id" x="588" y="156">zcl_server</text>
+<text class="f-sub" x="588" y="172">answers what it serves</text>
+<text class="f-axl" x="576" y="120">ZclServer_OnIndication</text>
+<path class="f-out" d="M311 159 L356 159" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="334" y="177" text-anchor="middle">taken?</text>
+<path class="f-out" d="M529 159 L574 159" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="552" y="177" text-anchor="middle">taken?</text>
+<path class="f-out" d="M747 159 L768 159"/>
+<path class="f-out" d="M768 104 L768 236"/>
+<rect class="f-blk" x="786" y="78" width="262" height="52" rx="2"/>
+<text class="f-id" x="798" y="101">ANSWERED</text>
+<text class="f-sub" x="798" y="117">another reply sent: no Default Response</text>
+<path class="f-out" d="M768 104 L784 104" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="786" y="144" width="262" height="52" rx="2"/>
+<text class="f-id" x="798" y="167">TAKEN</text>
+<text class="f-sub" x="798" y="183">SUCCESS, unless the frame disabled it</text>
+<path class="f-out" d="M768 170 L784 170" marker-end="url(#a-ink)"/>
+<rect class="f-blk" x="786" y="210" width="262" height="52" rx="2"/>
+<text class="f-id" x="798" y="233">NOT_TAKEN</text>
+<text class="f-sub" x="798" y="249">an error status, even if disabled</text>
+<path class="f-out" d="M768 236 L784 236" marker-end="url(#a-ink)"/>
+<text class="f-axl" x="786" y="280">ZclCodec_DefaultStatus</text>
+<text class="f-lab" x="24" y="312">two frames</text>
+<text class="f-sub" x="104.24" y="312">as the site plays them</text>
+<path class="f-rule" d="M24 319 L1048 319"/>
+<text class="f-msg" x="24" y="342">a report of On/Off</text>
+<text class="f-sub" x="254" y="342">the device layer parses state/on: TAKEN; group passes it on; zcl_server sends SUCCESS</text>
+<text class="f-msg" x="24" y="364">a Read Attributes of Time</text>
+<text class="f-sub" x="254" y="364">no item parses it: NOT_TAKEN; group passes it on; zcl_server answers the time: ANSWERED</text>
+<g class="mo-core-frame-still"><rect class="f-now" x="576" y="128" width="170" height="62" rx="2"/><text class="f-aid" x="588" y="156">zcl_server</text><text class="f-asub" x="588" y="172">answers what it serves</text></g>
+<g class="mo-core-frame mo-core-frame-0"><rect class="f-alt" x="18" y="328" width="1036" height="20" rx="2"/></g>
+<g class="mo-core-frame mo-core-frame-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-frame mo-core-frame-2"><rect class="f-now" x="140" y="128" width="170" height="62" rx="2"/><text class="f-aid" x="152" y="156">device layer</text><text class="f-asub" x="152" y="172">its items parse it</text></g>
+<g class="mo-core-frame mo-core-frame-3"><rect class="f-blk" x="308" y="166" width="52" height="15" rx="3"/></g>
+<g class="mo-core-frame mo-core-frame-4"><text class="f-bit" x="334" y="177" text-anchor="middle">TAKEN</text></g>
+<g class="mo-core-frame mo-core-frame-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-frame mo-core-frame-6"><rect class="f-now" x="358" y="128" width="170" height="62" rx="2"/><text class="f-aid" x="370" y="156">group</text><text class="f-asub" x="370" y="172">takes a Groups answer</text></g>
+<g class="mo-core-frame mo-core-frame-7"><rect class="f-blk" x="526" y="166" width="52" height="15" rx="3"/></g>
+<g class="mo-core-frame mo-core-frame-8"><text class="f-bit" x="552" y="177" text-anchor="middle">TAKEN</text></g>
+<g class="mo-core-frame mo-core-frame-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-frame mo-core-frame-10"><rect class="f-now" x="576" y="128" width="170" height="62" rx="2"/><text class="f-aid" x="588" y="156">zcl_server</text><text class="f-asub" x="588" y="172">answers what it serves</text></g>
+<g class="mo-core-frame mo-core-frame-11"><rect class="f-now" x="786" y="144" width="262" height="52" rx="2"/><text class="f-aid" x="798" y="167">TAKEN</text><text class="f-asub" x="798" y="183">SUCCESS, unless the frame disabled it</text></g>
+<g class="mo-core-frame mo-core-frame-12"><rect class="f-alt" x="18" y="350" width="1036" height="20" rx="2"/></g>
+<g class="mo-core-frame mo-core-frame-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-frame mo-core-frame-14"><rect class="f-now" x="140" y="128" width="170" height="62" rx="2"/><text class="f-aid" x="152" y="156">device layer</text><text class="f-asub" x="152" y="172">its items parse it</text></g>
+<g class="mo-core-frame mo-core-frame-15"><rect class="f-blk" x="308" y="166" width="52" height="15" rx="3"/></g>
+<g class="mo-core-frame mo-core-frame-16"><text class="f-bit" x="334" y="177" text-anchor="middle">NOT</text></g>
+<g class="mo-core-frame mo-core-frame-17"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-frame mo-core-frame-18"><rect class="f-now" x="358" y="128" width="170" height="62" rx="2"/><text class="f-aid" x="370" y="156">group</text><text class="f-asub" x="370" y="172">takes a Groups answer</text></g>
+<g class="mo-core-frame mo-core-frame-19"><rect class="f-blk" x="526" y="166" width="52" height="15" rx="3"/></g>
+<g class="mo-core-frame mo-core-frame-20"><text class="f-bit" x="552" y="177" text-anchor="middle">NOT</text></g>
+<g class="mo-core-frame mo-core-frame-21"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-frame mo-core-frame-22"><rect class="f-now" x="576" y="128" width="170" height="62" rx="2"/><text class="f-aid" x="588" y="156">zcl_server</text><text class="f-asub" x="588" y="172">answers what it serves</text></g>
+<g class="mo-core-frame mo-core-frame-23"><rect class="f-now" x="786" y="78" width="262" height="52" rx="2"/><text class="f-aid" x="798" y="101">ANSWERED</text><text class="f-asub" x="798" y="117">another reply sent: no Default Response</text></g>
+<rect class="f-amb" x="24" y="399" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="408">zcl_server: the answer is its</text>
+<rect class="f-blk" x="227.12" y="399" width="18" height="12" rx="1"/>
+<text class="f-sub" x="253.12" y="408">a behaviour, an outcome</text>
+<rect class="f-tag" x="398.56" y="399" width="18" height="12" rx="1"/>
+<text class="f-sub" x="424.56" y="408">from the network</text>
+<path class="f-out" d="M533.04 405 L551.04 405"/>
+<text class="f-sub" x="559.04" y="408">the frame, and what was made of it</text>
+<style>.mo-core-frame { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-core-frame { animation-duration: 12s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-core-frame { animation-play-state: paused; }
+figure.diagram .mo-core-frame-still { opacity: 0; }
+figure.diagram .mo-core-frame-0 { animation-name: mo-core-frame-0; }
+figure.diagram .mo-core-frame-1 { animation-name: mo-core-frame-1; }
+figure.diagram .mo-core-frame-2 { animation-name: mo-core-frame-2; }
+figure.diagram .mo-core-frame-3 { animation-name: mo-core-frame-3; }
+figure.diagram .mo-core-frame-4 { animation-name: mo-core-frame-4; }
+figure.diagram .mo-core-frame-5 { animation-name: mo-core-frame-5; }
+figure.diagram .mo-core-frame-6 { animation-name: mo-core-frame-6; }
+figure.diagram .mo-core-frame-7 { animation-name: mo-core-frame-7; }
+figure.diagram .mo-core-frame-8 { animation-name: mo-core-frame-8; }
+figure.diagram .mo-core-frame-9 { animation-name: mo-core-frame-9; }
+figure.diagram .mo-core-frame-10 { animation-name: mo-core-frame-10; }
+figure.diagram .mo-core-frame-11 { animation-name: mo-core-frame-11; }
+figure.diagram .mo-core-frame-12 { animation-name: mo-core-frame-12; }
+figure.diagram .mo-core-frame-13 { animation-name: mo-core-frame-13; }
+figure.diagram .mo-core-frame-14 { animation-name: mo-core-frame-14; }
+figure.diagram .mo-core-frame-15 { animation-name: mo-core-frame-15; }
+figure.diagram .mo-core-frame-16 { animation-name: mo-core-frame-16; }
+figure.diagram .mo-core-frame-17 { animation-name: mo-core-frame-17; }
+figure.diagram .mo-core-frame-18 { animation-name: mo-core-frame-18; }
+figure.diagram .mo-core-frame-19 { animation-name: mo-core-frame-19; }
+figure.diagram .mo-core-frame-20 { animation-name: mo-core-frame-20; }
+figure.diagram .mo-core-frame-21 { animation-name: mo-core-frame-21; }
+figure.diagram .mo-core-frame-22 { animation-name: mo-core-frame-22; }
+figure.diagram .mo-core-frame-23 { animation-name: mo-core-frame-23; }
+}
+@keyframes mo-core-frame-0 { 0.000% { opacity: 0 } 2.583% { opacity: 0 } 4.083% { opacity: 1 } 47.583% { opacity: 1 } 49.083% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-frame-1 { 0.000% { opacity: 0; transform: translate(115px, 159px) } 2.667% { opacity: 0; transform: translate(115px, 159px) } 3.333% { opacity: 1; transform: translate(115px, 159px) } 6.667% { opacity: 1; transform: translate(138px, 159px) } 7.333% { opacity: 0; transform: translate(138px, 159px) } 100.000% { opacity: 0; transform: translate(138px, 159px) } }
+@keyframes mo-core-frame-2 { 0.000% { opacity: 0 } 5.917% { opacity: 0 } 7.417% { opacity: 1 } 15.917% { opacity: 1 } 17.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-frame-3 { 0.000% { opacity: 0 } 15.000% { opacity: 0 } 15.001% { opacity: 1 } 48.333% { opacity: 1 } 48.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-frame-4 { 0.000% { opacity: 0 } 15.000% { opacity: 0 } 15.001% { opacity: 1 } 48.333% { opacity: 1 } 48.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-frame-5 { 0.000% { opacity: 0; transform: translate(311px, 159px) } 12.667% { opacity: 0; transform: translate(311px, 159px) } 13.333% { opacity: 1; transform: translate(311px, 159px) } 16.667% { opacity: 1; transform: translate(356px, 159px) } 17.333% { opacity: 0; transform: translate(356px, 159px) } 100.000% { opacity: 0; transform: translate(356px, 159px) } }
+@keyframes mo-core-frame-6 { 0.000% { opacity: 0 } 15.917% { opacity: 0 } 17.417% { opacity: 1 } 25.917% { opacity: 1 } 27.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-frame-7 { 0.000% { opacity: 0 } 25.000% { opacity: 0 } 25.001% { opacity: 1 } 48.333% { opacity: 1 } 48.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-frame-8 { 0.000% { opacity: 0 } 25.000% { opacity: 0 } 25.001% { opacity: 1 } 48.333% { opacity: 1 } 48.334% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-frame-9 { 0.000% { opacity: 0; transform: translate(529px, 159px) } 22.667% { opacity: 0; transform: translate(529px, 159px) } 23.333% { opacity: 1; transform: translate(529px, 159px) } 26.667% { opacity: 1; transform: translate(574px, 159px) } 27.333% { opacity: 0; transform: translate(574px, 159px) } 100.000% { opacity: 0; transform: translate(574px, 159px) } }
+@keyframes mo-core-frame-10 { 0.000% { opacity: 0 } 25.917% { opacity: 0 } 27.417% { opacity: 1 } 35.917% { opacity: 1 } 37.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-frame-11 { 0.000% { opacity: 0 } 35.917% { opacity: 0 } 37.417% { opacity: 1 } 47.583% { opacity: 1 } 49.083% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-frame-12 { 0.000% { opacity: 0 } 50.917% { opacity: 0 } 52.417% { opacity: 1 } 95.917% { opacity: 1 } 97.417% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-frame-13 { 0.000% { opacity: 0; transform: translate(115px, 159px) } 51.000% { opacity: 0; transform: translate(115px, 159px) } 51.667% { opacity: 1; transform: translate(115px, 159px) } 55.000% { opacity: 1; transform: translate(138px, 159px) } 55.667% { opacity: 0; transform: translate(138px, 159px) } 100.000% { opacity: 0; transform: translate(138px, 159px) } }
+@keyframes mo-core-frame-14 { 0.000% { opacity: 0 } 54.250% { opacity: 0 } 55.750% { opacity: 1 } 64.250% { opacity: 1 } 65.750% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-frame-15 { 0.000% { opacity: 0 } 63.333% { opacity: 0 } 63.334% { opacity: 1 } 96.667% { opacity: 1 } 96.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-frame-16 { 0.000% { opacity: 0 } 63.333% { opacity: 0 } 63.334% { opacity: 1 } 96.667% { opacity: 1 } 96.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-frame-17 { 0.000% { opacity: 0; transform: translate(311px, 159px) } 61.000% { opacity: 0; transform: translate(311px, 159px) } 61.667% { opacity: 1; transform: translate(311px, 159px) } 65.000% { opacity: 1; transform: translate(356px, 159px) } 65.667% { opacity: 0; transform: translate(356px, 159px) } 100.000% { opacity: 0; transform: translate(356px, 159px) } }
+@keyframes mo-core-frame-18 { 0.000% { opacity: 0 } 64.250% { opacity: 0 } 65.750% { opacity: 1 } 74.250% { opacity: 1 } 75.750% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-frame-19 { 0.000% { opacity: 0 } 73.333% { opacity: 0 } 73.334% { opacity: 1 } 96.667% { opacity: 1 } 96.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-frame-20 { 0.000% { opacity: 0 } 73.333% { opacity: 0 } 73.334% { opacity: 1 } 96.667% { opacity: 1 } 96.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-frame-21 { 0.000% { opacity: 0; transform: translate(529px, 159px) } 71.000% { opacity: 0; transform: translate(529px, 159px) } 71.667% { opacity: 1; transform: translate(529px, 159px) } 75.000% { opacity: 1; transform: translate(574px, 159px) } 75.667% { opacity: 0; transform: translate(574px, 159px) } 100.000% { opacity: 0; transform: translate(574px, 159px) } }
+@keyframes mo-core-frame-22 { 0.000% { opacity: 0 } 74.250% { opacity: 0 } 75.750% { opacity: 1 } 84.250% { opacity: 1 } 85.750% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-frame-23 { 0.000% { opacity: 0 } 84.250% { opacity: 0 } 85.750% { opacity: 1 } 95.917% { opacity: 1 } 97.417% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

@@ -57,6 +57,50 @@
 <text class="f-id" x="894" y="377">store</text>
 <text class="f-sub" x="894" y="393">its rows, lent until done</text>
 <path class="f-back" d="M959 292 L959 352" marker-end="url(#a-line)"/>
+<g class="mo-core-turn mo-core-turn-0"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-turn mo-core-turn-1"><rect class="f-now" x="158" y="238" width="130" height="52" rx="2"/><text class="f-aid" x="170" y="261">the clock</text><text class="f-asub" x="170" y="277">read once: now</text></g>
+<g class="mo-core-turn mo-core-turn-2"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-turn mo-core-turn-3"><rect class="f-now" x="312" y="174" width="186" height="52" rx="2"/><text class="f-aid" x="324" y="197">from network 0</text><text class="f-asub" x="324" y="213">to the device layer, with now</text></g>
+<g class="mo-core-turn mo-core-turn-4"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-turn mo-core-turn-5"><rect class="f-alt" x="530" y="234" width="162" height="60" rx="2"/></g>
+<g class="mo-core-turn mo-core-turn-6"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-turn mo-core-turn-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-turn mo-core-turn-8"><rect class="f-alt" x="704" y="234" width="162" height="60" rx="2"/></g>
+<g class="mo-core-turn mo-core-turn-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-turn mo-core-turn-10"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-core-turn mo-core-turn-11"><rect class="f-alt" x="878" y="234" width="162" height="60" rx="2"/></g>
+<g class="mo-core-turn mo-core-turn-12"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<style>.mo-core-turn { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-core-turn { animation-duration: 10s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-core-turn { animation-play-state: paused; }
+figure.diagram .mo-core-turn-0 { animation-name: mo-core-turn-0; }
+figure.diagram .mo-core-turn-1 { animation-name: mo-core-turn-1; }
+figure.diagram .mo-core-turn-2 { animation-name: mo-core-turn-2; }
+figure.diagram .mo-core-turn-3 { animation-name: mo-core-turn-3; }
+figure.diagram .mo-core-turn-4 { animation-name: mo-core-turn-4; }
+figure.diagram .mo-core-turn-5 { animation-name: mo-core-turn-5; }
+figure.diagram .mo-core-turn-6 { animation-name: mo-core-turn-6; }
+figure.diagram .mo-core-turn-7 { animation-name: mo-core-turn-7; }
+figure.diagram .mo-core-turn-8 { animation-name: mo-core-turn-8; }
+figure.diagram .mo-core-turn-9 { animation-name: mo-core-turn-9; }
+figure.diagram .mo-core-turn-10 { animation-name: mo-core-turn-10; }
+figure.diagram .mo-core-turn-11 { animation-name: mo-core-turn-11; }
+figure.diagram .mo-core-turn-12 { animation-name: mo-core-turn-12; }
+}
+@keyframes mo-core-turn-0 { 0.000% { opacity: 0; transform: translate(136px, 264px) } 3.200% { opacity: 0; transform: translate(136px, 264px) } 4.000% { opacity: 1; transform: translate(136px, 264px) } 9.000% { opacity: 1; transform: translate(156px, 264px) } 9.800% { opacity: 0; transform: translate(156px, 264px) } 100.000% { opacity: 0; transform: translate(156px, 264px) } }
+@keyframes mo-core-turn-1 { 0.000% { opacity: 0 } 8.100% { opacity: 0 } 9.900% { opacity: 1 } 19.100% { opacity: 1 } 20.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-turn-2 { 0.000% { opacity: 0; transform: translate(290px, 264px) } 17.200% { opacity: 0; transform: translate(290px, 264px) } 18.000% { opacity: 1; transform: translate(290px, 264px) } 18.571% { opacity: 1; transform: translate(298px, 264px) } 23.143% { opacity: 1; transform: translate(298px, 200px) } 24.000% { opacity: 1; transform: translate(310px, 200px) } 24.800% { opacity: 0; transform: translate(310px, 200px) } 100.000% { opacity: 0; transform: translate(310px, 200px) } }
+@keyframes mo-core-turn-3 { 0.000% { opacity: 0 } 23.100% { opacity: 0 } 24.900% { opacity: 1 } 35.100% { opacity: 1 } 36.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-turn-4 { 0.000% { opacity: 0; transform: translate(500px, 200px) } 33.200% { opacity: 0; transform: translate(500px, 200px) } 34.000% { opacity: 1; transform: translate(500px, 200px) } 34.625% { opacity: 1; transform: translate(510px, 200px) } 38.625% { opacity: 1; transform: translate(510px, 264px) } 40.000% { opacity: 1; transform: translate(532px, 264px) } 40.800% { opacity: 0; transform: translate(532px, 264px) } 100.000% { opacity: 0; transform: translate(532px, 264px) } }
+@keyframes mo-core-turn-5 { 0.000% { opacity: 0 } 39.100% { opacity: 0 } 40.900% { opacity: 1 } 53.100% { opacity: 1 } 54.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-turn-6 { 0.000% { opacity: 0; transform: translate(611px, 292px) } 45.200% { opacity: 0; transform: translate(611px, 292px) } 46.000% { opacity: 1; transform: translate(611px, 292px) } 52.000% { opacity: 1; transform: translate(611px, 352px) } 52.800% { opacity: 0; transform: translate(611px, 352px) } 100.000% { opacity: 0; transform: translate(611px, 352px) } }
+@keyframes mo-core-turn-7 { 0.000% { opacity: 0; transform: translate(690px, 264px) } 50.250% { opacity: 0; transform: translate(690px, 264px) } 51.000% { opacity: 1; transform: translate(690px, 264px) } 54.000% { opacity: 1; transform: translate(706px, 264px) } 54.750% { opacity: 0; transform: translate(706px, 264px) } 100.000% { opacity: 0; transform: translate(706px, 264px) } }
+@keyframes mo-core-turn-8 { 0.000% { opacity: 0 } 53.100% { opacity: 0 } 54.900% { opacity: 1 } 67.100% { opacity: 1 } 68.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-turn-9 { 0.000% { opacity: 0; transform: translate(785px, 292px) } 59.200% { opacity: 0; transform: translate(785px, 292px) } 60.000% { opacity: 1; transform: translate(785px, 292px) } 66.000% { opacity: 1; transform: translate(785px, 352px) } 66.800% { opacity: 0; transform: translate(785px, 352px) } 100.000% { opacity: 0; transform: translate(785px, 352px) } }
+@keyframes mo-core-turn-10 { 0.000% { opacity: 0; transform: translate(864px, 264px) } 64.250% { opacity: 0; transform: translate(864px, 264px) } 65.000% { opacity: 1; transform: translate(864px, 264px) } 68.000% { opacity: 1; transform: translate(880px, 264px) } 68.750% { opacity: 0; transform: translate(880px, 264px) } 100.000% { opacity: 0; transform: translate(880px, 264px) } }
+@keyframes mo-core-turn-11 { 0.000% { opacity: 0 } 67.100% { opacity: 0 } 68.900% { opacity: 1 } 81.100% { opacity: 1 } 82.900% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-turn-12 { 0.000% { opacity: 0; transform: translate(959px, 292px) } 73.200% { opacity: 0; transform: translate(959px, 292px) } 74.000% { opacity: 1; transform: translate(959px, 292px) } 80.000% { opacity: 1; transform: translate(959px, 352px) } 80.800% { opacity: 0; transform: translate(959px, 352px) } 100.000% { opacity: 0; transform: translate(959px, 352px) } }</style>
 <rect class="f-amb" x="24" y="437" width="18" height="12" rx="1"/>
 <text class="f-sub" x="50" y="446">the closing steps</text>
 <rect class="f-blk" x="163.76" y="437" width="18" height="12" rx="1"/>

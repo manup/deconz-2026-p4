@@ -10,23 +10,19 @@ The REST and stats actors share the core thread, so they call in directly, witho
 
 ## Parts
 
-**zcl_server**: the coordinator's answers to a device. Each frame goes to the device layer first and then to zcl_server, which answers what the coordinator serves and sends the Default Response the frame is due. Its answers go out within the device layer's budget of requests.
+**zcl_server**: the coordinator's answers to a device, within the device layer's budget of requests. It sees each frame last.
 
-**group**: each light's groups, kept on the light. A client's change goes out as Add Group or Remove Group, one command every 250 ms, sent again without an answer. A light heard lately is asked its membership every 30 minutes: a group it holds is learnt, one it lost is added again. Its answers are taken before zcl_server sees them.
+**group**: each light's groups, kept on the light. A client's change goes out as Add Group or Remove Group, one command every 250 ms, sent again without an answer. A light heard lately is asked its membership every 30 minutes: a group it holds is learnt, one it lost is added again.
 
-**schedule**: deCONZ v2's schedules. Each runs its command at its time, on the core's one deadline: once, on weekdays, or after a timer, in UTC or local time. Its command goes through api_write, as a rule's actions do.
+**schedule**: deCONZ v2's schedules: once, on weekdays, or after a timer, in UTC or local time.
 
-**rule**: deCONZ v2's rules. The model's item events trigger them, and a tick each second while one waits on time. When every condition holds, its actions run after the event.
+**rule**: deCONZ v2's rules, on the model's item events and a tick each second while one waits on time.
 
 **alarm**: deCONZ v2's alarm system. The model's item events tell it a device of its own fired, and the core's one deadline counts down its delays a second at a time.
 
 **api_write**: carries out a write in deCONZ v2's form, an address, a method and a body, for a client's call and a rule's or schedule's action alike. Its effects go through one sink the core gives (`core_action.c`), and it gives back deCONZ v2's answers, which the REST actor writes out.
 
 **time**: the core actor reads the clock once per message and passes that time into every call it makes. The layers never read a clock, so the tests can run them on any time they like.
-
-**timer**: the device layer has many deadlines. The core actor keeps one timer on the timer actor, set for the earliest of them.
-
-**saving**: when the layers change a device, the core actor marks it as due. It hands the store one due device at a time and picks the next once the store answers.
 
 **joining**: the REST API opens and closes joining through the core actor. It passes the request to network 0 and remembers when the window ends, so the web app can show the seconds left.
 
@@ -52,17 +48,48 @@ The overview shows every neighbour. `main.c` creates the actor before the core t
 
 Every message ends with the same three steps, so a deadline a message moved or a device it changed is dealt with before the next message. Only the supervisor's start and stop skip them.
 
+### One frame
+
+![A row left to right: a frame from network 0 goes to the device layer, whose items parse it, then to group, which takes a Groups answer, then to zcl_server, highlighted, which answers what the coordinator serves. Between each pair the arrow asks taken?: each behaviour is handed what the one before made of the frame. From zcl_server three outcomes fan out: ANSWERED, another reply was sent, so no Default Response; TAKEN, SUCCESS unless the frame disabled it; NOT_TAKEN, an error status even if disabled. Below, the two frames the site plays: a report of On/Off, which the device layer takes and zcl_server confirms with SUCCESS, and a Read Attributes of the Time cluster, which no item parses and zcl_server answers with the time.](../images/core-frame.png)
+
+### One item changed
+
+![On the left, the device layer parses a report of state/on and sets it in the model, which tells MODEL_EVENT_ITEM_CHANGED through its one sink, the core actor, highlighted. From the core actor five numbered arrows fan out in order: 1, the REST actor's watch, a changed event for the event stream; 2, rule, each rule it triggers checked and marked pending if every condition holds; 3, alarm, where one of its devices may set it off; 4, saving, the device marked due so its items go with its next save; 5, core_log, a line with the item and its new value. On the site a token runs from the device layer through the sink to each in turn. The point: the model only reports, and the core actor is the one place an event fans out.](../images/core-events.png)
+
+### One timer
+
+![Six behaviours in a column, each with its next deadline as an example: the device layer, 120 ms, a request's retry or an interview step; group, 250 ms, its next Add or Remove Group; schedule, 60 minutes, a day ahead at most; rule, 1 s, the next tick; the alarm, none, drawn dashed because it counts nothing down; the Daylight sensor, 6.4 s. Their lines join into the earliest, highlighted: 120 ms, the device layer's. It goes to the timer as Timer_Start with a new id. Notes say the same time already armed sends nothing, and no deadline at all sends Timer_Stop. On the site the six are compared in turn, the earliest so far marked, then the timer is armed.](../images/core-deadlines.png)
+
+A call from outside the message handler that changes a deadline must arm the timer again, as the request and cancel calls do; otherwise nothing fires until the next message.
+
+### Saving
+
+![A row of device slots, A to F with two free slots dashed, each marked due by the events about it: A's items, C's rows and items, E's items. An arrow from A, the first due, leads to the save, highlighted, one device's rows and up to 64 items, lent to the store with Store_Submit; STORE_M_JOB_DONE comes back. Below, the other rows, one a save once no device is due, in order: rule, schedule, resource link, alarm, scene, group, the coordinator's place, sensor. A note says that at the stop every item is due and the stop is reported once the last save is answered. On the site A, C and E are lent one after another, each only once the one before is answered, then a rule's row.](../images/core-save.png)
+
 ### Start and stop
 
 ![A sequence diagram with four lifelines: supervisor, core actor, store and network 0. The supervisor starts the core actor. The core actor sends the store a load job and, once it is done, restores every kept device before it reports started, which is highlighted. Only then does the supervisor start network 0, whose state "up" tells the core actor the coordinator. While running, save jobs go to the store one device at a time. At the stop, network 0 stops first. The core actor then saves every item due, one device at a time, and reports stopped, which is highlighted, only after the last save is answered. The store stops last.](../images/core-lifecycle.png)
 
 The supervisor starts its components in order, store first and network 0 last, and stops them in reverse. Because the core actor reports started only after the load, every kept device is known before network 0 starts, and none is taken for a new one. Because it reports stopped only after the last save, the store is still running when the final items are written.
 
+### A rule
+
+![Three columns. On the left, the two events of one press of a switch: state/buttonevent set to 1002 on /sensors/7, and state/lastupdated, stamped by the same press. In the middle, rule 3's conditions: state/buttonevent eq 1002, read as 1002 though not its own event, and state/lastupdated dx, its own event, any set; both hold. The buttonevent's arrow is dashed and marked not a trigger, since a dx's item alone triggers the rule; the lastupdated's arrow triggers it. Under the conditions the rule is pending, highlighted, which Rules_OnItem marks when every condition holds. On the right, its actions in order, PUT /groups/1/action with on true and PUT /lights/3/state with alert select, each answered 200, run by Rules_Turn through api_write as a client's would be. A note says a GET, a DELETE or an answer other than 200 ends the rest. On the site the press plays from the first event to the last action.](../images/rule-run.png)
+
+A rule fires at the core's next turn, never inside the event; a rule waiting on time gets a tick each second.
+
+![A step line of one item's value over six sets, 0, 1, 1, 2, 3, 0, and under it a grid of five conditions on that item, eq 1, ne 1, gt 1, lt 1 and dx, with a green mark where each holds on the set's event: eq 1 at the second set only; ne 1 at the fourth, fifth and sixth; gt 1 at the fourth only, where it crosses; lt 1 at the sixth only; dx at every set that changed the value. On the site a cursor walks the sets and the marks appear as it passes. Notes say an event of another item only reads this one, and that ddx, in and not in wait on time while stable never triggers.](../images/rule-edges.png)
+
+### A schedule
+
+![A state machine of a schedule. POST makes it waiting, enabled with its next time set. At its time it becomes due, highlighted, fired or missed when 5 s late. From due a line loops back to waiting: a weekly one for the next day it names, a timer with runs left for its last time plus its timeout. Once, a timer's last run, or a missed one that is not weekly go to disabled, no time but its row kept; the same with autodelete, the default, go to deleted, its row deleted. A PUT of status disabled moves waiting to disabled; status enabled or a new time moves disabled back to waiting, its time anew from now. DELETE goes to deleted from any state. Below, the case the site plays: a timer of R02/PT00:00:04 with autodelete false, which counts down 4 s, fires, counts down 4 s from its last time, fires its last run and is disabled, is enabled again, disabled by a PUT and deleted.](../images/schedule-life.png)
+
+A schedule's command goes through api_write, as a rule's actions do.
+
 ## Rules
 
 - Only the core thread touches the model and the device layer. An actor that calls `CoreActor_*` must run on that thread; one moved elsewhere has to send messages instead.
 - The store owns a load or save buffer from the moment the job is handed in until it answers. Saving one device at a time is what keeps a buffer from being overwritten.
-- A call from outside the message handler that changes a deadline must set the timer again, as the request and cancel calls do. Otherwise nothing fires until the next message arrives.
 - Start and stop rely on the order of components in `app_setup.c`. Putting the model after network 0, or the store after the model, breaks them with no error.
 - The log never holds a key. A new log line must not print key material from network 0's messages.
 - There is one watcher of device events, set before the runtime runs. An event's pointers are valid only during the call, so a watcher copies what it keeps.
