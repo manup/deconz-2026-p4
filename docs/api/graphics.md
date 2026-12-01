@@ -2,7 +2,7 @@
 
 ## Overview
 
-A graphic is a picture that moves with the devices' state: a floor plan, a door that opens with its contact, a lamp that shows its light's colour when it is on. Each is a file of p4's own format, made by the graphic files' tool, `tools/grph`; the gateway keeps them, checks each as it comes, and serves them to the web app and any other client. It never draws one and never reads what one shows.
+A graphic is a picture that moves with the devices' state: a floor plan, a door that opens with its contact, a lamp that shows its light's colour when it is on. Each is a file of p4's own format ([its specification](../formats/graphics.md)), made by the graphic files' tool, `tools/grph`; the gateway keeps them, checks each as it comes, and serves them to the web app and any other client. It never draws one and never reads what one shows.
 
 These calls are new, a draft open for comment ([coverage](../rest-api.md)). A file is named `<kind>/<name>`, such as `light/bulb-e27` or `plan/ground`: two parts of lower-case letters, digits and `-`, 64 octets at most. The files that come with the program are its library; a file uploaded of the same name is served in its place, and deleting the upload shows the library's again.
 

@@ -21,7 +21,7 @@ An upload comes as a part file, `<appdata>/graphics/.part/in-<tag>.part`, which 
 - A name is two parts of `a-z`, `0-9` and `-`, joined by one `/`. With no `.` and no other `/`, a name never leaves its directory.
 - A file is 1 MiB at most, the uploads 32 MiB and 256 files together.
 - A part file and its place are in one directory tree, so the rename is one step on one file system.
-- The check refuses the same files as `grph.js`'s `checkStructure`; a change to the format changes both.
+- The check refuses the same files as `grph.js`'s `checkStructure`; a change to the format changes both, and [its specification](../formats/graphics.md).
 
 ## Testing
 

@@ -22,6 +22,7 @@ docs/
   modules/                 a page per module, named after it
   concepts/  flows/        ideas and paths that cross modules
   api/                     the REST API, a page per resource
+  formats/                 the file formats p4 defines, each its specification
   internal/                plans, status, rules, the parity notes: the project's own
   diagrams/                each figure's script and brief, figure.py, phoscon.css
   images/                  each figure as PNG and SVG, committed
@@ -56,6 +57,11 @@ body's JSON keys, the network key and the link keys also are (the owner, 2026-11
 
 The owner, 2026-11-25, on contributions: "its a prototype, no contribution but open
 source". The README says so.
+
+A page may run the web app's own script: `formats/graphics.md` plays its figures with
+`webapp/js/grph-figures.js` (`graphics-plan.md` §15). suckless-docs' build copies what a
+page's raw HTML names by `src` or a `<link>`'s `href`, from outside `docs/` too, into
+`_repo/`, and its workflow publishes on every push to main (2026-12-01).
 
 ## 3. Steps
 
@@ -102,6 +108,3 @@ build by `audit.site`. The README was written again and reviewed. The owner's wo
 - Whether `api/devices.md` marks the answers p4 adds (the commands listing, a request, the
   handled event) as provisional until the owner confirms them; proposed: yes.
 - The repository's URL: the workflow passes it to the build itself, from GitHub.
-- The graphic format's specification, `formats/graphics.md`, a page with live examples
-  (`graphics-plan.md` §15): its ask to suckless-docs, a page that names script and data
-  files to copy from outside `docs/`, and the workflow run on a change to them.
