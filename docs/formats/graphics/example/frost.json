@@ -1,0 +1,587 @@
+{
+ "grph": 0,
+ "points": {
+  "g0": [
+   31,
+   72
+  ],
+  "g1": [
+   31,
+   8
+  ],
+  "gc": [
+   34,
+   8
+  ],
+  "g2": [
+   37,
+   8
+  ],
+  "g3": [
+   37,
+   72
+  ],
+  "bc": [
+   34,
+   76.5
+  ],
+  "c0": [
+   32.4,
+   74
+  ],
+  "ct0": [
+   32.4,
+   56.5
+  ],
+  "ct1": [
+   35.6,
+   56.5
+  ],
+  "c1": [
+   35.6,
+   74
+  ],
+  "bulbc": [
+   34,
+   76.5
+  ],
+  "bulbe": [
+   38,
+   76.5
+  ],
+  "tick-200": [
+   27,
+   70
+  ],
+  "tick-201": [
+   30,
+   70
+  ],
+  "t-tick-20-name": [
+   24,
+   68
+  ],
+  "tick-100": [
+   27,
+   60
+  ],
+  "tick-101": [
+   30,
+   60
+  ],
+  "t-tick-10-name": [
+   24,
+   58
+  ],
+  "tick00": [
+   25,
+   50
+  ],
+  "tick01": [
+   30,
+   50
+  ],
+  "t-tick0-name": [
+   24,
+   48
+  ],
+  "tick100": [
+   27,
+   40
+  ],
+  "tick101": [
+   30,
+   40
+  ],
+  "t-tick10-name": [
+   24,
+   38
+  ],
+  "tick200": [
+   27,
+   30
+  ],
+  "tick201": [
+   30,
+   30
+  ],
+  "t-tick20-name": [
+   24,
+   28
+  ],
+  "tick300": [
+   27,
+   20
+  ],
+  "tick301": [
+   30,
+   20
+  ],
+  "t-tick30-name": [
+   24,
+   18
+  ],
+  "tick400": [
+   27,
+   10
+  ],
+  "tick401": [
+   30,
+   10
+  ],
+  "t-tick40-name": [
+   24,
+   8
+  ],
+  "tick-150": [
+   28.5,
+   65
+  ],
+  "tick-151": [
+   30,
+   65
+  ],
+  "tick-50": [
+   28.5,
+   55
+  ],
+  "tick-51": [
+   30,
+   55
+  ],
+  "tick50": [
+   28.5,
+   45
+  ],
+  "tick51": [
+   30,
+   45
+  ],
+  "tick150": [
+   28.5,
+   35
+  ],
+  "tick151": [
+   30,
+   35
+  ],
+  "tick250": [
+   28.5,
+   25
+  ],
+  "tick251": [
+   30,
+   25
+  ],
+  "tick350": [
+   28.5,
+   15
+  ],
+  "tick351": [
+   30,
+   15
+  ],
+  "t-value": [
+   50,
+   26
+  ],
+  "t-pattern": [
+   50,
+   41
+  ]
+ },
+ "styles": {
+  "glass": {
+   "width": 0.5,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "column": {
+   "fill": 1,
+   "fillKind": "ramp",
+   "line": "none"
+  },
+  "tick": {
+   "width": 0,
+   "stroke": 2
+  },
+  "zero": {
+   "width": 0.4,
+   "stroke": 1
+  }
+ },
+ "textStyles": {
+  "tick": {
+   "size": 3.2,
+   "colour": 2,
+   "align": "right"
+  },
+  "value": {
+   "size": 10,
+   "colour": 1,
+   "weight": 600
+  },
+  "note": {
+   "size": 3.4,
+   "colour": 2
+  }
+ },
+ "groups": {
+  "figure": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "tube": {
+   "group": "figure",
+   "style": "glass",
+   "start": "g0",
+   "segments": [
+    [
+     "line",
+     "g1"
+    ],
+    [
+     "arc",
+     "g2",
+     "gc"
+    ],
+    [
+     "line",
+     "g3"
+    ],
+    [
+     "arc",
+     "g0",
+     "bc"
+    ]
+   ],
+   "closed": true
+  },
+  "column": {
+   "group": "figure",
+   "style": "column",
+   "start": "c0",
+   "segments": [
+    [
+     "line",
+     "ct0"
+    ],
+    [
+     "line",
+     "ct1"
+    ],
+    [
+     "line",
+     "c1"
+    ]
+   ],
+   "closed": true,
+   "order": 1
+  },
+  "bulb": {
+   "group": "figure",
+   "style": "column",
+   "start": "bulbe",
+   "segments": [
+    [
+     "circle",
+     "bulbc"
+    ]
+   ],
+   "closed": true,
+   "order": 1
+  },
+  "tick-20": {
+   "group": "figure",
+   "style": "tick",
+   "start": "tick-200",
+   "segments": [
+    [
+     "line",
+     "tick-201"
+    ]
+   ],
+   "order": 2
+  },
+  "tick-10": {
+   "group": "figure",
+   "style": "tick",
+   "start": "tick-100",
+   "segments": [
+    [
+     "line",
+     "tick-101"
+    ]
+   ],
+   "order": 2
+  },
+  "tick0": {
+   "group": "figure",
+   "style": "zero",
+   "start": "tick00",
+   "segments": [
+    [
+     "line",
+     "tick01"
+    ]
+   ],
+   "order": 2
+  },
+  "tick10": {
+   "group": "figure",
+   "style": "tick",
+   "start": "tick100",
+   "segments": [
+    [
+     "line",
+     "tick101"
+    ]
+   ],
+   "order": 2
+  },
+  "tick20": {
+   "group": "figure",
+   "style": "tick",
+   "start": "tick200",
+   "segments": [
+    [
+     "line",
+     "tick201"
+    ]
+   ],
+   "order": 2
+  },
+  "tick30": {
+   "group": "figure",
+   "style": "tick",
+   "start": "tick300",
+   "segments": [
+    [
+     "line",
+     "tick301"
+    ]
+   ],
+   "order": 2
+  },
+  "tick40": {
+   "group": "figure",
+   "style": "tick",
+   "start": "tick400",
+   "segments": [
+    [
+     "line",
+     "tick401"
+    ]
+   ],
+   "order": 2
+  },
+  "tick-15": {
+   "group": "figure",
+   "style": "tick",
+   "start": "tick-150",
+   "segments": [
+    [
+     "line",
+     "tick-151"
+    ]
+   ],
+   "order": 2
+  },
+  "tick-5": {
+   "group": "figure",
+   "style": "tick",
+   "start": "tick-50",
+   "segments": [
+    [
+     "line",
+     "tick-51"
+    ]
+   ],
+   "order": 2
+  },
+  "tick5": {
+   "group": "figure",
+   "style": "tick",
+   "start": "tick50",
+   "segments": [
+    [
+     "line",
+     "tick51"
+    ]
+   ],
+   "order": 2
+  },
+  "tick15": {
+   "group": "figure",
+   "style": "tick",
+   "start": "tick150",
+   "segments": [
+    [
+     "line",
+     "tick151"
+    ]
+   ],
+   "order": 2
+  },
+  "tick25": {
+   "group": "figure",
+   "style": "tick",
+   "start": "tick250",
+   "segments": [
+    [
+     "line",
+     "tick251"
+    ]
+   ],
+   "order": 2
+  },
+  "tick35": {
+   "group": "figure",
+   "style": "tick",
+   "start": "tick350",
+   "segments": [
+    [
+     "line",
+     "tick351"
+    ]
+   ],
+   "order": 2
+  }
+ },
+ "texts": {
+  "tick-20-name": {
+   "group": "figure",
+   "style": "tick",
+   "at": "t-tick-20-name",
+   "text": "-20"
+  },
+  "tick-10-name": {
+   "group": "figure",
+   "style": "tick",
+   "at": "t-tick-10-name",
+   "text": "-10"
+  },
+  "tick0-name": {
+   "group": "figure",
+   "style": "tick",
+   "at": "t-tick0-name",
+   "text": "0"
+  },
+  "tick10-name": {
+   "group": "figure",
+   "style": "tick",
+   "at": "t-tick10-name",
+   "text": "10"
+  },
+  "tick20-name": {
+   "group": "figure",
+   "style": "tick",
+   "at": "t-tick20-name",
+   "text": "20"
+  },
+  "tick30-name": {
+   "group": "figure",
+   "style": "tick",
+   "at": "t-tick30-name",
+   "text": "30"
+  },
+  "tick40-name": {
+   "group": "figure",
+   "style": "tick",
+   "at": "t-tick40-name",
+   "text": "40"
+  },
+  "value": {
+   "group": "figure",
+   "style": "value",
+   "at": "t-value",
+   "text": "{} °C",
+   "input": "state/temperature",
+   "divisor": 100,
+   "decimals": 1
+  },
+  "pattern": {
+   "group": "figure",
+   "style": "note",
+   "at": "t-pattern",
+   "text": "pattern \"{} °C\", divisor 100, decimals 1"
+  }
+ },
+ "symbols": {
+  "frost": {
+   "root": "figure",
+   "inputs": {
+    "state/temperature": {
+     "kind": "number",
+     "min": -2000,
+     "max": 4000,
+     "initial": -650
+    }
+   },
+   "timelines": {
+    "level": {
+     "length": 1000,
+     "tracks": [
+      [
+       "ct0",
+       "y",
+       [
+        [
+         0,
+         70
+        ],
+        [
+         1000,
+         10
+        ]
+       ]
+      ],
+      [
+       "ct1",
+       "y",
+       [
+        [
+         0,
+         70
+        ],
+        [
+         1000,
+         10
+        ]
+       ]
+      ],
+      [
+       "column",
+       "place",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "level": {
+     "initial": "s",
+     "states": {
+      "s": {
+       "timeline": "level",
+       "mode": "scrub",
+       "input": "state/temperature"
+      }
+     }
+    }
+   }
+  }
+ }
+}

@@ -55,7 +55,7 @@ function played(name, out = new Set()) {
     return out;
 }
 
-test('each figure has its still, each file it plays is linked by the page, and each control an input', () => {
+test('each figure has its still, each file it plays is linked by the page, and each control and preset an input', () => {
     const linked = new Set([...page.matchAll(/<link rel="preload"[^>]*href="([^"]+)\.grph"/g)]
         .map((m) => m[1].split('/').slice(-2).join('/')));
 
@@ -72,6 +72,9 @@ test('each figure has its still, each file it plays is linked by the page, and e
             const symbol = c.instance ? symbolAt(doc, c.instance.split('/').map(Number), readAt)?.symbol : own;
             assert.ok(symbol, `${name}: a symbol at ${c.instance || 'the figure'}`);
             assert.ok(symbol.inputs.some((i) => i.name === c.input), `${name}: ${c.input}`);
+            for (const v of (c.values || []).filter((x) => typeof x === 'object'))
+                for (const input of Object.keys(v.inputs))
+                    assert.ok(symbol.inputs.some((i) => i.name === input), `${name}: ${v.label}'s ${input}`);
         }
     }
 });

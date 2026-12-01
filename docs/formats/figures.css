@@ -1,6 +1,10 @@
 /* The live figures of a page that plays its graphics (webapp/js/grph-figures.js), in the
    site's own tokens. */
 
+/* Colour 9, a tint of the page, is the site's raised tone, as the site's own well is the page
+   itself; as specific as the site's dark rules, so it holds in either theme. */
+:root:not([data-theme="light"]), :root[data-theme] { --well: var(--raised); }
+
 .grph-figure canvas { display: block; max-width: 100%; touch-action: manipulation; }
 .grph-controls { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; margin-top: .75rem;
   font-size: .875rem; color: var(--muted); }

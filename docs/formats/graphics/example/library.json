@@ -6,49 +6,49 @@
    0
   ],
   "bulb-e14": [
-   85,
+   92,
    0
   ],
   "bulb-gu10": [
-   170,
+   184,
    0
   ],
   "eu-meter": [
-   255,
-   0
+   0,
+   118
   ],
   "motion": [
-   0,
-   110
+   92,
+   118
   ],
   "climate-round": [
-   85,
-   110
+   184,
+   118
   ],
   "climate-square": [
-   170,
-   110
-  ],
-  "light-level": [
-   255,
-   110
-  ],
-  "repeater": [
    0,
    205
   ],
+  "light-level": [
+   92,
+   205
+  ],
+  "repeater": [
+   184,
+   205
+  ],
   "door": [
-   58,
-   178
+   19.6,
+   262
   ],
   "window": [
-   143,
-   178
+   108,
+   262
   ]
  },
  "textStyles": {
   "caption": {
-   "size": 5,
+   "size": 5.5,
    "colour": 2,
    "align": "centre"
   }
@@ -65,7 +65,7 @@
   "bulb-e14": {
    "style": "caption",
    "at": [
-    85,
+    92,
     70
    ],
    "text": "light/bulb-e14"
@@ -73,7 +73,7 @@
   "bulb-gu10": {
    "style": "caption",
    "at": [
-    170,
+    184,
     70
    ],
    "text": "light/bulb-gu10"
@@ -81,64 +81,64 @@
   "eu-meter": {
    "style": "caption",
    "at": [
-    255,
-    70
+    0,
+    165
    ],
    "text": "plug/eu-meter"
   },
   "motion": {
    "style": "caption",
    "at": [
-    0,
-    156
+    92,
+    165
    ],
    "text": "sensor/motion"
   },
   "climate-round": {
    "style": "caption",
    "at": [
-    85,
-    156
+    184,
+    165
    ],
    "text": "sensor/climate-round"
   },
   "climate-square": {
    "style": "caption",
    "at": [
-    170,
-    156
+    0,
+    233
    ],
    "text": "sensor/climate-square"
   },
   "light-level": {
    "style": "caption",
    "at": [
-    255,
-    156
+    92,
+    233
    ],
    "text": "sensor/light-level"
   },
   "repeater": {
    "style": "caption",
    "at": [
-    0,
-    238
+    184,
+    233
    ],
    "text": "router/repeater"
   },
   "door": {
    "style": "caption",
    "at": [
-    85,
-    238
+    46,
+    326
    ],
    "text": "opening/door"
   },
   "window": {
    "style": "caption",
    "at": [
-    170,
-    238
+    138,
+    326
    ],
    "text": "opening/window"
   }

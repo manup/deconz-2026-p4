@@ -13,21 +13,6 @@
   }
  },
  "textStyles": {
-  "left": {
-   "size": 2.4,
-   "colour": 1,
-   "align": "left"
-  },
-  "centre": {
-   "size": 2.4,
-   "colour": 1,
-   "align": "centre"
-  },
-  "right": {
-   "size": 2.4,
-   "colour": 1,
-   "align": "right"
-  },
   "regular": {
    "size": 2.4,
    "colour": 1,
@@ -39,16 +24,72 @@
    "weight": 600
   },
   "small": {
-   "size": 1.6,
+   "size": 2,
    "colour": 2
   },
   "large": {
    "size": 4,
    "colour": 1
   },
-  "body": {
-   "size": 2,
-   "colour": 1
+  "left-20": {
+   "size": 2.0,
+   "colour": 1,
+   "align": "left"
+  },
+  "left-24": {
+   "size": 2.4,
+   "colour": 1,
+   "align": "left"
+  },
+  "left-28": {
+   "size": 2.8,
+   "colour": 1,
+   "align": "left"
+  },
+  "left-32": {
+   "size": 3.2,
+   "colour": 1,
+   "align": "left"
+  },
+  "centre-20": {
+   "size": 2.0,
+   "colour": 1,
+   "align": "centre"
+  },
+  "centre-24": {
+   "size": 2.4,
+   "colour": 1,
+   "align": "centre"
+  },
+  "centre-28": {
+   "size": 2.8,
+   "colour": 1,
+   "align": "centre"
+  },
+  "centre-32": {
+   "size": 3.2,
+   "colour": 1,
+   "align": "centre"
+  },
+  "right-20": {
+   "size": 2.0,
+   "colour": 1,
+   "align": "right"
+  },
+  "right-24": {
+   "size": 2.4,
+   "colour": 1,
+   "align": "right"
+  },
+  "right-28": {
+   "size": 2.8,
+   "colour": 1,
+   "align": "right"
+  },
+  "right-32": {
+   "size": 3.2,
+   "colour": 1,
+   "align": "right"
   }
  },
  "groups": {
@@ -69,7 +110,7 @@
      "line",
      [
       14,
-      18
+      26
      ]
     ]
    ]
@@ -140,7 +181,7 @@
      "line",
      [
       64,
-      18
+      26
      ]
     ],
     [
@@ -154,7 +195,7 @@
      "line",
      [
       90,
-      18
+      26
      ]
     ]
    ]
@@ -163,7 +204,7 @@
  "texts": {
   "left": {
    "group": "figure",
-   "style": "left",
+   "style": "left-24",
    "at": [
     14,
     1
@@ -172,7 +213,7 @@
   },
   "centre": {
    "group": "figure",
-   "style": "centre",
+   "style": "centre-24",
    "at": [
     14,
     7
@@ -181,7 +222,7 @@
   },
   "right": {
    "group": "figure",
-   "style": "right",
+   "style": "right-24",
    "at": [
     14,
     13
@@ -213,7 +254,7 @@
     34,
     10
    ],
-   "text": "Small, 1.6 mm"
+   "text": "Small, 2 mm"
   },
   "large": {
    "group": "figure",
@@ -226,7 +267,7 @@
   },
   "body": {
    "group": "figure",
-   "style": "body",
+   "style": "left-24",
    "at": [
     64,
     1
@@ -237,7 +278,122 @@
  },
  "symbols": {
   "labels": {
-   "root": "figure"
+   "root": "figure",
+   "inputs": {
+    "size": {
+     "kind": "number",
+     "min": 20,
+     "max": 32,
+     "initial": 24
+    }
+   },
+   "timelines": {
+    "grow": {
+     "length": 1000,
+     "tracks": [
+      [
+       "left",
+       "textStyle",
+       [
+        [
+         0,
+         "left-20"
+        ],
+        [
+         167,
+         "left-24"
+        ],
+        [
+         500,
+         "left-28"
+        ],
+        [
+         833,
+         "left-32"
+        ]
+       ]
+      ],
+      [
+       "centre",
+       "textStyle",
+       [
+        [
+         0,
+         "centre-20"
+        ],
+        [
+         167,
+         "centre-24"
+        ],
+        [
+         500,
+         "centre-28"
+        ],
+        [
+         833,
+         "centre-32"
+        ]
+       ]
+      ],
+      [
+       "right",
+       "textStyle",
+       [
+        [
+         0,
+         "right-20"
+        ],
+        [
+         167,
+         "right-24"
+        ],
+        [
+         500,
+         "right-28"
+        ],
+        [
+         833,
+         "right-32"
+        ]
+       ]
+      ],
+      [
+       "body",
+       "textStyle",
+       [
+        [
+         0,
+         "left-20"
+        ],
+        [
+         167,
+         "left-24"
+        ],
+        [
+         500,
+         "left-28"
+        ],
+        [
+         833,
+         "left-32"
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "size": {
+     "initial": "s",
+     "states": {
+      "s": {
+       "timeline": "grow",
+       "mode": "scrub",
+       "input": "size"
+      }
+     }
+    }
+   }
   }
  }
 }

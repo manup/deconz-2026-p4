@@ -1,0 +1,1825 @@
+{
+ "grph": 0,
+ "points": {
+  "cell-x0": [
+   1,
+   1
+  ],
+  "cell-x1": [
+   25,
+   1
+  ],
+  "cell-x2": [
+   25,
+   29
+  ],
+  "cell-x3": [
+   1,
+   29
+  ],
+  "t-name-x": [
+   13,
+   21
+  ],
+  "t-how-x": [
+   13,
+   24.8
+  ],
+  "o-x": [
+   6,
+   11
+  ],
+  "dot-xc": [
+   0,
+   0
+  ],
+  "dot-xe": [
+   1.8,
+   0
+  ],
+  "guide-x0": [
+   6,
+   11
+  ],
+  "guide-x1": [
+   20,
+   11
+  ],
+  "cell-y0": [
+   27,
+   1
+  ],
+  "cell-y1": [
+   51,
+   1
+  ],
+  "cell-y2": [
+   51,
+   29
+  ],
+  "cell-y3": [
+   27,
+   29
+  ],
+  "t-name-y": [
+   39,
+   21
+  ],
+  "t-how-y": [
+   39,
+   24.8
+  ],
+  "o-y": [
+   39,
+   5
+  ],
+  "dot-yc": [
+   0,
+   0
+  ],
+  "dot-ye": [
+   1.8,
+   0
+  ],
+  "guide-y0": [
+   39,
+   5
+  ],
+  "guide-y1": [
+   39,
+   17
+  ],
+  "cell-rotation0": [
+   53,
+   1
+  ],
+  "cell-rotation1": [
+   77,
+   1
+  ],
+  "cell-rotation2": [
+   77,
+   29
+  ],
+  "cell-rotation3": [
+   53,
+   29
+  ],
+  "t-name-rotation": [
+   65,
+   21
+  ],
+  "t-how-rotation": [
+   65,
+   24.8
+  ],
+  "o-rotation": [
+   65,
+   11
+  ],
+  "bar-rotation0": [
+   -6,
+   0
+  ],
+  "bar-rotation1": [
+   6,
+   0
+  ],
+  "pin-rotationc": [
+   6,
+   0
+  ],
+  "pin-rotatione": [
+   7.2,
+   0
+  ],
+  "cell-scaleX0": [
+   79,
+   1
+  ],
+  "cell-scaleX1": [
+   103,
+   1
+  ],
+  "cell-scaleX2": [
+   103,
+   29
+  ],
+  "cell-scaleX3": [
+   79,
+   29
+  ],
+  "t-name-scaleX": [
+   91,
+   21
+  ],
+  "t-how-scaleX": [
+   91,
+   24.8
+  ],
+  "o-scaleX": [
+   91,
+   11
+  ],
+  "sq-scaleX0": [
+   -4,
+   -4
+  ],
+  "sq-scaleX1": [
+   4,
+   -4
+  ],
+  "sq-scaleX2": [
+   4,
+   4
+  ],
+  "sq-scaleX3": [
+   -4,
+   4
+  ],
+  "cell-scaleY0": [
+   105,
+   1
+  ],
+  "cell-scaleY1": [
+   129,
+   1
+  ],
+  "cell-scaleY2": [
+   129,
+   29
+  ],
+  "cell-scaleY3": [
+   105,
+   29
+  ],
+  "t-name-scaleY": [
+   117,
+   21
+  ],
+  "t-how-scaleY": [
+   117,
+   24.8
+  ],
+  "o-scaleY": [
+   117,
+   11
+  ],
+  "sq-scaleY0": [
+   -4,
+   -4
+  ],
+  "sq-scaleY1": [
+   4,
+   -4
+  ],
+  "sq-scaleY2": [
+   4,
+   4
+  ],
+  "sq-scaleY3": [
+   -4,
+   4
+  ],
+  "cell-opacity0": [
+   1,
+   31
+  ],
+  "cell-opacity1": [
+   25,
+   31
+  ],
+  "cell-opacity2": [
+   25,
+   59
+  ],
+  "cell-opacity3": [
+   1,
+   59
+  ],
+  "t-name-opacity": [
+   13,
+   51
+  ],
+  "t-how-opacity": [
+   13,
+   54.8
+  ],
+  "o-opacity": [
+   13,
+   41
+  ],
+  "sq-opacity0": [
+   -4,
+   -4
+  ],
+  "sq-opacity1": [
+   4,
+   -4
+  ],
+  "sq-opacity2": [
+   4,
+   4
+  ],
+  "sq-opacity3": [
+   -4,
+   4
+  ],
+  "cell-trimStart0": [
+   27,
+   31
+  ],
+  "cell-trimStart1": [
+   51,
+   31
+  ],
+  "cell-trimStart2": [
+   51,
+   59
+  ],
+  "cell-trimStart3": [
+   27,
+   59
+  ],
+  "t-name-trimStart": [
+   39,
+   51
+  ],
+  "t-how-trimStart": [
+   39,
+   54.8
+  ],
+  "whole-trimStart0": [
+   31,
+   41
+  ],
+  "whole-trimStart1": [
+   47,
+   41
+  ],
+  "trim-trimStart0": [
+   31,
+   41
+  ],
+  "trim-trimStart1": [
+   47,
+   41
+  ],
+  "cell-trimEnd0": [
+   53,
+   31
+  ],
+  "cell-trimEnd1": [
+   77,
+   31
+  ],
+  "cell-trimEnd2": [
+   77,
+   59
+  ],
+  "cell-trimEnd3": [
+   53,
+   59
+  ],
+  "t-name-trimEnd": [
+   65,
+   51
+  ],
+  "t-how-trimEnd": [
+   65,
+   54.8
+  ],
+  "whole-trimEnd0": [
+   57,
+   41
+  ],
+  "whole-trimEnd1": [
+   73,
+   41
+  ],
+  "trim-trimEnd0": [
+   57,
+   41
+  ],
+  "trim-trimEnd1": [
+   73,
+   41
+  ],
+  "cell-style0": [
+   79,
+   31
+  ],
+  "cell-style1": [
+   103,
+   31
+  ],
+  "cell-style2": [
+   103,
+   59
+  ],
+  "cell-style3": [
+   79,
+   59
+  ],
+  "t-name-style": [
+   91,
+   51
+  ],
+  "t-how-style": [
+   91,
+   54.8
+  ],
+  "sq-style0": [
+   86,
+   36
+  ],
+  "sq-style1": [
+   96,
+   36
+  ],
+  "sq-style2": [
+   96,
+   46
+  ],
+  "sq-style3": [
+   86,
+   46
+  ],
+  "cell-textStyle0": [
+   105,
+   31
+  ],
+  "cell-textStyle1": [
+   129,
+   31
+  ],
+  "cell-textStyle2": [
+   129,
+   59
+  ],
+  "cell-textStyle3": [
+   105,
+   59
+  ],
+  "t-name-textStyle": [
+   117,
+   51
+  ],
+  "t-how-textStyle": [
+   117,
+   54.8
+  ],
+  "t-aa-textStyle": [
+   117,
+   38
+  ],
+  "cell-visible0": [
+   1,
+   61
+  ],
+  "cell-visible1": [
+   25,
+   61
+  ],
+  "cell-visible2": [
+   25,
+   89
+  ],
+  "cell-visible3": [
+   1,
+   89
+  ],
+  "t-name-visible": [
+   13,
+   81
+  ],
+  "t-how-visible": [
+   13,
+   84.8
+  ],
+  "sq-visible0": [
+   9,
+   67
+  ],
+  "sq-visible1": [
+   17,
+   67
+  ],
+  "sq-visible2": [
+   17,
+   75
+  ],
+  "sq-visible3": [
+   9,
+   75
+  ],
+  "cell-stroke0": [
+   27,
+   61
+  ],
+  "cell-stroke1": [
+   51,
+   61
+  ],
+  "cell-stroke2": [
+   51,
+   89
+  ],
+  "cell-stroke3": [
+   27,
+   89
+  ],
+  "t-name-stroke": [
+   39,
+   81
+  ],
+  "t-how-stroke": [
+   39,
+   84.8
+  ],
+  "sq-stroke0": [
+   34,
+   66
+  ],
+  "sq-stroke1": [
+   44,
+   66
+  ],
+  "sq-stroke2": [
+   44,
+   76
+  ],
+  "sq-stroke3": [
+   34,
+   76
+  ],
+  "cell-fill0": [
+   53,
+   61
+  ],
+  "cell-fill1": [
+   77,
+   61
+  ],
+  "cell-fill2": [
+   77,
+   89
+  ],
+  "cell-fill3": [
+   53,
+   89
+  ],
+  "t-name-fill": [
+   65,
+   81
+  ],
+  "t-how-fill": [
+   65,
+   84.8
+  ],
+  "sq-fill0": [
+   60,
+   66
+  ],
+  "sq-fill1": [
+   70,
+   66
+  ],
+  "sq-fill2": [
+   70,
+   76
+  ],
+  "sq-fill3": [
+   60,
+   76
+  ],
+  "cell-width0": [
+   79,
+   61
+  ],
+  "cell-width1": [
+   103,
+   61
+  ],
+  "cell-width2": [
+   103,
+   89
+  ],
+  "cell-width3": [
+   79,
+   89
+  ],
+  "t-name-width": [
+   91,
+   81
+  ],
+  "t-how-width": [
+   91,
+   84.8
+  ],
+  "line-width0": [
+   84,
+   71
+  ],
+  "line-width1": [
+   98,
+   71
+  ],
+  "cell-place0": [
+   105,
+   61
+  ],
+  "cell-place1": [
+   129,
+   61
+  ],
+  "cell-place2": [
+   129,
+   89
+  ],
+  "cell-place3": [
+   105,
+   89
+  ],
+  "t-name-place": [
+   117,
+   81
+  ],
+  "t-how-place": [
+   117,
+   84.8
+  ],
+  "sq-place0": [
+   112,
+   66
+  ],
+  "sq-place1": [
+   122,
+   66
+  ],
+  "sq-place2": [
+   122,
+   76
+  ],
+  "sq-place3": [
+   112,
+   76
+  ]
+ },
+ "styles": {
+  "cell": {
+   "width": 0,
+   "stroke": 3
+  },
+  "dot": {
+   "width": 0,
+   "stroke": 1,
+   "fill": 5,
+   "fillKind": "solid"
+  },
+  "bar": {
+   "width": 0.8,
+   "stroke": 1,
+   "cap": "round"
+  },
+  "square": {
+   "width": 0,
+   "stroke": 1,
+   "fill": 1,
+   "fillKind": "solid"
+  },
+  "ink-line": {
+   "width": 1.2,
+   "stroke": 1,
+   "cap": "round"
+  },
+  "plain": {
+   "width": 0.4,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid"
+  },
+  "filled": {
+   "width": 0.4,
+   "stroke": 1,
+   "fill": 5,
+   "fillKind": "solid"
+  },
+  "dashed": {
+   "width": 0.4,
+   "stroke": 2,
+   "line": "dashed"
+  },
+  "stroked": {
+   "width": 1.2,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid"
+  },
+  "tinted": {
+   "width": 0.4,
+   "stroke": 1,
+   "fill": 9,
+   "fillKind": "solid"
+  },
+  "thick": {
+   "width": 0.2,
+   "stroke": 1,
+   "cap": "round"
+  },
+  "warm": {
+   "width": 0.4,
+   "stroke": 1,
+   "fill": 1,
+   "fillKind": "ramp"
+  },
+  "guide": {
+   "width": 0,
+   "stroke": 3,
+   "line": "dashed"
+  }
+ },
+ "textStyles": {
+  "name": {
+   "size": 2.6,
+   "colour": 1,
+   "weight": 600,
+   "align": "centre"
+  },
+  "how": {
+   "size": 2.4,
+   "colour": 2,
+   "align": "centre"
+  },
+  "aa-regular": {
+   "size": 3.6,
+   "colour": 1,
+   "align": "centre"
+  },
+  "aa-bold": {
+   "size": 3.6,
+   "colour": 1,
+   "weight": 600,
+   "align": "centre"
+  },
+  "aa-large": {
+   "size": 6,
+   "colour": 1,
+   "align": "centre"
+  }
+ },
+ "groups": {
+  "figure": {
+   "symbol": true
+  },
+  "g-x": {
+   "parent": "figure",
+   "origin": "o-x",
+   "order": 1
+  },
+  "g-y": {
+   "parent": "figure",
+   "origin": "o-y",
+   "order": 1
+  },
+  "g-rotation": {
+   "parent": "figure",
+   "origin": "o-rotation",
+   "order": 1
+  },
+  "g-scaleX": {
+   "parent": "figure",
+   "origin": "o-scaleX",
+   "order": 1
+  },
+  "g-scaleY": {
+   "parent": "figure",
+   "origin": "o-scaleY",
+   "order": 1
+  },
+  "g-opacity": {
+   "parent": "figure",
+   "origin": "o-opacity",
+   "order": 1
+  }
+ },
+ "paths": {
+  "cell-x": {
+   "group": "figure",
+   "style": "cell",
+   "start": "cell-x0",
+   "segments": [
+    [
+     "line",
+     "cell-x1"
+    ],
+    [
+     "line",
+     "cell-x2"
+    ],
+    [
+     "line",
+     "cell-x3"
+    ]
+   ],
+   "closed": true
+  },
+  "dot-x": {
+   "group": "g-x",
+   "style": "dot",
+   "start": "dot-xe",
+   "segments": [
+    [
+     "circle",
+     "dot-xc"
+    ]
+   ],
+   "closed": true
+  },
+  "guide-x": {
+   "group": "figure",
+   "style": "guide",
+   "start": "guide-x0",
+   "segments": [
+    [
+     "line",
+     "guide-x1"
+    ]
+   ]
+  },
+  "cell-y": {
+   "group": "figure",
+   "style": "cell",
+   "start": "cell-y0",
+   "segments": [
+    [
+     "line",
+     "cell-y1"
+    ],
+    [
+     "line",
+     "cell-y2"
+    ],
+    [
+     "line",
+     "cell-y3"
+    ]
+   ],
+   "closed": true
+  },
+  "dot-y": {
+   "group": "g-y",
+   "style": "dot",
+   "start": "dot-ye",
+   "segments": [
+    [
+     "circle",
+     "dot-yc"
+    ]
+   ],
+   "closed": true
+  },
+  "guide-y": {
+   "group": "figure",
+   "style": "guide",
+   "start": "guide-y0",
+   "segments": [
+    [
+     "line",
+     "guide-y1"
+    ]
+   ]
+  },
+  "cell-rotation": {
+   "group": "figure",
+   "style": "cell",
+   "start": "cell-rotation0",
+   "segments": [
+    [
+     "line",
+     "cell-rotation1"
+    ],
+    [
+     "line",
+     "cell-rotation2"
+    ],
+    [
+     "line",
+     "cell-rotation3"
+    ]
+   ],
+   "closed": true
+  },
+  "bar-rotation": {
+   "group": "g-rotation",
+   "style": "bar",
+   "start": "bar-rotation0",
+   "segments": [
+    [
+     "line",
+     "bar-rotation1"
+    ]
+   ]
+  },
+  "pin-rotation": {
+   "group": "g-rotation",
+   "style": "dot",
+   "start": "pin-rotatione",
+   "segments": [
+    [
+     "circle",
+     "pin-rotationc"
+    ]
+   ],
+   "closed": true,
+   "order": 1
+  },
+  "cell-scaleX": {
+   "group": "figure",
+   "style": "cell",
+   "start": "cell-scaleX0",
+   "segments": [
+    [
+     "line",
+     "cell-scaleX1"
+    ],
+    [
+     "line",
+     "cell-scaleX2"
+    ],
+    [
+     "line",
+     "cell-scaleX3"
+    ]
+   ],
+   "closed": true
+  },
+  "sq-scaleX": {
+   "group": "g-scaleX",
+   "style": "square",
+   "start": "sq-scaleX0",
+   "segments": [
+    [
+     "line",
+     "sq-scaleX1"
+    ],
+    [
+     "line",
+     "sq-scaleX2"
+    ],
+    [
+     "line",
+     "sq-scaleX3"
+    ]
+   ],
+   "closed": true
+  },
+  "cell-scaleY": {
+   "group": "figure",
+   "style": "cell",
+   "start": "cell-scaleY0",
+   "segments": [
+    [
+     "line",
+     "cell-scaleY1"
+    ],
+    [
+     "line",
+     "cell-scaleY2"
+    ],
+    [
+     "line",
+     "cell-scaleY3"
+    ]
+   ],
+   "closed": true
+  },
+  "sq-scaleY": {
+   "group": "g-scaleY",
+   "style": "square",
+   "start": "sq-scaleY0",
+   "segments": [
+    [
+     "line",
+     "sq-scaleY1"
+    ],
+    [
+     "line",
+     "sq-scaleY2"
+    ],
+    [
+     "line",
+     "sq-scaleY3"
+    ]
+   ],
+   "closed": true
+  },
+  "cell-opacity": {
+   "group": "figure",
+   "style": "cell",
+   "start": "cell-opacity0",
+   "segments": [
+    [
+     "line",
+     "cell-opacity1"
+    ],
+    [
+     "line",
+     "cell-opacity2"
+    ],
+    [
+     "line",
+     "cell-opacity3"
+    ]
+   ],
+   "closed": true
+  },
+  "sq-opacity": {
+   "group": "g-opacity",
+   "style": "square",
+   "start": "sq-opacity0",
+   "segments": [
+    [
+     "line",
+     "sq-opacity1"
+    ],
+    [
+     "line",
+     "sq-opacity2"
+    ],
+    [
+     "line",
+     "sq-opacity3"
+    ]
+   ],
+   "closed": true
+  },
+  "cell-trimStart": {
+   "group": "figure",
+   "style": "cell",
+   "start": "cell-trimStart0",
+   "segments": [
+    [
+     "line",
+     "cell-trimStart1"
+    ],
+    [
+     "line",
+     "cell-trimStart2"
+    ],
+    [
+     "line",
+     "cell-trimStart3"
+    ]
+   ],
+   "closed": true
+  },
+  "whole-trimStart": {
+   "group": "figure",
+   "style": "guide",
+   "start": "whole-trimStart0",
+   "segments": [
+    [
+     "line",
+     "whole-trimStart1"
+    ]
+   ]
+  },
+  "trim-trimStart": {
+   "group": "figure",
+   "style": "ink-line",
+   "start": "trim-trimStart0",
+   "segments": [
+    [
+     "line",
+     "trim-trimStart1"
+    ]
+   ],
+   "order": 1
+  },
+  "cell-trimEnd": {
+   "group": "figure",
+   "style": "cell",
+   "start": "cell-trimEnd0",
+   "segments": [
+    [
+     "line",
+     "cell-trimEnd1"
+    ],
+    [
+     "line",
+     "cell-trimEnd2"
+    ],
+    [
+     "line",
+     "cell-trimEnd3"
+    ]
+   ],
+   "closed": true
+  },
+  "whole-trimEnd": {
+   "group": "figure",
+   "style": "guide",
+   "start": "whole-trimEnd0",
+   "segments": [
+    [
+     "line",
+     "whole-trimEnd1"
+    ]
+   ]
+  },
+  "trim-trimEnd": {
+   "group": "figure",
+   "style": "ink-line",
+   "start": "trim-trimEnd0",
+   "segments": [
+    [
+     "line",
+     "trim-trimEnd1"
+    ]
+   ],
+   "order": 1
+  },
+  "cell-style": {
+   "group": "figure",
+   "style": "cell",
+   "start": "cell-style0",
+   "segments": [
+    [
+     "line",
+     "cell-style1"
+    ],
+    [
+     "line",
+     "cell-style2"
+    ],
+    [
+     "line",
+     "cell-style3"
+    ]
+   ],
+   "closed": true
+  },
+  "sq-style": {
+   "group": "figure",
+   "style": "plain",
+   "start": "sq-style0",
+   "segments": [
+    [
+     "line",
+     "sq-style1"
+    ],
+    [
+     "line",
+     "sq-style2"
+    ],
+    [
+     "line",
+     "sq-style3"
+    ]
+   ],
+   "closed": true
+  },
+  "cell-textStyle": {
+   "group": "figure",
+   "style": "cell",
+   "start": "cell-textStyle0",
+   "segments": [
+    [
+     "line",
+     "cell-textStyle1"
+    ],
+    [
+     "line",
+     "cell-textStyle2"
+    ],
+    [
+     "line",
+     "cell-textStyle3"
+    ]
+   ],
+   "closed": true
+  },
+  "cell-visible": {
+   "group": "figure",
+   "style": "cell",
+   "start": "cell-visible0",
+   "segments": [
+    [
+     "line",
+     "cell-visible1"
+    ],
+    [
+     "line",
+     "cell-visible2"
+    ],
+    [
+     "line",
+     "cell-visible3"
+    ]
+   ],
+   "closed": true
+  },
+  "sq-visible": {
+   "group": "figure",
+   "style": "square",
+   "start": "sq-visible0",
+   "segments": [
+    [
+     "line",
+     "sq-visible1"
+    ],
+    [
+     "line",
+     "sq-visible2"
+    ],
+    [
+     "line",
+     "sq-visible3"
+    ]
+   ],
+   "closed": true
+  },
+  "cell-stroke": {
+   "group": "figure",
+   "style": "cell",
+   "start": "cell-stroke0",
+   "segments": [
+    [
+     "line",
+     "cell-stroke1"
+    ],
+    [
+     "line",
+     "cell-stroke2"
+    ],
+    [
+     "line",
+     "cell-stroke3"
+    ]
+   ],
+   "closed": true
+  },
+  "sq-stroke": {
+   "group": "figure",
+   "style": "stroked",
+   "start": "sq-stroke0",
+   "segments": [
+    [
+     "line",
+     "sq-stroke1"
+    ],
+    [
+     "line",
+     "sq-stroke2"
+    ],
+    [
+     "line",
+     "sq-stroke3"
+    ]
+   ],
+   "closed": true
+  },
+  "cell-fill": {
+   "group": "figure",
+   "style": "cell",
+   "start": "cell-fill0",
+   "segments": [
+    [
+     "line",
+     "cell-fill1"
+    ],
+    [
+     "line",
+     "cell-fill2"
+    ],
+    [
+     "line",
+     "cell-fill3"
+    ]
+   ],
+   "closed": true
+  },
+  "sq-fill": {
+   "group": "figure",
+   "style": "tinted",
+   "start": "sq-fill0",
+   "segments": [
+    [
+     "line",
+     "sq-fill1"
+    ],
+    [
+     "line",
+     "sq-fill2"
+    ],
+    [
+     "line",
+     "sq-fill3"
+    ]
+   ],
+   "closed": true
+  },
+  "cell-width": {
+   "group": "figure",
+   "style": "cell",
+   "start": "cell-width0",
+   "segments": [
+    [
+     "line",
+     "cell-width1"
+    ],
+    [
+     "line",
+     "cell-width2"
+    ],
+    [
+     "line",
+     "cell-width3"
+    ]
+   ],
+   "closed": true
+  },
+  "line-width": {
+   "group": "figure",
+   "style": "thick",
+   "start": "line-width0",
+   "segments": [
+    [
+     "line",
+     "line-width1"
+    ]
+   ]
+  },
+  "cell-place": {
+   "group": "figure",
+   "style": "cell",
+   "start": "cell-place0",
+   "segments": [
+    [
+     "line",
+     "cell-place1"
+    ],
+    [
+     "line",
+     "cell-place2"
+    ],
+    [
+     "line",
+     "cell-place3"
+    ]
+   ],
+   "closed": true
+  },
+  "sq-place": {
+   "group": "figure",
+   "style": "warm",
+   "start": "sq-place0",
+   "segments": [
+    [
+     "line",
+     "sq-place1"
+    ],
+    [
+     "line",
+     "sq-place2"
+    ],
+    [
+     "line",
+     "sq-place3"
+    ]
+   ],
+   "closed": true
+  }
+ },
+ "texts": {
+  "name-x": {
+   "group": "figure",
+   "style": "name",
+   "at": "t-name-x",
+   "text": "1 x"
+  },
+  "how-x": {
+   "group": "figure",
+   "style": "how",
+   "at": "t-how-x",
+   "text": "eased"
+  },
+  "name-y": {
+   "group": "figure",
+   "style": "name",
+   "at": "t-name-y",
+   "text": "2 y"
+  },
+  "how-y": {
+   "group": "figure",
+   "style": "how",
+   "at": "t-how-y",
+   "text": "eased"
+  },
+  "name-rotation": {
+   "group": "figure",
+   "style": "name",
+   "at": "t-name-rotation",
+   "text": "16 rotation"
+  },
+  "how-rotation": {
+   "group": "figure",
+   "style": "how",
+   "at": "t-how-rotation",
+   "text": "eased"
+  },
+  "name-scaleX": {
+   "group": "figure",
+   "style": "name",
+   "at": "t-name-scaleX",
+   "text": "17 scaleX"
+  },
+  "how-scaleX": {
+   "group": "figure",
+   "style": "how",
+   "at": "t-how-scaleX",
+   "text": "eased"
+  },
+  "name-scaleY": {
+   "group": "figure",
+   "style": "name",
+   "at": "t-name-scaleY",
+   "text": "18 scaleY"
+  },
+  "how-scaleY": {
+   "group": "figure",
+   "style": "how",
+   "at": "t-how-scaleY",
+   "text": "eased"
+  },
+  "name-opacity": {
+   "group": "figure",
+   "style": "name",
+   "at": "t-name-opacity",
+   "text": "19 opacity"
+  },
+  "how-opacity": {
+   "group": "figure",
+   "style": "how",
+   "at": "t-how-opacity",
+   "text": "eased"
+  },
+  "name-trimStart": {
+   "group": "figure",
+   "style": "name",
+   "at": "t-name-trimStart",
+   "text": "32 trimStart"
+  },
+  "how-trimStart": {
+   "group": "figure",
+   "style": "how",
+   "at": "t-how-trimStart",
+   "text": "eased"
+  },
+  "name-trimEnd": {
+   "group": "figure",
+   "style": "name",
+   "at": "t-name-trimEnd",
+   "text": "33 trimEnd"
+  },
+  "how-trimEnd": {
+   "group": "figure",
+   "style": "how",
+   "at": "t-how-trimEnd",
+   "text": "eased"
+  },
+  "name-style": {
+   "group": "figure",
+   "style": "name",
+   "at": "t-name-style",
+   "text": "34 style"
+  },
+  "how-style": {
+   "group": "figure",
+   "style": "how",
+   "at": "t-how-style",
+   "text": "stepped"
+  },
+  "name-textStyle": {
+   "group": "figure",
+   "style": "name",
+   "at": "t-name-textStyle",
+   "text": "48 textStyle"
+  },
+  "how-textStyle": {
+   "group": "figure",
+   "style": "how",
+   "at": "t-how-textStyle",
+   "text": "stepped"
+  },
+  "aa-textStyle": {
+   "group": "figure",
+   "style": "aa-regular",
+   "at": "t-aa-textStyle",
+   "text": "Aa"
+  },
+  "name-visible": {
+   "group": "figure",
+   "style": "name",
+   "at": "t-name-visible",
+   "text": "64 visible"
+  },
+  "how-visible": {
+   "group": "figure",
+   "style": "how",
+   "at": "t-how-visible",
+   "text": "stepped"
+  },
+  "name-stroke": {
+   "group": "figure",
+   "style": "name",
+   "at": "t-name-stroke",
+   "text": "80 stroke"
+  },
+  "how-stroke": {
+   "group": "figure",
+   "style": "how",
+   "at": "t-how-stroke",
+   "text": "stepped"
+  },
+  "name-fill": {
+   "group": "figure",
+   "style": "name",
+   "at": "t-name-fill",
+   "text": "81 fill"
+  },
+  "how-fill": {
+   "group": "figure",
+   "style": "how",
+   "at": "t-how-fill",
+   "text": "stepped"
+  },
+  "name-width": {
+   "group": "figure",
+   "style": "name",
+   "at": "t-name-width",
+   "text": "82 width"
+  },
+  "how-width": {
+   "group": "figure",
+   "style": "how",
+   "at": "t-how-width",
+   "text": "eased"
+  },
+  "name-place": {
+   "group": "figure",
+   "style": "name",
+   "at": "t-name-place",
+   "text": "83 place"
+  },
+  "how-place": {
+   "group": "figure",
+   "style": "how",
+   "at": "t-how-place",
+   "text": "eased"
+  }
+ },
+ "symbols": {
+  "properties": {
+   "root": "figure",
+   "inputs": {
+    "time": {
+     "kind": "number",
+     "min": 0,
+     "max": 1000,
+     "initial": 250
+    }
+   },
+   "timelines": {
+    "all": {
+     "length": 1000,
+     "tracks": [
+      [
+       "o-x",
+       "x",
+       [
+        [
+         0,
+         6.0
+        ],
+        [
+         500,
+         13.0
+        ],
+        [
+         1000,
+         20.0
+        ]
+       ]
+      ],
+      [
+       "o-y",
+       "y",
+       [
+        [
+         0,
+         5
+        ],
+        [
+         500,
+         11
+        ],
+        [
+         1000,
+         17
+        ]
+       ]
+      ],
+      [
+       "g-rotation",
+       "rotation",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         500,
+         90
+        ],
+        [
+         1000,
+         180
+        ]
+       ]
+      ],
+      [
+       "g-scaleX",
+       "scaleX",
+       [
+        [
+         0,
+         0.5
+        ],
+        [
+         500,
+         1
+        ],
+        [
+         1000,
+         1.5
+        ]
+       ]
+      ],
+      [
+       "g-scaleY",
+       "scaleY",
+       [
+        [
+         0,
+         0.5
+        ],
+        [
+         500,
+         1
+        ],
+        [
+         1000,
+         1.5
+        ]
+       ]
+      ],
+      [
+       "g-opacity",
+       "opacity",
+       [
+        [
+         0,
+         1
+        ],
+        [
+         500,
+         0.5
+        ],
+        [
+         1000,
+         0.1
+        ]
+       ]
+      ],
+      [
+       "trim-trimStart",
+       "trimStart",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         500,
+         0.4
+        ],
+        [
+         1000,
+         0.8
+        ]
+       ]
+      ],
+      [
+       "trim-trimEnd",
+       "trimEnd",
+       [
+        [
+         0,
+         0.2
+        ],
+        [
+         500,
+         0.6
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ],
+      [
+       "sq-style",
+       "style",
+       [
+        [
+         0,
+         "plain"
+        ],
+        [
+         500,
+         "filled"
+        ],
+        [
+         1000,
+         "dashed"
+        ]
+       ]
+      ],
+      [
+       "aa-textStyle",
+       "textStyle",
+       [
+        [
+         0,
+         "aa-regular"
+        ],
+        [
+         500,
+         "aa-bold"
+        ],
+        [
+         1000,
+         "aa-large"
+        ]
+       ]
+      ],
+      [
+       "sq-visible",
+       "visible",
+       [
+        [
+         0,
+         1
+        ],
+        [
+         500,
+         0
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ],
+      [
+       "stroked",
+       "stroke",
+       [
+        [
+         0,
+         1
+        ],
+        [
+         500,
+         6
+        ],
+        [
+         1000,
+         8
+        ]
+       ]
+      ],
+      [
+       "tinted",
+       "fill",
+       [
+        [
+         0,
+         9
+        ],
+        [
+         500,
+         5
+        ],
+        [
+         1000,
+         6
+        ]
+       ]
+      ],
+      [
+       "thick",
+       "width",
+       [
+        [
+         0,
+         0.2
+        ],
+        [
+         500,
+         1.4
+        ],
+        [
+         1000,
+         2.6
+        ]
+       ]
+      ],
+      [
+       "warm",
+       "place",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         500,
+         0.5
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "all": {
+     "initial": "s",
+     "states": {
+      "s": {
+       "timeline": "all",
+       "mode": "scrub",
+       "input": "time"
+      }
+     }
+    }
+   }
+  }
+ }
+}

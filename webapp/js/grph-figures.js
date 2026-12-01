@@ -20,7 +20,9 @@
    instances are given theirs by `instances`, by chain. A control is {input, label,
    instance, divisor, unit, values}: a bool a check box, a number a slider, a trigger a
    button, a colour a choice of a few of each colour mode, and a number with `values` a
-   button for each, given again on each press. The last few events the graphic sent are
+   button for each, given again on each press; a value may be a preset, {label, inputs}, a
+   button that gives each of its inputs, as two items of one device that move together. The
+   last few events the graphic sent are
    said under it. With `actions`, toggle, on and off sent by a gesture switch the instance
    that sent them, as the web app switches the light it follows.
 
@@ -47,6 +49,13 @@ export const COLOURS = [['Warm white, ct 454', {ct: 454}], ['White, ct 300', {ct
 /* The events said under a figure once `event` is sent: the last few, the latest last. */
 export function lastEvents(events, event) {
     return [...events, `${event.name} ${event.value}`].slice(-SENT);
+}
+
+/* A button of a control's `values`: its text and the inputs it gives, a number to the
+   control's input, a preset {label, inputs} each of its own. */
+export function preset(control, value) {
+    return value && typeof value === 'object' ? {text: value.label, inputs: value.inputs} :
+        {text: String(value), inputs: {[control.input]: value}};
 }
 
 /* Each graphic the page links, by its name: <kind>/<name> → its URL. */
@@ -239,8 +248,12 @@ function play(img, settings, docs) {
 
         if (c.values) {
             const buttons = c.values.map((v) => {
-                const button = h('button', {type: 'button', 'aria-label': `${c.label} ${v}`}, String(v));
-                button.addEventListener('click', () => player.give(key, c.input, v));
+                const {text, inputs} = preset(c, v);
+                const button = h('button', {type: 'button', 'aria-label': `${c.label} ${text}`}, text);
+                button.addEventListener('click', () => {
+                    for (const [name, value] of Object.entries(inputs))
+                        player.give(key, name, value);
+                });
                 return button;
             });
             controls.append(h('span', {}, c.label + ' '), ...buttons);

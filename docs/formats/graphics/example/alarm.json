@@ -1,0 +1,563 @@
+{
+ "grph": 0,
+ "points": {
+  "wall-l0": [
+   0,
+   0
+  ],
+  "wall-l1": [
+   10,
+   0
+  ],
+  "wall-l2": [
+   10,
+   2.4
+  ],
+  "wall-l3": [
+   0,
+   2.4
+  ],
+  "wall-r0": [
+   34,
+   0
+  ],
+  "wall-r1": [
+   44,
+   0
+  ],
+  "wall-r2": [
+   44,
+   2.4
+  ],
+  "wall-r3": [
+   34,
+   2.4
+  ],
+  "hinge": [
+   34,
+   2.4
+  ],
+  "leaf0": [
+   -24,
+   0
+  ],
+  "leaf1": [
+   0,
+   0
+  ],
+  "leaf2": [
+   0,
+   1
+  ],
+  "leaf3": [
+   -24,
+   1
+  ],
+  "shut": [
+   10,
+   2.4
+  ],
+  "wide": [
+   34,
+   26.4
+  ],
+  "t-door-name": [
+   12.5,
+   30
+  ],
+  "panel0": [
+   56,
+   4
+  ],
+  "panel1": [
+   116,
+   4
+  ],
+  "panel2": [
+   116,
+   24
+  ],
+  "panel3": [
+   56,
+   24
+  ],
+  "lampc": [
+   64,
+   14
+  ],
+  "lampe": [
+   67.2,
+   14
+  ],
+  "t-disarmed": [
+   71,
+   11.6
+  ],
+  "t-armed": [
+   71,
+   11.6
+  ],
+  "t-alarm": [
+   71,
+   11.6
+  ],
+  "t-panel-name": [
+   56,
+   30
+  ]
+ },
+ "styles": {
+  "wall": {
+   "fill": 1,
+   "fillKind": "solid",
+   "line": "none"
+  },
+  "leaf": {
+   "width": 0,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid"
+  },
+  "swing": {
+   "width": 0,
+   "stroke": 2
+  },
+  "panel": {
+   "width": 0.4,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "lamp": {
+   "width": 0,
+   "stroke": 1,
+   "fill": 6,
+   "fillKind": "solid"
+  }
+ },
+ "textStyles": {
+  "note": {
+   "size": 2.6,
+   "colour": 2
+  },
+  "state": {
+   "size": 4,
+   "colour": 1,
+   "weight": 600
+  },
+  "alarm": {
+   "size": 4,
+   "colour": 8,
+   "weight": 600
+  }
+ },
+ "groups": {
+  "figure": {
+   "symbol": true
+  },
+  "leaf-g": {
+   "parent": "figure",
+   "origin": "hinge",
+   "order": 1
+  }
+ },
+ "paths": {
+  "wall-l": {
+   "group": "figure",
+   "style": "wall",
+   "start": "wall-l0",
+   "segments": [
+    [
+     "line",
+     "wall-l1"
+    ],
+    [
+     "line",
+     "wall-l2"
+    ],
+    [
+     "line",
+     "wall-l3"
+    ]
+   ],
+   "closed": true
+  },
+  "wall-r": {
+   "group": "figure",
+   "style": "wall",
+   "start": "wall-r0",
+   "segments": [
+    [
+     "line",
+     "wall-r1"
+    ],
+    [
+     "line",
+     "wall-r2"
+    ],
+    [
+     "line",
+     "wall-r3"
+    ]
+   ],
+   "closed": true
+  },
+  "leaf": {
+   "group": "leaf-g",
+   "style": "leaf",
+   "start": "leaf0",
+   "segments": [
+    [
+     "line",
+     "leaf1"
+    ],
+    [
+     "line",
+     "leaf2"
+    ],
+    [
+     "line",
+     "leaf3"
+    ]
+   ],
+   "closed": true
+  },
+  "swing": {
+   "group": "figure",
+   "style": "swing",
+   "start": "shut",
+   "segments": [
+    [
+     "arc",
+     "wide",
+     "hinge",
+     "ccw"
+    ]
+   ]
+  },
+  "panel": {
+   "group": "figure",
+   "style": "panel",
+   "start": "panel0",
+   "segments": [
+    [
+     "line",
+     "panel1"
+    ],
+    [
+     "line",
+     "panel2"
+    ],
+    [
+     "line",
+     "panel3"
+    ]
+   ],
+   "closed": true
+  },
+  "lamp": {
+   "group": "figure",
+   "style": "lamp",
+   "start": "lampe",
+   "segments": [
+    [
+     "circle",
+     "lampc"
+    ]
+   ],
+   "closed": true,
+   "order": 1
+  }
+ },
+ "texts": {
+  "door-name": {
+   "group": "figure",
+   "style": "note",
+   "at": "t-door-name",
+   "text": "the door"
+  },
+  "disarmed": {
+   "group": "figure",
+   "style": "state",
+   "at": "t-disarmed",
+   "text": "Disarmed",
+   "order": 1
+  },
+  "armed": {
+   "group": "figure",
+   "style": "state",
+   "at": "t-armed",
+   "text": "Armed",
+   "order": 1
+  },
+  "alarm": {
+   "group": "figure",
+   "style": "alarm",
+   "at": "t-alarm",
+   "text": "ALARM",
+   "order": 1
+  },
+  "panel-name": {
+   "group": "figure",
+   "style": "note",
+   "at": "t-panel-name",
+   "text": "its alarm machine"
+  }
+ },
+ "symbols": {
+  "alarm": {
+   "root": "figure",
+   "inputs": {
+    "armed": {
+     "kind": "bool",
+     "min": 0,
+     "max": 1,
+     "initial": 0
+    },
+    "state/open": {
+     "kind": "bool",
+     "min": 0,
+     "max": 1,
+     "initial": 0
+    }
+   },
+   "timelines": {
+    "door": {
+     "length": 1000,
+     "tracks": [
+      [
+       "leaf-g",
+       "rotation",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1000,
+         -90
+        ]
+       ]
+      ],
+      [
+       "swing",
+       "trimEnd",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ]
+     ]
+    },
+    "disarmed": {
+     "length": 0,
+     "tracks": [
+      [
+       "disarmed",
+       "visible",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ],
+      [
+       "armed",
+       "visible",
+       [
+        [
+         0,
+         0
+        ]
+       ]
+      ],
+      [
+       "alarm",
+       "visible",
+       [
+        [
+         0,
+         0
+        ]
+       ]
+      ],
+      [
+       "lamp",
+       "fill",
+       [
+        [
+         0,
+         6
+        ]
+       ]
+      ]
+     ]
+    },
+    "armed": {
+     "length": 0,
+     "tracks": [
+      [
+       "disarmed",
+       "visible",
+       [
+        [
+         0,
+         0
+        ]
+       ]
+      ],
+      [
+       "armed",
+       "visible",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ],
+      [
+       "alarm",
+       "visible",
+       [
+        [
+         0,
+         0
+        ]
+       ]
+      ],
+      [
+       "lamp",
+       "fill",
+       [
+        [
+         0,
+         5
+        ]
+       ]
+      ]
+     ]
+    },
+    "alarm": {
+     "length": 900,
+     "tracks": [
+      [
+       "disarmed",
+       "visible",
+       [
+        [
+         0,
+         0
+        ]
+       ]
+      ],
+      [
+       "armed",
+       "visible",
+       [
+        [
+         0,
+         0
+        ]
+       ]
+      ],
+      [
+       "alarm",
+       "visible",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ],
+      [
+       "lamp",
+       "fill",
+       [
+        [
+         0,
+         8
+        ],
+        [
+         450,
+         4
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "door": {
+     "initial": "s",
+     "states": {
+      "s": {
+       "timeline": "door",
+       "mode": "scrub",
+       "input": "state/open"
+      }
+     }
+    },
+    "alarm": {
+     "initial": "disarmed",
+     "states": {
+      "disarmed": {
+       "timeline": "disarmed"
+      },
+      "armed": {
+       "timeline": "armed"
+      },
+      "alarm": {
+       "timeline": "alarm",
+       "mode": "loop"
+      }
+     },
+     "transitions": [
+      {
+       "from": "disarmed",
+       "to": "armed",
+       "input": "armed",
+       "test": "equal",
+       "a": 1,
+       "event": [
+        "armed",
+        1
+       ]
+      },
+      {
+       "from": "*",
+       "to": "disarmed",
+       "input": "armed",
+       "test": "equal",
+       "a": 0,
+       "event": [
+        "armed",
+        0
+       ]
+      },
+      {
+       "from": "armed",
+       "to": "alarm",
+       "input": "state/open",
+       "test": "equal",
+       "a": 1,
+       "event": [
+        "alarm",
+        1
+       ]
+      }
+     ]
+    }
+   }
+  }
+ }
+}

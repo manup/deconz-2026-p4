@@ -1,0 +1,284 @@
+{
+ "grph": 0,
+ "points": {
+  "s": [
+   20,
+   6
+  ],
+  "k0a": [
+   64,
+   6
+  ],
+  "k0c": [
+   64,
+   16
+  ],
+  "k0e": [
+   74,
+   16
+  ],
+  "k1a": [
+   74,
+   32
+  ],
+  "k1c": [
+   64,
+   32
+  ],
+  "k1e": [
+   64,
+   42
+  ],
+  "k2a": [
+   20,
+   42
+  ],
+  "k2c": [
+   20,
+   32
+  ],
+  "k2e": [
+   10,
+   32
+  ],
+  "k3a": [
+   10,
+   16
+  ],
+  "k3c": [
+   20,
+   16
+  ],
+  "k3e": [
+   20,
+   6
+  ],
+  "startc": [
+   20,
+   6
+  ],
+  "starte": [
+   21.4,
+   6
+  ],
+  "t-start-name": [
+   19,
+   1
+  ],
+  "t-trim-start": [
+   84,
+   16
+  ],
+  "t-trim-end": [
+   84,
+   22
+  ],
+  "t-fill-note": [
+   84,
+   30
+  ]
+ },
+ "styles": {
+  "drawn": {
+   "width": 1.2,
+   "stroke": 1,
+   "fill": 9,
+   "fillKind": "solid",
+   "cap": "round",
+   "join": "round"
+  },
+  "whole": {
+   "width": 0,
+   "stroke": 3,
+   "line": "dashed"
+  },
+  "dot": {
+   "fill": 5,
+   "fillKind": "solid",
+   "width": 0,
+   "stroke": 1
+  }
+ },
+ "textStyles": {
+  "note": {
+   "size": 2.6,
+   "colour": 2
+  },
+  "value": {
+   "size": 2.6,
+   "colour": 1
+  }
+ },
+ "groups": {
+  "figure": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "outline": {
+   "group": "figure",
+   "style": "whole",
+   "start": "s",
+   "segments": [
+    [
+     "line",
+     "k0a"
+    ],
+    [
+     "arc",
+     "k0e",
+     "k0c"
+    ],
+    [
+     "line",
+     "k1a"
+    ],
+    [
+     "arc",
+     "k1e",
+     "k1c"
+    ],
+    [
+     "line",
+     "k2a"
+    ],
+    [
+     "arc",
+     "k2e",
+     "k2c"
+    ],
+    [
+     "line",
+     "k3a"
+    ],
+    [
+     "arc",
+     "k3e",
+     "k3c"
+    ]
+   ],
+   "closed": true
+  },
+  "shape": {
+   "group": "figure",
+   "style": "drawn",
+   "start": "s",
+   "segments": [
+    [
+     "line",
+     "k0a"
+    ],
+    [
+     "arc",
+     "k0e",
+     "k0c"
+    ],
+    [
+     "line",
+     "k1a"
+    ],
+    [
+     "arc",
+     "k1e",
+     "k1c"
+    ],
+    [
+     "line",
+     "k2a"
+    ],
+    [
+     "arc",
+     "k2e",
+     "k2c"
+    ],
+    [
+     "line",
+     "k3a"
+    ],
+    [
+     "arc",
+     "k3e",
+     "k3c"
+    ]
+   ],
+   "closed": true,
+   "order": 1
+  },
+  "start": {
+   "group": "figure",
+   "style": "dot",
+   "start": "starte",
+   "segments": [
+    [
+     "circle",
+     "startc"
+    ]
+   ],
+   "closed": true,
+   "order": 2
+  }
+ },
+ "texts": {
+  "start-name": {
+   "group": "figure",
+   "style": "note",
+   "at": "t-start-name",
+   "text": "start"
+  },
+  "trim-start": {
+   "group": "figure",
+   "style": "value",
+   "at": "t-trim-start",
+   "text": "trimStart {}",
+   "input": "start",
+   "divisor": 1000,
+   "decimals": 2
+  },
+  "trim-end": {
+   "group": "figure",
+   "style": "value",
+   "at": "t-trim-end",
+   "text": "trimEnd {}",
+   "input": "end",
+   "divisor": 1000,
+   "decimals": 2
+  },
+  "fill-note": {
+   "group": "figure",
+   "style": "note",
+   "at": "t-fill-note",
+   "text": "the fill is whole"
+  }
+ },
+ "symbols": {
+  "trims": {
+   "root": "figure",
+   "inputs": {
+    "start": {
+     "kind": "number",
+     "min": 0,
+     "max": 1000,
+     "initial": 150
+    },
+    "end": {
+     "kind": "number",
+     "min": 0,
+     "max": 1000,
+     "initial": 700
+    }
+   },
+   "drives": [
+    [
+     "start",
+     "shape",
+     "trimStart"
+    ],
+    [
+     "end",
+     "shape",
+     "trimEnd"
+    ]
+   ]
+  }
+ }
+}

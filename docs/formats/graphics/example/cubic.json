@@ -1,0 +1,263 @@
+{
+ "grph": 0,
+ "points": {
+  "p0": [
+   10,
+   40
+  ],
+  "p1": [
+   38,
+   8
+  ],
+  "p2": [
+   82,
+   64
+  ],
+  "p3": [
+   110,
+   40
+  ],
+  "grip1c": [
+   0,
+   0
+  ],
+  "grip1e": [
+   1.8,
+   0
+  ],
+  "grip2c": [
+   0,
+   0
+  ],
+  "grip2e": [
+   1.8,
+   0
+  ],
+  "t-p1-name": [
+   3.2,
+   -1.6
+  ],
+  "t-p2-name": [
+   3.2,
+   -1.6
+  ],
+  "end0c": [
+   10,
+   40
+  ],
+  "end0e": [
+   11.4,
+   40
+  ],
+  "end3c": [
+   110,
+   40
+  ],
+  "end3e": [
+   111.4,
+   40
+  ],
+  "t-p0-name": [
+   10,
+   43.5
+  ],
+  "t-p3-name": [
+   110,
+   43.5
+  ]
+ },
+ "styles": {
+  "curve": {
+   "width": 0.8,
+   "stroke": 1,
+   "cap": "round"
+  },
+  "handle": {
+   "width": 0,
+   "stroke": 2,
+   "line": "dashed"
+  },
+  "grip": {
+   "width": 0,
+   "stroke": 1,
+   "fill": 5,
+   "fillKind": "solid"
+  },
+  "end": {
+   "fill": 1,
+   "fillKind": "solid",
+   "line": "none"
+  }
+ },
+ "textStyles": {
+  "note": {
+   "size": 2.6,
+   "colour": 2
+  },
+  "centre": {
+   "size": 2.6,
+   "colour": 2,
+   "align": "centre"
+  }
+ },
+ "groups": {
+  "figure": {
+   "symbol": true
+  },
+  "g1": {
+   "parent": "figure",
+   "origin": "p1",
+   "order": 2
+  },
+  "g2": {
+   "parent": "figure",
+   "origin": "p2",
+   "order": 2
+  }
+ },
+ "paths": {
+  "curve": {
+   "group": "figure",
+   "style": "curve",
+   "start": "p0",
+   "segments": [
+    [
+     "cubic",
+     "p1",
+     "p2",
+     "p3"
+    ]
+   ],
+   "order": 1
+  },
+  "h1": {
+   "group": "figure",
+   "style": "handle",
+   "start": "p0",
+   "segments": [
+    [
+     "line",
+     "p1"
+    ]
+   ]
+  },
+  "h2": {
+   "group": "figure",
+   "style": "handle",
+   "start": "p3",
+   "segments": [
+    [
+     "line",
+     "p2"
+    ]
+   ]
+  },
+  "grip1": {
+   "group": "g1",
+   "style": "grip",
+   "start": "grip1e",
+   "segments": [
+    [
+     "circle",
+     "grip1c"
+    ]
+   ],
+   "closed": true
+  },
+  "grip2": {
+   "group": "g2",
+   "style": "grip",
+   "start": "grip2e",
+   "segments": [
+    [
+     "circle",
+     "grip2c"
+    ]
+   ],
+   "closed": true
+  },
+  "end0": {
+   "group": "figure",
+   "style": "end",
+   "start": "end0e",
+   "segments": [
+    [
+     "circle",
+     "end0c"
+    ]
+   ],
+   "closed": true,
+   "order": 2
+  },
+  "end3": {
+   "group": "figure",
+   "style": "end",
+   "start": "end3e",
+   "segments": [
+    [
+     "circle",
+     "end3c"
+    ]
+   ],
+   "closed": true,
+   "order": 2
+  }
+ },
+ "texts": {
+  "p1-name": {
+   "group": "g1",
+   "style": "note",
+   "at": "t-p1-name",
+   "text": "p1"
+  },
+  "p2-name": {
+   "group": "g2",
+   "style": "note",
+   "at": "t-p2-name",
+   "text": "p2"
+  },
+  "p0-name": {
+   "group": "figure",
+   "style": "centre",
+   "at": "t-p0-name",
+   "text": "start"
+  },
+  "p3-name": {
+   "group": "figure",
+   "style": "centre",
+   "at": "t-p3-name",
+   "text": "p3"
+  }
+ },
+ "symbols": {
+  "cubic": {
+   "root": "figure",
+   "inputs": {
+    "y1": {
+     "kind": "number",
+     "min": 0,
+     "max": 750,
+     "initial": 80
+    },
+    "y2": {
+     "kind": "number",
+     "min": 0,
+     "max": 750,
+     "initial": 640
+    }
+   },
+   "drives": [
+    [
+     "y1",
+     "p1",
+     "y"
+    ],
+    [
+     "y2",
+     "p2",
+     "y"
+    ]
+   ]
+  }
+ }
+}

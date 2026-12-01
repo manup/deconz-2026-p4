@@ -1,0 +1,1583 @@
+{
+ "grph": 0,
+ "points": {
+  "chair-seat0": [
+   -210,
+   -200
+  ],
+  "chair-seat1": [
+   210,
+   -200
+  ],
+  "chair-seat2": [
+   210,
+   200
+  ],
+  "chair-seat3": [
+   -210,
+   200
+  ],
+  "chair-back0": [
+   -230,
+   200
+  ],
+  "chair-back1": [
+   230,
+   200
+  ],
+  "chair-back2": [
+   230,
+   270
+  ],
+  "chair-back3": [
+   -230,
+   270
+  ],
+  "armchair-body0": [
+   -380,
+   -360
+  ],
+  "armchair-body1": [
+   380,
+   -360
+  ],
+  "armchair-body2": [
+   380,
+   360
+  ],
+  "armchair-body3": [
+   -380,
+   360
+  ],
+  "armchair-back0": [
+   -250,
+   190
+  ],
+  "armchair-back1": [
+   250,
+   190
+  ],
+  "armchair-arm-l0": [
+   -250,
+   -360
+  ],
+  "armchair-arm-l1": [
+   -250,
+   190
+  ],
+  "armchair-arm-r0": [
+   250,
+   -360
+  ],
+  "armchair-arm-r1": [
+   250,
+   190
+  ],
+  "sofa-body0": [
+   -950,
+   -425
+  ],
+  "sofa-body1": [
+   950,
+   -425
+  ],
+  "sofa-body2": [
+   950,
+   425
+  ],
+  "sofa-body3": [
+   -950,
+   425
+  ],
+  "sofa-back0": [
+   -770,
+   225
+  ],
+  "sofa-back1": [
+   770,
+   225
+  ],
+  "sofa-arm-l0": [
+   -770,
+   -425
+  ],
+  "sofa-arm-l1": [
+   -770,
+   225
+  ],
+  "sofa-arm-r0": [
+   770,
+   -425
+  ],
+  "sofa-arm-r1": [
+   770,
+   225
+  ],
+  "sofa-seat-10": [
+   -257,
+   -425
+  ],
+  "sofa-seat-11": [
+   -257,
+   225
+  ],
+  "sofa-seat-20": [
+   257,
+   -425
+  ],
+  "sofa-seat-21": [
+   257,
+   225
+  ],
+  "bed-frame0": [
+   -850,
+   -1050
+  ],
+  "bed-frame1": [
+   850,
+   -1050
+  ],
+  "bed-frame2": [
+   850,
+   1050
+  ],
+  "bed-frame3": [
+   -850,
+   1050
+  ],
+  "bed-pillow-l0b": [
+   -170,
+   640
+  ],
+  "bed-pillow-l0c": [
+   -170,
+   720
+  ],
+  "bed-pillow-l0e": [
+   -90,
+   720
+  ],
+  "bed-pillow-l1b": [
+   -90,
+   860
+  ],
+  "bed-pillow-l1c": [
+   -170,
+   860
+  ],
+  "bed-pillow-l1e": [
+   -170,
+   940
+  ],
+  "bed-pillow-l2b": [
+   -640,
+   940
+  ],
+  "bed-pillow-l2c": [
+   -640,
+   860
+  ],
+  "bed-pillow-l2e": [
+   -720,
+   860
+  ],
+  "bed-pillow-l3b": [
+   -720,
+   720
+  ],
+  "bed-pillow-l3c": [
+   -640,
+   720
+  ],
+  "bed-pillow-l3e": [
+   -640,
+   640
+  ],
+  "bed-pillow-ls": [
+   -640,
+   640
+  ],
+  "bed-pillow-r0b": [
+   640,
+   640
+  ],
+  "bed-pillow-r0c": [
+   640,
+   720
+  ],
+  "bed-pillow-r0e": [
+   720,
+   720
+  ],
+  "bed-pillow-r1b": [
+   720,
+   860
+  ],
+  "bed-pillow-r1c": [
+   640,
+   860
+  ],
+  "bed-pillow-r1e": [
+   640,
+   940
+  ],
+  "bed-pillow-r2b": [
+   170,
+   940
+  ],
+  "bed-pillow-r2c": [
+   170,
+   860
+  ],
+  "bed-pillow-r2e": [
+   90,
+   860
+  ],
+  "bed-pillow-r3b": [
+   90,
+   720
+  ],
+  "bed-pillow-r3c": [
+   170,
+   720
+  ],
+  "bed-pillow-r3e": [
+   170,
+   640
+  ],
+  "bed-pillow-rs": [
+   170,
+   640
+  ],
+  "bed-fold0": [
+   -850,
+   480
+  ],
+  "bed-fold1": [
+   850,
+   480
+  ],
+  "wardrobe-body0": [
+   -600,
+   -300
+  ],
+  "wardrobe-body1": [
+   600,
+   -300
+  ],
+  "wardrobe-body2": [
+   600,
+   300
+  ],
+  "wardrobe-body3": [
+   -600,
+   300
+  ],
+  "wardrobe-cross0": [
+   -600,
+   -300
+  ],
+  "wardrobe-cross1": [
+   600,
+   300
+  ],
+  "wardrobe-cross-20": [
+   -600,
+   300
+  ],
+  "wardrobe-cross-21": [
+   600,
+   -300
+  ],
+  "bathtub-rim0": [
+   -850,
+   -375
+  ],
+  "bathtub-rim1": [
+   850,
+   -375
+  ],
+  "bathtub-rim2": [
+   850,
+   375
+  ],
+  "bathtub-rim3": [
+   -850,
+   375
+  ],
+  "bathtub-basin0b": [
+   530,
+   -285
+  ],
+  "bathtub-basin0c": [
+   530,
+   -55
+  ],
+  "bathtub-basin0e": [
+   760,
+   -55
+  ],
+  "bathtub-basin1b": [
+   760,
+   55
+  ],
+  "bathtub-basin1c": [
+   530,
+   55
+  ],
+  "bathtub-basin1e": [
+   530,
+   285
+  ],
+  "bathtub-basin2b": [
+   -530,
+   285
+  ],
+  "bathtub-basin2c": [
+   -530,
+   55
+  ],
+  "bathtub-basin2e": [
+   -760,
+   55
+  ],
+  "bathtub-basin3b": [
+   -760,
+   -55
+  ],
+  "bathtub-basin3c": [
+   -530,
+   -55
+  ],
+  "bathtub-basin3e": [
+   -530,
+   -285
+  ],
+  "bathtub-basins": [
+   -530,
+   -285
+  ],
+  "bathtub-drainc": [
+   -600,
+   0
+  ],
+  "bathtub-draine": [
+   -565,
+   0
+  ],
+  "toilet-cistern0": [
+   -230,
+   200
+  ],
+  "toilet-cistern1": [
+   230,
+   200
+  ],
+  "toilet-cistern2": [
+   230,
+   380
+  ],
+  "toilet-cistern3": [
+   -230,
+   380
+  ],
+  "tb0": [
+   -190,
+   200
+  ],
+  "tb1": [
+   -200,
+   -60
+  ],
+  "tb2": [
+   -130,
+   -320
+  ],
+  "tb3": [
+   0,
+   -320
+  ],
+  "tb4": [
+   130,
+   -320
+  ],
+  "tb5": [
+   200,
+   -60
+  ],
+  "tb6": [
+   190,
+   200
+  ],
+  "ts0": [
+   -120,
+   140
+  ],
+  "ts1": [
+   -130,
+   -40
+  ],
+  "ts2": [
+   -80,
+   -230
+  ],
+  "ts3": [
+   0,
+   -230
+  ],
+  "ts4": [
+   80,
+   -230
+  ],
+  "ts5": [
+   130,
+   -40
+  ],
+  "ts6": [
+   120,
+   140
+  ],
+  "basin-body0b": [
+   220,
+   -200
+  ],
+  "basin-body0c": [
+   220,
+   -140
+  ],
+  "basin-body0e": [
+   280,
+   -140
+  ],
+  "basin-body1b": [
+   280,
+   180
+  ],
+  "basin-body1c": [
+   220,
+   180
+  ],
+  "basin-body1e": [
+   220,
+   240
+  ],
+  "basin-body2b": [
+   -220,
+   240
+  ],
+  "basin-body2c": [
+   -220,
+   180
+  ],
+  "basin-body2e": [
+   -280,
+   180
+  ],
+  "basin-body3b": [
+   -280,
+   -140
+  ],
+  "basin-body3c": [
+   -220,
+   -140
+  ],
+  "basin-body3e": [
+   -220,
+   -200
+  ],
+  "basin-bodys": [
+   -220,
+   -200
+  ],
+  "basin-bowl0b": [
+   80,
+   -130
+  ],
+  "basin-bowl0c": [
+   80,
+   -10
+  ],
+  "basin-bowl0e": [
+   200,
+   -10
+  ],
+  "basin-bowl1b": [
+   200,
+   20
+  ],
+  "basin-bowl1c": [
+   80,
+   20
+  ],
+  "basin-bowl1e": [
+   80,
+   140
+  ],
+  "basin-bowl2b": [
+   -80,
+   140
+  ],
+  "basin-bowl2c": [
+   -80,
+   20
+  ],
+  "basin-bowl2e": [
+   -200,
+   20
+  ],
+  "basin-bowl3b": [
+   -200,
+   -10
+  ],
+  "basin-bowl3c": [
+   -80,
+   -10
+  ],
+  "basin-bowl3e": [
+   -80,
+   -130
+  ],
+  "basin-bowls": [
+   -80,
+   -130
+  ],
+  "basin-tapc": [
+   0,
+   190
+  ],
+  "basin-tape": [
+   22,
+   190
+  ],
+  "sink-top0": [
+   -450,
+   -300
+  ],
+  "sink-top1": [
+   450,
+   -300
+  ],
+  "sink-top2": [
+   450,
+   300
+  ],
+  "sink-top3": [
+   -450,
+   300
+  ],
+  "sink-bowl0b": [
+   -20,
+   -230
+  ],
+  "sink-bowl0c": [
+   -20,
+   -170
+  ],
+  "sink-bowl0e": [
+   40,
+   -170
+  ],
+  "sink-bowl1b": [
+   40,
+   140
+  ],
+  "sink-bowl1c": [
+   -20,
+   140
+  ],
+  "sink-bowl1e": [
+   -20,
+   200
+  ],
+  "sink-bowl2b": [
+   -340,
+   200
+  ],
+  "sink-bowl2c": [
+   -340,
+   140
+  ],
+  "sink-bowl2e": [
+   -400,
+   140
+  ],
+  "sink-bowl3b": [
+   -400,
+   -170
+  ],
+  "sink-bowl3c": [
+   -340,
+   -170
+  ],
+  "sink-bowl3e": [
+   -340,
+   -230
+  ],
+  "sink-bowls": [
+   -340,
+   -230
+  ],
+  "sink-tapc": [
+   -180,
+   250
+  ],
+  "sink-tape": [
+   -158,
+   250
+  ],
+  "sink-rib-00": [
+   130,
+   -200
+  ],
+  "sink-rib-01": [
+   130,
+   170
+  ],
+  "sink-rib-10": [
+   210,
+   -200
+  ],
+  "sink-rib-11": [
+   210,
+   170
+  ],
+  "sink-rib-20": [
+   290,
+   -200
+  ],
+  "sink-rib-21": [
+   290,
+   170
+  ],
+  "sink-rib-30": [
+   370,
+   -200
+  ],
+  "sink-rib-31": [
+   370,
+   170
+  ],
+  "hob-top0": [
+   -300,
+   -300
+  ],
+  "hob-top1": [
+   300,
+   -300
+  ],
+  "hob-top2": [
+   300,
+   300
+  ],
+  "hob-top3": [
+   -300,
+   300
+  ],
+  "hob-ring-0c": [
+   -140,
+   -140
+  ],
+  "hob-ring-0e": [
+   -45,
+   -140
+  ],
+  "hob-ring-1c": [
+   140,
+   -140
+  ],
+  "hob-ring-1e": [
+   215,
+   -140
+  ],
+  "hob-ring-2c": [
+   -140,
+   140
+  ],
+  "hob-ring-2e": [
+   -65,
+   140
+  ],
+  "hob-ring-3c": [
+   140,
+   140
+  ],
+  "hob-ring-3e": [
+   235,
+   140
+  ]
+ },
+ "styles": {
+  "piece": {
+   "width": 0,
+   "stroke": 2,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "detail": {
+   "width": 0,
+   "stroke": 2,
+   "cap": "round",
+   "join": "round"
+  }
+ },
+ "groups": {
+  "chair": {
+   "symbol": true
+  },
+  "armchair": {
+   "symbol": true
+  },
+  "sofa": {
+   "symbol": true
+  },
+  "bed": {
+   "symbol": true
+  },
+  "wardrobe": {
+   "symbol": true
+  },
+  "bathtub": {
+   "symbol": true
+  },
+  "toilet": {
+   "symbol": true
+  },
+  "basin": {
+   "symbol": true
+  },
+  "sink": {
+   "symbol": true
+  },
+  "hob": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "chair-seat": {
+   "group": "chair",
+   "style": "piece",
+   "order": 0,
+   "closed": true,
+   "start": "chair-seat0",
+   "segments": [
+    [
+     "line",
+     "chair-seat1"
+    ],
+    [
+     "line",
+     "chair-seat2"
+    ],
+    [
+     "line",
+     "chair-seat3"
+    ]
+   ]
+  },
+  "chair-back": {
+   "group": "chair",
+   "style": "piece",
+   "order": 1,
+   "closed": true,
+   "start": "chair-back0",
+   "segments": [
+    [
+     "line",
+     "chair-back1"
+    ],
+    [
+     "line",
+     "chair-back2"
+    ],
+    [
+     "line",
+     "chair-back3"
+    ]
+   ]
+  },
+  "armchair-body": {
+   "group": "armchair",
+   "style": "piece",
+   "order": 0,
+   "closed": true,
+   "start": "armchair-body0",
+   "segments": [
+    [
+     "line",
+     "armchair-body1"
+    ],
+    [
+     "line",
+     "armchair-body2"
+    ],
+    [
+     "line",
+     "armchair-body3"
+    ]
+   ]
+  },
+  "armchair-back": {
+   "group": "armchair",
+   "style": "detail",
+   "order": 1,
+   "start": "armchair-back0",
+   "segments": [
+    [
+     "line",
+     "armchair-back1"
+    ]
+   ]
+  },
+  "armchair-arm-l": {
+   "group": "armchair",
+   "style": "detail",
+   "order": 1,
+   "start": "armchair-arm-l0",
+   "segments": [
+    [
+     "line",
+     "armchair-arm-l1"
+    ]
+   ]
+  },
+  "armchair-arm-r": {
+   "group": "armchair",
+   "style": "detail",
+   "order": 1,
+   "start": "armchair-arm-r0",
+   "segments": [
+    [
+     "line",
+     "armchair-arm-r1"
+    ]
+   ]
+  },
+  "sofa-body": {
+   "group": "sofa",
+   "style": "piece",
+   "order": 0,
+   "closed": true,
+   "start": "sofa-body0",
+   "segments": [
+    [
+     "line",
+     "sofa-body1"
+    ],
+    [
+     "line",
+     "sofa-body2"
+    ],
+    [
+     "line",
+     "sofa-body3"
+    ]
+   ]
+  },
+  "sofa-back": {
+   "group": "sofa",
+   "style": "detail",
+   "order": 1,
+   "start": "sofa-back0",
+   "segments": [
+    [
+     "line",
+     "sofa-back1"
+    ]
+   ]
+  },
+  "sofa-arm-l": {
+   "group": "sofa",
+   "style": "detail",
+   "order": 1,
+   "start": "sofa-arm-l0",
+   "segments": [
+    [
+     "line",
+     "sofa-arm-l1"
+    ]
+   ]
+  },
+  "sofa-arm-r": {
+   "group": "sofa",
+   "style": "detail",
+   "order": 1,
+   "start": "sofa-arm-r0",
+   "segments": [
+    [
+     "line",
+     "sofa-arm-r1"
+    ]
+   ]
+  },
+  "sofa-seat-1": {
+   "group": "sofa",
+   "style": "detail",
+   "order": 1,
+   "start": "sofa-seat-10",
+   "segments": [
+    [
+     "line",
+     "sofa-seat-11"
+    ]
+   ]
+  },
+  "sofa-seat-2": {
+   "group": "sofa",
+   "style": "detail",
+   "order": 1,
+   "start": "sofa-seat-20",
+   "segments": [
+    [
+     "line",
+     "sofa-seat-21"
+    ]
+   ]
+  },
+  "bed-frame": {
+   "group": "bed",
+   "style": "piece",
+   "order": 0,
+   "closed": true,
+   "start": "bed-frame0",
+   "segments": [
+    [
+     "line",
+     "bed-frame1"
+    ],
+    [
+     "line",
+     "bed-frame2"
+    ],
+    [
+     "line",
+     "bed-frame3"
+    ]
+   ]
+  },
+  "bed-pillow-l": {
+   "group": "bed",
+   "style": "piece",
+   "order": 1,
+   "closed": true,
+   "start": "bed-pillow-ls",
+   "segments": [
+    [
+     "line",
+     "bed-pillow-l0b"
+    ],
+    [
+     "arc",
+     "bed-pillow-l0e",
+     "bed-pillow-l0c"
+    ],
+    [
+     "line",
+     "bed-pillow-l1b"
+    ],
+    [
+     "arc",
+     "bed-pillow-l1e",
+     "bed-pillow-l1c"
+    ],
+    [
+     "line",
+     "bed-pillow-l2b"
+    ],
+    [
+     "arc",
+     "bed-pillow-l2e",
+     "bed-pillow-l2c"
+    ],
+    [
+     "line",
+     "bed-pillow-l3b"
+    ],
+    [
+     "arc",
+     "bed-pillow-l3e",
+     "bed-pillow-l3c"
+    ]
+   ]
+  },
+  "bed-pillow-r": {
+   "group": "bed",
+   "style": "piece",
+   "order": 1,
+   "closed": true,
+   "start": "bed-pillow-rs",
+   "segments": [
+    [
+     "line",
+     "bed-pillow-r0b"
+    ],
+    [
+     "arc",
+     "bed-pillow-r0e",
+     "bed-pillow-r0c"
+    ],
+    [
+     "line",
+     "bed-pillow-r1b"
+    ],
+    [
+     "arc",
+     "bed-pillow-r1e",
+     "bed-pillow-r1c"
+    ],
+    [
+     "line",
+     "bed-pillow-r2b"
+    ],
+    [
+     "arc",
+     "bed-pillow-r2e",
+     "bed-pillow-r2c"
+    ],
+    [
+     "line",
+     "bed-pillow-r3b"
+    ],
+    [
+     "arc",
+     "bed-pillow-r3e",
+     "bed-pillow-r3c"
+    ]
+   ]
+  },
+  "bed-fold": {
+   "group": "bed",
+   "style": "detail",
+   "order": 1,
+   "start": "bed-fold0",
+   "segments": [
+    [
+     "line",
+     "bed-fold1"
+    ]
+   ]
+  },
+  "wardrobe-body": {
+   "group": "wardrobe",
+   "style": "piece",
+   "order": 0,
+   "closed": true,
+   "start": "wardrobe-body0",
+   "segments": [
+    [
+     "line",
+     "wardrobe-body1"
+    ],
+    [
+     "line",
+     "wardrobe-body2"
+    ],
+    [
+     "line",
+     "wardrobe-body3"
+    ]
+   ]
+  },
+  "wardrobe-cross": {
+   "group": "wardrobe",
+   "style": "detail",
+   "order": 1,
+   "start": "wardrobe-cross0",
+   "segments": [
+    [
+     "line",
+     "wardrobe-cross1"
+    ]
+   ]
+  },
+  "wardrobe-cross-2": {
+   "group": "wardrobe",
+   "style": "detail",
+   "order": 1,
+   "start": "wardrobe-cross-20",
+   "segments": [
+    [
+     "line",
+     "wardrobe-cross-21"
+    ]
+   ]
+  },
+  "bathtub-rim": {
+   "group": "bathtub",
+   "style": "piece",
+   "order": 0,
+   "closed": true,
+   "start": "bathtub-rim0",
+   "segments": [
+    [
+     "line",
+     "bathtub-rim1"
+    ],
+    [
+     "line",
+     "bathtub-rim2"
+    ],
+    [
+     "line",
+     "bathtub-rim3"
+    ]
+   ]
+  },
+  "bathtub-basin": {
+   "group": "bathtub",
+   "style": "piece",
+   "order": 1,
+   "closed": true,
+   "start": "bathtub-basins",
+   "segments": [
+    [
+     "line",
+     "bathtub-basin0b"
+    ],
+    [
+     "arc",
+     "bathtub-basin0e",
+     "bathtub-basin0c"
+    ],
+    [
+     "line",
+     "bathtub-basin1b"
+    ],
+    [
+     "arc",
+     "bathtub-basin1e",
+     "bathtub-basin1c"
+    ],
+    [
+     "line",
+     "bathtub-basin2b"
+    ],
+    [
+     "arc",
+     "bathtub-basin2e",
+     "bathtub-basin2c"
+    ],
+    [
+     "line",
+     "bathtub-basin3b"
+    ],
+    [
+     "arc",
+     "bathtub-basin3e",
+     "bathtub-basin3c"
+    ]
+   ]
+  },
+  "bathtub-drain": {
+   "group": "bathtub",
+   "style": "piece",
+   "order": 2,
+   "closed": true,
+   "start": "bathtub-draine",
+   "segments": [
+    [
+     "circle",
+     "bathtub-drainc"
+    ]
+   ]
+  },
+  "toilet-cistern": {
+   "group": "toilet",
+   "style": "piece",
+   "order": 0,
+   "closed": true,
+   "start": "toilet-cistern0",
+   "segments": [
+    [
+     "line",
+     "toilet-cistern1"
+    ],
+    [
+     "line",
+     "toilet-cistern2"
+    ],
+    [
+     "line",
+     "toilet-cistern3"
+    ]
+   ]
+  },
+  "toilet-bowl": {
+   "group": "toilet",
+   "style": "piece",
+   "order": 1,
+   "closed": true,
+   "start": "tb0",
+   "segments": [
+    [
+     "cubic",
+     "tb1",
+     "tb2",
+     "tb3"
+    ],
+    [
+     "cubic",
+     "tb4",
+     "tb5",
+     "tb6"
+    ]
+   ]
+  },
+  "toilet-seat": {
+   "group": "toilet",
+   "style": "piece",
+   "order": 2,
+   "closed": true,
+   "start": "ts0",
+   "segments": [
+    [
+     "cubic",
+     "ts1",
+     "ts2",
+     "ts3"
+    ],
+    [
+     "cubic",
+     "ts4",
+     "ts5",
+     "ts6"
+    ]
+   ]
+  },
+  "basin-body": {
+   "group": "basin",
+   "style": "piece",
+   "order": 0,
+   "closed": true,
+   "start": "basin-bodys",
+   "segments": [
+    [
+     "line",
+     "basin-body0b"
+    ],
+    [
+     "arc",
+     "basin-body0e",
+     "basin-body0c"
+    ],
+    [
+     "line",
+     "basin-body1b"
+    ],
+    [
+     "arc",
+     "basin-body1e",
+     "basin-body1c"
+    ],
+    [
+     "line",
+     "basin-body2b"
+    ],
+    [
+     "arc",
+     "basin-body2e",
+     "basin-body2c"
+    ],
+    [
+     "line",
+     "basin-body3b"
+    ],
+    [
+     "arc",
+     "basin-body3e",
+     "basin-body3c"
+    ]
+   ]
+  },
+  "basin-bowl": {
+   "group": "basin",
+   "style": "piece",
+   "order": 1,
+   "closed": true,
+   "start": "basin-bowls",
+   "segments": [
+    [
+     "line",
+     "basin-bowl0b"
+    ],
+    [
+     "arc",
+     "basin-bowl0e",
+     "basin-bowl0c"
+    ],
+    [
+     "line",
+     "basin-bowl1b"
+    ],
+    [
+     "arc",
+     "basin-bowl1e",
+     "basin-bowl1c"
+    ],
+    [
+     "line",
+     "basin-bowl2b"
+    ],
+    [
+     "arc",
+     "basin-bowl2e",
+     "basin-bowl2c"
+    ],
+    [
+     "line",
+     "basin-bowl3b"
+    ],
+    [
+     "arc",
+     "basin-bowl3e",
+     "basin-bowl3c"
+    ]
+   ]
+  },
+  "basin-tap": {
+   "group": "basin",
+   "style": "piece",
+   "order": 2,
+   "closed": true,
+   "start": "basin-tape",
+   "segments": [
+    [
+     "circle",
+     "basin-tapc"
+    ]
+   ]
+  },
+  "sink-top": {
+   "group": "sink",
+   "style": "piece",
+   "order": 0,
+   "closed": true,
+   "start": "sink-top0",
+   "segments": [
+    [
+     "line",
+     "sink-top1"
+    ],
+    [
+     "line",
+     "sink-top2"
+    ],
+    [
+     "line",
+     "sink-top3"
+    ]
+   ]
+  },
+  "sink-bowl": {
+   "group": "sink",
+   "style": "piece",
+   "order": 1,
+   "closed": true,
+   "start": "sink-bowls",
+   "segments": [
+    [
+     "line",
+     "sink-bowl0b"
+    ],
+    [
+     "arc",
+     "sink-bowl0e",
+     "sink-bowl0c"
+    ],
+    [
+     "line",
+     "sink-bowl1b"
+    ],
+    [
+     "arc",
+     "sink-bowl1e",
+     "sink-bowl1c"
+    ],
+    [
+     "line",
+     "sink-bowl2b"
+    ],
+    [
+     "arc",
+     "sink-bowl2e",
+     "sink-bowl2c"
+    ],
+    [
+     "line",
+     "sink-bowl3b"
+    ],
+    [
+     "arc",
+     "sink-bowl3e",
+     "sink-bowl3c"
+    ]
+   ]
+  },
+  "sink-tap": {
+   "group": "sink",
+   "style": "piece",
+   "order": 2,
+   "closed": true,
+   "start": "sink-tape",
+   "segments": [
+    [
+     "circle",
+     "sink-tapc"
+    ]
+   ]
+  },
+  "sink-rib-0": {
+   "group": "sink",
+   "style": "detail",
+   "order": 1,
+   "start": "sink-rib-00",
+   "segments": [
+    [
+     "line",
+     "sink-rib-01"
+    ]
+   ]
+  },
+  "sink-rib-1": {
+   "group": "sink",
+   "style": "detail",
+   "order": 1,
+   "start": "sink-rib-10",
+   "segments": [
+    [
+     "line",
+     "sink-rib-11"
+    ]
+   ]
+  },
+  "sink-rib-2": {
+   "group": "sink",
+   "style": "detail",
+   "order": 1,
+   "start": "sink-rib-20",
+   "segments": [
+    [
+     "line",
+     "sink-rib-21"
+    ]
+   ]
+  },
+  "sink-rib-3": {
+   "group": "sink",
+   "style": "detail",
+   "order": 1,
+   "start": "sink-rib-30",
+   "segments": [
+    [
+     "line",
+     "sink-rib-31"
+    ]
+   ]
+  },
+  "hob-top": {
+   "group": "hob",
+   "style": "piece",
+   "order": 0,
+   "closed": true,
+   "start": "hob-top0",
+   "segments": [
+    [
+     "line",
+     "hob-top1"
+    ],
+    [
+     "line",
+     "hob-top2"
+    ],
+    [
+     "line",
+     "hob-top3"
+    ]
+   ]
+  },
+  "hob-ring-0": {
+   "group": "hob",
+   "style": "detail",
+   "order": 1,
+   "closed": true,
+   "start": "hob-ring-0e",
+   "segments": [
+    [
+     "circle",
+     "hob-ring-0c"
+    ]
+   ]
+  },
+  "hob-ring-1": {
+   "group": "hob",
+   "style": "detail",
+   "order": 1,
+   "closed": true,
+   "start": "hob-ring-1e",
+   "segments": [
+    [
+     "circle",
+     "hob-ring-1c"
+    ]
+   ]
+  },
+  "hob-ring-2": {
+   "group": "hob",
+   "style": "detail",
+   "order": 1,
+   "closed": true,
+   "start": "hob-ring-2e",
+   "segments": [
+    [
+     "circle",
+     "hob-ring-2c"
+    ]
+   ]
+  },
+  "hob-ring-3": {
+   "group": "hob",
+   "style": "detail",
+   "order": 1,
+   "closed": true,
+   "start": "hob-ring-3e",
+   "segments": [
+    [
+     "circle",
+     "hob-ring-3c"
+    ]
+   ]
+  }
+ },
+ "symbols": {
+  "chair": {
+   "root": "chair"
+  },
+  "armchair": {
+   "root": "armchair"
+  },
+  "sofa": {
+   "root": "sofa"
+  },
+  "bed": {
+   "root": "bed"
+  },
+  "wardrobe": {
+   "root": "wardrobe"
+  },
+  "bathtub": {
+   "root": "bathtub"
+  },
+  "toilet": {
+   "root": "toilet"
+  },
+  "basin": {
+   "root": "basin"
+  },
+  "sink": {
+   "root": "sink"
+  },
+  "hob": {
+   "root": "hob"
+  }
+ }
+}
