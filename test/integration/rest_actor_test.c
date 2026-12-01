@@ -1186,6 +1186,8 @@ static void testGraphics(uint16_t port)
     char request[640];
     char conditional[256];
     char etag[64];
+    char slashes[401];
+    char path[480];
     const char *body;
     const char *at;
     PlSocket asked;
@@ -1240,8 +1242,13 @@ static void testGraphics(uint16_t port)
     (void)testAskOctets("127.0.0.1", port, request, n);
     CHECK(strncmp(s_reply, "HTTP/1.1 400", 12) == 0 && strstr(s_reply, "HEAD"), "a file its check refuses: 400, why told");
 
-    body = testCall(port, "DELETE", "/graphics/plan/test", "");
-    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":\"/graphics/plan/test deleted.\"}]"), "removed");
+    /* the path of many slashes between its parts, which its success text never copies */
+    memset(slashes, '/', sizeof(slashes) - 1);
+    slashes[sizeof(slashes) - 1] = '\0';
+    snprintf(path, sizeof(path), "/graphics/plan%stest", slashes);
+    body = testCall(port, "DELETE", path, "");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":\"/graphics/plan/test deleted.\"}]"),
+          "removed, by a path of 400 slashes between its parts, its success of the name");
     (void)testStream(&asked, 500, events, sizeof(events));
     CHECK(strstr(events, "{\"e\":\"deleted\",\"id\":\"plan/test\",\"r\":\"graphics\",\"t\":\"event\"}") != 0,
           "and told so");
