@@ -283,7 +283,7 @@ A closed path closes each of its outlines. A fill takes the non-zero rule, so a 
 
 ![An outdoor thermometer at −6.5 °C](graphics/frost.png)
 
-[`example/frost`](graphics/example/frost.json): an outdoor thermometer from −20 to 40 °C. Its label's pattern `{} °C` takes the value with its sign, so below zero it shows the value's minus. Drag the temperature through zero.
+[`example/frost`](graphics/example/frost.json): an outdoor thermometer from −20 to 40 °C, its label's pattern `{} °C`. Drag the temperature below zero: the label shows the value with its minus.
 
 ### Structure
 
@@ -378,7 +378,7 @@ Each instance runs its symbol on its own: its inputs, its states, its timelines'
 
 ![A living room whose east wall is round, three small windows in it](graphics/round-room.png)
 
-[`example/round-room`](graphics/example/round-room.json): a living room whose east wall is round, as in many older buildings. Its three windows are one symbol of the file, drawn for the curve with its origin at the wall's centre, so each instance is that symbol turned. Its furniture comes from [`example/furniture`](graphics/example/furniture.json), a file of symbols alone. Open the door or a window, or switch a light; a click on a light toggles it.
+[`example/round-room`](graphics/example/round-room.json): a living room whose east wall is round, as in many older buildings, its furniture placed from [`example/furniture`](graphics/example/furniture.json). Its three windows are one symbol drawn for the curve with its origin at the wall's centre, so each instance is that symbol turned: open one, open the door, or click a light.
 
 `TAGS`, a meaning given to an object, a key and a value, both texts: `room` `Study` of a room's floor, `button` `3` of a switch's key, `kind` `door`. A page reads them; the renderer draws none.
 
@@ -396,7 +396,7 @@ Each instance runs its symbol on its own: its inputs, its states, its timelines'
 
 ![An L-shaped flat of four rooms beside the stairwell it opens on](graphics/flat.png)
 
-[`example/flat`](graphics/example/flat.json): a flat of a bedroom, a living room with its kitchen, a bath and a hall, beside the stairwell it opens on. Each room's floor is a path tagged `room` and the room's name, which a page reads to name it. The doors and windows are the library's, and each piece of furniture is a symbol of [`example/furniture`](graphics/example/furniture.json), placed as often as the rooms need it. Open the front door or switch a room's light; a click on a light toggles it.
+[`example/flat`](graphics/example/flat.json): a flat of four rooms beside its stairwell, each room's floor a path tagged `room` and its name, which a page reads to name the room. Its doors and windows are the library's and its furniture [`example/furniture`](graphics/example/furniture.json)'s; open the front door, or switch a room's light by its control or a click.
 
 ### Behaviour
 
@@ -695,7 +695,7 @@ A property a record does not hold has its value until a track or a drive sets it
 
 ![Fifteen properties, each keyed in its cell by one timeline](graphics/properties.png)
 
-[`example/properties`](graphics/example/properties.json): one timeline keys each property a track may set, each in its own cell, at 0, 500 and 1000 ms. `z` is left out, as a flat drawing does not draw it. Drag the time: the eased properties move between their keys, and those whose unit is an id, a colour's number or a flag step at each key's time.
+[`example/properties`](graphics/example/properties.json): one timeline keys each property a track may set but `z`, which a flat drawing does not draw, each in its cell at 0, 500 and 1000 ms. Drag the time: the eased properties move between their keys, and those whose unit is an id, a colour's number or a flag step at each key's time.
 
 **What the reference renderer adds.** When an input that a scrub or a loop reads changes, the renderer eases what it moves over 450 ms, so values that arrive in steps still move smoothly. A transition tests the value as given, a label shows it and a drive sets it, all at once. With reduced motion asked for, nothing eases or turns, and a once state is played to its end. Both are the renderer's, not the file's: another renderer may draw each value as it is given.
 
@@ -747,7 +747,7 @@ A machine starts in its initial state, which sends nothing, as nothing entered i
 
 ![A door and an alarm panel, armed](graphics/alarm.png)
 
-[`example/alarm`](graphics/example/alarm.json): one machine whose transitions test two inputs. Arming leads from disarmed to armed, and only from armed does `state/open` lead to the alarm, which blinks in a loop. Open the door while disarmed and nothing happens. Tick Armed and open the door, then untick Armed to end the alarm.
+[`example/alarm`](graphics/example/alarm.json): one machine whose transitions test two inputs: arming leads to the armed state, and only from there does `state/open` lead to the alarm, which blinks in a loop. Open the door while disarmed and nothing happens; tick Armed, open it, then untick Armed to end the alarm.
 
 ## Gestures and events
 
