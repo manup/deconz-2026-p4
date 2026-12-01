@@ -63,6 +63,17 @@ A page may run the web app's own script: `formats/graphics.md` plays its figures
 page's raw HTML names by `src` or a `<link>`'s `href`, from outside `docs/` too, into
 `_repo/`, and its workflow publishes on every push to main (2026-12-01).
 
+The owner, 2026-12-01: "I really like the graphics within the docs, and would like to see 3
+times as much, especially the animated ones or with state machines, lets lighten up prose where
+graphics would descripe it better, be creative." So a figure may move on the site: a state
+machine played through a case, a sequence's messages in order, a token along a path. What moves
+is drawn by `docs/diagrams/motion/`, in a folder of its own so that `all.py` does not run it as a
+figure, and hidden in the still: the PNG, GitHub's view and a reader asking for less motion get a
+complete figure, and `--check` stays byte-exact. Its timing is a claim on the code as its labels
+are, told in the brief's `Motion:` line. `node test/tools/figure_frames.mjs` shoots a figure at
+chosen times of its loop, in either theme, to check it. suckless-docs has no motion; the package is
+offered to that project, not its files changed here.
+
 ## 3. Steps
 
 Each a commit of its own, every suite green after it.
