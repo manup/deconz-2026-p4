@@ -8,6 +8,7 @@ Boxes:     the device; the three tests in order; the device layer, which runs a 
            asked; three example candidates in read order: deCONZ v2's, deCONZ v2's, the user's
 Arrows:    device through the three tests; the third test out to the device layer and back; the
            tests down to the candidates; the candidates left to right in read order
-Highlight: the user's candidate, chosen over the deCONZ v2 one read first
+Highlight: the user's candidate, chosen over the deCONZ v2 one read first; on the site, the three candidates found in turn and the choice moving to the user's
+Motion:    one loop of 14 s, not to scale
 Left out:  the Draft rule, the candidate limit, the untested match the interview uses,
            atoms, how a manufacturer constant resolves

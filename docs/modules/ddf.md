@@ -12,13 +12,13 @@ The index and the generic part are finished before the first actor starts, and n
 
 **ddf_scan** walks a DDF directory at start and hands each file to the index. It reads the files in name order, so the order is the same on every system. That matters, because the first DDF read wins a match. It also reads each directory's constants and the user's generic items, commands and function files.
 
-**ddf_load** compiles a DDF the first time a device's match asks for it. It reads the file again and compiles it only when its length and hash are still the index's. A DDF it cannot compile, because its file is gone or changed, the compiler refuses it or the arena is full, is kept as refused, never tried again, and left out of the match. It keeps what it compiles until the program stops.
+**ddf_load** compiles a DDF the first time a device's match asks for it, and keeps what comes of it until the program stops.
 
 **ddf_reader** reads a DDF's file and its scripts through the platform's file calls, and holds the tokens to parse one. The scan uses it at start, ddf_load after.
 
 **ddf_index** records which devices each DDF is for, without compiling it, and its file's length and hash. Matching a device only needs the index.
 
-**ddf_compile** turns one DDF into the structs the device layer follows. Whatever a DDF's item leaves out comes from the generic item of the same name. The generic items and commands are compiled here too.
+**ddf_compile** turns one DDF into the structs the device layer follows. The generic items and commands are compiled here too.
 
 **ddf_items** and **ddf_commands** load the generic items and commands built into the program from devices/generic/. They are this program's own, not read from deCONZ v2's directory. A user's generic file with the same id replaces a built-in one. ddf_items also loads the items every device carries, such as its address and manufacturer name.
 
@@ -42,9 +42,25 @@ Every generic item is loaded before any DDF is compiled, so every DDF sees the u
 
 ### Matching
 
-![A row of four boxes: a device with its manufacturer and model, then three tests a DDF must pass. First, it names the device: the model exactly, the manufacturer but for ASCII case. Second, its status is enabled, and the program enables only Gold. Third, its matchexpr holds, which the device layer is asked to run on the device. Below, an example of three DDFs that pass, in the order their files were read: a deCONZ v2 one read first and chosen so far, a second deCONZ v2 one passed over, and the user's own, highlighted, which takes the first one's place.](../images/ddf-match.png)
+![A row of four boxes: a device with its manufacturer and model, then three tests a DDF must pass. First, it names the device: the model exactly, the manufacturer but for ASCII case. Second, its status is enabled, and the program enables only Gold. Third, its matchexpr holds, which the device layer is asked to run on the device. Below, an example of three DDFs that pass, in the order their files were read: a deCONZ v2 one read first and chosen so far, a second deCONZ v2 one passed over, and the user's own, highlighted, which takes the first one's place. On the site the three pass the tests in turn, and the choice moves from the first to the user's.](../images/ddf-match.png)
 
-The first candidate read wins. A later one takes its place only when it is the user's and the first is deCONZ v2's. This is the choice deCONZ v2 makes, so a device gets the same DDF under both programs.
+A later candidate takes the first one's place only when it is the user's and the first is deCONZ v2's. This is the choice deCONZ v2 makes, so a device gets the same DDF under both programs.
+
+### A first ask
+
+![A DDF's way the first time a match asks for it. From NOT_TRIED, three checks in a row: its file read again, its length and hash compared with the index's, and the compile into the arena. Each check that fails ends in an outcome below it: UNREADABLE when the file is gone, CHANGED when it was edited since the start, INVALID when the compiler refuses it, FULL when the arena has no room. A compile that succeeds ends above in COMPILED, highlighted, kept until the stop. On the site a plug's DDF is compiled, a sensor's edited DDF is refused as changed, and a second plug is answered from what was kept.](../images/ddf-load-states.png)
+
+Every outcome is kept, so no file is read twice, and only a COMPILED DDF takes part in the match.
+
+![The DDF arena as one long strip, not to scale. At its start the generic part, made before any actor runs; then the DDFs compiled on the core thread, each appended the first time a device asks for it: a plug's, a sensor's, a light's; the rest is free. Below, a refused compile: it took bytes past the last DDF and is rewound, so the next DDF starts where it began. On the site the strip fills DDF by DDF, a refused one growing and given back.](../images/ddf-arena.png)
+
+Nothing in the arena is ever freed or moved, which is why the device layer may keep pointers into a compiled DDF for the whole run.
+
+### An item
+
+![Three columns of an item's fields, row by row: the DDF's item state/temperature as written, the generic item of the same name, and the compiled item. The DDF states a read function and a refresh interval of 300; the generic item states the parse function, access R, public true, default 0 and the datatype Int16. In the compiled item each of these the DDF left out is taken from the generic item, marked in amber, while what the DDF states stands; the write function is in neither and stays none. Below, the rules: the functions, the interval and the default are taken only for an item that is not static; access and public whenever left out; the datatype, the implicit and managed flags and whether it is kept always come from the generic item. On the site the taken fields fill in one by one.](../images/ddf-merge.png)
+
+![An item's three functions in three lanes, for a thermostat's heat setpoint. Parse: a Report Attributes of the setpoint goes through the parse function, a zcl:attr whose eval sets Item.val, and the item is set to 2150. Read: the item, not heard within its interval, goes through the read function, and a Read Attributes goes out; its answer comes back through parse. Write: a REST request of 2200 goes through the write function, whose eval gives the value written as an int16, and a Write Attributes goes out. Below, the kinds a function may be: zcl:attr, zcl:cmd, ias:zonestatus, numtostr, time, none, or the name of a function file, run as its script. On the site a value travels each lane in turn.](../images/ddf-item-functions.png)
 
 ## Rules
 

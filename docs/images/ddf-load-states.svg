@@ -1,0 +1,192 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="622" viewBox="-24 0 1120 622"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">A DDF ASKED FOR THE FIRST TIME</text>
+<text class="f-lead" x="24" y="54">its file read again and compiled only when it is still the one indexed; whatever comes of it is kept, and never tried again</text>
+<rect class="f-blk" x="45" y="211" width="170" height="50" rx="25"/><text class="f-id" x="130" y="233" text-anchor="middle">NOT_TRIED</text><text class="f-sub" x="130" y="249" text-anchor="middle">indexed only</text>
+<rect class="f-tag" x="260" y="210" width="200" height="52" rx="2"/>
+<text class="f-id" x="272" y="233">DdfReader_File</text>
+<text class="f-sub" x="272" y="249">its file read again</text>
+<rect class="f-tag" x="500" y="210" width="200" height="52" rx="2"/>
+<text class="f-id" x="512" y="233">DcFnv1a_64</text>
+<text class="f-sub" x="512" y="249">length and hash as indexed</text>
+<rect class="f-tag" x="750" y="210" width="200" height="52" rx="2"/>
+<text class="f-id" x="762" y="233">Ddf_Compile</text>
+<text class="f-sub" x="762" y="249">into the arena</text>
+<rect class="f-blk" x="260" y="341" width="200" height="50" rx="25"/><text class="f-id" x="360" y="363" text-anchor="middle">UNREADABLE</text><text class="f-sub" x="360" y="379" text-anchor="middle">gone, or unreadable</text>
+<rect class="f-blk" x="500" y="341" width="200" height="50" rx="25"/><text class="f-id" x="600" y="363" text-anchor="middle">CHANGED</text><text class="f-sub" x="600" y="379" text-anchor="middle">edited since the start</text>
+<rect class="f-blk" x="680" y="421" width="190" height="50" rx="25"/><text class="f-id" x="775" y="443" text-anchor="middle">INVALID</text><text class="f-sub" x="775" y="459" text-anchor="middle">the compiler refused it</text>
+<rect class="f-blk" x="897" y="421" width="130" height="50" rx="25"/><text class="f-id" x="962" y="443" text-anchor="middle">FULL</text><text class="f-sub" x="962" y="459" text-anchor="middle">no room left</text>
+<rect class="f-amb" x="750" y="101" width="200" height="50" rx="25"/><text class="f-aid" x="850" y="123" text-anchor="middle">COMPILED</text><text class="f-asub" x="850" y="139" text-anchor="middle">kept until the stop</text>
+<circle class="k-ink" cx="15" cy="236" r="5"/>
+<path class="f-out" d="M15 236 L45 236" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M215 236 L258 236" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="237.5" y="228" text-anchor="middle">asked</text>
+<path class="f-out" d="M462 236 L498 236" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="480" y="228" text-anchor="middle">read</text>
+<path class="f-out" d="M702 236 L748 236" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="725" y="228" text-anchor="middle">same</text>
+<path class="f-out" d="M850 208 L850 153" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="858" y="185">DC_OK</text>
+<path class="f-out" d="M360 264 L360 339" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="368" y="305">not read</text>
+<path class="f-out" d="M600 264 L600 339" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="608" y="305">differs</text>
+<path class="f-out" d="M775 264 L775 419" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="783" y="305">DC_ERR_INVALID</text>
+<path class="f-out" d="M910 264 L910 386 L962 386 L962 419" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="918" y="305">DC_ERR_NO_SPACE</text>
+<text class="f-lab" x="24" y="516">kept</text>
+<text class="f-sub" x="60.896" y="516">an outcome other than COMPILED leaves the DDF out of the match</text>
+<path class="f-rule" d="M24 523 L1048 523"/>
+<g class="mo-ddf-load-states-still"><text class="f-msg" x="24" y="550">asked again, DdfLoad_Device answers from what it kept: no file is read twice</text></g>
+<g class="mo-ddf-load-states-still"><text class="f-sub" x="24" y="570">a refused compile leaves the arena as it was</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-0"><rect class="f-now" x="45" y="211" width="170" height="50" rx="25"/><text class="f-aid" x="130" y="233" text-anchor="middle">NOT_TRIED</text><text class="f-asub" x="130" y="249" text-anchor="middle">indexed only</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-1"><text class="f-msg" x="24" y="550">DdfLoad_Device · a plug's DDF</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-2"><text class="f-sub" x="24" y="570">a device's match names it for the first time</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-3"><path d="M215 236 L258 236" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-4"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-5"><rect class="f-now" x="260" y="210" width="200" height="52" rx="2"/></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-6"><text class="f-aid" x="272" y="233">DdfReader_File</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-7"><text class="f-asub" x="272" y="249">its file read again</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-8"><path d="M462 236 L498 236" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-10"><rect class="f-now" x="500" y="210" width="200" height="52" rx="2"/></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-11"><text class="f-aid" x="512" y="233">DcFnv1a_64</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-12"><text class="f-asub" x="512" y="249">length and hash as indexed</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-13"><path d="M702 236 L748 236" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-14"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-15"><rect class="f-now" x="750" y="210" width="200" height="52" rx="2"/></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-16"><text class="f-aid" x="762" y="233">Ddf_Compile</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-17"><text class="f-asub" x="762" y="249">into the arena</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-18"><path d="M850 208 L850 153" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-19"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-20"><rect class="f-now" x="750" y="101" width="200" height="50" rx="25"/><text class="f-aid" x="850" y="123" text-anchor="middle">COMPILED</text><text class="f-asub" x="850" y="139" text-anchor="middle">kept until the stop</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-21"><text class="f-msg" x="24" y="550">DdfLoad_Device · a plug's DDF</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-22"><text class="f-sub" x="24" y="570">read, still the text indexed, compiled with the generic items</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-23"><text class="f-msg" x="24" y="550">COMPILED</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-24"><text class="f-sub" x="24" y="570">kept: the device layer may hold pointers into it for the run</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-25"><rect class="f-now" x="45" y="211" width="170" height="50" rx="25"/><text class="f-aid" x="130" y="233" text-anchor="middle">NOT_TRIED</text><text class="f-asub" x="130" y="249" text-anchor="middle">indexed only</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-26"><path d="M215 236 L258 236" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-27"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-28"><rect class="f-now" x="260" y="210" width="200" height="52" rx="2"/></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-29"><text class="f-aid" x="272" y="233">DdfReader_File</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-30"><text class="f-asub" x="272" y="249">its file read again</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-31"><path d="M462 236 L498 236" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-32"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-33"><rect class="f-now" x="500" y="210" width="200" height="52" rx="2"/></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-34"><text class="f-aid" x="512" y="233">DcFnv1a_64</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-35"><text class="f-asub" x="512" y="249">length and hash as indexed</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-36"><path d="M600 264 L600 339" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-37"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-38"><rect class="f-now" x="500" y="341" width="200" height="50" rx="25"/><text class="f-aid" x="600" y="363" text-anchor="middle">CHANGED</text><text class="f-asub" x="600" y="379" text-anchor="middle">edited since the start</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-39"><text class="f-msg" x="24" y="550">DdfLoad_Device · a sensor's DDF</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-40"><text class="f-sub" x="24" y="570">its file was edited after the start</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-41"><text class="f-msg" x="24" y="550">CHANGED</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-42"><text class="f-sub" x="24" y="570">its length or hash is not the index's: left out of the match</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-43"><rect class="f-now" x="750" y="101" width="200" height="50" rx="25"/><text class="f-aid" x="850" y="123" text-anchor="middle">COMPILED</text><text class="f-asub" x="850" y="139" text-anchor="middle">kept until the stop</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-44"><text class="f-msg" x="24" y="550">DdfLoad_Device · the plug's DDF again</text></g>
+<g class="mo-ddf-load-states mo-ddf-load-states-45"><text class="f-sub" x="24" y="570">a second plug: answered from what is kept, nothing read</text></g>
+<rect class="f-blk" x="24" y="597" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="606">an outcome, kept</text>
+<rect class="f-tag" x="158.48" y="597" width="18" height="12" rx="1"/>
+<text class="f-sub" x="184.48" y="606">a check</text>
+<rect class="f-amb" x="245.44" y="597" width="18" height="12" rx="1"/>
+<text class="f-sub" x="271.44" y="606">the one a match can use</text>
+<style>.mo-ddf-load-states { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-ddf-load-states { animation-duration: 16s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-ddf-load-states { animation-play-state: paused; }
+figure.diagram .mo-ddf-load-states-still { opacity: 0; }
+figure.diagram .mo-ddf-load-states-0 { animation-name: mo-ddf-load-states-0; }
+figure.diagram .mo-ddf-load-states-1 { animation-name: mo-ddf-load-states-1; }
+figure.diagram .mo-ddf-load-states-2 { animation-name: mo-ddf-load-states-2; }
+figure.diagram .mo-ddf-load-states-3 { animation-name: mo-ddf-load-states-3; }
+figure.diagram .mo-ddf-load-states-4 { animation-name: mo-ddf-load-states-4; }
+figure.diagram .mo-ddf-load-states-5 { animation-name: mo-ddf-load-states-5; }
+figure.diagram .mo-ddf-load-states-6 { animation-name: mo-ddf-load-states-6; }
+figure.diagram .mo-ddf-load-states-7 { animation-name: mo-ddf-load-states-7; }
+figure.diagram .mo-ddf-load-states-8 { animation-name: mo-ddf-load-states-8; }
+figure.diagram .mo-ddf-load-states-9 { animation-name: mo-ddf-load-states-9; }
+figure.diagram .mo-ddf-load-states-10 { animation-name: mo-ddf-load-states-10; }
+figure.diagram .mo-ddf-load-states-11 { animation-name: mo-ddf-load-states-11; }
+figure.diagram .mo-ddf-load-states-12 { animation-name: mo-ddf-load-states-12; }
+figure.diagram .mo-ddf-load-states-13 { animation-name: mo-ddf-load-states-13; }
+figure.diagram .mo-ddf-load-states-14 { animation-name: mo-ddf-load-states-14; }
+figure.diagram .mo-ddf-load-states-15 { animation-name: mo-ddf-load-states-15; }
+figure.diagram .mo-ddf-load-states-16 { animation-name: mo-ddf-load-states-16; }
+figure.diagram .mo-ddf-load-states-17 { animation-name: mo-ddf-load-states-17; }
+figure.diagram .mo-ddf-load-states-18 { animation-name: mo-ddf-load-states-18; }
+figure.diagram .mo-ddf-load-states-19 { animation-name: mo-ddf-load-states-19; }
+figure.diagram .mo-ddf-load-states-20 { animation-name: mo-ddf-load-states-20; }
+figure.diagram .mo-ddf-load-states-21 { animation-name: mo-ddf-load-states-21; }
+figure.diagram .mo-ddf-load-states-22 { animation-name: mo-ddf-load-states-22; }
+figure.diagram .mo-ddf-load-states-23 { animation-name: mo-ddf-load-states-23; }
+figure.diagram .mo-ddf-load-states-24 { animation-name: mo-ddf-load-states-24; }
+figure.diagram .mo-ddf-load-states-25 { animation-name: mo-ddf-load-states-25; }
+figure.diagram .mo-ddf-load-states-26 { animation-name: mo-ddf-load-states-26; }
+figure.diagram .mo-ddf-load-states-27 { animation-name: mo-ddf-load-states-27; }
+figure.diagram .mo-ddf-load-states-28 { animation-name: mo-ddf-load-states-28; }
+figure.diagram .mo-ddf-load-states-29 { animation-name: mo-ddf-load-states-29; }
+figure.diagram .mo-ddf-load-states-30 { animation-name: mo-ddf-load-states-30; }
+figure.diagram .mo-ddf-load-states-31 { animation-name: mo-ddf-load-states-31; }
+figure.diagram .mo-ddf-load-states-32 { animation-name: mo-ddf-load-states-32; }
+figure.diagram .mo-ddf-load-states-33 { animation-name: mo-ddf-load-states-33; }
+figure.diagram .mo-ddf-load-states-34 { animation-name: mo-ddf-load-states-34; }
+figure.diagram .mo-ddf-load-states-35 { animation-name: mo-ddf-load-states-35; }
+figure.diagram .mo-ddf-load-states-36 { animation-name: mo-ddf-load-states-36; }
+figure.diagram .mo-ddf-load-states-37 { animation-name: mo-ddf-load-states-37; }
+figure.diagram .mo-ddf-load-states-38 { animation-name: mo-ddf-load-states-38; }
+figure.diagram .mo-ddf-load-states-39 { animation-name: mo-ddf-load-states-39; }
+figure.diagram .mo-ddf-load-states-40 { animation-name: mo-ddf-load-states-40; }
+figure.diagram .mo-ddf-load-states-41 { animation-name: mo-ddf-load-states-41; }
+figure.diagram .mo-ddf-load-states-42 { animation-name: mo-ddf-load-states-42; }
+figure.diagram .mo-ddf-load-states-43 { animation-name: mo-ddf-load-states-43; }
+figure.diagram .mo-ddf-load-states-44 { animation-name: mo-ddf-load-states-44; }
+figure.diagram .mo-ddf-load-states-45 { animation-name: mo-ddf-load-states-45; }
+}
+@keyframes mo-ddf-load-states-0 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.562% { opacity: 1 } 6.937% { opacity: 1 } 8.062% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-1 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 7.500% { opacity: 1 } 7.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-2 { 0.000% { opacity: 0 } 0.001% { opacity: 0 } 0.002% { opacity: 1 } 7.500% { opacity: 1 } 7.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-3 { 0.000% { opacity: 0 } 6.938% { opacity: 0 } 8.063% { opacity: 1 } 9.438% { opacity: 1 } 10.563% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-4 { 0.000% { opacity: 0; transform: translate(215px, 236px) } 7.000% { opacity: 0; transform: translate(215px, 236px) } 7.500% { opacity: 1; transform: translate(215px, 236px) } 10.000% { opacity: 1; transform: translate(258px, 236px) } 10.500% { opacity: 0; transform: translate(258px, 236px) } 100.000% { opacity: 0; transform: translate(258px, 236px) } }
+@keyframes mo-ddf-load-states-5 { 0.000% { opacity: 0 } 9.438% { opacity: 0 } 10.563% { opacity: 1 } 15.688% { opacity: 1 } 16.812% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-6 { 0.000% { opacity: 0 } 9.438% { opacity: 0 } 10.563% { opacity: 1 } 15.688% { opacity: 1 } 16.812% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-7 { 0.000% { opacity: 0 } 9.438% { opacity: 0 } 10.563% { opacity: 1 } 15.688% { opacity: 1 } 16.812% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-8 { 0.000% { opacity: 0 } 15.688% { opacity: 0 } 16.812% { opacity: 1 } 18.188% { opacity: 1 } 19.312% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-9 { 0.000% { opacity: 0; transform: translate(462px, 236px) } 15.750% { opacity: 0; transform: translate(462px, 236px) } 16.250% { opacity: 1; transform: translate(462px, 236px) } 18.750% { opacity: 1; transform: translate(498px, 236px) } 19.250% { opacity: 0; transform: translate(498px, 236px) } 100.000% { opacity: 0; transform: translate(498px, 236px) } }
+@keyframes mo-ddf-load-states-10 { 0.000% { opacity: 0 } 18.188% { opacity: 0 } 19.312% { opacity: 1 } 24.438% { opacity: 1 } 25.562% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-11 { 0.000% { opacity: 0 } 18.188% { opacity: 0 } 19.312% { opacity: 1 } 24.438% { opacity: 1 } 25.562% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-12 { 0.000% { opacity: 0 } 18.188% { opacity: 0 } 19.312% { opacity: 1 } 24.438% { opacity: 1 } 25.562% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-13 { 0.000% { opacity: 0 } 24.438% { opacity: 0 } 25.562% { opacity: 1 } 26.938% { opacity: 1 } 28.062% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-14 { 0.000% { opacity: 0; transform: translate(702px, 236px) } 24.500% { opacity: 0; transform: translate(702px, 236px) } 25.000% { opacity: 1; transform: translate(702px, 236px) } 27.500% { opacity: 1; transform: translate(748px, 236px) } 28.000% { opacity: 0; transform: translate(748px, 236px) } 100.000% { opacity: 0; transform: translate(748px, 236px) } }
+@keyframes mo-ddf-load-states-15 { 0.000% { opacity: 0 } 26.938% { opacity: 0 } 28.062% { opacity: 1 } 33.188% { opacity: 1 } 34.312% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-16 { 0.000% { opacity: 0 } 26.938% { opacity: 0 } 28.062% { opacity: 1 } 33.188% { opacity: 1 } 34.312% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-17 { 0.000% { opacity: 0 } 26.938% { opacity: 0 } 28.062% { opacity: 1 } 33.188% { opacity: 1 } 34.312% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-18 { 0.000% { opacity: 0 } 33.188% { opacity: 0 } 34.312% { opacity: 1 } 35.688% { opacity: 1 } 36.812% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-19 { 0.000% { opacity: 0; transform: translate(850px, 208px) } 33.250% { opacity: 0; transform: translate(850px, 208px) } 33.750% { opacity: 1; transform: translate(850px, 208px) } 36.250% { opacity: 1; transform: translate(850px, 153px) } 36.750% { opacity: 0; transform: translate(850px, 153px) } 100.000% { opacity: 0; transform: translate(850px, 153px) } }
+@keyframes mo-ddf-load-states-20 { 0.000% { opacity: 0 } 35.688% { opacity: 0 } 36.812% { opacity: 1 } 49.438% { opacity: 1 } 50.562% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-21 { 0.000% { opacity: 0 } 10.000% { opacity: 0 } 10.001% { opacity: 1 } 36.250% { opacity: 1 } 36.251% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-22 { 0.000% { opacity: 0 } 10.000% { opacity: 0 } 10.001% { opacity: 1 } 36.250% { opacity: 1 } 36.251% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-23 { 0.000% { opacity: 0 } 36.250% { opacity: 0 } 36.251% { opacity: 1 } 50.000% { opacity: 1 } 50.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-24 { 0.000% { opacity: 0 } 36.250% { opacity: 0 } 36.251% { opacity: 1 } 50.000% { opacity: 1 } 50.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-25 { 0.000% { opacity: 0 } 49.438% { opacity: 0 } 50.562% { opacity: 1 } 55.688% { opacity: 1 } 56.812% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-26 { 0.000% { opacity: 0 } 55.688% { opacity: 0 } 56.812% { opacity: 1 } 58.188% { opacity: 1 } 59.312% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-27 { 0.000% { opacity: 0; transform: translate(215px, 236px) } 55.750% { opacity: 0; transform: translate(215px, 236px) } 56.250% { opacity: 1; transform: translate(215px, 236px) } 58.750% { opacity: 1; transform: translate(258px, 236px) } 59.250% { opacity: 0; transform: translate(258px, 236px) } 100.000% { opacity: 0; transform: translate(258px, 236px) } }
+@keyframes mo-ddf-load-states-28 { 0.000% { opacity: 0 } 58.188% { opacity: 0 } 59.312% { opacity: 1 } 64.438% { opacity: 1 } 65.562% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-29 { 0.000% { opacity: 0 } 58.188% { opacity: 0 } 59.312% { opacity: 1 } 64.438% { opacity: 1 } 65.562% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-30 { 0.000% { opacity: 0 } 58.188% { opacity: 0 } 59.312% { opacity: 1 } 64.438% { opacity: 1 } 65.562% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-31 { 0.000% { opacity: 0 } 64.438% { opacity: 0 } 65.562% { opacity: 1 } 66.938% { opacity: 1 } 68.062% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-32 { 0.000% { opacity: 0; transform: translate(462px, 236px) } 64.500% { opacity: 0; transform: translate(462px, 236px) } 65.000% { opacity: 1; transform: translate(462px, 236px) } 67.500% { opacity: 1; transform: translate(498px, 236px) } 68.000% { opacity: 0; transform: translate(498px, 236px) } 100.000% { opacity: 0; transform: translate(498px, 236px) } }
+@keyframes mo-ddf-load-states-33 { 0.000% { opacity: 0 } 66.938% { opacity: 0 } 68.062% { opacity: 1 } 73.188% { opacity: 1 } 74.312% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-34 { 0.000% { opacity: 0 } 66.938% { opacity: 0 } 68.062% { opacity: 1 } 73.188% { opacity: 1 } 74.312% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-35 { 0.000% { opacity: 0 } 66.938% { opacity: 0 } 68.062% { opacity: 1 } 73.188% { opacity: 1 } 74.312% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-36 { 0.000% { opacity: 0 } 73.188% { opacity: 0 } 74.312% { opacity: 1 } 75.688% { opacity: 1 } 76.812% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-37 { 0.000% { opacity: 0; transform: translate(600px, 264px) } 73.250% { opacity: 0; transform: translate(600px, 264px) } 73.750% { opacity: 1; transform: translate(600px, 264px) } 76.250% { opacity: 1; transform: translate(600px, 339px) } 76.750% { opacity: 0; transform: translate(600px, 339px) } 100.000% { opacity: 0; transform: translate(600px, 339px) } }
+@keyframes mo-ddf-load-states-38 { 0.000% { opacity: 0 } 75.688% { opacity: 0 } 76.812% { opacity: 1 } 86.938% { opacity: 1 } 88.062% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-39 { 0.000% { opacity: 0 } 50.000% { opacity: 0 } 50.001% { opacity: 1 } 76.250% { opacity: 1 } 76.251% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-40 { 0.000% { opacity: 0 } 50.000% { opacity: 0 } 50.001% { opacity: 1 } 76.250% { opacity: 1 } 76.251% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-41 { 0.000% { opacity: 0 } 76.250% { opacity: 0 } 76.251% { opacity: 1 } 87.500% { opacity: 1 } 87.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-42 { 0.000% { opacity: 0 } 76.250% { opacity: 0 } 76.251% { opacity: 1 } 87.500% { opacity: 1 } 87.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-43 { 0.000% { opacity: 0 } 86.938% { opacity: 0 } 88.062% { opacity: 1 } 99.438% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-44 { 0.000% { opacity: 0 } 87.500% { opacity: 0 } 87.501% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-load-states-45 { 0.000% { opacity: 0 } 87.500% { opacity: 0 } 87.501% { opacity: 1 } 100.000% { opacity: 1 } 100.000% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>

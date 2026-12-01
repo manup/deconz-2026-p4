@@ -1,0 +1,182 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="616" viewBox="-24 0 1120 616"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">ONE ITEM, THREE FUNCTIONS</text>
+<text class="f-lead" x="24" y="54">config/heatsetpoint of a thermostat, as its generic item has them: parse, read and write</text>
+<text class="f-lab" x="24" y="108">parse</text>
+<text class="f-sub" x="68.12" y="108">a frame in</text>
+<path class="f-rule" d="M24 115 L1048 115"/>
+<rect class="f-tag" x="24" y="128" width="270" height="56" rx="2"/>
+<text class="f-id" x="36" y="153">Report Attributes</text>
+<text class="f-sub" x="36" y="169">0x0201 0x0012 = 2150</text>
+<rect class="f-blk" x="356" y="128" width="330" height="56" rx="2"/>
+<text class="f-id" x="368" y="153">parse: zcl:attr</text>
+<text class="f-sub" x="368" y="169">eval: Item.val = Attr.val;</text>
+<rect class="f-blk" x="748" y="128" width="300" height="56" rx="2"/>
+<text class="f-id" x="760" y="153">config/heatsetpoint</text>
+<text class="f-sub" x="760" y="169">set to 2150</text>
+<path class="f-out" d="M296 156 L354 156" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M688 156 L746 156" marker-end="url(#a-ink)"/>
+<text class="f-lab" x="24" y="224">read</text>
+<text class="f-sub" x="60.896" y="224">a value asked for</text>
+<path class="f-rule" d="M24 231 L1048 231"/>
+<rect class="f-blk" x="24" y="244" width="270" height="56" rx="2"/>
+<text class="f-id" x="36" y="269">the item due</text>
+<text class="f-sub" x="36" y="285">not heard within its interval</text>
+<rect class="f-blk" x="356" y="244" width="330" height="56" rx="2"/>
+<text class="f-id" x="368" y="269">read: zcl:attr</text>
+<text class="f-sub" x="368" y="285">0x0201 0x0012</text>
+<rect class="f-tag" x="748" y="244" width="300" height="56" rx="2"/>
+<text class="f-id" x="760" y="269">Read Attributes</text>
+<text class="f-sub" x="760" y="285">its answer comes in through parse</text>
+<path class="f-out" d="M296 272 L354 272" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M688 272 L746 272" marker-end="url(#a-ink)"/>
+<text class="f-lab" x="24" y="340">write</text>
+<text class="f-sub" x="68.12" y="340">a value sent</text>
+<path class="f-rule" d="M24 347 L1048 347"/>
+<rect class="f-tag" x="24" y="360" width="270" height="56" rx="2"/>
+<text class="f-id" x="36" y="385">a REST request</text>
+<text class="f-sub" x="36" y="401">{"heatsetpoint": 2200}</text>
+<rect class="f-blk" x="356" y="360" width="330" height="56" rx="2"/>
+<text class="f-id" x="368" y="385">write: zcl:attr, dt 0x29</text>
+<text class="f-sub" x="368" y="401">eval: Item.val;</text>
+<rect class="f-tag" x="748" y="360" width="300" height="56" rx="2"/>
+<text class="f-id" x="760" y="385">Write Attributes</text>
+<text class="f-sub" x="760" y="401">0x0201 0x0012, int16 2200</text>
+<path class="f-out" d="M296 388 L354 388" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M688 388 L746 388" marker-end="url(#a-ink)"/>
+<text class="f-lab" x="24" y="452">fn</text>
+<text class="f-sub" x="46.448" y="452">what a function is</text>
+<path class="f-rule" d="M24 459 L1048 459"/>
+<text class="f-msg" x="24" y="482">zcl:attr · zcl:cmd · ias:zonestatus · numtostr · time · none · a function file's name, run as its script</text>
+<text class="f-sub" x="24" y="502">a function the item leaves out comes from its generic item</text>
+<g class="mo-ddf-item-functions-still"><text class="f-msg" x="24" y="544">parse takes a value in; read and write make the frame that goes out</text></g>
+<g class="mo-ddf-item-functions-still"><text class="f-sub" x="24" y="564">eval and script run in js, with the item and the frame as host objects</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-0"><rect class="f-now" x="24" y="128" width="270" height="56" rx="2"/></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-1"><text class="f-aid" x="36" y="153">Report Attributes</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-2"><text class="f-asub" x="36" y="169">0x0201 0x0012 = 2150</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-4"><rect class="f-now" x="356" y="128" width="330" height="56" rx="2"/></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-5"><text class="f-aid" x="368" y="153">parse: zcl:attr</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-6"><text class="f-asub" x="368" y="169">eval: Item.val = Attr.val;</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-8"><rect class="f-now" x="748" y="128" width="300" height="56" rx="2"/></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-9"><text class="f-aid" x="760" y="153">config/heatsetpoint</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-10"><text class="f-asub" x="760" y="169">set to 2150</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-11"><text class="f-msg" x="24" y="544">a report of 2150: Attr.val is 2150, the eval sets Item.val</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-12"><text class="f-sub" x="24" y="564">DeviceParse_Indication runs it</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-13"><rect class="f-now" x="24" y="244" width="270" height="56" rx="2"/></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-14"><text class="f-aid" x="36" y="269">the item due</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-15"><text class="f-asub" x="36" y="285">not heard within its interval</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-16"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-17"><rect class="f-now" x="356" y="244" width="330" height="56" rx="2"/></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-18"><text class="f-aid" x="368" y="269">read: zcl:attr</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-19"><text class="f-asub" x="368" y="285">0x0201 0x0012</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-20"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-21"><rect class="f-now" x="748" y="244" width="300" height="56" rx="2"/></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-22"><text class="f-aid" x="760" y="269">Read Attributes</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-23"><text class="f-asub" x="760" y="285">its answer comes in through parse</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-24"><text class="f-msg" x="24" y="544">no report within its interval: the read function frames the request</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-25"><text class="f-sub" x="24" y="564">the answer, like a report, goes through parse</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-26"><rect class="f-now" x="24" y="360" width="270" height="56" rx="2"/></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-27"><text class="f-aid" x="36" y="385">a REST request</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-28"><text class="f-asub" x="36" y="401">{"heatsetpoint": 2200}</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-29"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-30"><rect class="f-now" x="356" y="360" width="330" height="56" rx="2"/></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-31"><text class="f-aid" x="368" y="385">write: zcl:attr, dt 0x29</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-32"><text class="f-asub" x="368" y="401">eval: Item.val;</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-33"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-34"><rect class="f-now" x="748" y="360" width="300" height="56" rx="2"/></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-35"><text class="f-aid" x="760" y="385">Write Attributes</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-36"><text class="f-asub" x="760" y="401">0x0201 0x0012, int16 2200</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-37"><text class="f-msg" x="24" y="544">the eval's result, 2200, written as the dt says, an int16</text></g>
+<g class="mo-ddf-item-functions mo-ddf-item-functions-38"><text class="f-sub" x="24" y="564">DeviceParse_WriteValue runs it</text></g>
+<rect class="f-tag" x="24" y="591" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="600">a frame, a request</text>
+<rect class="f-blk" x="169.04" y="591" width="18" height="12" rx="1"/>
+<text class="f-sub" x="195.04" y="600">the item and its functions</text>
+<path class="f-out" d="M356.32 597 L374.32 597"/>
+<text class="f-sub" x="382.32" y="600">which way a value goes</text>
+<style>.mo-ddf-item-functions { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+figure.diagram .mo-ddf-item-functions { animation-duration: 13.5s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
+figure.diagram:hover .mo-ddf-item-functions { animation-play-state: paused; }
+figure.diagram .mo-ddf-item-functions-still { opacity: 0; }
+figure.diagram .mo-ddf-item-functions-0 { animation-name: mo-ddf-item-functions-0; }
+figure.diagram .mo-ddf-item-functions-1 { animation-name: mo-ddf-item-functions-1; }
+figure.diagram .mo-ddf-item-functions-2 { animation-name: mo-ddf-item-functions-2; }
+figure.diagram .mo-ddf-item-functions-3 { animation-name: mo-ddf-item-functions-3; }
+figure.diagram .mo-ddf-item-functions-4 { animation-name: mo-ddf-item-functions-4; }
+figure.diagram .mo-ddf-item-functions-5 { animation-name: mo-ddf-item-functions-5; }
+figure.diagram .mo-ddf-item-functions-6 { animation-name: mo-ddf-item-functions-6; }
+figure.diagram .mo-ddf-item-functions-7 { animation-name: mo-ddf-item-functions-7; }
+figure.diagram .mo-ddf-item-functions-8 { animation-name: mo-ddf-item-functions-8; }
+figure.diagram .mo-ddf-item-functions-9 { animation-name: mo-ddf-item-functions-9; }
+figure.diagram .mo-ddf-item-functions-10 { animation-name: mo-ddf-item-functions-10; }
+figure.diagram .mo-ddf-item-functions-11 { animation-name: mo-ddf-item-functions-11; }
+figure.diagram .mo-ddf-item-functions-12 { animation-name: mo-ddf-item-functions-12; }
+figure.diagram .mo-ddf-item-functions-13 { animation-name: mo-ddf-item-functions-13; }
+figure.diagram .mo-ddf-item-functions-14 { animation-name: mo-ddf-item-functions-14; }
+figure.diagram .mo-ddf-item-functions-15 { animation-name: mo-ddf-item-functions-15; }
+figure.diagram .mo-ddf-item-functions-16 { animation-name: mo-ddf-item-functions-16; }
+figure.diagram .mo-ddf-item-functions-17 { animation-name: mo-ddf-item-functions-17; }
+figure.diagram .mo-ddf-item-functions-18 { animation-name: mo-ddf-item-functions-18; }
+figure.diagram .mo-ddf-item-functions-19 { animation-name: mo-ddf-item-functions-19; }
+figure.diagram .mo-ddf-item-functions-20 { animation-name: mo-ddf-item-functions-20; }
+figure.diagram .mo-ddf-item-functions-21 { animation-name: mo-ddf-item-functions-21; }
+figure.diagram .mo-ddf-item-functions-22 { animation-name: mo-ddf-item-functions-22; }
+figure.diagram .mo-ddf-item-functions-23 { animation-name: mo-ddf-item-functions-23; }
+figure.diagram .mo-ddf-item-functions-24 { animation-name: mo-ddf-item-functions-24; }
+figure.diagram .mo-ddf-item-functions-25 { animation-name: mo-ddf-item-functions-25; }
+figure.diagram .mo-ddf-item-functions-26 { animation-name: mo-ddf-item-functions-26; }
+figure.diagram .mo-ddf-item-functions-27 { animation-name: mo-ddf-item-functions-27; }
+figure.diagram .mo-ddf-item-functions-28 { animation-name: mo-ddf-item-functions-28; }
+figure.diagram .mo-ddf-item-functions-29 { animation-name: mo-ddf-item-functions-29; }
+figure.diagram .mo-ddf-item-functions-30 { animation-name: mo-ddf-item-functions-30; }
+figure.diagram .mo-ddf-item-functions-31 { animation-name: mo-ddf-item-functions-31; }
+figure.diagram .mo-ddf-item-functions-32 { animation-name: mo-ddf-item-functions-32; }
+figure.diagram .mo-ddf-item-functions-33 { animation-name: mo-ddf-item-functions-33; }
+figure.diagram .mo-ddf-item-functions-34 { animation-name: mo-ddf-item-functions-34; }
+figure.diagram .mo-ddf-item-functions-35 { animation-name: mo-ddf-item-functions-35; }
+figure.diagram .mo-ddf-item-functions-36 { animation-name: mo-ddf-item-functions-36; }
+figure.diagram .mo-ddf-item-functions-37 { animation-name: mo-ddf-item-functions-37; }
+figure.diagram .mo-ddf-item-functions-38 { animation-name: mo-ddf-item-functions-38; }
+}
+@keyframes mo-ddf-item-functions-0 { 0.000% { opacity: 0 } 2.296% { opacity: 0 } 3.630% { opacity: 1 } 10.444% { opacity: 1 } 11.778% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-1 { 0.000% { opacity: 0 } 2.296% { opacity: 0 } 3.630% { opacity: 1 } 10.444% { opacity: 1 } 11.778% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-2 { 0.000% { opacity: 0 } 2.296% { opacity: 0 } 3.630% { opacity: 1 } 10.444% { opacity: 1 } 11.778% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-3 { 0.000% { opacity: 0; transform: translate(296px, 156px) } 7.926% { opacity: 0; transform: translate(296px, 156px) } 8.519% { opacity: 1; transform: translate(296px, 156px) } 11.111% { opacity: 1; transform: translate(354px, 156px) } 11.704% { opacity: 0; transform: translate(354px, 156px) } 100.000% { opacity: 0; transform: translate(354px, 156px) } }
+@keyframes mo-ddf-item-functions-4 { 0.000% { opacity: 0 } 10.444% { opacity: 0 } 11.778% { opacity: 1 } 18.593% { opacity: 1 } 19.926% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-5 { 0.000% { opacity: 0 } 10.444% { opacity: 0 } 11.778% { opacity: 1 } 18.593% { opacity: 1 } 19.926% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-6 { 0.000% { opacity: 0 } 10.444% { opacity: 0 } 11.778% { opacity: 1 } 18.593% { opacity: 1 } 19.926% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-7 { 0.000% { opacity: 0; transform: translate(688px, 156px) } 16.074% { opacity: 0; transform: translate(688px, 156px) } 16.667% { opacity: 1; transform: translate(688px, 156px) } 19.259% { opacity: 1; transform: translate(746px, 156px) } 19.852% { opacity: 0; transform: translate(746px, 156px) } 100.000% { opacity: 0; transform: translate(746px, 156px) } }
+@keyframes mo-ddf-item-functions-8 { 0.000% { opacity: 0 } 18.593% { opacity: 0 } 19.926% { opacity: 1 } 26.741% { opacity: 1 } 28.074% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-9 { 0.000% { opacity: 0 } 18.593% { opacity: 0 } 19.926% { opacity: 1 } 26.741% { opacity: 1 } 28.074% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-10 { 0.000% { opacity: 0 } 18.593% { opacity: 0 } 19.926% { opacity: 1 } 26.741% { opacity: 1 } 28.074% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-11 { 0.000% { opacity: 0 } 2.963% { opacity: 0 } 2.964% { opacity: 1 } 27.407% { opacity: 1 } 27.408% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-12 { 0.000% { opacity: 0 } 2.963% { opacity: 0 } 2.964% { opacity: 1 } 27.407% { opacity: 1 } 27.408% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-13 { 0.000% { opacity: 0 } 33.407% { opacity: 0 } 34.741% { opacity: 1 } 41.556% { opacity: 1 } 42.889% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-14 { 0.000% { opacity: 0 } 33.407% { opacity: 0 } 34.741% { opacity: 1 } 41.556% { opacity: 1 } 42.889% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-15 { 0.000% { opacity: 0 } 33.407% { opacity: 0 } 34.741% { opacity: 1 } 41.556% { opacity: 1 } 42.889% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-16 { 0.000% { opacity: 0; transform: translate(296px, 272px) } 39.037% { opacity: 0; transform: translate(296px, 272px) } 39.630% { opacity: 1; transform: translate(296px, 272px) } 42.222% { opacity: 1; transform: translate(354px, 272px) } 42.815% { opacity: 0; transform: translate(354px, 272px) } 100.000% { opacity: 0; transform: translate(354px, 272px) } }
+@keyframes mo-ddf-item-functions-17 { 0.000% { opacity: 0 } 41.556% { opacity: 0 } 42.889% { opacity: 1 } 49.704% { opacity: 1 } 51.037% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-18 { 0.000% { opacity: 0 } 41.556% { opacity: 0 } 42.889% { opacity: 1 } 49.704% { opacity: 1 } 51.037% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-19 { 0.000% { opacity: 0 } 41.556% { opacity: 0 } 42.889% { opacity: 1 } 49.704% { opacity: 1 } 51.037% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-20 { 0.000% { opacity: 0; transform: translate(688px, 272px) } 47.185% { opacity: 0; transform: translate(688px, 272px) } 47.778% { opacity: 1; transform: translate(688px, 272px) } 50.370% { opacity: 1; transform: translate(746px, 272px) } 50.963% { opacity: 0; transform: translate(746px, 272px) } 100.000% { opacity: 0; transform: translate(746px, 272px) } }
+@keyframes mo-ddf-item-functions-21 { 0.000% { opacity: 0 } 49.704% { opacity: 0 } 51.037% { opacity: 1 } 57.852% { opacity: 1 } 59.185% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-22 { 0.000% { opacity: 0 } 49.704% { opacity: 0 } 51.037% { opacity: 1 } 57.852% { opacity: 1 } 59.185% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-23 { 0.000% { opacity: 0 } 49.704% { opacity: 0 } 51.037% { opacity: 1 } 57.852% { opacity: 1 } 59.185% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-24 { 0.000% { opacity: 0 } 34.074% { opacity: 0 } 34.075% { opacity: 1 } 58.519% { opacity: 1 } 58.520% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-25 { 0.000% { opacity: 0 } 34.074% { opacity: 0 } 34.075% { opacity: 1 } 58.519% { opacity: 1 } 58.520% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-26 { 0.000% { opacity: 0 } 64.519% { opacity: 0 } 65.852% { opacity: 1 } 72.667% { opacity: 1 } 74.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-27 { 0.000% { opacity: 0 } 64.519% { opacity: 0 } 65.852% { opacity: 1 } 72.667% { opacity: 1 } 74.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-28 { 0.000% { opacity: 0 } 64.519% { opacity: 0 } 65.852% { opacity: 1 } 72.667% { opacity: 1 } 74.000% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-29 { 0.000% { opacity: 0; transform: translate(296px, 388px) } 70.148% { opacity: 0; transform: translate(296px, 388px) } 70.741% { opacity: 1; transform: translate(296px, 388px) } 73.333% { opacity: 1; transform: translate(354px, 388px) } 73.926% { opacity: 0; transform: translate(354px, 388px) } 100.000% { opacity: 0; transform: translate(354px, 388px) } }
+@keyframes mo-ddf-item-functions-30 { 0.000% { opacity: 0 } 72.667% { opacity: 0 } 74.000% { opacity: 1 } 80.815% { opacity: 1 } 82.148% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-31 { 0.000% { opacity: 0 } 72.667% { opacity: 0 } 74.000% { opacity: 1 } 80.815% { opacity: 1 } 82.148% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-32 { 0.000% { opacity: 0 } 72.667% { opacity: 0 } 74.000% { opacity: 1 } 80.815% { opacity: 1 } 82.148% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-33 { 0.000% { opacity: 0; transform: translate(688px, 388px) } 78.296% { opacity: 0; transform: translate(688px, 388px) } 78.889% { opacity: 1; transform: translate(688px, 388px) } 81.481% { opacity: 1; transform: translate(746px, 388px) } 82.074% { opacity: 0; transform: translate(746px, 388px) } 100.000% { opacity: 0; transform: translate(746px, 388px) } }
+@keyframes mo-ddf-item-functions-34 { 0.000% { opacity: 0 } 80.815% { opacity: 0 } 82.148% { opacity: 1 } 88.963% { opacity: 1 } 90.296% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-35 { 0.000% { opacity: 0 } 80.815% { opacity: 0 } 82.148% { opacity: 1 } 88.963% { opacity: 1 } 90.296% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-36 { 0.000% { opacity: 0 } 80.815% { opacity: 0 } 82.148% { opacity: 1 } 88.963% { opacity: 1 } 90.296% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-37 { 0.000% { opacity: 0 } 65.185% { opacity: 0 } 65.186% { opacity: 1 } 89.630% { opacity: 1 } 89.631% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-ddf-item-functions-38 { 0.000% { opacity: 0 } 65.185% { opacity: 0 } 65.186% { opacity: 1 } 89.630% { opacity: 1 } 89.631% { opacity: 0 } 100.000% { opacity: 0 } }</style>
+</svg>
