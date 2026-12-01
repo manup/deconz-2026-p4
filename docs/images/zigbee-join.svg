@@ -1,8 +1,8 @@
-<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="1026" viewBox="-24 0 1120 1026"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
-<path class="f-life" d="M140 128 V952"/>
-<path class="f-life" d="M420 128 V952"/>
-<path class="f-life" d="M680 128 V952"/>
-<path class="f-life" d="M940 128 V952"/>
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="1038" viewBox="-24 0 1120 1038"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<path class="f-life" d="M140 128 V964"/>
+<path class="f-life" d="M420 128 V964"/>
+<path class="f-life" d="M680 128 V964"/>
+<path class="f-life" d="M940 128 V964"/>
 <text class="f-title" x="24" y="34">A DEVICE JOINS</text>
 <text class="f-lead" x="24" y="54">its announcement starts the interview; a DDF matched starts the binding round; then it reports</text>
 <rect class="f-hd" x="55" y="86" width="170" height="40" rx="2"/>
@@ -48,29 +48,30 @@
 <text class="f-msg" x="928" y="638" text-anchor="end">its response</text>
 <path class="f-back" d="M938 644 L142 644" marker-end="url(#a-line)"/>
 <path class="f-out" d="M142 672 L168 672 L168 686 L142 686" marker-end="url(#a-ink)"/>
-<text class="f-msg" x="176" y="683">a DDF matched: its sub-devices made</text>
-<text class="f-cap" x="156" y="722">THE BINDING ROUND</text>
-<text class="f-msg" x="152" y="742">Bind_req</text>
-<path class="f-out" d="M142 748 L938 748" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="152" y="763">each binding the DDF asks for</text>
-<text class="f-msg" x="928" y="788" text-anchor="end">Bind_rsp</text>
-<path class="f-back" d="M938 794 L142 794" marker-end="url(#a-line)"/>
-<text class="f-msg" x="152" y="822">Configure Reporting</text>
-<path class="f-out" d="M142 828 L938 828" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="152" y="843">each attribute it should report</text>
-<text class="f-msg" x="928" y="868" text-anchor="end">its response</text>
-<path class="f-back" d="M938 874 L142 874" marker-end="url(#a-line)"/>
-<text class="f-msg" x="928" y="902" text-anchor="end">Report Attributes</text>
-<path class="f-back" d="M938 908 L142 908" marker-end="url(#a-line)"/>
-<rect class="f-now" x="166" y="901" width="8" height="14" rx="1"/>
-<text class="f-sub" x="928" y="923" text-anchor="end">from now on, by itself</text>
-<text class="f-sub" x="24" y="976">every frame between the device layer and the device crosses net and the stack, as Sending and Receiving show</text>
-<path class="f-out" d="M24 1007 L42 1007"/>
-<text class="f-sub" x="50" y="1010">a request, an announcement</text>
-<path class="f-back" d="M211.28 1007 L229.28 1007"/>
-<text class="f-sub" x="237.28" y="1010">an answer, a report</text>
-<rect class="f-now" x="364.6" y="1001" width="12" height="12" rx="2"/>
-<text class="f-sub" x="387.6" y="1010">what the round is for</text>
+<text class="f-msg" x="176" y="683">a DDF matched</text>
+<text class="f-sub" x="176" y="697">its sub-devices made</text>
+<text class="f-cap" x="156" y="734">THE BINDING ROUND</text>
+<text class="f-msg" x="152" y="754">Bind_req</text>
+<path class="f-out" d="M142 760 L938 760" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="152" y="775">each binding the DDF asks for</text>
+<text class="f-msg" x="928" y="800" text-anchor="end">Bind_rsp</text>
+<path class="f-back" d="M938 806 L142 806" marker-end="url(#a-line)"/>
+<text class="f-msg" x="152" y="834">Configure Reporting</text>
+<path class="f-out" d="M142 840 L938 840" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="152" y="855">each attribute it should report</text>
+<text class="f-msg" x="928" y="880" text-anchor="end">its response</text>
+<path class="f-back" d="M938 886 L142 886" marker-end="url(#a-line)"/>
+<text class="f-msg" x="928" y="914" text-anchor="end">Report Attributes</text>
+<path class="f-back" d="M938 920 L142 920" marker-end="url(#a-line)"/>
+<rect class="f-now" x="166" y="913" width="8" height="14" rx="1"/>
+<text class="f-sub" x="928" y="935" text-anchor="end">from now on, by itself</text>
+<text class="f-sub" x="24" y="988">every frame between the device layer and the device crosses net and the stack, as Sending and Receiving show</text>
+<path class="f-out" d="M24 1019 L42 1019"/>
+<text class="f-sub" x="50" y="1022">a request, an announcement</text>
+<path class="f-back" d="M211.28 1019 L229.28 1019"/>
+<text class="f-sub" x="237.28" y="1022">an answer, a report</text>
+<rect class="f-now" x="364.6" y="1013" width="12" height="12" rx="2"/>
+<text class="f-sub" x="387.6" y="1022">what the round is for</text>
 <g class="mo-zigbee-join mo-zigbee-join-0"><path d="M938 164 L682 164" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-zigbee-join mo-zigbee-join-1"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-zigbee-join mo-zigbee-join-2"><path d="M938 210 L682 210" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
@@ -99,15 +100,15 @@
 <g class="mo-zigbee-join mo-zigbee-join-25"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-zigbee-join mo-zigbee-join-26"><path d="M142 672 L168 672 L168 686 L142 686" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-zigbee-join mo-zigbee-join-27"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-join mo-zigbee-join-28"><path d="M142 748 L938 748" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-28"><path d="M142 760 L938 760" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-zigbee-join mo-zigbee-join-29"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-join mo-zigbee-join-30"><path d="M938 794 L142 794" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-30"><path d="M938 806 L142 806" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-zigbee-join mo-zigbee-join-31"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-join mo-zigbee-join-32"><path d="M142 828 L938 828" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-32"><path d="M142 840 L938 840" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-zigbee-join mo-zigbee-join-33"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-join mo-zigbee-join-34"><path d="M938 874 L142 874" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-34"><path d="M938 886 L142 886" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-zigbee-join mo-zigbee-join-35"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-zigbee-join mo-zigbee-join-36"><path d="M938 908 L142 908" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-zigbee-join mo-zigbee-join-36"><path d="M938 920 L142 920" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-zigbee-join mo-zigbee-join-37"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <style>.mo-zigbee-join { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
@@ -181,13 +182,13 @@ figure.diagram .mo-zigbee-join-37 { animation-name: mo-zigbee-join-37; }
 @keyframes mo-zigbee-join-26 { 0.000% { opacity: 0 } 64.333% { opacity: 0 } 65.190% { opacity: 1 } 69.095% { opacity: 1 } 69.952% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-zigbee-join-27 { 0.000% { opacity: 0; transform: translate(142px, 672px) } 64.381% { opacity: 0; transform: translate(142px, 672px) } 64.762% { opacity: 1; transform: translate(142px, 672px) } 65.606% { opacity: 1; transform: translate(168px, 672px) } 66.061% { opacity: 1; transform: translate(168px, 686px) } 66.905% { opacity: 1; transform: translate(142px, 686px) } 67.286% { opacity: 0; transform: translate(142px, 686px) } 100.000% { opacity: 0; transform: translate(142px, 686px) } }
 @keyframes mo-zigbee-join-28 { 0.000% { opacity: 0 } 69.095% { opacity: 0 } 69.952% { opacity: 1 } 73.857% { opacity: 1 } 74.714% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-join-29 { 0.000% { opacity: 0; transform: translate(142px, 748px) } 69.143% { opacity: 0; transform: translate(142px, 748px) } 69.524% { opacity: 1; transform: translate(142px, 748px) } 71.667% { opacity: 1; transform: translate(938px, 748px) } 72.048% { opacity: 0; transform: translate(938px, 748px) } 100.000% { opacity: 0; transform: translate(938px, 748px) } }
+@keyframes mo-zigbee-join-29 { 0.000% { opacity: 0; transform: translate(142px, 760px) } 69.143% { opacity: 0; transform: translate(142px, 760px) } 69.524% { opacity: 1; transform: translate(142px, 760px) } 71.667% { opacity: 1; transform: translate(938px, 760px) } 72.048% { opacity: 0; transform: translate(938px, 760px) } 100.000% { opacity: 0; transform: translate(938px, 760px) } }
 @keyframes mo-zigbee-join-30 { 0.000% { opacity: 0 } 73.857% { opacity: 0 } 74.714% { opacity: 1 } 78.619% { opacity: 1 } 79.476% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-join-31 { 0.000% { opacity: 0; transform: translate(938px, 794px) } 73.905% { opacity: 0; transform: translate(938px, 794px) } 74.286% { opacity: 1; transform: translate(938px, 794px) } 76.429% { opacity: 1; transform: translate(142px, 794px) } 76.810% { opacity: 0; transform: translate(142px, 794px) } 100.000% { opacity: 0; transform: translate(142px, 794px) } }
+@keyframes mo-zigbee-join-31 { 0.000% { opacity: 0; transform: translate(938px, 806px) } 73.905% { opacity: 0; transform: translate(938px, 806px) } 74.286% { opacity: 1; transform: translate(938px, 806px) } 76.429% { opacity: 1; transform: translate(142px, 806px) } 76.810% { opacity: 0; transform: translate(142px, 806px) } 100.000% { opacity: 0; transform: translate(142px, 806px) } }
 @keyframes mo-zigbee-join-32 { 0.000% { opacity: 0 } 78.619% { opacity: 0 } 79.476% { opacity: 1 } 83.381% { opacity: 1 } 84.238% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-join-33 { 0.000% { opacity: 0; transform: translate(142px, 828px) } 78.667% { opacity: 0; transform: translate(142px, 828px) } 79.048% { opacity: 1; transform: translate(142px, 828px) } 81.190% { opacity: 1; transform: translate(938px, 828px) } 81.571% { opacity: 0; transform: translate(938px, 828px) } 100.000% { opacity: 0; transform: translate(938px, 828px) } }
+@keyframes mo-zigbee-join-33 { 0.000% { opacity: 0; transform: translate(142px, 840px) } 78.667% { opacity: 0; transform: translate(142px, 840px) } 79.048% { opacity: 1; transform: translate(142px, 840px) } 81.190% { opacity: 1; transform: translate(938px, 840px) } 81.571% { opacity: 0; transform: translate(938px, 840px) } 100.000% { opacity: 0; transform: translate(938px, 840px) } }
 @keyframes mo-zigbee-join-34 { 0.000% { opacity: 0 } 83.381% { opacity: 0 } 84.238% { opacity: 1 } 88.143% { opacity: 1 } 89.000% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-join-35 { 0.000% { opacity: 0; transform: translate(938px, 874px) } 83.429% { opacity: 0; transform: translate(938px, 874px) } 83.810% { opacity: 1; transform: translate(938px, 874px) } 85.952% { opacity: 1; transform: translate(142px, 874px) } 86.333% { opacity: 0; transform: translate(142px, 874px) } 100.000% { opacity: 0; transform: translate(142px, 874px) } }
+@keyframes mo-zigbee-join-35 { 0.000% { opacity: 0; transform: translate(938px, 886px) } 83.429% { opacity: 0; transform: translate(938px, 886px) } 83.810% { opacity: 1; transform: translate(938px, 886px) } 85.952% { opacity: 1; transform: translate(142px, 886px) } 86.333% { opacity: 0; transform: translate(142px, 886px) } 100.000% { opacity: 0; transform: translate(142px, 886px) } }
 @keyframes mo-zigbee-join-36 { 0.000% { opacity: 0 } 88.143% { opacity: 0 } 89.000% { opacity: 1 } 92.905% { opacity: 1 } 93.762% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-zigbee-join-37 { 0.000% { opacity: 0; transform: translate(938px, 908px) } 88.190% { opacity: 0; transform: translate(938px, 908px) } 88.571% { opacity: 1; transform: translate(938px, 908px) } 90.714% { opacity: 1; transform: translate(142px, 908px) } 91.095% { opacity: 0; transform: translate(142px, 908px) } 100.000% { opacity: 0; transform: translate(142px, 908px) } }</style>
+@keyframes mo-zigbee-join-37 { 0.000% { opacity: 0; transform: translate(938px, 920px) } 88.190% { opacity: 0; transform: translate(938px, 920px) } 88.571% { opacity: 1; transform: translate(938px, 920px) } 90.714% { opacity: 1; transform: translate(142px, 920px) } 91.095% { opacity: 0; transform: translate(142px, 920px) } 100.000% { opacity: 0; transform: translate(142px, 920px) } }</style>
 </svg>

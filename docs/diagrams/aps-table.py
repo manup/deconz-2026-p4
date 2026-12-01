@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The network's request table: one for every device, held while down, freed by each confirm.
+"""The network's request table: one all devices share, held while down, freed by each confirm.
 
     python3 diagrams/aps-table.py          # images/aps-table.png
 Brief: aps-table.brief.md
@@ -44,7 +44,7 @@ def table(y, slots):
 def build():
     cap = capacity()
     f = figure.Fig(W, 600, 'THE REQUEST TABLE',
-                   'one table of %d for every device: held while the network is down, sent while it is up, '
+                   'one table of %d that all devices share: held while the network is down, sent while it is up, '
                    'each slot freed by its confirm' % cap)
     yt = f.top + 30
     rows = (cap + PER_ROW - 1) // PER_ROW

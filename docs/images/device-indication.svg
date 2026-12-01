@@ -33,7 +33,7 @@
 <text class="f-sub" x="300" y="373">awake: a request that waited goes</text>
 <rect class="f-blk" x="552" y="334" width="232" height="52" rx="2"/>
 <text class="f-id" x="564" y="357">DeviceRead_Heard</text>
-<text class="f-sub" x="564" y="373">awake: its items due read now</text>
+<text class="f-sub" x="564" y="373">an awake frame: items due read</text>
 <rect class="f-blk" x="816" y="334" width="232" height="52" rx="2"/>
 <text class="f-id" x="828" y="357">Device_SyncAll</text>
 <text class="f-sub" x="828" y="373">the devices' own items up to date</text>
@@ -55,7 +55,7 @@
 <text class="f-sub" x="169.256" y="430">state/on true, from a plug a toggle was sent to</text>
 <path class="f-rule" d="M24 437 L1048 437"/>
 <g class="mo-device-indication-still"><text class="f-msg" x="24" y="464">one report sets the items, and gives a request its verdict, in the same turn</text></g>
-<g class="mo-device-indication-still"><text class="f-sub" x="24" y="484">a sleeper heard is awake: what waited for it, a round, a request, its reads, goes now</text></g>
+<g class="mo-device-indication-still"><text class="f-sub" x="24" y="484">a sleeper heard is awake: a round or a request that waited goes now, its reads on an awake frame</text></g>
 <g class="mo-device-indication-still"><rect class="f-amb" x="552" y="226" width="232" height="52" rx="2"/><text class="f-aid" x="564" y="249">DeviceParse_Indication</text><text class="f-asub" x="564" y="265">its items set by their parse</text></g>
 <g class="mo-device-indication mo-device-indication-0"><rect class="f-now" x="24" y="118" width="232" height="52" rx="2"/></g>
 <g class="mo-device-indication mo-device-indication-1"><text class="f-aid" x="36" y="141">Model_ByAddress</text></g>
@@ -119,7 +119,7 @@
 <g class="mo-device-indication mo-device-indication-59"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-device-indication mo-device-indication-60"><rect class="f-now" x="552" y="334" width="232" height="52" rx="2"/></g>
 <g class="mo-device-indication mo-device-indication-61"><text class="f-aid" x="564" y="357">DeviceRead_Heard</text></g>
-<g class="mo-device-indication mo-device-indication-62"><text class="f-asub" x="564" y="373">awake: its items due read now</text></g>
+<g class="mo-device-indication mo-device-indication-62"><text class="f-asub" x="564" y="373">an awake frame: items due read</text></g>
 <g class="mo-device-indication mo-device-indication-63"><text class="f-msg" x="24" y="464">DeviceRead_Heard</text></g>
 <g class="mo-device-indication mo-device-indication-64"><text class="f-sub" x="24" y="484">a report is no awake frame: no visit</text></g>
 <g class="mo-device-indication mo-device-indication-65"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>

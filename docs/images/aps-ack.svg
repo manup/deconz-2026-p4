@@ -19,7 +19,7 @@
 <text class="f-cap" x="24" y="164">ACKNOWLEDGED</text>
 <text class="f-msg" x="232" y="180">data request</text>
 <path class="f-out" d="M222 186 L468 186" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="232" y="201">interview, binding, writes</text>
+<text class="f-sub" x="232" y="201">interview, binding, writes, OTA</text>
 <text class="f-msg" x="482" y="226">APS request</text>
 <path class="f-out" d="M472 232 L718 232" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="482" y="247">net's own tag</text>

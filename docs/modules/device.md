@@ -36,7 +36,7 @@ The Overview shows what crosses to the core actor and the REST API. The one thin
 
 ### A frame from a device
 
-![A chain of twelve calls in a snake of three rows, which every frame from a device passes in the same order. First the device is found and counted as heard; then come the answers a machine may be waiting for, the items set by their parse functions, highlighted, and the open requests' verdicts; last, because a device heard is awake, whatever waited for it goes. A dashed exit early on: a device without resources goes no further, unless its interview awaits the frame. On the site an attribute report from a plug plays through, and most steps pass it by.](../images/device-indication.png)
+![A chain of twelve calls in a snake of three rows, which every frame from a device passes in the same order. First the device is found and counted as heard; then come the answers a machine may be waiting for, the items set by their parse functions, highlighted, and the open requests' verdicts; last, because a device heard is awake, a round or a request that waited for it goes, and its reads on a frame that marks it awake. A dashed exit early on: a device without resources goes no further, unless its interview awaits the frame. On the site an attribute report from a plug plays through, and most steps pass it by.](../images/device-indication.png)
 
 ### One step of a machine
 
@@ -50,7 +50,7 @@ Interview, bind round, item read and state change all work like this. A machine 
 
 ![The interview's states as rounded boxes in two rows. Along the top: IDLE, then NODE_DESC, ACTIVE_EP and SIMPLE_DESC, each asking one ZDP question; along the bottom, right to left: BASIC, READ and DONE, which is highlighted. SIMPLE_DESC loops once per endpoint and READ once per item a matchexpr reads. Three shortcuts lead straight to DONE: no endpoints, no endpoint serving Basic, nothing to read. In any state that asks, the third failed attempt leads to FAILED, and a START from FAILED begins at NODE_DESC again. On the site it plays a device with two endpoints whose first simple descriptor answer is lost: the state asks again under a new step, and the interview goes on to DONE.](../images/device-interview.png)
 
-A full network costs no attempt: the interview tries the same step again a second later.
+A full network costs no attempt: the interview asks again a second later.
 
 ### Binding rounds
 
@@ -68,9 +68,9 @@ A device whose receiver sleeps starts a round only when it is heard.
 
 ### Requests
 
-![A state change's states. CALL, a write due, leads on its turn to WRITING, its confirm awaited; another target due, or a write not sent, goes back to CALL; the last write confirmed leads to SYNC, the values awaited 5 seconds. From SYNC, a target heard not at its value is written again through CALL; a target not heard at all goes to READ, then READING, and back to SYNC. A command's frames go out from CALL through SENDING first. Below, the four results, reached from any state: FINISHED, highlighted, when every target is heard at its value; FAILED 180 seconds after the start; REFUSED when the device answers with an error; cancelled, replaced or gone, from outside. On the site a brightness write plays at the real pace: a report from before the write arrives, the target is written again, and the next report finishes it.](../images/device-state-change.png)
+![A state change's states. CALL, a write due, leads on its turn to WRITING, its confirm awaited; another target due, or a write not sent, goes back to CALL; the last write confirmed leads to SYNC, the values awaited 5 seconds. From SYNC, a target heard not at its value is written again through CALL; a target not heard at all goes to READ, then READING, and back to SYNC. A command's frames go out from CALL through SENDING first; with nothing to write, the last one confirmed leads straight to SYNC. Below, the four results, reached from any state: FINISHED, highlighted, when every target is heard at its value; FAILED 180 seconds after the start; REFUSED when the device answers with an error; cancelled, replaced or gone, from outside. On the site a thermostat's setpoint is written at the real pace: a report from before the write arrives, the target is written again, and the next report finishes it.](../images/device-state-change.png)
 
-A request with nothing to watch, such as an identify, is done once its frames are confirmed.
+A request with nothing to watch, such as an identify, is done once its frames are confirmed. The REST API shows CALL and READ as queued, WRITING and SENDING as sending, SYNC as verifying and READING as reading.
 
 ![A sequence with three lifelines: the REST API, the device layer and a plug that is off. A POST of toggle gives state/on the target true. The layer sends On/Off Toggle and waits for the values. The plug reports on false, sent before the toggle took. After 5 seconds the layer reads the attribute back, highlighted, instead of sending the toggle again; the answer says on true, and the request is handled as finished. A dashed alternative: the answer says false too, and only after the next 5 seconds are the sends sent again, highlighted. On the site the messages play in order.](../images/device-command-verify.png)
 
