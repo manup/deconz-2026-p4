@@ -1,0 +1,517 @@
+{
+ "grph": 0,
+ "styles": {
+  "housing": {
+   "width": 0.6,
+   "stroke": 1,
+   "fill": 9,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "off": {
+   "width": 0,
+   "stroke": 3,
+   "fill": 4,
+   "fillKind": "solid"
+  },
+  "red": {
+   "fill": 8,
+   "fillKind": "solid",
+   "line": "none"
+  },
+  "amber": {
+   "fill": 5,
+   "fillKind": "solid",
+   "line": "none"
+  },
+  "green": {
+   "fill": 6,
+   "fillKind": "solid",
+   "line": "none"
+  },
+  "red-glow": {
+   "fill": 8,
+   "fillKind": "glow",
+   "line": "none"
+  },
+  "amber-glow": {
+   "fill": 5,
+   "fillKind": "glow",
+   "line": "none"
+  },
+  "green-glow": {
+   "fill": 6,
+   "fillKind": "glow",
+   "line": "none"
+  }
+ },
+ "groups": {
+  "lights": {
+   "symbol": true
+  },
+  "red-lit": {
+   "parent": "lights",
+   "order": 2
+  },
+  "amber-lit": {
+   "parent": "lights",
+   "order": 2
+  },
+  "green-lit": {
+   "parent": "lights",
+   "order": 2
+  }
+ },
+ "paths": {
+  "housing": {
+   "group": "lights",
+   "style": "housing",
+   "start": [
+    -19,
+    -6
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      19,
+      -6
+     ]
+    ],
+    [
+     "line",
+     [
+      19,
+      6
+     ]
+    ],
+    [
+     "line",
+     [
+      -19,
+      6
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "red-off": {
+   "group": "lights",
+   "style": "off",
+   "order": 1,
+   "start": [
+    -8,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      -12,
+      0
+     ]
+    ]
+   ]
+  },
+  "red-glow": {
+   "group": "red-lit",
+   "style": "red-glow",
+   "start": [
+    -6.2,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      -12,
+      0
+     ]
+    ]
+   ]
+  },
+  "red": {
+   "group": "red-lit",
+   "style": "red",
+   "order": 1,
+   "start": [
+    -8,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      -12,
+      0
+     ]
+    ]
+   ]
+  },
+  "amber-off": {
+   "group": "lights",
+   "style": "off",
+   "order": 1,
+   "start": [
+    4,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ]
+  },
+  "amber-glow": {
+   "group": "amber-lit",
+   "style": "amber-glow",
+   "start": [
+    5.8,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ]
+  },
+  "amber": {
+   "group": "amber-lit",
+   "style": "amber",
+   "order": 1,
+   "start": [
+    4,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ]
+  },
+  "green-off": {
+   "group": "lights",
+   "style": "off",
+   "order": 1,
+   "start": [
+    16,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      12,
+      0
+     ]
+    ]
+   ]
+  },
+  "green-glow": {
+   "group": "green-lit",
+   "style": "green-glow",
+   "start": [
+    17.8,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      12,
+      0
+     ]
+    ]
+   ]
+  },
+  "green": {
+   "group": "green-lit",
+   "style": "green",
+   "order": 1,
+   "start": [
+    16,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      12,
+      0
+     ]
+    ]
+   ]
+  }
+ },
+ "symbols": {
+  "lights": {
+   "root": "lights",
+   "inputs": {
+    "out": {
+     "kind": "bool",
+     "initial": 0
+    }
+   },
+   "timelines": {
+    "red": {
+     "length": 2000,
+     "tracks": [
+      [
+       "red-lit",
+       "visible",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ],
+      [
+       "amber-lit",
+       "visible",
+       [
+        [
+         0,
+         0
+        ]
+       ]
+      ],
+      [
+       "green-lit",
+       "visible",
+       [
+        [
+         0,
+         0
+        ]
+       ]
+      ]
+     ]
+    },
+    "red-amber": {
+     "length": 800,
+     "tracks": [
+      [
+       "red-lit",
+       "visible",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ],
+      [
+       "amber-lit",
+       "visible",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ],
+      [
+       "green-lit",
+       "visible",
+       [
+        [
+         0,
+         0
+        ]
+       ]
+      ]
+     ]
+    },
+    "green": {
+     "length": 2000,
+     "tracks": [
+      [
+       "red-lit",
+       "visible",
+       [
+        [
+         0,
+         0
+        ]
+       ]
+      ],
+      [
+       "amber-lit",
+       "visible",
+       [
+        [
+         0,
+         0
+        ]
+       ]
+      ],
+      [
+       "green-lit",
+       "visible",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ]
+     ]
+    },
+    "amber": {
+     "length": 1000,
+     "tracks": [
+      [
+       "red-lit",
+       "visible",
+       [
+        [
+         0,
+         0
+        ]
+       ]
+      ],
+      [
+       "amber-lit",
+       "visible",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ],
+      [
+       "green-lit",
+       "visible",
+       [
+        [
+         0,
+         0
+        ]
+       ]
+      ]
+     ]
+    },
+    "blink": {
+     "length": 1000,
+     "tracks": [
+      [
+       "red-lit",
+       "visible",
+       [
+        [
+         0,
+         0
+        ]
+       ]
+      ],
+      [
+       "green-lit",
+       "visible",
+       [
+        [
+         0,
+         0
+        ]
+       ]
+      ],
+      [
+       "amber-lit",
+       "visible",
+       [
+        [
+         0,
+         1
+        ],
+        [
+         500,
+         0
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "phases": {
+     "initial": "red",
+     "states": {
+      "red": {
+       "timeline": "red",
+       "mode": "once",
+       "next": "red-amber",
+       "event": [
+        "phase",
+        1
+       ]
+      },
+      "red-amber": {
+       "timeline": "red-amber",
+       "mode": "once",
+       "next": "green",
+       "event": [
+        "phase",
+        2
+       ]
+      },
+      "green": {
+       "timeline": "green",
+       "mode": "once",
+       "next": "amber",
+       "event": [
+        "phase",
+        3
+       ]
+      },
+      "amber": {
+       "timeline": "amber",
+       "mode": "once",
+       "next": "red",
+       "event": [
+        "phase",
+        4
+       ]
+      },
+      "blink": {
+       "timeline": "blink",
+       "mode": "loop",
+       "event": [
+        "phase",
+        0
+       ]
+      }
+     },
+     "transitions": [
+      {
+       "from": "*",
+       "to": "blink",
+       "input": "out",
+       "test": "equal",
+       "a": 1
+      },
+      {
+       "from": "blink",
+       "to": "red",
+       "input": "out",
+       "test": "equal",
+       "a": 0
+      }
+     ]
+    }
+   }
+  }
+ }
+}

@@ -695,6 +695,14 @@ A machine starts in its initial state, which sends nothing, as nothing entered i
 
 [`sensor/climate-round`](../../graphics/sensor/climate-round.json): a ramp fill's place scrubbed by `state/temperature`, and a label of each input, `{}°` and `{} %`.
 
+![A traffic light, red and amber lit](graphics/traffic.png)
+
+[`example/traffic`](graphics/example/traffic.json): four once states, each going on to its `next` when its timeline has played, and each sending `phase` and its number as it is entered. Out of order is a transition to a loop that blinks amber, and back to red when it ends.
+
+![Six tests of a transition on one value](graphics/tests.png)
+
+[`example/tests`](graphics/example/tests.json): six machines on one input, each lit while its test holds. Drag the value: the lamp of `any` flashes each time a value is given.
+
 ## Gestures and events
 
 A symbol is interactive by its state machines alone. A gesture is found on what was painted, inside its clips and not transparent: the topmost path or label under the pointer, and the groups around it in its file. Each `HITS` of the symbol of the instance it was drawn through, on that path or label or on one of those groups, gives its input a trigger, and the machines take it as they take an item's value.
@@ -762,6 +770,8 @@ A writer checks besides what a reader does not: every id unique and not 0, every
  "drives": {"file": "example/drives", "size": [640, 160], "inputs": {"level": 650, "colour": 5, "muted": 0}, "controls": [{"input": "level", "label": "Level", "divisor": 10, "unit": "%"}, {"input": "colour", "label": "Colour number"}, {"input": "muted", "label": "Muted"}]},
  "easing": {"file": "example/easing", "size": [640, 280], "time": 700, "controls": [{"input": "again", "label": "Play again"}, {"input": "time", "label": "Time", "unit": "ms"}]},
  "bulbs": {"file": "example/bulbs", "size": [640, 300], "actions": true, "instances": {"1": {"state/on": 1, "state/bri": 254, "state/colormode": {"ct": 454}}, "2": {"state/on": 1, "state/bri": 254, "state/colormode": {"xy": [0.675, 0.322]}}, "3": {"state/on": 1, "state/bri": 254, "state/colormode": {"hs": [5000, 254]}}}, "controls": [{"instance": "1", "input": "state/on", "label": "E27 on"}, {"instance": "1", "input": "state/colormode", "label": "E27 colour"}, {"instance": "2", "input": "state/on", "label": "E14 on"}, {"instance": "2", "input": "state/colormode", "label": "E14 colour"}, {"instance": "3", "input": "state/on", "label": "GU10 on"}, {"instance": "3", "input": "state/colormode", "label": "GU10 colour"}]},
+ "traffic": {"file": "example/traffic", "size": [480, 180], "time": 2400, "controls": [{"input": "out", "label": "Out of order"}]},
+ "tests": {"file": "example/tests", "size": [640, 200], "inputs": {"value": 50}, "controls": [{"input": "value", "label": "Value"}]},
  "colours": {"file": "example/colours", "size": [640, 140]},
  "ramps": {"file": "example/ramps", "size": [640, 200], "inputs": {"place": 650}, "controls": [{"input": "place", "label": "Place, in thousandths"}]}}
 </script>
@@ -787,6 +797,8 @@ A writer checks besides what a reader does not: every id unique and not 0, every
 <link rel="preload" as="fetch" crossorigin href="graphics/example/drives.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/easing.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/bulbs.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/traffic.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/tests.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/colours.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/ramps.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/light/bulb-e14.grph">
