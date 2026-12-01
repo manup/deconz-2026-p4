@@ -83,10 +83,11 @@ def build():
 
     # what the change holds
     gy = by + 48 + 48
-    f.group(MX, gy, W - 2 * MX, 'state/bri', 'PUT /lights/1/state {"bri": 200}, its one target')
+    f.group(MX, gy, W - 2 * MX, 'config/heatsetpoint',
+            'PUT /sensors/7/config {"heatsetpoint": 2200}, its one target')
     jx, jy = MX, gy + 34
     m = motion.Motion(f, 'device-state-change', period=14)
-    still1 = 'target 200 · heard 120, a report from before the write · written again · heard 200'
+    still1 = 'target 2200 · heard 2150, a report from before the write · written again · heard 2200'
     still2 = 'the change ends the moment every target is heard at its value'
     f.fits(still1, 'f-msg', W - 2 * MX, 'the still readout')
     f.fits(still2, 'f-sub', W - 2 * MX, 'the still readout')
@@ -105,34 +106,34 @@ def build():
         m.at(t0, t1, m.text(jx, jy, mono, 'f-msg'), 0)
         m.at(t0, t1, m.text(jx, jy + 20, words, 'f-sub'), 0)
 
-    say(0, 1.0, 'target 200 · not heard since', 'the request taken: its change started')
+    say(0, 1.0, 'target 2200 · not heard since', 'the request taken: its change started')
     m.at(0.3, 1.0, motion.hotEdge([(X['call'] - 115, Y1), (X['call'] - 75, Y1)]))
     m.at(1.0, 1.6, sm.hot('call'))
-    say(1.0, 1.6, 'target 200 · CALL', 'the device may be sent to: its turn')
+    say(1.0, 1.6, 'target 2200 · CALL', 'the device may be sent to: its turn')
     go('write', 1.6)
     m.at(1.6, 2.2, sm.hot('writing'))
-    say(1.6, 2.2, 'target 200 · WRITING', 'Write Attributes sent; its confirm comes back')
+    say(1.6, 2.2, 'target 2200 · WRITING', 'Write Attributes sent; its confirm comes back')
     go('written', 2.2)
     m.at(2.2, 7.2, sm.hot('sync'))
     m.steps(2.2, 1.0, [m.text(X['sync'] + 10, Y1 - 34, 'awaited: %d s' % s, 'f-num') for s in (5, 4, 3, 2, 1)])
-    say(2.2, 3.4, 'target 200 · not heard', 'the values awaited')
-    say(3.4, 7.2, 'target 200 · heard 120 · not at its value', 'a report the device sent before the write: '
+    say(2.2, 3.4, 'target 2200 · not heard', 'the values awaited')
+    say(3.4, 7.2, 'target 2200 · heard 2150 · not at its value', 'a report the device sent before the write: '
         'no verdict until the wait is over')
     go('again', 7.2)
     m.at(7.2, 7.8, sm.hot('call'))
-    say(7.2, 7.8, 'target 200 · CALL', 'heard not at its value: written again')
+    say(7.2, 7.8, 'target 2200 · CALL', 'heard not at its value: written again')
     go('write', 7.8)
     m.at(7.8, 8.4, sm.hot('writing'))
-    say(7.8, 8.4, 'target 200 · WRITING', 'the second write; confirmed')
+    say(7.8, 8.4, 'target 2200 · WRITING', 'the second write; confirmed')
     go('written', 8.4)
     m.at(8.4, 9.6, sm.hot('sync'))
     m.steps(8.4, 1.0, [m.text(X['sync'] + 10, Y1 - 34, 'awaited: %d s' % s, 'f-num') for s in (5,)])
     m.at(9.4, 9.6, m.text(X['sync'] + 10, Y1 - 34, 'awaited: 4 s', 'f-num'), 0)
-    say(8.4, 9.6, 'target 200 · not heard', 'the values awaited')
+    say(8.4, 9.6, 'target 2200 · not heard', 'the values awaited')
     m.at(9.6, 14.0, motion.rect(bx[0] - 3, by - 3, bw + 6, 54, 'f-now', rx=3))
     m.at(9.6, 14.0, motion.text(bx[0] + 12, by + 21, 'FINISHED', 'f-aid'))
     m.at(9.6, 14.0, motion.text(bx[0] + 12, by + 37, 'every target heard at its value', 'f-asub'))
-    say(9.6, 14.0, 'target 200 · heard 200 · at its value', 'the device reports 200: FINISHED, the request '
+    say(9.6, 14.0, 'target 2200 · heard 2200 · at its value', 'the device reports 2200: FINISHED, the request '
         'answered')
 
     ly = f.legend(jy + 56, [('blk', 'a state, a result'), ('out', 'as labelled'),
