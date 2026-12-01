@@ -46,7 +46,9 @@
     "ink": {"fill": 1, "fillKind": "solid", "line": "none"},
     "none": {"fillKind": "none", "line": "none"},
     "glyph": {"width": 1.1, "stroke": 1, "cap": "round", "join": "round"},
-    "ray": {"width": 0.8, "stroke": 1, "cap": "round"}
+    "ray": {"width": 0.8, "stroke": 1, "cap": "round"},
+    "halo": {"width": 3.2, "stroke": 4, "cap": "round", "join": "round"},
+    "halo-ray": {"width": 2.6, "stroke": 4, "cap": "round"}
   },
   "textStyles": {
     "value": {"size": 5.2, "colour": 2, "weight": 500, "align": "centre"}
@@ -72,12 +74,18 @@
     "lit3": {"group": "lit3", "style": "amber", "closed": true, "start": "lit3.a", "segments": [["line", "lit3.b"], ["arc", "lit3.c", "lit3.bc"], ["line", "lit3.d"], ["arc", "lit3.e", "lit3.dc"], ["line", "lit3.f"], ["arc", "lit3.g", "lit3.fc"], ["line", "lit3.h"], ["arc", "lit3.a", "lit3.hc"]]},
     "face4": {"group": "key4", "style": "detail-fill", "closed": true, "start": "face4.a", "segments": [["line", "face4.b"], ["arc", "face4.c", "face4.bc"], ["line", "face4.d"], ["arc", "face4.e", "face4.dc"], ["line", "face4.f"], ["arc", "face4.g", "face4.fc"], ["line", "face4.h"], ["arc", "face4.a", "face4.hc"]]},
     "lit4": {"group": "lit4", "style": "amber", "closed": true, "start": "lit4.a", "segments": [["line", "lit4.b"], ["arc", "lit4.c", "lit4.bc"], ["line", "lit4.d"], ["arc", "lit4.e", "lit4.dc"], ["line", "lit4.f"], ["arc", "lit4.g", "lit4.fc"], ["line", "lit4.h"], ["arc", "lit4.a", "lit4.hc"]]},
-    "on": {"group": "key1", "style": "glyph", "order": 2, "start": "on.0", "segments": [["line", "on.1"]]},
-    "off": {"group": "key4", "style": "glyph", "order": 2, "start": "off.s", "segments": [["circle", "off.c"]]},
-    "up": {"group": "key2", "style": "glyph", "order": 2, "start": "up.s", "segments": [["circle", "up.c"]]},
-    "up-rays": {"group": "key2", "style": "ray", "order": 2, "start": "up.r0a", "segments": [["line", "up.r0b"], ["move", "up.r1a"], ["line", "up.r1b"], ["move", "up.r2a"], ["line", "up.r2b"], ["move", "up.r3a"], ["line", "up.r3b"], ["move", "up.r4a"], ["line", "up.r4b"], ["move", "up.r5a"], ["line", "up.r5b"], ["move", "up.r6a"], ["line", "up.r6b"], ["move", "up.r7a"], ["line", "up.r7b"]]},
-    "down": {"group": "key3", "style": "glyph", "order": 2, "start": "down.s", "segments": [["circle", "down.c"]]},
-    "down-rays": {"group": "key3", "style": "ray", "order": 2, "start": "down.r0a", "segments": [["line", "down.r0b"], ["move", "down.r1a"], ["line", "down.r1b"], ["move", "down.r2a"], ["line", "down.r2b"], ["move", "down.r3a"], ["line", "down.r3b"], ["move", "down.r4a"], ["line", "down.r4b"], ["move", "down.r5a"], ["line", "down.r5b"], ["move", "down.r6a"], ["line", "down.r6b"], ["move", "down.r7a"], ["line", "down.r7b"]]}
+    "on": {"group": "key1", "style": "glyph", "order": 3, "start": "on.0", "segments": [["line", "on.1"]]},
+    "off": {"group": "key4", "style": "glyph", "order": 3, "start": "off.s", "segments": [["circle", "off.c"]]},
+    "up": {"group": "key2", "style": "glyph", "order": 3, "start": "up.s", "segments": [["circle", "up.c"]]},
+    "up-rays": {"group": "key2", "style": "ray", "order": 3, "start": "up.r0a", "segments": [["line", "up.r0b"], ["move", "up.r1a"], ["line", "up.r1b"], ["move", "up.r2a"], ["line", "up.r2b"], ["move", "up.r3a"], ["line", "up.r3b"], ["move", "up.r4a"], ["line", "up.r4b"], ["move", "up.r5a"], ["line", "up.r5b"], ["move", "up.r6a"], ["line", "up.r6b"], ["move", "up.r7a"], ["line", "up.r7b"]]},
+    "down": {"group": "key3", "style": "glyph", "order": 3, "start": "down.s", "segments": [["circle", "down.c"]]},
+    "down-rays": {"group": "key3", "style": "ray", "order": 3, "start": "down.r0a", "segments": [["line", "down.r0b"], ["move", "down.r1a"], ["line", "down.r1b"], ["move", "down.r2a"], ["line", "down.r2b"], ["move", "down.r3a"], ["line", "down.r3b"], ["move", "down.r4a"], ["line", "down.r4b"], ["move", "down.r5a"], ["line", "down.r5b"], ["move", "down.r6a"], ["line", "down.r6b"], ["move", "down.r7a"], ["line", "down.r7b"]]},
+    "on-halo": {"group": "key1", "style": "halo", "order": 2, "start": "on.0", "segments": [["line", "on.1"]]},
+    "off-halo": {"group": "key4", "style": "halo", "order": 2, "start": "off.s", "segments": [["circle", "off.c"]]},
+    "up-halo": {"group": "key2", "style": "halo", "order": 2, "start": "up.s", "segments": [["circle", "up.c"]]},
+    "up-rays-halo": {"group": "key2", "style": "halo-ray", "order": 2, "start": "up.r0a", "segments": [["line", "up.r0b"], ["move", "up.r1a"], ["line", "up.r1b"], ["move", "up.r2a"], ["line", "up.r2b"], ["move", "up.r3a"], ["line", "up.r3b"], ["move", "up.r4a"], ["line", "up.r4b"], ["move", "up.r5a"], ["line", "up.r5b"], ["move", "up.r6a"], ["line", "up.r6b"], ["move", "up.r7a"], ["line", "up.r7b"]]},
+    "down-halo": {"group": "key3", "style": "halo", "order": 2, "start": "down.s", "segments": [["circle", "down.c"]]},
+    "down-rays-halo": {"group": "key3", "style": "halo-ray", "order": 2, "start": "down.r0a", "segments": [["line", "down.r0b"], ["move", "down.r1a"], ["line", "down.r1b"], ["move", "down.r2a"], ["line", "down.r2b"], ["move", "down.r3a"], ["line", "down.r3b"], ["move", "down.r4a"], ["line", "down.r4b"], ["move", "down.r5a"], ["line", "down.r5b"], ["move", "down.r6a"], ["line", "down.r6b"], ["move", "down.r7a"], ["line", "down.r7b"]]}
   },
   "tags": [["key1", "button", "1"], ["key2", "button", "2"], ["key3", "button", "3"], ["key4", "button", "4"]],
   "symbols": {
