@@ -13,9 +13,9 @@
 <path class="f-out" d="M760 195 L760 150 L300 150 L300 195" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="530" y="128" text-anchor="middle">weekly: the next day it names</text>
 <text class="f-sub" x="530" y="142" text-anchor="middle">a timer with runs left: its last time plus its timeout</text>
-<path class="f-out" d="M700 245 L700 416 L400 416" marker-end="url(#a-ink)"/>
-<text class="f-msg" x="550" y="390" text-anchor="middle">once, a timer's last run,</text>
-<text class="f-msg" x="550" y="406" text-anchor="middle">or missed: all but weekly</text>
+<path class="f-out" d="M675 245 L675 385 L370 385 L370 405" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="522.5" y="356" text-anchor="middle">once, a timer's last run,</text>
+<text class="f-msg" x="522.5" y="372" text-anchor="middle">or missed: all but weekly</text>
 <path class="f-out" d="M800 245 L800 405" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="810" y="290">the same, with autodelete</text>
 <text class="f-sub" x="810" y="306">its default</text>
@@ -23,9 +23,8 @@
 <text class="f-msg" x="250" y="290" text-anchor="end">PUT, status</text>
 <text class="f-msg" x="250" y="306" text-anchor="end">disabled</text>
 <path class="f-out" d="M340 405 L340 245" marker-end="url(#a-ink)"/>
-<text class="f-msg" x="350" y="290">PUT, status enabled,</text>
-<text class="f-msg" x="350" y="306">or a new time</text>
-<text class="f-sub" x="350" y="322">its time anew, from now</text>
+<text class="f-msg" x="350" y="290">PUT, status enabled</text>
+<text class="f-sub" x="350" y="306">its time anew, from now</text>
 <path class="f-out" d="M400 444 L650 444" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="525" y="462" text-anchor="middle">DELETE, from any state</text>
 <text class="f-lab" x="24" y="522">a timer</text>
@@ -58,7 +57,7 @@
 <g class="mo-schedule-life mo-schedule-life-21"><rect class="f-now" x="650" y="195" width="220" height="50" rx="25"/><text class="f-aid" x="760" y="217" text-anchor="middle">due</text><text class="f-asub" x="760" y="233" text-anchor="middle">fired, or missed when 5 s late</text></g>
 <g class="mo-schedule-life mo-schedule-life-22"><text class="f-msg" x="24" y="556">fired: its last run</text></g>
 <g class="mo-schedule-life mo-schedule-life-23"><text class="f-sub" x="24" y="574">autodelete false: disabled, not deleted</text></g>
-<g class="mo-schedule-life mo-schedule-life-24"><path d="M700 245 L700 416 L400 416" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
+<g class="mo-schedule-life mo-schedule-life-24"><path d="M675 245 L675 385 L370 385 L370 405" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-schedule-life mo-schedule-life-25"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-schedule-life mo-schedule-life-26"><rect class="f-now" x="200" y="405" width="200" height="50" rx="25"/><text class="f-aid" x="300" y="427" text-anchor="middle">disabled</text><text class="f-asub" x="300" y="443" text-anchor="middle">no time; its row kept</text></g>
 <g class="mo-schedule-life mo-schedule-life-27"><text class="f-msg" x="24" y="556">"status": "disabled"</text></g>
@@ -66,9 +65,9 @@
 <g class="mo-schedule-life mo-schedule-life-29"><path d="M340 405 L340 245" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-schedule-life mo-schedule-life-30"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-schedule-life mo-schedule-life-31"><rect class="f-now" x="200" y="195" width="200" height="50" rx="25"/><text class="f-aid" x="300" y="217" text-anchor="middle">waiting</text><text class="f-asub" x="300" y="233" text-anchor="middle">enabled, its next time set</text></g>
-<g class="mo-schedule-life mo-schedule-life-32"><text class="f-msg" x="24" y="556">"status": "enabled"  ·  fires in 3 s</text></g>
-<g class="mo-schedule-life mo-schedule-life-33"><text class="f-msg" x="24" y="556">"status": "enabled"  ·  fires in 2 s</text></g>
-<g class="mo-schedule-life mo-schedule-life-34"><text class="f-msg" x="24" y="556">"status": "enabled"  ·  fires in 1 s</text></g>
+<g class="mo-schedule-life mo-schedule-life-32"><text class="f-msg" x="24" y="556">"status": "enabled"  ·  fires in 4 s</text></g>
+<g class="mo-schedule-life mo-schedule-life-33"><text class="f-msg" x="24" y="556">"status": "enabled"  ·  fires in 3 s</text></g>
+<g class="mo-schedule-life mo-schedule-life-34"><text class="f-msg" x="24" y="556">"status": "enabled"  ·  fires in 2 s</text></g>
 <g class="mo-schedule-life mo-schedule-life-35"><text class="f-sub" x="24" y="574">PUT {"status": "enabled"}: its time anew from now, two runs again</text></g>
 <g class="mo-schedule-life mo-schedule-life-36"><path d="M260 245 L260 405" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-schedule-life mo-schedule-life-37"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
@@ -146,42 +145,42 @@ figure.diagram .mo-schedule-life-45 { animation-name: mo-schedule-life-45; }
 @keyframes mo-schedule-life-5 { 0.000% { opacity: 0 } 3.000% { opacity: 0 } 3.001% { opacity: 1 } 23.000% { opacity: 1 } 23.001% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-schedule-life-6 { 0.000% { opacity: 0 } 20.550% { opacity: 0 } 21.450% { opacity: 1 } 22.550% { opacity: 1 } 23.450% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-schedule-life-7 { 0.000% { opacity: 0; transform: translate(400px, 230px) } 20.600% { opacity: 0; transform: translate(400px, 230px) } 21.000% { opacity: 1; transform: translate(400px, 230px) } 23.000% { opacity: 1; transform: translate(650px, 230px) } 23.400% { opacity: 0; transform: translate(650px, 230px) } 100.000% { opacity: 0; transform: translate(650px, 230px) } }
-@keyframes mo-schedule-life-8 { 0.000% { opacity: 0 } 22.550% { opacity: 0 } 23.450% { opacity: 1 } 27.050% { opacity: 1 } 27.950% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-9 { 0.000% { opacity: 0 } 23.000% { opacity: 0 } 23.001% { opacity: 1 } 27.500% { opacity: 1 } 27.501% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-10 { 0.000% { opacity: 0 } 23.000% { opacity: 0 } 23.001% { opacity: 1 } 27.500% { opacity: 1 } 27.501% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-11 { 0.000% { opacity: 0 } 25.050% { opacity: 0 } 25.950% { opacity: 1 } 27.050% { opacity: 1 } 27.950% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-12 { 0.000% { opacity: 0; transform: translate(760px, 195px) } 25.100% { opacity: 0; transform: translate(760px, 195px) } 25.500% { opacity: 1; transform: translate(760px, 195px) } 25.664% { opacity: 1; transform: translate(760px, 150px) } 27.336% { opacity: 1; transform: translate(300px, 150px) } 27.500% { opacity: 1; transform: translate(300px, 195px) } 27.900% { opacity: 0; transform: translate(300px, 195px) } 100.000% { opacity: 0; transform: translate(300px, 195px) } }
-@keyframes mo-schedule-life-13 { 0.000% { opacity: 0 } 27.050% { opacity: 0 } 27.950% { opacity: 1 } 47.050% { opacity: 1 } 47.950% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-14 { 0.000% { opacity: 0 } 27.500% { opacity: 0 } 27.501% { opacity: 1 } 32.500% { opacity: 1 } 32.501% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-15 { 0.000% { opacity: 0 } 32.500% { opacity: 0 } 32.501% { opacity: 1 } 37.500% { opacity: 1 } 37.501% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-16 { 0.000% { opacity: 0 } 37.500% { opacity: 0 } 37.501% { opacity: 1 } 42.500% { opacity: 1 } 42.501% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-17 { 0.000% { opacity: 0 } 42.500% { opacity: 0 } 42.501% { opacity: 1 } 47.500% { opacity: 1 } 47.501% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-18 { 0.000% { opacity: 0 } 27.500% { opacity: 0 } 27.501% { opacity: 1 } 47.500% { opacity: 1 } 47.501% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-19 { 0.000% { opacity: 0 } 45.050% { opacity: 0 } 45.950% { opacity: 1 } 47.050% { opacity: 1 } 47.950% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-20 { 0.000% { opacity: 0; transform: translate(400px, 230px) } 45.100% { opacity: 0; transform: translate(400px, 230px) } 45.500% { opacity: 1; transform: translate(400px, 230px) } 47.500% { opacity: 1; transform: translate(650px, 230px) } 47.900% { opacity: 0; transform: translate(650px, 230px) } 100.000% { opacity: 0; transform: translate(650px, 230px) } }
-@keyframes mo-schedule-life-21 { 0.000% { opacity: 0 } 47.050% { opacity: 0 } 47.950% { opacity: 1 } 51.550% { opacity: 1 } 52.450% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-22 { 0.000% { opacity: 0 } 47.500% { opacity: 0 } 47.501% { opacity: 1 } 52.000% { opacity: 1 } 52.001% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-23 { 0.000% { opacity: 0 } 47.500% { opacity: 0 } 47.501% { opacity: 1 } 52.000% { opacity: 1 } 52.001% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-24 { 0.000% { opacity: 0 } 49.550% { opacity: 0 } 50.450% { opacity: 1 } 51.550% { opacity: 1 } 52.450% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-25 { 0.000% { opacity: 0; transform: translate(700px, 245px) } 49.600% { opacity: 0; transform: translate(700px, 245px) } 50.000% { opacity: 1; transform: translate(700px, 245px) } 50.726% { opacity: 1; transform: translate(700px, 416px) } 52.000% { opacity: 1; transform: translate(400px, 416px) } 52.400% { opacity: 0; transform: translate(400px, 416px) } 100.000% { opacity: 0; transform: translate(400px, 416px) } }
-@keyframes mo-schedule-life-26 { 0.000% { opacity: 0 } 51.550% { opacity: 0 } 52.450% { opacity: 1 } 63.550% { opacity: 1 } 64.450% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-27 { 0.000% { opacity: 0 } 52.000% { opacity: 0 } 52.001% { opacity: 1 } 64.000% { opacity: 1 } 64.001% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-28 { 0.000% { opacity: 0 } 52.000% { opacity: 0 } 52.001% { opacity: 1 } 64.000% { opacity: 1 } 64.001% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-29 { 0.000% { opacity: 0 } 61.550% { opacity: 0 } 62.450% { opacity: 1 } 63.550% { opacity: 1 } 64.450% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-30 { 0.000% { opacity: 0; transform: translate(340px, 405px) } 61.600% { opacity: 0; transform: translate(340px, 405px) } 62.000% { opacity: 1; transform: translate(340px, 405px) } 64.000% { opacity: 1; transform: translate(340px, 245px) } 64.400% { opacity: 0; transform: translate(340px, 245px) } 100.000% { opacity: 0; transform: translate(340px, 245px) } }
-@keyframes mo-schedule-life-31 { 0.000% { opacity: 0 } 63.550% { opacity: 0 } 64.450% { opacity: 1 } 78.550% { opacity: 1 } 79.450% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-32 { 0.000% { opacity: 0 } 64.000% { opacity: 0 } 64.001% { opacity: 1 } 69.000% { opacity: 1 } 69.001% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-33 { 0.000% { opacity: 0 } 69.000% { opacity: 0 } 69.001% { opacity: 1 } 74.000% { opacity: 1 } 74.001% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-34 { 0.000% { opacity: 0 } 74.000% { opacity: 0 } 74.001% { opacity: 1 } 79.000% { opacity: 1 } 79.001% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-35 { 0.000% { opacity: 0 } 64.000% { opacity: 0 } 64.001% { opacity: 1 } 79.000% { opacity: 1 } 79.001% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-36 { 0.000% { opacity: 0 } 76.550% { opacity: 0 } 77.450% { opacity: 1 } 78.550% { opacity: 1 } 79.450% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-37 { 0.000% { opacity: 0; transform: translate(260px, 245px) } 76.600% { opacity: 0; transform: translate(260px, 245px) } 77.000% { opacity: 1; transform: translate(260px, 245px) } 79.000% { opacity: 1; transform: translate(260px, 405px) } 79.400% { opacity: 0; transform: translate(260px, 405px) } 100.000% { opacity: 0; transform: translate(260px, 405px) } }
-@keyframes mo-schedule-life-38 { 0.000% { opacity: 0 } 78.550% { opacity: 0 } 79.450% { opacity: 1 } 86.550% { opacity: 1 } 87.450% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-39 { 0.000% { opacity: 0 } 79.000% { opacity: 0 } 79.001% { opacity: 1 } 87.000% { opacity: 1 } 87.001% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-40 { 0.000% { opacity: 0 } 79.000% { opacity: 0 } 79.001% { opacity: 1 } 87.000% { opacity: 1 } 87.001% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-41 { 0.000% { opacity: 0 } 84.550% { opacity: 0 } 85.450% { opacity: 1 } 86.550% { opacity: 1 } 87.450% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-schedule-life-42 { 0.000% { opacity: 0; transform: translate(400px, 444px) } 84.600% { opacity: 0; transform: translate(400px, 444px) } 85.000% { opacity: 1; transform: translate(400px, 444px) } 87.000% { opacity: 1; transform: translate(650px, 444px) } 87.400% { opacity: 0; transform: translate(650px, 444px) } 100.000% { opacity: 0; transform: translate(650px, 444px) } }
-@keyframes mo-schedule-life-43 { 0.000% { opacity: 0 } 86.550% { opacity: 0 } 87.450% { opacity: 1 } 100.000% { opacity: 1 } }
-@keyframes mo-schedule-life-44 { 0.000% { opacity: 0 } 87.000% { opacity: 0 } 87.001% { opacity: 1 } 100.000% { opacity: 1 } }
-@keyframes mo-schedule-life-45 { 0.000% { opacity: 0 } 87.000% { opacity: 0 } 87.001% { opacity: 1 } 100.000% { opacity: 1 } }</style>
+@keyframes mo-schedule-life-8 { 0.000% { opacity: 0 } 22.550% { opacity: 0 } 23.450% { opacity: 1 } 25.050% { opacity: 1 } 25.950% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-9 { 0.000% { opacity: 0 } 23.000% { opacity: 0 } 23.001% { opacity: 1 } 25.500% { opacity: 1 } 25.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-10 { 0.000% { opacity: 0 } 23.000% { opacity: 0 } 23.001% { opacity: 1 } 25.500% { opacity: 1 } 25.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-11 { 0.000% { opacity: 0 } 23.050% { opacity: 0 } 23.950% { opacity: 1 } 25.050% { opacity: 1 } 25.950% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-12 { 0.000% { opacity: 0; transform: translate(760px, 195px) } 23.100% { opacity: 0; transform: translate(760px, 195px) } 23.500% { opacity: 1; transform: translate(760px, 195px) } 23.664% { opacity: 1; transform: translate(760px, 150px) } 25.336% { opacity: 1; transform: translate(300px, 150px) } 25.500% { opacity: 1; transform: translate(300px, 195px) } 25.900% { opacity: 0; transform: translate(300px, 195px) } 100.000% { opacity: 0; transform: translate(300px, 195px) } }
+@keyframes mo-schedule-life-13 { 0.000% { opacity: 0 } 25.050% { opacity: 0 } 25.950% { opacity: 1 } 42.550% { opacity: 1 } 43.450% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-14 { 0.000% { opacity: 0 } 25.500% { opacity: 0 } 25.501% { opacity: 1 } 28.000% { opacity: 1 } 28.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-15 { 0.000% { opacity: 0 } 28.000% { opacity: 0 } 28.001% { opacity: 1 } 33.000% { opacity: 1 } 33.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-16 { 0.000% { opacity: 0 } 33.000% { opacity: 0 } 33.001% { opacity: 1 } 38.000% { opacity: 1 } 38.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-17 { 0.000% { opacity: 0 } 38.000% { opacity: 0 } 38.001% { opacity: 1 } 43.000% { opacity: 1 } 43.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-18 { 0.000% { opacity: 0 } 25.500% { opacity: 0 } 25.501% { opacity: 1 } 43.000% { opacity: 1 } 43.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-19 { 0.000% { opacity: 0 } 40.550% { opacity: 0 } 41.450% { opacity: 1 } 42.550% { opacity: 1 } 43.450% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-20 { 0.000% { opacity: 0; transform: translate(400px, 230px) } 40.600% { opacity: 0; transform: translate(400px, 230px) } 41.000% { opacity: 1; transform: translate(400px, 230px) } 43.000% { opacity: 1; transform: translate(650px, 230px) } 43.400% { opacity: 0; transform: translate(650px, 230px) } 100.000% { opacity: 0; transform: translate(650px, 230px) } }
+@keyframes mo-schedule-life-21 { 0.000% { opacity: 0 } 42.550% { opacity: 0 } 43.450% { opacity: 1 } 47.050% { opacity: 1 } 47.950% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-22 { 0.000% { opacity: 0 } 43.000% { opacity: 0 } 43.001% { opacity: 1 } 47.500% { opacity: 1 } 47.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-23 { 0.000% { opacity: 0 } 43.000% { opacity: 0 } 43.001% { opacity: 1 } 47.500% { opacity: 1 } 47.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-24 { 0.000% { opacity: 0 } 45.050% { opacity: 0 } 45.950% { opacity: 1 } 47.050% { opacity: 1 } 47.950% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-25 { 0.000% { opacity: 0; transform: translate(675px, 245px) } 45.100% { opacity: 0; transform: translate(675px, 245px) } 45.500% { opacity: 1; transform: translate(675px, 245px) } 46.102% { opacity: 1; transform: translate(675px, 385px) } 47.414% { opacity: 1; transform: translate(370px, 385px) } 47.500% { opacity: 1; transform: translate(370px, 405px) } 47.900% { opacity: 0; transform: translate(370px, 405px) } 100.000% { opacity: 0; transform: translate(370px, 405px) } }
+@keyframes mo-schedule-life-26 { 0.000% { opacity: 0 } 47.050% { opacity: 0 } 47.950% { opacity: 1 } 59.050% { opacity: 1 } 59.950% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-27 { 0.000% { opacity: 0 } 47.500% { opacity: 0 } 47.501% { opacity: 1 } 59.500% { opacity: 1 } 59.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-28 { 0.000% { opacity: 0 } 47.500% { opacity: 0 } 47.501% { opacity: 1 } 59.500% { opacity: 1 } 59.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-29 { 0.000% { opacity: 0 } 57.050% { opacity: 0 } 57.950% { opacity: 1 } 59.050% { opacity: 1 } 59.950% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-30 { 0.000% { opacity: 0; transform: translate(340px, 405px) } 57.100% { opacity: 0; transform: translate(340px, 405px) } 57.500% { opacity: 1; transform: translate(340px, 405px) } 59.500% { opacity: 1; transform: translate(340px, 245px) } 59.900% { opacity: 0; transform: translate(340px, 245px) } 100.000% { opacity: 0; transform: translate(340px, 245px) } }
+@keyframes mo-schedule-life-31 { 0.000% { opacity: 0 } 59.050% { opacity: 0 } 59.950% { opacity: 1 } 74.050% { opacity: 1 } 74.950% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-32 { 0.000% { opacity: 0 } 59.500% { opacity: 0 } 59.501% { opacity: 1 } 64.500% { opacity: 1 } 64.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-33 { 0.000% { opacity: 0 } 64.500% { opacity: 0 } 64.501% { opacity: 1 } 69.500% { opacity: 1 } 69.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-34 { 0.000% { opacity: 0 } 69.500% { opacity: 0 } 69.501% { opacity: 1 } 74.500% { opacity: 1 } 74.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-35 { 0.000% { opacity: 0 } 59.500% { opacity: 0 } 59.501% { opacity: 1 } 74.500% { opacity: 1 } 74.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-36 { 0.000% { opacity: 0 } 72.050% { opacity: 0 } 72.950% { opacity: 1 } 74.050% { opacity: 1 } 74.950% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-37 { 0.000% { opacity: 0; transform: translate(260px, 245px) } 72.100% { opacity: 0; transform: translate(260px, 245px) } 72.500% { opacity: 1; transform: translate(260px, 245px) } 74.500% { opacity: 1; transform: translate(260px, 405px) } 74.900% { opacity: 0; transform: translate(260px, 405px) } 100.000% { opacity: 0; transform: translate(260px, 405px) } }
+@keyframes mo-schedule-life-38 { 0.000% { opacity: 0 } 74.050% { opacity: 0 } 74.950% { opacity: 1 } 82.050% { opacity: 1 } 82.950% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-39 { 0.000% { opacity: 0 } 74.500% { opacity: 0 } 74.501% { opacity: 1 } 82.500% { opacity: 1 } 82.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-40 { 0.000% { opacity: 0 } 74.500% { opacity: 0 } 74.501% { opacity: 1 } 82.500% { opacity: 1 } 82.501% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-41 { 0.000% { opacity: 0 } 80.050% { opacity: 0 } 80.950% { opacity: 1 } 82.050% { opacity: 1 } 82.950% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-schedule-life-42 { 0.000% { opacity: 0; transform: translate(400px, 444px) } 80.100% { opacity: 0; transform: translate(400px, 444px) } 80.500% { opacity: 1; transform: translate(400px, 444px) } 82.500% { opacity: 1; transform: translate(650px, 444px) } 82.900% { opacity: 0; transform: translate(650px, 444px) } 100.000% { opacity: 0; transform: translate(650px, 444px) } }
+@keyframes mo-schedule-life-43 { 0.000% { opacity: 0 } 82.050% { opacity: 0 } 82.950% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-schedule-life-44 { 0.000% { opacity: 0 } 82.500% { opacity: 0 } 82.501% { opacity: 1 } 100.000% { opacity: 1 } }
+@keyframes mo-schedule-life-45 { 0.000% { opacity: 0 } 82.500% { opacity: 0 } 82.501% { opacity: 1 } 100.000% { opacity: 1 } }</style>
 </svg>
