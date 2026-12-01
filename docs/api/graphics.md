@@ -192,5 +192,5 @@ A socket on the event stream that sends `{"graphics": true}` gets an event each 
 <link rel="preload" as="fetch" crossorigin href="../../graphics/switch/dimmer.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/thermostat/radiator-valve.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/thermostat/wall.grph">
-<link rel="stylesheet" href="../formats/figures.css">
+<link rel="stylesheet" href="graphics/showcase.css">
 <script type="module" src="../../webapp/js/grph-figures.js"></script>
