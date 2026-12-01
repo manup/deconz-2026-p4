@@ -315,3 +315,20 @@ and "ok lets implement this in a feature branch".
   connection machine; answers in the store, the slots then holding requests' bodies and
   events only; events in the store, which takes the sockets' queues' place, and the slots
   smaller.
+
+## 10. A request waits for a slot (2026-12-02)
+
+Four body slots serve the handlers, and a request that found none free was answered 503
+at once. A browser sends six requests at a time to a host, so the web app's Plan page lost
+some of its graphics at random, and its devices with them, until a reload: the owner, "on
+the webapp I have sometimes the problem that some devices aren't shown, they usually come
+back sometimes after a reload". Twenty bursts of ten GETs on the bench had 42 of 200
+answered 503. Proposed: the request waits for a slot, and the web app asks a GET answered
+503 again. The owner: "good points yes please fix them".
+
+- A request that finds every slot lent waits, oldest first, and none passes those already
+  waiting. It is answered 503, `Retry-After: 1`, when no slot is let go in
+  `HTTP_ACTOR_WAIT_MS`, 2 s. `slotsWaited` counts the requests that waited, `slotsBusy`
+  those answered 503.
+- The web app asks a GET answered 503 again after a second, twice at most; never a write.
+  The map asks again for a pin or a name whose ask failed.
