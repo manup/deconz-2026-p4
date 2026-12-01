@@ -628,7 +628,7 @@ A group inside itself and a symbol placed inside itself, at once or through othe
 
 ![The ten colour numbers](graphics/colours.png)
 
-[`example/colours`](graphics/example/colours.json): a square of each number. Switch the site between light and dark: each number takes the theme's colour, and 4, the page, shows only its outline.
+[`example/colours`](graphics/example/colours.json): a square of each number. Switch the site between light and dark: each number takes the theme's colour.
 
 A ramp, by its number: 1 a temperature's, cold to warm; 2 humidity's, dry to wet; 3 light's, dark to bright. Its colours are mixed in OKLab, so its middle is as clear as its ends.
 
@@ -733,7 +733,7 @@ A writer checks besides what a reader does not: every id unique and not 0, every
 
 ![Every device picture of the library](graphics/library.png)
 
-[`example/library`](graphics/example/library.json): an instance of each device picture of the library by its symbol's name, among them [`sensor/climate-square`](../../graphics/sensor/climate-square.json), [`sensor/light-level`](../../graphics/sensor/light-level.json) and [`router/repeater`](../../graphics/router/repeater.json). A click on a bulb or on the meter switches it.
+[`example/library`](graphics/example/library.json): an instance of each device picture of the library by its symbol's name, among them [`sensor/climate-square`](../../graphics/sensor/climate-square.json), [`sensor/light-level`](../../graphics/sensor/light-level.json) and [`router/repeater`](../../graphics/router/repeater.json). A click on a bulb or on the meter switches it, and the controls play the window, the square thermometer and the light sensor.
 
 ![The marks a plan places on its devices](graphics/marks.png)
 
@@ -785,7 +785,7 @@ A writer checks besides what a reader does not: every id unique and not 0, every
  "traffic": {"file": "example/traffic", "size": [480, 180], "time": 2400, "controls": [{"input": "out", "label": "Out of order"}]},
  "tests": {"file": "example/tests", "size": [640, 200], "inputs": {"value": 50}, "controls": [{"input": "value", "label": "Value"}]},
  "gestures": {"file": "example/gestures", "size": [360, 160], "controls": [{"input": "click", "label": "Click, as a gesture would"}]},
- "library": {"file": "example/library", "size": [640, 640], "time": 300, "actions": true, "instances": {"1": {"state/on": 1, "state/bri": 220, "state/colormode": {"ct": 454}}, "2": {"state/on": 1, "state/bri": 254, "state/colormode": {"ct": 300}}, "3": {"state/on": 0, "state/bri": 254, "state/colormode": {"ct": 454}}, "4": {"state/on": 1, "state/power": 120}, "5": {"state/presence": 1, "state/temperature": 2150}, "6": {"state/temperature": 2150, "state/humidity": 4800}, "7": {"state/temperature": 1850, "state/humidity": 5500, "state/pressure": 1008}, "8": {"state/lightlevel": 22000, "state/lux": 160}, "10": {"state/open": 1}, "11": {"state/open": 1}}},
+ "library": {"file": "example/library", "size": [640, 640], "time": 300, "actions": true, "instances": {"1": {"state/on": 1, "state/bri": 220, "state/colormode": {"ct": 454}}, "2": {"state/on": 1, "state/bri": 254, "state/colormode": {"ct": 300}}, "3": {"state/on": 0, "state/bri": 254, "state/colormode": {"ct": 454}}, "4": {"state/on": 1, "state/power": 120}, "5": {"state/presence": 1, "state/temperature": 2150}, "6": {"state/temperature": 2150, "state/humidity": 4800}, "7": {"state/temperature": 1850, "state/humidity": 5500, "state/pressure": 1008}, "8": {"state/lightlevel": 22000, "state/lux": 160}, "10": {"state/open": 1}, "11": {"state/open": 1}}, "controls": [{"instance": "11", "input": "state/open", "label": "Window open"}, {"instance": "7", "input": "state/temperature", "label": "Square thermometer", "divisor": 100, "unit": "°C"}, {"instance": "8", "input": "state/lightlevel", "label": "Light level"}]},
  "marks": {"file": "example/marks", "size": [640, 300], "actions": true, "instances": {"1": {"state/on": 1, "state/bri": 220, "state/colormode": {"ct": 454}}, "2": {"state/on": 1}, "3": {"state/presence": 1}, "4": {"state/temperature": 2300}}, "controls": [{"instance": "1", "input": "state/on", "label": "Light on"}, {"instance": "2", "input": "state/on", "label": "Plug on"}, {"instance": "3", "input": "state/presence", "label": "Presence"}, {"instance": "4", "input": "state/temperature", "label": "Temperature", "divisor": 100, "unit": "°C"}]},
  "colours": {"file": "example/colours", "size": [640, 140]},
  "ramps": {"file": "example/ramps", "size": [640, 200], "inputs": {"place": 650}, "controls": [{"input": "place", "label": "Place, in thousandths"}]}}
