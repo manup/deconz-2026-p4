@@ -576,6 +576,54 @@ static void testResourceLinkRows(SqlDb *db)
           "deleted: its row deleted");
 }
 
+/* alarm system 1's rows as deCONZ v2 writes them, its code's hash a stand-in */
+static void testAlarmRows(SqlDb *db)
+{
+    const ModelKeptAlarm *alarm = &s_kept.alarm;
+    ModelKeepAlarmRow row;
+
+    Dc_memset(&row, 0, sizeof(row));
+    CHECK(Sql_Exec(db, "INSERT INTO alarm_systems_ritems (suffix, as_id, value, timestamp) VALUES "
+                       "('attr/name', 1, 'default', 1), ('config/armmode', 1, 'armed_away', 1); "
+                       "INSERT INTO alarm_systems_devices (uniqueid, as_id, flags, timestamp) VALUES "
+                       "('00:15:8d:00:01:02:03:04-01-0406', 1, 256, 1), ('x', 2, 8, 1); "
+                       "INSERT INTO secrets (uniqueid, secret, state) VALUES ('other', 'not read', 1)") == DC_OK,
+          "system 1's rows as deCONZ v2 leaves them, a device of another system, another secret");
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && alarm->itemCount == 2 &&
+              strcmp(alarm->items[1].suffix, "config/armmode") == 0 && strcmp(alarm->items[1].value, "armed_away") == 0 &&
+              alarm->deviceCount == 1 && alarm->devices[0].flags == 256 && alarm->codeLength == 0,
+          "its items and its device read; no code: only as_1_code0 is");
+
+    row.kind = MODEL_KEEP_ALARM_CODE;
+    row.value = "$scrypt$stand-in";
+    CHECK(ModelKeep_WriteAlarm(db, &row) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM secrets WHERE uniqueid = 'as_1_code0' AND state = 1") == 1,
+          "the code's row written as deCONZ v2's");
+    row.kind = MODEL_KEEP_ALARM_ITEM;
+    row.suffix = "config/armed_away_exit_delay";
+    row.value = "5";
+    CHECK(ModelKeep_WriteAlarm(db, &row) == DC_OK && ModelKeep_WriteAlarm(db, &row) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM alarm_systems_ritems WHERE suffix = 'config/armed_away_exit_delay' "
+                            "AND as_id = 1 AND value = '5' AND timestamp > 1700000000000") == 1,
+          "an item's row, replaced, its timestamp in milliseconds");
+    row.kind = MODEL_KEEP_ALARM_SYSTEM;
+    CHECK(ModelKeep_WriteAlarm(db, &row) == DC_OK && ModelKeep_WriteAlarm(db, &row) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM alarm_systems WHERE id = 1") == 1,
+          "the system's row, once");
+    row.kind = MODEL_KEEP_ALARM_DEVICE;
+    row.uniqueId = "00:15:8d:00:01:02:03:04-01-0406";
+    row.flags = 0x300;
+    CHECK(ModelKeep_WriteAlarm(db, &row) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM alarm_systems_devices WHERE flags = 768 AND as_id = 1") == 1,
+          "a device's row replaced");
+    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && alarm->codeLength == 16 && alarm->itemCount == 3,
+          "read back: the code's hash, three items");
+    row.kind = MODEL_KEEP_ALARM_DEVICE_DELETED;
+    CHECK(ModelKeep_WriteAlarm(db, &row) == DC_OK &&
+              testCount(db, "SELECT count(*) FROM alarm_systems_devices WHERE as_id = 1") == 0,
+          "a device's row deleted");
+}
+
 /* config2's rows p4 reads: the All group's address, the bridge's id and the gateway's uuid, each only in its form */
 static void testConfigRows(SqlDb *db)
 {
@@ -948,6 +996,7 @@ int main(void)
         testSceneRows(db);
         testScheduleRows(db);
         testResourceLinkRows(db);
+        testAlarmRows(db);
         testConfigRows(db);
         testRuleRows(db);
         testGroupRow(db);

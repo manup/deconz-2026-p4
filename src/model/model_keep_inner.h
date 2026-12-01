@@ -43,6 +43,9 @@ DcStatus ModelKeepInner_ReadSchedules(SqlDb *db, ModelKept *kept);
    of the table held */
 DcStatus ModelKeepInner_ReadResourceLinks(SqlDb *db, ModelKept *kept);
 
+/* deCONZ v2's alarm system 1: its ritems, its devices, its code's secrets row */
+DcStatus ModelKeepInner_ReadAlarm(SqlDb *db, ModelKept *kept);
+
 /* 1 when sensors has the columns a sensor's row is read by; with write, every column legacy's saveDb
    writes, which its older versions add themselves, as nodes'. */
 int ModelKeepInner_HasSensorColumns(SqlDb *db, int write);

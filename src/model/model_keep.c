@@ -41,6 +41,14 @@ static const char s_schema[] =
     "CREATE TABLE IF NOT EXISTS device_gui ( id INTEGER PRIMARY KEY, device_id INTEGER UNIQUE, flags INTEGER NOT NULL "
     "DEFAULT 0, scene_x REAL NOT NULL, scene_y REAL NOT NULL, FOREIGN KEY(device_id) REFERENCES devices(id) ON DELETE "
     "CASCADE);"
+    "CREATE TABLE IF NOT EXISTS alarm_systems (id INTEGER PRIMARY KEY ON CONFLICT IGNORE, timestamp INTEGER NOT NULL);"
+    "CREATE TABLE IF NOT EXISTS alarm_systems_ritems ( suffix TEXT PRIMARY KEY ON CONFLICT REPLACE, as_id INTEGER, "
+    "value TEXT NOT NULL, timestamp INTEGER NOT NULL, FOREIGN KEY(as_id) REFERENCES alarm_systems(id) ON DELETE "
+    "CASCADE);"
+    "CREATE TABLE IF NOT EXISTS alarm_systems_devices ( uniqueid TEXT PRIMARY KEY ON CONFLICT REPLACE, as_id INTEGER, "
+    "flags INTEGER NOT NULL, timestamp INTEGER NOT NULL, FOREIGN KEY(as_id) REFERENCES alarm_systems(id) ON DELETE "
+    "CASCADE);"
+    "CREATE TABLE IF NOT EXISTS secrets (uniqueid TEXT PRIMARY KEY, secret TEXT, state INTEGER);"
     "CREATE TABLE IF NOT EXISTS zcl_values (id INTEGER PRIMARY KEY, device_id INTEGER REFERENCES devices(id) ON DELETE "
     "CASCADE, endpoint INTEGER NOT NULL, cluster INTEGER NOT NULL, attribute INTEGER NOT NULL, data INTEGER NOT NULL, "
     "timestamp INTEGER NOT NULL);"
@@ -804,6 +812,9 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
 
     if (status == DC_OK)
         status = ModelKeepInner_ReadResourceLinks(db, out);
+
+    if (status == DC_OK)
+        status = ModelKeepInner_ReadAlarm(db, out);
 
     if (status == DC_OK)
         status = modelKeepReadNodes(db, out);

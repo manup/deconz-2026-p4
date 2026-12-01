@@ -172,7 +172,7 @@ target_include_directories(deconz_zdp PUBLIC src/zdp)
 target_link_libraries(deconz_zdp PUBLIC deconz_base)
 deconz_target_rules(deconz_zdp)
 
-add_library(deconz_model STATIC src/model/model_item.c src/model/model_uid.c src/model/model_keep.c src/model/model_keep_group.c src/model/model_keep_config.c src/model/model_keep_rule.c src/model/model_keep_resourcelink.c src/model/model_keep_sensor.c src/model/model_group.c src/model/model_scene.c src/model/model_resourcelink.c src/model/model_rest_id.c src/model/model_virtual.c src/model/model_neighbor.c src/model/model.c src/model/model_restore.c src/model/model_device.c)
+add_library(deconz_model STATIC src/model/model_item.c src/model/model_uid.c src/model/model_keep.c src/model/model_keep_group.c src/model/model_keep_config.c src/model/model_keep_rule.c src/model/model_keep_resourcelink.c src/model/model_keep_alarm.c src/model/model_keep_sensor.c src/model/model_group.c src/model/model_scene.c src/model/model_resourcelink.c src/model/model_rest_id.c src/model/model_virtual.c src/model/model_neighbor.c src/model/model.c src/model/model_restore.c src/model/model_device.c)
 target_include_directories(deconz_model PUBLIC src/model)
 target_link_libraries(deconz_model PUBLIC deconz_zcl deconz_zdp deconz_store deconz_json)
 deconz_target_rules(deconz_model)

@@ -231,6 +231,40 @@ typedef struct ModelKeptResourceLinks
     uint32_t dropped;                   /* beyond the rows or the pool, or past a link's length */
 } ModelKeptResourceLinks;
 
+#define MODEL_KEEP_ALARM_ITEMS_MAX 16        /* system 1's ritems: its name, its mode, its eleven delays */
+#define MODEL_KEEP_ALARM_SUFFIX_MAX 48
+#define MODEL_KEEP_ALARM_VALUE_MAX 128       /* a name of 32 code units' UTF-8, and room */
+#define MODEL_KEEP_ALARM_DEVICES_MAX 64
+#define MODEL_KEEP_ALARM_UNIQUEID_MAX 32     /* deCONZ v2's 31 and the terminator */
+#define MODEL_KEEP_ALARM_CODE_MAX 192        /* the code's hash, "$scrypt$…" */
+
+/* An alarm_systems_ritems row of system 1: its suffix and its value as deCONZ v2 wrote them. */
+typedef struct ModelKeptAlarmItem
+{
+    char suffix[MODEL_KEEP_ALARM_SUFFIX_MAX];
+    char value[MODEL_KEEP_ALARM_VALUE_MAX];
+    uint32_t valueLength;
+} ModelKeptAlarmItem;
+
+typedef struct ModelKeptAlarmDevice
+{
+    char uniqueId[MODEL_KEEP_ALARM_UNIQUEID_MAX];
+    uint32_t flags;
+} ModelKeptAlarmDevice;
+
+/* deCONZ v2's alarm system 1: its ritems, its devices, and its code's hash from secrets, which is
+   read to check a code and never written out of the store's and the system's hands. */
+typedef struct ModelKeptAlarm
+{
+    uint32_t itemCount;                 /* 0: no system 1, which deCONZ v2 makes */
+    ModelKeptAlarmItem items[MODEL_KEEP_ALARM_ITEMS_MAX];
+    uint32_t deviceCount;
+    ModelKeptAlarmDevice devices[MODEL_KEEP_ALARM_DEVICES_MAX];
+    uint32_t codeLength;                /* 0: no code */
+    char code[MODEL_KEEP_ALARM_CODE_MAX];
+    uint32_t dropped;                   /* rows beyond these, or too long */
+} ModelKeptAlarm;
+
 #define MODEL_KEEP_RULES_MAX 500             /* legacy's rules rows */
 #define MODEL_KEEP_RULES_POOL (192u * 1024u)  /* their conditions and actions */
 
@@ -279,6 +313,7 @@ typedef struct ModelKept
     ModelKeptSchedules schedules;
     ModelKeptRules rules;
     ModelKeptResourceLinks resourceLinks;
+    ModelKeptAlarm alarm;
     ModelRestIds lights;                /* nodes' lights and every id its rows hold */
     ModelRestIds sensors;               /* sensors' sensors and every sid its rows hold */
     uint32_t virtualCount;              /* sensors' virtual sensors, by their type: CLIP…, Daylight */
@@ -338,6 +373,27 @@ DcStatus ModelKeep_WriteSchedule(SqlDb *db, uint16_t id, const char *json, uint3
 /* A resource link's row of resourcelinks, as deCONZ v2's saveDb writes one: its id and its JSON,
    the row replaced; a deleted one's row deleted. */
 DcStatus ModelKeep_WriteResourceLink(SqlDb *db, uint16_t id, DcStr json, int isDeleted);
+
+typedef enum ModelKeepAlarmRowKind
+{
+    MODEL_KEEP_ALARM_SYSTEM = 1,        /* the alarm_systems row of id 1, kept where there is one */
+    MODEL_KEEP_ALARM_ITEM,              /* an alarm_systems_ritems row: suffix and value */
+    MODEL_KEEP_ALARM_CODE,              /* the secrets row as_1_code0: value the code's hash */
+    MODEL_KEEP_ALARM_DEVICE,            /* an alarm_systems_devices row: uniqueId and flags */
+    MODEL_KEEP_ALARM_DEVICE_DELETED
+} ModelKeepAlarmRowKind;
+
+/* A row of alarm system 1's, as deCONZ v2 writes it: replaced, its timestamp now in milliseconds. */
+typedef struct ModelKeepAlarmRow
+{
+    uint8_t kind;                       /* ModelKeepAlarmRowKind */
+    const char *suffix;
+    const char *value;
+    const char *uniqueId;
+    uint32_t flags;
+} ModelKeepAlarmRow;
+
+DcStatus ModelKeep_WriteAlarm(SqlDb *db, const ModelKeepAlarmRow *row);
 
 /* A scene's row of scenes, as legacy's saveDb writes one: gsid "0x" and its group's address
    and its id in hex, gid and sid, its name, its transition time and its lights as legacy's
