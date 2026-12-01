@@ -40,7 +40,7 @@ Each sender decides for itself whether a device can be sent to right now. A slee
 
 ## Layers
 
-On the way out, each layer wraps the frame in its own header. On the way in, each takes its header off again.
+The device layer builds the frame, and net carries it without reading it. Below net, each layer of the stack adds its header on the way out and takes it off on the way in.
 
 ![Rows of modules from top to bottom, in the order a frame goes out, with an arrow down for the way out and one up for the way in. Beside each row is the frame as that module sees it. On the core thread, the DDF gives a ZCL command's payload, and device builds the ZCL or ZDP frame and adds the APS fields; the ZCL or ZDP frame is highlighted, and only these two rows show it. On the network thread, net carries the fields and the frame as a payload it does not read. The stack's aps adds the APS header around that payload, and nwk, mac and rcp add the NWK and MAC headers and the Spinel link's framing around a payload that now holds APS too. The one exception branches off aps: ZDP for the coordinator goes to the stack's zdo, which answers requests and reads announcements.](../images/zigbee-layers.png)
 
