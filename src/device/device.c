@@ -368,7 +368,7 @@ void Device_MakeResources(Devices *devices, ModelDevice *device, const ModelKept
     if (first.isNamed)
         BindRound_SetGroups(&state->bind, first.groups, first.count);
 
-    DeviceSensor_Restored(devices, device);
+    DeviceSensor_Restored(devices, device, nowMs);
     Model_Tell(model, MODEL_EVENT_RESOURCES, device, device->ieee);
 }
 

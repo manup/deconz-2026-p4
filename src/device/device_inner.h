@@ -133,8 +133,8 @@ void DeviceSensor_HeardTrue(Devices *devices, const ModelItem *item);
 /* The device's presences and vibrations set true since, each to be set back to false
    config/duration seconds after it was set, when that is above 0. */
 void DeviceSensor_Arm(Devices *devices, ModelDevice *device);
-/* The same of those given back true from zll.db, from their row's time. */
-void DeviceSensor_Restored(Devices *devices, ModelDevice *device);
+/* The same of those given back true from zll.db, from nowMs, whatever their row's time. */
+void DeviceSensor_Restored(Devices *devices, ModelDevice *device, uint32_t nowMs);
 /* Each one due at nowMs set back to false as a report of false would set it, its sub-device's
    state/lastupdated stamped. */
 void DeviceSensor_Turn(Devices *devices, uint32_t nowMs);

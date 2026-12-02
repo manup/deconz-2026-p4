@@ -3328,8 +3328,8 @@ static void testKeptMotion(ModelKeptDevice *kept, ModelKeptItem *row, uint32_t i
 
 /* deCONZ v2's durationDue: a presence or a vibration set true by the device goes back to false
    config/duration seconds after it was last set true, as a report of false would set it, its
-   lastupdated stamped and its event told; a duration of 0 never; one given back true from
-   zll.db from its row's time, where deCONZ v2 leaves it true. */
+   lastupdated stamped and its event told; a duration of 0 never; a vibration given back true
+   from zll.db a duration after it was given back, whatever its row's time. */
 static void testDurationReset(void)
 {
     static ModelKeptDevice kept[2];
@@ -3444,14 +3444,18 @@ static void testDurationReset(void)
     Device_Restore(&s_test.devices, kept, 2, s_test.nowMs);
     CHECK(testMotionItem(3, "state/vibration") && testMotionItem(3, "state/vibration")->isRestored &&
               testMotionItem(3, "state/vibration")->number == 1 && testMotionOwn(3, "state/vibration")->hasDurationDue &&
-              testMotionOwn(3, "state/vibration")->durationDueMs == s_test.nowMs + 30000u,
-          "a vibration given back true from a row 30 s old is due back 30 s on");
+              testMotionOwn(3, "state/vibration")->durationDueMs == s_test.nowMs + 60000u &&
+              testMotionItem(4, "state/vibration") && testMotionOwn(4, "state/vibration")->durationDueMs ==
+                                                          s_test.nowMs + 60000u,
+          "a vibration given back true is due back its duration after, its row 30 s old or 100 s");
     testTurnAfter(1);
-    CHECK(testMotionItem(4, "state/vibration") && testMotionItem(4, "state/vibration")->number == 0 &&
-              testMotionItem(3, "state/vibration")->number == 1,
-          "one of a row older than its duration is set back at the first turn");
-    testTurnAfter(29999);
-    CHECK(testMotionItem(3, "state/vibration")->number == 0, "the other at its due");
+    CHECK(testMotionItem(4, "state/vibration")->number == 1 && testMotionItem(3, "state/vibration")->number == 1,
+          "neither is set back at the first turn, its row older than its duration or not");
+    testTurnAfter(59998);
+    CHECK(testMotionItem(3, "state/vibration")->number == 1, "nor a millisecond before its due");
+    testTurnAfter(1);
+    CHECK(testMotionItem(3, "state/vibration")->number == 0 && testMotionItem(4, "state/vibration")->number == 0,
+          "both at their due");
 }
 
 /* A temperature and humidity sensor whose offset no DDF writes: the generic items' parse adds it. */

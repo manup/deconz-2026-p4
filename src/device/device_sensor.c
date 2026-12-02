@@ -35,9 +35,10 @@ static int deviceSensorIsTimed(const Devices *devices, const ModelItem *item)
            item->type == MODEL_ITEM_BOOL && item->number != 0;
 }
 
-/* item due back to false its sub-device's config/duration seconds after it was set, as deCONZ v2's
+/* item due back to false its sub-device's config/duration seconds after setAtMs, as deCONZ v2's
    durationDue of lastSet: a duration of 0, or none, arms nothing and leaves an earlier one as it is */
-static void deviceSensorArm(Devices *devices, const ModelResource *resource, const ModelItem *item)
+static void deviceSensorArm(Devices *devices, const ModelResource *resource, const ModelItem *item,
+                            uint32_t setAtMs)
 {
     const ModelItem *duration = deviceSensorItem(devices, resource, devices->sensorNames.duration);
     DeviceItem *own = Device_ItemOf(devices, item);
@@ -48,7 +49,7 @@ static void deviceSensorArm(Devices *devices, const ModelResource *resource, con
         return;
 
     own->hasDurationDue = 1;
-    own->durationDueMs = item->heardAtMs + (uint32_t)duration->number * 1000u;
+    own->durationDueMs = setAtMs + (uint32_t)duration->number * 1000u;
 }
 
 void DeviceSensor_HeardTrue(Devices *devices, const ModelItem *item)
@@ -73,12 +74,12 @@ void DeviceSensor_Arm(Devices *devices, ModelDevice *device)
             item = &devices->model->items[resource->firstItem + i];
 
             if (Device_ItemOf(devices, item)->isSetTrueToArm)
-                deviceSensorArm(devices, resource, item);
+                deviceSensorArm(devices, resource, item, item->heardAtMs);
         }
     }
 }
 
-void DeviceSensor_Restored(Devices *devices, ModelDevice *device)
+void DeviceSensor_Restored(Devices *devices, ModelDevice *device, uint32_t nowMs)
 {
     const ModelResource *resource;
     const ModelItem *item;
@@ -94,7 +95,7 @@ void DeviceSensor_Restored(Devices *devices, ModelDevice *device)
             item = &devices->model->items[resource->firstItem + i];
 
             if (item->isRestored && deviceSensorIsTimed(devices, item))
-                deviceSensorArm(devices, resource, item);
+                deviceSensorArm(devices, resource, item, nowMs);
         }
     }
 }
