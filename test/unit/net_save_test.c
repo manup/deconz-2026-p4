@@ -8,16 +8,14 @@
  *
  */
 
-/* src/net/net_save: where our requests are held against the state last written, the
-   requests the stack has of ours counted, across the counter's wrap; when a counter
-   passed what a restart comes back to; a start's jump, and its refusal near the last
-   counter; when a hold is told. The keys are made up. */
+/* src/net/net_save: when a network key's counter passed what a restart from the state
+   last written comes back to, keys matched by sequence number, across the counter's
+   wrap; a start's jump, and its refusal near the last counter. The keys are made up. */
 
 #include <string.h>
 #include "harness.h"
 #include "net_save.h"
 
-#define TEST_HOLD (ZB_STATE_COUNTER_BANK - NET_SAVE_STACK_RESERVE)
 #define TEST_PLUG_IEEE 0x00124B0000000001u
 
 static Zb_State s_written;
@@ -47,71 +45,27 @@ static void testSetUp(void)
     s_live.keyPairOutgoingFrameCounter[0] = 20;
 }
 
-static void testHoldPoint(void)
-{
-    CHECK(NetSave_HoldPoint(1000) == 1000 + TEST_HOLD, "requests are held the stack's reserve short of the bank past what was written");
-    CHECK(TEST_HOLD > NET_SAVE_COUNTER_MARGIN + ZB_LIMIT_APS_TX * NET_SAVE_REQUEST_FRAMES,
-          "past the margin a save is due at and every request the stack may have of ours");
-    CHECK(NetSave_HoldPoint(0xFFFFFFC0u) == TEST_HOLD - 0x40, "and wraps with the counter");
-}
-
-static void testNetworkKey(void)
-{
-    testSetUp();
-    CHECK(!NetSave_IsHeld(&s_written, &s_live, 0), "counters as written hold nothing");
-
-    s_live.outgoingFrameCounter[0] = NetSave_HoldPoint(1000) - 1;
-    CHECK(!NetSave_IsHeld(&s_written, &s_live, 0), "a network key's counter one short of its hold point holds nothing");
-    s_live.outgoingFrameCounter[0] = NetSave_HoldPoint(1000) - NET_SAVE_REQUEST_FRAMES;
-    CHECK(!NetSave_IsHeld(&s_written, &s_live, 0), "a request's frames short of it, nothing either");
-    CHECK(NetSave_IsHeld(&s_written, &s_live, 1), "but with a request the stack has of ours, whose frames may all come, it holds");
-
-    s_live.outgoingFrameCounter[0] = NetSave_HoldPoint(1000);
-    CHECK(NetSave_IsHeld(&s_written, &s_live, 0), "at its hold point it holds");
-    s_live.outgoingFrameCounter[0] = 1000 + ZB_STATE_COUNTER_BANK + 5000;
-    CHECK(NetSave_IsHeld(&s_written, &s_live, 0), "and far past it too");
-
-    /* a save written: what was written is what runs now */
-    s_written.keys[0].outgoingFrameCounter = s_live.outgoingFrameCounter[0];
-    CHECK(!NetSave_IsHeld(&s_written, &s_live, ZB_LIMIT_APS_TX), "a save of the counter as it runs releases it, the stack full of ours");
-}
-
 static void testKeyBySequenceNumber(void)
 {
     testSetUp();
     s_live.keyCount = 1;
     s_live.keySeqNumber[0] = 1;
-    s_live.outgoingFrameCounter[0] = 1000 + TEST_HOLD;
-    CHECK(!NetSave_IsHeld(&s_written, &s_live, 0), "a key is held against its own sequence number's counter, not its index's");
-    s_live.outgoingFrameCounter[0] = 50000 + TEST_HOLD;
-    CHECK(NetSave_IsHeld(&s_written, &s_live, 0), "and at that one's hold point it holds");
+    s_live.outgoingFrameCounter[0] = NetSave_RestartPoint(1000) + 1;
+    CHECK(!NetSave_HasPassed(&s_written, &s_live),
+          "a key is judged against its own sequence number's counter, not its index's");
+    s_live.outgoingFrameCounter[0] = NetSave_RestartPoint(50000) + 1;
+    CHECK(NetSave_HasPassed(&s_written, &s_live), "and past that one's restart point it passed");
 
     s_live.keySeqNumber[0] = 7;
-    CHECK(!NetSave_IsHeld(&s_written, &s_live, 0), "a key never written is not held: a restart does not bring it back");
+    CHECK(!NetSave_HasPassed(&s_written, &s_live), "a key never written has not: a restart does not bring it back");
 }
 
-/* Our requests are secured with the network key alone: a joiner's link-key exchange,
-   which moves a link key's counter, never holds them. */
-static void testLinkKeysNotHeld(void)
+/* A link key's counter, which a joiner's key exchange moves, is the stack's bank's alone. */
+static void testLinkKeysNotPassed(void)
 {
     testSetUp();
-    s_live.keyPairOutgoingFrameCounter[0] = 20 + ZB_STATE_COUNTER_BANK + 100;
-    CHECK(!NetSave_IsHeld(&s_written, &s_live, 0), "a link key's counter far past its bank holds nothing");
-    CHECK(!NetSave_HasPassed(&s_written, &s_live), "and is not told as passed");
-}
-
-static void testWrap(void)
-{
-    testSetUp();
-    s_written.keys[0].outgoingFrameCounter = 0xFFFFFF80u;
-    s_live.outgoingFrameCounter[0] = 0xFFFFFF80u + TEST_HOLD - 1;
-    CHECK(!NetSave_IsHeld(&s_written, &s_live, 0), "across the wrap, one short of the hold point holds nothing");
-    s_live.outgoingFrameCounter[0] = 0xFFFFFF80u + TEST_HOLD;
-    CHECK(s_live.outgoingFrameCounter[0] < 0x100 && NetSave_IsHeld(&s_written, &s_live, 0),
-          "the hold point past the wrap holds");
-
-    s_live.outgoingFrameCounter[0] = 0xFFFFFF00u;
-    CHECK(!NetSave_IsHeld(&s_written, &s_live, 0), "a counter behind what was written is not read as far ahead of it");
+    s_live.keyPairOutgoingFrameCounter[0] = NetSave_RestartPoint(20) + 100;
+    CHECK(!NetSave_HasPassed(&s_written, &s_live), "a link key's counter far past is not told as passed");
 }
 
 /* A restart comes back at the jump and the bank past what was written; once a frame
@@ -123,7 +77,8 @@ static void testPassed(void)
           "a restart comes back the jump and the bank past what was written");
     s_live.outgoingFrameCounter[0] = 1000 + ZB_STATE_COUNTER_BANK + 1;
     CHECK(!NetSave_HasPassed(&s_written, &s_live), "a frame past the bank alone, the jump covers it: not passed");
-    CHECK(NetSave_IsHeld(&s_written, &s_live, 0), "though our requests are held there");
+    s_live.outgoingFrameCounter[0] = 900;
+    CHECK(!NetSave_HasPassed(&s_written, &s_live), "a counter behind what was written is not read as far past it");
     s_live.outgoingFrameCounter[0] = NetSave_RestartPoint(1000);
     CHECK(!NetSave_HasPassed(&s_written, &s_live), "a counter at the restart point, as a start leaves it: not passed");
     s_live.outgoingFrameCounter[0] = NetSave_RestartPoint(1000) + 1;
@@ -166,22 +121,11 @@ static void testJump(void)
           "nor the last counter itself");
 }
 
-static void testHoldTold(void)
-{
-    CHECK(!NetSave_IsHoldTold(0, NET_SAVE_HOLD_TELL_MS - 1), "a start's short wait for its first save is not told");
-    CHECK(NetSave_IsHoldTold(0, NET_SAVE_HOLD_TELL_MS), "a store that takes longer is");
-    CHECK(NetSave_IsHoldTold(1, 0), "and a hold once a save failed, at once");
-}
-
 int main(void)
 {
-    testHoldPoint();
-    testNetworkKey();
     testKeyBySequenceNumber();
-    testLinkKeysNotHeld();
-    testWrap();
+    testLinkKeysNotPassed();
     testPassed();
     testJump();
-    testHoldTold();
     return Harness_Finish("unit.net_save");
 }

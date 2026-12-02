@@ -25,7 +25,7 @@ PATHS = ['src/net/net_actor.c', 'src/net/net.c', 'src/net/net_flow.c', 'src/net/
 SYMBOLS = ['NET_M_DATA_REQUEST', 'NET_M_DATA_CONFIRM', 'Net_Request', 'NET_FLOW_QUEUED',
            'NET_FLOW_SENT', 'NetFlow_Confirm', 'NET_CONFIRM_SUCCESS', 'NET_CONFIRM_FAILED',
            'NET_CONFIRM_REFUSED', 'NET_CONFIRM_NO_SPACE', 'NET_CONFIRM_NOT_UP',
-           'NET_CONFIRM_STOPPED', 'NET_CONFIRM_TIMEOUT', 'NET_CONFIRM_INVALID', 'NET_CONFIRM_HELD']
+           'NET_CONFIRM_STOPPED', 'NET_CONFIRM_TIMEOUT', 'NET_CONFIRM_INVALID']
 
 
 def svgOf(draw):
@@ -83,9 +83,8 @@ def build():
 
     # every way out, down into the one confirm
     exit_down(f, XA + 16, yE, yB, ['INVALID', 'NOT_UP', 'NO_SPACE'], 'never taken', room=BW + 40)
-    exit_down(f, XQ + 16, yE, yB, ['REFUSED', 'NOT_UP', 'HELD'], 'the stack said no, the start', room=BW + 40)
-    f.fits('failed, or held for a save', 'f-sub', BW + 40, 'the exit of the queued')
-    f.text(XQ + 16 + S3, yE + 26 + 3 * 17 + 15, 'failed, or held for a save', 'f-sub')
+    exit_down(f, XQ + 16, yE, yB, ['REFUSED', 'NOT_UP'], 'the stack said no, or', room=BW + 40)
+    f.text(XQ + 16 + S3, yE + 26 + 2 * 17 + 14, 'the start failed', 'f-sub')
     exit_down(f, XS + 64, yE, yB, ['SUCCESS', 'FAILED'], 'the stack\'s confirm', room=BW)
     xc = (XQ + BW + XS) / 2.0 - 40
     jy = yE + 12

@@ -25,7 +25,7 @@
 #include "net_types.h"
 
 /* client to network: u16 tag, u8 dstAddrMode, u16 dstAddress, u64 dstExtAddress, u8 dstEndpoint,
-   u8 srcEndpoint, u16 profileId, u16 clusterId, u8 txOptions, u8 radius, u8 isResent, blob asdu */
+   u8 srcEndpoint, u16 profileId, u16 clusterId, u8 txOptions, u8 radius, blob asdu */
 #define NET_M_DATA_REQUEST      AM_MESSAGE_ID_SPECIFIC_NOTIFY(1)
 /* client to network: u16 tag, u8 seconds, 0 closes */
 #define NET_M_PERMIT_JOIN       AM_MESSAGE_ID_SPECIFIC_NOTIFY(2)

@@ -30,18 +30,7 @@
    channels (Zb_StackEnergyScan), NetChannel_Choose picks one, and the network forms
    there; a scan that measured nothing leaves NET_CHANNEL_DEFAULT.
 
-   Every request Net_Request takes ends in exactly one NET_EVENT_CONFIRM.
-
-   A restart takes the counters back to what was written plus the stack's bank, and the
-   network keys' by the caller's jump too (NetSave_Jump), and frames sent past that
-   would be dropped as replays. So the caller arms a hold against
-   the state last written (Net_Hold), and our requests, secured with the network key,
-   wait queued once its counter reaches the hold point (NetSave_IsHeld). Once begun, a
-   hold ends only when the caller gives a newer state, a save written, short of it.
-   Not held are the frames the stack sends on its own: link status, route discovery,
-   relays of others' frames, the APS acknowledgements of devices' frames, and a joiner's
-   keys; our requests' APS retries and route discovery are counted in the hold point. The stack's frames run into the reserve it
-   leaves and into the jump, and past it while saves fail for longer than it covers. */
+   Every request Net_Request takes ends in exactly one NET_EVENT_CONFIRM. */
 
 #include <stdint.h>
 #include "zb_stack.h"
@@ -139,8 +128,6 @@ typedef struct NetStats
     uint32_t apsSent;           /* data requests the stack took */
     uint32_t apsDelivered;      /* of those, confirmed */
     uint32_t apsFailed;         /* of those, confirmed failed */
-    uint32_t requestsHeld;      /* requests that waited for a save, each once */
-    uint32_t requestsHeldOut;   /* of those, left as held at their held deadline, never sent */
 } NetStats;
 
 typedef struct Net
@@ -159,8 +146,6 @@ typedef struct Net
     NetScan scan;
     Zb_StackConfig pending;     /* a new network's, while its channel is being chosen */
     NetFlow flow;
-    const NetSaved *holdWritten;    /* the state last written, while armed */
-    int isHolding;
     NetStats stats;
     Zb_Stack stack;             /* large: a Net lives in static storage */
 } Net;
@@ -190,12 +175,6 @@ DcStatus Net_PermitJoin(Net *net, uint8_t seconds);
    window is the stack's: a new join through the coordinator clears it. */
 DcStatus Net_Forget(Net *net, uint64_t ieee);
 
-/* Arms the hold against written, the state last written, which must outlive it; called
-   again after each save written, it ends a hold its counters are now short of. 0 disarms
-   it, and the requests held go on. */
-void Net_Hold(Net *net, const NetSaved *written);
-/* 1 while requests wait for a save. */
-int Net_IsHolding(const Net *net);
 /* The outgoing counters as they run, the keys' and the link keys'. */
 void Net_Counters(Net *net, Security_KeyState *out);
 

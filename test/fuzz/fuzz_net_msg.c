@@ -125,7 +125,6 @@ static void fuzzNormalise(uint8_t kind, FuzzRecord *record)
     case 0:
         record->request.asduLength = (uint16_t)(record->request.asduLength % (NET_ASDU_MAX + 1));
         record->request.dstAddrMode = (uint8_t)(NET_ADDR_MODE_GROUP + record->request.dstAddrMode % 3);
-        record->request.isResent = (uint8_t)(record->request.isResent % 2);
         break;
 
     case 1:
@@ -133,7 +132,7 @@ static void fuzzNormalise(uint8_t kind, FuzzRecord *record)
         break;
 
     case 2:
-        record->confirm.status = (uint8_t)(record->confirm.status % (NET_CONFIRM_HELD + 1));
+        record->confirm.status = (uint8_t)(record->confirm.status % (NET_CONFIRM_INVALID + 1));
         break;
 
     case 3:

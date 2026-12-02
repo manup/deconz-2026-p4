@@ -14,8 +14,8 @@
 <text class="f-id" x="412" y="139">delivered</text>
 <text class="f-sub" x="412" y="155">the stack reports success</text>
 <rect class="f-blk" x="400" y="180" width="270" height="48" rx="2"/>
-<text class="f-id" x="412" y="201">no room, or held</text>
-<text class="f-sub" x="412" y="217">the table full, or held for a save</text>
+<text class="f-id" x="412" y="201">no room</text>
+<text class="f-sub" x="412" y="217">the network's table was full</text>
 <rect class="f-blk" x="400" y="242" width="270" height="48" rx="2"/>
 <text class="f-id" x="412" y="263">failed or timed out</text>
 <text class="f-sub" x="412" y="279">failed, or past the network's deadline</text>

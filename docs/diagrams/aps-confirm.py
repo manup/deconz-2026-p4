@@ -26,7 +26,7 @@ PATHS = ['src/device/device.h', 'src/device/device.c', 'src/device/device_read.c
          'src/device/item_read.c', 'src/device/state_change.c', 'src/net/net_types.h']
 SYMBOLS = ['DEVICE_UNREACHABLE_AFTER', 'NET_CONFIRM_SUCCESS', 'NET_CONFIRM_FAILED', 'NET_CONFIRM_TIMEOUT',
            'NET_CONFIRM_NO_SPACE', 'NET_CONFIRM_REFUSED', 'NET_CONFIRM_NOT_UP', 'NET_CONFIRM_STOPPED',
-           'NET_CONFIRM_INVALID', 'NET_CONFIRM_HELD']
+           'NET_CONFIRM_INVALID']
 
 
 def const(rel, name):
@@ -53,7 +53,7 @@ def build():
     f.group(XR, yh, WR, 'the sender', 'that waits for it')
 
     rows = [('delivered', 'the stack reports success', 'amb'),
-            ('no room, or held', 'the table full, or held for a save', 'blk'),
+            ('no room', 'the network\'s table was full', 'blk'),
             ('failed or timed out', 'failed, or past the network\'s deadline', 'blk'),
             ('not sent', 'refused, network not running, invalid', 'blk'),
             ('no confirm', 'by the sender\'s own deadline', 'gap')]

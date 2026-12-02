@@ -20,10 +20,10 @@ XA = MX                          # coming up
 XB = (W - BW) / 2.0              # up
 XC = W - MX - BW                 # lost
 
-PATHS = ['src/net/net.c', 'src/net/net_flow.h', 'src/net/net_types.h', 'src/net/net_actor.c', 'src/device/device.c']
+PATHS = ['src/net/net.c', 'src/net/net_flow.h', 'src/net/net_actor.c', 'src/device/device.c']
 SYMBOLS = ['NET_REQUEST_TIMEOUT_MS', 'NET_STATE_SCANNING', 'NET_STATE_STARTING', 'NET_STATE_UP',
            'NET_STATE_LOST', 'NET_STATE_FAILED', 'NET_STATE_STOPPED', 'NET_CONFIRM_NOT_UP',
-           'NET_CONFIRM_STOPPED', 'NET_CONFIRM_TIMEOUT', 'NET_CONFIRM_HELD', 'NET_HELD_TIMEOUT_MS']
+           'NET_CONFIRM_STOPPED', 'NET_CONFIRM_TIMEOUT']
 
 
 def const(rel, name):
@@ -45,7 +45,6 @@ def state(f, x, y, name, lines, kind='blk'):
 
 def build():
     timeout = const('src/net/net_flow.h', 'NET_REQUEST_TIMEOUT_MS') // 1000
-    held = const('src/net/net_types.h', 'NET_HELD_TIMEOUT_MS') // 1000
 
     f = figure.Fig(W, 520, 'REQUESTS WHILE THE NETWORK IS DOWN',
                    'only an up network sends; a network on its way up or back holds what it takes')
@@ -79,8 +78,7 @@ def build():
 
     yn = y2 + BH + 30
     f.block(XA, yn, W - 2 * MX, 40,
-            'held %d s from taken: "timed out", or "held" if it waited for a save, %d s if sent again'
-            % (timeout, held), None, 'gap')
+            'held %d s from taken, without an outcome: confirmed "timed out"' % timeout, None, 'gap')
 
     ly = f.legend(yn + 40 + 36, [('amb', 'the one state that sends'), ('blk', 'a state'),
                                  ('gap', 'wherever a request is held'), ('out', 'a change of state')])

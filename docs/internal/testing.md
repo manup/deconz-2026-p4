@@ -127,7 +127,7 @@ header comment. The targets today:
 | `fuzz_timer_table` | the table agrees with a model of it: full exactly when the model is, expiry in deadline order |
 | `fuzz_net_flow` | every request taken leaves exactly once; sent requests' tags are unique and never the stack's own |
 | `fuzz_net_state_db` | the saved-state reader over any rows: a refused read leaves the state empty, an accepted one is within the stack's bounds and writes back and reads again the same |
-| `fuzz_net_save` | whenever no write is due, no outgoing counter is a quarter of the bank past the state last written, no send is held, and no change of identity is left unwritten |
+| `fuzz_net_save` | whenever no write is due, no outgoing counter is a quarter of the bank past the state last written, and no change of identity is left unwritten |
 | `fuzz_args` | the option parser over any argument list: a refusal names an argument there is; what it accepts lies inside argv, a channel is 0 or 11 to 26, and a permit at most 254 s |
 | `fuzz_net_channel` | the channel choice over any scan report: a primary channel, measured unless none was, and none measured more than 3 dB quieter |
 | `fuzz_zdp_codec` | the device profile responses: a refusal leaves the output as it was; accepted endpoints and clusters are within the model's limits and inside the input, a simple descriptor's own length exactly its fields, and one alone, as zll.db keeps it, written back octet for octet; a binding table's records within its count and the model's room, inside the input, short of either only when one was malformed |

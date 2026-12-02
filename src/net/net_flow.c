@@ -85,20 +85,6 @@ uint32_t NetFlow_Count(const NetFlow *flow)
     return flow->count;
 }
 
-uint32_t NetFlow_SentCount(const NetFlow *flow)
-{
-    uint32_t count = 0;
-    uint32_t i;
-
-    for (i = 0; i < NET_FLOW_CAPACITY; i++)
-    {
-        if (flow->slots[i].state == NET_FLOW_SENT)
-            count++;
-    }
-
-    return count;
-}
-
 DcStatus NetFlow_Take(NetFlow *flow, const NetDataRequest *request, uint32_t nowMs)
 {
     NetFlowSlot *slot = 0;
@@ -117,13 +103,8 @@ DcStatus NetFlow_Take(NetFlow *flow, const NetDataRequest *request, uint32_t now
     }
 
     slot->state = NET_FLOW_QUEUED;
-    slot->isHeld = 0;
     slot->order = flow->nextOrder;
     slot->deadlineMs = nowMs + NET_REQUEST_TIMEOUT_MS;
-    slot->heldDeadlineMs = slot->deadlineMs;
-
-    if (request->isResent)
-        slot->heldDeadlineMs = nowMs + NET_HELD_TIMEOUT_MS;
     slot->request = *request;
     flow->nextOrder++;
     flow->count++;
@@ -178,24 +159,7 @@ void NetFlow_Release(NetFlow *flow, NetFlowSlot *slot, NetDataRequest *out)
     netFlowFree(flow, slot, out);
 }
 
-uint32_t NetFlow_MarkHeld(NetFlow *flow)
-{
-    uint32_t marked = 0;
-    uint32_t i;
-
-    for (i = 0; i < NET_FLOW_CAPACITY; i++)
-    {
-        if (flow->slots[i].state == NET_FLOW_QUEUED && !flow->slots[i].isHeld)
-        {
-            flow->slots[i].isHeld = 1;
-            marked++;
-        }
-    }
-
-    return marked;
-}
-
-NetFlowLeft NetFlow_TakeExpired(NetFlow *flow, uint32_t nowMs, NetDataRequest *out)
+int NetFlow_TakeExpired(NetFlow *flow, uint32_t nowMs, NetDataRequest *out)
 {
     NetFlowSlot *slot;
     uint32_t i;
@@ -204,20 +168,14 @@ NetFlowLeft NetFlow_TakeExpired(NetFlow *flow, uint32_t nowMs, NetDataRequest *o
     {
         slot = &flow->slots[i];
 
-        if (slot->state == NET_FLOW_QUEUED && slot->isHeld && netFlowReached(nowMs, slot->heldDeadlineMs))
-        {
-            netFlowFree(flow, slot, out);
-            return NET_FLOW_LEFT_HELD;
-        }
-
         if (slot->state != NET_FLOW_FREE && netFlowReached(nowMs, slot->deadlineMs))
         {
             netFlowFree(flow, slot, out);
-            return NET_FLOW_LEFT_TIMEOUT;
+            return 1;
         }
     }
 
-    return NET_FLOW_LEFT_NONE;
+    return 0;
 }
 
 int NetFlow_TakeAny(NetFlow *flow, NetDataRequest *out)

@@ -14,8 +14,7 @@
    Held: whenever no write is due, no outgoing counter (a key's, a link key's, the
    routing sequence) is NET_SAVE_COUNTER_MARGIN or more past the state last written,
    so a restore, which moves them forward by the bank, never lands behind what was
-   sent; no send is then held, a hold coming only past the margin; and a change of
-   identity is never left unwritten. */
+   sent; and a change of identity is never left unwritten. */
 
 #include <string.h>
 #include "fuzz.h"
@@ -26,30 +25,6 @@
 
 static NetSaved s_written;
 static NetSaved s_now;
-static Security_KeyState s_live;
-
-/* The counters of now as the stack's security keeps them. */
-static void fuzzLive(void)
-{
-    const Zb_State *s = &s_now.state;
-    uint32_t i;
-
-    memset(&s_live, 0, sizeof(s_live));
-    s_live.keyCount = s->keyCount;
-    s_live.keyPairCount = s->pairCount;
-
-    for (i = 0; i < s->keyCount; i++)
-    {
-        s_live.keySeqNumber[i] = s->keys[i].keySeqNumber;
-        s_live.outgoingFrameCounter[i] = s->keys[i].outgoingFrameCounter;
-    }
-
-    for (i = 0; i < s->pairCount; i++)
-    {
-        s_live.keyPairDeviceIeee[i] = s->pairs[i].deviceIeee;
-        s_live.keyPairOutgoingFrameCounter[i] = s->pairs[i].outgoingFrameCounter;
-    }
-}
 
 static void fuzzRequireCountersNear(const Zb_State *written, const Zb_State *now)
 {
@@ -121,7 +96,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     s_now.state.windowCount = 1;
     s_now.state.pairCount = 2;
     s_now.state.keys[0].outgoingFrameCounter = 0xFFFFFF00u + Fuzz_Byte(&in);
-    s_now.state.keys[1].keySeqNumber = 1;
 
     while (!Fuzz_AtEnd(&in))
     {
@@ -151,8 +125,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
             FUZZ_REQUIRE(s_written.state.pairCount == s_now.state.pairCount);
             FUZZ_REQUIRE(s_written.state.nwkActiveKeySeqNumber == s_now.state.nwkActiveKeySeqNumber);
             fuzzRequireCountersNear(&s_written.state, &s_now.state);
-            fuzzLive();
-            FUZZ_REQUIRE(!NetSave_IsHeld(&s_written.state, &s_live, 0));
         }
     }
 

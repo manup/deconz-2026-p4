@@ -11,7 +11,6 @@
 #include "dc_mem.h"
 #include "net.h"
 #include "net_rcp.h"
-#include "net_save.h"
 
 DC_STATIC_ASSERT(net_tag_reserved, NET_FLOW_TAG_RESERVED == ZB_STACK_TAG_DEVICE_OBJECT);
 DC_STATIC_ASSERT(net_asdu_holds_indication, NET_ASDU_MAX >= APS_INDICATION_ASDU_MAX);
@@ -75,24 +74,6 @@ static void netEmitRefused(Net *net, const NetDataRequest *request, ZbStatus sta
     refusal.apsStatus = 0;
     net->stats.stackRefusals++;
     netEmitConfirm(net, request, NET_CONFIRM_REFUSED, &refusal);
-}
-
-static void netLiveCounters(Net *net, Security_KeyState *live)
-{
-    Security_Snapshot(Zb_LayersSecurity(Zb_CoreLayers(Zb_StackCore(&net->stack))), live);
-}
-
-/* 1 when the next request would take the counter to its hold point: every frame it may
-   take counted, and every one still to come of those the stack has of ours */
-static int netIsHeld(Net *net)
-{
-    Security_KeyState live;
-
-    if (!net->holdWritten)
-        return 0;
-
-    netLiveCounters(net, &live);
-    return NetSave_IsHeld(&net->holdWritten->state, &live, NetFlow_SentCount(&net->flow) + 1);
 }
 
 /* Every outstanding request leaves with status. */
@@ -393,14 +374,6 @@ static void netSendQueued(Net *net)
         if (!slot)
             break;
 
-        /* a hold goes on until a save ends it, however the requests in flight drop */
-        if (net->isHolding || netIsHeld(net))
-        {
-            net->isHolding = 1;
-            net->stats.requestsHeld += NetFlow_MarkHeld(&net->flow);
-            break;
-        }
-
         tag = NetFlow_FreeTag(&net->flow);
         netApsRequest(&slot->request, tag, &aps);
         status = Zb_StackApsRequest(&net->stack, &aps);
@@ -420,29 +393,14 @@ static void netSendQueued(Net *net)
     }
 }
 
-/* One held was never sent: its device did not fail to answer. */
 static void netExpire(Net *net)
 {
     NetDataRequest request;
-    NetFlowLeft left;
 
-    for (;;)
+    while (NetFlow_TakeExpired(&net->flow, net->nowMs, &request))
     {
-        left = NetFlow_TakeExpired(&net->flow, net->nowMs, &request);
-
-        if (left == NET_FLOW_LEFT_NONE)
-            break;
-
-        if (left == NET_FLOW_LEFT_HELD)
-        {
-            net->stats.requestsHeldOut++;
-            netEmitConfirm(net, &request, NET_CONFIRM_HELD, 0);
-        }
-        else
-        {
-            net->stats.requestsExpired++;
-            netEmitConfirm(net, &request, NET_CONFIRM_TIMEOUT, 0);
-        }
+        net->stats.requestsExpired++;
+        netEmitConfirm(net, &request, NET_CONFIRM_TIMEOUT, 0);
     }
 }
 
@@ -550,8 +508,6 @@ void Net_Init(Net *net, NetSink sink, void *sinkContext)
     net->hasOwnRadio = 0;
     net->nowMs = 0;
     NetFlow_Init(&net->flow);
-    net->holdWritten = 0;
-    net->isHolding = 0;
     Dc_memset(&net->stats, 0, sizeof(net->stats));
 }
 
@@ -702,22 +658,9 @@ DcStatus Net_Forget(Net *net, uint64_t ieee)
     return DC_OK;
 }
 
-void Net_Hold(Net *net, const NetSaved *written)
-{
-    net->holdWritten = written;
-
-    if (net->isHolding && !netIsHeld(net))
-        net->isHolding = 0;
-}
-
-int Net_IsHolding(const Net *net)
-{
-    return net->isHolding;
-}
-
 void Net_Counters(Net *net, Security_KeyState *out)
 {
-    netLiveCounters(net, out);
+    Security_Snapshot(Zb_LayersSecurity(Zb_CoreLayers(Zb_StackCore(&net->stack))), out);
 }
 
 NetState Net_State(const Net *net)

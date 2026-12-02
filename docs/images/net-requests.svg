@@ -39,9 +39,8 @@
 <path class="f-out" d="M514 170 L514 284" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="526" y="194">REFUSED</text>
 <text class="f-msg" x="526" y="211">NOT_UP</text>
-<text class="f-msg" x="526" y="228">HELD</text>
-<text class="f-sub" x="526" y="246">the stack said no, the start</text>
-<text class="f-sub" x="526" y="260">failed, or held for a save</text>
+<text class="f-sub" x="526" y="229">the stack said no, or</text>
+<text class="f-sub" x="526" y="242">the start failed</text>
 <path class="f-out" d="M834 170 L834 284" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="846" y="194">SUCCESS</text>
 <text class="f-msg" x="846" y="211">FAILED</text>

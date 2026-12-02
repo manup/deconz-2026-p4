@@ -53,7 +53,6 @@ void NetMsg_PutDataRequest(struct am_message *msg, const NetDataRequest *request
     AM_MessagePutU16(msg, request->clusterId);
     AM_MessagePutU8(msg, request->txOptions);
     AM_MessagePutU8(msg, request->radius);
-    AM_MessagePutU8(msg, request->isResent);
     AM_MessagePutBlob(msg, request->asduLength, (unsigned char *)request->asdu);
 }
 
@@ -69,12 +68,11 @@ DcStatus NetMsg_GetDataRequest(struct am_message *msg, NetDataRequest *request)
     request->clusterId = AM_MessageGetU16(msg);
     request->txOptions = AM_MessageGetU8(msg);
     request->radius = AM_MessageGetU8(msg);
-    request->isResent = AM_MessageGetU8(msg);
 
     if (!netMsgGetAsdu(msg, request->asdu, &request->asduLength))
         return DC_ERR_INVALID;
 
-    if (!netMsgValidAddrMode(request->dstAddrMode) || request->isResent > 1)
+    if (!netMsgValidAddrMode(request->dstAddrMode))
         return DC_ERR_INVALID;
 
     return netMsgEnd(msg);
@@ -167,7 +165,7 @@ DcStatus NetMsg_GetDataConfirm(struct am_message *msg, NetDataConfirm *confirm)
     confirm->dstEndpoint = AM_MessageGetU8(msg);
     confirm->srcEndpoint = AM_MessageGetU8(msg);
 
-    if (confirm->status > NET_CONFIRM_HELD)
+    if (confirm->status > NET_CONFIRM_INVALID)
         return DC_ERR_INVALID;
 
     return netMsgEnd(msg);

@@ -12,5 +12,4 @@ Motion:    on the site, a cursor runs the scale in real time from a request take
            counting the seconds, each wait ringed as its deadline passes; a loop of the scale's
            span and 3 s
 Left out:  a REST request's own timeout of minutes, the retry and back-off delays, the busy
-           retry, the device's unreachable count, the shorter wait of a request held for a save
-           (prose)
+           retry, the device's unreachable count

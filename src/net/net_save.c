@@ -12,11 +12,6 @@
 #include "net_save.h"
 
 DC_STATIC_ASSERT(net_save_margin_within_bank, NET_SAVE_COUNTER_MARGIN < ZB_STATE_COUNTER_BANK);
-/* a save is due at the margin; the hold point lies past it by every request the stack
-   may have of ours and room for frames sent while the save is written, so only a burst
-   of more than that within one capture reaches it while saves are written */
-DC_STATIC_ASSERT(net_save_hold_past_margin, NET_SAVE_COUNTER_MARGIN + ZB_LIMIT_APS_TX * NET_SAVE_REQUEST_FRAMES <
-                                                ZB_STATE_COUNTER_BANK - NET_SAVE_STACK_RESERVE);
 
 /* 1 when counter moved forward by the margin or more since written */
 static int netSaveMoved(uint32_t written, uint32_t now)
@@ -105,11 +100,6 @@ int NetSave_IsDue(const NetSaved *written, int hasWritten, const NetSaved *now, 
     return Dc_memcmp(&written->state, &now->state, sizeof(now->state)) != 0;
 }
 
-uint32_t NetSave_HoldPoint(uint32_t written)
-{
-    return written + ZB_STATE_COUNTER_BANK - NET_SAVE_STACK_RESERVE;
-}
-
 /* 1 when counter reached point, read as a distance across the wrap: one behind is not */
 static int netSaveReached(uint32_t counter, uint32_t point)
 {
@@ -128,22 +118,6 @@ static int netSaveWrittenKey(const Zb_State *written, uint8_t keySeqNumber, uint
             *counter = written->keys[i].outgoingFrameCounter;
             return 1;
         }
-    }
-
-    return 0;
-}
-
-int NetSave_IsHeld(const Zb_State *written, const Security_KeyState *live, uint32_t inFlight)
-{
-    uint32_t ahead = inFlight * NET_SAVE_REQUEST_FRAMES;
-    uint32_t counter;
-    uint32_t i;
-
-    for (i = 0; i < live->keyCount; i++)
-    {
-        if (netSaveWrittenKey(written, live->keySeqNumber[i], &counter) &&
-            netSaveReached(live->outgoingFrameCounter[i] + ahead, NetSave_HoldPoint(counter)))
-            return 1;
     }
 
     return 0;
@@ -186,9 +160,4 @@ DcStatus NetSave_Jump(Zb_State *state)
         state->keys[i].outgoingFrameCounter += NET_START_COUNTER_JUMP;
 
     return DC_OK;
-}
-
-int NetSave_IsHoldTold(int isFailing, uint32_t heldMs)
-{
-    return isFailing || heldMs >= NET_SAVE_HOLD_TELL_MS;
 }
