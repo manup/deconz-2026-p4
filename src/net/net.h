@@ -195,9 +195,8 @@ DcStatus Net_Forget(Net *net, uint64_t ieee);
 void Net_Hold(Net *net, const NetSaved *written);
 /* 1 while requests wait for a save. */
 int Net_IsHolding(const Net *net);
-/* 1 when armed and a network key's counter ran past the bank beyond what was written:
-   a restart now would send counters already sent (NetSave_HasPassed). */
-int Net_HasPassed(Net *net);
+/* The outgoing counters as they run, the keys' and the link keys'. */
+void Net_Counters(Net *net, Security_KeyState *out);
 
 NetState Net_State(const Net *net);
 const NetStats *Net_Stats(const Net *net);

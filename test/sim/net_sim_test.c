@@ -431,6 +431,15 @@ static void testWrittenEarlier(NetSaved *written, uint32_t back)
         written->state.keys[i].outgoingFrameCounter -= back;
 }
 
+/* 1 when a network key's counter ran past the bank beyond written. */
+static int testHasPassed(const NetSaved *written)
+{
+    Security_KeyState live;
+
+    Net_Counters(&s_test.net, &live);
+    return NetSave_HasPassed(&written->state, &live);
+}
+
 /* The index of tag's confirm among the events, or the count of events when there is none. */
 static uint32_t testConfirmAt(uint16_t tag)
 {
@@ -492,7 +501,7 @@ static void testHeldForASave(void)
     testRequest(&request);
     testRunFor(1000);
     CHECK(Net_Outstanding(&s_test.net) == 2 && Net_Stats(&s_test.net)->requestsHeld == 2, "a second one waits behind it");
-    CHECK(!Net_HasPassed(&s_test.net), "held a reserve short of the bank, nothing passed it");
+    CHECK(!testHasPassed(&written), "held a reserve short of the bank, nothing passed it");
 
     /* the counter short of the hold point again, as when requests in flight are confirmed: no save */
     testWrittenEarlier(&written, NET_SAVE_STACK_RESERVE - ZB_STATE_COUNTER_BANK);
@@ -503,7 +512,7 @@ static void testHeldForASave(void)
     CHECK(Net_Capture(&s_test.net, &written) == DC_OK, "a save of the network as it runs");
     testWrittenEarlier(&written, ZB_STATE_COUNTER_BANK + 1);
     Net_Hold(&s_test.net, &written);
-    CHECK(Net_IsHolding(&s_test.net) && Net_HasPassed(&s_test.net),
+    CHECK(Net_IsHolding(&s_test.net) && testHasPassed(&written),
           "one written a bank and a frame behind leaves it held, and says the counter passed what a restart comes back to");
     CHECK(Net_Capture(&s_test.net, &written) == DC_OK, "a save of the network as it runs");
     Net_Hold(&s_test.net, &written);

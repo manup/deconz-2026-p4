@@ -715,15 +715,9 @@ int Net_IsHolding(const Net *net)
     return net->isHolding;
 }
 
-int Net_HasPassed(Net *net)
+void Net_Counters(Net *net, Security_KeyState *out)
 {
-    Security_KeyState live;
-
-    if (!net->holdWritten)
-        return 0;
-
-    netLiveCounters(net, &live);
-    return NetSave_HasPassed(&net->holdWritten->state, &live);
+    netLiveCounters(net, out);
 }
 
 NetState Net_State(const Net *net)

@@ -19,9 +19,11 @@
 
    The network's hold is always armed against the state last written, the one loaded
    until a save of the run is written (Net_Hold): our requests wait once a counter
-   reaches the hold point, which saves that are written never let it reach. A hold is
-   told once a save failed or it lasted NET_SAVE_HOLD_TELL_MS, and its end with the
-   save written that ends it.
+   reaches the hold point. The keeper watches the counters itself, so a hold is seen
+   with no request waiting too, as when the store hangs; it is told once a save failed,
+   it lasted NET_SAVE_HOLD_TELL_MS or a request left held, and its end with the save
+   written that ends it. A start's hold, until its first save, and one a burst of
+   traffic within a capture brings, are not told.
 
    The keeper reaches the store and the network through calls the actor gives, and
    says what is to be logged as NET_KEEPER_TELL_* bits, so a suite turns it alone. */
@@ -53,7 +55,7 @@ typedef enum NetKeeperResult
 
 /* The keeper's calls on the store and the network: the actor's give them to
    Store_Submit and to Net (submit, Net_Capture, Net_Hold, Net_IsHolding,
-   Net_HasPassed); a suite's are its own. */
+   Net_Counters); a suite's are its own. */
 typedef struct NetKeeperCalls
 {
     void *context;
@@ -61,8 +63,26 @@ typedef struct NetKeeperCalls
     DcStatus (*capture)(void *context, NetSaved *out);
     void (*hold)(void *context, const NetSaved *written);
     int (*isHolding)(void *context);
-    int (*hasPassed)(void *context);
+    void (*counters)(void *context, Security_KeyState *live);
 } NetKeeperCalls;
+
+/* Where the keeper's saves stand. */
+typedef enum NetKeeperSave
+{
+    NET_KEEPER_IDLE = 0,            /* none with the store */
+    NET_KEEPER_SAVING = 1,          /* one with the store */
+    NET_KEEPER_SAVING_THEN_FINAL = 2, /* one with the store, the stop's last to follow */
+    NET_KEEPER_FINAL_SAVING = 3,    /* the stop's last with the store */
+    NET_KEEPER_DONE = 4             /* the last done, or not to be: none more */
+} NetKeeperSave;
+
+/* Where the telling of a hold stands. */
+typedef enum NetKeeperHold
+{
+    NET_KEEPER_HOLD_NONE = 0,
+    NET_KEEPER_HOLD_SEEN = 1,       /* since holdSinceMs, not told */
+    NET_KEEPER_HOLD_TOLD = 2
+} NetKeeperHold;
 
 typedef struct NetKeeperStats
 {
@@ -78,14 +98,11 @@ typedef struct NetKeeper
     uint32_t net;
     StoreJob loadJob;
     StoreJob saveJob;
-    int isSaving;               /* lent is with the store */
-    int isFinalAsked;
-    int isFinalSaving;
+    NetKeeperSave save;         /* lent is with the store while saving */
+    NetKeeperHold hold;
     int isDueNow;               /* the network just came up: written at once */
     int isFailing;              /* the last save failed, which was told */
     int hasWritten;
-    int isHoldSeen;             /* the network holds, since holdSinceMs */
-    int isHoldTold;
     int isPassedTold;
     uint32_t writtenAtMs;
     uint32_t capturedAtMs;
@@ -112,8 +129,12 @@ void NetKeeper_SaveSoon(NetKeeper *keeper);
 /* Watches the hold, captures the running network every NET_SAVE_CAPTURE_MS and saves it when due. */
 void NetKeeper_Tick(NetKeeper *keeper, uint32_t nowMs);
 /* Saves the network now, for the stop: DC_OK and NET_KEEPER_FINAL_SAVED follows;
-   anything else when there is nothing to save, and the stop goes on at once. */
+   anything else when it cannot be captured or the store refuses it, told, and the stop
+   goes on at once. */
 DcStatus NetKeeper_SaveFinal(NetKeeper *keeper);
+/* A request left the network held: its hold is told now if it was not, before the
+   request's confirm goes on. */
+void NetKeeper_HeldOut(NetKeeper *keeper);
 
 /* An answered job of the keeper's; NET_KEEPER_NOTHING for one that is not. */
 NetKeeperResult NetKeeper_OnJobDone(NetKeeper *keeper, uint16_t tag, DcStatus status, uint32_t nowMs);

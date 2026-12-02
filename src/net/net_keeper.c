@@ -30,7 +30,7 @@ static DcStatus netKeeperSaveRun(SqlDb *db, void *context)
     return NetStateDb_Write(db, keeper->net, &keeper->lent);
 }
 
-static DcStatus netKeeperSubmitSave(NetKeeper *keeper)
+static DcStatus netKeeperSubmitSave(NetKeeper *keeper, NetKeeperSave saving)
 {
     DcStatus status;
 
@@ -38,7 +38,7 @@ static DcStatus netKeeperSubmitSave(NetKeeper *keeper)
     status = keeper->calls.submit(keeper->calls.context, NET_KEEPER_TAG_SAVE, &keeper->saveJob);
 
     if (status == DC_OK)
-        keeper->isSaving = 1;
+        keeper->save = saving;
 
     return status;
 }
@@ -48,6 +48,8 @@ void NetKeeper_Init(NetKeeper *keeper, const NetKeeperCalls *calls, uint32_t net
     Dc_memset(keeper, 0, sizeof(*keeper));
     keeper->calls = *calls;
     keeper->net = net;
+    keeper->save = NET_KEEPER_IDLE;
+    keeper->hold = NET_KEEPER_HOLD_NONE;
     keeper->loadJob.run = netKeeperLoadRun;
     keeper->loadJob.context = keeper;
     keeper->saveJob.run = netKeeperSaveRun;
@@ -75,32 +77,51 @@ void NetKeeper_SaveSoon(NetKeeper *keeper)
     keeper->isDueNow = 1;
 }
 
+/* 1 when our requests are held, or would be: some wait, or the counters, as they run,
+   are at the hold point of what was written; *hasPassed when past the bank too */
+static int netKeeperIsHeld(NetKeeper *keeper, int *hasPassed)
+{
+    Security_KeyState live;
+
+    *hasPassed = 0;
+
+    if (!keeper->hasWritten)
+        return 0;
+
+    keeper->calls.counters(keeper->calls.context, &live);
+    *hasPassed = NetSave_HasPassed(&keeper->written.state, &live);
+    return keeper->calls.isHolding(keeper->calls.context) || NetSave_IsHeld(&keeper->written.state, &live, 1);
+}
+
+static void netKeeperTellHold(NetKeeper *keeper)
+{
+    keeper->hold = NET_KEEPER_HOLD_TOLD;
+    keeper->stats.holds++;
+    keeper->told |= NET_KEEPER_TELL_HOLDING;
+}
+
 /* A hold is told once a save failed or it lasted long, its end at the save that ends it;
    a counter past the bank once in an outage. */
 static void netKeeperWatch(NetKeeper *keeper, uint32_t nowMs)
 {
-    if (!keeper->calls.isHolding(keeper->calls.context))
-    {
-        keeper->isHoldSeen = 0;
-    }
-    else
-    {
-        if (!keeper->isHoldSeen)
-        {
-            keeper->isHoldSeen = 1;
-            keeper->holdSinceMs = nowMs;
-        }
+    int hasPassed;
 
-        if (!keeper->isHoldTold && NetSave_IsHoldTold(keeper->isFailing, nowMs - keeper->holdSinceMs))
-        {
-            keeper->isHoldTold = 1;
-            keeper->stats.holds++;
-            keeper->told |= NET_KEEPER_TELL_HOLDING;
-        }
+    if (!netKeeperIsHeld(keeper, &hasPassed))
+    {
+        /* a hold told ends only at a save written, which says so */
+        if (keeper->hold == NET_KEEPER_HOLD_SEEN)
+            keeper->hold = NET_KEEPER_HOLD_NONE;
+    }
+    else if (keeper->hold == NET_KEEPER_HOLD_NONE)
+    {
+        keeper->hold = NET_KEEPER_HOLD_SEEN;
+        keeper->holdSinceMs = nowMs;
     }
 
-    if (!keeper->isPassedTold && (keeper->isFailing || keeper->isHoldTold) &&
-        keeper->calls.hasPassed(keeper->calls.context))
+    if (keeper->hold == NET_KEEPER_HOLD_SEEN && NetSave_IsHoldTold(keeper->isFailing, nowMs - keeper->holdSinceMs))
+        netKeeperTellHold(keeper);
+
+    if (!keeper->isPassedTold && hasPassed && (keeper->isFailing || keeper->hold == NET_KEEPER_HOLD_TOLD))
     {
         keeper->isPassedTold = 1;
         keeper->told |= NET_KEEPER_TELL_PASSED;
@@ -111,7 +132,7 @@ void NetKeeper_Tick(NetKeeper *keeper, uint32_t nowMs)
 {
     netKeeperWatch(keeper, nowMs);
 
-    if (keeper->isSaving || keeper->isFinalAsked)
+    if (keeper->save != NET_KEEPER_IDLE)
         return;
 
     if (!keeper->isDueNow && (uint32_t)(nowMs - keeper->capturedAtMs) < NET_SAVE_CAPTURE_MS)
@@ -128,23 +149,43 @@ void NetKeeper_Tick(NetKeeper *keeper, uint32_t nowMs)
         !NetSave_IsDue(&keeper->written, keeper->hasWritten, &keeper->current, nowMs - keeper->writtenAtMs))
         return;
 
-    if (netKeeperSubmitSave(keeper) == DC_OK)
+    if (netKeeperSubmitSave(keeper, NET_KEEPER_SAVING) == DC_OK)
         keeper->isDueNow = 0;
 }
 
 DcStatus NetKeeper_SaveFinal(NetKeeper *keeper)
 {
-    keeper->isFinalAsked = 1;
+    DcStatus status;
 
     /* the save under way is answered first; the final one follows it */
-    if (keeper->isSaving)
+    if (keeper->save == NET_KEEPER_SAVING)
+    {
+        keeper->save = NET_KEEPER_SAVING_THEN_FINAL;
+        return DC_OK;
+    }
+
+    if (keeper->save == NET_KEEPER_SAVING_THEN_FINAL || keeper->save == NET_KEEPER_FINAL_SAVING)
         return DC_OK;
 
-    if (keeper->calls.capture(keeper->calls.context, &keeper->current) != DC_OK)
+    if (keeper->save == NET_KEEPER_DONE)
         return DC_ERR_STATE;
 
-    keeper->isFinalSaving = 1;
-    return netKeeperSubmitSave(keeper);
+    keeper->save = NET_KEEPER_DONE;
+    status = keeper->calls.capture(keeper->calls.context, &keeper->current);
+
+    if (status == DC_OK)
+        status = netKeeperSubmitSave(keeper, NET_KEEPER_FINAL_SAVING);
+
+    if (status != DC_OK)
+        keeper->told |= NET_KEEPER_TELL_FINAL_FAILED;
+
+    return status;
+}
+
+void NetKeeper_HeldOut(NetKeeper *keeper)
+{
+    if (keeper->hold != NET_KEEPER_HOLD_TOLD)
+        netKeeperTellHold(keeper);
 }
 
 /* What was loaded is what the store holds, and what a restart would go back to. */
@@ -167,6 +208,8 @@ static NetKeeperResult netKeeperOnLoaded(NetKeeper *keeper, DcStatus status, uin
 /* The hold armed again against the state now written, which ends a hold it is short of. */
 static void netKeeperWritten(NetKeeper *keeper, uint32_t nowMs)
 {
+    int hasPassed;
+
     keeper->written = keeper->lent;
     keeper->hasWritten = 1;
     keeper->writtenAtMs = nowMs;
@@ -179,21 +222,20 @@ static void netKeeperWritten(NetKeeper *keeper, uint32_t nowMs)
     keeper->isFailing = 0;
     keeper->isPassedTold = 0;
 
-    if (keeper->calls.isHolding(keeper->calls.context))
+    if (netKeeperIsHeld(keeper, &hasPassed))
         return;
 
-    keeper->isHoldSeen = 0;
-
-    if (keeper->isHoldTold)
-    {
-        keeper->isHoldTold = 0;
+    if (keeper->hold == NET_KEEPER_HOLD_TOLD)
         keeper->told |= NET_KEEPER_TELL_SENDING;
-    }
+
+    keeper->hold = NET_KEEPER_HOLD_NONE;
 }
 
 static NetKeeperResult netKeeperOnSaved(NetKeeper *keeper, DcStatus status, uint32_t nowMs)
 {
-    keeper->isSaving = 0;
+    NetKeeperSave was = keeper->save;
+
+    keeper->save = NET_KEEPER_IDLE;
 
     if (status == DC_OK)
     {
@@ -209,9 +251,9 @@ static NetKeeperResult netKeeperOnSaved(NetKeeper *keeper, DcStatus status, uint
         keeper->isFailing = 1;
     }
 
-    if (keeper->isFinalSaving)
+    if (was == NET_KEEPER_FINAL_SAVING)
     {
-        keeper->isFinalSaving = 0;
+        keeper->save = NET_KEEPER_DONE;
 
         if (status != DC_OK)
             keeper->told |= NET_KEEPER_TELL_FINAL_FAILED;
@@ -220,7 +262,7 @@ static NetKeeperResult netKeeperOnSaved(NetKeeper *keeper, DcStatus status, uint
     }
 
     /* a final save was asked while this one was under way */
-    if (keeper->isFinalAsked && NetKeeper_SaveFinal(keeper) != DC_OK)
+    if (was == NET_KEEPER_SAVING_THEN_FINAL && NetKeeper_SaveFinal(keeper) != DC_OK)
         return NET_KEEPER_FINAL_SAVED;
 
     return NET_KEEPER_NOTHING;
@@ -231,7 +273,9 @@ NetKeeperResult NetKeeper_OnJobDone(NetKeeper *keeper, uint16_t tag, DcStatus st
     if (tag == NET_KEEPER_TAG_LOAD)
         return netKeeperOnLoaded(keeper, status, nowMs);
 
-    if (tag == NET_KEEPER_TAG_SAVE && keeper->isSaving)
+    if (tag == NET_KEEPER_TAG_SAVE &&
+        (keeper->save == NET_KEEPER_SAVING || keeper->save == NET_KEEPER_SAVING_THEN_FINAL ||
+         keeper->save == NET_KEEPER_FINAL_SAVING))
         return netKeeperOnSaved(keeper, status, nowMs);
 
     return NET_KEEPER_NOTHING;

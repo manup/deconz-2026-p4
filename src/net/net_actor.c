@@ -189,15 +189,15 @@ static int netActorKeeperIsHolding(void *context)
     return Net_IsHolding(&s_netActor.net);
 }
 
-static int netActorKeeperHasPassed(void *context)
+static void netActorKeeperCounters(void *context, Security_KeyState *live)
 {
     (void)context;
-    return Net_HasPassed(&s_netActor.net);
+    Net_Counters(&s_netActor.net, live);
 }
 
 static const NetKeeperCalls s_keeperCalls = {
     0, netActorKeeperSubmit, netActorKeeperCapture, netActorKeeperHold, netActorKeeperIsHolding,
-    netActorKeeperHasPassed
+    netActorKeeperCounters
 };
 
 static struct am_message *netActorNewMessage(am_msg_id id)
@@ -309,8 +309,15 @@ static void netActorOnEvent(void *context, const NetEvent *event)
 
     (void)context;
 
+    /* a request left held: its hold is in the log before its confirm goes on */
     if (event->type == NET_EVENT_CONFIRM)
     {
+        if (event->confirm.status == NET_CONFIRM_HELD && s_netActor.config.hasStore)
+        {
+            NetKeeper_HeldOut(&s_netActor.keeper);
+            netActorTellKeeper();
+        }
+
         netActorSendConfirm(&event->confirm);
         return;
     }
@@ -463,6 +470,8 @@ static void netActorStopNet(void)
 /* A running network is saved a last time before it stops. */
 static void netActorOnStop(void)
 {
+    DcStatus status;
+
     if (s_netActor.phase == NET_ACTOR_SAVING || s_netActor.phase == NET_ACTOR_STOPPING)
         return;
 
@@ -470,7 +479,10 @@ static void netActorOnStop(void)
     {
         s_netActor.phase = NET_ACTOR_SAVING;
 
-        if (NetKeeper_SaveFinal(&s_netActor.keeper) == DC_OK)
+        status = NetKeeper_SaveFinal(&s_netActor.keeper);
+        netActorTellKeeper();
+
+        if (status == DC_OK)
             return;
     }
 
