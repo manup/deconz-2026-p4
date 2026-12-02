@@ -32,6 +32,7 @@ never a log of runs.
 | build `/resourcelinks` | `docs/internal/resourcelinks-plan.md` |
 | build `/alarmsystems` | `docs/internal/alarm-plan.md` |
 | make homebridge-deconz work on p4 | `docs/internal/homebridge-plan.md` |
+| make Home Assistant's deCONZ integration work on p4 | `docs/internal/homeassistant-plan.md` |
 | build the network map | `docs/internal/network-map-plan.md` |
 | build graphics: floor plans, device pictures, their library | `docs/internal/graphics-plan.md` |
 | change the graphic format | `docs/formats/graphics.md`, then `node tools/grph/spec.mjs tables` |

@@ -157,7 +157,7 @@ needs, and is entered in `status.md` §3.
   web app's suite on the Pi.
 - **Measured against deCONZ v2**: the compat recordings of `http-plan.md` §7 step 7 need
   deCONZ v2 on the stick, a switch-over the owner schedules; and Home Assistant's
-  deCONZ integration run against p4 on the bench.
+  deCONZ integration run against p4 on the bench (`homeassistant-plan.md` step 1).
 - **Robustness**: the `integration.net_actor` failure not reproduced; fuzz corpora kept
   and a libFuzzer run on Linux; the queues polled where they could wait (R1).
 - **Packaging**: a version, a build per platform, a Debian package and a systemd unit for
@@ -207,4 +207,4 @@ Proposed, each step green in the three builds with its parity rows:
 6. §5: platforms, the recordings against deCONZ v2, packaging.
 
 What homebridge-deconz needs of §1, §2 and §4, and the order it is built in, is
-`homebridge-plan.md`'s.
+`homebridge-plan.md`'s; what Home Assistant's deCONZ integration needs, `homeassistant-plan.md`'s.
