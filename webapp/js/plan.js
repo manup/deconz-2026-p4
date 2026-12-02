@@ -87,23 +87,25 @@ export function inputsOf(resource) {
     return out;
 }
 
-/* A plan and every file it names, those to any depth, a level at a time: {plan, resolve,
-   names}, resolve(name) a named file's document or null, names the plan's and theirs. docOf
-   (name) reads one, a promise of its document; a named file that cannot be read is null,
-   the plan's own failure the promise's. */
-export async function planFiles(docOf, name) {
+/* A plan and every file it names, those to any depth, a level at a time, and the files of
+   also with them as if it named them: {plan, resolve, names}, resolve(name) a named file's
+   document or null, names the plan's and theirs. docOf(name) reads one, a promise of its
+   document; a named file that cannot be read is null, the plan's own failure the promise's. */
+export async function planFiles(docOf, name, also = []) {
     const docs = new Map();
     const plan = await docOf(name);
     let level = [plan];
+    let more = also;
 
     while (level.length > 0) {
-        const wanted = [...new Set(level.flatMap((d) => d.instances.map((i) => i.file)))]
+        const wanted = [...new Set([...more, ...level.flatMap((d) => d.instances.map((i) => i.file))])]
             .filter((file) => isGraphicName(file) && !docs.has(file));
         for (const file of wanted)
             docs.set(file, null);
         const found = await Promise.all(wanted.map((file) => docOf(file).catch(() => null)));
         wanted.forEach((file, i) => docs.set(file, found[i]));
         level = found.filter(Boolean);
+        more = [];
     }
 
     return {plan, resolve: (file) => docs.get(file) || null, names: new Set([name, ...docs.keys()])};

@@ -10,7 +10,13 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {deviceKeyOf, gatewayPlace, markDevices, markPlaces, marksOf, toMap, toPlan} from '../js/places.js';
+import {readFileSync} from 'node:fs';
+import {CHUNKS, read} from '../js/grph.js';
+import {pose} from '../js/grph-pose.js';
+import {DEVICE_MARK, MARK_FILES, PINNED_ID, deviceKeyOf, deviceResources, gatewayPlace, markDevices, markOfType, markPlaces,
+        marksOf, toMap, toPlan, unmarkedOf, unmarkedPlaces, withMarks} from '../js/places.js';
+
+const GRAPHICS = new URL('../../graphics/', import.meta.url).pathname;
 
 function plan() {
     const instance = (id, file, position) => ({id, group: 0, symbol: 0, file, symbolName: file.split('/')[1], position,
@@ -51,4 +57,87 @@ test('the plan\'s marks, a bound one\'s device, one place a device', () => {
                      {x: 300, y: 200}, 'no gateway mark: the middle of the plan');
     const bound = new Map([['100', ['/lights/8']]]);
     assert.equal(markDevices(plan(), bound, known).size, 0, 'the gateway mark is never a device\'s');
+});
+
+test('a device\'s mark by the REST type of its first sub-device, any other type the plain one', () => {
+    const marks = {'Extended color light': 'mark/light', 'Color temperature light': 'mark/light', 'Color light': 'mark/light',
+                   'Dimmable light': 'mark/light', 'On/Off light': 'mark/light', 'Smart plug': 'mark/plug',
+                   'On/Off plug-in unit': 'mark/plug', 'Dimmable plug-in unit': 'mark/plug', 'Range extender': 'mark/repeater',
+                   'ZHAPresence': 'mark/motion', 'ZHATemperature': 'mark/climate', 'ZHAHumidity': 'mark/climate',
+                   'ZHAPressure': 'mark/climate', 'ZHALightLevel': 'mark/light-level', 'ZHASwitch': DEVICE_MARK,
+                   'Window covering device': DEVICE_MARK, 'On/Off output': DEVICE_MARK, '': DEVICE_MARK, undefined: DEVICE_MARK};
+    for (const [type, file] of Object.entries(marks))
+        assert.equal(markOfType(type === 'undefined' ? undefined : type), file, type);
+    assert.deepEqual([...MARK_FILES].sort(), ['mark/climate', 'mark/device', 'mark/light', 'mark/light-level', 'mark/motion',
+                                              'mark/plug', 'mark/repeater']);
+    for (const file of MARK_FILES)
+        assert.ok(readFileSync(GRAPHICS + file + '.grph').length > 0, file + ' is in the library');
+});
+
+test('a device\'s own resources, its lights and sensors, in the order of its sub-devices', () => {
+    const plug = new Map([
+        ['/sensors/3', {uniqueid: 'f0:d1:b8:be:24:0a:d5:6a-01-0b04'}],
+        ['/lights/8', {uniqueid: '00:0b:57:ff:fe:26:56:80-01'}],
+        ['/sensors/2', {uniqueid: 'f0:d1:b8:be:24:0a:d5:6a-01-0702'}],
+        ['/lights/4', {uniqueid: 'f0:d1:b8:be:24:0a:d5:6a-01'}],
+        ['/sensors/9', {uniqueid: 'f0:d1:b8:be:24:0a:d5:6a-01-0000'}],
+    ]);
+    const subdevices = [{type: 'Smart plug', uniqueid: 'f0:d1:b8:be:24:0a:d5:6a-01'},
+                        {type: 'ZHAConsumption', uniqueid: 'f0:d1:b8:be:24:0a:d5:6a-01-0702'},
+                        {type: 'ZHAPower', uniqueid: 'f0:d1:b8:be:24:0a:d5:6a-01-0b04'}];
+    assert.deepEqual(deviceResources('f0d1b8be240ad56a', plug, subdevices), ['/lights/4', '/sensors/2', '/sensors/3', '/sensors/9'],
+                     'the main one first; one not listed last');
+    assert.deepEqual(deviceResources('f0d1b8be240ad56a', plug), ['/sensors/3', '/sensors/2', '/lights/4', '/sensors/9'],
+                     'with none listed, as heard');
+    assert.deepEqual(deviceResources('0000000000000001', plug, subdevices), []);
+});
+
+test('the devices with a place of their own: with sub-devices, not the coordinator, not marked by the plan\'s file', () => {
+    const devices = [{ieee: '0x00212effff0e212e', values: [[]]}, {ieee: '0xf0d1b8be240ad56a', values: [[], []]},
+                     {ieee: '0x000b57fffe265680', values: [[]]}, {ieee: '0x00212effff00c5ff', values: []},
+                     {ieee: '0x00178801020021f4', values: [[], [], []]}, {ieee: 'none', values: [[]]},
+                     {ieee: '0xbc33acfffe08fb7a'}];
+    assert.deepEqual(unmarkedOf(devices, '00212effff0e212e', new Set(['000b57fffe265680'])),
+                     ['f0d1b8be240ad56a', '00178801020021f4'], 'one of no sub-devices, still interviewing, is none');
+    assert.deepEqual(unmarkedOf(null, null, new Set()), []);
+});
+
+test('of those, the pinned drawn with their mark at their pin, the others not on the plan, by name', () => {
+    const unmarked = ['f0d1b8be240ad56a', '00178801020021f4', '000d6ffffe9f7f52', 'ec1bbdfffee5e66c', 'bc33acfffe08fb7a'];
+    const infos = new Map([
+        ['f0d1b8be240ad56a', {name: 'Heater Plug', subdevices: [{type: 'Smart plug'}, {type: 'ZHAConsumption'}]}],
+        ['00178801020021f4', {name: 'Presence 6', subdevices: [{type: 'ZHAPresence'}, {type: 'ZHALightLevel'}]}],
+        ['000d6ffffe9f7f52', {name: 'Range extender 1', subdevices: [{type: 'Range extender'}]}],
+        ['ec1bbdfffee5e66c', {name: '', subdevices: [{type: 'Extended color light'}]}],
+        ['bc33acfffe08fb7a', {name: 'New', subdevices: []}],
+    ]);
+    const pins = new Map([['00178801020021f4', [12000, 8000]], ['0000000000000009', [1, 1]]]);
+    const {marks, rows} = unmarkedPlaces(unmarked, pins, infos, (key) => (key === 'ec1bbdfffee5e66c' ? 'TRADFRI bulb' : '?'));
+    assert.deepEqual(marks, [{key: '00178801020021f4', file: 'mark/motion', at: [12000, 8000]}],
+                     'a pin of a device not among them is not drawn');
+    assert.deepEqual(rows, [{key: 'f0d1b8be240ad56a', name: 'Heater Plug'}, {key: '000d6ffffe9f7f52', name: 'Range extender 1'},
+                            {key: 'ec1bbdfffee5e66c', name: 'TRADFRI bulb'}],
+                     'one of no sub-devices yet, or whose are not known, is in neither; one of no name named as the map names it');
+    assert.equal(unmarkedPlaces(unmarked, pins, infos).rows[0].name, 'ec1bbdfffee5e66c', 'else by its key');
+});
+
+test('marks added to the plan as read, the file\'s document left as it was, each posed and found by its own chain', () => {
+    const empty = Object.fromEntries(Object.values(CHUNKS).filter((c) => c.key).map((c) => [c.key, []]));
+    const doc = {...empty, ...plan()};
+    const before = JSON.stringify(doc);
+    const id = PINNED_ID + 1;
+    const added = withMarks(doc, [{id, file: 'mark/motion', at: [12000, 8000]}]);
+    assert.equal(JSON.stringify(doc), before, 'the file\'s own unchanged');
+    assert.notEqual(added, doc);
+    assert.ok(doc.instances.every((i) => i.id < PINNED_ID) && id > 2 ** 32 - 1, 'past every id a file can hold');
+    assert.deepEqual(marksOf(added).at(-1), {chain: String(id), item: added.instances.at(-1), at: [12000, 8000]});
+
+    const motion = read(new Uint8Array(readFileSync(GRAPHICS + 'mark/motion.grph')));
+    const placed = [];
+    const ops = pose(added, {drawing: true}, null, 0, {resolve: (file) => (file === 'mark/motion' ? motion : null),
+                                                       place: (chain) => placed.push(chain.join('/')) && null});
+    assert.ok(placed.includes(String(id)), 'placed by its chain, as the file\'s marks are');
+    const own = ops.filter((op) => op.instance.join('/') === String(id));
+    assert.ok(own.length > 0, 'its file\'s symbol drawn');
+    assert.deepEqual([own[0].matrix[4], own[0].matrix[5]], [12000, 8000], 'at its own point');
 });

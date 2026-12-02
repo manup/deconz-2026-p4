@@ -173,6 +173,12 @@ test('a plan and every file it names, to any depth; one that cannot be read is n
     assert.deepEqual([...found.names], ['plan/ground', 'mark/light', 'opening/door']);
     assert.deepEqual(asked, ['plan/ground', 'mark/light', 'opening/door'], 'each once, nothing else');
     await assert.rejects(planFiles(docOf, 'plan/none'), 'the plan\'s own failure is the promise\'s');
+
+    asked.length = 0;
+    const more = await planFiles(docOf, 'plan/ground', ['mark/light', 'mark/device']);
+    assert.deepEqual([...more.names], ['plan/ground', 'mark/light', 'mark/device', 'opening/door']);
+    assert.deepEqual(asked, ['plan/ground', 'mark/light', 'mark/device', 'opening/door'], 'the files asked for besides, each once');
+    assert.equal(more.resolve('mark/device'), null, 'one that cannot be read is none');
 });
 
 test('a mark is lit while its light or plug is on or someone is there', () => {
