@@ -1733,15 +1733,19 @@ dd {
     overflow-wrap: anywhere;
 }
 
-/* the panel's close: a cross, quiet until pointed at */
-.net-close {
+/* the panel's rename and close: a pencil and a cross, quiet until pointed at, at the head's
+   end */
+.net-panel-head .net-panel-title {
+    flex: 1;
+}
+
+.net-icon {
     flex: none;
     display: grid;
     place-items: center;
     align-self: center;
     width: 1.75rem;
     height: 1.75rem;
-    margin-right: -0.375rem;
     padding: 0;
     color: var(--muted);
     background: transparent;
@@ -1750,23 +1754,32 @@ dd {
     cursor: pointer;
 }
 
-.net-close:hover {
+.net-icon:last-child {
+    margin-right: -0.375rem;
+}
+
+.net-icon + .net-icon {
+    margin-left: -0.5rem;
+}
+
+.net-icon:hover {
     color: var(--ink);
     border-color: var(--hair-strong);
 }
 
-.net-close:focus-visible {
+.net-icon:focus-visible {
     outline: 2px solid var(--amber-edge);
     outline-offset: 2px;
 }
 
-.net-close svg {
+.net-icon svg {
     width: 14px;
     height: 14px;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.5;
     stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .net-panel-sub {
@@ -1804,22 +1817,6 @@ dd {
     margin-top: 0.25rem;
     color: var(--muted);
     overflow-wrap: anywhere;
-}
-
-.net-pin {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1rem;
-    margin-top: 1.25rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--hair);
-    font-size: 13px;
-    color: var(--muted);
-}
-
-.net-pin[hidden] {
-    display: none;
 }
 
 /* a device's Delete: a quiet word, a question in place before it acts */

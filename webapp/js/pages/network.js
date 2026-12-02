@@ -96,7 +96,6 @@ export const page = {
             api,
             reducedMotion: () => Boolean(reducedMotion && reducedMotion.matches),
             onPin: (key, p) => place(key, p),
-            onUnpin: (key) => place(key, null),
             onRenamed(key, name) {
                 names.set(key, name);
                 rebuild();
@@ -166,7 +165,7 @@ export const page = {
             return Array.isArray(devices) && placeable().every(({key}) => pinAsked.has(key));
         }
 
-        /* A node pinned at p, or let go (p null): drawn so at once, then kept. */
+        /* A node pinned at p: drawn so at once, then kept. */
         async function place(key, p) {
             const before = pins.get(key) || null;
             const node = built && built.nodes.get(key);
@@ -175,19 +174,11 @@ export const page = {
             if (!ieee)
                 return;
 
-            if (p)
-                pins.set(key, p);
-            else
-                pins.delete(key);
-
+            pins.set(key, p);
             layOut();
 
             try {
-                if (p)
-                    await api.pin(ieee, p.x, p.y);
-                else
-                    await api.unpin(ieee);
-
+                await api.pin(ieee, p.x, p.y);
                 say('');
             } catch (failed) {
                 if (before)

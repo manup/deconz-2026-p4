@@ -273,7 +273,6 @@ export const page = {
                 drawing.panel.replaceChildren(...panel.elements);
             }
 
-            panel.setPinned(places.has(chosen));
             panel.draw(performance.now(), device, {t: lastState ? lastState.t : null});
         }
 

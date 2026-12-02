@@ -10,8 +10,8 @@
 
 /* A chosen device's panel, the map's and the plan's: the device first as its user sees it,
    its name, what it is, when it was last heard, its controls and its values; its name to
-   change; its pin, to let go where the page lets it go; its Delete; and below them what the
-   page adds, the map its network part. A cross closes it.
+   change; its Delete; and below them what the page adds, the map its network part. A
+   pencil renames it, a cross closes it.
 
    The name is changed by its device's first sub-device, a light's or a sensor's, whose name
    is the device's (PUT /lights/<uniqueid> or /sensors/<uniqueid>), 1 to 32 characters;
@@ -45,15 +45,20 @@ export function renameCall(described, name) {
     return {path: (isSensor ? '/sensors/' : '/lights/') + sub.uniqueid, body: {name}};
 }
 
-/* The panel of one device: {elements, draw(now, device, state), setPinned(isPinned), setName(name)}.
+/* A button of an icon alone, its label said and shown on hover. */
+function iconButton(label, d) {
+    return h('button', {type: 'button', class: 'net-icon', 'aria-label': label, title: label},
+             svg('svg', {viewBox: '0 0 16 16', 'aria-hidden': 'true'}, svg('path', {d})));
+}
+
+/* The panel of one device: {elements, draw(now, device, state), setName(name)}.
    model: {name, sub, device, isCoordinator, extra}, extra the elements below the rest;
-   loader the page's command loader (device-controls.js); without onUnpin, no pin is shown. */
-export function devicePanel({api, loader, model, onClose, onUnpin, onRenamed}) {
+   loader the page's command loader (device-controls.js). */
+export function devicePanel({api, loader, model, onClose, onRenamed}) {
     const device = model.device;
     const title = h('h3', {class: 'net-panel-title'}, model.name);
-    const close = h('button', {type: 'button', class: 'net-close', 'aria-label': 'Close', title: 'Close'},
-                    svg('svg', {viewBox: '0 0 16 16', 'aria-hidden': 'true'}, svg('path', {d: 'M4 4l8 8M12 4l-8 8'})));
-    const renameButton = h('button', {type: 'button', class: 'button net-rename'}, 'Rename');
+    const close = iconButton('Close', 'M4 4l8 8M12 4l-8 8');
+    const renameButton = iconButton('Rename', 'M10.5 2.75l2.75 2.75L6 12.75 2.75 13.25 3.25 10zM9 4.25l2.75 2.75');
     const input = h('input', {type: 'text', class: 'net-name-input', maxlength: String(NAME_MAX), 'aria-label': 'Name',
                               spellcheck: 'false', autocomplete: 'off'});
     const save = h('button', {type: 'submit', class: 'button'}, 'Save');
@@ -65,9 +70,7 @@ export function devicePanel({api, loader, model, onClose, onUnpin, onRenamed}) {
         interview: h('p', {class: 'net-interview'}),
         controls: h('div', {class: 'net-controls'}),
         readings: h('dl', {class: 'net-readings'}),
-        pin: h('p', {class: 'net-pin'}),
     };
-    const release = h('button', {type: 'button', class: 'button'}, 'Place automatically');
     const remove = device && api ? createDelete(api) : null;
     const canRename = Boolean(device && api && !model.isCoordinator);
     let name = model.name;
@@ -77,14 +80,11 @@ export function devicePanel({api, loader, model, onClose, onUnpin, onRenamed}) {
     parts.seen.hidden = Boolean(model.isCoordinator);
     parts.controls.hidden = true;
     parts.readings.hidden = true;
-    parts.pin.append(h('span', {}, 'Pinned'), release);
-    parts.pin.hidden = true;
 
     if (remove)
         remove.set(device.ieee);
 
     close.addEventListener('click', () => onClose && onClose());
-    release.addEventListener('click', () => onUnpin && onUnpin());
 
     function editing(isOn) {
         form.hidden = !isOn;
@@ -141,8 +141,8 @@ export function devicePanel({api, loader, model, onClose, onUnpin, onRenamed}) {
     return {
         elements: [h('div', {class: 'net-panel-head'}, title, form, renameButton, close), note,
                    model.sub ? h('p', {class: 'net-sub'}, model.sub) : null, parts.seen, parts.interview, parts.controls,
-                   parts.readings, parts.pin, ...(model.extra || []),
-                   remove ? h('p', {class: 'net-delete'}, remove.element) : null],
+                   parts.readings, ...(model.extra || []),
+                   remove ? h('p', {class: 'net-delete'}, remove.element) : null].filter(Boolean),
 
         /* The device as the latest snapshot has it: its seen, its interview, its controls and
            the values its controls do not show. */
@@ -167,10 +167,6 @@ export function devicePanel({api, loader, model, onClose, onUnpin, onRenamed}) {
                     h('dd', {class: reading.attention ? 'mono is-attention' : 'mono'}, reading.text)]).flat());
                 parts.readings.hidden = readings.length === 0;
             }
-        },
-
-        setPinned(isPinned) {
-            parts.pin.hidden = !isPinned || !onUnpin;
         },
 
         /* A name heard since, unless one is being typed. */

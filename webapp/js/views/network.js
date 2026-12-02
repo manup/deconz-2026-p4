@@ -25,9 +25,8 @@
    its user sees it, its values and its controls, and folded below them its addresses,
    its neighbours, each side's LQI and the table's age, and its Delete. Escape, or a press on the map
    beside the nodes, lets it go. A device's node dragged is pinned where it is dropped
-   (onPin), its pin told in its panel alone, the others laid out around it; the panel's Place automatically
-   lets it go again (onUnpin). The coordinator is moved and let go as a device is; unpinned, it is
-   at the centre, or at a plan's gateway mark.
+   (onPin), the others laid out around it, and stays pinned. The coordinator is moved as a
+   device is; never moved, it is at the centre, or at a plan's gateway mark.
 
    With a plan (setGround) the plan is the map's ground, in its frame, a map unit a
    centimetre of it (places.js): its walls, windows and doors drawn faint under the links,
@@ -107,7 +106,7 @@ function createKey() {
              item('', 'not delivered', svg('circle', {class: 'packet is-failed', r: 3})));
 }
 
-export function create(root, {api, onSelect, onPin, onUnpin, onRenamed, reducedMotion}) {
+export function create(root, {api, onSelect, onPin, onRenamed, reducedMotion}) {
     const layers = {links: svg('g', {class: 'links'}), routes: svg('g', {class: 'routes'}),
                     nodes: svg('g', {class: 'nodes'}), packets: svg('g', {class: 'packets'})};
     const ground = svg('image', {class: 'net-ground', 'aria-hidden': 'true'});
@@ -622,7 +621,6 @@ export function create(root, {api, onSelect, onPin, onUnpin, onRenamed, reducedM
                 if (el)
                     el.g.focus();
             },
-            onUnpin: () => onUnpin && onUnpin(node.key),
             onRenamed: (name) => onRenamed && onRenamed(node.key, name),
         });
         panelParts = parts;
@@ -714,7 +712,6 @@ export function create(root, {api, onSelect, onPin, onUnpin, onRenamed, reducedM
 
         if (isNetworkNew) {
             drawMore(node);
-            panelParts.panel.setPinned(Boolean((positions.get(node.key) || {}).isPinned));
             panelParts.panel.setName(node.name);
         }
 
