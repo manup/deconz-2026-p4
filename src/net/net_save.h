@@ -26,8 +26,9 @@
    Our own requests, secured with the network key, are held against the state last
    written at the hold point: the bank past it, less NET_SAVE_STACK_RESERVE, which is
    left to the frames the stack sends on its own and no hold reaches. A request the
-   stack has of ours counts as NET_SAVE_REQUEST_FRAMES still to come. While saves are
-   written the point is never reached; while they fail, or the store hangs, nothing
+   stack has of ours, and the one about to go, counts as NET_SAVE_REQUEST_FRAMES still
+   to come. While saves are written the point is reached only by a burst of traffic
+   within one capture, briefly and untold; while they fail, or the store hangs, nothing
    keeps the stack's frames from running past the bank, after which a restart goes back
    behind frames sent. A run that starts with the state loaded has no reserve at all
    until its first save is written: it starts at the bank past what was written. */
@@ -43,7 +44,8 @@
    APS attempt, and the route requests of a discovery */
 #define NET_SAVE_REQUEST_FRAMES (1 + APS_MAX_FRAME_RETRIES + NWK_RREQ_TX_COUNT)
 /* the stack's own frames past the hold point: a quiet network's link status, four a
-   minute, for 16 minutes; fewer with relays and route discovery */
+   minute, for at most 16 minutes; each acknowledged frame a device sends costs one more,
+   so minutes in a network of a few dozen reporting devices, seconds in a busy one */
 #define NET_SAVE_STACK_RESERVE 64
 /* a hold not told unless a save failed or it lasted this long: a start's requests wait
    for its first save, which a store busy with the model's jobs on a slow card may take

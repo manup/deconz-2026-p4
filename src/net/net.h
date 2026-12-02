@@ -38,8 +38,8 @@
    wait queued once its counter reaches the hold point (NetSave_IsHeld). Once begun, a
    hold ends only when the caller gives a newer state, a save written, short of it.
    Not held are the frames the stack sends on its own: link status, route discovery,
-   relays of others' frames, and a joiner's keys; our requests' APS retries and route
-   discovery are counted in the hold point. The stack's frames run into the reserve it
+   relays of others' frames, the APS acknowledgements of devices' frames, and a joiner's
+   keys; our requests' APS retries and route discovery are counted in the hold point. The stack's frames run into the reserve it
    leaves, and past the bank while saves fail for long. */
 
 #include <stdint.h>

@@ -154,7 +154,9 @@ supervisor      component 0 … n-1 started in order, each within its deadline
   requests are held, queued, against what was written (or loaded, before the run's first
   save), where the network key's counter would come within `NET_SAVE_STACK_RESERVE` (64)
   of passing it plus the bank, so a restart never takes the counter back behind them
-  (`Net_Hold`, the owner, 2026-12-02); saves that are written never let it get there.
+  (`Net_Hold`, the owner, 2026-12-02). While saves are written only a burst of traffic
+  within one capture reaches it, briefly and untold; every start of a kept network holds
+  until its first save.
   The stack's own frames are not held: they run into the reserve, and past the bank
   while saves fail for long (`status.md` Z10).
 

@@ -12,8 +12,9 @@
 #include "net_save.h"
 
 DC_STATIC_ASSERT(net_save_margin_within_bank, NET_SAVE_COUNTER_MARGIN < ZB_STATE_COUNTER_BANK);
-/* saves that are written, due at the margin, leave room before the hold point for every
-   request the stack may have of ours, and for frames sent while a save is written */
+/* a save is due at the margin; the hold point lies past it by every request the stack
+   may have of ours and room for frames sent while the save is written, so only a burst
+   of more than that within one capture reaches it while saves are written */
 DC_STATIC_ASSERT(net_save_hold_past_margin, NET_SAVE_COUNTER_MARGIN + ZB_LIMIT_APS_TX * NET_SAVE_REQUEST_FRAMES <
                                                 ZB_STATE_COUNTER_BANK - NET_SAVE_STACK_RESERVE);
 
