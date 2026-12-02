@@ -55,6 +55,7 @@ typedef struct NetKeeper
     int isFinalAsked;
     int isFinalSaving;
     int isDueNow;               /* the network just came up: written at once */
+    int isFailing;              /* the last save failed, which was told */
     int hasWritten;
     uint32_t writtenAtMs;
     uint32_t capturedAtMs;

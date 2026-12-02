@@ -53,6 +53,7 @@ void NetKeeper_Init(NetKeeper *keeper, am_actor_id owner, uint32_t net)
     keeper->isFinalAsked = 0;
     keeper->isFinalSaving = 0;
     keeper->isDueNow = 0;
+    keeper->isFailing = 0;
     keeper->hasWritten = 0;
     keeper->writtenAtMs = 0;
     keeper->capturedAtMs = 0;
@@ -143,11 +144,21 @@ static NetKeeperResult netKeeperOnSaved(NetKeeper *keeper, Net *net, DcStatus st
         keeper->writtenAtMs = nowMs;
         keeper->stats.saves++;
         Net_Hold(net, 0);
+
+        if (keeper->isFailing)
+            DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_NET, "network 0 is saved again");
+
+        keeper->isFailing = 0;
     }
     else
     {
         keeper->stats.savesFailed++;
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_NET, "a save of network 0 failed; it is tried again");
+
+        if (!keeper->isFailing)
+            DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_NET,
+                       "a save of network 0 failed; it is tried again, told once until one is written");
+
+        keeper->isFailing = 1;
 
         /* a network never written is not kept: a restart forms another, which replays none of its frames */
         if (keeper->hasWritten)
