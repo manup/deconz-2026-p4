@@ -40,6 +40,7 @@ typedef struct NetActor
     NetActorConfig config;
     NetActorPhase phase;
     uint16_t commandTag;        /* the supervisor's last command's, which the report carries back */
+    int isJumped;               /* started from its kept state, the counter jumped: told once up */
     uint32_t sendsFailed;
     /* confirms not yet sent to the client, the oldest first: one whose message could
        not be made waits for the next turn, as the client counts its requests out until
@@ -283,6 +284,9 @@ static void netActorReportState(NetState state)
         s_netActor.phase = NET_ACTOR_RUNNING;
         Lifecycle_Report(RT_ACTOR_NET0, s_netActor.commandTag, LIFECYCLE_STARTED);
 
+        if (s_netActor.isJumped)
+            netActorLogJump();
+
         if (s_netActor.config.hasStore)
             NetKeeper_SaveSoon(&s_netActor.keeper);
     }
@@ -413,16 +417,10 @@ static void netActorStartNet(const NetSaved *saved)
         Net_Init(&s_netActor.net, netActorOnEvent, 0);
 
     s_netActor.phase = NET_ACTOR_STARTING;
+    s_netActor.isJumped = saved != 0;
 
     if (Net_Start(&s_netActor.net, &config, netActorNowMs()) != DC_OK)
-    {
         netActorFail("network 0 cannot start from its config");
-        return;
-    }
-
-    /* a kept network starts from its state as the keeper jumped it */
-    if (saved)
-        netActorLogJump();
 }
 
 static void netActorOnStart(void)
@@ -679,6 +677,7 @@ DcStatus NetActor_Init(const NetActorConfig *config)
 
     s_netActor.config = *config;
     s_netActor.phase = NET_ACTOR_IDLE;
+    s_netActor.isJumped = 0;
     s_netActor.sendsFailed = 0;
     s_netActor.pendingFirst = 0;
     s_netActor.pendingCount = 0;
