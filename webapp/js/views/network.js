@@ -531,7 +531,6 @@ export function create(root, {api, onSelect, onPin, onUnpin, onRenamed, reducedM
 
         for (const el of linkEls.values()) {
             const mine = selected !== null && (el.link.a === selected || el.link.b === selected);
-            setClass(el.line, 'is-mine', mine);
             setClass(el.line, 'is-dim', selected !== null && !mine);
         }
     }
