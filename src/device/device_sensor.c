@@ -204,7 +204,9 @@ static void deviceSensorMove(Devices *devices, ModelDevice *device, ModelResourc
 void DeviceSensor_ClientSet(Devices *devices, ModelDevice *device, ModelResource *resource, const ModelItem *item,
                             int64_t previous)
 {
-    if (item->def->name != devices->sensorNames.offset || item->type != MODEL_ITEM_INTEGER || item->number == previous)
+    /* a thermostat's offset is deCONZ v2's to write to it, whether its DDF writes it or not */
+    if (item->def->name != devices->sensorNames.offset || item->type != MODEL_ITEM_INTEGER ||
+        item->number == previous || resource->type == devices->sensorNames.thermostat)
         return;
 
     deviceSensorMove(devices, device, resource, devices->sensorNames.temperature, item->number - previous, 0);

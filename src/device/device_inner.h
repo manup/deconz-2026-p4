@@ -142,7 +142,7 @@ void DeviceSensor_Turn(Devices *devices, uint32_t nowMs);
 int DeviceSensor_Deadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs);
 /* An item of the sub-device a client set (Device_SetItem): a config/offset changed moves its
    state/temperature and state/humidity by as much at once, as deCONZ v2's REST does, the
-   humidity held within its range. */
+   humidity held within its range; a ZHAThermostat's moves nothing. */
 void DeviceSensor_ClientSet(Devices *devices, ModelDevice *device, ModelResource *resource, const ModelItem *item,
                             int64_t previous);
 

@@ -29,6 +29,7 @@ void Device_Init(Devices *devices, Model *model, const DeviceSink *sink)
     (void)DcAtoms_Add(model->atoms, DC_STR("config/offset"), &devices->sensorNames.offset);
     (void)DcAtoms_Add(model->atoms, DC_STR("state/temperature"), &devices->sensorNames.temperature);
     (void)DcAtoms_Add(model->atoms, DC_STR("state/humidity"), &devices->sensorNames.humidity);
+    (void)DcAtoms_Add(model->atoms, DC_STR("ZHAThermostat"), &devices->sensorNames.thermostat);
 }
 
 DeviceState *Device_StateOf(Devices *devices, const ModelDevice *device)

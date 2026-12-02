@@ -3560,6 +3560,59 @@ static void testOffsetAtOnce(void)
           "10300 less: the humidity held at 0, the temperature below 0");
 }
 
+/* Two thermostats: one whose offset no DDF writes, one whose DDF writes it to the device. */
+static const char s_ddfThermostat[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"TT1\", \"status\": \"Gold\", "
+    "\"subdevices\": [{\"type\": \"ZHAThermostat\", \"restapi\": \"/sensors\", "
+    "\"uuid\": [\"$address.ext\", \"0x01\", \"0x0201\"], "
+    "\"items\": [{\"name\": \"config/offset\"}, {\"name\": \"state/temperature\"}]}]}";
+static const char s_ddfThermostatWritten[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"TT2\", \"status\": \"Gold\", "
+    "\"subdevices\": [{\"type\": \"ZHAThermostat\", \"restapi\": \"/sensors\", "
+    "\"uuid\": [\"$address.ext\", \"0x01\", \"0x0201\"], "
+    "\"items\": [{\"name\": \"config/offset\", \"write\": {\"fn\": \"zcl:attr\", \"ep\": 1, \"cl\": \"0x0201\", "
+    "\"at\": \"0x0010\", \"dt\": \"0x28\", \"eval\": \"Item.val / 10\"}}, {\"name\": \"state/temperature\"}]}]}";
+
+/* deCONZ v2 sends a ZHAThermostat's offset to a branch of its own, which moves no temperature at
+   once, whether its DDF writes the offset or keeps it alone. */
+static void testThermostatOffset(void)
+{
+    const DdfDevice *ddf = 0;
+    uint32_t first;
+    int isLoaded;
+
+    testInit();
+    isLoaded = testBuiltInItem("/config_offset_item.json") && testBuiltInItem("/state_temperature_item.json");
+    first = s_ddf.entryCount;
+    isLoaded = isLoaded &&
+               DdfIndex_AddFile(&s_ddf, s_ddfThermostat, sizeof(s_ddfThermostat) - 1, "m/tt1.json",
+                                DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK &&
+               DdfLoad_CompileText(&s_ddfLoad, first, s_ddfThermostat, sizeof(s_ddfThermostat) - 1, &ddf) == DC_OK &&
+               DdfIndex_AddFile(&s_ddf, s_ddfThermostatWritten, sizeof(s_ddfThermostatWritten) - 1, "m/tt2.json",
+                                DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK &&
+               DdfLoad_CompileText(&s_ddfLoad, first + 1, s_ddfThermostatWritten, sizeof(s_ddfThermostatWritten) - 1,
+                                   &ddf) == DC_OK;
+    CHECK(isLoaded, "two thermostats' DDFs compiled");
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
+    testSetCommands();
+    testInterviewWith(1, "M", "TT1", s_doorSimple, sizeof(s_doorSimple));
+    testInterviewWith(2, "M", "TT2", s_doorSimple, sizeof(s_doorSimple));
+    CHECK(testClimateItem(1, "state/temperature") && testClimateItem(2, "state/temperature") &&
+              !Device_IsItemWritten(&s_test.devices, testClimateItem(1, "config/offset")) &&
+              Device_IsItemWritten(&s_test.devices, testClimateItem(2, "config/offset")),
+          "matched: the first's offset kept alone, the second's written to the device");
+
+    if (!testClimateItem(1, "state/temperature") || !testClimateItem(2, "state/temperature"))
+        return;
+
+    testReport16(1, 0x0402, 0x29, 2000);
+    testReport16(2, 0x0402, 0x29, 2000);
+    CHECK(testOffsetOf(1, 100) == MODEL_ITEM_CHANGED && testClimateItem(1, "state/temperature")->number == 2000,
+          "a thermostat's offset kept alone moves no temperature");
+    CHECK(testOffsetOf(2, 100) == MODEL_ITEM_CHANGED && testClimateItem(2, "state/temperature")->number == 2000,
+          "nor one its DDF writes, set as the client's");
+}
+
 /* A light's and a sensor's legacy id and name as its resources are made (model_rest_id.h): a
    kept row's id and name; a new light the lowest id free and legacy's "<type> <id>"; a new
    sensor an id after the largest its rows hold, named without its type's "ZHA". */
@@ -3719,6 +3772,7 @@ int main(void)
     testKeepRules();
     testDurationReset();
     testOffsetAtOnce();
+    testThermostatOffset();
     testLevelCommands();
     testCoveringCommands();
     testLockCommands();

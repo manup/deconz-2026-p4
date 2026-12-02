@@ -219,6 +219,7 @@ typedef struct DeviceSensorNames
     DcAtom offset;                  /* config/offset: moves temperature and humidity */
     DcAtom temperature;
     DcAtom humidity;
+    DcAtom thermostat;              /* ZHAThermostat: a sub-device of the type no offset moves */
 } DeviceSensorNames;
 
 /* The device layer's state, the caller's, beside the model it acts on, which outlives it. */
