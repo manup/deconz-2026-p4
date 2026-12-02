@@ -2,7 +2,8 @@
 
 Read this first. It points at the document that owns each subject and restates
 none of them. **If `AGENTS.local.md` exists, read it next**: it keeps the bench, its
-rules, its RCPs and what is under way, outside the tracked tree.
+rules and how to run p4 on it, outside the tracked tree. It holds current facts only,
+never a log of runs.
 
 ## Read before you
 
