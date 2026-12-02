@@ -380,8 +380,8 @@ static void testRestartKeepsNetwork(void)
 {
     static NetSaved captured;
     static NetSaved loaded;
+    static NetSaved restored;
     const NetEvent *joined;
-    Security_KeyState live;
     NetInfo first;
     SqlDb *db;
 
@@ -416,8 +416,9 @@ static void testRestartKeepsNetwork(void)
     CHECK(Net_State(&s_test.net) == NET_STATE_UP, "and comes up");
     CHECK(testLast(NET_EVENT_STATE)->info.panId == first.panId &&
           testLast(NET_EVENT_STATE)->info.extendedPanId == first.extendedPanId, "as the same network");
-    Net_Counters(&s_test.net, &live);
-    CHECK(live.outgoingFrameCounter[0] >= NetSave_RestartPoint(captured.state.keys[0].outgoingFrameCounter),
+    CHECK(Net_Capture(&s_test.net, &restored) == DC_OK &&
+              restored.state.keys[0].outgoingFrameCounter >=
+                  NetSave_RestartPoint(captured.state.keys[0].outgoingFrameCounter),
           "its network key's counter at least the jump and the bank past what was written");
 
     CHECK(testRouterAnswers(joined->joined.networkAddress, 21, 0x62),

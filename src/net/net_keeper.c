@@ -68,33 +68,40 @@ void NetKeeper_SaveSoon(NetKeeper *keeper)
     keeper->isDueNow = 1;
 }
 
-/* A network key's counter past the restart point of what was written, told once a run.
-   Not watched until the run's first save is answered: the run starts at that point of
-   what was loaded, and its frames pass it until a save is written. */
-static void netKeeperWatch(NetKeeper *keeper)
+/* A network key's counter captured past the restart point of what was written, told
+   once until a save is written. */
+static void netKeeperWatch(NetKeeper *keeper, uint32_t nowMs)
 {
-    Security_KeyState live;
+    if (keeper->save == NET_KEEPER_SAVING && (uint32_t)(nowMs - keeper->savingSinceMs) >= NET_KEEPER_SAVE_LATE_MS)
+        keeper->isWatching = 1;
 
-    if (keeper->isPassedTold || !keeper->hasWritten || (!keeper->hasSaved && !keeper->isFailing))
+    if (!keeper->isWatching || keeper->isPassedTold)
         return;
 
-    keeper->calls.counters(keeper->calls.context, &live);
-
-    if (!NetSave_HasPassed(&keeper->written.state, &live))
+    if (!NetSave_HasPassed(&keeper->written.state, &keeper->current.state))
         return;
 
     keeper->isPassedTold = 1;
     keeper->told |= NET_KEEPER_TELL_PASSED;
 }
 
+/* 1 when the network is to be captured: every NET_SAVE_CAPTURE_MS, and at once when it is
+   to be written now and no save is under way. */
+static int netKeeperIsCaptureDue(const NetKeeper *keeper, uint32_t nowMs)
+{
+    if (keeper->isDueNow && keeper->save == NET_KEEPER_IDLE)
+        return 1;
+
+    return (uint32_t)(nowMs - keeper->capturedAtMs) >= NET_SAVE_CAPTURE_MS;
+}
+
 void NetKeeper_Tick(NetKeeper *keeper, uint32_t nowMs)
 {
-    netKeeperWatch(keeper);
-
-    if (keeper->save != NET_KEEPER_IDLE)
+    /* the stop's last save captures its own */
+    if (keeper->save != NET_KEEPER_IDLE && keeper->save != NET_KEEPER_SAVING)
         return;
 
-    if (!keeper->isDueNow && (uint32_t)(nowMs - keeper->capturedAtMs) < NET_SAVE_CAPTURE_MS)
+    if (!netKeeperIsCaptureDue(keeper, nowMs))
         return;
 
     keeper->capturedAtMs = nowMs;
@@ -103,13 +110,20 @@ void NetKeeper_Tick(NetKeeper *keeper, uint32_t nowMs)
         return;
 
     keeper->stats.captures++;
+    netKeeperWatch(keeper, nowMs);
+
+    if (keeper->save != NET_KEEPER_IDLE)
+        return;
 
     if (!keeper->isDueNow &&
         !NetSave_IsDue(&keeper->written, keeper->hasWritten, &keeper->current, nowMs - keeper->writtenAtMs))
         return;
 
     if (netKeeperSubmitSave(keeper, NET_KEEPER_SAVING) == DC_OK)
+    {
         keeper->isDueNow = 0;
+        keeper->savingSinceMs = nowMs;
+    }
 }
 
 DcStatus NetKeeper_SaveFinal(NetKeeper *keeper)
@@ -168,12 +182,12 @@ static NetKeeperResult netKeeperOnSaved(NetKeeper *keeper, DcStatus status, uint
     NetKeeperSave was = keeper->save;
 
     keeper->save = NET_KEEPER_IDLE;
+    keeper->isWatching = 1;
 
     if (status == DC_OK)
     {
         keeper->written = keeper->lent;
         keeper->hasWritten = 1;
-        keeper->hasSaved = 1;
         keeper->writtenAtMs = nowMs;
         keeper->stats.saves++;
 
@@ -181,6 +195,7 @@ static NetKeeperResult netKeeperOnSaved(NetKeeper *keeper, DcStatus status, uint
             keeper->told |= NET_KEEPER_TELL_SAVED_AGAIN;
 
         keeper->isFailing = 0;
+        keeper->isPassedTold = 0;
     }
     else
     {

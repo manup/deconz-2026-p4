@@ -46,10 +46,11 @@ int NetSave_IsDue(const NetSaved *written, int hasWritten, const NetSaved *now, 
 
 /* The outgoing counter a restart from a network key's counter written comes back to. */
 uint32_t NetSave_RestartPoint(uint32_t written);
-/* 1 when a network key's counter ran past the restart point of what was written: a
-   restart from it would send counters already sent. Keys are matched by sequence
-   number; one never written has not passed. */
-int NetSave_HasPassed(const Zb_State *written, const Security_KeyState *live);
+/* 1 when a network key's counter captured now ran past the restart point of what was
+   written: a restart from it would send counters already sent. Keys are matched by
+   sequence number; one never written has not passed. A counter written within the jump
+   and the bank of the last is not judged here: its restart is refused. */
+int NetSave_HasPassed(const Zb_State *written, const Zb_State *now);
 /* Moves every network key's counter of a kept state on by the jump, at its start;
    DC_ERR_NO_SPACE, the state unchanged, when one lies within the jump and the bank of
    the last counter, which the stack would refuse to carry past: its network key must be

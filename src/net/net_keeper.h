@@ -23,9 +23,9 @@
 
    A save that fails is told once, and once more when one is written again. A network
    key's counter that ran past what a restart from the state written comes back to is
-   told once a run, from the counters as they run, whatever waits to be sent: watched
-   once the run's first save is answered, written or failed, as a start runs from that
-   very point until then.
+   told once until a save is written, from each capture, whatever waits to be sent. It
+   is watched once the run's first save is answered or out NET_KEEPER_SAVE_LATE_MS: a
+   start runs from that very point of what was loaded until then.
 
    The keeper reaches the store and the network through calls the actor gives, and
    says what is to be logged as NET_KEEPER_TELL_* bits, so a suite turns it alone. */
@@ -36,6 +36,9 @@
 
 #define NET_KEEPER_TAG_LOAD 1
 #define NET_KEEPER_TAG_SAVE 2
+/* a save out this long opens the counter's watch as an answer would: a first save that
+   hangs is not waited for */
+#define NET_KEEPER_SAVE_LATE_MS 10000
 
 /* What there is to tell, for the actor's log. */
 #define NET_KEEPER_TELL_SAVE_FAILED 0x01    /* a save failed: told once until one is written */
@@ -56,13 +59,12 @@ typedef enum NetKeeperResult
 } NetKeeperResult;
 
 /* The keeper's calls on the store and the network: the actor's give them to
-   Store_Submit and to Net (submit, Net_Capture, Net_Counters); a suite's are its own. */
+   Store_Submit and to Net_Capture; a suite's are its own. */
 typedef struct NetKeeperCalls
 {
     void *context;
     DcStatus (*submit)(void *context, uint16_t tag, StoreJob *job);
     DcStatus (*capture)(void *context, NetSaved *out);
-    void (*counters)(void *context, Security_KeyState *live);
 } NetKeeperCalls;
 
 /* Where the keeper's saves stand. */
@@ -92,10 +94,11 @@ typedef struct NetKeeper
     int isDueNow;               /* the network just came up: written at once */
     int isFailing;              /* the last save failed, which was told */
     int hasWritten;
-    int hasSaved;               /* a save of this run written */
-    int isPassedTold;
+    int isWatching;             /* a save of this run answered, or out too long */
+    int isPassedTold;           /* told since the last save written */
     uint32_t writtenAtMs;
     uint32_t capturedAtMs;
+    uint32_t savingSinceMs;
     uint32_t told;              /* NET_KEEPER_TELL_* not yet taken */
     NetKeeperStats stats;
     NetSaved loaded;            /* as read, then as the network starts from it: jumped */
@@ -112,7 +115,8 @@ const NetSaved *NetKeeper_Loaded(const NetKeeper *keeper);
 
 /* The network came up: it is written at the next tick, whatever the policy says. */
 void NetKeeper_SaveSoon(NetKeeper *keeper);
-/* Watches the counters, captures the running network every NET_SAVE_CAPTURE_MS and saves it when due. */
+/* Captures the running network every NET_SAVE_CAPTURE_MS, a save under way or not, watches
+   its counter and saves it when due. */
 void NetKeeper_Tick(NetKeeper *keeper, uint32_t nowMs);
 /* Saves the network now, for the stop: DC_OK and NET_KEEPER_FINAL_SAVED follows;
    anything else when it cannot be captured or the store refuses it, told, and the stop

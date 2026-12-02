@@ -100,12 +100,6 @@ int NetSave_IsDue(const NetSaved *written, int hasWritten, const NetSaved *now, 
     return Dc_memcmp(&written->state, &now->state, sizeof(now->state)) != 0;
 }
 
-/* 1 when counter reached point, read as a distance across the wrap: one behind is not */
-static int netSaveReached(uint32_t counter, uint32_t point)
-{
-    return (uint32_t)(counter - point) < 0x80000000;
-}
-
 /* The counter written for the key of keySeqNumber: 0 when none was written. */
 static int netSaveWrittenKey(const Zb_State *written, uint8_t keySeqNumber, uint32_t *counter)
 {
@@ -128,16 +122,16 @@ uint32_t NetSave_RestartPoint(uint32_t written)
     return written + NET_START_COUNTER_JUMP + ZB_STATE_COUNTER_BANK;
 }
 
-int NetSave_HasPassed(const Zb_State *written, const Security_KeyState *live)
+int NetSave_HasPassed(const Zb_State *written, const Zb_State *now)
 {
     uint32_t counter;
     uint32_t i;
 
-    /* the next counter to be sent is live's: past the restart point once it is beyond it */
-    for (i = 0; i < live->keyCount; i++)
+    /* the next counter to be sent is now's: past the restart point once it is beyond it */
+    for (i = 0; i < now->keyCount; i++)
     {
-        if (netSaveWrittenKey(written, live->keySeqNumber[i], &counter) &&
-            netSaveReached(live->outgoingFrameCounter[i], NetSave_RestartPoint(counter) + 1))
+        if (netSaveWrittenKey(written, now->keys[i].keySeqNumber, &counter) &&
+            now->keys[i].outgoingFrameCounter > NetSave_RestartPoint(counter))
             return 1;
     }
 

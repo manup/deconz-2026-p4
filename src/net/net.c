@@ -658,11 +658,6 @@ DcStatus Net_Forget(Net *net, uint64_t ieee)
     return DC_OK;
 }
 
-void Net_Counters(Net *net, Security_KeyState *out)
-{
-    Security_Snapshot(Zb_LayersSecurity(Zb_CoreLayers(Zb_StackCore(&net->stack))), out);
-}
-
 NetState Net_State(const Net *net)
 {
     return net->state;

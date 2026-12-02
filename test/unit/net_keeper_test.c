@@ -10,10 +10,11 @@
 
 /* src/net/net_keeper, turned alone through the calls the suite gives it: the state
    loaded taken as written, saves that fail, told once, and are written again, a counter
-   past the restart point told once a run, the start's jump and its refusal, and the last
-   save before a stop. The store and the network are the suite's: the jobs never run,
-   and their answers are the suite's; the network's counter is one network key's, which
-   a capture and the counters both read. */
+   past the restart point told once until a save is written, watched once the first save
+   is answered or late, the start's jump and its refusal, and the last save before a
+   stop. The store and the network are the suite's: the jobs never run, and their
+   answers are the suite's; the network's counter is one network key's, which a capture
+   reads. */
 
 #include <string.h>
 #include "harness.h"
@@ -25,7 +26,7 @@
 typedef struct Test
 {
     NetKeeper keeper;
-    NetSaved live;                  /* what a capture gives; its key's counter what the counters give */
+    NetSaved live;                  /* what a capture gives */
     uint32_t nowMs;
     uint32_t submits;
     uint16_t lastTag;
@@ -51,15 +52,7 @@ static DcStatus testCapture(void *context, NetSaved *out)
     return s_test.captureStatus;
 }
 
-static void testCounters(void *context, Security_KeyState *live)
-{
-    (void)context;
-    memset(live, 0, sizeof(*live));
-    live->keyCount = 1;
-    live->outgoingFrameCounter[0] = s_test.live.state.keys[0].outgoingFrameCounter;
-}
-
-static const NetKeeperCalls s_calls = { 0, testSubmit, testCapture, testCounters };
+static const NetKeeperCalls s_calls = { 0, testSubmit, testCapture };
 
 static void testInit(void)
 {
@@ -171,7 +164,8 @@ static void testNotPassedAtStart(void)
 }
 
 /* A start whose saves fail: every frame it sends lies past where a restart comes back
-   to, the restart point of what was loaded, told once. */
+   to, the restart point of what was loaded, told once until a save is written; a later
+   outage is told again. */
 static void testPassedFailingFromStart(void)
 {
     testInit();
@@ -179,15 +173,24 @@ static void testPassedFailingFromStart(void)
     NetKeeper_SaveSoon(&s_test.keeper);
     (void)testTick(0);
     CHECK(testSaved(DC_ERR_IO) == NET_KEEPER_TELL_SAVE_FAILED, "a start's first save fails");
-    CHECK(testTick(1) == 0, "its counter at the restart point of what was loaded, no frame sent: nothing passed");
+    CHECK(testTick(NET_SAVE_CAPTURE_MS) == 0,
+          "its counter at the restart point of what was loaded, no frame sent: nothing passed");
     testRun(1);
-    CHECK(testTick(1) == NET_KEEPER_TELL_PASSED, "a frame sent from there: a restart would send it again, told");
+    CHECK(testTick(NET_SAVE_CAPTURE_MS) == NET_KEEPER_TELL_PASSED,
+          "a frame sent from there: a restart would send it again, told");
     testRun(100);
     CHECK(testTick(NET_SAVE_CAPTURE_MS) == 0, "once");
+
+    CHECK(testSaved(DC_OK) == NET_KEEPER_TELL_SAVED_AGAIN, "a save written: saved again");
+    testSaveDue();
+    CHECK(testSaved(DC_ERR_IO) == NET_KEEPER_TELL_SAVE_FAILED, "a long outage later");
+    testRun(NET_START_COUNTER_JUMP + ZB_STATE_COUNTER_BANK);
+    CHECK(testTick(NET_SAVE_CAPTURE_MS) == NET_KEEPER_TELL_PASSED,
+          "past the restart point of the save written: told again, the start's brief failure using nothing up");
 }
 
 /* Saves fail in a run that wrote some: the counter told passed only beyond the jump and
-   the bank past what was written, once a run, whatever comes after. */
+   the bank past what was written, once in the outage, whatever comes after. */
 static void testPassedInOutage(void)
 {
     testInit();
@@ -197,17 +200,13 @@ static void testPassedInOutage(void)
     testSaveDue();
     CHECK(testSaved(DC_ERR_IO) == NET_KEEPER_TELL_SAVE_FAILED, "a save fails");
     testRun(ZB_STATE_COUNTER_BANK);
-    CHECK(testTick(1) == 0, "frames past the bank, which the next start's jump covers: not passed");
+    CHECK(testTick(NET_SAVE_CAPTURE_MS) == 0, "frames past the bank, which the next start's jump covers: not passed");
     testRun(NET_START_COUNTER_JUMP);
-    CHECK(testTick(1) == NET_KEEPER_TELL_PASSED, "past the jump too: past what a restart comes back to, told");
+    CHECK(testTick(NET_SAVE_CAPTURE_MS) == NET_KEEPER_TELL_PASSED,
+          "past the jump too, a save under way: past what a restart comes back to, told");
+    testRun(100);
     CHECK(testTick(NET_SAVE_CAPTURE_MS) == 0, "once");
-
-    (void)testTick(NET_SAVE_CAPTURE_MS);
-    CHECK(testSaved(DC_OK) == NET_KEEPER_TELL_SAVED_AGAIN, "a save written: saved again");
-    testSaveDue();
-    CHECK(testSaved(DC_ERR_IO) == NET_KEEPER_TELL_SAVE_FAILED, "a second outage");
-    testRun(NET_START_COUNTER_JUMP + ZB_STATE_COUNTER_BANK);
-    CHECK(testTick(1) == 0, "past the restart point again: told once a run, not again");
+    CHECK(testSaved(DC_ERR_IO) == 0 && testTick(NET_SAVE_CAPTURE_MS) == 0, "not again while saves go on failing");
 }
 
 /* The store hangs: a save asked and never answered, the counter watched all the same. */
@@ -220,7 +219,22 @@ static void testPassedStoreHung(void)
     testRun(NET_SAVE_COUNTER_MARGIN);
     CHECK(testTick(NET_SAVE_CAPTURE_MS) == 0 && s_test.keeper.save == NET_KEEPER_SAVING, "a save asked, never answered");
     testRun(NET_START_COUNTER_JUMP + ZB_STATE_COUNTER_BANK);
-    CHECK(testTick(1) == NET_KEEPER_TELL_PASSED, "the counter past the restart point: told");
+    CHECK(testTick(NET_SAVE_CAPTURE_MS) == NET_KEEPER_TELL_PASSED, "the counter past the restart point: told");
+}
+
+/* A run's first save that hangs is not waited for: once it is late, the counter is
+   watched as if it had failed. */
+static void testHungFirstSave(void)
+{
+    testInit();
+    testLoadAndStart();
+    NetKeeper_SaveSoon(&s_test.keeper);
+    CHECK(testTick(0) == 0 && s_test.keeper.save == NET_KEEPER_SAVING, "up: the first save asked, never answered");
+    testRun(1);
+    CHECK(testTick(NET_SAVE_CAPTURE_MS) == 0, "a frame past where the run started, the save just out: not watched");
+    CHECK(testTick(NET_KEEPER_SAVE_LATE_MS - 2 * NET_SAVE_CAPTURE_MS) == 0, "nor a capture before it is late");
+    CHECK(testTick(NET_SAVE_CAPTURE_MS) == NET_KEEPER_TELL_PASSED,
+          "late: watched, and the frame past what a restart comes back to told");
 }
 
 /* The jump is the kept network's alone: a new one starts from nothing, and a kept one
@@ -327,6 +341,7 @@ int main(void)
     testPassedFailingFromStart();
     testPassedInOutage();
     testPassedStoreHung();
+    testHungFirstSave();
     testJumpAtStart();
     testFinalFailed();
     return Harness_Finish("unit.net_keeper");

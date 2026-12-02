@@ -8,9 +8,9 @@
  *
  */
 
-/* src/net/net_save: when a network key's counter passed what a restart from the state
-   last written comes back to, keys matched by sequence number, across the counter's
-   wrap; a start's jump, and its refusal near the last counter. The keys are made up. */
+/* src/net/net_save: when a network key's counter captured passed what a restart from
+   the state last written comes back to, keys matched by sequence number; a start's
+   jump, and its refusal near the last counter. The keys are made up. */
 
 #include <string.h>
 #include "harness.h"
@@ -19,13 +19,13 @@
 #define TEST_PLUG_IEEE 0x00124B0000000001u
 
 static Zb_State s_written;
-static Security_KeyState s_live;
+static Zb_State s_now;
 
-/* Two network keys and a link key written; live as written. */
+/* Two network keys and a link key written; now as written. */
 static void testSetUp(void)
 {
     memset(&s_written, 0, sizeof(s_written));
-    memset(&s_live, 0, sizeof(s_live));
+    memset(&s_now, 0, sizeof(s_now));
     s_written.keyCount = 2;
     s_written.keys[0].keySeqNumber = 0;
     s_written.keys[0].outgoingFrameCounter = 1000;
@@ -34,38 +34,30 @@ static void testSetUp(void)
     s_written.pairCount = 1;
     s_written.pairs[0].deviceIeee = TEST_PLUG_IEEE;
     s_written.pairs[0].outgoingFrameCounter = 20;
-
-    s_live.keyCount = 2;
-    s_live.keySeqNumber[0] = 0;
-    s_live.outgoingFrameCounter[0] = 1000;
-    s_live.keySeqNumber[1] = 1;
-    s_live.outgoingFrameCounter[1] = 50000;
-    s_live.keyPairCount = 1;
-    s_live.keyPairDeviceIeee[0] = TEST_PLUG_IEEE;
-    s_live.keyPairOutgoingFrameCounter[0] = 20;
+    s_now = s_written;
 }
 
 static void testKeyBySequenceNumber(void)
 {
     testSetUp();
-    s_live.keyCount = 1;
-    s_live.keySeqNumber[0] = 1;
-    s_live.outgoingFrameCounter[0] = NetSave_RestartPoint(1000) + 1;
-    CHECK(!NetSave_HasPassed(&s_written, &s_live),
+    s_now.keyCount = 1;
+    s_now.keys[0].keySeqNumber = 1;
+    s_now.keys[0].outgoingFrameCounter = NetSave_RestartPoint(1000) + 1;
+    CHECK(!NetSave_HasPassed(&s_written, &s_now),
           "a key is judged against its own sequence number's counter, not its index's");
-    s_live.outgoingFrameCounter[0] = NetSave_RestartPoint(50000) + 1;
-    CHECK(NetSave_HasPassed(&s_written, &s_live), "and past that one's restart point it passed");
+    s_now.keys[0].outgoingFrameCounter = NetSave_RestartPoint(50000) + 1;
+    CHECK(NetSave_HasPassed(&s_written, &s_now), "and past that one's restart point it passed");
 
-    s_live.keySeqNumber[0] = 7;
-    CHECK(!NetSave_HasPassed(&s_written, &s_live), "a key never written has not: a restart does not bring it back");
+    s_now.keys[0].keySeqNumber = 7;
+    CHECK(!NetSave_HasPassed(&s_written, &s_now), "a key never written has not: a restart does not bring it back");
 }
 
 /* A link key's counter, which a joiner's key exchange moves, is the stack's bank's alone. */
 static void testLinkKeysNotPassed(void)
 {
     testSetUp();
-    s_live.keyPairOutgoingFrameCounter[0] = NetSave_RestartPoint(20) + 100;
-    CHECK(!NetSave_HasPassed(&s_written, &s_live), "a link key's counter far past is not told as passed");
+    s_now.pairs[0].outgoingFrameCounter = NetSave_RestartPoint(20) + 100;
+    CHECK(!NetSave_HasPassed(&s_written, &s_now), "a link key's counter far past is not told as passed");
 }
 
 /* A restart comes back at the jump and the bank past what was written; once a frame
@@ -75,18 +67,15 @@ static void testPassed(void)
     testSetUp();
     CHECK(NetSave_RestartPoint(1000) == 1000 + NET_START_COUNTER_JUMP + ZB_STATE_COUNTER_BANK,
           "a restart comes back the jump and the bank past what was written");
-    s_live.outgoingFrameCounter[0] = 1000 + ZB_STATE_COUNTER_BANK + 1;
-    CHECK(!NetSave_HasPassed(&s_written, &s_live), "a frame past the bank alone, the jump covers it: not passed");
-    s_live.outgoingFrameCounter[0] = 900;
-    CHECK(!NetSave_HasPassed(&s_written, &s_live), "a counter behind what was written is not read as far past it");
-    s_live.outgoingFrameCounter[0] = NetSave_RestartPoint(1000);
-    CHECK(!NetSave_HasPassed(&s_written, &s_live), "a counter at the restart point, as a start leaves it: not passed");
-    s_live.outgoingFrameCounter[0] = NetSave_RestartPoint(1000) + 1;
-    CHECK(NetSave_HasPassed(&s_written, &s_live), "one frame sent from there: passed");
+    s_now.keys[0].outgoingFrameCounter = 1000 + ZB_STATE_COUNTER_BANK + 1;
+    CHECK(!NetSave_HasPassed(&s_written, &s_now), "a frame past the bank alone, the jump covers it: not passed");
+    s_now.keys[0].outgoingFrameCounter = 900;
+    CHECK(!NetSave_HasPassed(&s_written, &s_now), "a counter behind what was written is not read as far past it");
+    s_now.keys[0].outgoingFrameCounter = NetSave_RestartPoint(1000);
+    CHECK(!NetSave_HasPassed(&s_written, &s_now), "a counter at the restart point, as a start leaves it: not passed");
+    s_now.keys[0].outgoingFrameCounter = NetSave_RestartPoint(1000) + 1;
+    CHECK(NetSave_HasPassed(&s_written, &s_now), "one frame sent from there: passed");
 
-    s_written.keys[0].outgoingFrameCounter = 0xFFFFFFF0u;
-    s_live.outgoingFrameCounter[0] = NetSave_RestartPoint(0xFFFFFFF0u) + 1;
-    CHECK(s_live.outgoingFrameCounter[0] < 0xFFFFFFF0u && NetSave_HasPassed(&s_written, &s_live), "across the wrap too");
 }
 
 /* Every start of a kept network moves its network keys' counters on by the jump, or

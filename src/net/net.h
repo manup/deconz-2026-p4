@@ -175,9 +175,6 @@ DcStatus Net_PermitJoin(Net *net, uint8_t seconds);
    window is the stack's: a new join through the coordinator clears it. */
 DcStatus Net_Forget(Net *net, uint64_t ieee);
 
-/* The outgoing counters as they run, the keys' and the link keys'. */
-void Net_Counters(Net *net, Security_KeyState *out);
-
 NetState Net_State(const Net *net);
 const NetStats *Net_Stats(const Net *net);
 uint32_t Net_Outstanding(const Net *net);

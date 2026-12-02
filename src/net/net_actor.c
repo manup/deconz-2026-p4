@@ -183,13 +183,7 @@ static DcStatus netActorKeeperCapture(void *context, NetSaved *out)
     return Net_Capture(&s_netActor.net, out);
 }
 
-static void netActorKeeperCounters(void *context, Security_KeyState *live)
-{
-    (void)context;
-    Net_Counters(&s_netActor.net, live);
-}
-
-static const NetKeeperCalls s_keeperCalls = { 0, netActorKeeperSubmit, netActorKeeperCapture, netActorKeeperCounters };
+static const NetKeeperCalls s_keeperCalls = { 0, netActorKeeperSubmit, netActorKeeperCapture };
 
 static struct am_message *netActorNewMessage(am_msg_id id)
 {
