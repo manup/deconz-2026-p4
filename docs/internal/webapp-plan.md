@@ -163,6 +163,8 @@ webapp/
                     calls, legacy's changes (graphics-plan.md)
   js/grph.js, grph-pose.js, grph-paint.js
                     a graphic's file, its pose, its painting on a canvas (graphics-plan.md)
+  js/camera.js      pure: where the Plan page sees its plan from, what a pinch, a wheel, a
+                    drag or a key does to it (graphics-plan.md)
   js/theme.js       pure: the theme shown, the one switched to or the system's
   js/theme-early.js a classic script in the head: the theme switched to, set before the page
                     is drawn
@@ -176,13 +178,13 @@ webapp/
   js/format.js      pure: digits grouped with a space, bytes as KiB and MiB, durations
   js/dom.js         h(tag, attrs, children): elements and textContent, never innerHTML
   js/views/status.js, joining.js, unlock.js, key.js, theme.js, traffic.js, tabs.js, map.js, memory.js,
-                    counters.js, devices.js, network.js, plan.js
+                    counters.js, devices.js, network.js, plan.js, plan-rooms.js
   js/views/device-controls.js
                     a device's switch and sliders, the Devices table's and the map panel's
   js/views/device-delete.js
                     a device's Delete, asked once more in place (delete-plan.md), the same two
                     each create(root) → {update(state)}, changing only what changed
-  test/*.test.js    format.js, state.js, route.js, values.js, controls.js, and live.js and
+  test/*.test.js    format.js, state.js, route.js, values.js, controls.js, camera.js, and live.js and
                     api.js on a fake socket, clock, fetch and storage, under node --test
 ```
 
