@@ -34,10 +34,11 @@
 
    The devices not on the plan the page names (setUnplaced) are rows above the rooms'. One
    dragged from there and dropped on the canvas, where nothing over it takes the pointer,
-   is handed to onPin with the plan's point under the drop; dropped anywhere else, nothing
-   is. One pressed, or Enter on it, is handed to onPin with the point the view is centred
-   on, or will be once it has eased there. The page's plan with marks added or taken away,
-   its file the same, is drawn on as it was (extend).
+   is handed to onPin with the plan's point under the drop, onPin saying whether it was
+   placed; dropped anywhere else, nothing is. Enter on one hands it to onPin with the point
+   the view is centred on, or will be once it has eased there. What was placed is said to a
+   screen reader (announce). The page's plan with marks added or taken away, its file the
+   same, is drawn on as it was (extend).
 
    A press on a mark's name, or on a mark that takes no gesture of its own, chooses it,
    onSelect told its chain, and the chosen mark's label is set in ink, its words in the
@@ -128,8 +129,7 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
         canDrop: (x, y) => dropPoint(x, y) !== null,
         onDrop(key, x, y) {
             const point = dropPoint(x, y);
-            if (point && onPin)
-                onPin(key, point);
+            return Boolean(point && onPin && onPin(key, point));
         },
         onPlace(key) {
             if (camera && onPin)
@@ -1140,6 +1140,11 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
         /* The devices not on the plan, [{key, name}], as rows above the rooms'. */
         setUnplaced(rows) {
             rail.drawUnplaced(rows);
+        },
+
+        /* Words for a screen reader, as a device placed. */
+        announce(text) {
+            rail.announce(text);
         },
 
         /* An instance's inputs by name: those that changed are given to it. */

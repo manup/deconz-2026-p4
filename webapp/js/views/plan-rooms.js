@@ -13,28 +13,30 @@
    shown; the room most in view is marked current.
 
    Above the rooms, in a list of their own, the devices not on the plan, a row each, its
-   name alone; the list takes no room while there are none. A row pressed and dragged past
-   DRAG_PX, by a mouse, a pen or a finger, takes a ghost of the device with it, a ring where
-   its mark would go and its name; let go, the row's device is handed to onDrop with the
-   point of the window it was let go at, and wherever that is the drag is no click. Escape,
-   or the browser taking the gesture for a scroll, ends it with nothing handed on. A press
-   with no drag, or Enter on the row, hands its device to onPlace; the focus then goes to
-   the row beside it, or, with none left, to onLeave. canDrop(x, y) says whether a point of
-   the window takes a drop, the ghost in full while it does. */
+   name and a faint grip; the list takes no room while there are none. A row is dragged as
+   row-drag.js steps it, by a mouse, a pen or a finger: a ghost of the device follows, a ring
+   where its mark would go and its name, in full where canDrop(x, y) says a point of the
+   window takes a drop. Let go there, the device is handed to onDrop with that point; Enter
+   on a row hands its device to onPlace. A click or a tap places nothing. Once a device is
+   placed its row goes, and the focus goes to the row beside it, or, with none left, to
+   onLeave; what was placed is said to a screen reader (announce). */
 
-import {h, keyed, setClass, setText} from '../dom.js';
+import {h, keyed, setClass, setText, svg} from '../dom.js';
+import {dragStep} from '../row-drag.js';
 
-const DRAG_PX = 6;                      /* a press that moves less is a click */
 const HINT_ID = 'plan-unplaced-hint';
+const HINT = 'Drag it onto the plan to place it there, or press Enter to place it in the middle of the view.';
+const GRIP = 'M3 3h.01M7 3h.01M3 8h.01M7 8h.01M3 13h.01M7 13h.01';
 
 export function create({onPick, onDrop, onPlace, onLeave, canDrop}) {
     const list = h('ul', {class: 'plan-rooms', 'aria-label': 'Rooms'});
     const unplaced = h('ul', {class: 'plan-unplaced', 'aria-label': 'Not on the plan', hidden: true});
-    const hint = h('p', {id: HINT_ID, hidden: true},
-                   'Drag it onto the plan to place it there, or press Enter to place it in the middle of the view.');
+    const hint = h('p', {id: HINT_ID, hidden: true}, HINT);
+    const status = h('p', {class: 'visually-hidden', role: 'status'});
     let current = null;
-    let drag = null;                    /* {key, name, id, x, y, ghost}: a row pressed, ghost null until it moves */
-    let isAfterDrag = false;            /* the click a drag's release makes is none */
+    let drag = null;                    /* the drag as row-drag.js steps it */
+    let pressed = null;                 /* the row's button it began on */
+    let ghost = null;
 
     function drawCurrent() {
         for (const button of list.querySelectorAll('.plan-room')) {
@@ -45,111 +47,126 @@ export function create({onPick, onDrop, onPlace, onLeave, canDrop}) {
         }
     }
 
-    /* The ghost where the pointer is, in full over a point that takes a drop. */
-    function follow(x, y) {
-        drag.ghost.style.transform = `translate(${x}px, ${y}px)`;
-        setClass(drag.ghost, 'is-over', canDrop(x, y));
-    }
+    /* Where the focus goes once button's device is placed and its row gone: to the row
+       beside it, or with none left to onLeave. Found before, as the row goes. */
+    function focusAfter(button) {
+        const li = button.parentElement;
+        const beside = li && (li.nextElementSibling || li.previousElementSibling);
 
-    function onMove(event) {
-        if (!drag || event.pointerId !== drag.id)
-            return;
-
-        if (!drag.ghost) {
-            if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < DRAG_PX)
+        return () => {
+            if (button.isConnected)
                 return;
-            drag.ghost = h('div', {class: 'plan-ghost', 'aria-hidden': 'true'},
-                           h('span', {class: 'plan-ghost-ring'}), h('span', {class: 'plan-ghost-name'}, drag.name));
-            document.body.append(drag.ghost);
-            document.body.classList.add('is-placing');
-        }
-
-        event.preventDefault();
-        follow(event.clientX, event.clientY);
+            if (beside && beside.isConnected)
+                beside.firstChild.focus();
+            else
+                onLeave();
+        };
     }
 
-    function onUp(event) {
-        if (!drag || event.pointerId !== drag.id)
-            return;
-
-        const {key, ghost} = drag;
-        end();
-        if (ghost) {
-            isAfterDrag = true;
-            setTimeout(() => {
-                isAfterDrag = false;
-            }, 0);
-            onDrop(key, event.clientX, event.clientY);
-        }
-    }
-
-    function onCancel(event) {
-        if (drag && event.pointerId === drag.id)
-            end();
-    }
-
-    function onKey(event) {
+    const onMove = (event) => step({type: 'move', id: event.pointerId, x: event.clientX, y: event.clientY,
+                                     buttons: event.buttons}, event);
+    const onUp = (event) => step({type: 'up', id: event.pointerId, x: event.clientX, y: event.clientY}, event);
+    const onCancel = (event) => step({type: 'cancel', id: event.pointerId}, event);
+    const onBlur = (event) => step({type: 'blur'}, event);
+    const onKey = (event) => {
         if (event.key === 'Escape' && drag) {
             event.preventDefault();
-            end();
+            step({type: 'escape'}, event);
         }
+    };
+
+    /* A step of the drag, and what it asks done. */
+    function step(event, domEvent) {
+        const before = drag;
+        const next = dragStep(drag, event);
+        drag = next.drag;
+
+        for (const todo of next.todo) {
+            switch (todo.do) {
+            case 'arm':
+                try {
+                    pressed.setPointerCapture(todo.id);
+                } catch {
+                    /* a pointer the browser does not know: the window's listeners follow it all the same */
+                }
+                window.addEventListener('pointermove', onMove);
+                window.addEventListener('pointerup', onUp);
+                window.addEventListener('pointercancel', onCancel);
+                window.addEventListener('blur', onBlur);
+                window.addEventListener('keydown', onKey, true);
+                break;
+            case 'ghost':
+                if (!ghost) {
+                    ghost = h('div', {class: 'plan-ghost', 'aria-hidden': 'true'},
+                              h('span', {class: 'plan-ghost-ring'}), h('span', {class: 'plan-ghost-name'}, before.name));
+                    document.body.append(ghost);
+                    document.body.classList.add('is-placing');
+                }
+                ghost.style.transform = `translate(${todo.x}px, ${todo.y}px)`;
+                setClass(ghost, 'is-over', canDrop(todo.x, todo.y));
+                domEvent.preventDefault();
+                break;
+            case 'end':
+                if (ghost) {
+                    ghost.remove();
+                    ghost = null;
+                    document.body.classList.remove('is-placing');
+                }
+                try {
+                    if (pressed && pressed.hasPointerCapture && pressed.hasPointerCapture(todo.id))
+                        pressed.releasePointerCapture(todo.id);
+                } catch {
+                    /* let go already */
+                }
+                window.removeEventListener('pointermove', onMove);
+                window.removeEventListener('pointerup', onUp);
+                window.removeEventListener('pointercancel', onCancel);
+                window.removeEventListener('blur', onBlur);
+                window.removeEventListener('keydown', onKey, true);
+                break;
+            case 'drop': {
+                const refocus = focusAfter(pressed);
+                if (onDrop(todo.key, todo.x, todo.y))
+                    refocus();
+                break;
+            }
+            }
+        }
+
+        if (!drag)
+            pressed = null;
     }
 
-    /* The drag over: its ghost and its listeners gone. */
-    function end() {
-        if (drag && drag.ghost) {
-            drag.ghost.remove();
-            document.body.classList.remove('is-placing');
-        }
-        drag = null;
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        window.removeEventListener('pointercancel', onCancel);
-        window.removeEventListener('keydown', onKey, true);
-    }
-
-    /* A device's row: pressed, a drag begins; clicked, or Enter on it, it is placed. */
+    /* A device's row: pressed, a drag is armed; Enter places it. */
     function unplacedRow() {
-        const button = h('button', {type: 'button', class: 'plan-unplaced-row', 'aria-describedby': HINT_ID},
-                         h('span', {class: 'plan-room-name'}));
+        const grip = svg('svg', {class: 'plan-unplaced-grip', viewBox: '0 0 10 16', 'aria-hidden': 'true'}, svg('path', {d: GRIP}));
+        const button = h('button', {type: 'button', class: 'plan-unplaced-row', 'aria-describedby': HINT_ID, title: HINT},
+                         h('span', {class: 'plan-room-name'}), grip);
 
         button.addEventListener('pointerdown', (event) => {
-            if (event.button !== 0 || drag)
+            if (drag)
                 return;
-            drag = {key: button.dataset.key, name: button.textContent, id: event.pointerId,
-                    x: event.clientX, y: event.clientY, ghost: null};
-            try {
-                button.setPointerCapture(event.pointerId);
-            } catch {
-                /* a pointer the browser does not know: the window's listeners follow it all the same */
-            }
-            window.addEventListener('pointermove', onMove);
-            window.addEventListener('pointerup', onUp);
-            window.addEventListener('pointercancel', onCancel);
-            window.addEventListener('keydown', onKey, true);
+            pressed = button;
+            step({type: 'down', key: button.dataset.key, name: button.firstChild.textContent, id: event.pointerId,
+                  x: event.clientX, y: event.clientY, button: event.button}, event);
+            if (!drag)
+                pressed = null;
         });
 
-        button.addEventListener('click', () => {
-            if (isAfterDrag)
+        button.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
                 return;
-
-            const li = button.parentElement;
-            const beside = li.nextElementSibling || li.previousElementSibling;
+            event.preventDefault();
+            const refocus = focusAfter(button);
             onPlace(button.dataset.key);
-
-            if (!button.isConnected) {
-                if (beside && beside.isConnected)
-                    beside.firstChild.focus();
-                else
-                    onLeave();
-            }
+            refocus();
         });
 
         return h('li', {}, button);
     }
 
     return {
-        elements: [unplaced, list, hint],
+        elements: [unplaced, list, hint, status],
 
         /* The rows, [{key, name}], each room's picture painted by paintThumb(key, canvas). */
         draw(rooms, paintThumb) {
@@ -177,7 +194,13 @@ export function create({onPick, onDrop, onPlace, onLeave, canDrop}) {
             unplaced.hidden = rows.length === 0;
 
             if (drag && !rows.some((row) => row.key === drag.key))
-                end();
+                step({type: 'cancel', id: drag.id}, null);
+        },
+
+        /* Words for a screen reader, as a placement's. */
+        announce(text) {
+            setText(status, '');
+            setText(status, text);
         },
 
         /* The room most in view, by its key. */

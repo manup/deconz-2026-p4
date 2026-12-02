@@ -1431,9 +1431,9 @@ dd {
     font: 600 14px/1.3 var(--sans);
 }
 
-/* the devices not on the plan, above the rooms: a row each, its name alone, as a room's is
-   set; dragged onto the plan, or pressed, to be placed there. A drag across the rail is the
-   row's, one along it scrolls the rail */
+/* the devices not on the plan, above the rooms: a row each, its name as a room's is set and
+   a faint grip, the cue that it is dragged onto the plan to be placed there. A drag across
+   the rail is the row's, one along it scrolls the rail */
 .plan-unplaced {
     margin: 0;
     padding: 0;
@@ -1442,7 +1442,10 @@ dd {
 }
 
 .plan-unplaced-row {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
     width: 100%;
     padding: 0.5rem 0.5rem 0.5rem 0.875rem;
     text-align: left;
@@ -1463,6 +1466,21 @@ dd {
 
 .plan-unplaced-row:hover {
     color: var(--ink);
+}
+
+.plan-unplaced-grip {
+    flex: none;
+    width: 10px;
+    height: 16px;
+    fill: none;
+    stroke: var(--faint);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    opacity: 0.6;
+}
+
+.plan-unplaced-row:hover .plan-unplaced-grip {
+    opacity: 1;
 }
 
 .plan-unplaced-row:focus-visible {
@@ -2140,7 +2158,6 @@ body.is-placing * {
     }
 
     .plan-unplaced-row {
-        display: flex;
         align-items: flex-end;
         width: auto;
         max-width: 9.5rem;
