@@ -265,6 +265,10 @@ it in headless Chrome, light, dark and at 375 px, each page named by its address
 - **The masthead's name** (the owner, 2026-11-26): "On the very top of the webapp replace
   deCONZ overview with deCONZ Prototype".
 
+  The owner, 2026-12-02: "we should in general use the real estate of the webapp better, the
+  top margin is too big", then "header should be compact on any page. perhaps we bring it on
+  just one row, remove the live label, also remove "Prototype" to safe some space".
+
   The pages are a list (`js/pages.js`), and the tabs, the addresses and the keys
   follow it: a page is an entry and a root in `index.html`. A page owns its root and
   makes its views of it; the views it has today find the sections' markup in
