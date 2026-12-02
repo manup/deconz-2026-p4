@@ -551,6 +551,11 @@ static void testRefusingSink(void)
     testConfirm(testLastTo(testAddress(0)), NET_CONFIRM_NO_SPACE);
     CHECK(Device_StateOf(&s_test.devices, device)->interview.isWaitingToSend && Device_StateOf(&s_test.devices, device)->interview.attempts == 1,
           "the network's full table costs nothing either");
+    s_test.nowMs += INTERVIEW_BUSY_RETRY_MS;
+    Device_Turn(&s_test.devices, s_test.nowMs);
+    testConfirm(testLastTo(testAddress(0)), NET_CONFIRM_HELD);
+    CHECK(Device_StateOf(&s_test.devices, device)->interview.isWaitingToSend && Device_StateOf(&s_test.devices, device)->interview.attempts == 1,
+          "nor does a send the network held for a save");
     CHECK(testRunningAgrees(), "and the count agrees throughout");
 }
 
@@ -2556,6 +2561,8 @@ static void testFrameCounts(void)
     CHECK(asked && testDevice(0)->framesOut == 0, "a request on its way is no frame out yet");
     testConfirm(asked, NET_CONFIRM_NO_SPACE);
     CHECK(testDevice(0)->framesOut == 0, "one the network had no room for, none either");
+    testConfirm(asked, NET_CONFIRM_HELD);
+    CHECK(testDevice(0)->framesOut == 0 && testDevice(0)->framesFailed == 0, "one it held for a save, none either");
     testConfirm(asked, NET_CONFIRM_SUCCESS);
     CHECK(testDevice(0)->framesOut == 1 && testDevice(0)->framesFailed == 0, "one confirmed: a frame out");
     testConfirm(asked, NET_CONFIRM_FAILED);
@@ -2608,6 +2615,8 @@ static void testReachable(void)
           "16 failed, one well, 16 failed: reachable");
     testConfirm(asked, NET_CONFIRM_NO_SPACE);
     CHECK(!testDevice(0)->isUnreachable, "one the network had no room for counts not");
+    testConfirm(asked, NET_CONFIRM_HELD);
+    CHECK(!testDevice(0)->isUnreachable, "nor one it held unsent while its state could not be written");
     testConfirm(asked, NET_CONFIRM_FAILED);
     CHECK(testDevice(0)->isUnreachable && s_test.model.stats.devicesUnreachable == 1 &&
           testEvents(MODEL_EVENT_UNREACHABLE) == 1, "the 17th in a row: not reachable, told once");

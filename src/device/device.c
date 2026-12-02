@@ -1055,7 +1055,7 @@ static void deviceOnConfirm(Devices *devices, const NetDataConfirm *confirm, uin
 
     if (confirm->status == NET_CONFIRM_SUCCESS)
         event.type = INTERVIEW_EV_CONFIRMED;
-    else if (confirm->status == NET_CONFIRM_NO_SPACE)
+    else if (confirm->status == NET_CONFIRM_NO_SPACE || confirm->status == NET_CONFIRM_HELD)
         event.type = INTERVIEW_EV_BUSY;
 
     DeviceInterview_Handle(devices, device, &event);

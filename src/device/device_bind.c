@@ -358,7 +358,7 @@ void DeviceBind_Confirm(Devices *devices, ModelDevice *device, const NetDataConf
 
     if (confirm->status == NET_CONFIRM_SUCCESS)
         event.type = BIND_ROUND_EV_CONFIRMED;
-    else if (confirm->status == NET_CONFIRM_NO_SPACE)
+    else if (confirm->status == NET_CONFIRM_NO_SPACE || confirm->status == NET_CONFIRM_HELD)
         event.type = BIND_ROUND_EV_BUSY;
 
     deviceBindHandle(devices, device, &event);

@@ -132,7 +132,7 @@ static void fuzzNormalise(uint8_t kind, FuzzRecord *record)
         break;
 
     case 2:
-        record->confirm.status = (uint8_t)(record->confirm.status % (NET_CONFIRM_INVALID + 1));
+        record->confirm.status = (uint8_t)(record->confirm.status % (NET_CONFIRM_HELD + 1));
         break;
 
     case 3:

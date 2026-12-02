@@ -165,7 +165,7 @@ DcStatus NetMsg_GetDataConfirm(struct am_message *msg, NetDataConfirm *confirm)
     confirm->dstEndpoint = AM_MessageGetU8(msg);
     confirm->srcEndpoint = AM_MessageGetU8(msg);
 
-    if (confirm->status > NET_CONFIRM_INVALID)
+    if (confirm->status > NET_CONFIRM_HELD)
         return DC_ERR_INVALID;
 
     return netMsgEnd(msg);

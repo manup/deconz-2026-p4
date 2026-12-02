@@ -265,7 +265,7 @@ void DeviceRead_Confirm(Devices *devices, ModelDevice *device, const NetDataConf
 
     if (confirm->status == NET_CONFIRM_SUCCESS)
         event.type = ITEM_READ_EV_CONFIRMED;
-    else if (confirm->status == NET_CONFIRM_NO_SPACE)
+    else if (confirm->status == NET_CONFIRM_NO_SPACE || confirm->status == NET_CONFIRM_HELD)
         event.type = ITEM_READ_EV_BUSY;
 
     DeviceRead_Handle(devices, device, &event);

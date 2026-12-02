@@ -23,7 +23,7 @@ XC = W - MX - BW                 # lost
 PATHS = ['src/net/net.c', 'src/net/net_flow.h', 'src/net/net_actor.c', 'src/device/device.c']
 SYMBOLS = ['NET_REQUEST_TIMEOUT_MS', 'NET_STATE_SCANNING', 'NET_STATE_STARTING', 'NET_STATE_UP',
            'NET_STATE_LOST', 'NET_STATE_FAILED', 'NET_STATE_STOPPED', 'NET_CONFIRM_NOT_UP',
-           'NET_CONFIRM_STOPPED', 'NET_CONFIRM_TIMEOUT']
+           'NET_CONFIRM_STOPPED', 'NET_CONFIRM_TIMEOUT', 'NET_CONFIRM_HELD']
 
 
 def const(rel, name):
@@ -78,7 +78,8 @@ def build():
 
     yn = y2 + BH + 30
     f.block(XA, yn, W - 2 * MX, 40,
-            'held %d s from taken, without an outcome: confirmed "timed out"' % timeout, None, 'gap')
+            'held %d s from taken, without an outcome: confirmed "timed out", or "held" while it waited '
+            'for a save' % timeout, None, 'gap')
 
     ly = f.legend(yn + 40 + 36, [('amb', 'the one state that sends'), ('blk', 'a state'),
                                  ('gap', 'wherever a request is held'), ('out', 'a change of state')])

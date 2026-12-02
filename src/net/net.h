@@ -30,7 +30,16 @@
    channels (Zb_StackEnergyScan), NetChannel_Choose picks one, and the network forms
    there; a scan that measured nothing leaves NET_CHANNEL_DEFAULT.
 
-   Every request Net_Request takes ends in exactly one NET_EVENT_CONFIRM. */
+   Every request Net_Request takes ends in exactly one NET_EVENT_CONFIRM.
+
+   While its state cannot be written the caller arms a hold (Net_Hold), and requests
+   wait, queued, where an outgoing counter would run too far past what was written
+   (NetSave_IsHeld): a restart takes the counters back to what was written plus the
+   stack's bank, and frames sent past that would be dropped as replays. Not held are
+   the frames the stack sends on its own: link status, route discovery, relays of
+   others' frames, APS retries, and a joiner's network key and link-key exchange, which
+   alone move a link key's counter, as this layer's requests are secured with the
+   network key only. They run on into the reserve the hold point leaves. */
 
 #include <stdint.h>
 #include "zb_stack.h"
@@ -51,7 +60,8 @@ typedef enum NetEventType
     NET_EVENT_LEFT = 5,
     NET_EVENT_ADDRESS = 6,
     NET_EVENT_SCAN = 7,         /* the levels measured and the channel chosen */
-    NET_EVENT_POLLED = 8
+    NET_EVENT_POLLED = 8,
+    NET_EVENT_HOLD = 9          /* isHolding: requests began to wait for a save, or went on */
 } NetEventType;
 
 #define NET_SCAN_DURATION 4         /* ScanDuration (R23.1 Table 3-19): 15.36 ms x 17 per channel */
@@ -75,6 +85,7 @@ typedef struct NetEvent
     NetAddressChange address;
     NetScan scan;
     NetPolled polled;
+    int isHolding;
 } NetEvent;
 
 /* A network as it is kept between runs (net_state_db.h): the stack's state and the
@@ -128,6 +139,8 @@ typedef struct NetStats
     uint32_t apsSent;           /* data requests the stack took */
     uint32_t apsDelivered;      /* of those, confirmed */
     uint32_t apsFailed;         /* of those, confirmed failed */
+    uint32_t holds;             /* times requests began to wait for a save */
+    uint32_t requestsHeld;      /* requests that waited until their deadline, never sent */
 } NetStats;
 
 typedef struct Net
@@ -146,6 +159,8 @@ typedef struct Net
     NetScan scan;
     Zb_StackConfig pending;     /* a new network's, while its channel is being chosen */
     NetFlow flow;
+    const NetSaved *holdWritten;    /* the state last written, while armed */
+    int isHolding;
     NetStats stats;
     Zb_Stack stack;             /* large: a Net lives in static storage */
 } Net;
@@ -174,6 +189,12 @@ DcStatus Net_PermitJoin(Net *net, uint8_t seconds);
    holds no key of its own, DC_ERR_STATE while the network is not up. Its frame counter
    window is the stack's: a new join through the coordinator clears it. */
 DcStatus Net_Forget(Net *net, uint64_t ieee);
+
+/* Arms the hold against written, the state last written, which must outlive it; 0
+   releases it, and the requests held go on. */
+void Net_Hold(Net *net, const NetSaved *written);
+/* 1 while requests wait for a save. */
+int Net_IsHolding(const Net *net);
 
 NetState Net_State(const Net *net);
 const NetStats *Net_Stats(const Net *net);

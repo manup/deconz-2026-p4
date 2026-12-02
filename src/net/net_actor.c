@@ -140,6 +140,16 @@ static void netActorLogScan(const NetScan *scan)
     DcLog_LineEnd(&line);
 }
 
+static void netActorLogHold(int isHolding)
+{
+    if (isHolding)
+        DcLog_Text(DC_LOG_LEVEL_ERROR, DC_LOG_COMP_NET,
+                   "network 0 holds its sends: its state is not written, and its frame counter is near the most "
+                   "a restart skips; told once until a save is written");
+    else
+        DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_NET, "network 0 sends again: its state is written");
+}
+
 static struct am_message *netActorNewMessage(am_msg_id id)
 {
     struct am_message *msg;
@@ -304,6 +314,11 @@ static void netActorOnEvent(void *context, const NetEvent *event)
 
         if (msg)
             NetMsg_PutPolled(msg, &event->polled);
+    }
+    else if (event->type == NET_EVENT_HOLD)
+    {
+        netActorLogHold(event->isHolding);
+        return;
     }
     else
     {
@@ -544,6 +559,9 @@ static void netActorReport(am_actor_id asker, uint16_t tag)
     Stats_Counter(&report, DC_STR("confirmsUnknown"), stats->confirmsUnknown);
     Stats_Counter(&report, DC_STR("stackRefusals"), stats->stackRefusals);
     Stats_Counter(&report, DC_STR("eventsIgnored"), stats->eventsIgnored);
+    Stats_Counter(&report, DC_STR("holding"), (uint64_t)Net_IsHolding(&s_netActor.net));
+    Stats_Counter(&report, DC_STR("holds"), stats->holds);
+    Stats_Counter(&report, DC_STR("requestsHeld"), stats->requestsHeld);
     Stats_Counter(&report, DC_STR("sendsFailed"), s_netActor.sendsFailed);
     Stats_Counter(&report, DC_STR("confirmsHeld"), s_netActor.heldCount);
     Stats_Counter(&report, DC_STR("confirmsLost"), s_netActor.confirmsLost);
