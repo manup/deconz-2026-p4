@@ -128,8 +128,7 @@ static DcStr apiWriteSensorName(const char *prefix, const JsonKey *key, char *ou
     return DcStr_Make(out, U_sstream_pos(&ss));
 }
 
-/* A door lock's lock as deCONZ v2 sends it to any: true the command lock, false unlock, its
-   success at once; a request refused as deCONZ v2 answers a task it did not queue. */
+/* A door lock's lock by its commands: the success at once, before the lock has turned. */
 static void apiWriteSensorLock(ApiWrite *write, const JsonKey *key)
 {
     DeviceCommandIn command;
@@ -194,7 +193,7 @@ static void apiWriteSensorConfigKey(ApiWrite *write, const JsonKey *key)
         return;
     }
 
-    /* lock by its name alone, where the DDF writes none of it: both lock DDFs parse it only */
+    /* lock by its name alone, where the DDF writes none of it */
     if (Dc_streq(key->name, "lock") && !Device_IsItemWritten(write->in->state.devices, item))
     {
         apiWriteSensorLock(write, key);
