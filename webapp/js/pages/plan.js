@@ -12,7 +12,7 @@
 
    While the page is shown and the key holds, it reads the plan's file of the REST API
    and every file it names, the resource links that bind its instances, the lights and
-   the sensors; then legacy's stream keeps each bound instance's inputs as its resources
+   the sensors; then deCONZ v2's stream keeps each bound instance's inputs as its resources
    change. Shown again, or the stream opened again after it closed, the lights and the
    sensors are read again, as changes went by unheard; the plan, or a file it names, put or
    removed, the plan is read again. An event an instance sends from the
@@ -25,17 +25,16 @@
    page is shown, so a node dragged on the map is where the plan shows it; a mark dropped on
    the plan pins its device there, as a node dropped on the map does. The gateway mark is
    the coordinator's, by GET /config's bridge id, and is moved and let go as a device's
-   mark is.
+   mark is. The pins are plan-places.js's.
 
    A device of the snapshot with sub-devices that the plan's file has no mark for is read
-   as well: its pin, and by GET /devices/<uniqueid> its name and its sub-devices, asked
-   again when the snapshot counts others for it and each time the page is shown. Pinned,
-   it is drawn at its pin with the mark of its first sub-device's type, added to the plan
-   as read and never written to its file, following every light and sensor of the device;
-   else it is a row of the devices not on the plan, until it is dragged onto the plan or
-   placed in the middle of the view, and pinned there as a mark dropped is. Rows and marks
-   come and go with the snapshot and with the lights and sensors the stream says are added
-   or deleted. Nothing is placed unasked.
+   once the plan is drawn: its pin, and by GET /devices/<uniqueid> its name and its
+   sub-devices. Pinned, it is drawn at its pin with the mark of its first sub-device's type,
+   added to the plan as read and never written to its file, following every light and
+   sensor of the device; else it is a row of the devices not on the plan, until it is
+   dragged onto the plan or Enter on its row places it in the middle of the view, pinned
+   there as a mark dropped is. Rows and marks come and go with the snapshot and with the
+   lights and sensors the stream says are added or deleted. Nothing is placed unasked.
 
    While the page is shown, and its browser tab is not in the background, a socket asks for
    the APS events, as the map's does, and each is played from the mark of its source's
@@ -51,10 +50,10 @@ import * as view from '../views/plan.js';
 import {read} from '../grph.js';
 import {ChangeStream, bindingsOf, callsOf, inputsOf, isLit, isSwitchable, planFiles, summaryOf,
         withChange} from '../plan.js';
-import {DEVICE_MARK, MARK_FILES, PINNED_ID, deviceResources, markDevices, marksOf, toMap, toPlan, unmarkedOf, unmarkedPlaces,
-        withMarks} from '../places.js';
+import {DEVICE_MARK, MARK_FILES, deviceResources, markDevices, marksOf, withMarks} from '../places.js';
+import {createPlanPlaces} from '../plan-places.js';
 import {ApsStream} from '../aps.js';
-import {addressOf, keyOf, nwkText} from '../network.js';
+import {addressOf, deviceName, keyOf} from '../network.js';
 import {createLoader} from '../views/device-controls.js';
 import {devicePanel} from '../views/device-panel.js';
 
@@ -88,7 +87,6 @@ export const page = {
         const say = context.say || (() => {});
         const known = new Map();        /* '/lights/8' → the resource as last heard */
         let fileDoc = null;             /* the plan as its file has it */
-        let drawnPlan = null;           /* as drawn: a mark added for each device pinned that the file has none for */
         let resolveFile = null;         /* a file the plan names, or a mark's, by name */
         let fileBindings = new Map();   /* a file instance's chain → the resources its links bind it to */
         let bindings = new Map();       /* an instance's chain → the resources it follows, an added mark's too */
@@ -107,18 +105,20 @@ export const page = {
         let chosen = null;              /* the chosen mark's chain */
         let panel = null;               /* its device's panel, null for the plan's counts */
         let panelFor = '';              /* what the panel was built for: the chain, its device, whether heard */
-        let places = new Map();         /* the marks' pins as last read, by chain */
-        const dropped = new Map();      /* marks dropped whose PUT is not answered yet: their points, by chain */
-        let pins = new Map();           /* a device the file has no mark for → its pin, a point of the plan */
-        let pinAsked = new Set();       /* those whose pin was read */
-        const infos = new Map();        /* those → {count, name, subdevices, isStale}: GET /devices/<uniqueid>, count the snapshot's then */
-        const ids = new Map();          /* a device → the id of the mark added for it, the same for the page's life */
-        let added = null;               /* the marks added, device and file, as the plan was last made */
-        let rowsSaid = '';              /* the devices not on the plan, as last shown */
-        let snapshotSaid = '';          /* the devices without a mark and their sub-devices' counts, as last read */
-        let isDiscovering = false;
-        let isDiscoverAgain = false;
+        let addedSignature = null;      /* the marks added, device and file, as the plan was last made */
+        let rowsSignature = '';         /* the devices not on the plan, as last shown */
         const loader = createLoader(api);
+
+        const places = createPlanPlaces({
+            api,
+            onChange({isAnswered}) {
+                if (isAnswered && isUnheard())
+                    hear().then(arrange, (error) => say(error.message));
+                else
+                    arrange();
+            },
+            onRefused: (error) => say('Plan: ' + error.message),
+        });
 
         const drawing = view.create(root.querySelector('#plan'), {
             reducedMotion: window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null,
@@ -131,12 +131,17 @@ export const page = {
             onPlace(chain, point) {
                 const key = placedKey(chain);
                 if (key)
-                    pin(chain, key, point);
+                    places.pin(key, point);
             },
-            /* a device not on the plan dropped on it, or placed in the middle of the view */
+            /* a device not on the plan dropped on it, or placed by Enter in the middle of the
+               view: whether it was */
             onPin(key, point) {
-                if (unmarkedPlaces(unmarked(), pins, infos, nameless).rows.some((row) => row.key === key))
-                    pin(String(idOf(key)), key, point);
+                const row = places.arranged(nameless).rows.find((r) => r.key === key);
+                if (!row)
+                    return false;
+                places.pin(key, point);
+                drawing.announce(row.name + ' placed on the plan');
+                return true;
             },
             onSelect(chain) {
                 chosen = chain;
@@ -200,6 +205,12 @@ export const page = {
                 known.set('/sensors/' + id, sensor);
         }
 
+        /* Whether a device answered has a sub-device not among the lights and sensors heard. */
+        function isUnheard() {
+            const heard = new Set([...known.values()].map((resource) => resource.uniqueid));
+            return places.arranged(nameless).marks.some((m) => m.subdevices.some((sub) => !heard.has(sub.uniqueid)));
+        }
+
         /* The key a mark places: its device's, or the coordinator's for the gateway mark; null for none. */
         function placedKey(chain) {
             return devices.get(chain) || (chain !== null && chain === gateway ? coordinator : null);
@@ -210,233 +221,52 @@ export const page = {
             return new Map([...devices, ...(gateway && coordinator ? [[gateway, coordinator]] : [])]);
         }
 
-        /* The id of the mark added for a device. */
-        function idOf(key) {
-            if (!ids.has(key))
-                ids.set(key, PINNED_ID + ids.size);
-            return ids.get(key);
+        const nameless = (key) => deviceName('', deviceOf(key));
+
+        /* The devices of the file's marks as the lights and sensors heard now say them, and the
+           network as plan-places.js reads it. */
+        function bindFile() {
+            fileDevices = markDevices(fileDoc, fileBindings, known);
+            places.setNetwork({devices: snapshot, coordinator, marked: new Set(fileDevices.values())});
         }
 
-        /* The devices of the snapshot the file has no mark for, by key. */
-        function unmarked() {
-            return unmarkedOf(snapshot, coordinator, new Set(fileDevices.values()));
-        }
-
-        /* A device of no name named as the map names its node: by its model, else its network
-           address. */
-        function nameless(key) {
-            const device = deviceOf(key);
-            return (device && device.model) || nwkText(device ? addressOf(device.nwk) : null);
-        }
-
-        /* A device's pin as a point of the plan; null when it is not pinned. */
-        async function pinOf(key) {
-            const p = await api.position(key);
-            return p && p.pinned && Number.isFinite(p.x) && Number.isFinite(p.y) ? toPlan(p) : null;
-        }
-
-        /* Each file mark's pin, as the plan's marks' places, one not pinned at its mark's
-           point; and the pin of each device the file has no mark for. */
-        async function readPlaces(isCurrent = () => true) {
-            const read = new Map();
-            const pinned = new Map();
-            const fileMarks = new Map([...fileDevices, ...(gateway && coordinator ? [[gateway, coordinator]] : [])]);
-
-            /* one whose place cannot be read keeps the one it had */
-            for (const [chain, key] of fileMarks) {
-                try {
-                    const point = await pinOf(key);
-                    if (point)
-                        read.set(chain, point);
-                } catch {
-                    if (places.has(chain))
-                        read.set(chain, places.get(chain));
-                }
-            }
-
-            for (const key of unmarked()) {
-                try {
-                    const point = await pinOf(key);
-                    pinAsked.add(key);
-                    if (point)
-                        pinned.set(key, point);
-                } catch {
-                    if (pins.has(key))
-                        pinned.set(key, pins.get(key));
-                }
-            }
-
-            if (!isCurrent())
-                return;
-
-            for (const [chain, point] of dropped) {
-                if (fileMarks.has(chain))
-                    read.set(chain, point);
-                else if (devices.has(chain))
-                    pinned.set(devices.get(chain), point);
-            }
-
-            places = read;
-            pins = pinned;
-            arrange();
-        }
-
-        /* A mark's device pinned at point, its mark drawn there at once and kept over any read
-           until the PUT is answered; put back where it was when the PUT fails, as the map puts
-           a node back, a device the file has no mark for a row again. */
-        function pin(chain, key, point) {
-            const isAdded = !fileDevices.has(chain) && chain !== gateway;
-            const before = places.get(chain);
-            const pinBefore = pins.get(key);
-            const p = toMap(point);
-
-            places.set(chain, point);
-            dropped.set(chain, point);
-            if (isAdded) {
-                pins.set(key, point);
-                arrange();
-            } else {
-                drawPanel();
-            }
-
-            api.pin(key, Math.round(p.x), Math.round(p.y))
-                .catch((error) => {
-                    if (before)
-                        places.set(chain, before);
-                    else
-                        places.delete(chain);
-                    if (isAdded && pinBefore)
-                        pins.set(key, pinBefore);
-                    else if (isAdded)
-                        pins.delete(key);
-                    say('Plan: ' + error.message);
-                })
-                .finally(() => {
-                    if (dropped.get(chain) === point)
-                        dropped.delete(chain);
-                    if (isAdded)
-                        arrange();
-                    drawing.setPlaces(places);
-                    drawPanel();
-                });
-        }
-
-        /* A device's name and sub-devices as GET /devices/<uniqueid> gives them, count the
-           snapshot's now; one that cannot be read has none, or keeps what was read before. */
-        async function readInfo(key, count) {
-            try {
-                const device = await api.device(key);
-                return {count, name: typeof device.name === 'string' ? device.name : '', isStale: false,
-                        subdevices: Array.isArray(device.subdevices) ? device.subdevices.filter(Boolean) : []};
-            } catch (error) {
-                const before = infos.get(key);
-                return before && error.status !== 404 ? {...before, count, isStale: false} :
-                    {count, name: '', subdevices: [], isStale: false};
-            }
-        }
-
-        /* Each device's count of sub-devices, as the snapshot says it. */
-        function counts() {
-            return new Map((snapshot || []).map((device) => [keyOf(device.ieee), (device.values || []).length]));
-        }
-
-        /* The devices the file has no mark for and their sub-devices' counts. */
-        function snapshotKey() {
-            const count = counts();
-            return unmarked().map((key) => key + ':' + count.get(key)).join(',');
-        }
-
-        /* Each device the file has no mark for read as it is not yet: its pin once, its name and
-           sub-devices when not read, read stale, or the snapshot counts others; the lights and
-           the sensors heard again when a sub-device is one not heard. Then arranged. One run at
-           a time, run again when asked meanwhile. */
-        async function discover() {
-            if (isDiscovering) {
-                isDiscoverAgain = true;
-                return;
-            }
-
-            isDiscovering = true;
-            const version = api.version();
-
-            try {
-                do {
-                    isDiscoverAgain = false;
-                    const count = counts();
-                    let isUnheard = false;
-
-                    for (const key of unmarked()) {
-                        if (!pinAsked.has(key)) {
-                            try {
-                                const point = await pinOf(key);
-                                pinAsked.add(key);
-                                if (point && !dropped.has(String(idOf(key))))
-                                    pins.set(key, point);
-                            } catch {
-                                /* asked again with the next change */
-                            }
-                        }
-
-                        const info = infos.get(key);
-                        if (!info || info.isStale || info.count !== count.get(key)) {
-                            const next = await readInfo(key, count.get(key));
-                            const heard = new Set([...known.values()].map((r) => r.uniqueid));
-                            isUnheard = isUnheard || next.subdevices.some((sub) => !heard.has(sub.uniqueid));
-                            infos.set(key, next);
-                        }
-                    }
-
-                    if (api.version() !== version)
-                        return;
-                    if (isUnheard)
-                        await hear();
-                    arrange();
-                } while (isDiscoverAgain);
-            } catch (error) {
-                say('Plan: ' + error.message);
-            } finally {
-                isDiscovering = false;
-            }
-        }
-
-        /* What the plan shows of the devices its file has no mark for: a mark at each one's
-           pin, the plan made again when they or their files change, each following its
-           device's lights and sensors; the rest as rows not on the plan. The bindings, the
-           devices, the places and the draggable marks with them. */
+        /* What the plan shows: each mark at its device's pin, the file's own at its point while
+           not pinned; a mark added at the pin of each device the file has none for, following
+           its device's lights and sensors, the plan made again when those or their files
+           change; the others the rows of the devices not on the plan. The bindings, the
+           devices and the draggable marks with them. */
         function arrange() {
-            if (!fileDoc)
+            if (!fileDoc || !isLoaded)
                 return;
 
-            const {marks, rows} = unmarkedPlaces(unmarked(), pins, infos, nameless);
-            const own = marks.map((m) => ({...m, id: idOf(m.key), file: resolveFile(m.file) ? m.file : DEVICE_MARK}));
-            const signature = own.map((m) => m.key + '=' + m.file).join(',');
+            bindFile();
+            const {marks, rows} = places.arranged(nameless);
+            const addedMarks = marks.map((m) => ({...m, file: resolveFile(m.file) ? m.file : DEVICE_MARK}));
+            const signature = addedMarks.map((m) => m.key + '=' + m.file).join(',');
 
             bindings = new Map([...fileBindings,
-                                ...own.map((m) => [String(m.id), deviceResources(m.key, known, infos.get(m.key).subdevices)])]);
-            devices = new Map([...fileDevices, ...own.map((m) => [String(m.id), m.key])]);
-            for (const chain of [...places.keys()].filter((c) => Number(c) >= PINNED_ID && !devices.has(c)))
-                places.delete(chain);
-            for (const m of own)
-                places.set(String(m.id), m.at);
+                                ...addedMarks.map((m) => [String(m.id), deviceResources(m.key, known, m.subdevices)])]);
+            devices = new Map([...fileDevices, ...addedMarks.map((m) => [String(m.id), m.key])]);
             index();
 
-            if (signature !== added) {
-                added = signature;
-                drawnPlan = withMarks(fileDoc, own);
-                if (isLoaded)
-                    drawing.extend(drawnPlan);
+            if (signature !== addedSignature) {
+                addedSignature = signature;
+                drawing.extend(withMarks(fileDoc, addedMarks));
             }
 
-            const said = isLoaded ? rows.map((row) => row.key + '=' + row.name).join(',') : '';
-            if (said !== rowsSaid) {
-                rowsSaid = said;
-                drawing.setUnplaced(isLoaded ? rows : []);
+            const shownRows = rows.map((row) => row.key + '=' + row.name).join(',');
+            if (shownRows !== rowsSignature) {
+                rowsSignature = shownRows;
+                drawing.setUnplaced(rows);
             }
 
-            if (!isLoaded)
-                return;
-
-            drawing.setPlaces(places);
+            const pinned = new Map();
+            for (const [chain, key] of placedMarks()) {
+                const point = places.pinOf(key);
+                if (point)
+                    pinned.set(chain, point);
+            }
+            drawing.setPlaces(pinned);
             drawing.setDraggable(placedMarks().keys());
             feed();
             drawPanel();
@@ -537,13 +367,11 @@ export const page = {
                 return;
             try {
                 await hear();
-                await readPlaces();
             } catch (error) {
                 say(error.message);
             }
-            for (const info of infos.values())
-                info.isStale = true;
-            discover();
+            bindFile();
+            places.readAgain(placedMarks().values());
         }
 
         const stream = new ChangeStream({
@@ -556,12 +384,16 @@ export const page = {
                 if (names.has(name))
                     load();
             },
-            /* a light or a sensor added or deleted: what each mark follows made again */
+            /* a light or a sensor added or deleted: what each mark follows made again, and the
+               device of one added asked again, as it may have been answered while interviewed */
             onListing(listing) {
                 if (listing.resource)
                     known.set(listing.address, listing.resource);
                 else if (!known.delete(listing.address))
                     return;
+                if (listing.resource)
+                    places.heardAdded(listing.resource);
+                bindFile();
                 arrange();
             },
             onChange(change) {
@@ -585,11 +417,6 @@ export const page = {
 
         async function load() {
             const mine = ++loading;
-            if (loadedFor !== api.version()) {
-                infos.clear();
-                pins = new Map();
-                pinAsked = new Set();
-            }
             loadedFor = api.version();
             isLoaded = false;
 
@@ -609,31 +436,33 @@ export const page = {
 
                 fileDoc = plan;
                 resolveFile = resolve;
-                added = null;
                 fileBindings = bindingsOf(links, PLAN);
-                fileDevices = markDevices(plan, fileBindings, known);
-                bindings = fileBindings;
-                devices = fileDevices;
                 gateway = (marksOf(plan).find((m) => m.item.file === 'mark/gateway') || {}).chain || null;
                 coordinator = keyOf(config && config.bridgeid);
-                index();
+                bindFile();
 
-                /* the places read before the plan is drawn, so no mark jumps to its pin */
-                await readPlaces(() => mine === loading);
+                /* the file's marks' pins read before the plan is drawn, so none jumps to its pin */
+                await places.readPins(new Set(placedKeysOfFile()));
                 if (mine !== loading)
                     return;
 
                 drawing.say('');
-                drawing.load(drawnPlan, resolve);
+                drawing.load(plan, resolve);
+                addedSignature = '';
                 isLoaded = true;
                 arrange();
-                snapshotSaid = snapshotKey();
-                discover();
+                /* then the devices without a mark, the plan already drawn */
+                places.ask();
             } catch (error) {
                 if (mine === loading)
                     drawing.say(error.status === 404 ? 'This gateway keeps no plan yet.' :
                         'The plan could not be read: ' + error.message);
             }
+        }
+
+        /* The devices the file's marks place, the coordinator's among them. */
+        function placedKeysOfFile() {
+            return [...fileDevices.values(), ...(gateway && coordinator ? [coordinator] : [])];
         }
 
         return {
@@ -643,12 +472,8 @@ export const page = {
                     snapshot = state.devices;
                     index();
                     drawPanel();
-                    /* a device without a mark come or gone, or its sub-devices counted anew */
-                    const said = isLoaded ? snapshotKey() : '';
-                    if (said !== snapshotSaid) {
-                        snapshotSaid = said;
-                        discover();
-                    }
+                    if (fileDoc)
+                        bindFile();
                 }
                 if (loadedFor !== api.version())
                     load();

@@ -152,24 +152,24 @@ export function unmarkedOf(devices, coordinator, marked) {
 }
 
 /* What the plan shows of the devices its file has no mark for, of pins (key → a point of the
-   plan) and infos (key → {name, subdevices}, as GET /devices/<uniqueid> gave them): `marks`,
+   plan) and answers (key → {name, subdevices}, as GET /devices/<uniqueid> gave them): `marks`,
    each pinned device's mark at its pin, [{key, file, at}]; `rows`, each not pinned, the
    devices not on the plan, [{key, name}] by name, a device of no name named by nameless(key),
    as the map names its node. A device whose sub-devices are not known, or still none, is in
    neither. */
-export function unmarkedPlaces(unmarked, pins, infos, nameless = (key) => key) {
+export function unmarkedPlaces(unmarked, pins, answers, nameless = (key) => key) {
     const marks = [];
     const rows = [];
 
     for (const key of unmarked) {
-        const info = infos.get(key);
-        if (!info || !Array.isArray(info.subdevices) || info.subdevices.length === 0)
+        const answer = answers.get(key);
+        if (!answer || !Array.isArray(answer.subdevices) || answer.subdevices.length === 0)
             continue;
 
         if (pins.has(key))
-            marks.push({key, file: markOfType(info.subdevices[0].type), at: pins.get(key)});
+            marks.push({key, file: markOfType(answer.subdevices[0].type), at: pins.get(key)});
         else
-            rows.push({key, name: info.name || nameless(key)});
+            rows.push({key, name: answer.name || nameless(key)});
     }
 
     rows.sort((a, b) => a.name.localeCompare(b.name) || (a.key < b.key ? -1 : 1));

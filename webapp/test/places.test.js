@@ -104,7 +104,7 @@ test('the devices with a place of their own: with sub-devices, not the coordinat
 
 test('of those, the pinned drawn with their mark at their pin, the others not on the plan, by name', () => {
     const unmarked = ['f0d1b8be240ad56a', '00178801020021f4', '000d6ffffe9f7f52', 'ec1bbdfffee5e66c', 'bc33acfffe08fb7a'];
-    const infos = new Map([
+    const answers = new Map([
         ['f0d1b8be240ad56a', {name: 'Heater Plug', subdevices: [{type: 'Smart plug'}, {type: 'ZHAConsumption'}]}],
         ['00178801020021f4', {name: 'Presence 6', subdevices: [{type: 'ZHAPresence'}, {type: 'ZHALightLevel'}]}],
         ['000d6ffffe9f7f52', {name: 'Range extender 1', subdevices: [{type: 'Range extender'}]}],
@@ -112,13 +112,13 @@ test('of those, the pinned drawn with their mark at their pin, the others not on
         ['bc33acfffe08fb7a', {name: 'New', subdevices: []}],
     ]);
     const pins = new Map([['00178801020021f4', [12000, 8000]], ['0000000000000009', [1, 1]]]);
-    const {marks, rows} = unmarkedPlaces(unmarked, pins, infos, (key) => (key === 'ec1bbdfffee5e66c' ? 'TRADFRI bulb' : '?'));
+    const {marks, rows} = unmarkedPlaces(unmarked, pins, answers, (key) => (key === 'ec1bbdfffee5e66c' ? 'TRADFRI bulb' : '?'));
     assert.deepEqual(marks, [{key: '00178801020021f4', file: 'mark/motion', at: [12000, 8000]}],
                      'a pin of a device not among them is not drawn');
     assert.deepEqual(rows, [{key: 'f0d1b8be240ad56a', name: 'Heater Plug'}, {key: '000d6ffffe9f7f52', name: 'Range extender 1'},
                             {key: 'ec1bbdfffee5e66c', name: 'TRADFRI bulb'}],
                      'one of no sub-devices yet, or whose are not known, is in neither; one of no name named as the map names it');
-    assert.equal(unmarkedPlaces(unmarked, pins, infos).rows[0].name, 'ec1bbdfffee5e66c', 'else by its key');
+    assert.equal(unmarkedPlaces(unmarked, pins, answers).rows[0].name, 'ec1bbdfffee5e66c', 'else by its key');
 });
 
 test('marks added to the plan as read, the file\'s document left as it was, each posed and found by its own chain', () => {
@@ -129,7 +129,13 @@ test('marks added to the plan as read, the file\'s document left as it was, each
     const added = withMarks(doc, [{id, file: 'mark/motion', at: [12000, 8000]}]);
     assert.equal(JSON.stringify(doc), before, 'the file\'s own unchanged');
     assert.notEqual(added, doc);
-    assert.ok(doc.instances.every((i) => i.id < PINNED_ID) && id > 2 ** 32 - 1, 'past every id a file can hold');
+    const fullest = {...doc, points: [...doc.points, {id: 0xffffffff, x: 0, y: 0}],
+                     instances: [...doc.instances, {...doc.instances[0], id: 0xffffffff, position: 0xffffffff}]};
+    const both = withMarks(fullest, [{id: PINNED_ID, file: 'mark/light', at: [0, 0]}, {id, file: 'mark/motion', at: [1, 1]}]);
+    for (const kind of ['instances', 'points']) {
+        const ids = both[kind].map((o) => o.id);
+        assert.equal(new Set(ids).size, ids.length, kind + ': no id added is one of the file\'s, its largest a u32 holds among them');
+    }
     assert.deepEqual(marksOf(added).at(-1), {chain: String(id), item: added.instances.at(-1), at: [12000, 8000]});
 
     const motion = read(new Uint8Array(readFileSync(GRAPHICS + 'mark/motion.grph')));
