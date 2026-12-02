@@ -140,7 +140,8 @@ typedef struct NetStats
     uint32_t apsDelivered;      /* of those, confirmed */
     uint32_t apsFailed;         /* of those, confirmed failed */
     uint32_t holds;             /* times requests began to wait for a save */
-    uint32_t requestsHeld;      /* requests that waited until their deadline, never sent */
+    uint32_t requestsHeld;      /* requests that waited for a save, each once */
+    uint32_t requestsHeldOut;   /* of those, left as held at their held deadline, never sent */
 } NetStats;
 
 typedef struct Net

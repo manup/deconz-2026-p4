@@ -495,10 +495,13 @@ static void testHeldForASave(void)
     testWrittenLongAgo(&written);
     request = testNodeDescRequest(33, nwk, 0x74);
     testRequest(&request);
-    testRunFor(NET_REQUEST_TIMEOUT_MS + 1000);
+    testRunFor(NET_HELD_TIMEOUT_MS - 500);
+    CHECK(!testConfirmOf(33), "one held waits until its held deadline");
+    testRunFor(1000);
     CHECK(testConfirmOf(33) && testConfirmOf(33)->confirm.status == NET_CONFIRM_HELD,
-          "one held until its deadline leaves as held, not as timed out");
-    CHECK(Net_Stats(&s_test.net)->requestsHeld == 1 && Net_Stats(&s_test.net)->requestsExpired == 0, "counted so");
+          "and leaves at it as held, long before it would time out");
+    CHECK(Net_Stats(&s_test.net)->requestsHeld == 3 && Net_Stats(&s_test.net)->requestsHeldOut == 1 &&
+          Net_Stats(&s_test.net)->requestsExpired == 0, "each request held counted once, the one that left so too");
     Net_Hold(&s_test.net, 0);
     CHECK(!Net_IsHolding(&s_test.net) && Net_Stats(&s_test.net)->holds == 2, "a hold released ends it");
     testCheckOneConfirmEach();

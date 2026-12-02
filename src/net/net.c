@@ -407,6 +407,7 @@ static void netSendQueued(Net *net)
             if (!net->isHolding)
                 netEmitHold(net, 1);
 
+            net->stats.requestsHeld += NetFlow_MarkHeld(&net->flow);
             break;
         }
 
@@ -429,22 +430,22 @@ static void netSendQueued(Net *net)
     }
 }
 
-/* One held at its deadline was never sent: its device did not fail to answer. */
+/* One held was never sent: its device did not fail to answer. */
 static void netExpire(Net *net)
 {
     NetDataRequest request;
-    NetFlowState left;
+    NetFlowLeft left;
 
     for (;;)
     {
         left = NetFlow_TakeExpired(&net->flow, net->nowMs, &request);
 
-        if (left == NET_FLOW_FREE)
+        if (left == NET_FLOW_LEFT_NONE)
             break;
 
-        if (left == NET_FLOW_QUEUED && net->isHolding)
+        if (left == NET_FLOW_LEFT_HELD)
         {
-            net->stats.requestsHeld++;
+            net->stats.requestsHeldOut++;
             netEmitConfirm(net, &request, NET_CONFIRM_HELD, 0);
         }
         else

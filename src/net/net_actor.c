@@ -564,6 +564,7 @@ static void netActorReport(am_actor_id asker, uint16_t tag)
     Stats_Counter(&report, DC_STR("holding"), (uint64_t)Net_IsHolding(&s_netActor.net));
     Stats_Counter(&report, DC_STR("holds"), stats->holds);
     Stats_Counter(&report, DC_STR("requestsHeld"), stats->requestsHeld);
+    Stats_Counter(&report, DC_STR("requestsHeldOut"), stats->requestsHeldOut);
     Stats_Counter(&report, DC_STR("sendsFailed"), s_netActor.sendsFailed);
     Stats_Counter(&report, DC_STR("confirmsHeld"), s_netActor.heldCount);
     Stats_Counter(&report, DC_STR("confirmsLost"), s_netActor.confirmsLost);

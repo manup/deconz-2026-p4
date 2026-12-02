@@ -9,7 +9,7 @@
  */
 
 /* The request table under any sequence of takes, sends, confirms (right, stale or
-   made up), expiries and flushes, with the clock moving.
+   made up), expiries, held marks and flushes, with the clock moving.
 
    Held: every request taken leaves exactly once; a sent request's tag is neither the
    reserved one nor another sent request's; the count is what was taken less what
@@ -118,7 +118,7 @@ static void fuzzStep(uint8_t op, uint8_t arg, uint32_t *nowMs)
 {
     NetDataRequest request;
 
-    switch (op % 6)
+    switch (op % 7)
     {
     case 0:
         fuzzTake(*nowMs);
@@ -142,6 +142,10 @@ static void fuzzStep(uint8_t op, uint8_t arg, uint32_t *nowMs)
     case 4:
         if (NetFlow_TakeAny(&s_fuzz.flow, &request))
             fuzzLeave(&request);
+        break;
+
+    case 5:
+        (void)NetFlow_MarkHeld(&s_fuzz.flow);
         break;
 
     default:

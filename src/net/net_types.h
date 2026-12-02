@@ -65,8 +65,12 @@ typedef enum NetConfirmStatus
     NET_CONFIRM_STOPPED = 5,    /* still outstanding when the network stopped */
     NET_CONFIRM_TIMEOUT = 6,    /* no outcome within NET_REQUEST_TIMEOUT_MS */
     NET_CONFIRM_INVALID = 7,    /* the request message did not decode */
-    NET_CONFIRM_HELD = 8        /* never sent: held for a save of the network until NET_REQUEST_TIMEOUT_MS */
+    NET_CONFIRM_HELD = 8        /* never sent: held for a save of the network until NET_HELD_TIMEOUT_MS */
 } NetConfirmStatus;
+
+/* From taken until a request held for a save leaves as held: shorter than any client's
+   own wait for a confirm or an answer, so none sends it again while the network has it. */
+#define NET_HELD_TIMEOUT_MS 8000
 
 /* phoscon_rcp's version of the radio's firmware; 0.0.0 not known */
 typedef struct NetVersion

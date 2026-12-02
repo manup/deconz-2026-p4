@@ -16,7 +16,8 @@
 
    A request is queued until the stack takes it, then sent until the stack confirms
    it under the tag given here. Every request taken leaves exactly once: confirmed by
-   its tag, expired at its deadline, or flushed. The table never hands out the tag
+   its tag, expired at its deadline, or flushed. One marked held for a save of the
+   network and still queued expires at its earlier held deadline. The table never hands out the tag
    the stack keeps for its device object, nor one a sent request still holds. Time
    is a parameter. */
 
@@ -35,12 +36,22 @@ typedef enum NetFlowState
     NET_FLOW_SENT = 2
 } NetFlowState;
 
+/* How an expired request left. */
+typedef enum NetFlowLeft
+{
+    NET_FLOW_LEFT_NONE = 0,
+    NET_FLOW_LEFT_TIMEOUT = 1,      /* at its deadline */
+    NET_FLOW_LEFT_HELD = 2          /* held and never sent, at its held deadline */
+} NetFlowLeft;
+
 typedef struct NetFlowSlot
 {
     NetFlowState state;
     uint16_t stackTag;          /* while sent */
+    int isHeld;                 /* it waited for a save while queued */
     uint32_t order;             /* taken order, so the oldest goes first */
     uint32_t deadlineMs;
+    uint32_t heldDeadlineMs;
     NetDataRequest request;
 } NetFlowSlot;
 
@@ -72,9 +83,11 @@ void NetFlow_MarkSent(NetFlow *flow, NetFlowSlot *slot, uint16_t tag);
 int NetFlow_Confirm(NetFlow *flow, uint16_t stackTag, NetDataRequest *out);
 /* A slot that leaves by itself; out holds the request. */
 void NetFlow_Release(NetFlow *flow, NetFlowSlot *slot, NetDataRequest *out);
-/* One request past its deadline leaves: the state it left, queued or sent, and its
-   copy; NET_FLOW_FREE when none is. */
-NetFlowState NetFlow_TakeExpired(NetFlow *flow, uint32_t nowMs, NetDataRequest *out);
+/* Every queued request marked held; how many were not before. */
+uint32_t NetFlow_MarkHeld(NetFlow *flow);
+/* One request past its deadline, or held past its held deadline, leaves: how, and its
+   copy; NET_FLOW_LEFT_NONE when none is. */
+NetFlowLeft NetFlow_TakeExpired(NetFlow *flow, uint32_t nowMs, NetDataRequest *out);
 /* One request, whatever its state, leaves: 1 and its copy, or 0 when the table is empty. */
 int NetFlow_TakeAny(NetFlow *flow, NetDataRequest *out);
 
