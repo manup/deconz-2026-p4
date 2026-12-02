@@ -1359,30 +1359,20 @@ static uint32_t s_lightRequest;
 
 static int s_isLightBusy;               /* the light's request refused */
 
-static void testLightRequest(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
-                             uint32_t count, uint32_t *id)
+/* a rule's action asks the light's commands as the REST API's PUT does */
+static uint32_t testActionLight(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands, uint32_t count,
+                                DeviceRefusal *refusal)
 {
-    DeviceRefusal refusal;
     uint32_t refused;
 
-    (void)context;
-    *id = 0;
+    s_lightRequest = 0;
+    *refusal = DEVICE_REFUSED_FULL;
 
     if (!s_isLightBusy)
-        *id = Device_RequestCommands(&s_test.devices, ieee, resource, commands, count, s_test.nowMs, &refusal,
-                                     &refused);
+        s_lightRequest = Device_RequestCommands(&s_test.devices, ieee, resource, commands, count, s_test.nowMs,
+                                                refusal, &refused);
 
-    s_lightRequest = *id;
-}
-
-/* a rule's action asks the light's commands as the REST API's PUT does */
-static uint32_t testActionLight(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands, uint32_t count)
-{
-    uint32_t id = 0;
-
-    s_lightRequest = 0;
-    testLightRequest(0, ieee, resource, commands, count, &id);
-    return id;
+    return s_lightRequest;
 }
 
 static const ApiWriteSink s_actionSink = { .requestCommands = testActionLight };

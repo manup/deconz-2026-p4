@@ -314,6 +314,7 @@ static char s_target[32];
 static double s_targetValue;
 static char s_command[16];              /* the request's command */
 static uint32_t s_commandId = 8;        /* 0: the request refused */
+static DeviceRefusal s_commandRefusal = DEVICE_REFUSED_NO_COMMAND;  /* a refused request's */
 
 static void testDevices(void)
 {
@@ -359,12 +360,14 @@ static uint32_t testRequest(uint64_t ieee, uint32_t resource, const DeviceTarget
     return 7;
 }
 
-static uint32_t testCommands(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands, uint32_t count)
+static uint32_t testCommands(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands, uint32_t count,
+                             DeviceRefusal *refusal)
 {
     uint32_t length = commands[0].name.length;
 
     (void)ieee;
     (void)resource;
+    *refusal = s_commandRefusal;
 
     if (count != 1 || length > sizeof(s_command) - 1)
         return 0;
@@ -531,6 +534,13 @@ static void testLock(void)
                       "attribute\",\"type\":608}}]",
                       "lock"),
           "the request refused, as of a lock that serves no Door Lock: deCONZ v2's answer of a task not queued");
+    s_commandRefusal = DEVICE_REFUSED_FULL;
+    CHECK(testLockPut("/sensors/5/config", "{\"lock\": true}",
+                      "[{\"error\":{\"address\":\"/sensors/5/config/lock\",\"description\":\"Internal error, "
+                      "951\",\"type\":901}}]",
+                      "lock"),
+          "no request free: bridge busy, as every config key's");
+    s_commandRefusal = DEVICE_REFUSED_NO_COMMAND;
     s_commandId = 8;
     CHECK(testLockPut("/sensors/4/config", "{\"lock\": true}",
                       "[{\"error\":{\"address\":\"/sensors/4/config/lock\",\"description\":\"parameter, lock, "

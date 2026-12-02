@@ -12,12 +12,11 @@
 #include "core_actor.h"
 
 static uint32_t coreActionCommands(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
-                                   uint32_t count)
+                                   uint32_t count, DeviceRefusal *refusal)
 {
-    DeviceRefusal refusal;
     uint32_t refused;
 
-    return CoreActor_RequestCommands(ieee, resource, commands, count, &refusal, &refused);
+    return CoreActor_RequestCommands(ieee, resource, commands, count, refusal, &refused);
 }
 
 static uint32_t coreActionItems(uint64_t ieee, uint32_t resource, const DeviceTarget *targets,

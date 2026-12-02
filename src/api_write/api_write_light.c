@@ -736,6 +736,7 @@ int ApiWriteLight_State(ApiWrite *write, uint16_t id, DcStr body)
     DcStr light = ApiWriteInner_ObjectAddress(write, "/lights/", id, "", 0, lightText, sizeof(lightText));
     const ModelItem *reachable;
     ApiWriteLightKeys keys;
+    DeviceRefusal refusal;
     DcStr type;
     uint32_t requestId = 0;
     uint32_t i;
@@ -789,7 +790,7 @@ int ApiWriteLight_State(ApiWrite *write, uint16_t id, DcStr body)
        bridge busy */
     if (write->commandCount > 0 && !write->isFull)
         requestId = in->sink->requestCommands(write->object.device->ieee, write->object.resource, write->commands,
-                                              write->commandCount);
+                                              write->commandCount, &refusal);
 
     for (i = 0; write->commandCount > 0 && requestId == 0 && i < write->answerCount; i++)
     {

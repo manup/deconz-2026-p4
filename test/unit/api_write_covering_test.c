@@ -53,7 +53,8 @@ static void testEvent(void *context, const ModelEvent *event)
     (void)event;
 }
 
-static uint32_t testRequest(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands, uint32_t count)
+static uint32_t testRequest(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands, uint32_t count,
+                            DeviceRefusal *refusal)
 {
     U_SStream ss;
     uint32_t i;
@@ -61,6 +62,7 @@ static uint32_t testRequest(uint64_t ieee, uint32_t resource, const DeviceComman
 
     (void)ieee;
     (void)resource;
+    *refusal = DEVICE_REFUSED_FULL;
     U_sstream_init(&ss, s_sent, sizeof(s_sent));
 
     for (i = 0; i < count; i++)

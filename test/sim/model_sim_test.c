@@ -2230,13 +2230,12 @@ static void testLightJson(const ModelDevice *device)
 static uint32_t s_commandRequest;
 
 static uint32_t testCommandRequest(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
-                                   uint32_t count)
+                                   uint32_t count, DeviceRefusal *refusal)
 {
-    DeviceRefusal refusal;
     uint32_t refused;
 
     s_commandRequest = Device_RequestCommands(&s_test.devices, ieee, resource, commands, count, s_test.nowMs,
-                                              &refusal, &refused);
+                                              refusal, &refused);
     return s_commandRequest;
 }
 

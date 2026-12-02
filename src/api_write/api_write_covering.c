@@ -212,6 +212,7 @@ static void apiWriteCoveringCommands(ApiWrite *write, uint16_t id, const ApiWrit
 void ApiWriteCovering_State(ApiWrite *write, uint16_t id, DcStr state)
 {
     ApiWriteCoveringKeys keys;
+    DeviceRefusal refusal;
     uint32_t i;
 
     if (!apiWriteCoveringKeys(write, state, &keys))
@@ -224,7 +225,7 @@ void ApiWriteCovering_State(ApiWrite *write, uint16_t id, DcStr state)
 
     if (!write->isFull &&
         write->in->sink->requestCommands(write->object.device->ieee, write->object.resource, write->commands,
-                                         write->commandCount) != 0)
+                                         write->commandCount, &refusal) != 0)
         return;
 
     for (i = 0; i < write->answerCount; i++)

@@ -85,9 +85,9 @@ typedef struct ApiWriteResourceLinkBody
    schedule's action. Every entry a write reaches is required. */
 typedef struct ApiWriteSink
 {
-    /* a sub-device's commands in one request: the request's id, 0 when refused */
+    /* a sub-device's commands in one request: the request's id, or 0 and *refusal */
     uint32_t (*requestCommands)(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
-                                uint32_t count);
+                                uint32_t count, DeviceRefusal *refusal);
     /* the commands groupcast through a member, its lights read back after transitionMs, the
        group's action set to *action; DEVICE_REFUSED_NONE when sent */
     DeviceRefusal (*actGroup)(uint16_t address, const DeviceCommandIn *commands, uint32_t count,

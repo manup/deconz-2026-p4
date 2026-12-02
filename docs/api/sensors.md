@@ -229,7 +229,7 @@ Host: localhost:8080
 | 7, `invalid value, <value>, for parameter, <key>` | The field doesn't take the value. |
 | 8, `parameter, <key>, not modifiable` | Its value comes from the device, such as `battery` or `reachable`. |
 | 608, `Could not set attribute` | The device can't be written this field, or a door lock serves no Door Lock. |
-| 901, `Internal error, 951` | The gateway has no room for one more request; try again. |
+| 901, `Internal error, 951` | The gateway has no room for one more request, a door lock's `lock` too; try again. |
 
 ### Set a sensor's state
 

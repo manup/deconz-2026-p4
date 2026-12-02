@@ -37,12 +37,13 @@ static void testNoEvent(void *context, const ModelEvent *event)
 }
 
 static uint32_t testLight(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
-                          uint32_t count)
+                          uint32_t count, DeviceRefusal *refusal)
 {
     (void)ieee;
     (void)resource;
     (void)commands;
     (void)count;
+    *refusal = DEVICE_REFUSED_NONE;
     s_lightCount++;
     return 1;
 }
