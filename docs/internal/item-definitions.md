@@ -213,7 +213,7 @@ and where it goes:
 | `stats_json.c` | 30 `state/` and `config/` items | what the page's device table shows | stays: the page's choice, finding them |
 | `rest_lights.c` | the startup, onlevel and dim level items, `state/x` and `y`, `cap/color/*`, `cap/alert/trigger_effect`, `cap/groups/not_supported` | deCONZ v2's forms of `lightToMap` (§2) | stays: REST's resource module, finding them, until the schema holds "previous", the scale and the pair (§2) |
 | `api_write_light.c` | `state/on`, `bri`, `ct`, `effect`, `config/*/execute_if_off`, `cap/color/*`, `cap/bri/move_with_onoff`, `cap/on/off_with_effect` | deCONZ v2's checks of `setLightState` before a command is chosen | stays: the light's write, finding them (2026-11-29) |
-| `device.c`, `device_sensor.c` | `state/presence`, `state/vibration`, `config/duration`, `config/offset`, `state/temperature`, `state/humidity` | deCONZ v2's sensor behaviour by name (§2): back to false after the duration, moved by the offset | stays: a sensor's behaviour, finding them, its atoms added once (2026-12-02) |
+| `device.c`, `device_sensor.c` | `state/presence`, `state/vibration`, `config/duration`, `config/offset`, `state/temperature`, `state/humidity`, the type `ZHAThermostat` | deCONZ v2's sensor behaviour by name (§2): back to false after the duration, moved by the offset | stays: a sensor's behaviour, finding them, its atoms added once |
 | none | the time items | served from their files' `format` and `zone`, stamped on the event their `stamp` names (§4), 2026-11-24 | done |
 
 ## 6. Decided
