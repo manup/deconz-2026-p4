@@ -32,9 +32,10 @@ GET /lights, /sensors and /resourcelinks of made-up devices like the bench's, ea
 its instance of plan/ground by a link of class 15001, the windows and the door to none. Four
 devices more have no instance: a motion sensor and a blind, pinned, which the plan draws with
 the mark of their type, and a plug and a remote, not on the plan until placed there. PUT
-/lights/<id>/state's on and bri. Their changes go on the WebSocket on / as deCONZ v2's changed
-events: temperatures drifting, presence coming and going, the plug's power, and a light
-switched.
+/lights/<id>/state's on and bri, and, the preview's own, its reachable, so a page can be shown
+a device that answers again. The corner light does not answer, on as last heard. Their
+changes go on the WebSocket on / as deCONZ v2's changed events: temperatures drifting,
+presence coming and going, the plug's power, and a light switched.
 """
 
 import argparse
@@ -124,7 +125,7 @@ PLAN = {
         "5": {"name": "Reading light", "type": "Color temperature light",
               "state": {"on": True, "bri": 180, "ct": 370, "colormode": "ct", "reachable": True}},
         "6": {"name": "Corner light", "type": "Color temperature light",
-              "state": {"on": False, "bri": 120, "ct": 454, "colormode": "ct", "reachable": True}},
+              "state": {"on": True, "bri": 120, "ct": 454, "colormode": "ct", "reachable": False}},
         "8": {"name": "Ceiling light", "type": "Color light",
               "state": {"on": True, "bri": 200, "xy": [0.458, 0.41], "ct": 370, "colormode": "xy", "reachable": True}},
         "9": {"name": "Garden plug", "type": "Smart plug", "state": {"on": False, "reachable": True}},
@@ -161,6 +162,9 @@ PLAN_LINKS = {
         (309, ["/sensors/9", "/sensors/10", "/sensors/11"]), (304, ["/sensors/4", "/sensors/5"]),
         (312, ["/sensors/12"])])
 }
+# each sensor says it answers, as deCONZ v2's do in their config
+for sensor in PLAN["sensors"].values():
+    sensor["config"] = {"reachable": True}
 # the plan's devices that are the map's too, by a uniqueid of DEVICES, so a place is one
 for kind, rid, index in (("lights", "4", 1), ("lights", "5", 2), ("lights", "6", 3), ("sensors", "9", 0),
                          ("sensors", "10", 0), ("sensors", "11", 0)):
@@ -215,7 +219,7 @@ def plan_rest(method, path, body):
         if not isinstance(body, dict):
             return 400, [{"error": {"address": "/lights/" + path[1] + "/state", "description": "body contains invalid JSON",
                                     "type": 2}}]
-        state = {k: body[k] for k in ("on", "bri") if k in body}
+        state = {k: body[k] for k in ("on", "bri", "reachable") if k in body}
         if path[1] == "4" and state.get("on") is False:
             changed("sensors", "3", {"power": 0})
         changed("lights", path[1], state)
