@@ -1483,12 +1483,20 @@ dd {
     list-style: none;
 }
 
+/* in sight over the plan's corner, so the page around it does not move */
 .plan-says:focus-within {
-    position: static;
+    position: fixed;
+    left: var(--gutter);
+    bottom: 1rem;
+    z-index: 20;
     width: auto;
     height: auto;
+    max-height: 50vh;
+    overflow-y: auto;
     clip-path: none;
-    margin-top: 0.875rem;
+    padding: 0.75rem 1rem;
+    background: var(--page);
+    border: 1px solid var(--rule);
 }
 
 /* the map's text is a drawing's, not to be selected */

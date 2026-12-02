@@ -266,7 +266,7 @@ export const page = {
                         panel = null;
                         drawing.select(null);
                         drawPanel();
-                        drawing.focusList();
+                        drawing.focusPlan();
                     },
                     onRenamed: () => refresh(),
                 });

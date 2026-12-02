@@ -1135,11 +1135,9 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, reducedMotion
             request();
         },
 
-        /* The focus to the list said beside the canvas, its first row, once a panel closed. */
-        focusList() {
-            const first = says.querySelector('button');
-            if (first)
-                first.focus();
+        /* The focus to the plan, once a panel closed; the page left where it is. */
+        focusPlan() {
+            canvas.focus({preventScroll: true});
         },
 
         /* Where the page puts the chosen device's panel, slid in over the plan's edge while
