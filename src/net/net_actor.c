@@ -160,17 +160,11 @@ static void netActorTellKeeper(void)
     if (told & NET_KEEPER_TELL_SAVE_FAILED)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_NET, "a save of network 0 failed; tried again, told once until one is written");
 
-    if (told & NET_KEEPER_TELL_HOLDING)
-        DcLog_Text(DC_LOG_LEVEL_ERROR, DC_LOG_COMP_NET, "network 0 holds its requests until a save is written");
-
     if (told & NET_KEEPER_TELL_PASSED)
         DcLog_Text(DC_LOG_LEVEL_ERROR, DC_LOG_COMP_NET, "network 0's frame counter passed what a restart comes back to");
 
     if (told & NET_KEEPER_TELL_SAVED_AGAIN)
         DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_NET, "network 0 is saved again");
-
-    if (told & NET_KEEPER_TELL_SENDING)
-        DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_NET, "network 0 sends its requests again");
 
     if (told & NET_KEEPER_TELL_FINAL_FAILED)
         DcLog_Text(DC_LOG_LEVEL_ERROR, DC_LOG_COMP_NET, "the last save of network 0 before its stop failed");
@@ -189,28 +183,13 @@ static DcStatus netActorKeeperCapture(void *context, NetSaved *out)
     return Net_Capture(&s_netActor.net, out);
 }
 
-static void netActorKeeperHold(void *context, const NetSaved *written)
-{
-    (void)context;
-    Net_Hold(&s_netActor.net, written);
-}
-
-static int netActorKeeperIsHolding(void *context)
-{
-    (void)context;
-    return Net_IsHolding(&s_netActor.net);
-}
-
 static void netActorKeeperCounters(void *context, Security_KeyState *live)
 {
     (void)context;
     Net_Counters(&s_netActor.net, live);
 }
 
-static const NetKeeperCalls s_keeperCalls = {
-    0, netActorKeeperSubmit, netActorKeeperCapture, netActorKeeperHold, netActorKeeperIsHolding,
-    netActorKeeperCounters
-};
+static const NetKeeperCalls s_keeperCalls = { 0, netActorKeeperSubmit, netActorKeeperCapture, netActorKeeperCounters };
 
 static struct am_message *netActorNewMessage(am_msg_id id)
 {
@@ -321,15 +300,8 @@ static void netActorOnEvent(void *context, const NetEvent *event)
 
     (void)context;
 
-    /* a request left held: its hold is in the log before its confirm goes on */
     if (event->type == NET_EVENT_CONFIRM)
     {
-        if (event->confirm.status == NET_CONFIRM_HELD && s_netActor.config.hasStore)
-        {
-            NetKeeper_HeldOut(&s_netActor.keeper);
-            netActorTellKeeper();
-        }
-
         netActorSendConfirm(&event->confirm);
         return;
     }
@@ -446,9 +418,6 @@ static void netActorStartNet(const NetSaved *saved)
     /* a kept network starts from its state as the keeper jumped it */
     if (saved)
         netActorLogJump();
-
-    if (s_netActor.config.hasStore)
-        NetKeeper_Started(&s_netActor.keeper);
 }
 
 static void netActorOnStart(void)
@@ -645,7 +614,6 @@ static void netActorReport(am_actor_id asker, uint16_t tag)
     Stats_Counter(&report, DC_STR("saves"), s_netActor.keeper.stats.saves);
     Stats_Counter(&report, DC_STR("savesFailed"), s_netActor.keeper.stats.savesFailed);
     Stats_Counter(&report, DC_STR("holding"), (uint64_t)Net_IsHolding(&s_netActor.net));
-    Stats_Counter(&report, DC_STR("holds"), s_netActor.keeper.stats.holds);
     Stats_Counter(&report, DC_STR("requestsHeld"), stats->requestsHeld);
     Stats_Counter(&report, DC_STR("requestsHeldOut"), stats->requestsHeldOut);
     Stats_Counter(&report, DC_STR("sendsFailed"), s_netActor.sendsFailed);

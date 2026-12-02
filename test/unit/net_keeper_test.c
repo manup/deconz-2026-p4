@@ -9,12 +9,11 @@
  */
 
 /* src/net/net_keeper, turned alone through the calls the suite gives it: the state
-   loaded taken as written, the hold always armed against what was written, saves that
-   fail and are written again, the hold told once a save failed, it lasted long or a
-   request left held, with requests waiting or none, its end, a counter past the restart
-   point, the start's jump and its refusal, and the last save before a stop. The store and the network are the suite's: the
-   jobs never run, and their answers are the suite's; the network's counter is one
-   network key's, which a capture and the counters both read. */
+   loaded taken as written, saves that fail, told once, and are written again, a counter
+   past the restart point told once a run, the start's jump and its refusal, and the last
+   save before a stop. The store and the network are the suite's: the jobs never run,
+   and their answers are the suite's; the network's counter is one network key's, which
+   a capture and the counters both read. */
 
 #include <string.h>
 #include "harness.h"
@@ -32,9 +31,6 @@ typedef struct Test
     uint16_t lastTag;
     DcStatus submitStatus;
     DcStatus captureStatus;
-    uint32_t holds;                 /* Net_Hold's calls */
-    const NetSaved *holdWritten;
-    int isHolding;                  /* requests wait, as Net says */
 } Test;
 
 static Test s_test;
@@ -63,26 +59,7 @@ static void testCounters(void *context, Security_KeyState *live)
     live->outgoingFrameCounter[0] = s_test.live.state.keys[0].outgoingFrameCounter;
 }
 
-/* as Net's: a state given whose hold point the counter is short of ends a hold */
-static void testHold(void *context, const NetSaved *written)
-{
-    Security_KeyState live;
-
-    s_test.holds++;
-    s_test.holdWritten = written;
-    testCounters(context, &live);
-
-    if (!NetSave_IsHeld(&written->state, &live, 1))
-        s_test.isHolding = 0;
-}
-
-static int testIsHolding(void *context)
-{
-    (void)context;
-    return s_test.isHolding;
-}
-
-static const NetKeeperCalls s_calls = { 0, testSubmit, testCapture, testHold, testIsHolding, testCounters };
+static const NetKeeperCalls s_calls = { 0, testSubmit, testCapture, testCounters };
 
 static void testInit(void)
 {
@@ -111,7 +88,6 @@ static void testLoadAndStart(void)
     CHECK(NetKeeper_OnJobDone(&s_test.keeper, NET_KEEPER_TAG_LOAD, DC_OK, s_test.nowMs) == NET_KEEPER_LOADED,
           "loaded");
     testRun(NET_START_COUNTER_JUMP + ZB_STATE_COUNTER_BANK);
-    NetKeeper_Started(&s_test.keeper);
 }
 
 /* A tick at nowMs plus ms; the told bits it left. */
@@ -153,40 +129,13 @@ static void testLoadedAsWritten(void)
           "the state loaded is taken as written: a restart goes back to it");
     CHECK(NetKeeper_Loaded(&s_test.keeper)->state.keys[0].outgoingFrameCounter ==
               TEST_LOADED_COUNTER + NET_START_COUNTER_JUMP, "the network starts from it with its counter jumped");
-    CHECK(s_test.holds == 1 && s_test.holdWritten == &s_test.keeper.written,
-          "the network started, its hold is armed against it at once");
-
-    testInit();
-    NetKeeper_Load(&s_test.keeper);
-    CHECK(NetKeeper_OnJobDone(&s_test.keeper, NET_KEEPER_TAG_LOAD, DC_ERR_NOT_FOUND, s_test.nowMs) ==
-              NET_KEEPER_NOTHING_SAVED, "none kept");
-    NetKeeper_Started(&s_test.keeper);
-    CHECK(s_test.holds == 0, "a new network has nothing written to hold against");
-    NetKeeper_SaveSoon(&s_test.keeper);
-    (void)testTick(0);
-    CHECK(testSaved(DC_OK) == 0 && s_test.holds == 1 && s_test.holdWritten == &s_test.keeper.written,
-          "its first save written arms its hold");
-}
-
-/* The hold is armed against each state written, never released to nothing. */
-static void testAlwaysArmed(void)
-{
-    testInit();
-    testLoadAndStart();
     NetKeeper_SaveSoon(&s_test.keeper);
     (void)testTick(0);
     CHECK(s_test.submits == 2 && s_test.lastTag == NET_KEEPER_TAG_SAVE, "up: saved at once");
-    CHECK(testSaved(DC_OK) == 0 && s_test.holds == 2 && s_test.holdWritten == &s_test.keeper.written &&
+    CHECK(testSaved(DC_OK) == 0 && s_test.keeper.stats.saves == 1 &&
               s_test.keeper.written.state.keys[0].outgoingFrameCounter ==
                   TEST_LOADED_COUNTER + NET_START_COUNTER_JUMP + ZB_STATE_COUNTER_BANK,
-          "written: the hold armed again against the state written, the counter jumped, nothing told");
-
-    testSaveDue();
-    CHECK(testSaved(DC_ERR_IO) == NET_KEEPER_TELL_SAVE_FAILED && s_test.holds == 2 &&
-              s_test.holdWritten == &s_test.keeper.written &&
-              s_test.keeper.written.state.keys[0].outgoingFrameCounter ==
-                  TEST_LOADED_COUNTER + NET_START_COUNTER_JUMP + ZB_STATE_COUNTER_BANK,
-          "a save that fails leaves the hold armed against the last written");
+          "written: the state written now the one the run went on from, nothing told");
 }
 
 static void testFailureAfterSuccess(void)
@@ -208,85 +157,70 @@ static void testFailureAfterSuccess(void)
     CHECK(testSaved(DC_ERR_IO) == NET_KEEPER_TELL_SAVE_FAILED, "and a failure after it told once more");
 }
 
-/* A start whose saves fail: held from the start, no request waiting, told at once; the
-   stack's first frame past where the run started, the restart point of what was loaded,
-   told too; a save written ends it and says so. */
-static void testSuccessWhileHeld(void)
+/* A frame of the run's before its first save is answered is no counter passed: the run
+   starts at the restart point of what was loaded. */
+static void testNotPassedAtStart(void)
+{
+    testInit();
+    testLoadAndStart();
+    NetKeeper_SaveSoon(&s_test.keeper);
+    CHECK(testTick(0) == 0 && s_test.keeper.save == NET_KEEPER_SAVING, "up: the first save asked");
+    testRun(100);
+    CHECK(testTick(NET_SAVE_CAPTURE_MS) == 0, "frames sent while it is written: nothing told");
+    CHECK(testSaved(DC_OK) == 0 && testTick(NET_SAVE_CAPTURE_MS) == 0, "written: nothing told either");
+}
+
+/* A start whose saves fail: every frame it sends lies past where a restart comes back
+   to, the restart point of what was loaded, told once. */
+static void testPassedFailingFromStart(void)
 {
     testInit();
     testLoadAndStart();
     NetKeeper_SaveSoon(&s_test.keeper);
     (void)testTick(0);
     CHECK(testSaved(DC_ERR_IO) == NET_KEEPER_TELL_SAVE_FAILED, "a start's first save fails");
-    CHECK(testTick(1) == NET_KEEPER_TELL_HOLDING && s_test.keeper.stats.holds == 1,
-          "its counter at the restart point of what was loaded: held, told though no request waits, a save having "
-          "failed, and nothing passed with no frame sent");
-    s_test.isHolding = 1;
-    CHECK(testTick(NET_SAVE_CAPTURE_MS) == 0 && testSaved(DC_ERR_IO) == 0 && testTick(NET_SAVE_HOLD_TELL_MS) == 0 &&
-              s_test.keeper.stats.holds == 1, "not again while it lasts, requests waiting or not");
-
+    CHECK(testTick(1) == 0, "its counter at the restart point of what was loaded, no frame sent: nothing passed");
     testRun(1);
-    CHECK(testTick(1) == NET_KEEPER_TELL_PASSED, "the stack's own frame past it: a restart would send it again, told");
+    CHECK(testTick(1) == NET_KEEPER_TELL_PASSED, "a frame sent from there: a restart would send it again, told");
+    testRun(100);
+    CHECK(testTick(NET_SAVE_CAPTURE_MS) == 0, "once");
+}
+
+/* Saves fail in a run that wrote some: the counter told passed only beyond the jump and
+   the bank past what was written, once a run, whatever comes after. */
+static void testPassedInOutage(void)
+{
+    testInit();
+    testLoadAndStart();
+    testUpAndWritten();
+
+    testSaveDue();
+    CHECK(testSaved(DC_ERR_IO) == NET_KEEPER_TELL_SAVE_FAILED, "a save fails");
+    testRun(ZB_STATE_COUNTER_BANK);
+    CHECK(testTick(1) == 0, "frames past the bank, which the next start's jump covers: not passed");
+    testRun(NET_START_COUNTER_JUMP);
+    CHECK(testTick(1) == NET_KEEPER_TELL_PASSED, "past the jump too: past what a restart comes back to, told");
     CHECK(testTick(NET_SAVE_CAPTURE_MS) == 0, "once");
 
-    CHECK(testSaved(DC_OK) == (NET_KEEPER_TELL_SAVED_AGAIN | NET_KEEPER_TELL_SENDING) && !s_test.isHolding,
-          "a save written ends the hold: saved again, and the requests go on");
-    CHECK(testTick(NET_SAVE_CAPTURE_MS) == 0, "nothing more to tell");
-
-    s_test.isHolding = 1;
-    testRun(NetSave_HoldPoint(0));
     (void)testTick(NET_SAVE_CAPTURE_MS);
-    CHECK(testSaved(DC_ERR_IO) == NET_KEEPER_TELL_SAVE_FAILED && testTick(1) == NET_KEEPER_TELL_HOLDING &&
-              s_test.keeper.stats.holds == 2, "a second outage is a second hold, told");
-    testRun(ZB_STATE_COUNTER_BANK);
-    CHECK(testTick(1) == 0, "the stack's frames past the bank, which the next start's jump covers: not passed");
-    testRun(NET_START_COUNTER_JUMP);
-    CHECK(testTick(1) == NET_KEEPER_TELL_PASSED, "past the jump too: its counter past the restart point told again");
+    CHECK(testSaved(DC_OK) == NET_KEEPER_TELL_SAVED_AGAIN, "a save written: saved again");
+    testSaveDue();
+    CHECK(testSaved(DC_ERR_IO) == NET_KEEPER_TELL_SAVE_FAILED, "a second outage");
+    testRun(NET_START_COUNTER_JUMP + ZB_STATE_COUNTER_BANK);
+    CHECK(testTick(1) == 0, "past the restart point again: told once a run, not again");
 }
 
-/* A start's requests wait for its first save; told only when the store takes long. A
-   store that hangs, with no request waiting, is told all the same. */
-static void testHoldNotToldAtStart(void)
+/* The store hangs: a save asked and never answered, the counter watched all the same. */
+static void testPassedStoreHung(void)
 {
     testInit();
     testLoadAndStart();
-    NetKeeper_SaveSoon(&s_test.keeper);
-    s_test.isHolding = 1;
-    testRun(1);
-    CHECK(testTick(0) == 0 && testTick(NET_SAVE_HOLD_TELL_MS - 1) == 0,
-          "held while the first save is written, a stack's frame past the bank: nothing told");
-    CHECK(testSaved(DC_OK) == 0 && !s_test.isHolding && s_test.keeper.stats.holds == 0,
-          "written within the time, the hold ends untold");
+    testUpAndWritten();
 
-    /* the store hangs: the save is asked and never answered, no request waits */
-    testRun(NetSave_HoldPoint(0));
-    (void)testTick(NET_SAVE_CAPTURE_MS);
-    CHECK(s_test.keeper.save == NET_KEEPER_SAVING && !s_test.isHolding, "a save asked, never answered");
-    CHECK(testTick(NET_SAVE_HOLD_TELL_MS - 1) == 0, "nothing told yet");
-    CHECK(testTick(1) == NET_KEEPER_TELL_HOLDING && s_test.keeper.stats.holds == 1,
-          "held as long as a hold may wait untold: told, with no request waiting");
-    testRun(ZB_STATE_COUNTER_BANK);
-    CHECK(testTick(1) == 0, "the stack's frames past the bank, within the jump: not passed");
-    testRun(NET_START_COUNTER_JUMP);
-    CHECK(testTick(1) == NET_KEEPER_TELL_PASSED, "past the restart point: told");
-    CHECK(testSaved(DC_OK) == 0, "the hung save written at last, the counter still too far past it: the hold goes on");
-    (void)testTick(NET_SAVE_CAPTURE_MS);
-    CHECK(testSaved(DC_OK) == NET_KEEPER_TELL_SENDING, "the next one ends it");
-}
-
-/* A first save that takes long: its hold told, but nothing passed until a frame goes
-   out past the restart point of what was loaded, where the run started. */
-static void testSlowFirstSave(void)
-{
-    testInit();
-    testLoadAndStart();
-    NetKeeper_SaveSoon(&s_test.keeper);
-    CHECK(testTick(0) == 0 && s_test.keeper.save == NET_KEEPER_SAVING, "up: the first save asked");
-    CHECK(testTick(NET_SAVE_HOLD_TELL_MS) == NET_KEEPER_TELL_HOLDING,
-          "unanswered as long as a hold may wait untold: told, and the start's jump not told as passed");
-    testRun(1);
-    CHECK(testTick(1) == NET_KEEPER_TELL_PASSED, "a frame sent from there would be sent again by a restart: told");
-    CHECK(testSaved(DC_OK) == NET_KEEPER_TELL_SENDING, "the first save written ends the hold");
+    testRun(NET_SAVE_COUNTER_MARGIN);
+    CHECK(testTick(NET_SAVE_CAPTURE_MS) == 0 && s_test.keeper.save == NET_KEEPER_SAVING, "a save asked, never answered");
+    testRun(NET_START_COUNTER_JUMP + ZB_STATE_COUNTER_BANK);
+    CHECK(testTick(1) == NET_KEEPER_TELL_PASSED, "the counter past the restart point: told");
 }
 
 /* The jump is the kept network's alone: a new one starts from nothing, and a kept one
@@ -342,23 +276,6 @@ static void testJumpAtStart(void)
           "and its counter not carried past the last");
 }
 
-/* A request left held before the hold was told: told then, before its confirm goes on. */
-static void testHeldOut(void)
-{
-    testInit();
-    testLoadAndStart();
-    NetKeeper_SaveSoon(&s_test.keeper);
-    s_test.isHolding = 1;
-    (void)testTick(0);
-    NetKeeper_HeldOut(&s_test.keeper);
-    CHECK(NetKeeper_TakeTold(&s_test.keeper) == NET_KEEPER_TELL_HOLDING && s_test.keeper.stats.holds == 1,
-          "a request left held, the hold untold: told now");
-    NetKeeper_HeldOut(&s_test.keeper);
-    CHECK(NetKeeper_TakeTold(&s_test.keeper) == 0 && testTick(NET_SAVE_HOLD_TELL_MS) == 0 &&
-              s_test.keeper.stats.holds == 1, "and not again, by another or by the time");
-    CHECK(testSaved(DC_OK) == NET_KEEPER_TELL_SENDING, "its end told at the save written");
-}
-
 static void testFinalFailed(void)
 {
     testInit();
@@ -405,13 +322,12 @@ static void testFinalFailed(void)
 int main(void)
 {
     testLoadedAsWritten();
-    testAlwaysArmed();
     testFailureAfterSuccess();
-    testSuccessWhileHeld();
-    testHoldNotToldAtStart();
-    testSlowFirstSave();
+    testNotPassedAtStart();
+    testPassedFailingFromStart();
+    testPassedInOutage();
+    testPassedStoreHung();
     testJumpAtStart();
-    testHeldOut();
     testFinalFailed();
     return Harness_Finish("unit.net_keeper");
 }
