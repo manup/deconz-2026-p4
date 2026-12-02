@@ -642,3 +642,10 @@ updated with what it taught.
   bound is needed anyway. A file of p4's own beside zll.db holding the counter, the larger of
   both taken at a start, would cover a lock on zll.db exactly; left for later. The owner,
   2026-12-02: "ok lets go with your recommendation", the fixed jump.
+- With the jump the hold of p4's own requests was asked to move to what a restart comes back
+  to. The owner: "ok do it, note I'm roughly understand the issue, but am not sure if this all
+  brings more complexity to a simple problem. since we run the zbstack we are already in full
+  control so actually there isn't much unknown for where the counters stand, in a clean
+  restart there should be no problem". Offered instead to keep the jump, a failing save told
+  once and its end, and one ERROR when the counter passes what a restart comes back to, and to
+  take the hold and all it asks of the senders out, the owner: "yes".
