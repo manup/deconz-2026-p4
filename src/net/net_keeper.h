@@ -110,7 +110,8 @@ typedef struct NetKeeper
 
 void NetKeeper_Init(NetKeeper *keeper, const NetKeeperCalls *calls, uint32_t net);
 
-/* Asks the store for the kept network; NET_KEEPER_LOADED or another result follows. */
+/* Asks the store for the kept network, a run begun afresh; NET_KEEPER_LOADED or another
+   result follows. */
 DcStatus NetKeeper_Load(NetKeeper *keeper);
 const NetSaved *NetKeeper_Loaded(const NetKeeper *keeper);
 

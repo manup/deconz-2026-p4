@@ -55,6 +55,17 @@ void NetKeeper_Init(NetKeeper *keeper, const NetKeeperCalls *calls, uint32_t net
 
 DcStatus NetKeeper_Load(NetKeeper *keeper)
 {
+    /* a run of its own: nothing an earlier start of the process left counts */
+    keeper->save = NET_KEEPER_IDLE;
+    keeper->isDueNow = 0;
+    keeper->isFailing = 0;
+    keeper->hasWritten = 0;
+    keeper->isWatching = 0;
+    keeper->isPassedTold = 0;
+    keeper->writtenAtMs = 0;
+    keeper->capturedAtMs = 0;
+    keeper->savingSinceMs = 0;
+    keeper->told = 0;
     return keeper->calls.submit(keeper->calls.context, NET_KEEPER_TAG_LOAD, &keeper->loadJob);
 }
 

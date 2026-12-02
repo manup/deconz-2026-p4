@@ -333,6 +333,30 @@ static void testFinalFailed(void)
     CHECK(testTick(NET_SAVE_CAPTURE_MS) == 0 && s_test.submits == 3, "no save after it");
 }
 
+/* A second start in one process: its load begins a run afresh, whatever the first left. */
+static void testSecondRun(void)
+{
+    testInit();
+    testLoadAndStart();
+    NetKeeper_SaveSoon(&s_test.keeper);
+    (void)testTick(0);
+    CHECK(testSaved(DC_ERR_IO) == NET_KEEPER_TELL_SAVE_FAILED, "the first run's saves fail");
+    testRun(1);
+    CHECK(testTick(NET_SAVE_CAPTURE_MS) == NET_KEEPER_TELL_PASSED, "its counter told passed");
+    (void)testTick(NET_SAVE_CAPTURE_MS);
+    CHECK(NetKeeper_SaveFinal(&s_test.keeper) == DC_OK && s_test.keeper.save == NET_KEEPER_SAVING_THEN_FINAL,
+          "stopped while a save is under way");
+
+    testLoadAndStart();
+    CHECK(s_test.keeper.save == NET_KEEPER_IDLE && !s_test.keeper.isFailing && !s_test.keeper.isPassedTold &&
+              !s_test.keeper.isWatching, "loaded again: no save under way, nothing failing, told or watched");
+    NetKeeper_SaveSoon(&s_test.keeper);
+    CHECK(testTick(0) == 0 && s_test.keeper.save == NET_KEEPER_SAVING, "up: its first save asked at once");
+    testRun(1);
+    CHECK(testTick(NET_SAVE_CAPTURE_MS) == 0, "a frame before it is answered: not watched");
+    CHECK(testSaved(DC_ERR_IO) == NET_KEEPER_TELL_SAVE_FAILED, "and its first failure told as the run's first");
+}
+
 int main(void)
 {
     testLoadedAsWritten();
@@ -344,5 +368,6 @@ int main(void)
     testHungFirstSave();
     testJumpAtStart();
     testFinalFailed();
+    testSecondRun();
     return Harness_Finish("unit.net_keeper");
 }
