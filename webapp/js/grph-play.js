@@ -18,7 +18,7 @@
    hidden or the canvas is out of sight. An instance opens at its inputs as they are,
    nothing eased. With reduced motion asked for, nothing eases or turns, and a once state
    is played to its end. The colours are the page's own tokens, read again when the theme
-   changes.
+   changes, and the page told, so what else it paints with them is painted again at once.
 
    A cycle gives a graphic its inputs over time, with no control: a list of steps, each a
    set of inputs, each held for its time in turn and the first again after the last. The
@@ -52,8 +52,9 @@ export function pageTheme(el, hairline) {
 /* A player of the graphic `draw(now)` poses and paints on `canvas`, false when it has
    nothing to paint yet; `themeRoot` the element whose tokens colour it, `hairline()` a
    hairline's width in the canvas's pixels; onEvent(chain, event, isGesture) told each event
-   an instance sends, and whether a gesture sent it; `easeMs` how long a number given eases. */
-export function createPlayer({canvas, themeRoot, hairline, reducedMotion, draw, onEvent, easeMs = EASE_MS}) {
+   an instance sends, and whether a gesture sent it; onTheme() told the theme was read again
+   as it changed, the player's `theme` the new one; `easeMs` how long a number given eases. */
+export function createPlayer({canvas, themeRoot, hairline, reducedMotion, draw, onEvent, onTheme, easeMs = EASE_MS}) {
     const runners = new Map();          /* an instance's chain, '17/4' → its runner */
     const pending = new Map();          /* inputs given before the instance was first drawn */
     let raf = 0;
@@ -122,6 +123,8 @@ export function createPlayer({canvas, themeRoot, hairline, reducedMotion, draw, 
     const repaint = () => {
         readTheme();
         request();
+        if (onTheme)
+            onTheme();
     };
 
     new MutationObserver(repaint).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});

@@ -54,7 +54,9 @@
    mark. With reduced motion asked for, nothing travels: the ring lights.
 
    The instances are played as grph-play.js plays a graphic: a frame while something
-   moves, nothing eased or turning with reduced motion asked for, the page's own colours.
+   moves, nothing eased or turning with reduced motion asked for, the page's own colours;
+   the theme changed, the rooms drawn small are drawn again at once, as they are when the
+   page is shown.
    A press, a release, a click, the pointer entering or leaving what an instance painted
    is given to the instance's symbol as its HITS say; the events it sends are handed to
    onEvent with the instance's chain, and whether a gesture sent them. What the canvas
@@ -184,7 +186,8 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
     let playTimer = 0;
     let ratio = window.devicePixelRatio || 1;   /* the backing store's, as size() made it */
 
-    const player = createPlayer({canvas, themeRoot: root, hairline: () => ratio, reducedMotion, draw: frame, onEvent});
+    const player = createPlayer({canvas, themeRoot: root, hairline: () => ratio, reducedMotion, draw: frame, onEvent,
+                                 onTheme: railNow});
     const still = player.still;
     const request = player.request;
     const runnerFor = player.runnerFor;
@@ -330,6 +333,13 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
         }
 
         rail.setCurrent(key);
+    }
+
+    /* The rooms drawn small again at once, as with another theme, none then waiting. */
+    function railNow() {
+        clearTimeout(railTimer);
+        railTimer = 0;
+        drawRail();
     }
 
     /* The rooms drawn small again soon, at most every RAIL_MS. */
@@ -1242,6 +1252,7 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
             shown = true;
             player.show();
             size();
+            railNow();
             request();
         },
 

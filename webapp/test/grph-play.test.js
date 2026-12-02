@@ -10,7 +10,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createCycles, cycleAt} from '../js/grph-play.js';
+import {createCycles, createPlayer, cycleAt} from '../js/grph-play.js';
 import {stepInputs} from '../js/grph-figures.js';
 
 /* A clock a suite moves by hand, its timers run as it passes them. */
@@ -141,4 +141,63 @@ test('a step gives a symbol its inputs, a drawing\'s instances each theirs by ch
     assert.deepEqual(stepInputs({'state/on': 1}, true), [['', {'state/on': 1}]]);
     assert.deepEqual(stepInputs({1: {'state/on': 1}, 2: {'state/on': 0}}, false),
                      [['1', {'state/on': 1}], ['2', {'state/on': 0}]]);
+});
+
+/* A page without a browser, as far as a player looks: its tokens `ink` and `page` as the
+   theme now is, the theme's attribute and the system's setting each a change the test
+   sends. Restored by its `restore`. */
+function fakePage() {
+    const names = ['document', 'window', 'getComputedStyle', 'MutationObserver', 'requestAnimationFrame'];
+    const had = names.map((name) => Object.getOwnPropertyDescriptor(globalThis, name));
+    const tokens = {'--ink': '#161719', '--page': '#f2f1ed'};
+    const page = {observed: [], schemes: [], tokens};
+
+    globalThis.document = {documentElement: {}};
+    globalThis.window = {matchMedia: () => ({addEventListener: (type, f) => page.schemes.push(f)})};
+    globalThis.getComputedStyle = () => ({getPropertyValue: (name) => tokens[name] || ''});
+    globalThis.MutationObserver = class {
+        constructor(f) {
+            this.f = f;
+        }
+
+        observe() {
+            page.observed.push(this.f);
+        }
+    };
+    globalThis.requestAnimationFrame = () => 1;
+    page.restore = () => names.forEach((name, i) => {
+        if (had[i])
+            Object.defineProperty(globalThis, name, had[i]);
+        else
+            delete globalThis[name];
+    });
+
+    return page;
+}
+
+test('the theme switched, or the system\'s changed, the page is told once each, the new theme already read', () => {
+    const page = fakePage();
+
+    try {
+        const told = [];
+        const player = createPlayer({canvas: {}, themeRoot: {}, hairline: () => 1, reducedMotion: null, draw: () => true,
+                                     onEvent: () => {}, onTheme: () => told.push(player.theme.colours[1])});
+
+        assert.equal(player.theme.colours[1], '#161719');
+        assert.deepEqual(told, []);
+
+        page.tokens['--ink'] = '#f4f4f2';
+        page.observed.forEach((f) => f());
+        assert.deepEqual(told, ['#f4f4f2']);
+
+        page.tokens['--ink'] = '#161719';
+        page.schemes.forEach((f) => f());
+        assert.deepEqual(told, ['#f4f4f2', '#161719']);
+
+        /* read again as the canvas's ratio changed: the theme is the same, the page not told */
+        player.readTheme();
+        assert.equal(told.length, 2);
+    } finally {
+        page.restore();
+    }
 });
