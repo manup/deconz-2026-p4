@@ -48,8 +48,8 @@ import * as view from '../views/network.js';
 import {ApsStream} from '../aps.js';
 import {buildNetwork, keyOf, layoutNetwork, tablesToRead} from '../network.js';
 import {read} from '../grph.js';
-import {ChangeStream, bindingsOf, withChange} from '../plan.js';
-import {gatewayPlace, markPlaces, unreachableDevices} from '../places.js';
+import {ChangeStream, bindingsOf, unreachableDevices, withChange} from '../plan.js';
+import {gatewayPlace, markPlaces} from '../places.js';
 import {PLAN} from './plan.js';
 
 const READ_AGAIN_MS = 60000;

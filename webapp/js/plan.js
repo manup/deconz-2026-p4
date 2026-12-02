@@ -9,17 +9,12 @@
  */
 
 /* The Plan page's world without a browser: which resources each instance of a plan
-   follows, the inputs a resource gives, whether a device answers, the calls an event asks
-   for, and deCONZ v2's stream of changes, the lights and sensors it adds and deletes among
-   them. Pure but for the stream, whose socket and timers are passed in.
+   follows, the inputs a resource gives, whether a device answers, the map's devices too,
+   the calls an event asks for, and deCONZ v2's stream of changes, the lights and sensors it
+   adds and deletes among them. Pure but for the stream, whose socket and timers are passed
+   in. */
 
-   A device does not answer when every resource of it that says so says it is not
-   reachable, a light by its state.reachable, a sensor by its config.reachable; one that
-   says neither, a daylight's or a CLIP sensor's, is left out. p4 writes a device's
-   reachable into each of its sub-devices, as deCONZ v2 does, so they agree; where for a
-   moment they do not, the device is taken to answer while any says it does. No order of
-   them is needed, so the map, which has none, reads a device as the plan does. */
-
+import {deviceKeyOf} from './places.js';
 import {deviceSummary, isReading} from './values.js';
 
 /* A resource link of a graphic: its links an instance's address, then the resources it
@@ -107,10 +102,28 @@ export function reachableOf(resource) {
 }
 
 /* Whether a device does not answer, of the resources it follows as last heard: each that
-   says so says it is not reachable, and one at least says so. */
+   says so says it is not reachable, and one at least says so; one that says neither, a
+   daylight's or a CLIP sensor's, is left out. p4 writes a device's reachable into each of
+   its sub-devices, as deCONZ v2 does, so they agree; where for a moment they do not, the
+   device answers while any says it does. No order of them is needed, so the map, which has
+   none, reads a device as the plan does. */
 export function isUnreachable(resources, known) {
     const said = resources.map((r) => reachableOf(known.get(r))).filter((r) => r !== null);
     return said.length > 0 && said.every((r) => r === false);
+}
+
+/* The devices that do not answer, by key, of the lights and sensors as last heard: each
+   whose resources do not, as the plan reads a mark's. */
+export function unreachableDevices(known) {
+    const byDevice = new Map();
+
+    for (const address of known.keys()) {
+        const key = deviceKeyOf(known.get(address));
+        if (key)
+            byDevice.set(key, [...(byDevice.get(key) || []), address]);
+    }
+
+    return new Set([...byDevice].filter(([, resources]) => isUnreachable(resources, known)).map(([key]) => key));
 }
 
 /* The inputs an instance is given of the resources it follows as last heard: each one's, a

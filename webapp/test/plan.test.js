@@ -12,7 +12,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {BACKOFF_MS, ChangeStream, LINK_CLASSID, bindingsOf, callsOf, changeOf, graphicOf, inputsFor, inputsOf, isDrawnOn,
         isGraphicName, isLit, isUnreachable, listingOf, planFiles, reachableOf, summaryOf, isSwitchable,
-        withChange} from '../js/plan.js';
+        unreachableDevices, withChange} from '../js/plan.js';
 
 test('an instance\'s resources by its chain, of the plan named and the links of its class alone', () => {
     const links = {
@@ -245,4 +245,20 @@ test('a device that does not answer says so, is never lit and is given its input
     assert.equal(isLit(['/lights/8'], known), true);
     assert.equal(inputsFor(['/lights/8'], known)['state/on'], true);
     assert.deepEqual(callsOf({name: 'toggle'}, ['/lights/8'], known), [{path: '/lights/8/state', body: {on: false}}]);
+});
+
+test('the devices that do not answer, by key, of every light and sensor heard', () => {
+    const known = new Map([
+        ['/lights/8', {uniqueid: '00:0b:57:ff:fe:00:00:08-01', state: {on: true, reachable: false}}],
+        ['/lights/4', {uniqueid: 'f0:d1:b8:be:24:0a:d5:6a-01', state: {on: true, reachable: false}}],
+        ['/sensors/3', {uniqueid: 'f0:d1:b8:be:24:0a:d5:6a-01-0b04', state: {power: 0}, config: {reachable: true}}],
+        ['/sensors/6', {uniqueid: '00:17:88:01:02:00:21:f4-02-0406', state: {presence: true}, config: {reachable: false}}],
+        ['/sensors/7', {uniqueid: '00:17:88:01:02:00:21:f4-02-0400', state: {lux: 9}, config: {reachable: false}}],
+        ['/sensors/1', {uniqueid: '00:21:2e:ff:ff:0e:21:2e-01', state: {daylight: true}, config: {on: true}}],
+        ['/sensors/40', {state: {flag: true}, config: {reachable: false}}],
+    ]);
+
+    assert.deepEqual([...unreachableDevices(known)].sort(), ['000b57fffe000008', '00178801020021f4'],
+                     'the plug answers by its power sensor; the daylight says nothing; a CLIP sensor is of no device');
+    assert.deepEqual([...unreachableDevices(new Map())], []);
 });
