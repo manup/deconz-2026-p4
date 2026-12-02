@@ -201,21 +201,17 @@ Measured on macOS 27 (arm64):
   Latin-1 fix and do not match there either).
 - **The energy scan has run only in the sim** (scripted levels on the loopback
   radio); not on an RCP yet, here or in phoscon_zbstack.
-- **On an RCP, devices are seen only by their frame counters.** p4 has no client of
-  the network until M4: indications are dropped, and a run shows what it received
-  only in the incoming windows it saves.
-- **The runtime's arena is sized for M1 to M3**: 1 MiB, at 90 % in a run of 272 s on
-  the RCP with no client, against 52 % in the suites. The application's budget is
-  32 to 64 MiB (coding rules §4), so the arena is sized again with the model and
-  the REST API rather than tuned now.
+- **The runtime's arena is sized for the bench**: 2 MiB, its peak 54 % in the bench's runs of
+  2026-12-02 with 16 devices. It is sized again for a network of 150 devices
+  (`release-plan.md` §1.4), within the application's budget of 32 to 64 MiB (coding rules §4).
 - **The bench's defaults.** On this bench `deconz` is never started
   without `--appdata` and `--dev`: its defaults would open deCONZ v2's own
   zll.db in `~/Library/Application Support/dresden-elektronik/deCONZ` and the first
   ConBee found, which is another session's, and form a network on a channel the
   bench does not allow. The suites always pass a directory of their own and
   `--dev=none`.
-- **RaspBee I**: on a UART at 57 600, it is not found and not known by its kind, so
-  it needs a baud option, which there is none of yet.
+- **RaspBee I** is not found by the search for an RCP: on its UART it is named by `--dev` and
+  `--baudrate`, as the Linux run below.
 - **Linux: built and run, 2026-11-25**, on a Raspberry Pi 5 (skynet11, Debian 13,
   aarch64, GCC): every suite green but the web app's (no Node there). What GCC found is
   fixed (a group's uniqueid buffer, four suites), and two things the Pi taught: Linux's

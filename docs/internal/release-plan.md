@@ -1,11 +1,13 @@
 # The public release: what parity still needs
 
-2026-11-29. What p4 lacks before it is made public, measured against deCONZ v2:
-the REST plugin at `a844cd16`, the app at `654b80e` and `std_otau2`, read from their
-dispatch and handlers, not from their documentation. What p4 has is `status.md` §1 and
-the parity documents. A public release is a tech demo, not open to contribution
+2026-11-29, brought up to date 2026-12-03. What p4 lacks before it is made public, measured
+against deCONZ v2: the REST plugin at `a844cd16`, the app at `654b80e` and `std_otau2`, read
+from their dispatch and handlers, not from their documentation. What p4 has is `status.md` §1
+and the parity documents. A public release is a tech demo, not open to contribution
 (`AGENTS.local.md`). It keeps G4: existing apps work unchanged on it, and a deCONZ v2
-installation's zll.db is used further without a device paired again.
+installation's zll.db is used further without a device paired again. p4 forms a network of
+its own today, so its devices join again; whether taking deCONZ v2's network over is a
+condition of the release is §6 question 5.
 
 ## 1. What a client breaks on
 
@@ -18,22 +20,23 @@ The gaps an app meets in its first hour, in the order they hurt.
    `PUT /lights/<id>` its name (2026-12-01). Then a light deleted (`DELETE /lights/<id>`) and a
    light's state in a scene (`…/scenes/<sid>/lights/<lid>/state`).
 2. **Switches.** `buttonevent` from what a switch sends, by the DDF alone: a sub-device's
-   `meta` and buttons, which the DDF compiler skips today but for `buttonevents`
-   (`homebridge-plan.md` step 6). deCONZ v2's `button_maps.json` is not read: its switches are
-   to be ported to DDFs, as the Hue dimmer's already is, the C++ handlers' the harder part (the
-   owner, 2026-11-30: "we'll ignore button_maps.json a goal for later is to get rid of it by
-   bringing all the file does to DDFs itself. for some switches like the Hue dimmer this is
-   already done. the ones in button_maps.json can often be ported more easy to DDF only, the
-   tricker part are some in C++ hard coded handlers. But that's not a problem for today"). Then the
-   switch-to-group bindings, `devicemembership`, and `scene-called` when a switch recalls
-   a scene. The parse already takes `zcl:cmd`. Remotes are the most common sensor, and no
-   remote works without this.
+   `meta` and buttons, which the DDF compiler skips today but for `buttonevents`. Introspect
+   answers from those (2026-12-01, `homebridge-plan.md` step 6). deCONZ v2's `button_maps.json`
+   is not read: its switches are to be ported to DDFs, as the Hue dimmer's already is, the C++
+   handlers' the harder part (the owner, 2026-11-30: "we'll ignore button_maps.json a goal for
+   later is to get rid of it by bringing all the file does to DDFs itself. for some switches
+   like the Hue dimmer this is already done. the ones in button_maps.json can often be ported
+   more easy to DDF only, the tricker part are some in C++ hard coded handlers. But that's not
+   a problem for today"). Then the switch-to-group bindings, `devicemembership`, and
+   `scene-called` when a switch recalls a scene. The parse already takes `zcl:cmd`. Remotes are
+   the most common sensor, and no remote works without this.
 3. **A device's own items after the interview.** `attr/name`, `swversion`, `lastseen`
    and `lastannounced` are `""`, and `lastseen` sends no `attr` event. A device's items
    are not parsed from its frames once it is interviewed, so a change of firmware matches
    no new DDF. `productid` needs the compiled DDF to keep its product.
 4. **Size.** The device table holds 64 devices (`MODEL_DEVICE_MAX`), the core queue 64
-   messages, and the runtime 2 MiB. A deCONZ v2 installation with 150 devices does not fit.
+   messages, and the runtime 2 MiB: a deCONZ v2 installation with 150 devices does not fit.
+   The DDF arena is sized for 150 since 2026-11-30 (§6 question 3).
    Size them for a stated network size within the memory budget (`coding-rules.md` §4),
    then run a full bench network for a day. The owner's channel 15 network (a copy of its
    zll.db run with `--dev=none`, 2026-11-30): 79 devices, of which 64 kept and 7 left
@@ -110,6 +113,15 @@ The gaps an app meets in its first hour, in the order they hurt.
 
 ## 3. The network
 
+- **A network deCONZ v2 formed.** p4 keeps a deCONZ v2 installation's devices from its zll.db
+  but forms a network of its own, so every device joins again (README). Taking the network
+  over means p4 starting from the one deCONZ v2 formed: its channel, PAN ID, extended PAN ID,
+  network key, the trust centre's link keys and outgoing frame counter, read before the stick
+  is flashed with Phoscon RCP. Where p4 reads them from is §6 question 5.
+
+  p4 already restores a network from the state it keeps itself (`plan.md` §5.1, the network
+  prototype 3 left). No plan owns the takeover yet, and the bench may not try it, as it
+  neither reflashes a stick nor imports (`AGENTS.local.md`).
 - **OTA**: the image server (`std_otau2`): images from `--otau-img-path`, Image Block
   answers, `otauactive` and `otaustate`, OTA busy holding back polls and saves. p4
   answers every Query Next Image with no image.
@@ -160,9 +172,19 @@ needs, and is entered in `status.md` §3.
   deCONZ integration run against p4 on the bench (`homeassistant-plan.md` step 1).
 - **Robustness**: the `integration.net_actor` failure not reproduced; fuzz corpora kept
   and a libFuzzer run on Linux; the queues polled where they could wait (R1).
+- **CI**: the tree has no remote yet, and its one workflow publishes the site. Nothing builds
+  the tree and runs the suites and audits in the plain, `address` and `thread` builds on a
+  push, nor libFuzzer, which needs Linux or Homebrew's llvm.
+- **The actor service made public**: it is vendored from the local branch `feature/deconz-p4`,
+  not pushed upstream, which holds R8's fix; R1, R4, R5 and R7 are still to be made there
+  (`status.md` §3).
 - **Packaging**: a version, a build per platform, a Debian package and a systemd unit for
   the Pi, the documentation site published (`docs-plan.md`), and a page of where p4
   differs from deCONZ v2 for a user coming from it.
+- **The bench in the tracked tree**: a host's name (`status.md`, `architecture.md`), a
+  stick's serial (`unit.net_rcp`) and the bench's PAN (`unit.net_state_db`, `unit.rest_config`,
+  `unit.stats_json`, `unit.zdp_codec`, the web app's preview), kept or made generic as §6
+  question 6 decides.
 
 **Out of scope**, as p4 has no place for them: the stick's firmware update (GCFFlasher),
 `/config/wifi` and `/config/homebridge` (the Phoscon gateway image's), `/gateways` (compiled out
@@ -194,13 +216,23 @@ own":
    first tier. Every one is released as source that builds and runs there; a Debian
    package for the Pi and x86_64 is the one binary, as deCONZ v2's users install it so.
 
+Open:
+
+5. **A network deCONZ v2 formed** (§3). Where does p4 take its channel, PAN ID, extended PAN
+   ID, network key, trust centre link keys and frame counter from, before Phoscon RCP replaces
+   deCONZ v2's firmware on the stick? And is taking it over a condition of the release, as G4
+   reads?
+6. **The bench in the tracked tree** (§5). Are the bench's host name, stick serial and PAN
+   kept in the public tree, or made generic?
+
 ## 7. Order
 
 Proposed, each step green in the three builds with its parity rows:
 
 1. §1.1 a group's colour, §1.2 switches, §1.3 a device's items: Home Assistant's lights and
    remotes whole.
-2. §1.4 size and a day on the full bench; §1.5 joining through routers.
+2. §1.4 size and a day on the full bench; §1.5 joining through routers; §3's network deCONZ v2
+   formed, if §6 question 5 makes it a condition of the release.
 3. §1.6 keys, §1.7 `/config`, §1.8 discovery.
 4. §2's bundles and reload; OTA; backup.
 5. What question 2 puts before the release from §3 and §4; the rest after it.
