@@ -14,7 +14,7 @@ import {readdirSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {CHUNKS, GrphError, checkReferences, checkStructure, read, recordSize, write} from '../js/grph.js';
 import {createRunner, labelText, lengthOf, lightColour, pose, segmentsOf, symbolAt, trackValue} from '../js/grph-pose.js';
-import {boundsOf, colourOf, fit, paint, rampColour, THEME_LIGHT} from '../js/grph-paint.js';
+import {boundsOf, colourOf, fit, mutedTheme, paint, rampColour, THEME_DARK, THEME_LIGHT} from '../js/grph-paint.js';
 import {lastEvents, preset} from '../js/grph-figures.js';
 
 const GRAPHICS = new URL('../../graphics/', import.meta.url).pathname;
@@ -542,4 +542,14 @@ test('a figure\'s value button gives its number to the control\'s input, a prese
     assert.deepEqual(preset(control, 3002), {text: '3002', inputs: {'state/lightlevel': 3002}});
     assert.deepEqual(preset(control, {label: '160 lx', inputs: {'state/lightlevel': 22042, 'state/lux': 160}}),
                      {text: '160 lx', inputs: {'state/lightlevel': 22042, 'state/lux': 160}});
+});
+
+test('a device that does not answer is drawn in the faint ink, its face still the page', () => {
+    const muted = mutedTheme({...THEME_DARK, faint: '#8e9096', hairline: 2});
+    assert.deepEqual(muted.colours, ['#8e9096', '#8e9096', '#8e9096', '#3a3c42', '#161719', '#8e9096', '#8e9096', '#8e9096',
+                                     '#8e9096', '#26272b']);
+    assert.equal(colourOf({ramp: 1, place: 0.9}, muted), '#8e9096', 'a ramp its faint ink alone');
+    assert.equal(muted.ramps[0], null);
+    assert.equal(muted.hairline, 2, 'the rest of the theme kept');
+    assert.equal(mutedTheme(THEME_LIGHT).colours[0], THEME_LIGHT.colours[2], 'with no faint ink named, the muted');
 });

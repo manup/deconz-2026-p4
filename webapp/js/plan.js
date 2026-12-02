@@ -9,9 +9,16 @@
  */
 
 /* The Plan page's world without a browser: which resources each instance of a plan
-   follows, the inputs a resource gives, the calls an event asks for, and deCONZ v2's stream
-   of changes, the lights and sensors it adds and deletes among them. Pure but for the
-   stream, whose socket and timers are passed in. */
+   follows, the inputs a resource gives, whether a device answers, the calls an event asks
+   for, and deCONZ v2's stream of changes, the lights and sensors it adds and deletes among
+   them. Pure but for the stream, whose socket and timers are passed in.
+
+   A device does not answer when every resource of it that says so says it is not
+   reachable, a light by its state.reachable, a sensor by its config.reachable; one that
+   says neither, a daylight's or a CLIP sensor's, is left out. p4 writes a device's
+   reachable into each of its sub-devices, as deCONZ v2 does, so they agree; where for a
+   moment they do not, the device is taken to answer while any says it does. No order of
+   them is needed, so the map, which has none, reads a device as the plan does. */
 
 import {deviceSummary, isReading} from './values.js';
 
@@ -87,6 +94,41 @@ export function inputsOf(resource) {
     return out;
 }
 
+/* Whether a resource says its device answers: a light's state.reachable, a sensor's
+   config.reachable; null when it says neither. */
+export function reachableOf(resource) {
+    for (const part of ['state', 'config']) {
+        const said = resource && resource[part] ? resource[part].reachable : undefined;
+        if (typeof said === 'boolean')
+            return said;
+    }
+
+    return null;
+}
+
+/* Whether a device does not answer, of the resources it follows as last heard: each that
+   says so says it is not reachable, and one at least says so. */
+export function isUnreachable(resources, known) {
+    const said = resources.map((r) => reachableOf(known.get(r))).filter((r) => r !== null);
+    return said.length > 0 && said.every((r) => r === false);
+}
+
+/* The inputs an instance is given of the resources it follows as last heard: each one's, a
+   later one's item of a name over an earlier's; a device that does not answer as if off
+   and no one there, whatever it last said. */
+export function inputsFor(resources, known) {
+    const inputs = Object.assign({}, ...resources.map((r) => inputsOf(known.get(r))));
+
+    if (isUnreachable(resources, known)) {
+        for (const name of ['state/on', 'state/presence']) {
+            if (name in inputs)
+                inputs[name] = false;
+        }
+    }
+
+    return inputs;
+}
+
 /* A plan and every file it names, those to any depth, a level at a time, and the files of
    also with them as if it named them: {plan, resolve, names}, resolve(name) a named file's
    document or null, names the plan's and theirs. docOf(name) reads one, a promise of its
@@ -112,24 +154,29 @@ export async function planFiles(docOf, name, also = []) {
 }
 
 /* What a mark says under it of the resources it follows as last heard, in the map's words:
-   {name, state, attention}, the name the first heard's; the values values.js reads, not
-   each of a resource's state as it came; null when none is heard. */
+   {name, state, attention, isUnreachable}, the name the first heard's; the values values.js
+   reads, not each of a resource's state as it came, or "unreachable" for a device that does
+   not answer, whatever it last said; null when none is heard. */
 export function summaryOf(resources, known) {
     const heard = resources.map((r) => known.get(r)).filter(Boolean);
 
     if (heard.length === 0)
         return null;
 
+    const name = heard[0].name || resources[0];
+
+    if (isUnreachable(resources, known))
+        return {name, state: 'unreachable', attention: false, isUnreachable: true};
+
     const pairs = heard.map((r) => Object.entries(inputsOf(r)).filter(([k, v]) => typeof v !== 'object' && isReading(k)));
     const summary = deviceSummary(pairs);
-    return {name: heard[0].name || resources[0], state: summary ? summary.text : '',
-            attention: Boolean(summary && summary.attention)};
+    return {name, state: summary ? summary.text : '', attention: Boolean(summary && summary.attention), isUnreachable: false};
 }
 
 /* Whether a mark's device is lit, of the resources it follows as last heard: a light or a
-   plug on, or someone there. */
+   plug on, or someone there, and the device answering. */
 export function isLit(resources, known) {
-    return resources.some((r) => {
+    return !isUnreachable(resources, known) && resources.some((r) => {
         const state = (known.get(r) || {}).state || {};
         return state.on === true || state.presence === true;
     });
@@ -167,7 +214,7 @@ export function graphicOf(json) {
     return json.id;
 }
 
-/* A change of legacy's stream to a light or a sensor: {address, state, config}; null for
+/* A change of deCONZ v2's stream to a light or a sensor: {address, state, config}; null for
    any other event. */
 export function changeOf(json) {
     if (!json || json.t !== 'event' || json.e !== 'changed' || (json.r !== 'lights' && json.r !== 'sensors') ||

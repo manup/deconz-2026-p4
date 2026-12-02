@@ -10,8 +10,8 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BACKOFF_MS, ChangeStream, LINK_CLASSID, bindingsOf, callsOf, changeOf, graphicOf, inputsOf, isGraphicName, isLit,
-        listingOf, planFiles, summaryOf, isSwitchable, withChange} from '../js/plan.js';
+import {BACKOFF_MS, ChangeStream, LINK_CLASSID, bindingsOf, callsOf, changeOf, graphicOf, inputsFor, inputsOf, isGraphicName,
+        isLit, isUnreachable, listingOf, planFiles, reachableOf, summaryOf, isSwitchable, withChange} from '../js/plan.js';
 
 test('an instance\'s resources by its chain, of the plan named and the links of its class alone', () => {
     const links = {
@@ -149,10 +149,11 @@ test('a mark says its device\'s name and state in the map\'s words, the values i
         ['/sensors/30', {name: 'Leak 30', state: {water: true}}],
         ['/lights/5', {name: 'Light 5', state: {on: true, bri: 122, ct: 370, colormode: 'ct', reachable: true}}],
     ]);
-    assert.deepEqual(summaryOf(['/sensors/12'], known), {name: 'LightLevel 12', state: '191 lx', attention: false},
-                     'its dark flag and raw level left out');
-    assert.deepEqual(summaryOf(['/lights/5'], known), {name: 'Light 5', state: 'on · 48 %', attention: false});
-    assert.deepEqual(summaryOf(['/sensors/30'], known), {name: 'Leak 30', state: 'water', attention: true},
+    assert.deepEqual(summaryOf(['/sensors/12'], known), {name: 'LightLevel 12', state: '191 lx', attention: false,
+                                                         isUnreachable: false}, 'its dark flag and raw level left out');
+    assert.deepEqual(summaryOf(['/lights/5'], known), {name: 'Light 5', state: 'on · 48 %', attention: false,
+                                                       isUnreachable: false});
+    assert.deepEqual(summaryOf(['/sensors/30'], known), {name: 'Leak 30', state: 'water', attention: true, isUnreachable: false},
                      'an alarm gone off asks to be looked at');
     assert.equal(summaryOf(['/lights/99'], known), null, 'none heard: nothing said');
 });
@@ -188,4 +189,50 @@ test('a mark is lit while its light or plug is on or someone is there', () => {
     assert.equal(isLit(['/lights/3'], known), true);
     assert.equal(isLit(['/sensors/6'], known), true);
     assert.equal(isLit(['/sensors/5', '/sensors/99'], known), false);
+});
+
+test('a resource says its device answers by a light\'s state.reachable or a sensor\'s config.reachable, or says nothing', () => {
+    assert.equal(reachableOf({state: {on: true, reachable: false}}), false);
+    assert.equal(reachableOf({state: {presence: true}, config: {reachable: true}}), true);
+    assert.equal(reachableOf({state: {daylight: true}, config: {on: true}}), null, 'a daylight\'s says nothing');
+    assert.equal(reachableOf({state: {reachable: 'no'}}), null, 'only a yes or a no');
+    assert.equal(reachableOf(undefined), null);
+});
+
+test('a device does not answer when every resource of it that says so says it is not reachable', () => {
+    const known = new Map([['/lights/8', {state: {on: true, reachable: false}}],
+                           ['/sensors/3', {state: {power: 0}, config: {reachable: false}}],
+                           ['/sensors/2', {state: {consumption: 12}, config: {reachable: true}}],
+                           ['/sensors/1', {state: {daylight: true}, config: {on: true}}]]);
+
+    assert.equal(isUnreachable(['/lights/8'], known), true);
+    assert.equal(isUnreachable(['/lights/8', '/sensors/3'], known), true, 'all say so');
+    assert.equal(isUnreachable(['/lights/8', '/sensors/3', '/sensors/2'], known), false, 'one says it answers: it does');
+    assert.equal(isUnreachable(['/sensors/2', '/lights/8'], known), false, 'in whatever order');
+    assert.equal(isUnreachable(['/lights/8', '/sensors/1'], known), true, 'one that says nothing left out');
+    assert.equal(isUnreachable(['/sensors/1'], known), false, 'none says: taken to answer');
+    assert.equal(isUnreachable(['/lights/99'], known), false, 'none heard: taken to answer');
+});
+
+test('a device that does not answer says so, is never lit and is given its inputs as if off and no one there', () => {
+    const known = new Map([['/lights/8', {name: 'Stand Lamp', state: {on: true, bri: 199, xy: [0.458, 0.41], colormode: 'xy',
+                                                                     reachable: false}}],
+                           ['/sensors/6', {name: 'Motion', state: {presence: true}, config: {battery: 9, reachable: false}}],
+                           ['/sensors/7', {name: 'Motion lux', state: {lux: 40}, config: {reachable: false}}]]);
+
+    assert.deepEqual(summaryOf(['/lights/8'], known), {name: 'Stand Lamp', state: 'unreachable', attention: false,
+                                                       isUnreachable: true});
+    assert.equal(isLit(['/lights/8'], known), false, 'on as last heard, not lit');
+    assert.equal(isLit(['/sensors/6', '/sensors/7'], known), false, 'someone there as last heard, not lit');
+    assert.deepEqual(inputsFor(['/lights/8'], known),
+                     {'state/on': false, 'state/bri': 199, 'state/reachable': false, 'state/colormode': {xy: [0.458, 0.41]}});
+    assert.deepEqual(inputsFor(['/sensors/6', '/sensors/7'], known),
+                     {'state/presence': false, 'state/lux': 40, 'config/battery': 9, 'config/reachable': false},
+                     'no input made that its resources do not give');
+
+    /* reachable again: as before at once */
+    known.set('/lights/8', withChange(known.get('/lights/8'), {state: {reachable: true}, config: null}));
+    assert.equal(summaryOf(['/lights/8'], known).isUnreachable, false);
+    assert.equal(isLit(['/lights/8'], known), true);
+    assert.equal(inputsFor(['/lights/8'], known)['state/on'], true);
 });

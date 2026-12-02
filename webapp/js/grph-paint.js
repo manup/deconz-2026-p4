@@ -35,6 +35,16 @@ export const THEME_DARK = {
     font: THEME_LIGHT.font,
 };
 
+/* The theme a device that does not answer is drawn in: every ink, the amber, ok, ochre and
+   err its faint ink, a ramp its faint ink alone; the page, the hairline and the well kept,
+   so its face still covers what is under it. `faint` the page's, the theme's muted ink
+   when it names none. */
+export function mutedTheme(theme) {
+    const faint = theme.faint || theme.colours[2];
+    const kept = new Set([3, 4, 9]);
+    return {...theme, colours: theme.colours.map((c, i) => (kept.has(i) ? c : faint)), ramps: theme.ramps.map((r) => r && [faint])};
+}
+
 function hex(rgb) {
     return '#' + rgb.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('');
 }

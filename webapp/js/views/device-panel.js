@@ -9,7 +9,8 @@
  */
 
 /* A chosen device's panel, the map's and the plan's: the device first as its user sees it,
-   its name, what it is, when it was last heard, its controls and its values; its name to
+   its name, what it is, whether it does not answer, as the page says, when it was last
+   heard, its controls and its values; its name to
    change; its Delete; and below them what the page adds, the map its network part. A
    pencil renames it, a cross closes it.
 
@@ -51,7 +52,7 @@ function iconButton(label, d) {
              svg('svg', {viewBox: '0 0 16 16', 'aria-hidden': 'true'}, svg('path', {d})));
 }
 
-/* The panel of one device: {elements, draw(now, device, state), setName(name)}.
+/* The panel of one device: {elements, draw(now, device, state), setUnreachable(is), setName(name)}.
    model: {name, sub, device, isCoordinator, extra}, extra the elements below the rest;
    loader the page's command loader (device-controls.js). */
 export function devicePanel({api, loader, model, onClose, onRenamed}) {
@@ -66,6 +67,7 @@ export function devicePanel({api, loader, model, onClose, onRenamed}) {
     const note = h('p', {class: 'net-name-note', role: 'status'});
     const form = h('form', {class: 'net-name-form', hidden: true}, input, save, cancel);
     const parts = {
+        unreachable: h('p', {class: 'net-unreachable', hidden: true}, 'Unreachable'),
         seen: h('p', {class: 'net-seen'}),
         interview: h('p', {class: 'net-interview'}),
         controls: h('div', {class: 'net-controls'}),
@@ -140,7 +142,8 @@ export function devicePanel({api, loader, model, onClose, onRenamed}) {
 
     return {
         elements: [h('div', {class: 'net-panel-head'}, title, form, renameButton, close), note,
-                   model.sub ? h('p', {class: 'net-sub'}, model.sub) : null, parts.seen, parts.interview, parts.controls,
+                   model.sub ? h('p', {class: 'net-sub'}, model.sub) : null, parts.unreachable, parts.seen, parts.interview,
+                   parts.controls,
                    parts.readings, ...(model.extra || []),
                    remove ? h('p', {class: 'net-delete'}, remove.element) : null].filter(Boolean),
 
@@ -167,6 +170,11 @@ export function devicePanel({api, loader, model, onClose, onRenamed}) {
                     h('dd', {class: reading.attention ? 'mono is-attention' : 'mono'}, reading.text)]).flat());
                 parts.readings.hidden = readings.length === 0;
             }
+        },
+
+        /* Whether the device does not answer, as its lights' and sensors' reachable say. */
+        setUnreachable(isUnreachable) {
+            parts.unreachable.hidden = !isUnreachable;
         },
 
         /* A name heard since, unless one is being typed. */

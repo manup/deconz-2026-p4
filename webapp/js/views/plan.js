@@ -40,6 +40,9 @@
    screen reader (announce). The page's plan with marks added or taken away, its file the
    same, is drawn on as it was (extend).
 
+   A mark whose device does not answer, as its label says (setLabels), is drawn in the
+   faint ink, its name too, and its state in the error's red.
+
    A press on a mark's name, or on a mark that takes no gesture of its own, chooses it,
    onSelect told its chain, and the chosen mark's label is set in ink, its words in the
    page's colour, the mark ringed while it says none; a press beside the marks lets it
@@ -66,7 +69,7 @@
 import {h, keyed, setClass, setText, svg} from '../dom.js';
 import {ENUMS} from '../grph.js';
 import {createRunner, multiply, pose} from '../grph-pose.js';
-import {boundsOf, fit, hitTest, paint, pathOf} from '../grph-paint.js';
+import {boundsOf, fit, hitTest, mutedTheme, paint, pathOf} from '../grph-paint.js';
 import {createPlayer} from '../grph-play.js';
 import {Playback} from '../aps.js';
 import {between, boxWith, clampCamera, fitCamera, mostSeen, panBy, planPointAt, seenBox, viewOf, wheelKind, wheelPixels,
@@ -172,7 +175,7 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
     let pressed = null;
     let marks = new Map();              /* each mark's chain, '17/4', → its instance, as the last pose met them */
     let shapes = new Map();             /* a mark's file → {rest, reach}, as shapeOf found them */
-    let labels = new Map();             /* a mark's chain → {name, state, attention, isLit} */
+    let labels = new Map();             /* a mark's chain → {name, state, attention, isLit, isUnreachable} */
     let places = new Map();             /* a mark's chain → its point in place of its file's, as the page says */
     let draggable = new Set();          /* the chains of the marks a drag moves */
     let drag = null;                    /* {key, x, y, at, isMoving}: a press on a draggable mark */
@@ -373,7 +376,8 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
     }
 
     /* A room drawn small: the plan about its box, its walls with it, set to the left as the
-       words under it are, and a dot for each of its devices, amber while it is lit. */
+       words under it are, and a dot for each of its devices, amber while it is lit, ringed
+       in the faint ink while it does not answer. */
     function paintThumb(b, keys, at, thumb) {
         const r = ratio;
         const theme = player.theme;
@@ -401,7 +405,7 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
             t.fillStyle = isLit ? theme.colours[5] : theme.colours[4];
             t.fill();
             t.lineWidth = r;
-            t.strokeStyle = isLit ? theme.colours[7] : theme.colours[2];
+            t.strokeStyle = isLit ? theme.colours[7] : label && label.isUnreachable ? theme.faint : theme.colours[2];
             t.stroke();
         }
     }
@@ -565,7 +569,9 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
     }
 
     /* Each mark's name and state where placeLabel puts them, a state that asks to be looked
-       at in ochre and bold, as the map's, the state moving up to the mark as the names go;
+       at in ochre and bold, as the map's, a device that does not answer named in the faint
+       ink and its state, "unreachable", in the error's red, the state moving up to the mark
+       as the names go;
        the chosen mark's label set in ink, the mark ringed while it says nothing; each room's
        name in its corner. Each label's box kept, for a press to find. */
     function drawLabels(drawn, now) {
@@ -648,12 +654,13 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
             if (shown > 0) {
                 ctx.font = nameFont;
                 ctx.globalAlpha = shown;
-                words(label.name, theme.colours[1], top);
+                words(label.name, label.isUnreachable ? theme.faint : theme.colours[1], top);
                 ctx.globalAlpha = 1;
             }
             if (label.state) {
                 ctx.font = stateFont(label);
-                words(label.state, label.attention ? theme.colours[7] : theme.colours[2], top + step);
+                words(label.state, label.isUnreachable ? theme.colours[8] : label.attention ? theme.colours[7] : theme.colours[2],
+                      top + step);
             }
 
             const pad = (isChosen ? 1.5 * CHIP_PX : 3) * r;
@@ -681,6 +688,33 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
             ctx.letterSpacing = '0px';
     }
 
+    /* Ops painted in their order, those of a mark whose device does not answer in the faint
+       ink (mutedTheme), each run of either in one call. */
+    function paintMarked(drawn, theme) {
+        const isMuted = (op) => {
+            const key = markOf(op);
+            const label = key && labels.get(key);
+            return Boolean(label && label.isUnreachable);
+        };
+        let run = [];
+        let isRunMuted = false;
+        const flush = () => {
+            if (run.length > 0)
+                paint(ctx, run, view, isRunMuted ? mutedTheme(theme) : theme);
+            run = [];
+        };
+
+        for (const op of drawn) {
+            if (isMuted(op) !== isRunMuted) {
+                flush();
+                isRunMuted = !isRunMuted;
+            }
+            run.push(op);
+        }
+
+        flush();
+    }
+
     /* The plan posed and painted, its labels and its packets over it; false while there is
        nothing to paint. */
     function frame(now) {
@@ -703,12 +737,12 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
         ops = pose(doc, {drawing: true}, null, now, {resolve, runnerFor, place});
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        paint(ctx, ops, view, theme);
+        paintMarked(ops, theme);
         drawRings(now);
         drawLabels(ops, now);
 
         /* the marks again over the labels, so a label's knockout never cuts into one */
-        paint(ctx, ops.filter((op) => markOf(op)), view, theme);
+        paintMarked(ops.filter((op) => markOf(op)), theme);
         drawPackets(now);
 
         if (isFirst)
@@ -1215,8 +1249,9 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
             setClass(figure, 'has-panel', isShown);
         },
 
-        /* Each mark's name and state, by its chain: {name, state, attention, isLit}, isLit its
-           dot amber in the rooms' list. */
+        /* Each mark's name and state, by its chain: {name, state, attention, isLit,
+           isUnreachable}, isLit its dot amber in the rooms' list, isUnreachable the mark
+           and its name drawn in the faint ink. */
         setLabels(next) {
             labels = next;
             request();

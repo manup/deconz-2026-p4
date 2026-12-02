@@ -159,9 +159,9 @@ webapp/
   js/controls.js    pure: a sub-device's controls from the commands REST lists for it
   js/api.js         the REST API with the key pasted: joining, a device, its commands, a
                     graphic's file, the lights, the sensors, the resource links
-  js/plan.js        pure but its stream: a plan's bindings, a resource's inputs, an event's
-                    calls, deCONZ v2's changes, the lights and sensors added and deleted
-                    (graphics-plan.md)
+  js/plan.js        pure but its stream: a plan's bindings, a resource's inputs, whether a
+                    device answers, an event's calls, deCONZ v2's changes, the lights and
+                    sensors added and deleted (graphics-plan.md)
   js/places.js      pure: a device's one place, the map's and the plan's; the mark of a
                     device the plan's file has none for, by its type, and the devices not
                     on the plan

@@ -17,8 +17,10 @@
    sensors are read again, as changes went by unheard; the plan, or a file it names, put or
    removed, the plan is read again. An event an instance sends from the
    user's gesture is asked of the REST API as its action says, a click on a light's
-   picture switching the light; one a device's state sent asks nothing. Hidden, the stream
-   is closed and no frame is painted.
+   picture switching the light; one a device's state sent asks nothing. A device that does
+   not answer (plan.js) is drawn grey, never lit, its state "unreachable", and its panel
+   says so; reachable again, it is drawn as before at once. Hidden, the stream is closed
+   and no frame is painted.
 
    A device has one place, the map's and the plan's (places.js): a mark bound to a device is
    drawn at the device's pin when it is pinned, read with the plan and again each time the
@@ -48,7 +50,7 @@
 
 import * as view from '../views/plan.js';
 import {read} from '../grph.js';
-import {ChangeStream, bindingsOf, callsOf, inputsOf, isLit, isSwitchable, planFiles, summaryOf,
+import {ChangeStream, bindingsOf, callsOf, inputsFor, isLit, isSwitchable, isUnreachable, planFiles, summaryOf,
         withChange} from '../plan.js';
 import {DEVICE_MARK, MARK_FILES, deviceResources, markDevices, marksOf, withMarks} from '../places.js';
 import {createPlanPlaces} from '../plan-places.js';
@@ -151,8 +153,6 @@ export const page = {
             onNames: storeNames,
         });
 
-        const inputsFor = (resources) => Object.assign({}, ...resources.map((r) => inputsOf(known.get(r))));
-
         /* One row a set of resources: its name, its state in the few words the map uses, and
            a light's switch; the same name and words under each mark that follows them. */
         function describe() {
@@ -191,7 +191,7 @@ export const page = {
 
         function feed() {
             for (const [key, resources] of bindings)
-                drawing.setInputs(key, inputsFor(resources));
+                drawing.setInputs(key, inputsFor(resources, known));
             describe();
         }
 
@@ -317,6 +317,7 @@ export const page = {
             }
 
             panel.draw(performance.now(), device, {t: lastState ? lastState.t : null});
+            panel.setUnreachable(!isGateway && isUnreachable(bindings.get(chosen) || [], known));
         }
 
         /* Each network address the snapshot knows, by its device, to that device's mark. */
@@ -402,9 +403,11 @@ export const page = {
                 known.set(change.address, withChange(known.get(change.address), change));
                 for (const [key, resources] of bindings) {
                     if (resources.includes(change.address))
-                        drawing.setInputs(key, inputsFor(resources));
+                        drawing.setInputs(key, inputsFor(resources, known));
                 }
                 describe();
+                if (chosen && (bindings.get(chosen) || []).includes(change.address))
+                    drawPanel();
             },
         });
 

@@ -1985,10 +1985,16 @@ body.is-placing * {
 }
 
 .net-seen,
-.net-interview {
+.net-interview,
+.net-unreachable {
     margin-top: 0.25rem;
     font-size: 13px;
     color: var(--faint);
+}
+
+/* a device that does not answer: said once, quietly, in the error's red */
+.net-unreachable {
+    color: var(--err);
 }
 
 .net-controls {
