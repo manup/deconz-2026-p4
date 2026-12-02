@@ -114,10 +114,17 @@ DcStatus NetKeeper_SaveFinal(NetKeeper *keeper, Net *net)
     return netKeeperSubmitSave(keeper);
 }
 
-static NetKeeperResult netKeeperOnLoaded(DcStatus status)
+/* What was loaded is what the store holds: a hold before the first save of the run is
+   against it, as a restart would go back to it. */
+static NetKeeperResult netKeeperOnLoaded(NetKeeper *keeper, DcStatus status, uint32_t nowMs)
 {
     if (status == DC_OK)
+    {
+        keeper->written = keeper->loaded;
+        keeper->hasWritten = 1;
+        keeper->writtenAtMs = nowMs;
         return NET_KEEPER_LOADED;
+    }
 
     if (status == DC_ERR_NOT_FOUND)
         return NET_KEEPER_NOTHING_SAVED;
@@ -135,11 +142,16 @@ static NetKeeperResult netKeeperOnSaved(NetKeeper *keeper, Net *net, DcStatus st
         keeper->hasWritten = 1;
         keeper->writtenAtMs = nowMs;
         keeper->stats.saves++;
+        Net_Hold(net, 0);
     }
     else
     {
         keeper->stats.savesFailed++;
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_NET, "a save of network 0 failed; it is tried again");
+
+        /* a network never written is not kept: a restart forms another, which replays none of its frames */
+        if (keeper->hasWritten)
+            Net_Hold(net, &keeper->written);
     }
 
     if (keeper->isFinalSaving)
@@ -162,7 +174,7 @@ static NetKeeperResult netKeeperOnSaved(NetKeeper *keeper, Net *net, DcStatus st
 NetKeeperResult NetKeeper_OnJobDone(NetKeeper *keeper, Net *net, uint16_t tag, DcStatus status, uint32_t nowMs)
 {
     if (tag == NET_KEEPER_TAG_LOAD)
-        return netKeeperOnLoaded(status);
+        return netKeeperOnLoaded(keeper, status, nowMs);
 
     if (tag == NET_KEEPER_TAG_SAVE && keeper->isSaving)
         return netKeeperOnSaved(keeper, net, status, nowMs);

@@ -559,6 +559,8 @@ static void netActorReport(am_actor_id asker, uint16_t tag)
     Stats_Counter(&report, DC_STR("confirmsUnknown"), stats->confirmsUnknown);
     Stats_Counter(&report, DC_STR("stackRefusals"), stats->stackRefusals);
     Stats_Counter(&report, DC_STR("eventsIgnored"), stats->eventsIgnored);
+    Stats_Counter(&report, DC_STR("saves"), s_netActor.keeper.stats.saves);
+    Stats_Counter(&report, DC_STR("savesFailed"), s_netActor.keeper.stats.savesFailed);
     Stats_Counter(&report, DC_STR("holding"), (uint64_t)Net_IsHolding(&s_netActor.net));
     Stats_Counter(&report, DC_STR("holds"), stats->holds);
     Stats_Counter(&report, DC_STR("requestsHeld"), stats->requestsHeld);

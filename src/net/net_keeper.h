@@ -15,7 +15,10 @@
    its saves while it runs (net_save.h decides when), and the last one before it
    stops. The jobs run on the store's thread (store.h) on buffers the keeper lends:
    one being written, and the last one the store confirmed, which the policy compares
-   with; a buffer lent is not touched until its job is answered. */
+   with; a buffer lent is not touched until its job is answered.
+
+   From a save that fails until one is written the network's requests are held against
+   the state last written (Net_Hold), the one loaded until a save of this run is. */
 
 #include <stdint.h>
 #include "actor/plugin.h"
@@ -58,7 +61,7 @@ typedef struct NetKeeper
     NetKeeperStats stats;
     NetSaved loaded;
     NetSaved lent;
-    NetSaved written;           /* the last state the store confirmed */
+    NetSaved written;           /* the last state the store confirmed, or loaded */
     NetSaved current;
 } NetKeeper;
 

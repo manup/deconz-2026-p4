@@ -70,6 +70,8 @@ net_keeper doesn't write the network each time it changes. When it writes depend
 
 A restore moves every outgoing counter forward by the counter bank. So a counter must be written before it runs that far, or devices would see counters that were already used. The ten minutes keep a small SD card from being written every second.
 
+While saves fail, as when another program holds zll.db, nothing keeps the counters within the bank. From the first save that fails until one is written, net_keeper has net hold the model's requests where a counter comes within a quarter of the bank of running past what was written, or past what was loaded before the run's first save. The requests wait in the table and go on once a save is written. One that waits until the deadline is confirmed as held, which no device counts as a failure. The quarter left is for the frames the stack sends on its own, such as link status, route discovery and relays, which nothing holds. The log says when the hold begins and ends, and the network's counters say how often it held and whether it holds now.
+
 ### Finding the RCP
 
 When no device is named, net_rcp asks each USB serial device whether it is a ConBee, and which one.
