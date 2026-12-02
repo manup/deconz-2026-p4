@@ -23,27 +23,46 @@
    one-octet sequence numbers, waits for NET_SAVE_IDLE_MS, which keeps a small card
    from being written every second.
 
-   While saves fail nothing written keeps up with the counters, so the network's own
-   sends are held where a counter would come within NET_SAVE_COUNTER_RESERVE of the
-   bank past what was written: the reserve is for the frames the stack sends on its
-   own, which no hold reaches. */
+   Our own requests, secured with the network key, are held against the state last
+   written at the hold point: the bank past it, less NET_SAVE_STACK_RESERVE, which is
+   left to the frames the stack sends on its own and no hold reaches. A request the
+   stack has of ours counts as NET_SAVE_REQUEST_FRAMES still to come. While saves are
+   written the point is never reached; while they fail, or the store hangs, nothing
+   keeps the stack's frames from running past the bank, after which a restart goes back
+   behind frames sent. A run that starts with the state loaded has no reserve at all
+   until its first save is written: it starts at the bank past what was written. */
 
 #include <stdint.h>
 #include "net.h"
+#include "nwk_rreqtx.h"
 
 #define NET_SAVE_COUNTER_MARGIN (ZB_STATE_COUNTER_BANK / 4)
 #define NET_SAVE_IDLE_MS 600000
 #define NET_SAVE_CAPTURE_MS 1000    /* how often the network is captured to be looked at */
-#define NET_SAVE_COUNTER_RESERVE NET_SAVE_COUNTER_MARGIN
+/* the most counters one request of ours may still take once the stack has it: every
+   APS attempt, and the route requests of a discovery */
+#define NET_SAVE_REQUEST_FRAMES (1 + APS_MAX_FRAME_RETRIES + NWK_RREQ_TX_COUNT)
+/* the stack's own frames past the hold point: a quiet network's link status, four a
+   minute, for 16 minutes; fewer with relays and route discovery */
+#define NET_SAVE_STACK_RESERVE 64
+/* a hold not told unless a save failed or it lasted this long: a start's requests wait
+   for its first save, which a store busy with the model's jobs on a slow card may take
+   a second or two to write */
+#define NET_SAVE_HOLD_TELL_MS 3000
 
 /* 1 when now is to be written; written is ignored while hasWritten is 0. */
 int NetSave_IsDue(const NetSaved *written, int hasWritten, const NetSaved *now, uint32_t msSinceWritten);
 
-/* The outgoing counter at which a send is held, for one written as written. */
+/* The outgoing counter at which our requests are held, for one written as written. */
 uint32_t NetSave_HoldPoint(uint32_t written);
-/* 1 when a send is to be held: a network key's or a link key's counter, ahead frames
-   past live, at or past its hold point; keys are matched by sequence number, link keys
-   by device, and one never written is not held. */
-int NetSave_IsHeld(const Zb_State *written, const Security_KeyState *live, uint32_t ahead);
+/* 1 when our next request is held: a network key's counter, with the frames still to
+   come of inFlight requests the stack has of ours, at or past its hold point. Keys are
+   matched by sequence number; one never written is not held. */
+int NetSave_IsHeld(const Zb_State *written, const Security_KeyState *live, uint32_t inFlight);
+/* 1 when a network key's counter ran past the bank beyond what was written: a restart
+   from it would send counters already sent. */
+int NetSave_HasPassed(const Zb_State *written, const Security_KeyState *live);
+/* 1 when a hold that lasted heldMs is told: a save failed, or the store took too long. */
+int NetSave_IsHoldTold(int isFailing, uint32_t heldMs);
 
 #endif /* NET_SAVE_H */

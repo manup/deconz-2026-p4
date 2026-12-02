@@ -12,7 +12,10 @@
 #include "net_save.h"
 
 DC_STATIC_ASSERT(net_save_margin_within_bank, NET_SAVE_COUNTER_MARGIN < ZB_STATE_COUNTER_BANK);
-DC_STATIC_ASSERT(net_save_hold_past_margin, NET_SAVE_COUNTER_MARGIN < ZB_STATE_COUNTER_BANK - NET_SAVE_COUNTER_RESERVE);
+/* saves that are written, due at the margin, leave room before the hold point for every
+   request the stack may have of ours, and for frames sent while a save is written */
+DC_STATIC_ASSERT(net_save_hold_past_margin, NET_SAVE_COUNTER_MARGIN + ZB_LIMIT_APS_TX * NET_SAVE_REQUEST_FRAMES <
+                                                ZB_STATE_COUNTER_BANK - NET_SAVE_STACK_RESERVE);
 
 /* 1 when counter moved forward by the margin or more since written */
 static int netSaveMoved(uint32_t written, uint32_t now)
@@ -103,63 +106,65 @@ int NetSave_IsDue(const NetSaved *written, int hasWritten, const NetSaved *now, 
 
 uint32_t NetSave_HoldPoint(uint32_t written)
 {
-    return written + ZB_STATE_COUNTER_BANK - NET_SAVE_COUNTER_RESERVE;
+    return written + ZB_STATE_COUNTER_BANK - NET_SAVE_STACK_RESERVE;
 }
 
-/* 1 when counter, ahead frames on, reached written's hold point; one behind written,
-   read as a distance across the wrap, has not */
-static int netSaveReached(uint32_t written, uint32_t counter, uint32_t ahead)
+/* 1 when counter reached point, read as a distance across the wrap: one behind is not */
+static int netSaveReached(uint32_t counter, uint32_t point)
 {
-    uint32_t run = counter + ahead - written;
-
-    return run >= ZB_STATE_COUNTER_BANK - NET_SAVE_COUNTER_RESERVE && run < 0x80000000;
+    return (uint32_t)(counter - point) < 0x80000000;
 }
 
-static int netSaveKeyHeld(const Zb_State *written, uint8_t keySeqNumber, uint32_t counter, uint32_t ahead)
+/* The counter written for the key of keySeqNumber: 0 when none was written. */
+static int netSaveWrittenKey(const Zb_State *written, uint8_t keySeqNumber, uint32_t *counter)
 {
     uint32_t i;
 
     for (i = 0; i < written->keyCount; i++)
     {
         if (written->keys[i].keySeqNumber == keySeqNumber)
-            return netSaveReached(written->keys[i].outgoingFrameCounter, counter, ahead);
+        {
+            *counter = written->keys[i].outgoingFrameCounter;
+            return 1;
+        }
     }
 
     return 0;
 }
 
-/* the pairs keep their order between captures, so the one at index is tried first */
-static int netSavePairHeld(const Zb_State *written, uint32_t index, uint64_t ieee, uint32_t counter, uint32_t ahead)
+int NetSave_IsHeld(const Zb_State *written, const Security_KeyState *live, uint32_t inFlight)
 {
-    uint32_t i;
-
-    if (index < written->pairCount && written->pairs[index].deviceIeee == ieee)
-        return netSaveReached(written->pairs[index].outgoingFrameCounter, counter, ahead);
-
-    for (i = 0; i < written->pairCount; i++)
-    {
-        if (written->pairs[i].deviceIeee == ieee)
-            return netSaveReached(written->pairs[i].outgoingFrameCounter, counter, ahead);
-    }
-
-    return 0;
-}
-
-int NetSave_IsHeld(const Zb_State *written, const Security_KeyState *live, uint32_t ahead)
-{
+    uint32_t ahead = inFlight * NET_SAVE_REQUEST_FRAMES;
+    uint32_t counter;
     uint32_t i;
 
     for (i = 0; i < live->keyCount; i++)
     {
-        if (netSaveKeyHeld(written, live->keySeqNumber[i], live->outgoingFrameCounter[i], ahead))
-            return 1;
-    }
-
-    for (i = 0; i < live->keyPairCount; i++)
-    {
-        if (netSavePairHeld(written, i, live->keyPairDeviceIeee[i], live->keyPairOutgoingFrameCounter[i], ahead))
+        if (netSaveWrittenKey(written, live->keySeqNumber[i], &counter) &&
+            netSaveReached(live->outgoingFrameCounter[i] + ahead, NetSave_HoldPoint(counter)))
             return 1;
     }
 
     return 0;
+}
+
+int NetSave_HasPassed(const Zb_State *written, const Security_KeyState *live)
+{
+    uint32_t counter;
+    uint32_t i;
+
+    /* the next counter to be sent is live's: past the bank once it is beyond it */
+    for (i = 0; i < live->keyCount; i++)
+    {
+        if (netSaveWrittenKey(written, live->keySeqNumber[i], &counter) &&
+            netSaveReached(live->outgoingFrameCounter[i], counter + ZB_STATE_COUNTER_BANK + 1))
+            return 1;
+    }
+
+    return 0;
+}
+
+int NetSave_IsHoldTold(int isFailing, uint32_t heldMs)
+{
+    return isFailing || heldMs >= NET_SAVE_HOLD_TELL_MS;
 }

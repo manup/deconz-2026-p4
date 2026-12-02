@@ -428,7 +428,7 @@ static void testWrittenLongAgo(NetSaved *written)
     uint32_t i;
 
     for (i = 0; i < written->state.keyCount; i++)
-        written->state.keys[i].outgoingFrameCounter -= ZB_STATE_COUNTER_BANK - NET_SAVE_COUNTER_RESERVE;
+        written->state.keys[i].outgoingFrameCounter -= ZB_STATE_COUNTER_BANK - NET_SAVE_STACK_RESERVE;
 }
 
 static const NetEvent *testConfirmOf(uint16_t tag)
