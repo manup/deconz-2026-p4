@@ -180,6 +180,9 @@ Steps:
      for a DDF's write or a quirk, as every model's own code does (`release-plan.md` §2).
    - Bench: the bench has no sensor of the ten and no lock; each held by the sim, the SML001's
      presence unchanged.
+   - On the bench (33186e8, 2026-12-02): the lumi.sensor_ht's offset set to 100 moved its temperature
+     2090 to 2190 at once, its `lastupdated` as it was, and set back to 0, 2090 again; the SML001, which
+     keeps no duration, unchanged.
 
 After step 1 the plugin connects and drives lights and sensors. After step 2 it drives
 groups, after step 4 coverings and sirens.
