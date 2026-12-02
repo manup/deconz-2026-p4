@@ -42,7 +42,7 @@ What a sender does next depends on the kind of confirm it gets. Each confirm can
 
 ![Three columns. In the middle, the confirm in five kinds: delivered, no room or held for a save, failed or timed out, not sent, and, dashed, no confirm by the sender's own deadline. On the right, what the waiting sender does: after delivered it waits for the answer or sends its next step; after no room or held it tries again soon, a REST request at once and the others after a short wait; after the last three it counts a failed try, and asks again later or gives up. On the left, what the device's count of failures in a row does: delivered clears it, from any sender; failed or timed out adds one, whichever sender sent it; the other kinds leave it alone. Below "one more failure", highlighted, the device is unreachable after more failures in a row than a fixed number: no reads and no REST sends go to it until a frame or a poll comes from it.](../images/aps-confirm.png)
 
-Each sender decides for itself how often to try again and how long to back off. The device module says how. The picture has one exception: an item read counts "no room" as a failed try.
+Each sender decides for itself how often to try again and how long to back off. The device module says how. The picture has one exception: an item read counts "no room" or "held" as a failed try.
 
 The count decides when a device is unreachable.
 
