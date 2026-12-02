@@ -1,7 +1,7 @@
-<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="552" viewBox="-24 0 1120 552"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
-<path class="f-life" d="M126 128 V506"/>
-<path class="f-life" d="M566 128 V506"/>
-<path class="f-life" d="M936 128 V506"/>
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="494" viewBox="-24 0 1120 494"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<path class="f-life" d="M126 128 V448"/>
+<path class="f-life" d="M566 128 V448"/>
+<path class="f-life" d="M936 128 V448"/>
 <text class="f-title" x="24" y="34">A LIGHT'S STATE SET</text>
 <text class="f-lead" x="24" y="54">the success says the gateway took it; the changed event says the light did it</text>
 <rect class="f-hd" x="26" y="86" width="200" height="40" rx="2"/>
@@ -21,26 +21,22 @@
 <text class="f-sub" x="554" y="213" text-anchor="end">the commands taken, not yet done</text>
 <text class="f-msg" x="578" y="238">Move to Level, 254</text>
 <path class="f-out" d="M568 244 L934 244" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="578" y="259">as soon as the light may be sent to</text>
-<text class="f-msg" x="924" y="284" text-anchor="end">APS confirm</text>
-<path class="f-back" d="M934 290 L568 290" marker-end="url(#a-line)"/>
-<text class="f-sub" x="924" y="305" text-anchor="end">the APS request was sent</text>
-<text class="f-msg" x="138" y="330">GET /lights/5</text>
-<path class="f-out" d="M128 336 L564 336" marker-end="url(#a-ink)"/>
-<text class="f-msg" x="554" y="364" text-anchor="end">"state": {"bri": 180, ...}</text>
-<path class="f-back" d="M564 370 L128 370" marker-end="url(#a-line)"/>
-<text class="f-sub" x="554" y="385" text-anchor="end">what the light said last</text>
-<text class="f-msg" x="924" y="410" text-anchor="end">Report Attributes, level 254</text>
-<path class="f-back" d="M934 416 L568 416" marker-end="url(#a-line)"/>
-<text class="f-sub" x="924" y="431" text-anchor="end">at the light's pace, or when read</text>
-<text class="f-msg" x="554" y="456" text-anchor="end">{"e": "changed", "r": "lights", "id": "5", ...}</text>
-<path class="f-back" d="M564 462 L128 462" marker-end="url(#a-line)"/>
-<rect class="f-now" x="152" y="455" width="8" height="14" rx="1"/>
-<text class="f-sub" x="554" y="477" text-anchor="end">its whole state, "bri": 254</text>
-<path class="f-out" d="M24 533 L42 533"/>
-<text class="f-sub" x="50" y="536">a request or a command</text>
-<path class="f-back" d="M190.16 533 L208.16 533"/>
-<text class="f-sub" x="216.16" y="536">an answer, a report, an event</text>
-<rect class="f-now" x="396.28" y="527" width="12" height="12" rx="2"/>
-<text class="f-sub" x="419.28" y="536">what a client waits for</text>
+<text class="f-msg" x="138" y="272">GET /lights/5</text>
+<path class="f-out" d="M128 278 L564 278" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="554" y="306" text-anchor="end">"state": {"bri": 180, ...}</text>
+<path class="f-back" d="M564 312 L128 312" marker-end="url(#a-line)"/>
+<text class="f-sub" x="554" y="327" text-anchor="end">what the light said last</text>
+<text class="f-msg" x="924" y="352" text-anchor="end">Report Attributes, level 254</text>
+<path class="f-back" d="M934 358 L568 358" marker-end="url(#a-line)"/>
+<text class="f-sub" x="924" y="373" text-anchor="end">at the light's pace, or when read</text>
+<text class="f-msg" x="554" y="398" text-anchor="end">{"e": "changed", "r": "lights", "id": "5", ...}</text>
+<path class="f-back" d="M564 404 L128 404" marker-end="url(#a-line)"/>
+<rect class="f-now" x="152" y="397" width="8" height="14" rx="1"/>
+<text class="f-sub" x="554" y="419" text-anchor="end">its whole state, "bri": 254</text>
+<path class="f-out" d="M24 475 L42 475"/>
+<text class="f-sub" x="50" y="478">a request or a command</text>
+<path class="f-back" d="M190.16 475 L208.16 475"/>
+<text class="f-sub" x="216.16" y="478">an answer, a report, an event</text>
+<rect class="f-now" x="396.28" y="469" width="12" height="12" rx="2"/>
+<text class="f-sub" x="419.28" y="478">what a client waits for</text>
 </svg>

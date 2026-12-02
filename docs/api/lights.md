@@ -140,7 +140,7 @@ Host: localhost:8080
 
 **Fields**
 
-Which fields a light has depends on what it can do. The plug, light 4, has no `bri` and no `capabilities.color`.
+Which fields a light has depends on what it can do. The plug, light 4, has no `bri` and no `capabilities.color`. Each `state` field is what the light last reported.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -150,7 +150,7 @@ Which fields a light has depends on what it can do. The plug, light 4, has no `b
 | `colorcapabilities` | number | The same modes as a bit mask, as the light reports it. `0` until the light has been read. |
 | `config.groups` | list | The ids of the groups the light is in, the All group as `"0"`. Missing on a light that can't be in a group. |
 | `config.on.startup` and other `config` fields | any | The light's settings. A startup value of `"previous"` means the light comes back as it was before power was lost. |
-| `ctmin`, `ctmax` | number | The same as `capabilities.color.ct.min` and `.max`, as deCONZ v2 also writes them. |
+| `ctmin`, `ctmax` | number | The same as `capabilities.color.ct.min` and `.max`. |
 | `etag` | string | 32 hex digits that change whenever the light's values change. |
 | `hascolor` | bool | `true` when the light has `state.colormode`. |
 | `lastannounced` | string | When the light last joined or was powered on, in UTC to the second: `2026-11-14T17:20:05Z`. `null` if not known. |
@@ -158,8 +158,14 @@ Which fields a light has depends on what it can do. The plug, light 4, has no `b
 | `manufacturername`, `modelid`, `productid`, `swversion` | string | The light's own names and firmware version. `""` while not known. |
 | `name` | string | The light's name. A new light's is `<type> <id>`, such as `Color temperature light 5`. |
 | `state.alert` | string | Always `"none"`: an alert is sent, never shown. Missing on a light that has no alert. |
-| `state.on`, `state.bri`, `state.ct`, `state.hue`, `state.sat`, `state.effect`, `state.colormode` | bool, number, string | The light's state, as it last reported it. `bri` is 0 to 254, `ct` is in mired, `hue` 0 to 65535, `sat` 0 to 254, `effect` `none` or `colorloop`, `colormode` `ct`, `hs` or `xy`. |
+| `state.on` | bool | Whether the light is on. |
+| `state.bri` | number | Brightness, 0 to 254. |
+| `state.ct` | number | Colour temperature, in mired. |
+| `state.hue` | number | Hue, 0 to 65535. |
+| `state.sat` | number | Saturation, 0 to 254. |
 | `state.xy` | list | Only on a colour light: its colour point as `[x, y]`, each 0 to 1. |
+| `state.effect` | string | `none` or `colorloop`. |
+| `state.colormode` | string | The colour last set: `ct`, `hs` or `xy`. |
 | `state.reachable` | bool | `false` when the gateway can't reach the light. |
 | `type` | string | The kind of light, such as `Color temperature light` or `Smart plug`. |
 | `uniqueid` | string | The light's MAC address and endpoint, the same as its sub-device's in [/devices](devices.md). |
@@ -174,7 +180,7 @@ Which fields a light has depends on what it can do. The plug, light 4, has no `b
 
 `PUT /api/<apikey>/lights/<id>`
 
-Gives the light a new name. The name is kept in zll.db, where deCONZ v2 reads it too. The event stream then sends a `changed` event with the new name in its `attr` object.
+Gives the light a new name. A new name comes as a `changed` event of the light's `attr` ([Events](#events)).
 
 **Parameters**
 
@@ -188,6 +194,8 @@ Gives the light a new name. The name is kept in zll.db, where deCONZ v2 reads it
 ```http
 PUT /api/<apikey>/lights/5 HTTP/1.1
 Host: localhost:8080
+Content-Type: application/json
+Content-Length: 21
 
 {"name": "Desk lamp"}
 ```
@@ -219,22 +227,22 @@ Switches a light, dims it, sets its colour or makes it alert, all in one body. A
 | --- | --- | --- |
 | `id` | string | The light's id, as [List lights](#list-lights) gives it, or its `uniqueid`. |
 | `on` | bool | `true` switches the light on. When the body also has `bri`, a light that can fade fades in from its lowest brightness. `false` switches the light off: a running colour loop is stopped first, and a light with a fade of its own fades out. |
-| `bri` | number | Brightness, a whole number from 0 to 255. 0 is sent as 1, and 255 as 254. It is ignored when the body has `"on": false` and a `transitiontime`. |
+| `bri` | number | Brightness, a whole number from 0 to 255. 0 is sent as 1, and 255 as 254. It is ignored when the light is on and the body has `"on": false` and a `transitiontime`. |
 | `bri_inc` | number | A step of the brightness, a whole number from -255 to 255, taken to -254 to 254. 0 stops a move. When the body also has `bri`, `bri` wins. |
 | `wrap` | bool | With `bri_inc`: a step past either end comes round from the other. |
 | `xy` | list | The colour as `[x, y]`, each from 0 to 1. A value above 0.9961 is taken as 0.9961. |
 | `ct` | number | Colour temperature in mired, a whole number from 0 to 65535. It is brought into the light's range and into 153 to 500, as the figure below shows. |
 | `ct_inc` | number | A step of the colour temperature, a whole number from -65535 to 65535, kept within the light's range. 0 stops a move. |
 | `hue` | number | Hue, a whole number from 0 to 65535. |
-| `sat` | number | Saturation, a whole number from 0 to 255, 255 sent as 254. With `hue`, both go in one ZCL command, the hue at a 256th of its precision, as deCONZ v2 sends them. |
-| `effect` | string | `colorloop` runs through the hues, and `none` stops it. |
-| `colorloopspeed` | number | With `"effect": "colorloop"`: the seconds for a whole loop, a whole number from 0 to 65535, 0 taken as 1. Without it, 25. The light is sent only the lowest eight bits, as deCONZ v2 sends them, so 300 runs as 44. |
+| `sat` | number | Saturation, a whole number from 0 to 255, 255 sent as 254. With `hue`, both go in one ZCL command, the hue at a 256th of its precision. |
+| `effect` | string | `colorloop` runs through the hues, and `none` stops it. Any other value, such as the effects of Philips and Müller lights, gets error 7. |
+| `colorloopspeed` | number | With `"effect": "colorloop"`: the seconds for a whole loop, a whole number from 0 to 65535, 0 taken as 1. Without it, 25. The light is sent only the lowest eight bits, so 300 runs as 44. |
 | `alert` | string | `select` blinks for 2 seconds, `lselect` for 15, and `none` stops. `blink`, `breathe`, `okay`, `channelchange`, `finish` and `stop` are the light's own effects. |
 | `transitiontime` | number | How long a change of brightness or colour takes, in tenths of a second, a whole number from 0 to 65535, 65535 sent as 65534. Without it, 4. It has no effect on `on`. |
 
-A number given with a fraction, such as a `bri` of 99.6, is rounded to the nearest whole number, as deCONZ v2 rounds it.
+A number given with a fraction, such as a `bri` of 99.6, is rounded to the nearest whole number.
 
-A key works only on a light that can do it: `bri` and `bri_inc` on a light with `state.bri`, `xy` on one with `state.x`, `hue` and `sat` on one with both, `ct` on one with `state.ct`, `effect` on one with `state.effect`, and `alert` on one with `state.alert`. Any other key gets error 6. So do `gradient`, `music_sync`, `ontime`, a fan's `speed`, and the effects of Philips and Müller lights.
+A key works only on a light that can do it: `bri` and `bri_inc` on a light with `state.bri`, `xy` on one with `state.xy`, `hue` and `sat` on one with both, `ct` on one with `state.ct`, `effect` on one with `state.effect`, and `alert` on one with `state.alert`. Any other key gets error 6, and so do `gradient`, `music_sync`, `ontime` and a fan's `speed`.
 
 The keys of the body may come in any order. The light is sent its ZCL commands in a fixed order, and the answer follows that order:
 
@@ -295,7 +303,7 @@ Content-Length: 31
 
 **Fields**
 
-The answer is a list. The errors of refused keys come first, in the keys' alphabetical order, then error 5 if it comes, then one success per command, in the order the figure above shows.
+The answer is a list. Errors 6 and 7, and the error 8 of `colormode`, come first, in the keys' alphabetical order. Error 5 comes next, if it comes. Then each command has one entry, in the order the figure above shows: its success, or the error that takes its place.
 
 `transitiontime`, `wrap` and `colorloopspeed` get no entry, and neither does an ignored `bri`. A success gives the value that was sent, such as 254 for a `bri` of 255. `bri_inc` and `ct_inc` give the brightness or colour temperature they lead to, at `/state/bri` and `/state/ct`. A success means the gateway has taken the commands, not that the light has carried them out yet: [Lifecycle of a state change](#lifecycle-of-a-state-change) shows what follows.
 
@@ -315,9 +323,9 @@ An error with status 200 is an entry of the answer's list. Its address is its ke
 | 200 | 5, `missing parameter to set light state` | The body has no key the light can do, such as a body of only `transitiontime`. |
 | 200 | 5, `missing parameter, bri_inc, for parameter, wrap` | The body has `wrap` without `bri_inc`. The other keys are still carried out. |
 | 200 | 5, `missing parameter, effect, for parameter, colorloopspeed` | The body has `colorloopspeed` without `"effect": "colorloop"`. The other keys are still carried out. |
-| 200 | 201, `parameter, <key>, is not modifiable. Device is set to off.` | The body sets `bri`, `bri_inc`, a colour or `effect` while the light is off and has no `"on": true`, and the light's `config.bri.execute_if_off` or `config.color.execute_if_off` isn't `true`. The error takes the key's place among the successes. |
+| 200 | 201, `parameter, <key>, is not modifiable. Device is set to off.` | The body sets `bri`, `bri_inc`, a colour or `effect` while the light is off, without `"on": true`. `bri` and `bri_inc` are taken all the same when the light's `config.bri.execute_if_off` is `true`, and a colour and `effect` when its `config.color.execute_if_off` is. The error takes the key's place among the successes. |
 | 200 | 901, `Internal error, 951` | The gateway couldn't take the commands just now. The error takes the place of every success, at each one's address, and nothing is sent. Ask again. |
-| 200 | 901, `Internal error, 951` | The light can't do one key, such as `effect` on a light without a colour loop. The error takes that key's place, and the other keys are still carried out. |
+| 200 | 901, `Internal error, 951` | The body has `effect`, and the light reports a colour loop without the enhanced hue it needs. The error takes the key's place, and the other keys are still carried out. |
 
 #### A window covering
 
@@ -355,8 +363,6 @@ Content-Length: 12
 
 Any key the covering can't take, and any value out of range, gives its error at `/lights/<id>/state` with status 400, such as error 7 for a `lift_inc` other than 0 or error 6 for `speed`. Then nothing is sent.
 
-The covering is sent the lift as asked. A model that counts its lift the other way round moves to the wrong position. A covering without the Window Covering cluster, such as Aqara's curtain motors, isn't moved at all.
-
 #### A warning device
 
 A light of `type` "Warning device" takes two keys:
@@ -381,7 +387,7 @@ Content-Length: 34
 [{"success": {"/lights/6/state/alert": "lselect"}}]
 ```
 
-`ontime` without `alert` gets error 5, and any other key error 6, both with status 400.
+These errors come with status 400, and then nothing is sent: error 5 for `ontime` without `alert`, or for an `ontime` of 0 alone; error 6 for any other key; error 7 for a value of `alert` or `ontime` it doesn't take.
 
 ### Configure a light
 
@@ -394,9 +400,17 @@ Sets the light's settings: how it starts when power returns, whether it takes a 
 | Name | Type | Meaning |
 | --- | --- | --- |
 | `id` | string | The light's id, as [List lights](#list-lights) gives it, or its `uniqueid`. |
-| `bri` | object | `execute_if_off` and `couple_ct`, bools; `min` and `max`, a brightness of 254 at most; `on_level` and `startup`, a brightness of 254 at most, or `"previous"`; `onoff_transitiontime`, in tenths of a second. |
-| `color` | object | `execute_if_off`, a bool; `ct.startup`, in mired, brought into the light's range, or `"previous"`; `xy.startup`, `[x, y]` or `"previous"`; `gradient.reversed`, a bool; and `gradient.pixel_count`, a number. |
-| `on` | object | `startup`: `true`, `false` or `"previous"`. |
+| `bri.execute_if_off` | bool | `true` lets the light take a brightness while it is off. |
+| `bri.couple_ct` | bool | `true` couples the colour temperature to the brightness. |
+| `bri.min`, `bri.max` | number | The lowest and highest brightness, 0 to 255, 255 set as 254. |
+| `bri.on_level`, `bri.startup` | number or string | The brightness when switched on, and after power returns: 0 to 255, 255 set as 254, or `"previous"`. |
+| `bri.onoff_transitiontime` | number | How long switching on or off takes, in tenths of a second. |
+| `color.execute_if_off` | bool | `true` lets the light take a colour or an effect while it is off. |
+| `color.ct.startup` | number or string | The colour temperature after power returns, in mired, brought into the light's range, or `"previous"`. |
+| `color.xy.startup` | list or string | The colour after power returns, as `[x, y]`, or `"previous"`. |
+| `color.gradient.reversed` | bool | `true` reverses a gradient light's direction. |
+| `color.gradient.pixel_count` | number | The number of pixels of a gradient light. |
+| `on.startup` | bool or string | Whether the light is on after power returns: `true`, `false` or `"previous"`. |
 | `locked`, `reversed`, `speed` | bool, bool, number | Settings of a few devices, which mean what the device's DDF says. `speed` here is a setting, not a fan's state. |
 
 **Example**
@@ -416,7 +430,7 @@ Content-Length: 25
 [{"success": {"/lights/4/config/on/startup": true}}]
 ```
 
-Each key is answered at its own address, in the order of the keys' names, with the value set: a brightness above 254 as 254, a startup colour temperature as brought into the light's range, and a startup `xy` to four decimals. A setting that the light itself keeps shows in `config` once the light reports it back. A setting that only the gateway keeps shows at once.
+Each key is answered at its own address, in the order of the keys' names, with the value set: a brightness of 255 as 254, a startup colour temperature as brought into the light's range, and a startup `xy` to four decimals. A setting that the light itself keeps shows in `config` once the light reports it back. A setting that only the gateway keeps shows at once.
 
 **Errors**
 
@@ -428,22 +442,32 @@ Each key is answered at its own address, in the order of the keys' names, with t
 | 200 | 202, `resource, /lights/<id>/config, is not modifiable. Device is not reachable.` | The light isn't reachable. This is the whole answer. |
 | 200 | 6, `parameter, <key>, not available` | The light has no such setting, or the key is none of the above. |
 | 200 | 7, `invalid value, <value>, for parameter, <key>` | The value has the wrong type or is out of range, or the light's DDF refuses it. A key just below `color` is named `color/<key>`. |
-| 200 | 8, `parameter, groups, is not modifiable.` | The body has `groups`. The error is followed by a success for it, as deCONZ v2 answers it. |
+| 200 | 8, `parameter, groups, is not modifiable.` | The body has `groups`. The error is followed by a success for it. |
 | 200 | 8, `parameter, <key>, not modifiable` | The setting's value comes from the light, and the light's DDF doesn't write it. |
 | 200 | 901, `Internal error, 951` | The gateway couldn't take the settings just now. Ask again. |
-| 200 | 608, `Could not set attribute` | The light's DDF refused the write. |
+| 200 | 608, `Could not set attribute` | The light's DDF has no write that the gateway can send for the setting. |
+
+## Events
+
+On the event stream, a light's `changed` event carries one of its objects whole: its `state`, its `config` or its `attr`, each in an event of its own. It comes when that object differs from the one last sent, so a PUT that changes nothing gives no event. Light 5's state, once it reports a brightness of 254:
+
+```json
+{"e": "changed", "id": "5", "r": "lights", "state": {"alert": "none", "bri": 254, "colormode": "ct", "ct": 370, "on": true, "reachable": true}, "t": "event", "uniqueid": "00:0b:57:ff:fe:00:00:05-01"}
+```
+
+A rename comes as the `attr` event, with the new name among the light's attributes. A light that joins comes as an `added` event, the whole light under `light`.
 
 ## Lifecycle of a state change
 
-The answer to [Set a light's state](#set-a-lights-state) comes before the light has done anything. A client learns that the light has carried out the commands from the light's `changed` event. Until then, GET shows what the light said last:
+The answer to [Set a light's state](#set-a-lights-state) comes before the light has done anything. Until the light reports its new values, GET shows what it said last. Then the light's `changed` event tells its new state:
 
-![A sequence between a client, the gateway and bulb 5. The PUT of bri 254 is answered at once with its success, which is highlighted: the commands are taken, not yet done. The gateway sends the bulb Move to Level and gets its APS confirm: the APS request was sent. A GET in the meantime still shows bri 180, what the light said last. Then the bulb reports level 254, and the gateway sends the client a changed event with the whole state of the light, highlighted too.](../images/api-lights-change.png)
+![A sequence between a client, the gateway and bulb 5. The PUT of bri 254 is answered at once with its success, which is highlighted: the commands are taken, not yet done. The gateway sends the bulb Move to Level. A GET in the meantime still shows bri 180, what the light said last. Then the bulb reports level 254, and the gateway sends the client a changed event with the whole state of the light, highlighted too.](../images/api-lights-change.png)
 
-The gateway follows the change until the light reports its new values. When a report is lost, the gateway reads the value back. When the light missed a command, the gateway sends it again. A change that the light refuses, or that isn't done 180 seconds after the PUT, ends without an event, and GET keeps what the light said last. A later PUT that sets the same state replaces a change still open. The states a change goes through are those of a request in [/devices](devices.md#lifecycle).
+The gateway follows the change for up to 180 seconds. When a report or a command is lost, it reads the value back or sends the command again. A change that the light refuses, or that isn't done by then, ends without an event, and GET keeps what the light said last. A later PUT that sets the same state replaces a change still open.
 
-With a `transitiontime`, the light moves to its value gradually, and GET follows its reports on the way. The gateway waits 5 seconds for the value, or for the transition and 1 second more when that is longer. Only then does it read the value back or send the commands again:
+With a `transitiontime`, the light moves to its value gradually. GET follows its reports on the way, and each report that changes the state comes as a `changed` event:
 
-![Two charts of brightness over 10 seconds, after a PUT of bri 254 from 180 that is answered at once with 254. With a transitiontime of 20, the light's own level ramps up in 2 seconds. The bri that GET gives steps up with each report, to 254 after 2.4 seconds, and the change finishes there, though the gateway would have waited 5 seconds. With a transitiontime of 80, the level ramps up for 8 seconds, and GET's bri climbs in four reports. Here the gateway would have waited 9 seconds, the transition and 1 second more, before it read the value back.](../images/api-lights-transition.png)
+![Two charts of brightness over 10 seconds, after a PUT of bri 254 from 180 that is answered at once with 254. With a transitiontime of 20, the light's own level ramps up in 2 seconds, and the bri that GET gives steps up with each of two reports, to 254 after 2.4 seconds. With a transitiontime of 80, the level ramps up for 8 seconds, and GET's bri climbs in four reports. Each report comes as a changed event.](../images/api-lights-transition.png)
 
 ## Errors
 
@@ -453,7 +477,7 @@ Errors come as a list:
 [{"error": {"address": "/lights/9", "description": "resource, /lights/9, not available", "type": 3}}]
 ```
 
-`address` is the path the error is about. `type` is deCONZ v2's error number. Set a light's state can give several errors in one answer, beside its successes.
+`address` is the path the error is about. `type` is deCONZ v2's error number. A PUT can give several errors in one answer, beside its successes.
 
 Besides a call's own errors:
 

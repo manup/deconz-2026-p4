@@ -20,10 +20,10 @@ T_END = 10.0
 CH = 96                          # a chart's height
 FROM, TO = 180, 254
 
-PATHS = ['src/device/device_request.c', 'src/device/device.h', 'src/device/state_change.c']
-SYMBOLS = ['deviceTransitionWait', 'DEVICE_TRANSITION_SETTLE_MS', 'STATE_CHANGE_STATE_MS', 'transitiontime']
+PATHS = ['src/api_write/api_write_light.c', 'src/rest/rest_actor.c']
+SYMBOLS = ['transitiontime', 'restIsLastTold']
 
-CONFIRM = 0.2                    # the APS confirm, after which the value is waited for
+START = 0.2                      # the light starts to move
 
 # transitiontime, the light's reports as (s, bri): an example light's, at its own pace
 CASES = [
@@ -45,7 +45,6 @@ def build():
     tops = []
     for tt, reports in CASES:
         move = tt / 10.0
-        wait = max(5.0, move + 1.0)          # STATE_CHANGE_STATE_MS, or the move and a settle
         cy0, cy1 = y + 26, y + 26 + CH
 
         def yv(v):
@@ -59,7 +58,7 @@ def build():
         f.line([(X0, yv(TO)), (X1, yv(TO))], 'f-life')
 
         # the light's own level: a ramp nobody reads
-        f.line([(x(0), yv(FROM)), (x(CONFIRM), yv(FROM)), (x(CONFIRM + move), yv(TO)), (x(T_END), yv(TO))], 'f-back')
+        f.line([(x(0), yv(FROM)), (x(START), yv(FROM)), (x(START + move), yv(TO)), (x(T_END), yv(TO))], 'f-back')
         # what GET shows: the last report
         pts, last = [(x(0), yv(FROM))], FROM
         for t, v in reports:
@@ -69,16 +68,8 @@ def build():
         f.line(pts, 'f-out')
         for t, v in reports:
             f.raw('<circle class="k-ink" cx="%g" cy="%g" r="3.5"/>' % (x(t), yv(v)))
-
-        # the change: its value waited for from the confirm, finished at the report at 254
-        done = reports[-1][0]
-        f.hbracket(x(CONFIRM), x(CONFIRM + wait), cy1 + 12, None, below=True)
-        words = 'waited for at most %g s' % wait + ('' if wait == 5.0 else ': the transition and 1 s')
-        f.text(x(CONFIRM) + 4, cy1 + 32, words, 'f-sub')
-        f.line([(x(done), yv(TO) - 14), (x(done), yv(TO) - 2)], 'f-out', 'ink')
-        f.text(x(done) + 4, yv(TO) - 18, 'finished', 'f-msg')
         tops.append((y, cy0, cy1, reports))
-        y = cy1 + 64
+        y = cy1 + 48
 
     # the time axis, once, under both
     ay = y - 16
@@ -98,8 +89,8 @@ def build():
             m.at(t, t1, motion.rect(rx - 6, cy1 - 30, 126, 22, 'f-now', rx=2) +
                  m.text(rx, cy1 - 14, 'GET "bri": %d' % v, 'f-aid'), 0)
 
-    ly = f.legend(ay + 44, [('back', 'the light\'s own level'), ('out', 'GET\'s state.bri, a dot at each report'),
-                            ('br', 'how long the report at 254 is waited for')])
+    ly = f.legend(ay + 44, [('back', 'the light\'s own level'),
+                            ('out', 'GET\'s state.bri; a dot at each report, which a changed event tells')])
     m.end()
     f.h = ly + S4
     return f
