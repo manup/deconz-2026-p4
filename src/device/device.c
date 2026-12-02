@@ -23,12 +23,12 @@ void Device_Init(Devices *devices, Model *model, const DeviceSink *sink)
     devices->model = model;
     devices->sink = *sink;
     (void)Arena_Init(&devices->scratch, devices->scratchStorage, sizeof(devices->scratchStorage));
-    (void)DcAtoms_Add(model->atoms, DC_STR("state/presence"), &devices->names.presence);
-    (void)DcAtoms_Add(model->atoms, DC_STR("state/vibration"), &devices->names.vibration);
-    (void)DcAtoms_Add(model->atoms, DC_STR("config/duration"), &devices->names.duration);
-    (void)DcAtoms_Add(model->atoms, DC_STR("config/offset"), &devices->names.offset);
-    (void)DcAtoms_Add(model->atoms, DC_STR("state/temperature"), &devices->names.temperature);
-    (void)DcAtoms_Add(model->atoms, DC_STR("state/humidity"), &devices->names.humidity);
+    (void)DcAtoms_Add(model->atoms, DC_STR("state/presence"), &devices->sensorNames.presence);
+    (void)DcAtoms_Add(model->atoms, DC_STR("state/vibration"), &devices->sensorNames.vibration);
+    (void)DcAtoms_Add(model->atoms, DC_STR("config/duration"), &devices->sensorNames.duration);
+    (void)DcAtoms_Add(model->atoms, DC_STR("config/offset"), &devices->sensorNames.offset);
+    (void)DcAtoms_Add(model->atoms, DC_STR("state/temperature"), &devices->sensorNames.temperature);
+    (void)DcAtoms_Add(model->atoms, DC_STR("state/humidity"), &devices->sensorNames.humidity);
 }
 
 DeviceState *Device_StateOf(Devices *devices, const ModelDevice *device)
@@ -79,8 +79,10 @@ int Device_IsItemFromDevice(const Devices *devices, const ModelItem *item)
                    (ddf->read.fn != DDF_FN_ABSENT && ddf->read.fn != DDF_FN_NONE));
 }
 
-ModelItemResult Device_SetItem(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
-                               const ModelValue *value)
+/* item set to value, to be kept as deCONZ v2's setValue marks every item set, at the wall clock's
+   time of its last change, and told; heard at nowMs from the device when isHeard. */
+static ModelItemResult deviceSet(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
+                                 const ModelValue *value, int isHeard, uint32_t nowMs)
 {
     Model *model = devices->model;
     ModelItemResult result;
@@ -95,7 +97,15 @@ ModelItemResult Device_SetItem(Devices *devices, ModelDevice *device, ModelResou
     if (result == MODEL_ITEM_REFUSED)
         return result;
 
-    /* kept as legacy's setValue marks it, at the wall clock's time of its last change */
+    if (isHeard)
+    {
+        item->isHeard = 1;
+        item->isRestored = 0;
+        item->heardAtMs = nowMs;
+        item->heardCount++;
+        DeviceSensor_HeardTrue(devices, item);
+    }
+
     item->isStoreDue = 1;
 
     if (result == MODEL_ITEM_CHANGED || item->changedAtS == 0)
@@ -120,58 +130,25 @@ ModelItemResult Device_SetItem(Devices *devices, ModelDevice *device, ModelResou
     if (model->sink.event)
         model->sink.event(model->sink.context, &event);
 
-    DeviceSensor_ClientSet(devices, device, resource, item, previous);
+    return result;
+}
+
+ModelItemResult Device_SetItem(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
+                               const ModelValue *value)
+{
+    int64_t previous = item->number;
+    ModelItemResult result = deviceSet(devices, device, resource, item, value, 0, 0);
+
+    if (result != MODEL_ITEM_REFUSED)
+        DeviceSensor_ClientSet(devices, device, resource, item, previous);
+
     return result;
 }
 
 ModelItemResult Device_SetHeard(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
                                 const ModelValue *value, uint32_t nowMs)
 {
-    Model *model = devices->model;
-    ModelItemResult result;
-    ModelEvent event;
-    int64_t previous = item->number;
-
-    if (item->isReference)
-        return MODEL_ITEM_REFUSED;
-
-    result = ModelItem_Set(item, value);
-
-    if (result == MODEL_ITEM_REFUSED)
-        return result;
-
-    item->isHeard = 1;
-    item->isRestored = 0;
-    item->heardAtMs = nowMs;
-    item->heardCount++;
-
-    /* to be kept, as deCONZ v2's setValue marks every item set, at the wall clock's time of its last change */
-    item->isStoreDue = 1;
-
-    if (result == MODEL_ITEM_CHANGED || item->changedAtS == 0)
-        item->changedAtS = (int64_t)(model->wallMs / 1000u);
-
-    item->setAtS = (int64_t)(model->wallMs / 1000u);
-
-    if (result == MODEL_ITEM_CHANGED)
-        item->isChangedSinceKept = 1;
-
-    DeviceSensor_Set(devices, item);
-    Dc_memset(&event, 0, sizeof(event));
-    event.type = MODEL_EVENT_ITEM_SET;
-    event.device = device;
-    event.ieee = device->ieee;
-    event.resource = resource;
-    event.item = item;
-    event.previous = previous;
-
-    if (result == MODEL_ITEM_CHANGED)
-        event.type = MODEL_EVENT_ITEM_CHANGED;
-
-    if (model->sink.event)
-        model->sink.event(model->sink.context, &event);
-
-    return result;
+    return deviceSet(devices, device, resource, item, value, 1, nowMs);
 }
 
 /* An item's definition as its DDF item, merged with its item file, says it. */

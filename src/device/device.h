@@ -211,7 +211,7 @@ typedef struct DeviceNeighborRound
 } DeviceNeighborRound;
 
 /* The names of the items the layer's sensor behaviour looks up, added when it is made. */
-typedef struct DeviceNames
+typedef struct DeviceSensorNames
 {
     DcAtom presence;                /* state/presence and state/vibration: back to false after duration */
     DcAtom vibration;
@@ -219,13 +219,13 @@ typedef struct DeviceNames
     DcAtom offset;                  /* config/offset: moves temperature and humidity */
     DcAtom temperature;
     DcAtom humidity;
-} DeviceNames;
+} DeviceSensorNames;
 
 /* The device layer's state, the caller's, beside the model it acts on, which outlives it. */
 typedef struct Devices
 {
     Model *model;
-    DeviceNames names;
+    DeviceSensorNames sensorNames;
     DeviceSink sink;
     NetInfo network;                /* the network's state as it told it last */
     const DdfIndex *ddfIndex;       /* the DDFs, read-only; 0: none */
@@ -291,7 +291,7 @@ int Device_IsItemWritten(const Devices *devices, const ModelItem *item);
    own (a reference). */
 int Device_IsItemFromDevice(const Devices *devices, const ModelItem *item);
 
-/* The device's sub-device's item set to value by a client, as legacy's REST sets an item it
+/* The device's sub-device's item set to value by a client, as deCONZ v2's REST sets an item it
    keeps alone (a sensor's config/offset, its name): kept and told as one the device set, but
    not heard from it; an offset changed moves the sub-device's temperature and humidity at
    once, as deCONZ v2's REST does. MODEL_ITEM_REFUSED for a value the item does not take, or a

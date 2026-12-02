@@ -31,7 +31,7 @@ static ModelItem *deviceSensorItem(const Devices *devices, const ModelResource *
 /* 1 for an item deCONZ v2 sets back to false after config/duration, while it is true. */
 static int deviceSensorIsTimed(const Devices *devices, const ModelItem *item)
 {
-    return (item->def->name == devices->names.presence || item->def->name == devices->names.vibration) &&
+    return (item->def->name == devices->sensorNames.presence || item->def->name == devices->sensorNames.vibration) &&
            item->type == MODEL_ITEM_BOOL && item->number != 0;
 }
 
@@ -39,10 +39,10 @@ static int deviceSensorIsTimed(const Devices *devices, const ModelItem *item)
    durationDue of lastSet: a duration of 0, or none, arms nothing and leaves an earlier one as it is */
 static void deviceSensorArm(Devices *devices, const ModelResource *resource, const ModelItem *item)
 {
-    const ModelItem *duration = deviceSensorItem(devices, resource, devices->names.duration);
+    const ModelItem *duration = deviceSensorItem(devices, resource, devices->sensorNames.duration);
     DeviceItem *own = Device_ItemOf(devices, item);
 
-    own->isDurationSet = 0;
+    own->isSetTrueToArm = 0;
 
     if (!duration || duration->type != MODEL_ITEM_INTEGER || duration->number <= 0)
         return;
@@ -51,10 +51,10 @@ static void deviceSensorArm(Devices *devices, const ModelResource *resource, con
     own->durationDueMs = item->heardAtMs + (uint32_t)duration->number * 1000u;
 }
 
-void DeviceSensor_Set(Devices *devices, const ModelItem *item)
+void DeviceSensor_HeardTrue(Devices *devices, const ModelItem *item)
 {
     if (deviceSensorIsTimed(devices, item))
-        Device_ItemOf(devices, item)->isDurationSet = 1;
+        Device_ItemOf(devices, item)->isSetTrueToArm = 1;
 }
 
 void DeviceSensor_Arm(Devices *devices, ModelDevice *device)
@@ -72,14 +72,12 @@ void DeviceSensor_Arm(Devices *devices, ModelDevice *device)
         {
             item = &devices->model->items[resource->firstItem + i];
 
-            if (Device_ItemOf(devices, item)->isDurationSet)
+            if (Device_ItemOf(devices, item)->isSetTrueToArm)
                 deviceSensorArm(devices, resource, item);
         }
     }
 }
 
-/* where deCONZ v2 leaves one given back true until the device reports again, it is set back
-   once its duration from its row's time has passed, at once for a row older than that */
 void DeviceSensor_Restored(Devices *devices, ModelDevice *device)
 {
     const ModelResource *resource;
@@ -101,8 +99,6 @@ void DeviceSensor_Restored(Devices *devices, ModelDevice *device)
     }
 }
 
-/* where deCONZ v2 sets back a vibration for one vendor's model alone, either item is set back
-   whatever the device */
 void DeviceSensor_Turn(Devices *devices, uint32_t nowMs)
 {
     Model *model = devices->model;
@@ -208,9 +204,9 @@ static void deviceSensorMove(Devices *devices, ModelDevice *device, ModelResourc
 void DeviceSensor_ClientSet(Devices *devices, ModelDevice *device, ModelResource *resource, const ModelItem *item,
                             int64_t previous)
 {
-    if (item->def->name != devices->names.offset || item->type != MODEL_ITEM_INTEGER || item->number == previous)
+    if (item->def->name != devices->sensorNames.offset || item->type != MODEL_ITEM_INTEGER || item->number == previous)
         return;
 
-    deviceSensorMove(devices, device, resource, devices->names.temperature, item->number - previous, 0);
-    deviceSensorMove(devices, device, resource, devices->names.humidity, item->number - previous, 1);
+    deviceSensorMove(devices, device, resource, devices->sensorNames.temperature, item->number - previous, 0);
+    deviceSensorMove(devices, device, resource, devices->sensorNames.humidity, item->number - previous, 1);
 }

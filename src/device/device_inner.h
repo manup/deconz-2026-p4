@@ -129,7 +129,7 @@ void DeviceStamp_Device(Devices *devices, ModelDevice *device, ModelItemStamp st
 /* An item set from the device: a presence or a vibration set true is armed once the frame's
    items are all set (DeviceSensor_Arm), as deCONZ v2 arms it on the item's event, a script
    setting config/duration after it in the same frame. */
-void DeviceSensor_Set(Devices *devices, const ModelItem *item);
+void DeviceSensor_HeardTrue(Devices *devices, const ModelItem *item);
 /* The device's presences and vibrations set true since, each to be set back to false
    config/duration seconds after it was set, when that is above 0. */
 void DeviceSensor_Arm(Devices *devices, ModelDevice *device);
