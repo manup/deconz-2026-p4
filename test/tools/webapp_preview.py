@@ -15,7 +15,7 @@ WebSocket on /stats, so the page falls back to polling, as it does behind a prox
 does not pass the upgrade. The devices and figures are made up: nothing of the bench is
 in it.
 
-A WebSocket on / is legacy's event stream as far as the Network page needs it: once the
+A WebSocket on / is deCONZ v2's event stream as far as the Network page needs it: once the
 client sends {"aps": true}, made-up APS events, an indication and the request that asked
 for it in the wrong order as p4 sends them, now and then a request not delivered, a
 group's, and the coordinator's own loopback, which the page skips.
@@ -33,7 +33,8 @@ its instance of plan/ground by a link of class 15001, the windows and the door t
 devices more have no instance: a motion sensor and a blind, pinned, which the plan draws with
 the mark of their type, and a plug and a remote, not on the plan until placed there. PUT
 /lights/<id>/state's on and bri, and, the preview's own, its reachable, so a page can be shown
-a device that answers again. The corner light does not answer, on as last heard. Their
+a device that answers again. The corner light does not answer, on as last heard; the
+daylight sensor says nothing of it, as on a real gateway. Their
 changes go on the WebSocket on / as deCONZ v2's changed events: temperatures drifting,
 presence coming and going, the plug's power, and a light switched.
 """
@@ -162,9 +163,13 @@ PLAN_LINKS = {
         (309, ["/sensors/9", "/sensors/10", "/sensors/11"]), (304, ["/sensors/4", "/sensors/5"]),
         (312, ["/sensors/12"])])
 }
-# each sensor says it answers, as deCONZ v2's do in their config
+# each sensor says it answers, as deCONZ v2's do in their config; the daylight, the gateway's
+# own, says nothing of it, as on a real gateway
 for sensor in PLAN["sensors"].values():
     sensor["config"] = {"reachable": True}
+PLAN["sensors"]["1"] = {"name": "Daylight", "type": "Daylight",
+                        "uniqueid": ":".join(COORDINATOR[2:][i:i + 2] for i in range(0, 16, 2)) + "-01",
+                        "state": {"daylight": True, "status": 170}, "config": {"on": True, "configured": True}}
 # the plan's devices that are the map's too, by a uniqueid of DEVICES, so a place is one
 for kind, rid, index in (("lights", "4", 1), ("lights", "5", 2), ("lights", "6", 3), ("sensors", "9", 0),
                          ("sensors", "10", 0), ("sensors", "11", 0)):
@@ -176,7 +181,7 @@ for kind, rid, index, sub in (("lights", "9", 4, 1), ("sensors", "13", 4, 2), ("
                               ("sensors", "15", 6, 1), ("sensors", "16", 6, 2), ("sensors", "17", 6, 3),
                               ("lights", "10", 7, 1), ("sensors", "18", 8, 1)):
     PLAN[kind][rid]["uniqueid"] = ":".join(DEVICES[index][0][2:][i:i + 2] for i in range(0, 16, 2)) + f"-0{sub}"
-LISTENERS = []                          # each WebSocket's queue of legacy's changed events
+LISTENERS = []                          # each WebSocket's queue of deCONZ v2's changed events
 
 
 def changed(kind, rid, state):
