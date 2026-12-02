@@ -154,15 +154,9 @@ supervisor      component 0 … n-1 started in order, each within its deadline
   key's counter on by `NET_START_COUNTER_JUMP` (8192) before the stack's bank
   (`NetSave_Jump`), so a restart comes back past the frames a run sent while its saves
   failed, some two hours of them at the bench's rate; a counter without room left for it
-  fails the start (the owner, 2026-12-02). The network's own
-  requests are held, queued, against what was written (or loaded, before the run's first
-  save), where the network key's counter would come within `NET_SAVE_STACK_RESERVE` (64)
-  of passing it plus the bank, so a restart never takes the counter back behind them
-  (`Net_Hold`, the owner, 2026-12-02). While saves are written only a burst of traffic
-  within one capture reaches it, briefly and untold; every start of a kept network holds
-  until its first save.
-  The stack's own frames are not held: they run into the reserve and the jump, and past
-  them while saves fail for longer than the jump covers (`status.md` Z10).
+  fails the start (the owner, 2026-12-02). A failing save is told once, and its end; a
+  network key's counter past what a restart comes back to, once a run, from the counters
+  as they run (`status.md` Z10).
 
 ## 5. Where a new part goes
 
