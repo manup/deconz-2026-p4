@@ -123,6 +123,55 @@ export function summaryOf(resources, known) {
             attention: Boolean(summary && summary.attention)};
 }
 
+/* Whether a mark's device is lit, of the resources it follows as last heard: a light or a
+   plug on, or someone there. */
+export function isLit(resources, known) {
+    return resources.some((r) => {
+        const state = (known.get(r) || {}).state || {};
+        return state.on === true || state.presence === true;
+    });
+}
+
+/* What a room's devices say together, of the sets of resources its marks follow as last
+   heard: its lights and how many are on, a plug not one; the mean temperature and humidity,
+   null where none says one; whether someone is there, and whether a door or a window is open. */
+export function roomFacts(resourceSets, known) {
+    const heard = [...new Set(resourceSets.flat())].map((r) => [r, known.get(r)]).filter(([, x]) => x && x.state);
+    const lights = heard.filter(([r, x]) => r.startsWith('/lights/') && isSwitchable(x) && !/plug/i.test(x.type || ''));
+    const mean = (name) => {
+        const values = heard.map(([, x]) => x.state[name]).filter(Number.isFinite);
+        return values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : null;
+    };
+
+    return {lights: lights.length, on: lights.filter(([, x]) => x.state.on === true).length,
+            temperature: mean('temperature'), humidity: mean('humidity'),
+            presence: heard.some(([, x]) => x.state.presence === true), open: heard.some(([, x]) => x.state.open === true)};
+}
+
+/* A room's facts as the parts of its line: ['2 of 3 lights on', '20.4 °C', '55 %',
+   'presence'], its devices counted where nothing else is said; of all the rooms, their
+   devices and lights alone. */
+export function roomParts(facts, devices, isAll) {
+    const counted = devices === 0 ? 'no devices' : devices + (devices === 1 ? ' device' : ' devices');
+    const lights = facts.on === 0 ? 'lights off' : `${facts.on} of ${facts.lights} lights on`;
+    const parts = isAll ? [counted] : [];
+
+    if (facts.lights > 0)
+        parts.push(lights);
+    if (!isAll && facts.temperature !== null)
+        parts.push((facts.temperature / 100).toFixed(1) + ' °C');
+    if (!isAll && facts.humidity !== null)
+        parts.push(Math.round(facts.humidity / 100) + ' %');
+    if (!isAll && facts.presence)
+        parts.push('presence');
+    if (!isAll && facts.open)
+        parts.push('open');
+    if (parts.length === 0)
+        parts.push(counted);
+
+    return parts;
+}
+
 /* The calls an event of an instance asks for, of the resources it follows as they are:
    [{path, body}]. toggle, on and off a light's that has an on; anything else none. */
 export function callsOf(event, resources, known) {
