@@ -3,12 +3,8 @@
   "id": "unlock",
   "description": "Unlocks a door lock: Door Lock's Unlock Door, as deCONZ v2 sends it.",
   "params": [],
-  "targets": {
-    "config/lock": "false"
-  },
   "requires": [ "config/lock" ],
   "clusters": [ "0x0101" ],
-  "state.timeout": 10,
   "send": {
     "fn": "zcl:cmd",
     "ep": 0,

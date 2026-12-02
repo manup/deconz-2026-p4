@@ -1890,18 +1890,62 @@ static void testLockReport(uint32_t i, uint8_t lockState)
     (void)Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
 }
 
-/* A door lock's lock and unlock, Door Lock's Lock Door and Unlock Door as deCONZ v2 sends them,
-   verified by config/lock as Lock State reports it; offered only where Door Lock is served. */
+/* device 0's answer to request when it reads Lock State: lockState */
+static void testLockReadAnswer(const NetDataRequest *request, uint8_t lockState)
+{
+    NetDataIndication indication;
+
+    if (request->clusterId != 0x0101 || (request->asdu[0] & 0x01) != 0 || request->asdu[2] != 0x00)
+        return;
+
+    Dc_memset(&indication, 0, sizeof(indication));
+    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddress = testAddress(0);
+    indication.srcEndpoint = 0x01;
+    indication.profileId = 0x0104;
+    indication.clusterId = 0x0101;
+    indication.asdu[0] = 0x18;
+    indication.asdu[1] = request->asdu[1];
+    indication.asdu[2] = 0x01;
+    indication.asdu[6] = 0x30;
+    indication.asdu[7] = lockState;
+    indication.asduLength = 8;
+    (void)Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+}
+
+/* device 0's Door Lock commands sent from request index first on, each confirmed: their count, the
+   last in *last */
+static uint32_t testLockFrames(uint32_t first, NetDataRequest *last)
+{
+    uint32_t count = 0;
+    uint32_t i;
+
+    for (i = first; i < s_test.requestCount; i++)
+    {
+        if (s_test.requests[i].clusterId == 0x0101 && (s_test.requests[i].asdu[0] & 0x01) != 0)
+        {
+            *last = s_test.requests[i];
+            count++;
+        }
+    }
+
+    return count;
+}
+
+/* A door lock's lock and unlock, Door Lock's Lock Door and Unlock Door sent once as deCONZ v2 sends
+   them, config/lock following Lock State as the lock reports it; offered only where Door Lock is
+   served. */
 static void testLockCommands(void)
 {
     const DdfDevice *ddf = 0;
     const DeviceRequest *request;
-    const NetDataRequest *sent;
+    NetDataRequest sent;
     const ModelItem *lock;
     ModelDevice *device;
     DdfCommand offered;
     NetInfo info;
     const char *refusal = 0;
+    uint32_t confirmed;
     uint32_t first;
     uint32_t id = 0;
     uint32_t i;
@@ -1934,38 +1978,51 @@ static void testLockCommands(void)
 
     request = testCommandOf(0, "lock", 0, 0, 0, 0);
     CHECK(request && request->sendCount == 1 && request->sends[0].cluster == 0x0101 &&
-              request->sends[0].command == 0x00 && request->sends[0].length == 0 && request->count == 1 &&
-              request->targets[0].number == 1 && request->change.stateTimeoutMs == 10000,
-          "lock: Lock Door, no payload, its target config/lock true, waited for 10 s as a motor takes seconds");
+              request->sends[0].command == 0x00 && request->sends[0].length == 0 && request->count == 0,
+          "lock: Lock Door, no payload, no target");
 
     if (request)
         id = request->id;
 
     Device_Turn(&s_test.devices, s_test.nowMs);
-    sent = 0;
+    Dc_memset(&sent, 0, sizeof(sent));
+    CHECK(testLockFrames(first, &sent) == 1 && sent.asduLength == 3 && sent.asdu[0] == 0x11 &&
+              sent.asdu[2] == 0x00 && sent.dstEndpoint == 0x01,
+          "sent as a cluster command to the lock, no default response asked for");
+    testConfirm(&sent, NET_CONFIRM_SUCCESS);
+    CHECK(id != 0 && Device_RequestOf(&s_test.devices, id) == 0, "done once its frame is confirmed, as deCONZ v2's task");
 
-    for (i = first; i < s_test.requestCount && !sent; i++)
+    /* jammed: the bolt stops short and the lock says not fully locked */
+    testLockReport(0, 0x00);
+    confirmed = s_test.requestCount;
+
+    for (i = 0; i < 200; i++)
     {
-        if (s_test.requests[i].clusterId == 0x0101 && (s_test.requests[i].asdu[0] & 0x01) != 0)
-            sent = &s_test.requests[i];
+        s_test.nowMs += 1000;
+        Device_Turn(&s_test.devices, s_test.nowMs);
+
+        for (; confirmed < s_test.requestCount; confirmed++)
+        {
+            testConfirm(&s_test.requests[confirmed], NET_CONFIRM_SUCCESS);
+            testLockReadAnswer(&s_test.requests[confirmed], 0x00);
+        }
     }
 
-    CHECK(sent && sent->asduLength == 3 && sent->asdu[0] == 0x11 && sent->asdu[2] == 0x00 && sent->dstEndpoint == 0x01,
-          "sent as a cluster command to the lock, no default response asked for");
-
-    if (sent)
-        testConfirm(sent, NET_CONFIRM_SUCCESS);
-
-    testLockReport(0, 0x01);
-    Device_Turn(&s_test.devices, s_test.nowMs);
     lock = Model_ItemOf(&s_test.model, testDevice(0), 0, "config/lock");
-    CHECK(id != 0 && Device_RequestOf(&s_test.devices, id) == 0 && lock && lock->number == 1,
-          "Lock State locked reported: config/lock true, the request done");
+    CHECK(testLockFrames(first, &sent) == 1 && lock && lock->number == 0,
+          "a lock left not fully locked, read so too: config/lock false as it reports, Lock Door never sent again");
+    testLockReport(0, 0x01);
+    CHECK(lock && lock->number == 1, "locked by hand: config/lock true as it reports");
 
+    first = s_test.requestCount;
     request = testCommandOf(0, "unlock", 0, 0, 0, 0);
     CHECK(request && request->sends[0].cluster == 0x0101 && request->sends[0].command == 0x01 &&
-              request->sends[0].length == 0 && request->targets[0].number == 0,
-          "unlock: Unlock Door, its target config/lock false");
+              request->sends[0].length == 0 && request->count == 0,
+          "unlock: Unlock Door, no target");
+    Device_Turn(&s_test.devices, s_test.nowMs);
+    CHECK(testLockFrames(first, &sent) == 1 && sent.asduLength == 3 && sent.asdu[0] == 0x11 &&
+              sent.asdu[2] == 0x01 && sent.dstEndpoint == 0x01,
+          "its frame on air: a cluster command, no default response asked for, Unlock Door");
     CHECK(!Device_CommandOf(&s_test.devices, testDevice(1), 0, DC_STR("lock"), &offered) &&
               !Device_CommandOf(&s_test.devices, testDevice(1), 0, DC_STR("unlock"), &offered),
           "a lock whose endpoint serves no Door Lock offered neither");

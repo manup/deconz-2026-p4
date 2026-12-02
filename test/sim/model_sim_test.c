@@ -86,7 +86,7 @@ static uint32_t testTagKind(uint16_t tag)
 #define TEST_TAG_KIND(tag) testTagKind(tag)
 #define TEST_HANDLED_MAX 16
 #define TEST_HANDLED_WITHIN_MS 15000
-#define TEST_LOCK_HANDLED_WITHIN_MS 30000   /* a lock's state timeout and its least report interval, twice */
+#define TEST_LOCK_REPORT_WITHIN_MS 10000    /* the lock's least report interval, twice */
 
 /* An event of the model or of the device layer, as the suite keeps them in one list:
    their types are numbered apart. */
@@ -2555,6 +2555,15 @@ static void testStartLock(void)
     s_test.hasLock = 1;
 }
 
+/* The lock's config/lock at value, as its report sets it, or TEST_LOCK_REPORT_WITHIN_MS gone. */
+static void testRunUntilLock(const ModelItem *lock, int64_t value)
+{
+    uint32_t endMs = s_test.nowMs + TEST_LOCK_REPORT_WITHIN_MS;
+
+    while (lock && s_test.nowMs < endMs && lock->number != value)
+        testTurn();
+}
+
 /* PUT /sensors/<id>/config's answer to body, its JSON in s_commandRest.json; its status. */
 static uint16_t testSensorConfig(uint16_t id, const char *body)
 {
@@ -2572,8 +2581,9 @@ static uint16_t testSensorConfig(uint16_t id, const char *body)
 }
 
 /* A door lock's config/lock, which its DDF parses from Lock State and writes none of, as
-   deCONZ v2 sets it: PUT …/config's lock true sends Lock Door, met once the lock reports Lock
-   State locked, false Unlock Door; a value of no bool sends nothing. */
+   deCONZ v2 sets it: PUT …/config's lock true sends Lock Door once, done once it is confirmed,
+   config/lock true once the lock reports Lock State locked; false Unlock Door; a value of no
+   bool sends nothing. */
 static void testLockCommanded(void)
 {
     char expected[96];
@@ -2607,19 +2617,20 @@ static void testLockCommanded(void)
     CHECK(testSensorConfig(id, "{\"lock\": true}") == 200 && strcmp(s_commandRest.json, expected) == 0 &&
               s_commandRequest != 0,
           "lock true: its success at once, as deCONZ v2's, and a request of the command lock");
-    testRunUntilHandled(s_commandRequest, TEST_LOCK_HANDLED_WITHIN_MS);
+    testRunUntilHandled(s_commandRequest, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(s_commandRequest);
+    testRunUntilLock(lock, 1);
     CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->change.sendsSent == 1 &&
-              handled->change.reads == 0 && lockState && lockState->value[0] == DEV_LOCK_STATE_LOCKED && lock &&
-              lock->number == 1,
-          "Lock Door locks it, and its report of Lock State sets config/lock true and finishes the request");
+              lockState && lockState->value[0] == DEV_LOCK_STATE_LOCKED && lock && lock->number == 1,
+          "Lock Door sent once and done, it locks, and its report of Lock State sets config/lock true");
 
     snprintf(expected, sizeof(expected), "[{\"success\":{\"/sensors/%u/config/lock\":false}}]", (unsigned)id);
     CHECK(testSensorConfig(id, "{\"lock\": false}") == 200 && strcmp(s_commandRest.json, expected) == 0 &&
               s_commandRequest != 0,
           "lock false: the command unlock");
-    testRunUntilHandled(s_commandRequest, TEST_LOCK_HANDLED_WITHIN_MS);
+    testRunUntilHandled(s_commandRequest, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(s_commandRequest);
+    testRunUntilLock(lock, 0);
     CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->change.sendsSent == 1 && lockState &&
               lockState->value[0] == DEV_LOCK_STATE_UNLOCKED && lock && lock->number == 0,
           "Unlock Door unlocks it, config/lock false as reported");
