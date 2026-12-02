@@ -160,9 +160,15 @@ Steps:
      v2's `durationDue`. Ten DDFs keep `duration` and write none of it (TRÅDFRI motion, Tuya's
      TS0202, Aqara's RTCGQ11LM among them), so their sensors report presence alone and stay
      present today. deCONZ v2's range of 1 to 60 for the TRÅDFRI motion sensor alone is left out.
+     **Built 2026-12-02** (`unit.model` duration reset, `sim.model` presence back to false): in the
+     device layer, which the core turns with the time (`device_sensor.c`), armed once a frame's
+     items are all set; a vibration set back for every device and one given back true from zll.db
+     set back too, both where deCONZ v2 does not (`http-parity.md`, /sensors).
    - **An offset at once.** `config/offset` changed: its difference added to `state/temperature`
      and `state/humidity` as they stand, as deCONZ v2 does, the DDF's parse adding it to the
-     next report.
+     next report. **Built 2026-12-02** (`unit.model` offset at once, `sim.model` offset): in the
+     device layer's setter of a client's value (`Device_SetItem`), so a rule's write moves them
+     too, the humidity held within its item's range.
    - **A door lock.** `config/lock` by generic commands `lock` and `unlock`, Door Lock's Lock Door
      and Unlock Door, offered where Door Lock is served; both lock DDFs parse the item and write
      none of it. *Built 2026-12-02, not tried on air* (`unit.model` lock commands,
