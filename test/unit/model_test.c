@@ -1935,6 +1935,9 @@ static void testLockCommands(void)
     DdfCommand offered;
     NetInfo info;
     const char *refusal = 0;
+    char path[32];
+    U_SStream ss;
+    uint16_t restId;
     uint32_t confirmed;
     uint32_t first;
     uint32_t id = 0;
@@ -2016,6 +2019,17 @@ static void testLockCommands(void)
     CHECK(!Device_CommandOf(&s_test.devices, testDevice(1), 0, DC_STR("lock"), &offered) &&
               !Device_CommandOf(&s_test.devices, testDevice(1), 0, DC_STR("unlock"), &offered),
           "a lock whose endpoint serves no Door Lock offered neither");
+
+    restId = s_test.model.resources[testDevice(1)->firstResource].restId;
+    U_sstream_init(&ss, path, sizeof(path));
+    U_sstream_put_str(&ss, "/sensors/");
+    U_sstream_put_ulonglong(&ss, restId);
+    U_sstream_put_str(&ss, "/config");
+    first = s_test.requestCount;
+    CHECK(restId != 0 && testPutStateAt(path, "{\"lock\": true}") == 200 &&
+              strstr(s_lightRest.json, "\"description\":\"Could not set attribute\",\"type\":608") != 0 &&
+              testLockFrames(first, &sent) == 0,
+          "its PUT of lock refused by the device layer, as it is offered no lock: 608, nothing sent");
 }
 
 /* A switch of three buttons, its events in no order, one of button 10; endpoint 1 a client of

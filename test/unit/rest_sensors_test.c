@@ -547,6 +547,16 @@ static void testLock(void)
                       "not available\",\"type\":6}}]",
                       ""),
           "a sensor without config/lock: not available");
+    s_target[0] = '\0';
+    CHECK(testLockPut("/sensors/5/config", "{\"lock\": true, \"delay\": 20}",
+                      "[{\"success\":{\"/sensors/5/config/delay\":20}},"
+                      "{\"success\":{\"/sensors/5/config/lock\":true}}]",
+                      "lock") &&
+              Dc_streq(s_target, "config/delay") && s_targetValue == 20,
+          "lock beside another key: each its own, in a QMap's order, delay through its write, lock its command");
+    CHECK(testLockPut("/sensors/5", "{\"config\": {\"lock\": false}}",
+                      "[{\"success\":{\"/sensors/5/config/lock\":false}}]", "unlock"),
+          "PUT /sensors/<id> with config: lock as PUT …/config takes it");
 
     s_devices.items[testItem(1, "config/lock") - s_model.items].ddf = &s_writtenItem;
     s_target[0] = '\0';
