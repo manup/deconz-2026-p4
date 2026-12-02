@@ -10,7 +10,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {RING, SPACING, addressOf, buildNetwork, keyOf, layoutNetwork, linkLqi, neighboursOf, tablesToRead}
+import {RING, SPACING, addressOf, buildNetwork, deviceName, keyOf, layoutNetwork, linkLqi, neighboursOf, tablesToRead}
     from '../js/network.js';
 
 const C = '00212effff0a0b0c';
@@ -209,4 +209,11 @@ test('about a gateway away from the middle: the nodes on their rings about it, a
 
     const before = layoutNetwork(sample());
     assert.deepEqual(layoutNetwork(sample(), before, new Map(), {origin}).get(C), origin);
+});
+
+test('a device\'s name as the pages show it: its own, else its model, else its network address', () => {
+    assert.equal(deviceName('Hall motion', {model: 'SML001', nwk: '0xc6d7'}), 'Hall motion');
+    assert.equal(deviceName('', {model: 'SML001', nwk: '0xc6d7'}), 'SML001');
+    assert.equal(deviceName(undefined, {model: '', nwk: '0xc6d7'}), '0xc6d7');
+    assert.equal(deviceName('', null), '–');
 });

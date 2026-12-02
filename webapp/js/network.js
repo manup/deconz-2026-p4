@@ -48,6 +48,12 @@ export function nwkText(nwk) {
     return Number.isInteger(nwk) ? '0x' + nwk.toString(16).padStart(4, '0') : '–';
 }
 
+/* A device's name as the pages show it: the name it was given, else its model, else its
+   network address. */
+export function deviceName(name, device) {
+    return name || (device && device.model) || nwkText(device ? addressOf(device.nwk) : null);
+}
+
 const linkKey = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
 
 /* The nodes and links of the snapshot's devices, the coordinator's key (null while not
@@ -72,7 +78,7 @@ export function buildNetwork({devices, coordinator, tables, names, previous}) {
             continue;
 
         const nwk = addressOf(device.nwk);
-        nodes.set(key, {key, nwk, kind: 'unknown', device, name: (names && names.get(key)) || device.model || nwkText(nwk),
+        nodes.set(key, {key, nwk, kind: 'unknown', device, name: deviceName(names && names.get(key), device),
                         table: tableOf(key)});
 
         if (nwk !== null && !byNwk.has(nwk))
