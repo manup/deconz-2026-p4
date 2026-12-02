@@ -155,8 +155,8 @@ supervisor      component 0 … n-1 started in order, each within its deadline
   (`NetSave_Jump`), so a restart comes back past the frames a run sent while its saves
   failed, some two hours of them at the bench's rate; a counter without room left for it
   fails the start (the owner, 2026-12-02). A failing save is told once, and its end; a
-  network key's counter past what a restart comes back to, once a run, from the counters
-  as they run (`status.md` Z10).
+  network key's counter past what a restart comes back to, once until a save is written,
+  from each capture (`status.md` Z10).
 
 ## 5. Where a new part goes
 
