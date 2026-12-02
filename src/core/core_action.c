@@ -11,8 +11,8 @@
 #include "core_action.h"
 #include "core_actor.h"
 
-static uint32_t coreActionLight(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
-                                uint32_t count)
+static uint32_t coreActionCommands(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
+                                   uint32_t count)
 {
     DeviceRefusal refusal;
     uint32_t refused;
@@ -29,7 +29,7 @@ static uint32_t coreActionItems(uint64_t ieee, uint32_t resource, const DeviceTa
 }
 
 static const ApiWriteSink s_sink = {
-    .requestLight = coreActionLight,
+    .requestCommands = coreActionCommands,
     .actGroup = CoreActor_ActGroup,
     .makeGroup = CoreActor_MakeGroup,
     .setGroupText = CoreActor_SetGroupText,

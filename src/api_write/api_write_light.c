@@ -788,8 +788,8 @@ int ApiWriteLight_State(ApiWrite *write, uint16_t id, DcStr body)
     /* every good key's command in one request; refused, or a pool full, each success is legacy's
        bridge busy */
     if (write->commandCount > 0 && !write->isFull)
-        requestId = in->sink->requestLight(write->object.device->ieee, write->object.resource, write->commands,
-                                           write->commandCount);
+        requestId = in->sink->requestCommands(write->object.device->ieee, write->object.resource, write->commands,
+                                              write->commandCount);
 
     for (i = 0; write->commandCount > 0 && requestId == 0 && i < write->answerCount; i++)
     {

@@ -110,7 +110,7 @@ static uint32_t testRequestItem(uint64_t ieee, uint32_t resource, const DeviceTa
     return 6;
 }
 
-static const ApiWriteSink s_sink = { .requestLight = testRequest, .requestItems = testRequestItem };
+static const ApiWriteSink s_sink = { .requestCommands = testRequest, .requestItems = testRequestItem };
 static DdfItem s_alertWrite;            /* a siren's DDF write of state/alert */
 static const ApiWriteInputs s_in = { .state = { .model = &s_model, .devices = &s_devices }, .sink = &s_sink };
 static const RestReads s_reads = { .state = &s_in.state };

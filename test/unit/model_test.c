@@ -1385,7 +1385,7 @@ static uint32_t testActionLight(uint64_t ieee, uint32_t resource, const DeviceCo
     return id;
 }
 
-static const ApiWriteSink s_actionSink = { .requestLight = testActionLight };
+static const ApiWriteSink s_actionSink = { .requestCommands = testActionLight };
 static const ApiWriteInputs s_actionIn = { .state = { .model = &s_test.model, .devices = &s_test.devices },
                                              .sink = &s_actionSink };
 static ApiWrite s_actionWrite;

@@ -98,7 +98,7 @@ static DcStatus testSearch(uint8_t seconds)
     return DC_OK;
 }
 
-static const ApiWriteSink s_sink = { .requestLight = testLight, .actGroup = testGroup, .recallScene = testRecall,
+static const ApiWriteSink s_sink = { .requestCommands = testLight, .actGroup = testGroup, .recallScene = testRecall,
                                        .search = testSearch, .permitJoin = testPermitJoin, .unlock = testUnlock };
 static const ApiWriteInputs s_in = { .state = { .model = &s_model }, .sink = &s_sink };
 

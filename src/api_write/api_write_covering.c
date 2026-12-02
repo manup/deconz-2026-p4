@@ -223,8 +223,8 @@ void ApiWriteCovering_State(ApiWrite *write, uint16_t id, DcStr state)
         return;
 
     if (!write->isFull &&
-        write->in->sink->requestLight(write->object.device->ieee, write->object.resource, write->commands,
-                                      write->commandCount) != 0)
+        write->in->sink->requestCommands(write->object.device->ieee, write->object.resource, write->commands,
+                                         write->commandCount) != 0)
         return;
 
     for (i = 0; i < write->answerCount; i++)
