@@ -277,8 +277,11 @@ export class ChangeStream {
         this.connect();
     }
 
+    /* Closed: started again, its first socket is no reopening, the page reading anew as it
+       starts it. */
     stop() {
         this.stopped = true;
+        this.hasClosed = false;
         this.clearTimeout(this.timer);
         this.timer = null;
 

@@ -141,6 +141,10 @@ test('the stream hands on changes and opens again after its backoff', () => {
     timers[2][0]();
     stream.stop();
     assert.ok(sockets[3].closed, 'stopped, its socket is closed');
+
+    stream.start();
+    sockets[4].onopen();
+    assert.equal(reopened, 1, 'started again, as the page is shown: its first socket is no reopening');
 });
 
 test('a mark says its device\'s name and state in the map\'s words, the values it reads alone', () => {
