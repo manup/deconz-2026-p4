@@ -92,7 +92,8 @@ siren, Tuya's thresholds, Eurotronic's double heatsetpoint write, Danfoss, eCozy
 Legrand's cable outlet, TRÅDFRI motion's duration, `lumi.motion.agl04`'s delay, EMIZB-1,
 Develco's pulse configuration, Ubisys J1, SYMFONISK's mode, the thermostat schedule
 (`/config/schedule/Wbbb`), `/sensors/<id>/data`. Each a DDF's write, or a quirk, when its
-device asks for it.
+device asks for it, never C of p4's (the owner, 2026-12-02: "no device specif code in C code
+base"); what deCONZ v2 does for every sensor apart from a model is `homebridge-plan.md` step 9.
 
 ## 6. Steps
 

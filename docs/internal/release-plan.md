@@ -88,7 +88,8 @@ The gaps an app meets in its first hour, in the order they hurt.
 - **What the compiler skips**: an item's `values`, `numtostr` and `time` parses, time
   items, the clock in scripts (`new Date()` reads 0), `R.hasCluster`'s client side, and
   Latin-1 strings across the host (`status.md` §2).
-- **Per-device C in deCONZ v2** that a DDF or a quirk takes over as each device asks:
+- **Per-device C in deCONZ v2** that a DDF or a quirk takes over as each device asks, never
+  C of p4's (the owner, 2026-12-02: "no device specif code in C code base"):
   thermostats and their weekly schedule (`/sensors/<id>/config/schedule`), door locks, fan
   control, Hue effects and gradients, the LIDL Xmas strip, Tuya's 15 s read throttle
   (`sensors-plan.md` §5, `ddf-quirks.md`). Window coverings and warning devices are served

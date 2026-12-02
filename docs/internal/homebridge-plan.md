@@ -29,7 +29,7 @@ it in API version 1, as p4 does.
 | `PUT /groups/<id>/action`, a light's keys in one call | every key, each command made with the first light offered it (step 2) | works |
 | `PUT /lights/<id>/config {color: {execute_if_off: true}}` from Adaptive Lighting while the light is off, where its DDF lists the item | served (step 3) | works |
 | `{bri, ct}` or `{bri, xy}` at once, from HomeKit's scenes, colour changes and Adaptive Lighting | IKEA bulbs end at bri 3 to 5 (`groups-plan.md` §4.4); the plugin sends `transitiontime` 0 only to a light with `capabilities.transition_block` | **degrades** |
-| `PUT /sensors/<id>/config` of thermostats, locks, purifiers, motion and temperature sensors; `…/state` `flag` and `status` | works where the DDF writes the item; deCONZ v2's C per device is missing (`release-plan.md` §2) | **degrades** for those devices |
+| `PUT /sensors/<id>/config` of thermostats, locks, purifiers, motion and temperature sensors; `…/state` `flag` and `status` | works where the DDF writes the item; a presence's `duration`, an offset at once and a lock's `lock` step 9; a model's own C missing (`release-plan.md` §2) | **degrades** for those devices |
 | A covering: `PUT …/state` `stop`, `lift`, `open` (ubisys); Aqara's `lumi.curtain.acn002` also `lift_inc` and `PUT …/config {speed}` | built (step 4), not tried on air; Aqara's `lumi.curtain.acn002` serves no Window Covering, so its `lift`, `open` and `stop` are refused and its `lift_inc` steps 400; its `config/speed` written | **degrades**: built, not tried on air; the ubisys and IKEA blinds take every call |
 | A siren: `PUT …/state` `alert` `blink`, `select` or `lselect` with `ontime`, `none` to stop | built (step 4), not tried on air | **degrades**: built, not tried on air |
 | `GET /devices/<uniqueid>/state/buttonevent/introspect` of each `ZHASwitch` | served from the DDF's `buttonevents` (step 6) | **degrades**: a switch whose DDF lists none (81 of 98) and whose model is not in the plugin's own table shows no buttons |
@@ -47,7 +47,7 @@ it in API version 1, as p4 does.
 | A group's colour | `groups-plan.md` step 3 and §3, `release-plan.md` §1.1 |
 | `{bri, ct}` on IKEA bulbs | `groups-plan.md` §4.4, open |
 | A light's config, a light's name | `lights-plan.md` step 6, `release-plan.md` §1.1 |
-| Sensors' writes per device | `release-plan.md` §2, `sensors-plan.md` §5 |
+| Sensors' writes per device | step 9; `release-plan.md` §2, `sensors-plan.md` §5 |
 | Coverings and sirens | `lights-plan.md` step 7, `ddf-commands.md`, `release-plan.md` §2 |
 | Introspect | `release-plan.md` §1.2 (the compiler's `buttonevents`) and §4 |
 | Discovery | `release-plan.md` §1.8, `http-plan.md` §7 |
@@ -149,6 +149,27 @@ Steps:
 8. **The rest, as parity**, each in its owner's order: a light's name,
    `DELETE /config/whitelist/<apikey>`, `restartapp`, `/devices/<mac>/ddf`, `capabilities`
    and `scene-called` events, HTTPS.
+9. **Sensors' writes** (degrades), generic for every DDF, as deCONZ v2 does them in C apart
+   from any one model. The owner, 2026-12-02: "ok lets do item 2., as usual with reviews using
+   golden rules by a sub agent, no device specif code in C code base". The plugin writes
+   `heatsetpoint`, `mode`, `offset`, `displayflipped`, `locked`, `lock`, `sensitivity`,
+   `duration` or `delay`, `detectionrange`, `resetpresence`, `filterlifetime` and `speed`; every
+   DDF of the corpus that has one of them writes it but for three:
+   - **A presence back to false.** `state/presence` or `state/vibration` set true, with
+     `config/duration` above 0: false again `duration` seconds after the last true, as deCONZ
+     v2's `durationDue`. Ten DDFs keep `duration` and write none of it (TRÅDFRI motion, Tuya's
+     TS0202, Aqara's RTCGQ11LM among them), so their sensors report presence alone and stay
+     present today. deCONZ v2's range of 1 to 60 for the TRÅDFRI motion sensor alone is left out.
+   - **An offset at once.** `config/offset` changed: its difference added to `state/temperature`
+     and `state/humidity` as they stand, as deCONZ v2 does, the DDF's parse adding it to the
+     next report.
+   - **A door lock.** `config/lock` by generic commands `lock` and `unlock`, Door Lock's Lock Door
+     and Unlock Door, offered where Door Lock is served; both lock DDFs parse the item and write
+     none of it, so p4 answers it not modifiable today.
+   - `mode` of the Legrand cable outlet and the Wiser iTRV, which their DDFs do not write, waits
+     for a DDF's write or a quirk, as every model's own code does (`release-plan.md` §2).
+   - Bench: the bench has no sensor of the ten and no lock; each held by the sim, the SML001's
+     presence unchanged.
 
 After step 1 the plugin connects and drives lights and sensors. After step 2 it drives
 groups, after step 4 coverings and sirens.
