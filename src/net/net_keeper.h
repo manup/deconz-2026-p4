@@ -41,7 +41,7 @@
 #define NET_KEEPER_SAVE_LATE_MS 10000
 
 /* What there is to tell, for the actor's log. */
-#define NET_KEEPER_TELL_SAVE_FAILED 0x01    /* a save failed: told once until one is written */
+#define NET_KEEPER_TELL_SAVE_FAILED 0x01    /* a save failed, failedStatus: told once until one is written */
 #define NET_KEEPER_TELL_SAVED_AGAIN 0x02
 #define NET_KEEPER_TELL_PASSED 0x04         /* a counter ran past what a restart comes back to */
 #define NET_KEEPER_TELL_FINAL_FAILED 0x08   /* the last save before the stop */
@@ -93,6 +93,7 @@ typedef struct NetKeeper
     NetKeeperSave save;         /* lent is with the store while saving */
     int isDueNow;               /* the network just came up: written at once */
     int isFailing;              /* the last save failed, which was told */
+    DcStatus failedStatus;      /* the store's answer to the save told failed */
     int hasWritten;
     int isWatching;             /* a save of this run answered, or out too long */
     int isPassedTold;           /* told since the last save written */

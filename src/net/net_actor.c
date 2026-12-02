@@ -152,13 +152,24 @@ static void netActorLogJump(void)
     DcLog_LineEnd(&line);
 }
 
+static void netActorLogSaveFailed(DcStatus status)
+{
+    DcLogLine line;
+
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_NET);
+    U_sstream_put_str(&line.ss, "a save of network 0 failed (status ");
+    U_sstream_put_ulonglong(&line.ss, status);
+    U_sstream_put_str(&line.ss, "); it is tried again");
+    DcLog_LineEnd(&line);
+}
+
 /* What the keeper has to tell, logged. */
 static void netActorTellKeeper(void)
 {
     uint32_t told = NetKeeper_TakeTold(&s_netActor.keeper);
 
     if (told & NET_KEEPER_TELL_SAVE_FAILED)
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_NET, "a save of network 0 failed; tried again, told once until one is written");
+        netActorLogSaveFailed(s_netActor.keeper.failedStatus);
 
     if (told & NET_KEEPER_TELL_PASSED)
         DcLog_Text(DC_LOG_LEVEL_ERROR, DC_LOG_COMP_NET, "network 0's frame counter passed what a restart comes back to");

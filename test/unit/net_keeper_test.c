@@ -138,8 +138,8 @@ static void testFailureAfterSuccess(void)
     testUpAndWritten();
 
     testSaveDue();
-    CHECK(testSaved(DC_ERR_IO) == NET_KEEPER_TELL_SAVE_FAILED && s_test.keeper.stats.savesFailed == 1,
-          "a save that fails after one written is told");
+    CHECK(testSaved(DC_ERR_IO) == NET_KEEPER_TELL_SAVE_FAILED && s_test.keeper.stats.savesFailed == 1 &&
+              s_test.keeper.failedStatus == DC_ERR_IO, "a save that fails after one written is told, with its status");
     (void)testTick(NET_SAVE_CAPTURE_MS);
     CHECK(s_test.keeper.save == NET_KEEPER_SAVING && testSaved(DC_ERR_IO) == 0 && s_test.keeper.stats.savesFailed == 2,
           "tried again at the next capture, and a second failure not told again");
@@ -299,8 +299,8 @@ static void testFinalFailed(void)
           "the last save asked");
     CHECK(NetKeeper_OnJobDone(&s_test.keeper, NET_KEEPER_TAG_SAVE, DC_ERR_IO, s_test.nowMs) == NET_KEEPER_FINAL_SAVED,
           "it fails: the stop goes on");
-    CHECK(NetKeeper_TakeTold(&s_test.keeper) == (NET_KEEPER_TELL_SAVE_FAILED | NET_KEEPER_TELL_FINAL_FAILED),
-          "told as the last save failed");
+    CHECK(NetKeeper_TakeTold(&s_test.keeper) == NET_KEEPER_TELL_FINAL_FAILED,
+          "told as the last save failed, not as one tried again");
     CHECK(NetKeeper_SaveFinal(&s_test.keeper) != DC_OK && NetKeeper_TakeTold(&s_test.keeper) == 0,
           "asked again after it: nothing more");
 

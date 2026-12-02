@@ -201,8 +201,12 @@ static NetKeeperResult netKeeperOnSaved(NetKeeper *keeper, DcStatus status, uint
     {
         keeper->stats.savesFailed++;
 
-        if (!keeper->isFailing)
+        /* the stop's last save is not tried again: its failure is told as the last */
+        if (!keeper->isFailing && was != NET_KEEPER_FINAL_SAVING)
+        {
             keeper->told |= NET_KEEPER_TELL_SAVE_FAILED;
+            keeper->failedStatus = status;
+        }
 
         keeper->isFailing = 1;
     }
