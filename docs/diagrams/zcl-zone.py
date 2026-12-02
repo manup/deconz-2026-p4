@@ -67,7 +67,7 @@ def build():
     yn = y3 + 50
     f.band(MX, yn, W - 2 * MX, 52)
     f.text(MX + S2 + 4, yn + 20, 'no timer of its own: a wait ends when the zone is next heard of', 'f-sub')
-    f.text(MX + S2 + 4, yn + 38, 'a read or write unanswered for 10 s goes back to INIT; an Enroll Request is '
+    f.text(MX + S2 + 4, yn + 38, 'a read or write unanswered for 8 s goes back to INIT; an Enroll Request is '
            'answered at once, and its Enroll Response no longer due', 'f-sub')
 
     # played: a new motion sensor joins and is enrolled

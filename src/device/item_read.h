@@ -21,9 +21,7 @@
    its answer then ITEM_READ_ANSWER_RX_ON_MS, or _RX_OFF_MS for a sleeper; an item whose
    read fails, by its confirm, no confirm or no answer, is tried again, at most
    ITEM_READ_ATTEMPTS times, and then left for its next interval. One the network did
-   not take is tried again after the answer's wait; one it held for a save of its own
-   state too, but as no attempt, and the device not taken for quiet. The visit ends with
-   its last item.
+   not take is tried again after the answer's wait. The visit ends with its last item.
 
    Where legacy goes on reading a device that answers nothing, each visit every item
    three times, p4 backs off, as the owner asked of the binding rounds (2026-11-19:
@@ -59,8 +57,7 @@ typedef enum ItemReadEventType
     ITEM_READ_EV_CONFIRMED = 2,
     ITEM_READ_EV_NOT_SENT = 3,     /* its confirm said it failed */
     ITEM_READ_EV_BUSY = 4,         /* the network did not take it */
-    ITEM_READ_EV_ANSWERED = 5,     /* a response of the read's cluster and sequence number */
-    ITEM_READ_EV_HELD = 6          /* the network held it for a save, never sent */
+    ITEM_READ_EV_ANSWERED = 5      /* a response of the read's cluster and sequence number */
 } ItemReadEventType;
 
 typedef struct ItemReadEvent

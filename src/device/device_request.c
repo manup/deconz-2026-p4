@@ -15,10 +15,6 @@
 #include "device.h"
 #include "device_inner.h"
 
-/* a send held for a save leaves the network before its change would send it again; it
-   is then sent again as one not sent, which is no failure of the change's */
-DC_STATIC_ASSERT(device_request_outwaits_held, NET_HELD_TIMEOUT_MS + NET_HELD_MARGIN_MS <= STATE_CHANGE_CONFIRM_WITHIN_MS);
-
 #define DEVICE_ITEM_TEXT_CAP 160         /* an item's value as text, ModelItem_Text's */
 
 /* Requests: their state changes, a device's sent one at a time. */
@@ -126,7 +122,6 @@ static void deviceChangeSendFrame(Devices *devices, DeviceRequest *request, uint
     state->changeStep++;
     Dc_memset(&net, 0, sizeof(net));
     net.tag = DeviceTag_Make(request->device, DEVICE_TAG_CHANGE, state->changeStep);
-    net.isResent = 1;
     net.dstAddrMode = NET_ADDR_MODE_NWK;
     net.dstAddress = device->networkAddress;
     net.dstEndpoint = send->endpoint;
@@ -185,7 +180,6 @@ static void deviceChangeSend(Devices *devices, DeviceRequest *request, const Sta
     state->changeStep++;
     Dc_memset(&net, 0, sizeof(net));
     net.tag = DeviceTag_Make(request->device, DEVICE_TAG_CHANGE, state->changeStep);
-    net.isResent = 1;
     net.dstAddrMode = NET_ADDR_MODE_NWK;
     net.dstAddress = device->networkAddress;
     net.dstEndpoint = DDF_EP_AUTO;

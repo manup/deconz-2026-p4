@@ -81,7 +81,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         }
 
         memset(&event, 0, sizeof(event));
-        event.type = (ItemReadEventType)(1 + (choice & 7) % 6);
+        event.type = (ItemReadEventType)(1 + (choice & 7) % 5);
         event.nowMs = nowMs;
         event.step = read.step - ((choice >> 3) & 1);
         event.isUnsupported = (choice >> 4) & 1;

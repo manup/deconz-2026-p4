@@ -12,8 +12,6 @@
 #include "device_inner.h"
 #include "device_tag.h"
 
-DC_STATIC_ASSERT(device_neighbors_outwait_held, NET_HELD_TIMEOUT_MS + NET_HELD_MARGIN_MS <= DEVICE_NEIGHBORS_ANSWER_MS);
-
 #define DEVICE_NEIGHBORS_BUSY_MS 1000u      /* again so soon when as many requests are out as are allowed */
 #define DEVICE_NODE_DESC_ROUTER 1u          /* the node descriptor's logical type (Figure 2-34) */
 #define DEVICE_NODE_DESC_TYPE_MASK 0x07u
@@ -62,7 +60,6 @@ static void deviceAsk(Devices *devices, uint32_t nowMs)
 
     Dc_memset(&request, 0, sizeof(request));
     request.tag = DeviceTag_Make(index, DEVICE_TAG_NEIGHBORS, round->step);
-    request.isResent = 1;            /* asked again at a later round */
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = round->address;
     request.profileId = ZDP_PROFILE;

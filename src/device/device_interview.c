@@ -29,7 +29,6 @@ static void deviceSend(Devices *devices, ModelDevice *device, const InterviewAct
 
     Dc_memset(&request, 0, sizeof(request));
     request.tag = DeviceTag_Make(Model_IndexOf(model, device), DEVICE_TAG_INTERVIEW, action->step);
-    request.isResent = 1;
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
     request.profileId = ZDP_PROFILE;

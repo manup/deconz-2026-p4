@@ -15,8 +15,6 @@
 #include "device_parse.h"
 #include "device_tag.h"
 
-DC_STATIC_ASSERT(device_interview_outwaits_held, NET_HELD_TIMEOUT_MS + NET_HELD_MARGIN_MS <= INTERVIEW_CONFIRM_WITHIN_MS);
-
 DC_STATIC_ASSERT(deviceSlotFitsTag, MODEL_DEVICE_MAX <= DEVICE_TAG_DEVICE_MAX);
 
 void Device_Init(Devices *devices, Model *model, const DeviceSink *sink)
@@ -1057,7 +1055,7 @@ static void deviceOnConfirm(Devices *devices, const NetDataConfirm *confirm, uin
 
     if (confirm->status == NET_CONFIRM_SUCCESS)
         event.type = INTERVIEW_EV_CONFIRMED;
-    else if (confirm->status == NET_CONFIRM_NO_SPACE || confirm->status == NET_CONFIRM_HELD)
+    else if (confirm->status == NET_CONFIRM_NO_SPACE)
         event.type = INTERVIEW_EV_BUSY;
 
     DeviceInterview_Handle(devices, device, &event);

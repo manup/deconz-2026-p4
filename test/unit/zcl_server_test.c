@@ -767,10 +767,10 @@ static void testZone(void)
     device = testZoneDevice();
     zone = &s_server.zones[0];
     ZclServer_Enroll(&s_server, device, 1000);
-    ZclServer_Enroll(&s_server, device, 1000 + 10001);
+    ZclServer_Enroll(&s_server, device, 1000 + 8001);
     before = s_sentCount;
-    ZclServer_Enroll(&s_server, device, 1000 + 10002);
-    CHECK(zone->state == ZCL_SERVER_ZONE_WAIT_READ && s_sentCount == before + 1, "a read unanswered 10 s: begun again");
+    ZclServer_Enroll(&s_server, device, 1000 + 8002);
+    CHECK(zone->state == ZCL_SERVER_ZONE_WAIT_READ && s_sentCount == before + 1, "a read unanswered 8 s: begun again");
 
     testInit();
 
