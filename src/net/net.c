@@ -82,8 +82,8 @@ static void netLiveCounters(Net *net, Security_KeyState *live)
     Security_Snapshot(Zb_LayersSecurity(Zb_CoreLayers(Zb_StackCore(&net->stack))), live);
 }
 
-/* 1 when the next request would take the counter to its hold point, with every frame
-   still to come of those the stack has of ours */
+/* 1 when the next request would take the counter to its hold point: every frame it may
+   take counted, and every one still to come of those the stack has of ours */
 static int netIsHeld(Net *net)
 {
     Security_KeyState live;
@@ -92,7 +92,7 @@ static int netIsHeld(Net *net)
         return 0;
 
     netLiveCounters(net, &live);
-    return NetSave_IsHeld(&net->holdWritten->state, &live, NetFlow_SentCount(&net->flow));
+    return NetSave_IsHeld(&net->holdWritten->state, &live, NetFlow_SentCount(&net->flow) + 1);
 }
 
 /* Every outstanding request leaves with status. */
