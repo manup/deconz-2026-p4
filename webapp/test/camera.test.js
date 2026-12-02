@@ -10,7 +10,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {WHEEL_BURST_MS, ZOOM_MAX, ZOOM_MIN, between, clampCamera, fitCamera, mostSeen, panBy, planPointAt, seenBox, viewOf,
+import {WHEEL_BURST_MS, ZOOM_MAX, ZOOM_MIN, between, boxWith, clampCamera, fitCamera, mostSeen, panBy, planPointAt, seenBox, viewOf,
         wheelKind, wheelPixels, zoomAt, zoomFactor} from '../js/camera.js';
 
 const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} is not ${b}`);
@@ -105,4 +105,16 @@ test('a pinch zooms finer than a wheel, and both ways', () => {
     assert.ok(zoomFactor('wheel', 100) < 1, 'wheel towards the user: further');
     near(zoomFactor('pinch', 10) * zoomFactor('pinch', -10), 1, 'undone');
     assert.ok(zoomFactor('pinch', -10) > zoomFactor('wheel', -10));
+});
+
+test('a pin far off the plan stays in reach: the centre held to the plan and the marks\' places, the zoom to the plan', () => {
+    const plan = [2000, 2000, 60000, 77000];
+    const far = [95000, 30000];
+    const reach = boxWith(plan, [[30000, 40000], far]);
+    assert.deepEqual(reach, [2000, 2000, 95000, 77000]);
+    assert.deepEqual(boxWith(plan, []), plan, 'no marks: the plan');
+    assert.equal(clampCamera({s: 0.02, cx: far[0], cy: far[1]}, plan, 0.02).cx, 60000, 'held to the plan alone, never there');
+    const there = clampCamera({s: 0.02, cx: far[0], cy: far[1]}, reach, 0.02);
+    assert.deepEqual([there.cx, there.cy], far, 'held to the reach, the camera looks at it');
+    assert.equal(clampCamera({s: 1, cx: 0, cy: 0}, reach, 0.02).s, 0.02 * ZOOM_MAX, 'its zoom still the plan\'s fit\'s');
 });

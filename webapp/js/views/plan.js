@@ -16,7 +16,9 @@
    the canvas resizes until it is moved. A drag on the plan's ground moves it, a pinch or a
    mouse's wheel zooms about the pointer, two fingers on a trackpad move it, a double click
    on the ground goes closer, and so do the arrow keys, plus, minus and 0 on the canvas; two
-   pointers pinch on a touch screen. The view's controls over its corner show all the rooms,
+   pointers pinch on a touch screen. The camera's centre is held to the plan and every
+   mark's place, so a mark pinned far off the floor is reached; its zoom and all the rooms
+   shown are the plan's alone. The view's controls over its corner show all the rooms,
    toggle the names and zoom; a room's row in the list beside the plan (plan-rooms.js) eases
    the plan to that room, and the room most in view is marked there. A device's mark, an
    instance of a `mark/` file, is drawn at a fixed size on the screen however close the plan
@@ -64,8 +66,8 @@ import {createRunner, multiply, pose} from '../grph-pose.js';
 import {boundsOf, fit, hitTest, paint, pathOf} from '../grph-paint.js';
 import {createPlayer} from '../grph-play.js';
 import {Playback} from '../aps.js';
-import {between, clampCamera, fitCamera, mostSeen, panBy, planPointAt, seenBox, viewOf, wheelKind, wheelPixels, zoomAt,
-        zoomFactor} from '../camera.js';
+import {between, boxWith, clampCamera, fitCamera, mostSeen, panBy, planPointAt, seenBox, viewOf, wheelKind, wheelPixels,
+        zoomAt, zoomFactor} from '../camera.js';
 import * as roomList from './plan-rooms.js';
 
 const PAD = 24;                         /* px around the plan fitted whole */
@@ -212,9 +214,15 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
 
         const whole = fitCamera(box, width, height, PAD);
         fitScale = whole.s;
-        camera = !camera || isFitted ? whole : clampCamera(camera, box, fitScale);
+        camera = !camera || isFitted ? whole : clampCamera(camera, reach(), fitScale);
         setView();
         railSoon();
+    }
+
+    /* Where the camera may look: the plan and every mark's place, so a device pinned far off
+       its floor can still be reached; the zoom is still held by the plan's fit. */
+    function reach() {
+        return boxWith(box, places.values());
     }
 
     function setView() {
@@ -228,7 +236,7 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
         if (!camera)
             return;
 
-        const target = clampCamera(next, box, fitScale);
+        const target = clampCamera(next, reach(), fitScale);
         isFitted = false;
 
         if (isEased && !still()) {

@@ -41,6 +41,18 @@ export function clampCamera(camera, box, fitScale) {
     return {s, cx: Math.min(box[2], Math.max(box[0], camera.cx)), cy: Math.min(box[3], Math.max(box[1], camera.cy))};
 }
 
+/* box, [x0, y0, x1, y1], grown to hold each of points, [x, y]. */
+export function boxWith(box, points) {
+    const out = [...box];
+    for (const [x, y] of points) {
+        out[0] = Math.min(out[0], x);
+        out[1] = Math.min(out[1], y);
+        out[2] = Math.max(out[2], x);
+        out[3] = Math.max(out[3], y);
+    }
+    return out;
+}
+
 /* The plan's point under the canvas's point (x, y), on a canvas w by h. */
 export function planPointAt(camera, x, y, w, h) {
     return [camera.cx + (x - w / 2) / camera.s, camera.cy + (y - h / 2) / camera.s];
