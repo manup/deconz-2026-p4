@@ -29,11 +29,12 @@ a colour temperature in steps over three seconds.
 
 The Plan page's calls: GET /api/<key>/graphics/<kind>/<name>, the tree's graphics/ files;
 GET /lights, /sensors and /resourcelinks of made-up devices like the bench's, each bound to
-its instance of plan/ground by a link of class 15001, the windows and the door to none, and
-of four devices bound to none: a motion sensor and a blind pinned, which the plan draws with
-the mark of their type, a plug and a remote not on the plan until placed there; PUT /lights/<id>/state's on and bri. Their changes go on the WebSocket on / as legacy's
-changed events: temperatures drifting, presence coming and going, the plug's power, and a
-light switched.
+its instance of plan/ground by a link of class 15001, the windows and the door to none. Four
+devices more have no instance: a motion sensor and a blind, pinned, which the plan draws with
+the mark of their type, and a plug and a remote, not on the plan until placed there. PUT
+/lights/<id>/state's on and bri. Their changes go on the WebSocket on / as deCONZ v2's changed
+events: temperatures drifting, presence coming and going, the plug's power, and a light
+switched.
 """
 
 import argparse

@@ -71,7 +71,7 @@ test('a change of legacy\'s stream, laid over what was heard', () => {
                      {name: 'A', state: {on: true, bri: 9}, config: undefined});
 });
 
-test('a light or a sensor added or deleted, as legacy\'s stream tells it', () => {
+test('a light or a sensor added or deleted, as deCONZ v2\'s stream tells it', () => {
     const plug = {name: 'Plug 9', type: 'Smart plug', uniqueid: 'f0:d1:b8:be:24:0a:d5:6a-01', state: {on: false}};
     assert.deepEqual(listingOf({t: 'event', e: 'added', r: 'lights', id: '9', light: plug, uniqueid: plug.uniqueid}),
                      {address: '/lights/9', resource: plug});

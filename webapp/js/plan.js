@@ -9,7 +9,7 @@
  */
 
 /* The Plan page's world without a browser: which resources each instance of a plan
-   follows, the inputs a resource gives, the calls an event asks for, and legacy's stream
+   follows, the inputs a resource gives, the calls an event asks for, and deCONZ v2's stream
    of changes, the lights and sensors it adds and deletes among them. Pure but for the
    stream, whose socket and timers are passed in. */
 
@@ -177,7 +177,7 @@ export function changeOf(json) {
     return {address: '/' + json.r + '/' + json.id, state: json.state || null, config: json.config || null};
 }
 
-/* A light or a sensor added to legacy's lists or deleted from them, of its stream: {address,
+/* A light or a sensor added to deCONZ v2's lists or deleted from them, of its stream: {address,
    resource}, resource the whole of one added, null for one deleted; null for any other
    event. */
 export function listingOf(json) {
@@ -200,7 +200,7 @@ export function withChange(resource, change) {
             config: change.config ? {...(resource.config || {}), ...change.config} : resource.config};
 }
 
-/* Legacy's event stream, its changes to lights and sensors handed on, those it adds and
+/* deCONZ v2's event stream, its changes to lights and sensors handed on, those it adds and
    deletes, and, asked for as the socket opens, the graphic files' changes; reopened after
    BACKOFF_MS while it is wanted, onReopen told when a socket opens after one closed, as
    changes were missed between them. */
