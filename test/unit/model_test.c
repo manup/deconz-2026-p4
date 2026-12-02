@@ -33,6 +33,7 @@
 #include "ddf_commands.h"
 #include "ddf_functions.h"
 #include "model_uid.h"
+#include "u_sstream.h"
 
 #define TEST_REQUEST_MAX 256
 #define TEST_EVENT_MAX 256
@@ -3694,6 +3695,106 @@ static void testThermostatOffset(void)
           "nor one its DDF writes, set as the client's");
 }
 
+/* a sensor's item set as the core sets a client's, through the device layer's setter */
+static ModelItemResult testSensorSetItem(uint64_t ieee, uint32_t resource, const char *name, const ModelValue *value)
+{
+    uint32_t i = (uint32_t)(ieee - testIeee(0));
+    ModelItem *item = testItemAt(i, resource, name);
+
+    if (!item)
+        return MODEL_ITEM_REFUSED;
+
+    return Device_SetItem(&s_test.devices, testMutable(i), &s_test.model.resources[testDevice(i)->firstResource + resource],
+                          item, value);
+}
+
+/* a sensor's items asked of its device, as the core asks them */
+static uint32_t testSensorRequest(uint64_t ieee, uint32_t resource, const DeviceTarget *targets, uint32_t count,
+                                  DeviceRefusal *refusal)
+{
+    uint32_t refused;
+
+    return Device_Request(&s_test.devices, ieee, resource, targets, count, s_test.nowMs, refusal, &refused);
+}
+
+static const ApiWriteSink s_sensorSink = { .setItem = testSensorSetItem, .requestItems = testSensorRequest };
+static const ApiWriteInputs s_sensorIn = { .state = { .model = &s_test.model, .devices = &s_test.devices },
+                                            .sink = &s_sensorSink };
+static ApiWrite s_sensorWrite;
+static const RestReads s_sensorReads = { .state = &s_sensorIn.state };
+static HarnessRest s_sensorRest = { .in = &s_sensorIn, .reads = &s_sensorReads, .get = HarnessRest_NoGet,
+                                    .write = &s_sensorWrite };
+
+/* device i's sensor's config path, /sensors/<its id>/config, into out */
+static const char *testConfigPath(uint32_t i, char *out, uint32_t size)
+{
+    U_SStream ss;
+
+    U_sstream_init(&ss, out, size);
+    U_sstream_put_str(&ss, "/sensors/");
+    U_sstream_put_long(&ss, (long)s_test.model.resources[testDevice(i)->firstResource].restId);
+    U_sstream_put_str(&ss, "/config");
+    return out;
+}
+
+/* A client's offset through the REST API and a rule's action, as the core carries each: the climate
+   sensor's temperature moved at once by either; the thermostat's, which its DDF writes, a request
+   that moves nothing. */
+static void testOffsetThroughApi(void)
+{
+    static const char body[] = "{\"offset\": 100}";
+    const DdfDevice *ddf = 0;
+    char path[32];
+    char address[48];
+    U_SStream ss;
+    uint32_t first;
+    int isLoaded;
+
+    testInit();
+    isLoaded = testBuiltInItem("/config_offset_item.json") && testBuiltInItem("/state_temperature_item.json") &&
+               testBuiltInItem("/state_humidity_item.json");
+    first = s_ddf.entryCount;
+    isLoaded = isLoaded &&
+               DdfIndex_AddFile(&s_ddf, s_ddfClimate, sizeof(s_ddfClimate) - 1, "m/th1.json", DDF_LOCATION_SYSTEM,
+                                s_tokens, 512) == DC_OK &&
+               DdfLoad_CompileText(&s_ddfLoad, first, s_ddfClimate, sizeof(s_ddfClimate) - 1, &ddf) == DC_OK &&
+               DdfIndex_AddFile(&s_ddf, s_ddfThermostatWritten, sizeof(s_ddfThermostatWritten) - 1, "m/tt2.json",
+                                DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK &&
+               DdfLoad_CompileText(&s_ddfLoad, first + 1, s_ddfThermostatWritten, sizeof(s_ddfThermostatWritten) - 1,
+                                   &ddf) == DC_OK;
+    CHECK(isLoaded, "a climate sensor's and a thermostat's DDFs compiled");
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
+    testSetCommands();
+    testInterviewWith(1, "M", "TH1", s_doorSimple, sizeof(s_doorSimple));
+    testInterviewWith(2, "M", "TT2", s_doorSimple, sizeof(s_doorSimple));
+    CHECK(testClimateItem(1, "state/temperature") && testClimateItem(2, "state/temperature"), "matched");
+
+    if (!testClimateItem(1, "state/temperature") || !testClimateItem(2, "state/temperature"))
+        return;
+
+    testReport16(1, 0x0402, 0x29, 2000);
+    testReport16(2, 0x0402, 0x29, 2000);
+    (void)HarnessRest_Call(&s_sensorRest, HTTP_METHOD_PUT, testConfigPath(1, path, sizeof(path)), body,
+                           sizeof(body) - 1);
+    CHECK(HarnessRest_Is(&s_sensorRest, 200, 0) && testClimateItem(1, "config/offset")->number == 100 &&
+              testClimateItem(1, "state/temperature")->number == 2100,
+          "PUT /sensors/<id>/config of the offset: success, the temperature moved at once");
+
+    U_sstream_init(&ss, address, sizeof(address));
+    U_sstream_put_str(&ss, "/api/KEY");
+    U_sstream_put_str(&ss, testConfigPath(1, path, sizeof(path)));
+    CHECK(ApiWrite_Action(&s_sensorWrite, &s_sensorIn, DcStr_Make(address, U_sstream_pos(&ss)), DC_STR("PUT"),
+                          DC_STR("{\"offset\": 300}")) &&
+              testClimateItem(1, "state/temperature")->number == 2300,
+          "a rule's action of the same: 200 more");
+
+    (void)HarnessRest_Call(&s_sensorRest, HTTP_METHOD_PUT, testConfigPath(2, path, sizeof(path)), body,
+                           sizeof(body) - 1);
+    CHECK(HarnessRest_Is(&s_sensorRest, 200, 0) && testClimateItem(2, "config/offset")->number == 0 &&
+              testClimateItem(2, "state/temperature")->number == 2000,
+          "the thermostat's, which its DDF writes: a request, nothing moved");
+}
+
 /* A light's and a sensor's legacy id and name as its resources are made (model_rest_id.h): a
    kept row's id and name; a new light the lowest id free and legacy's "<type> <id>"; a new
    sensor an id after the largest its rows hold, named without its type's "ZHA". */
@@ -3856,6 +3957,7 @@ int main(void)
     testDurationWraps();
     testOffsetAtOnce();
     testThermostatOffset();
+    testOffsetThroughApi();
     testLevelCommands();
     testCoveringCommands();
     testLockCommands();
