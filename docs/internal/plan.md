@@ -637,3 +637,8 @@ updated with what it taught.
   bank at every start, sized from the case: some 2800 frames were sent in its 43 minutes, about
   65 a minute; a jump of 8192 covers two hours at that rate, three times the case, and spends
   8192 of the counter's 2^32 a start.
+- A jump by the time since the last save was weighed: a Pi without a clock of its own
+  starts after a power cut at a wrong time, the time stopped counts as time sending, and a
+  bound is needed anyway. A file of p4's own beside zll.db holding the counter, the larger of
+  both taken at a start, would cover a lock on zll.db exactly; left for later. The owner,
+  2026-12-02: "ok lets go with your recommendation", the fixed jump.
