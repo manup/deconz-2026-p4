@@ -192,7 +192,7 @@ The first such key's error comes alone, and nothing is changed.
 
 Changes one or more of the sensor's `config` fields. Each key gets its own success or error, in the order of the keys' names, and the answer is 200 either way.
 
-A field the sensor's device keeps, such as a motion sensor's `delay`, is written to the device. The answer comes before the device has taken it, and the sensor's events tell when it has. A field only the gateway keeps, such as `offset`, changes at once. Here are both, for a motion sensor that sleeps:
+A field the sensor's device keeps, such as a motion sensor's `delay`, is written to the device. The answer comes before the device has taken it, and the sensor's events tell when it has. A field only the gateway keeps, such as `offset`, changes at once; a new `offset` also moves the sensor's `temperature` and `humidity` by its difference at once, each with its event. Here are both, for a motion sensor that sleeps:
 
 ![A sequence between the client, the gateway and a sleeping motion sensor, in two parts. First, a setting the device keeps. The PUT of config with delay 60 makes a request, as the DDF has a write for it, and is answered with success at once, while the sensor has nothing yet. The sensor sleeps, and the write waits. Once a report of it is heard, the gateway sends Write Attributes within 8 seconds and gets its response. With no report within 5 seconds, it reads the value back. The answer, 60, changes config/delay, and the client gets a changed event of the sensor with its config. Second, a setting the gateway keeps. The PUT of config with offset 50 sends no frame, and its success and its changed event come at once. The two events are highlighted, as where the client learns that the setting is taken.](../images/api-sensors-config.png)
 
@@ -382,6 +382,8 @@ The temperature sensor's report:
  "state": {"lastupdated": "2026-11-27T15:50:57.212", "temperature": 2350},
  "t": "event", "uniqueid": "00:15:8d:00:00:00:00:01-01-0402"}
 ```
+
+A sensor's `presence` or `vibration` that its device set true goes back to false `config.duration` seconds after the last true, as if the device had reported it, with its `changed` event; a `duration` of 0 leaves it true.
 
 A sensor that joins while the network is open comes as an `added` event, the whole sensor under `sensor`; a sensor deleted, as a `deleted` event.
 
