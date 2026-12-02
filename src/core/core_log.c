@@ -403,6 +403,19 @@ void CoreLog_DeviceEvent(const Devices *devices, const DeviceEvent *event)
         return;
     }
 
+    if (event->type == DEVICE_EVENT_MOVE_REFUSED)
+    {
+        DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
+        coreLogPutDevice(&line, event->device);
+        U_sstream_put_str(&line.ss, " ");
+        U_sstream_put_str(&line.ss, DcAtoms_Text(devices->model->atoms, event->resource->type).text);
+        U_sstream_put_str(&line.ss, " ");
+        U_sstream_put_str(&line.ss, DcAtoms_Text(devices->model->atoms, event->item->def->name).text);
+        U_sstream_put_str(&line.ss, " not moved by its offset: past what it takes, left as it was");
+        DcLog_LineEnd(&line);
+        return;
+    }
+
     if (event->type >= DEVICE_EVENT_BOUND && event->type <= DEVICE_EVENT_UNBIND_REFUSED)
     {
         coreLogBinding(devices, event);

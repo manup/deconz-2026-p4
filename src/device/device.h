@@ -130,7 +130,9 @@ typedef enum DeviceEventType
     DEVICE_EVENT_HEARD = 17,         /* device: added on its first frame, without an announcement; interviewed */
     DEVICE_EVENT_POLLED = 18,        /* device: its first poll in this run, an awake; the others are counted */
     DEVICE_EVENT_SCRIPT_ERROR = 21,  /* device, resource, item, error: its parse's script failed, told once an item */
-    DEVICE_EVENT_REQUEST_HANDLED = 22 /* device, request: it ended (its change's result), forgotten after this */
+    DEVICE_EVENT_REQUEST_HANDLED = 22, /* device, request: it ended (its change's result), forgotten after this */
+    DEVICE_EVENT_MOVE_REFUSED = 26   /* device, resource, item: a client's offset moved it past what it takes;
+                                        left as it was */
 } DeviceEventType;
 
 /* What the device layer tells of what it does. */

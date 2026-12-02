@@ -3562,6 +3562,13 @@ static void testOffsetAtOnce(void)
           "200 more: the humidity held at its range's top");
     CHECK(testOffset(-10000) == MODEL_ITEM_CHANGED && humidity->number == 0 && temperature->number == -8000,
           "10300 less: the humidity held at 0, the temperature below 0");
+
+    testReport16(1, 0x0402, 0x29, 32000);
+    since = s_test.eventCount;
+    CHECK(temperature->number == 22000 && testOffset(12000) == MODEL_ITEM_CHANGED && temperature->number == 22000 &&
+              humidity->number == 10000 && testItemEventSince(since, DEVICE_EVENT_MOVE_REFUSED, temperature) &&
+              !testItemEventSince(since, MODEL_EVENT_ITEM_CHANGED, temperature),
+          "a temperature moved past its datatype: refused, left as it was and told, where deCONZ v2 wraps it");
 }
 
 /* Two thermostats: one whose offset no DDF writes, one whose DDF writes it to the device. */

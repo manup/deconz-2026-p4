@@ -166,12 +166,13 @@ int DeviceSensor_Deadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs
 }
 
 /* The resource's integer item of name moved by delta through the client's setter, as deCONZ v2
-   moves it, isClamped holding it within its range, its DDF's or else its file's, where deCONZ v2
-   clamps it; one the setter does not take left as it was. */
+   moves it, isClamped holding it within its range where deCONZ v2 clamps it; one the setter does
+   not take left as it was, and told; one never set not moved. */
 static void deviceSensorMove(Devices *devices, ModelDevice *device, ModelResource *resource, DcAtom name,
                              int64_t delta, int isClamped)
 {
     ModelItem *item = deviceSensorItem(devices, resource, name);
+    DeviceEvent event;
     ModelValue value;
     int64_t moved;
     int64_t min;
@@ -181,6 +182,8 @@ static void deviceSensorMove(Devices *devices, ModelDevice *device, ModelResourc
         return;
 
     moved = item->number + delta;
+
+    /* the item holds its DDF's range alone: its item file's is its definition's */
     min = item->def->rangeMin;
     max = item->def->rangeMax;
 
@@ -199,7 +202,19 @@ static void deviceSensorMove(Devices *devices, ModelDevice *device, ModelResourc
     Dc_memset(&value, 0, sizeof(value));
     value.kind = MODEL_VALUE_NUMBER;
     value.number = (double)moved;
-    (void)Device_SetItem(devices, device, resource, item, &value);
+
+    if (Device_SetItem(devices, device, resource, item, &value) != MODEL_ITEM_REFUSED)
+        return;
+
+    Dc_memset(&event, 0, sizeof(event));
+    event.type = DEVICE_EVENT_MOVE_REFUSED;
+    event.device = device;
+    event.ieee = device->ieee;
+    event.resource = resource;
+    event.item = item;
+
+    if (devices->sink.event)
+        devices->sink.event(devices->sink.context, &event);
 }
 
 void DeviceSensor_ClientSet(Devices *devices, ModelDevice *device, ModelResource *resource, const ModelItem *item,
