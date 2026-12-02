@@ -14,7 +14,8 @@
    and every file it names, the resource links that bind its instances, the lights and
    the sensors; then deCONZ v2's stream keeps each bound instance's inputs as its resources
    change. Shown again, or the stream opened again after it closed, the lights and the
-   sensors are read again, as changes went by unheard; the plan, or a file it names, put or
+   sensors are read again, as changes went by unheard, and what the stream says while they
+   are read is laid over them; the plan, or a file it names, put or
    removed, the plan is read again. An event an instance sends from the
    user's gesture is asked of the REST API as its action says, a click on a light's
    picture switching the light; one a device's state sent asks nothing. A device that does
@@ -50,8 +51,8 @@
 
 import * as view from '../views/plan.js';
 import {read} from '../grph.js';
-import {ChangeStream, bindingsOf, callsOf, inputsFor, isDrawnOn, isLit, isSwitchable, isUnreachable, planFiles, summaryOf,
-        withChange} from '../plan.js';
+import {ChangeStream, bindingsOf, callsOf, createMissed, heardOf, inputsFor, isDrawnOn, isLit, isSwitchable, isUnreachable,
+        planFiles, summaryOf, withChange} from '../plan.js';
 import {DEVICE_MARK, MARK_FILES, deviceResources, markDevices, marksOf, withMarks} from '../places.js';
 import {createPlanPlaces} from '../plan-places.js';
 import {ApsStream} from '../aps.js';
@@ -88,6 +89,7 @@ export const page = {
         const api = context.api;
         const say = context.say || (() => {});
         const known = new Map();        /* '/lights/8' → the resource as last heard */
+        const missed = createMissed();  /* what the stream says while the lights and sensors are read */
         let fileDoc = null;             /* the plan as its file has it */
         let resolveFile = null;         /* a file the plan names, or a mark's, by name */
         let fileBindings = new Map();   /* a file instance's chain → the resources its links bind it to */
@@ -195,14 +197,20 @@ export const page = {
             describe();
         }
 
-        /* The lights and the sensors as they are now. */
+        /* The lights and the sensors as they are now, what the stream said while they were
+           read laid over them. */
         async function hear() {
-            const [lights, sensors] = await Promise.all([api.lights(), api.sensors()]);
-            known.clear();
-            for (const [id, light] of Object.entries(lights || {}))
-                known.set('/lights/' + id, light);
-            for (const [id, sensor] of Object.entries(sensors || {}))
-                known.set('/sensors/' + id, sensor);
+            const since = missed.begin();
+
+            try {
+                const [lights, sensors] = await Promise.all([api.lights(), api.sensors()]);
+                const heard = heardOf(lights, sensors, since);
+                known.clear();
+                for (const [address, resource] of heard)
+                    known.set(address, resource);
+            } finally {
+                missed.end(since);
+            }
         }
 
         /* Whether a device answered has a sub-device not among the lights and sensors heard. */
@@ -388,6 +396,7 @@ export const page = {
             /* a light or a sensor added or deleted: what each mark follows made again, and the
                device of one added asked again, as it may have been answered while interviewed */
             onListing(listing) {
+                missed.heard({listing});
                 if (listing.resource)
                     known.set(listing.address, listing.resource);
                 else if (!known.delete(listing.address))
@@ -398,6 +407,7 @@ export const page = {
                 arrange();
             },
             onChange(change) {
+                missed.heard({change});
                 if (!known.has(change.address))
                     return;
                 known.set(change.address, withChange(known.get(change.address), change));

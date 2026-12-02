@@ -10,9 +10,9 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BACKOFF_MS, ChangeStream, LINK_CLASSID, bindingsOf, callsOf, changeOf, graphicOf, inputsFor, inputsOf, isDrawnOn,
-        isGraphicName, isLit, isUnreachable, listingOf, planFiles, reachableOf, summaryOf, isSwitchable,
-        unreachableDevices, withChange} from '../js/plan.js';
+import {BACKOFF_MS, ChangeStream, LINK_CLASSID, bindingsOf, callsOf, changeOf, createMissed, graphicOf, heardOf, inputsFor,
+        inputsOf, isDrawnOn, isGraphicName, isLit, isReachChange, isUnreachable, listingOf, planFiles, reachableOf, summaryOf,
+        isSwitchable, unreachableDevices, withChange} from '../js/plan.js';
 
 test('an instance\'s resources by its chain, of the plan named and the links of its class alone', () => {
     const links = {
@@ -261,4 +261,36 @@ test('the devices that do not answer, by key, of every light and sensor heard', 
     assert.deepEqual([...unreachableDevices(known)].sort(), ['000b57fffe000008', '00178801020021f4'],
                      'the plug answers by its power sensor; the daylight says nothing; a CLIP sensor is of no device');
     assert.deepEqual([...unreachableDevices(new Map())], []);
+});
+
+test('what the stream says while the lights and sensors are read is laid over what the read answered', () => {
+    const missed = createMissed();
+    missed.heard({change: {address: '/lights/8', state: {reachable: false}, config: null}});
+    const first = missed.begin();
+    missed.heard({change: {address: '/lights/8', state: {on: false}, config: null}});
+    const second = missed.begin();
+    missed.heard({change: {address: '/sensors/6', state: null, config: {reachable: false}}});
+    missed.heard({listing: {address: '/lights/9', resource: {name: 'New', state: {on: true}}}});
+    missed.end(first);
+    missed.heard({listing: {address: '/lights/4', resource: null}});
+
+    assert.equal(first.length, 3, 'heard from its begin to its end, nothing before');
+    assert.equal(second.length, 3, 'each read its own');
+
+    const lights = {4: {state: {on: true}}, 8: {state: {on: true, reachable: true}}};
+    const sensors = {6: {state: {presence: true}, config: {reachable: true}}};
+    const known = heardOf(lights, sensors, first);
+    assert.deepEqual([...known.keys()], ['/lights/4', '/lights/8', '/sensors/6', '/lights/9']);
+    assert.deepEqual(known.get('/lights/8').state, {on: false, reachable: true}, 'the change over what the read answered');
+    assert.equal(known.get('/sensors/6').config.reachable, false);
+    assert.equal(lights[8].state.on, true, 'the answer itself left as it was');
+    assert.equal(heardOf(lights, sensors, second).has('/lights/4'), false, 'one deleted meanwhile');
+    assert.equal(heardOf(null, undefined).size, 0);
+});
+
+test('a change says whether its resource is reachable, in its state or its config', () => {
+    assert.equal(isReachChange({state: {reachable: false}, config: null}), true);
+    assert.equal(isReachChange({state: null, config: {reachable: true}}), true);
+    assert.equal(isReachChange({state: {on: true, bri: 3}, config: null}), false);
+    assert.equal(isReachChange({state: null, config: null}), false);
 });

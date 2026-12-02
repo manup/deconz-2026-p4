@@ -268,6 +268,54 @@ export function withChange(resource, change) {
             config: change.config ? {...(resource.config || {}), ...change.config} : resource.config};
 }
 
+/* Whether a change says whether its resource is reachable. */
+export function isReachChange(change) {
+    return Boolean((change.state && 'reachable' in change.state) || (change.config && 'reachable' in change.config));
+}
+
+/* What the stream says while the lights and the sensors are read, kept for each read under
+   way so nothing heard meanwhile is lost: begin() a read's list, heard(event) noted in each,
+   end(list) the read's own let go. */
+export function createMissed() {
+    const lists = new Set();
+
+    return {
+        begin() {
+            const list = [];
+            lists.add(list);
+            return list;
+        },
+
+        heard(event) {
+            for (const list of lists)
+                list.push(event);
+        },
+
+        end(list) {
+            lists.delete(list);
+        },
+    };
+}
+
+/* The lights and the sensors as a read answered them, by address, '/lights/8', with what
+   the stream said while they were read laid over them in its order: {change} over the
+   resource it names, {listing} one added or deleted (changeOf, listingOf). */
+export function heardOf(lights, sensors, missed = []) {
+    const known = new Map([...Object.entries(lights || {}).map(([id, r]) => ['/lights/' + id, r]),
+                           ...Object.entries(sensors || {}).map(([id, r]) => ['/sensors/' + id, r])]);
+
+    for (const {change, listing} of missed) {
+        if (change && known.has(change.address))
+            known.set(change.address, withChange(known.get(change.address), change));
+        else if (listing && listing.resource)
+            known.set(listing.address, listing.resource);
+        else if (listing)
+            known.delete(listing.address);
+    }
+
+    return known;
+}
+
 /* deCONZ v2's event stream, its changes to lights and sensors handed on, those it adds and
    deletes, and, asked for as the socket opens, the graphic files' changes; reopened after
    BACKOFF_MS while it is wanted, onReopen told when a socket opens after one closed, as
