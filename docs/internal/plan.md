@@ -626,3 +626,5 @@ updated with what it taught.
   within what was written. The owner, 2026-12-02: "yes we can move main, and then fix the
   counter in p4 as you recommended": while a save of the network fails, p4 holds its
   secured sends where the counter would pass what was written plus the bank, and says so.
+- A program holding zll.db at the start still fails the network's start, as the store's
+  read of it cannot commit. The owner, 2026-12-02: "refuse to start is ok for now".
