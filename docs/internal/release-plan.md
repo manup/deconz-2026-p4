@@ -90,9 +90,10 @@ The gaps an app meets in its first hour, in the order they hurt.
   Latin-1 strings across the host (`status.md` §2).
 - **Per-device C in deCONZ v2** that a DDF or a quirk takes over as each device asks, never
   C of p4's (the owner, 2026-12-02: "no device specif code in C code base"):
-  thermostats and their weekly schedule (`/sensors/<id>/config/schedule`), door locks, fan
-  control, Hue effects and gradients, the LIDL Xmas strip, Tuya's 15 s read throttle
-  (`sensors-plan.md` §5, `ddf-quirks.md`). Window coverings and warning devices are served
+  thermostats and their weekly schedule (`/sensors/<id>/config/schedule`), a Door Lock
+  "light"'s `PUT /lights/<id>/state` (`setDoorLockState`), fan control, Hue effects and
+  gradients, the LIDL Xmas strip, Tuya's 15 s read throttle (`sensors-plan.md` §5,
+  `ddf-quirks.md`). Window coverings and warning devices are served
   by generic commands (2026-11-30, `homebridge-plan.md` step 4), and a door lock's `lock`
   (2026-12-02, step 9), but the coverings' and sirens' own C is not:
   - Coverings whose DDF parses an inverted lift, `lumi.curtain.agl001`, Tuya's TS130F and
