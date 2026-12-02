@@ -1694,7 +1694,7 @@ static void testLevelCommands(void)
     testInit();
     testLoadDdf();
     CHECK(testBuiltInItem("/state_bri_item.json") && testBuiltInItem("/state_ct_item.json") &&
-              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 24 && !refusal &&
+              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 26 && !refusal &&
               DdfIndex_AddFile(&s_ddf, s_ddfX8, sizeof(s_ddfX8) - 1, "m/x8.json", DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK &&
               DdfLoad_CompileText(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfX8, sizeof(s_ddfX8) - 1, &ddf) == DC_OK,
           "a light and the built-in commands read");
@@ -1818,7 +1818,7 @@ static void testCoveringCommands(void)
     testLoadDdf();
     CHECK(testBuiltInItem("/state_open_item.json") && testBuiltInItem("/state_lift_item.json") &&
               testBuiltInItem("/state_tilt_item.json") && testBuiltInItem("/state_alert_item.json") &&
-              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 24 && !refusal &&
+              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 26 && !refusal &&
               DdfIndex_AddFile(&s_ddf, s_ddfCovering, sizeof(s_ddfCovering) - 1, "m/x12.json", DDF_LOCATION_SYSTEM,
                                s_tokens, 512) == DC_OK &&
               DdfLoad_CompileText(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfCovering, sizeof(s_ddfCovering) - 1, &ddf) ==
@@ -1858,6 +1858,117 @@ static void testCoveringCommands(void)
               !Device_CommandOf(&s_test.devices, testDevice(1), 0, DC_STR("open"), &offered),
           "the covering offered no warning, the siren no covering's command: neither endpoint serves the other's "
           "cluster");
+}
+
+/* A door lock: config/lock from Lock State as both of deCONZ v2's lock DDFs parse it, true when
+   locked; endpoint 1 serving Door Lock, or Basic alone. */
+static const char s_ddfLock[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"X15\", \"status\": \"Gold\", "
+    "\"subdevices\": [{\"type\": \"ZHADoorLock\", \"restapi\": \"/sensors\", "
+    "\"uuid\": [\"$address.ext\", \"0x01\", \"0x0101\"], "
+    "\"items\": [{\"name\": \"config/lock\", "
+    "\"read\": {\"fn\": \"zcl:attr\", \"ep\": 1, \"cl\": \"0x0101\", \"at\": \"0x0000\"}, "
+    "\"parse\": {\"fn\": \"zcl:attr\", \"ep\": 1, \"cl\": \"0x0101\", \"at\": \"0x0000\", "
+    "\"eval\": \"Item.val = Attr.val == 1\"}}]}]}";
+static const uint8_t s_lockSimple[] = { 0x0c, 0x01, 0x04, 0x01, 0x0a, 0x00, 0x00, 0x02, 0x00, 0x00, 0x01, 0x01, 0x00 };
+
+/* device i's report of Lock State, enum8 */
+static void testLockReport(uint32_t i, uint8_t lockState)
+{
+    static const uint8_t report[] = { 0x18, 0x20, 0x0a, 0x00, 0x00, 0x30 };
+    NetDataIndication indication;
+
+    Dc_memset(&indication, 0, sizeof(indication));
+    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddress = testAddress(i);
+    indication.srcEndpoint = 0x01;
+    indication.profileId = 0x0104;
+    indication.clusterId = 0x0101;
+    Dc_memcpy(indication.asdu, report, sizeof(report));
+    indication.asdu[sizeof(report)] = lockState;
+    indication.asduLength = sizeof(report) + 1;
+    (void)Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+}
+
+/* A door lock's lock and unlock, Door Lock's Lock Door and Unlock Door as deCONZ v2 sends them,
+   verified by config/lock as Lock State reports it; offered only where Door Lock is served. */
+static void testLockCommands(void)
+{
+    const DdfDevice *ddf = 0;
+    const DeviceRequest *request;
+    const NetDataRequest *sent;
+    const ModelItem *lock;
+    ModelDevice *device;
+    DdfCommand offered;
+    NetInfo info;
+    const char *refusal = 0;
+    uint32_t first;
+    uint32_t id = 0;
+    uint32_t i;
+
+    testInit();
+    testLoadDdf();
+    CHECK(testBuiltInItem("/config_lock_item.json") &&
+              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 26 && !refusal &&
+              DdfIndex_AddFile(&s_ddf, s_ddfLock, sizeof(s_ddfLock) - 1, "m/x15.json", DDF_LOCATION_SYSTEM, s_tokens,
+                               512) == DC_OK &&
+              DdfLoad_CompileText(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfLock, sizeof(s_ddfLock) - 1, &ddf) == DC_OK,
+          "a door lock and the built-in commands read");
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
+    testSetCommands();
+    testInterviewWith(0, "M", "X15", s_lockSimple, sizeof(s_lockSimple));
+    testInterviewWith(1, "M", "X15", s_basicOnly, sizeof(s_basicOnly));
+    device = Model_ByIeee(&s_test.model, testIeee(0));
+
+    if (device)
+        device->capability |= MODEL_CAPABILITY_RX_ON;
+
+    for (i = 0; i < s_test.requestCount; i++)
+        testConfirm(&s_test.requests[i], NET_CONFIRM_SUCCESS);
+
+    Dc_memset(&info, 0, sizeof(info));
+    info.state = NET_STATE_UP;
+    info.ieee = testIeee(99);
+    Device_OnState(&s_test.devices, &info, s_test.nowMs);
+    first = s_test.requestCount;
+
+    request = testCommandOf(0, "lock", 0, 0, 0, 0);
+    CHECK(request && request->sendCount == 1 && request->sends[0].cluster == 0x0101 &&
+              request->sends[0].command == 0x00 && request->sends[0].length == 0 && request->count == 1 &&
+              request->targets[0].number == 1 && request->change.stateTimeoutMs == 10000,
+          "lock: Lock Door, no payload, its target config/lock true, waited for 10 s as a motor takes seconds");
+
+    if (request)
+        id = request->id;
+
+    Device_Turn(&s_test.devices, s_test.nowMs);
+    sent = 0;
+
+    for (i = first; i < s_test.requestCount && !sent; i++)
+    {
+        if (s_test.requests[i].clusterId == 0x0101 && (s_test.requests[i].asdu[0] & 0x01) != 0)
+            sent = &s_test.requests[i];
+    }
+
+    CHECK(sent && sent->asduLength == 3 && sent->asdu[0] == 0x11 && sent->asdu[2] == 0x00 && sent->dstEndpoint == 0x01,
+          "sent as a cluster command to the lock, no default response asked for");
+
+    if (sent)
+        testConfirm(sent, NET_CONFIRM_SUCCESS);
+
+    testLockReport(0, 0x01);
+    Device_Turn(&s_test.devices, s_test.nowMs);
+    lock = Model_ItemOf(&s_test.model, testDevice(0), 0, "config/lock");
+    CHECK(id != 0 && Device_RequestOf(&s_test.devices, id) == 0 && lock && lock->number == 1,
+          "Lock State locked reported: config/lock true, the request done");
+
+    request = testCommandOf(0, "unlock", 0, 0, 0, 0);
+    CHECK(request && request->sends[0].cluster == 0x0101 && request->sends[0].command == 0x01 &&
+              request->sends[0].length == 0 && request->targets[0].number == 0,
+          "unlock: Unlock Door, its target config/lock false");
+    CHECK(!Device_CommandOf(&s_test.devices, testDevice(1), 0, DC_STR("lock"), &offered) &&
+              !Device_CommandOf(&s_test.devices, testDevice(1), 0, DC_STR("unlock"), &offered),
+          "a lock whose endpoint serves no Door Lock offered neither");
 }
 
 /* A switch of three buttons, its events in no order, one of button 10; endpoint 1 a client of
@@ -1916,7 +2027,7 @@ static void testIntrospects(void)
               testBuiltInItem("/attr_lastseen_item.json") && testBuiltInItem("/attr_name_item.json") &&
               testBuiltInItem("/state_open_item.json") && testBuiltInItem("/state_lift_item.json") &&
               testBuiltInItem("/state_tilt_item.json") && testBuiltInItem("/state_alert_item.json") &&
-              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 24 && !refusal &&
+              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 26 && !refusal &&
               DdfIndex_AddFile(&s_ddf, s_ddfSwitch, sizeof(s_ddfSwitch) - 1, "m/x13.json", DDF_LOCATION_SYSTEM,
                                s_tokens, 512) == DC_OK &&
               DdfLoad_CompileText(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfSwitch, sizeof(s_ddfSwitch) - 1, &ddf) == DC_OK &&
@@ -2296,7 +2407,7 @@ static void testColorCommands(void)
         loaded += (uint32_t)testBuiltInItem(items[i]);
 
     CHECK(loaded == sizeof(items) / sizeof(items[0]) &&
-              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 24 && !refusal &&
+              DdfCommands_Load(&s_generic, &s_ddfArena, s_tokens, 512, &refusal) == 26 && !refusal &&
               DdfIndex_AddFile(&s_ddf, s_ddfX10, sizeof(s_ddfX10) - 1, "m/x10.json", DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK &&
               DdfLoad_CompileText(&s_ddfLoad, s_ddf.entryCount - 1, s_ddfX10, sizeof(s_ddfX10) - 1, &ddf) == DC_OK,
           "a colour light and the built-in commands read");
@@ -3216,6 +3327,7 @@ int main(void)
     testKeepRules();
     testLevelCommands();
     testCoveringCommands();
+    testLockCommands();
     testIntrospects();
     testColorCommands();
     testRestIds();
