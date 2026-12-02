@@ -13,6 +13,9 @@
 #include "zcl_spec.h"
 #include "group.h"
 
+/* a command held for a save leaves the network before a group sends it again */
+DC_STATIC_ASSERT(group_outwaits_held, NET_HELD_TIMEOUT_MS < GROUP_RETRY_MS);
+
 /* the Groups cluster's commands, client to server and back */
 #define GROUP_CMD_ADD 0x00
 #define GROUP_CMD_GET_MEMBERSHIP 0x02

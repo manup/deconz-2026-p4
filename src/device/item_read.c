@@ -232,6 +232,17 @@ void ItemRead_Handle(ItemRead *read, const ItemReadEvent *event, ItemReadAction 
         itemReadWait(read, event->nowMs + answerMs, action);
         break;
 
+    case ITEM_READ_EV_HELD:
+        if (read->state != ITEM_READ_SENT)
+        {
+            read->stale++;
+            break;
+        }
+
+        read->state = ITEM_READ_WAIT;
+        itemReadWait(read, event->nowMs + answerMs, action);
+        break;
+
     case ITEM_READ_EV_ANSWERED:
         /* an answer ahead of its confirm is taken, as legacy's busy state takes it */
         if (read->state != ITEM_READ_SENT && read->state != ITEM_READ_ANSWER)

@@ -1216,6 +1216,140 @@ static void testZclCommandRead(void)
           "its parse hears the item at its target: the request done");
 }
 
+/* Requests of cluster and command sent so far. */
+static uint32_t testCountOf(uint16_t cluster, uint8_t command)
+{
+    uint32_t count = 0;
+    uint32_t i;
+
+    for (i = 0; i < s_test.requestCount; i++)
+    {
+        if (s_test.requests[i].clusterId == cluster && s_test.requests[i].asduLength > 2 &&
+            s_test.requests[i].asdu[2] == command)
+            count++;
+    }
+
+    return count;
+}
+
+/* Requests the network held for a save of its own state and gave back unsent: a read
+   is sent again with no attempt counted and its device not taken for quiet; a state
+   change sends again, one copy, and no second while the network has it, so a release
+   sends each once. */
+static void testHeldForASave(void)
+{
+    const NetDataRequest *read;
+    const NetDataRequest *write;
+    const DdfDevice *ddf = 0;
+    NetDataIndication answer;
+    DeviceRefusal refusal;
+    DeviceTarget target;
+    ModelDevice *device;
+    const ModelItem *open;
+    uint32_t refused;
+    uint32_t reads;
+    uint32_t id;
+    NetInfo info;
+    uint32_t i;
+    uint32_t first;
+    int isLoaded;
+
+    testInit();
+    isLoaded = testBuiltInItem("/state_open_item.json");
+    first = s_ddf.entryCount;
+    isLoaded = isLoaded &&
+               DdfIndex_AddFile(&s_ddf, s_ddfQueried, sizeof(s_ddfQueried) - 1, "m/q1.json", DDF_LOCATION_SYSTEM, s_tokens, 512) ==
+                   DC_OK &&
+               DdfLoad_CompileText(&s_ddfLoad, first, s_ddfQueried, sizeof(s_ddfQueried) - 1, &ddf) == DC_OK;
+    CHECK(isLoaded && ddf, "compiled");
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
+    testSetCommands();
+    testInterviewWith(1, "M", "Q1", s_doorSimple, sizeof(s_doorSimple));
+    device = Model_ByIeee(&s_test.model, testIeee(1));
+
+    if (!device)
+        return;
+
+    device->capability |= MODEL_CAPABILITY_RX_ON;
+
+    for (i = 0; i < s_test.requestCount; i++)
+        testConfirm(&s_test.requests[i], NET_CONFIRM_SUCCESS);
+
+    Dc_memset(&info, 0, sizeof(info));
+    info.state = NET_STATE_UP;
+    info.ieee = testIeee(99);
+    Device_OnState(&s_test.devices, &info, s_test.nowMs);
+
+    for (i = 0; i < 60 && !testLastOf(0xfc00); i++)
+    {
+        s_test.nowMs += 1000;
+        Device_Turn(&s_test.devices, s_test.nowMs);
+    }
+
+    read = testLastOf(0xfc00);
+    CHECK(read != 0, "its item read");
+
+    if (!read)
+        return;
+
+    for (i = 0; i < 2 * ITEM_READ_ATTEMPTS; i++)
+    {
+        reads = testCountOf(0xfc00, 0x03);
+        s_test.nowMs += NET_HELD_TIMEOUT_MS;
+        testConfirm(testLastOf(0xfc00), NET_CONFIRM_HELD);
+        Device_Turn(&s_test.devices, s_test.nowMs);
+        CHECK(testCountOf(0xfc00, 0x03) == reads, "a read held is not sent again at once");
+        s_test.nowMs += ITEM_READ_ANSWER_RX_ON_MS;
+        Device_Turn(&s_test.devices, s_test.nowMs);
+        CHECK(testCountOf(0xfc00, 0x03) == reads + 1, "but once, after the answer's wait");
+    }
+
+    CHECK(Device_StateOf(&s_test.devices, device)->read.queue[0].attempts == 0 && !device->isUnreachable &&
+              Device_StateOf(&s_test.devices, device)->read.quiet == 0,
+          "held six times: no attempt counted, the device neither unreachable nor quiet");
+
+    read = testLastOf(0xfc00);
+    testConfirm(read, NET_CONFIRM_SUCCESS);
+    Dc_memset(&answer, 0, sizeof(answer));
+    answer.srcAddrMode = NET_ADDR_MODE_NWK;
+    answer.srcAddress = testAddress(1);
+    answer.srcEndpoint = 0x01;
+    answer.profileId = 0x0104;
+    answer.clusterId = 0xfc00;
+    answer.asdu[0] = 0x19;
+    answer.asdu[1] = read->asdu[1];
+    answer.asdu[2] = 0x02;
+    answer.asdu[3] = 0x01;
+    answer.asduLength = 4;
+    (void)Device_OnIndication(&s_test.devices, &answer, s_test.nowMs);
+    open = Model_ItemOf(&s_test.model, testDevice(1), 0, "state/open");
+    CHECK(open && open->isHeard && open->number == 1, "sent at last, it is answered");
+
+    target.name = DC_STR("state/open");
+    target.value = Js_Bool(0);
+    id = Device_Request(&s_test.devices, testIeee(1), 0, &target, 1, s_test.nowMs, &refusal, &refused);
+    Device_Turn(&s_test.devices, s_test.nowMs);
+    CHECK(id != 0 && testCountOf(0xfc00, 0x04) == 1, "a state change writes once");
+    s_test.nowMs += NET_HELD_TIMEOUT_MS;
+    testConfirm(testLastOf(0xfc00), NET_CONFIRM_HELD);
+    Device_Turn(&s_test.devices, s_test.nowMs);
+    CHECK(testCountOf(0xfc00, 0x04) == 2, "held, it is given back unsent and written once more");
+
+    write = testLastOf(0xfc00);
+    s_test.nowMs += STATE_CHANGE_CONFIRM_WITHIN_MS - 1;
+    Device_Turn(&s_test.devices, s_test.nowMs);
+    CHECK(testCountOf(0xfc00, 0x04) == 2, "not again while the network has that one");
+
+    /* released: the network sends it, the one copy */
+    testConfirm(write, NET_CONFIRM_SUCCESS);
+    answer.asdu[1] = (uint8_t)(write->asdu[1] + 7);
+    answer.asdu[3] = 0x00;
+    (void)Device_OnIndication(&s_test.devices, &answer, s_test.nowMs);
+    Device_Turn(&s_test.devices, s_test.nowMs);
+    CHECK(testCountOf(0xfc00, 0x04) == 2 && Device_RequestOf(&s_test.devices, id) == 0 && open->number == 0,
+          "confirmed and heard at its target: done, the write sent once after the hold");
+}
+
 /* A Tuya plug, its on/off a datapoint parsed, read and written through the built-in function
    file: the file's frames, its scripts' payloads. */
 static const char s_ddfTuya[] =
@@ -3956,6 +4090,7 @@ int main(void)
     testZoneStatusParse();
     testZclCommandParse();
     testZclCommandRead();
+    testHeldForASave();
     testTuyaPlug();
     testDeviceDeleted();
     testItemsKept();

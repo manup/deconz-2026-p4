@@ -15,6 +15,9 @@
 #include "device_parse.h"
 #include "device_tag.h"
 
+/* a read held for a save leaves the network before the read would send it again */
+DC_STATIC_ASSERT(device_read_outwaits_held, NET_HELD_TIMEOUT_MS < ITEM_READ_CONFIRM_WITHIN_MS);
+
 /* The sub-device whose items hold the model's item at index. */
 static const ModelResource *deviceResourceOfItem(const Devices *devices, const ModelDevice *device, uint32_t index)
 {
@@ -265,8 +268,10 @@ void DeviceRead_Confirm(Devices *devices, ModelDevice *device, const NetDataConf
 
     if (confirm->status == NET_CONFIRM_SUCCESS)
         event.type = ITEM_READ_EV_CONFIRMED;
-    else if (confirm->status == NET_CONFIRM_NO_SPACE || confirm->status == NET_CONFIRM_HELD)
+    else if (confirm->status == NET_CONFIRM_NO_SPACE)
         event.type = ITEM_READ_EV_BUSY;
+    else if (confirm->status == NET_CONFIRM_HELD)
+        event.type = ITEM_READ_EV_HELD;
 
     DeviceRead_Handle(devices, device, &event);
 }

@@ -15,6 +15,10 @@
 #include "device.h"
 #include "device_inner.h"
 
+/* a send held for a save leaves the network before its change would send it again; it
+   is then sent again as one not sent, which is no failure of the change's */
+DC_STATIC_ASSERT(device_request_outwaits_held, NET_HELD_TIMEOUT_MS < STATE_CHANGE_CONFIRM_WITHIN_MS);
+
 #define DEVICE_ITEM_TEXT_CAP 160         /* an item's value as text, ModelItem_Text's */
 
 /* Requests: their state changes, a device's sent one at a time. */

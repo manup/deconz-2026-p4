@@ -15,6 +15,8 @@
 #include "device_parse.h"
 #include "device_tag.h"
 
+DC_STATIC_ASSERT(device_bind_outwaits_held, NET_HELD_TIMEOUT_MS < BIND_ROUND_CONFIRM_WITHIN_MS);
+
 static void deviceBindHandle(Devices *devices, ModelDevice *device, const BindRoundEvent *event);
 
 static uint32_t deviceBindRunning(const Devices *devices)

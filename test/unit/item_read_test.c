@@ -167,6 +167,33 @@ static void testBusy(void)
     CHECK(s_action.notes.isVisitDone && !ItemRead_IsRunning(&s_read), "and the visit done");
 }
 
+/* A read the network held for a save of its state: never sent, so tried again after the
+   answer's wait however often, no attempt counted, the device not taken for quiet and
+   its reads not resting. */
+static void testHeld(void)
+{
+    static const uint32_t items[] = { 3 };
+    uint32_t i;
+
+    s_nowMs = 5000;
+    ItemRead_Init(&s_read, 1);
+    ItemRead_Visit(&s_read, items, 1, s_nowMs, &s_action);
+
+    for (i = 0; i < 2 * ITEM_READ_ATTEMPTS; i++)
+    {
+        testEvent(ITEM_READ_EV_HELD, s_read.step);
+        s_nowMs += ITEM_READ_ANSWER_RX_ON_MS;
+        testEvent(ITEM_READ_EV_DEADLINE, 0);
+    }
+
+    CHECK(s_action.type == ITEM_READ_ACT_SEND && s_action.item == 3 && s_read.queue[0].attempts == 0 &&
+          !s_action.notes.isGivenUp, "held six times: sent again each time, no attempt counted");
+    testAnswer(0);
+    CHECK(s_action.notes.isVisitDone && !s_action.notes.isQuiet && s_read.quiet == 0, "answered then: no rest");
+    testEvent(ITEM_READ_EV_HELD, s_read.step);
+    CHECK(s_read.stale == 1, "a held confirm of no read waited for is stale");
+}
+
 /* A device that answers nothing: the visit ends with its first item given up, and the
    reads rest, 5 s, then 10 s, an hour at most; a frame from it ends the rest. */
 static void testQuiet(void)
@@ -231,6 +258,7 @@ int main(void)
     testDue();
     testVisit();
     testBusy();
+    testHeld();
     testQuiet();
     testQueueFull();
     return Harness_Finish("item_read");

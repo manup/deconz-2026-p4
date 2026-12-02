@@ -42,7 +42,7 @@ What a sender does next depends on the kind of confirm it gets. Each confirm can
 
 ![Three columns. In the middle, the confirm in five kinds: delivered, no room or held for a save, failed or timed out, not sent, and, dashed, no confirm by the sender's own deadline. On the right, what the waiting sender does: after delivered it waits for the answer or sends its next step; after no room or held it tries again soon, a REST request at once and the others after a short wait; after the last three it counts a failed try, and asks again later or gives up. On the left, what the device's count of failures in a row does: delivered clears it, from any sender; failed or timed out adds one, whichever sender sent it; the other kinds leave it alone. Below "one more failure", highlighted, the device is unreachable after more failures in a row than a fixed number: no reads and no REST sends go to it until a frame or a poll comes from it.](../images/aps-confirm.png)
 
-Each sender decides for itself how often to try again and how long to back off. The device module says how. The picture has one exception: an item read counts "no room" or "held" as a failed try.
+Each sender decides for itself how often to try again and how long to back off. The device module says how. The picture has one exception: an item read counts "no room" as a failed try.
 
 The count decides when a device is unreachable.
 
@@ -54,9 +54,9 @@ Unreachable stops item reads and REST sends only to devices whose receiver is on
 
 What the request table does with a request depends on the state of the network.
 
-![Five states of the network as its request table sees them. In the top row, coming up leads to up when the network is formed or comes back as kept; up, highlighted, goes to lost when the radio is lost and back when it returns. Coming up and lost take requests and hold them; only up sends them, as the stack has room. Below, a failed start leads from coming up to start failed, which confirms everything it held as not up. A stop from any of the top three leads to stopped, which confirms everything it held as stopped. In both, a new request is confirmed not up at once. A dashed band across the bottom says that a request held for the deadline without an outcome is confirmed as timed out, or as held when it waited for a save of the network.](../images/aps-down.png)
+![Five states of the network as its request table sees them. In the top row, coming up leads to up when the network is formed or comes back as kept; up, highlighted, goes to lost when the radio is lost and back when it returns. Coming up and lost take requests and hold them; only up sends them, as the stack has room. Below, a failed start leads from coming up to start failed, which confirms everything it held as not up. A stop from any of the top three leads to stopped, which confirms everything it held as stopped. In both, a new request is confirmed not up at once. A dashed band across the bottom says that a request held for the deadline without an outcome is confirmed as timed out, and one held for a save of the network, after a shorter wait, as held.](../images/aps-down.png)
 
-While saves of the network fail, an up network holds its requests in the table where its frame counter would run too far past what was written, and sends them once a save is written; one held until the deadline is confirmed as held, like no room.
+An up network holds its requests in the table where its frame counter would run too far past what was written, which happens only while its saves fail or take too long, and sends them once a save is written. One held for 8 s is confirmed as held, before any sender's own wait ends, so no sender sends it again while the table has it. It was never sent: a state change sends it again and an item read reads again, neither counting a failed try, and no device counts it as a failure.
 
 While the network isn't up, the device layer starts no item reads and sends no REST requests. A REST request whose frame was out sends it again once the network is up. Interviews and binding rounds keep sending. Their requests wait in the table or come back "not up".
 
