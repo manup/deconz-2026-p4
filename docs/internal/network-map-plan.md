@@ -192,7 +192,10 @@ The owner, 2026-11-26:
   is a small square, so that no ring is two things. Then, the same day: "I like the look
   of the circles and triangles, but the lines are still too dark eye balling they are at
   0.6 brightness but should be 0.75". So `--line` in light mode went from `#d6d4ce` to
-  `#e0dfda`, its difference from the page 37.5 % less.
+  `#e0dfda`, its difference from the page 37.5 % less. And: "when I select a node, the
+  neighbor links go really dark and remaining links lighter, I'd prefer when the neighbor
+  links would just stay as they are since the other lighter links now already show that
+  they are not related". So a chosen node's links keep their colour; the others fade.
 
 So step 4 of §4 becomes: the socket's commands (the http actor reading a client's text
 frames, a socket's event kinds), the frame events on deCONZ v2's stream to the sockets that
