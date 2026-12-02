@@ -63,7 +63,7 @@ While the network isn't up, the device layer starts no item reads and sends no R
 Two failures between the threads end differently from the rest:
 
 - If the core thread can't make the message to the network, the send fails at once, and the sender treats it as "no room".
-- If the network can't make the message for a confirm, it holds the confirm and sends it on its next turn. It holds as many as its request table has slots. One more is dropped and counted.
+- If the network can't make the message for a confirm, it keeps the confirm pending and sends it on its next turn. It keeps as many as its request table has slots. One more is dropped and counted.
 
 ## Rules
 

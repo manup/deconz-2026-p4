@@ -43,11 +43,11 @@ typedef struct NetActor
     /* confirms not yet sent to the client, the oldest first: one whose message could
        not be made waits for the next turn, as the client counts its requests out until
        each one's confirm */
-    NetDataConfirm held[NET_FLOW_CAPACITY];
-    uint32_t heldFirst;
-    uint32_t heldCount;
-    int isHeldFailing;          /* the first held one's send failed, counted once in sendsFailed */
-    uint32_t confirmsLost;      /* held while the hold was full: dropped */
+    NetDataConfirm pending[NET_FLOW_CAPACITY];
+    uint32_t pendingFirst;
+    uint32_t pendingCount;
+    int isPendingFailing;       /* the first pending one's send failed, counted once in sendsFailed */
+    uint32_t confirmsLost;      /* one more while every slot was pending: dropped */
     NetKeeper keeper;
     Net net;
 } NetActor;
@@ -221,26 +221,26 @@ static void netActorSend(struct am_message *msg)
         s_netActor.sendsFailed++;
 }
 
-/* A held confirm's send failed: counted once, not again on each turn that retries it. */
-static void netActorHeldFailed(void)
+/* A pending confirm's send failed: counted once, not again on each turn that retries it. */
+static void netActorPendingFailed(void)
 {
-    if (!s_netActor.isHeldFailing)
+    if (!s_netActor.isPendingFailing)
         s_netActor.sendsFailed++;
 
-    s_netActor.isHeldFailing = 1;
+    s_netActor.isPendingFailing = 1;
 }
 
-/* The held confirms sent in order, until one's message cannot be made or sent; a
+/* The pending confirms sent in order, until one's message cannot be made or sent; a
    message whose send fails is the runtime's to free. */
-static void netActorSendHeld(void)
+static void netActorSendPending(void)
 {
     struct am_message *msg;
 
-    while (s_netActor.heldCount > 0)
+    while (s_netActor.pendingCount > 0)
     {
         if (s_netActor.config.client == 0)
         {
-            s_netActor.heldCount = 0;
+            s_netActor.pendingCount = 0;
             return;
         }
 
@@ -248,35 +248,35 @@ static void netActorSendHeld(void)
 
         if (!msg)
         {
-            netActorHeldFailed();
+            netActorPendingFailed();
             return;
         }
 
-        NetMsg_PutDataConfirm(msg, &s_netActor.held[s_netActor.heldFirst]);
+        NetMsg_PutDataConfirm(msg, &s_netActor.pending[s_netActor.pendingFirst]);
 
         if (Rt_Send(msg) != DC_OK)
         {
-            netActorHeldFailed();
+            netActorPendingFailed();
             return;
         }
 
-        s_netActor.isHeldFailing = 0;
-        s_netActor.heldFirst = (s_netActor.heldFirst + 1) % NET_FLOW_CAPACITY;
-        s_netActor.heldCount--;
+        s_netActor.isPendingFailing = 0;
+        s_netActor.pendingFirst = (s_netActor.pendingFirst + 1) % NET_FLOW_CAPACITY;
+        s_netActor.pendingCount--;
     }
 }
 
 static void netActorSendConfirm(const NetDataConfirm *confirm)
 {
-    if (s_netActor.heldCount == NET_FLOW_CAPACITY)
+    if (s_netActor.pendingCount == NET_FLOW_CAPACITY)
     {
         s_netActor.confirmsLost++;
         return;
     }
 
-    s_netActor.held[(s_netActor.heldFirst + s_netActor.heldCount) % NET_FLOW_CAPACITY] = *confirm;
-    s_netActor.heldCount++;
-    netActorSendHeld();
+    s_netActor.pending[(s_netActor.pendingFirst + s_netActor.pendingCount) % NET_FLOW_CAPACITY] = *confirm;
+    s_netActor.pendingCount++;
+    netActorSendPending();
 }
 
 /* What the network's state means for the supervisor's last command. */
@@ -618,7 +618,7 @@ static void netActorReport(am_actor_id asker, uint16_t tag)
     Stats_Counter(&report, DC_STR("requestsHeld"), stats->requestsHeld);
     Stats_Counter(&report, DC_STR("requestsHeldOut"), stats->requestsHeldOut);
     Stats_Counter(&report, DC_STR("sendsFailed"), s_netActor.sendsFailed);
-    Stats_Counter(&report, DC_STR("confirmsHeld"), s_netActor.heldCount);
+    Stats_Counter(&report, DC_STR("confirmsPending"), s_netActor.pendingCount);
     Stats_Counter(&report, DC_STR("confirmsLost"), s_netActor.confirmsLost);
     Stats_Send(RT_ACTOR_NET0, asker, tag, &report);
 }
@@ -658,7 +658,7 @@ static void netActorMain(void *arg)
         if (AM_Tick(s_netActor.queue) == 0)
             break;
 
-        netActorSendHeld();
+        netActorSendPending();
         Net_Turn(&s_netActor.net, netActorNowMs(), NET_ACTOR_TURN_MS);
 
         if (s_netActor.config.hasStore && s_netActor.phase == NET_ACTOR_RUNNING)
@@ -679,9 +679,9 @@ DcStatus NetActor_Init(const NetActorConfig *config)
     s_netActor.config = *config;
     s_netActor.phase = NET_ACTOR_IDLE;
     s_netActor.sendsFailed = 0;
-    s_netActor.heldFirst = 0;
-    s_netActor.heldCount = 0;
-    s_netActor.isHeldFailing = 0;
+    s_netActor.pendingFirst = 0;
+    s_netActor.pendingCount = 0;
+    s_netActor.isPendingFailing = 0;
     s_netActor.confirmsLost = 0;
     NetKeeper_Init(&s_netActor.keeper, &s_keeperCalls, 0);
     Net_Init(&s_netActor.net, netActorOnEvent, 0);
