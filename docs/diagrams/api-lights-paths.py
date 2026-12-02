@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The paths of /lights as a tree, each with its method.
+"""The paths of /lights as a tree, each with its methods.
 
     python3 diagrams/api-lights-paths.py --root <deconz-2026-p4>     # images/api-lights-paths.png
 Brief: api-lights-paths.brief.md
@@ -19,13 +19,12 @@ INDENT = 40
 MCOL = 420              # the methods' column
 TCOL = MCOL + 60        # what each method does
 
-# (depth, path, method, what)
+# (depth, path, methods, what)
 ROWS = [
-    (0, '/api/<apikey>/lights', 'GET', 'every light, by its id'),
-    (1, '/<id>', 'GET', 'one light'),
-    (1, '/<id>', 'PUT', 'rename it'),
-    (2, '/state', 'PUT', 'switch, dim, colour, alert'),
-    (2, '/config', 'PUT', 'how it starts, works while off'),
+    (0, '/api/<apikey>/lights', ['GET'], ['every light, by its id']),
+    (1, '/<id>', ['GET', 'PUT'], ['one light', 'rename it']),
+    (2, '/state', ['PUT'], ['switch, dim, colour, alert']),
+    (2, '/config', ['PUT'], ['how it starts, works while off']),
 ]
 
 PATHS = ['src/rest/rest_lights.c', 'src/rest/rest_lights_api.c', 'src/api_path/api_path.c']
@@ -37,7 +36,7 @@ def build():
                    'every path is deCONZ v2\'s')
     y = f.top + 8
     tops = {}
-    for depth, path, method, what in ROWS:
+    for depth, path, methods, what in ROWS:
         x = MX + depth * INDENT
         w = MCOL - S4 - x
         f.block(x, y, w, BH, path)
@@ -47,14 +46,16 @@ def build():
             lx = px + 18
             f.line([(lx, py), (lx, y + BH / 2.0), (x - 1, y + BH / 2.0)], 'f-rule')
         tops[depth] = (x, y + BH)
-        cy = y + (BH - 20) / 2.0
-        f.chip(MCOL, cy, method, h=20)
-        f.text(TCOL, cy + 14, what, 'f-sub')
-        f.fits(what, 'f-sub', W - MX - TCOL, 'the row %r' % path)
+        # the methods, each a chip with what it does beside it
+        n = len(methods)
+        for i, (m, t) in enumerate(zip(methods, what)):
+            cy = y + (BH - n * 22 - (n - 1) * 2) / 2.0 + i * 24
+            f.chip(MCOL, cy, m, h=20)
+            f.text(TCOL, cy + 14, t, 'f-sub')
+            f.fits(t, 'f-sub', W - MX - TCOL, 'the row %r' % path)
         y += STEP
 
-    ly = f.legend(y + 16, [('blk', 'a path'), ('tag', 'its method')])
-    f.h = ly + S4
+    f.h = y - STEP + BH + S4
     return f
 
 

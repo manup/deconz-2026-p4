@@ -24,7 +24,7 @@
 <text class="f-sub" x="578" y="259">as soon as the light may be sent to</text>
 <text class="f-msg" x="924" y="284" text-anchor="end">APS confirm</text>
 <path class="f-back" d="M934 290 L568 290" marker-end="url(#a-line)"/>
-<text class="f-sub" x="924" y="305" text-anchor="end">the frame is on its way</text>
+<text class="f-sub" x="924" y="305" text-anchor="end">the APS request was sent</text>
 <text class="f-msg" x="138" y="330">GET /lights/5</text>
 <path class="f-out" d="M128 336 L564 336" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="554" y="364" text-anchor="end">"state": {"bri": 180, ...}</text>

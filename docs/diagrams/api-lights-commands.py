@@ -43,7 +43,7 @@ def build():
     f = figure.Fig(W, 560, 'A LIGHT\'S STATE, AS COMMANDS',
                    'the body\'s keys in any order; the commands always in this one, each key answered in it')
     yb = f.top + 26
-    f.group(MX, yb - 8, W - 2 * MX, 'PUT /lights/7/state', 'the body, keys as the client wrote them')
+    f.group(MX, yb - 8, W - 2 * MX, 'PUT /lights/<id>/state', 'a colour light\'s body, keys as the client wrote them')
     body = '{' + ', '.join('"%s": %s' % (k, v) for k, v, _ in BODY) + '}'
     f.text(MX, yb + 18, body, 'f-msg')
     per = figure.textW('x', 'f-msg')
@@ -55,7 +55,7 @@ def build():
 
     yk = yb + 76                    # the keys, each over its command
     ys = yk + 62
-    f.group(MX, yk - 22, W - 2 * MX, 'THE COMMANDS', 'one request, sent in this order; each key over its command')
+    f.group(MX, yk - 22, W - 2 * MX, 'THE COMMANDS', 'one PUT, its commands sent in this order; each key over its command')
     chips = {}
     for key, value, slot in BODY:
         text = '"%s": %s' % (key, value)

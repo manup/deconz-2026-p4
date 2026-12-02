@@ -29,7 +29,7 @@ def build():
     seq.msg('gw', 'client', '[{"success": {"/lights/5/state/bri": 254}}]', 'the commands taken, not yet done', back=True,
             amber=True)
     seq.msg('gw', 'light', 'Move to Level, 254', 'as soon as the light may be sent to')
-    seq.msg('light', 'gw', 'APS confirm', 'the frame is on its way', back=True)
+    seq.msg('light', 'gw', 'APS confirm', 'the APS request was sent', back=True)
     seq.msg('client', 'gw', 'GET /lights/5')
     seq.msg('gw', 'client', '"state": {"bri": 180, ...}', 'what the light said last', back=True)
     seq.msg('light', 'gw', 'Report Attributes, level 254', 'at the light\'s pace, or when read', back=True)
