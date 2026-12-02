@@ -10,14 +10,14 @@
 
 /* A chosen device's panel, the map's and the plan's: the device first as its user sees it,
    its name, what it is, when it was last heard, its controls and its values; its name to
-   change; its pin, to let go; its Delete; and below them what the page adds, the map its
-   network part.
+   change; its pin, to let go where the page lets it go; its Delete; and below them what the
+   page adds, the map its network part. A cross closes it.
 
    The name is changed by its device's first sub-device, a light's or a sensor's, whose name
    is the device's (PUT /lights/<uniqueid> or /sensors/<uniqueid>), 1 to 32 characters;
    onRenamed is told the new name once the REST API took it. */
 
-import {h, setText} from '../dom.js';
+import {h, setText, svg} from '../dom.js';
 import {span} from '../format.js';
 import {deviceReadings} from '../values.js';
 import {drawControls} from './device-controls.js';
@@ -47,11 +47,12 @@ export function renameCall(described, name) {
 
 /* The panel of one device: {elements, draw(now, device, state), setPinned(isPinned), setName(name)}.
    model: {name, sub, device, isCoordinator, extra}, extra the elements below the rest;
-   loader the page's command loader (device-controls.js). */
+   loader the page's command loader (device-controls.js); without onUnpin, no pin is shown. */
 export function devicePanel({api, loader, model, onClose, onUnpin, onRenamed}) {
     const device = model.device;
     const title = h('h3', {class: 'net-panel-title'}, model.name);
-    const close = h('button', {type: 'button', class: 'button net-close'}, 'Close');
+    const close = h('button', {type: 'button', class: 'net-close', 'aria-label': 'Close', title: 'Close'},
+                    svg('svg', {viewBox: '0 0 16 16', 'aria-hidden': 'true'}, svg('path', {d: 'M4 4l8 8M12 4l-8 8'})));
     const renameButton = h('button', {type: 'button', class: 'button net-rename'}, 'Rename');
     const input = h('input', {type: 'text', class: 'net-name-input', maxlength: String(NAME_MAX), 'aria-label': 'Name',
                               spellcheck: 'false', autocomplete: 'off'});
@@ -169,7 +170,7 @@ export function devicePanel({api, loader, model, onClose, onUnpin, onRenamed}) {
         },
 
         setPinned(isPinned) {
-            parts.pin.hidden = !isPinned;
+            parts.pin.hidden = !isPinned || !onUnpin;
         },
 
         /* A name heard since, unless one is being typed. */

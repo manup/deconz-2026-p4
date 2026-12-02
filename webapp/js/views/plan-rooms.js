@@ -9,8 +9,8 @@
  */
 
 /* The Plan page's rooms beside the plan: a row a room, all of them first, each its room
-   drawn small as the plan stands, its name and a line of what its devices say. A press on a
-   row asks for its room to be shown; the room most in view is marked current. */
+   drawn small as the plan stands and its name. A press on a row asks for its room to be
+   shown; the room most in view is marked current. */
 
 import {h, keyed, setText} from '../dom.js';
 
@@ -30,22 +30,18 @@ export function create({onPick}) {
     return {
         element: list,
 
-        /* The rows, [{key, name, parts}], each room's picture painted by paintThumb(key, canvas);
-           its line's parts each kept whole on a line. */
+        /* The rows, [{key, name}], each room's picture painted by paintThumb(key, canvas). */
         draw(rooms, paintThumb) {
             keyed(list, rooms, () => {
                 const thumb = h('canvas', {class: 'plan-room-thumb', 'aria-hidden': 'true'});
-                const button = h('button', {type: 'button', class: 'plan-room'}, thumb,
-                                 h('span', {class: 'plan-room-name'}), h('span', {class: 'plan-room-line'}));
+                const button = h('button', {type: 'button', class: 'plan-room'}, thumb, h('span', {class: 'plan-room-name'}));
                 button.addEventListener('click', () => onPick(button.dataset.key));
                 return h('li', {}, button);
             }, (li, room) => {
                 const button = li.firstChild;
-                const [thumb, name, line] = button.children;
+                const [thumb, name] = button.children;
                 button.dataset.key = room.key;
                 setText(name, room.name);
-                line.replaceChildren(...room.parts.flatMap((part, i) =>
-                    [i > 0 ? ' ' : '', h('span', {}, i < room.parts.length - 1 ? part + ' ·' : part)]));
                 paintThumb(room.key, thumb);
             });
             drawCurrent();

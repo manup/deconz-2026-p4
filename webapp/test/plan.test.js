@@ -11,7 +11,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {BACKOFF_MS, ChangeStream, LINK_CLASSID, bindingsOf, callsOf, changeOf, graphicOf, inputsOf, isGraphicName, isLit, planFiles,
-        roomFacts, roomParts, summaryOf, isSwitchable, withChange} from '../js/plan.js';
+        summaryOf, isSwitchable, withChange} from '../js/plan.js';
 
 test('an instance\'s resources by its chain, of the plan named and the links of its class alone', () => {
     const links = {
@@ -158,28 +158,6 @@ test('a plan and every file it names, to any depth; one that cannot be read is n
     assert.deepEqual([...found.names], ['plan/ground', 'mark/light', 'opening/door']);
     assert.deepEqual(asked, ['plan/ground', 'mark/light', 'opening/door'], 'each once, nothing else');
     await assert.rejects(planFiles(docOf, 'plan/none'), 'the plan\'s own failure is the promise\'s');
-});
-
-test('a room\'s devices said together: its lights on, a plug not one, the mean climate, someone there, open', () => {
-    const known = new Map([
-        ['/lights/1', {type: 'Extended color light', state: {on: true, bri: 200}}],
-        ['/lights/2', {type: 'Color temperature light', state: {on: false}}],
-        ['/lights/3', {type: 'On/Off plug-in unit', state: {on: true}}],
-        ['/lights/4', {type: 'Range extender', state: {}}],
-        ['/sensors/5', {state: {temperature: 2040, humidity: 6150}}],
-        ['/sensors/6', {state: {temperature: 2000, presence: true}}],
-        ['/sensors/7', {state: {open: false}}],
-    ]);
-    const facts = roomFacts([['/lights/1'], ['/lights/2'], ['/lights/3'], ['/lights/4'], ['/sensors/5'], ['/sensors/6', '/sensors/5'],
-                             ['/sensors/7'], ['/sensors/99']], known);
-    assert.deepEqual(facts, {lights: 2, on: 1, temperature: 2020, humidity: 6150, presence: true, open: false});
-    assert.deepEqual(roomParts(facts, 8, false), ['1 of 2 lights on', '20.2 °C', '62 %', 'presence']);
-    assert.deepEqual(roomParts(facts, 8, true), ['8 devices', '1 of 2 lights on'], 'of all the rooms: no mean climate');
-
-    const quiet = roomFacts([['/lights/2'], ['/sensors/7']], new Map([...known, ['/sensors/7', {state: {open: true}}]]));
-    assert.deepEqual(roomParts(quiet, 2, false), ['lights off', 'open']);
-    assert.deepEqual(roomParts(roomFacts([['/lights/4']], known), 1, false), ['1 device'], 'nothing said: counted');
-    assert.deepEqual(roomParts(roomFacts([], known), 0, false), ['no devices']);
 });
 
 test('a mark is lit while its light or plug is on or someone is there', () => {

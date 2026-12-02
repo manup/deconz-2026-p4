@@ -32,15 +32,14 @@
    device to its destination's, by their network addresses in the snapshot, the
    coordinator's the gateway mark's.
 
-   A mark chosen on the plan shows its device's panel beside it, the map's (device-panel.js):
-   its state, its controls, its name to change, its pin to let go; with none chosen there is
-   no panel. Each room's row in the list beside the plan says what its marks' devices say
-   together, all the rooms' their devices and lights. The names on the plan are shown or
-   hidden by the view's toggle, the choice kept in the browser. */
+   A mark chosen on the plan shows its device's panel over the plan's edge, the map's
+   (device-panel.js): its state, its controls, its name to change; with none chosen there is
+   no panel. The names on the plan are shown or hidden by the view's toggle, the choice kept
+   in the browser. */
 
 import * as view from '../views/plan.js';
 import {read} from '../grph.js';
-import {ChangeStream, bindingsOf, callsOf, inputsOf, isLit, isSwitchable, planFiles, roomFacts, roomParts, summaryOf,
+import {ChangeStream, bindingsOf, callsOf, inputsOf, isLit, isSwitchable, planFiles, summaryOf,
         withChange} from '../plan.js';
 import {markDevices, marksOf, toMap, toPlan} from '../places.js';
 import {ApsStream} from '../aps.js';
@@ -137,11 +136,6 @@ export const page = {
                 drawPanel();
             },
             onNames: storeNames,
-            /* a room's line, in parts: what the devices of its marks say together */
-            describeRoom(chains, isAll) {
-                const sets = chains.map((chain) => bindings.get(chain)).filter(Boolean);
-                return roomParts(roomFacts(sets, known), chains.filter((chain) => devices.has(chain)).length, isAll);
-            },
         });
 
         const inputsFor = (resources) => Object.assign({}, ...resources.map((r) => inputsOf(known.get(r))));
@@ -273,9 +267,6 @@ export const page = {
                         drawing.select(null);
                         drawPanel();
                         drawing.focusList();
-                    },
-                    onUnpin() {
-                        api.unpin(placedKey(chosen)).then(() => readPlaces()).catch((error) => say(error.message));
                     },
                     onRenamed: () => refresh(),
                 });

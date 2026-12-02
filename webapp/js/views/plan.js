@@ -91,7 +91,7 @@ const NAMES_MS = 220;                   /* the names going or coming, the state 
 const NAME_PX = 15;                     /* the state's line below the name's */
 const LINE_PX = 14;                     /* a label's last line */
 
-export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom, reducedMotion}) {
+export function create(root, {onEvent, onPlace, onSelect, onNames, reducedMotion}) {
     const canvas = h('canvas', {class: 'plan-canvas', role: 'img', tabindex: '0',
                                 'aria-label': 'Floor plan. Arrow keys move it, plus and minus zoom, 0 shows every room.'});
     /* a control's face: an icon, or the names' letters */
@@ -116,9 +116,10 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
     const note = h('p', {class: 'plan-note', role: 'status', hidden: true});
     const rail = roomList.create({onPick: (key) => (key === ALL ? fitAll() : showRoom(key))});
     const panel = h('aside', {class: 'net-panel plan-panel', 'aria-label': 'Plan details'});
-    const side = h('div', {class: 'plan-side', hidden: true}, panel);
-    const layout = h('div', {class: 'plan-body'}, h('div', {class: 'plan-rail'}, rail.element),
-                     h('div', {class: 'plan-figure'}, frameBox), side);
+    const side = h('div', {class: 'plan-side'}, panel);
+    const figure = h('div', {class: 'plan-figure'}, frameBox, side);
+    const layout = h('div', {class: 'plan-body'}, h('div', {class: 'plan-rail'}, rail.element), figure);
+    side.inert = true;
     root.append(note, layout, says);
     namesButton.setAttribute('aria-pressed', 'true');
 
@@ -313,8 +314,8 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
         }, RAIL_MS);
     }
 
-    /* Each room's row: its devices, the marks whose places its floor holds, said by the
-       page; all of them first. */
+    /* Each room's row, all of them first, its picture's dots the marks whose places its
+       floor holds. */
     function drawRail() {
         if (!doc || ops.length === 0 || !shown)
             return;
@@ -329,7 +330,7 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
         }
 
         const rows = [{key: ALL, name: 'All rooms', box}, ...rooms];
-        rail.draw(rows.map((row) => ({key: row.key, name: row.name, parts: describeRoom ? describeRoom(held.get(row.key), row.key === ALL) : []})),
+        rail.draw(rows.map((row) => ({key: row.key, name: row.name})),
                   (key, thumb) => paintThumb(rows.find((row) => row.key === key).box, held.get(key), at, thumb));
     }
 
@@ -1141,12 +1142,13 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
                 first.focus();
         },
 
-        /* Where the page puts the chosen device's panel, shown beside the plan while asked. */
+        /* Where the page puts the chosen device's panel, slid in over the plan's edge while
+           asked, the plan left where it is. */
         panel,
 
         showPanel(isShown) {
-            side.hidden = !isShown;
-            setClass(layout, 'has-panel', isShown);
+            side.inert = !isShown;
+            setClass(figure, 'has-panel', isShown);
         },
 
         /* Each mark's name and state, by its chain: {name, state, attention, isLit}, isLit its
