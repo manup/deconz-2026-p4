@@ -3248,6 +3248,28 @@ static const char s_ddfMotionScripted[] =
     "\"cmd\": \"0x42\", \"eval\": \"Item.val = true; R.item('config/duration').val = ZclFrame.at(0)\"}}, "
     "{\"name\": \"config/duration\"}, {\"name\": \"state/lastupdated\"}]}]}";
 
+/* device i's sub-device r's item of name, as a setter takes it; 0 for none */
+static ModelItem *testItemAt(uint32_t i, uint32_t r, const char *name)
+{
+    const ModelDevice *device = testDevice(i);
+    const ModelResource *resource;
+    uint32_t k;
+
+    if (!device || r >= device->resourceCount)
+        return 0;
+
+    resource = &s_test.model.resources[device->firstResource + r];
+
+    for (k = 0; k < resource->itemCount; k++)
+    {
+        if (DcStr_EqualText(DcAtoms_Text(s_test.model.atoms, s_test.model.items[resource->firstItem + k].def->name),
+                            name))
+            return &s_test.model.items[resource->firstItem + k];
+    }
+
+    return 0;
+}
+
 /* device i's item of name, its own beside it */
 static const ModelItem *testMotionItem(uint32_t i, const char *name)
 {
@@ -3344,7 +3366,7 @@ static void testDurationReset(void)
     presence = testMotionItem(1, "state/presence");
     vibration = testMotionItem(1, "state/vibration");
     lastupdated = testMotionItem(1, "state/lastupdated");
-    duration = (ModelItem *)testMotionItem(1, "config/duration");
+    duration = testItemAt(1, 0, "config/duration");
     CHECK(presence && vibration && lastupdated && duration && duration->number == 60,
           "matched, its duration its generic item's default");
 
@@ -3460,16 +3482,30 @@ static void testReport16(uint32_t i, uint16_t cluster, uint8_t type, uint16_t nu
     (void)Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
 }
 
-/* the climate sensor's offset set to number by a client */
-static ModelItemResult testOffset(int64_t number)
+/* device i's climate sensor's item of name */
+static const ModelItem *testClimateItem(uint32_t i, const char *name)
+{
+    return testItemAt(i, 0, name);
+}
+
+/* device i's climate sensor's offset set to number by a client, through the device layer's setter */
+static ModelItemResult testOffsetOf(uint32_t i, int64_t number)
 {
     ModelValue value;
+
+    if (!testItemAt(i, 0, "config/offset"))
+        return MODEL_ITEM_REFUSED;
 
     Dc_memset(&value, 0, sizeof(value));
     value.kind = MODEL_VALUE_NUMBER;
     value.number = (double)number;
-    return Device_SetItem(&s_test.devices, testMutable(1), &s_test.model.resources[testDevice(1)->firstResource],
-                          (ModelItem *)testMotionItem(1, "config/offset"), &value);
+    return Device_SetItem(&s_test.devices, testMutable(i), &s_test.model.resources[testDevice(i)->firstResource],
+                          testItemAt(i, 0, "config/offset"), &value);
+}
+
+static ModelItemResult testOffset(int64_t number)
+{
+    return testOffsetOf(1, number);
 }
 
 /* deCONZ v2's offset at once: a client's config/offset moves state/temperature and state/humidity
@@ -3495,11 +3531,11 @@ static void testOffsetAtOnce(void)
     Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     testSetCommands();
     testInterviewWith(1, "M", "TH1", s_doorSimple, sizeof(s_doorSimple));
-    temperature = testMotionItem(1, "state/temperature");
-    humidity = testMotionItem(1, "state/humidity");
-    CHECK(temperature && humidity && testMotionItem(1, "config/offset"), "matched");
+    temperature = testClimateItem(1, "state/temperature");
+    humidity = testClimateItem(1, "state/humidity");
+    CHECK(temperature && humidity && testClimateItem(1, "config/offset"), "matched");
 
-    if (!temperature || !humidity || !testMotionItem(1, "config/offset"))
+    if (!temperature || !humidity || !testClimateItem(1, "config/offset"))
         return;
 
     testReport16(1, 0x0402, 0x29, 2000);
