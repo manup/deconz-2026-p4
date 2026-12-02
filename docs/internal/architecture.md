@@ -150,15 +150,19 @@ supervisor      component 0 … n-1 started in order, each within its deadline
 - **A network** is kept in prototype 3's tables (`net_state_db.c`). Its keeper
   (`net_keeper.c`) loads it at the start, saves it as `net_save.c` decides (a change
   of identity at once, counters within a quarter of the stack's bank, anything else
-  within 10 minutes) and once more before the stop. The network's own
+  within 10 minutes) and once more before the stop. Every start moves a kept network
+  key's counter on by `NET_START_COUNTER_JUMP` (8192) before the stack's bank
+  (`NetSave_Jump`), so a restart comes back past the frames a run sent while its saves
+  failed, some two hours of them at the bench's rate; a counter without room left for it
+  fails the start (the owner, 2026-12-02). The network's own
   requests are held, queued, against what was written (or loaded, before the run's first
   save), where the network key's counter would come within `NET_SAVE_STACK_RESERVE` (64)
   of passing it plus the bank, so a restart never takes the counter back behind them
   (`Net_Hold`, the owner, 2026-12-02). While saves are written only a burst of traffic
   within one capture reaches it, briefly and untold; every start of a kept network holds
   until its first save.
-  The stack's own frames are not held: they run into the reserve, and past the bank
-  while saves fail for long (`status.md` Z10).
+  The stack's own frames are not held: they run into the reserve and the jump, and past
+  them while saves fail for longer than the jump covers (`status.md` Z10).
 
 ## 5. Where a new part goes
 

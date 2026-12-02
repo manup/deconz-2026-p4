@@ -149,20 +149,43 @@ int NetSave_IsHeld(const Zb_State *written, const Security_KeyState *live, uint3
     return 0;
 }
 
+uint32_t NetSave_RestartPoint(uint32_t written)
+{
+    return written + NET_START_COUNTER_JUMP + ZB_STATE_COUNTER_BANK;
+}
+
 int NetSave_HasPassed(const Zb_State *written, const Security_KeyState *live)
 {
     uint32_t counter;
     uint32_t i;
 
-    /* the next counter to be sent is live's: past the bank once it is beyond it */
+    /* the next counter to be sent is live's: past the restart point once it is beyond it */
     for (i = 0; i < live->keyCount; i++)
     {
         if (netSaveWrittenKey(written, live->keySeqNumber[i], &counter) &&
-            netSaveReached(live->outgoingFrameCounter[i], counter + ZB_STATE_COUNTER_BANK + 1))
+            netSaveReached(live->outgoingFrameCounter[i], NetSave_RestartPoint(counter) + 1))
             return 1;
     }
 
     return 0;
+}
+
+DcStatus NetSave_Jump(Zb_State *state)
+{
+    uint32_t i;
+
+    /* every key judged before any is moved, as the stack judges its bank */
+    for (i = 0; i < state->keyCount; i++)
+    {
+        if (state->keys[i].outgoingFrameCounter >
+            SECURITY_FRAME_COUNTER_LAST - ZB_STATE_COUNTER_BANK - NET_START_COUNTER_JUMP)
+            return DC_ERR_NO_SPACE;
+    }
+
+    for (i = 0; i < state->keyCount; i++)
+        state->keys[i].outgoingFrameCounter += NET_START_COUNTER_JUMP;
+
+    return DC_OK;
 }
 
 int NetSave_IsHoldTold(int isFailing, uint32_t heldMs)

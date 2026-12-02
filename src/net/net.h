@@ -32,15 +32,16 @@
 
    Every request Net_Request takes ends in exactly one NET_EVENT_CONFIRM.
 
-   A restart takes the counters back to what was written plus the stack's bank, and
-   frames sent past that would be dropped as replays. So the caller arms a hold against
+   A restart takes the counters back to what was written plus the stack's bank, and the
+   network keys' by the caller's jump too (NetSave_Jump), and frames sent past that
+   would be dropped as replays. So the caller arms a hold against
    the state last written (Net_Hold), and our requests, secured with the network key,
    wait queued once its counter reaches the hold point (NetSave_IsHeld). Once begun, a
    hold ends only when the caller gives a newer state, a save written, short of it.
    Not held are the frames the stack sends on its own: link status, route discovery,
    relays of others' frames, the APS acknowledgements of devices' frames, and a joiner's
    keys; our requests' APS retries and route discovery are counted in the hold point. The stack's frames run into the reserve it
-   leaves, and past the bank while saves fail for long. */
+   leaves and into the jump, and past it while saves fail for longer than it covers. */
 
 #include <stdint.h>
 #include "zb_stack.h"

@@ -16,6 +16,7 @@
 #include "rt_ids.h"
 #include "lifecycle.h"
 #include "net_msg.h"
+#include "net_save.h"
 #include "net_keeper.h"
 #include "net_actor.h"
 #include "stats.h"
@@ -137,6 +138,17 @@ static void netActorLogScan(const NetScan *scan)
 
     U_sstream_put_str(&line.ss, ", new network on channel ");
     U_sstream_put_longlong(&line.ss, scan->chosenChannel);
+    DcLog_LineEnd(&line);
+}
+
+static void netActorLogJump(void)
+{
+    DcLogLine line;
+
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_NET);
+    U_sstream_put_str(&line.ss, "network 0's frame counter moved on by ");
+    U_sstream_put_ulonglong(&line.ss, NET_START_COUNTER_JUMP);
+    U_sstream_put_str(&line.ss, " at its start");
     DcLog_LineEnd(&line);
 }
 
@@ -431,6 +443,10 @@ static void netActorStartNet(const NetSaved *saved)
         return;
     }
 
+    /* a kept network starts from its state as the keeper jumped it */
+    if (saved)
+        netActorLogJump();
+
     if (s_netActor.config.hasStore)
         NetKeeper_Started(&s_netActor.keeper);
 }
@@ -503,6 +519,9 @@ static void netActorOnJobDone(uint16_t tag, DcStatus status)
         netActorStartNet(0);
     else if (result == NET_KEEPER_UNREADABLE && s_netActor.phase == NET_ACTOR_LOADING)
         netActorFail("network 0's saved state cannot be read; no new network is formed over it");
+    else if (result == NET_KEEPER_COUNTER_FULL && s_netActor.phase == NET_ACTOR_LOADING)
+        netActorFail("network 0's frame counter has no room left to move on at its start; its network key must "
+                     "be switched");
     else if (result == NET_KEEPER_FINAL_SAVED && s_netActor.phase == NET_ACTOR_SAVING)
         netActorStopNet();
 }

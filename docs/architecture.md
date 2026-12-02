@@ -44,7 +44,7 @@ Each module is a library that links only the modules below it.
 
 **model** is the data about the devices, and what of it is saved in zll.db. It is plain data. It reports what changed and sends nothing itself.
 
-**net** runs one Zigbee network. It owns the Zigbee stack and the radio and knows nothing about devices. It saves the network's state in zll.db, so the network comes back after a restart. It holds its own requests before its frame counter runs past what a restart would come back to; the stack's own frames are not held.
+**net** runs one Zigbee network. It owns the Zigbee stack and the radio and knows nothing about devices. It saves the network's state in zll.db, so the network comes back after a restart. At every start it moves its frame counter on past what the last run may have sent unsaved, and while saves fail it holds its own requests; the stack's own frames are not held.
 
 **zcl** and **zdp** turn frames into fields and back. zcl handles the Cluster Library's frames, which read, write and report a device's attributes and carry its commands. zdp handles the device profile's frames, which describe a device and bind it. Both keep nothing and send nothing.
 

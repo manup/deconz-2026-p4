@@ -14,11 +14,15 @@
      first    no network is kept: one is formed, written once it is up and again
               before the stop
      second   the kept network comes back, the same PAN and extended PAN, and its
-              outgoing frame counter is kept moved forward by the stack's bank
+              outgoing frame counter is kept moved forward by the start's jump and
+              the stack's bank
      held     while every save of network 0 fails (a trigger of the suite's
               refuses it, and a read is not refused), the kept network comes
               back: a request is held, unsent, and goes out once the trigger is
               dropped and a save is written
+     spent    a kept network whose frame counter has no room left for the start's
+              jump and the stack's bank fails the start, and nothing is written
+              over it
      damaged  a kept network that cannot be read fails the start, and nothing is
               formed over it
 
@@ -37,6 +41,7 @@
 #include "stats.h"
 #include "net_actor.h"
 #include "net_msg.h"
+#include "net_save.h"
 #include "sim.h"
 
 #define TEST_CLIENT RT_ACTOR_TEST_FIRST
@@ -353,6 +358,7 @@ static void testFirst(const char *path)
     kept = testReadKept(path);
     CHECK(kept.isKept && kept.panId == s_test.up.panId && (uint64_t)kept.extendedPanId == s_test.up.extendedPanId,
           "and is kept, its PAN and extended PAN as it came up");
+    CHECK(kept.counter >= 0 && kept.counter < NET_START_COUNTER_JUMP, "its frame counter from nothing, not jumped");
 }
 
 static void testSecond(const char *path)
@@ -367,8 +373,9 @@ static void testSecond(const char *path)
     CHECK(s_test.up.panId == before.panId && s_test.up.extendedPanId == (uint64_t)before.extendedPanId,
           "as the same network, not a new one");
     after = testReadKept(path);
-    CHECK(after.counter >= before.counter + ZB_STATE_COUNTER_BANK,
-          "its outgoing frame counter is kept moved forward by the bank, never behind what was sent");
+    CHECK(after.counter >= (int64_t)NetSave_RestartPoint((uint32_t)before.counter),
+          "it ran from at least the jump and the bank past what was saved, and was saved again from there");
+    CHECK(after.counter < before.counter + 2 * NET_START_COUNTER_JUMP, "moved on by one jump, not more");
 }
 
 static void testHeld(const char *path)
@@ -382,13 +389,30 @@ static void testHeld(const char *path)
     CHECK(testRun(path, 1), "the process runs");
     CHECK(s_test.isUp && !s_test.hasFailed, "the kept network comes up: it can be read");
     CHECK(s_test.phase == TEST_PHASE_RELEASED && !s_test.isConfirmedWhenHeld,
-          "once a save failed, a request is held and not confirmed: what was loaded lies a bank behind");
+          "once a save failed, a request is held and not confirmed: what was loaded lies the jump and a bank behind");
     CHECK(s_test.holdsWhenHeld == 1, "the hold is told and counted once");
     CHECK(s_test.isTakenAgain, "saves are taken again");
     CHECK(s_test.confirms == 1 && s_test.confirm.tag == TEST_TAG_HELD && s_test.confirm.status == NET_CONFIRM_SUCCESS,
           "a save is written and the request goes out, confirmed once");
     after = testReadKept(path);
-    CHECK(after.counter >= before.counter + ZB_STATE_COUNTER_BANK, "and the counter kept is the one the run went on from");
+    CHECK(after.counter >= (int64_t)NetSave_RestartPoint((uint32_t)before.counter),
+          "and the counter kept is the one the run went on from, the jump and the bank past what was loaded");
+}
+
+static void testSpent(const char *path)
+{
+    const uint32_t spent = SECURITY_FRAME_COUNTER_LAST - ZB_STATE_COUNTER_BANK - NET_START_COUNTER_JUMP + 1;
+    char sql[96];
+    TestKept before;
+    TestKept kept;
+
+    before = testReadKept(path);
+    snprintf(sql, sizeof(sql), "UPDATE net_key SET counter = %u WHERE net = 0", (unsigned)spent);
+    CHECK(before.isKept && testExec(path, sql), "the kept network's counter set one past the last with room for the jump");
+    CHECK(testRun(path, 0), "the process runs");
+    CHECK(!s_test.isUp && s_test.hasFailed, "a kept network whose counter cannot move on by the jump fails the start");
+    kept = testReadKept(path);
+    CHECK(kept.counter == spent && kept.panId == before.panId, "and nothing is formed or written over it");
 }
 
 static void testDamaged(const char *path)
@@ -418,6 +442,8 @@ int main(int argc, char **argv)
         testSecond(argv[2]);
     else if (strcmp(argv[1], "held") == 0)
         testHeld(argv[2]);
+    else if (strcmp(argv[1], "spent") == 0)
+        testSpent(argv[2]);
     else if (strcmp(argv[1], "damaged") == 0)
         testDamaged(argv[2]);
     else

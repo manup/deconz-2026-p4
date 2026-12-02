@@ -17,6 +17,10 @@
    one being written, and the last one the store confirmed, which the policy compares
    with; a buffer lent is not touched until its job is answered.
 
+   The state loaded is taken as written, as it is on disk; the one the network starts
+   from has its network keys' counters moved on by the jump (NetSave_Jump), and a
+   start whose counter has no room for it fails.
+
    The network's hold is always armed against the state last written, the one loaded
    until a save of the run is written (Net_Hold): our requests wait once a counter
    reaches the hold point. The keeper watches the counters itself, so a hold is seen
@@ -50,7 +54,9 @@ typedef enum NetKeeperResult
     NET_KEEPER_LOADED = 1,          /* NetKeeper_Loaded holds the network to come back */
     NET_KEEPER_NOTHING_SAVED = 2,   /* no network is kept: a new one is formed */
     NET_KEEPER_UNREADABLE = 3,      /* one is kept but cannot be read: none may be formed over it */
-    NET_KEEPER_FINAL_SAVED = 4      /* the last save before the stop is done, or failed and told */
+    NET_KEEPER_FINAL_SAVED = 4,     /* the last save before the stop is done, or failed and told */
+    NET_KEEPER_COUNTER_FULL = 5     /* one is kept but a network key's counter has no room for the
+                                       jump: it cannot start, and none may be formed over it */
 } NetKeeperResult;
 
 /* The keeper's calls on the store and the network: the actor's give them to
@@ -109,9 +115,9 @@ typedef struct NetKeeper
     uint32_t holdSinceMs;
     uint32_t told;              /* NET_KEEPER_TELL_* not yet taken */
     NetKeeperStats stats;
-    NetSaved loaded;
+    NetSaved loaded;            /* as read, then as the network starts from it: jumped */
     NetSaved lent;
-    NetSaved written;           /* the last state the store confirmed, or loaded */
+    NetSaved written;           /* the last state the store confirmed, or loaded as read */
     NetSaved current;
 } NetKeeper;
 

@@ -373,7 +373,7 @@ static uint32_t testCount(NetEventType type)
 }
 
 /* The proof of the store's job: the coordinator, its link to the router settled,
-   stops and comes back from what was written, and the router, which never stopped,
+   stops and comes back from what was written, jumped, and the router, which never stopped,
    goes on talking to it at once and without a rejoin, its frames and the
    coordinator's accepted on both sides. */
 static void testRestartKeepsNetwork(void)
@@ -381,6 +381,7 @@ static void testRestartKeepsNetwork(void)
     static NetSaved captured;
     static NetSaved loaded;
     const NetEvent *joined;
+    Security_KeyState live;
     NetInfo first;
     SqlDb *db;
 
@@ -402,6 +403,7 @@ static void testRestartKeepsNetwork(void)
     CHECK(NetStateDb_Write(db, 0, &captured) == DC_OK && NetStateDb_Read(db, 0, &loaded) == DC_OK,
           "written to the database and read back");
     Sql_Close(db);
+    CHECK(NetSave_Jump(&loaded.state) == DC_OK, "its counters jumped, as the keeper does at a start");
 
     Net_Stop(&s_test.net);
     testRunUntilState(NET_STATE_STOPPED, 1000);
@@ -414,6 +416,9 @@ static void testRestartKeepsNetwork(void)
     CHECK(Net_State(&s_test.net) == NET_STATE_UP, "and comes up");
     CHECK(testLast(NET_EVENT_STATE)->info.panId == first.panId &&
           testLast(NET_EVENT_STATE)->info.extendedPanId == first.extendedPanId, "as the same network");
+    Net_Counters(&s_test.net, &live);
+    CHECK(live.outgoingFrameCounter[0] >= NetSave_RestartPoint(captured.state.keys[0].outgoingFrameCounter),
+          "its network key's counter at least the jump and the bank past what was written");
 
     CHECK(testRouterAnswers(joined->joined.networkAddress, 21, 0x62),
           "at once the router answers the restored coordinator, every frame accepted both ways");
@@ -512,8 +517,13 @@ static void testHeldForASave(void)
     CHECK(Net_Capture(&s_test.net, &written) == DC_OK, "a save of the network as it runs");
     testWrittenEarlier(&written, ZB_STATE_COUNTER_BANK + 1);
     Net_Hold(&s_test.net, &written);
+    CHECK(Net_IsHolding(&s_test.net) && !testHasPassed(&written),
+          "one written a bank and a frame behind leaves it held, though a restart's jump still covers it");
+    CHECK(Net_Capture(&s_test.net, &written) == DC_OK, "a save of the network as it runs");
+    testWrittenEarlier(&written, NET_START_COUNTER_JUMP + ZB_STATE_COUNTER_BANK + 1);
+    Net_Hold(&s_test.net, &written);
     CHECK(Net_IsHolding(&s_test.net) && testHasPassed(&written),
-          "one written a bank and a frame behind leaves it held, and says the counter passed what a restart comes back to");
+          "one written the jump, a bank and a frame behind says the counter passed what a restart comes back to");
     CHECK(Net_Capture(&s_test.net, &written) == DC_OK, "a save of the network as it runs");
     Net_Hold(&s_test.net, &written);
     CHECK(!Net_IsHolding(&s_test.net), "ends the hold");

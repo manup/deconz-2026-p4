@@ -188,7 +188,8 @@ void NetKeeper_HeldOut(NetKeeper *keeper)
         netKeeperTellHold(keeper);
 }
 
-/* What was loaded is what the store holds, and what a restart would go back to. */
+/* What was loaded is what the store holds, and what a restart would go back to; the
+   network starts from it jumped. */
 static NetKeeperResult netKeeperOnLoaded(NetKeeper *keeper, DcStatus status, uint32_t nowMs)
 {
     if (status == DC_OK)
@@ -196,6 +197,10 @@ static NetKeeperResult netKeeperOnLoaded(NetKeeper *keeper, DcStatus status, uin
         keeper->written = keeper->loaded;
         keeper->hasWritten = 1;
         keeper->writtenAtMs = nowMs;
+
+        if (NetSave_Jump(&keeper->loaded.state) != DC_OK)
+            return NET_KEEPER_COUNTER_FULL;
+
         return NET_KEEPER_LOADED;
     }
 

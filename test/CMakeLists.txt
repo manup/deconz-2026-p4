@@ -326,14 +326,19 @@ set(NET_STORE_DB ${CMAKE_CURRENT_BINARY_DIR}/integration_net_store.db)
 add_test(NAME integration.net_store.first COMMAND integration_net_store first ${NET_STORE_DB})
 add_test(NAME integration.net_store.second COMMAND integration_net_store second ${NET_STORE_DB})
 add_test(NAME integration.net_store.held COMMAND integration_net_store held ${NET_STORE_DB})
+add_test(NAME integration.net_store.spent COMMAND integration_net_store spent ${NET_STORE_DB})
 add_test(NAME integration.net_store.damaged COMMAND integration_net_store damaged ${NET_STORE_DB})
 set_tests_properties(integration.net_store.first PROPERTIES FIXTURES_SETUP net_store_kept)
 set_tests_properties(integration.net_store.second PROPERTIES FIXTURES_REQUIRED net_store_kept FIXTURES_SETUP net_store_second)
 set_tests_properties(integration.net_store.held PROPERTIES FIXTURES_REQUIRED "net_store_kept;net_store_second"
     FIXTURES_SETUP net_store_held)
-set_tests_properties(integration.net_store.damaged PROPERTIES FIXTURES_REQUIRED "net_store_kept;net_store_second;net_store_held")
+set_tests_properties(integration.net_store.spent PROPERTIES FIXTURES_REQUIRED
+    "net_store_kept;net_store_second;net_store_held" FIXTURES_SETUP net_store_spent)
+set_tests_properties(integration.net_store.damaged PROPERTIES FIXTURES_REQUIRED
+    "net_store_kept;net_store_second;net_store_held;net_store_spent")
 set_tests_properties(integration.net_store.first integration.net_store.second integration.net_store.held
-    integration.net_store.damaged PROPERTIES LABELS integration TIMEOUT 20 RESOURCE_LOCK net_store_db)
+    integration.net_store.spent integration.net_store.damaged PROPERTIES LABELS integration TIMEOUT 20
+    RESOURCE_LOCK net_store_db)
 
 # The process itself: its options, its signals, its stop and its exit codes, always on a data
 # directory of its own and without an RCP
