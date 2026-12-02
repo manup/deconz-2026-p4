@@ -481,12 +481,14 @@ static void testHeldForASave(void)
     testWrittenEarlier(&written, ZB_STATE_COUNTER_BANK - NET_SAVE_STACK_RESERVE);
     sent = Net_Stats(&s_test.net)->apsSent;
     request = testNodeDescRequest(31, nwk, 0x72);
+    request.isResent = 1;
     CHECK(testRequest(&request) == DC_OK, "at the hold point a request is still taken");
     testRunFor(TEST_ANSWER_WITHIN_MS);
     CHECK(Net_IsHolding(&s_test.net), "but waits, and the network says it holds");
     CHECK(Net_Stats(&s_test.net)->apsSent == sent && Net_Outstanding(&s_test.net) == 1 && !testConfirmOf(31),
           "queued: never handed to the stack, nor confirmed");
     request = testNodeDescRequest(32, nwk, 0x73);
+    request.isResent = 1;
     testRequest(&request);
     testRunFor(1000);
     CHECK(Net_Outstanding(&s_test.net) == 2 && Net_Stats(&s_test.net)->requestsHeld == 2, "a second one waits behind it");
@@ -514,9 +516,10 @@ static void testHeldForASave(void)
     CHECK(Net_Capture(&s_test.net, &written) == DC_OK, "captured once more");
     testWrittenEarlier(&written, ZB_STATE_COUNTER_BANK - NET_SAVE_STACK_RESERVE);
     request = testNodeDescRequest(33, nwk, 0x74);
+    request.isResent = 1;
     testRequest(&request);
     testRunFor(NET_HELD_TIMEOUT_MS - 500);
-    CHECK(!testConfirmOf(33), "one held waits until its held deadline");
+    CHECK(!testConfirmOf(33), "one held, which its client sends again, waits until its held deadline");
     testRunFor(1000);
     CHECK(testConfirmOf(33) && testConfirmOf(33)->confirm.status == NET_CONFIRM_HELD,
           "and leaves at it as held, long before it would time out");
@@ -524,6 +527,100 @@ static void testHeldForASave(void)
           Net_Stats(&s_test.net)->requestsExpired == 0, "each request held counted once, the one that left so too");
     Net_Hold(&s_test.net, 0);
     CHECK(!Net_IsHolding(&s_test.net), "a hold disarmed ends it");
+    testCheckOneConfirmEach();
+}
+
+/* A request whose client never sends it again, an answer or a groupcast the client was
+   told is done, is not given up at the held deadline: it waits for the network's own,
+   and goes out once a save ends the hold in time. */
+static void testHeldNotResent(void)
+{
+    static NetSaved written;
+    const NetEvent *joined;
+    NetDataRequest request;
+    uint16_t nwk;
+
+    testSetUp(1);
+    joined = testJoinRouter();
+    CHECK(joined != 0, "the router joins");
+
+    if (!joined)
+        return;
+
+    nwk = joined->joined.networkAddress;
+    CHECK(Net_Capture(&s_test.net, &written) == DC_OK, "captured");
+    testWrittenEarlier(&written, ZB_STATE_COUNTER_BANK - NET_SAVE_STACK_RESERVE);
+    Net_Hold(&s_test.net, &written);
+    request = testNodeDescRequest(34, nwk, 0x75);
+    testRequest(&request);
+    testRunFor(NET_HELD_TIMEOUT_MS + 2000);
+    CHECK(Net_IsHolding(&s_test.net) && !testConfirmOf(34) && Net_Outstanding(&s_test.net) == 1,
+          "held past the held deadline, it is still the network's");
+    CHECK(Net_Capture(&s_test.net, &written) == DC_OK, "a save of the network as it runs");
+    Net_Hold(&s_test.net, &written);
+    testRunFor(TEST_ANSWER_WITHIN_MS);
+    CHECK(testConfirmOf(34) && testConfirmOf(34)->confirm.status == NET_CONFIRM_SUCCESS,
+          "the save ends the hold, and it goes out, once");
+
+    testWrittenEarlier(&written, ZB_STATE_COUNTER_BANK - NET_SAVE_STACK_RESERVE);
+    request = testNodeDescRequest(35, nwk, 0x76);
+    testRequest(&request);
+    testRunFor(NET_REQUEST_TIMEOUT_MS - 500);
+    CHECK(!testConfirmOf(35), "one held with no save written waits for the network's deadline");
+    testRunFor(1000);
+    CHECK(testConfirmOf(35) && testConfirmOf(35)->confirm.status == NET_CONFIRM_HELD &&
+              Net_Stats(&s_test.net)->requestsExpired == 0, "and leaves at it as held, never sent: lost");
+    testCheckOneConfirmEach();
+}
+
+/* Requests held for a save, more than the stack takes at once: the save ends the hold,
+   the stack takes what it has room for, and one still queued, marked held, reaches its
+   held deadline after the hold has ended. It leaves as held, decided by its mark, not
+   by whether the network holds now, so its device does not count it as failed. */
+static void testHeldStillQueued(void)
+{
+    static NetSaved written;
+    NetDataRequest request;
+    uint32_t heldOut;
+    uint32_t queued;
+    uint32_t i;
+    uint32_t startMs;
+
+    testSetUp(0);
+    Net_Start(&s_test.net, &s_test.config, s_test.nowMs);
+    testRunUntilState(NET_STATE_UP, TEST_UP_WITHIN_MS);
+    CHECK(Net_Capture(&s_test.net, &written) == DC_OK, "captured");
+    testWrittenEarlier(&written, ZB_STATE_COUNTER_BANK - NET_SAVE_STACK_RESERVE);
+    Net_Hold(&s_test.net, &written);
+    startMs = s_test.nowMs;
+
+    /* to an address no device has: each stays with the stack while its route is sought */
+    for (i = 0; i < ZB_LIMIT_APS_TX + 4; i++)
+    {
+        request = testNodeDescRequest((uint16_t)(10 + i), 0x1234, (uint8_t)i);
+        request.isResent = 1;
+        testRequest(&request);
+    }
+
+    testRunFor(NET_HELD_TIMEOUT_MS - 1000);
+    CHECK(Net_IsHolding(&s_test.net) && Net_Outstanding(&s_test.net) == ZB_LIMIT_APS_TX + 4 &&
+              Net_Stats(&s_test.net)->requestsHeld == ZB_LIMIT_APS_TX + 4, "all held");
+    CHECK(Net_Capture(&s_test.net, &written) == DC_OK, "a save of the network as it runs");
+    Net_Hold(&s_test.net, &written);
+    testTurn();
+    queued = Net_Outstanding(&s_test.net) - NetFlow_SentCount(&s_test.net.flow);
+    CHECK(!Net_IsHolding(&s_test.net) && NetFlow_SentCount(&s_test.net.flow) > 0 && queued > 0,
+          "the hold ended: the stack takes what it has room for, the rest still queued");
+    heldOut = Net_Stats(&s_test.net)->requestsHeldOut;
+
+    while (s_test.nowMs < startMs + NET_HELD_TIMEOUT_MS + 200)
+        testTurn();
+
+    CHECK(Net_Stats(&s_test.net)->requestsHeldOut == heldOut + queued && Net_Stats(&s_test.net)->requestsExpired == 0,
+          "at the held deadline, each still queued leaves as held, the hold over");
+    CHECK(testLast(NET_EVENT_CONFIRM) && testLast(NET_EVENT_CONFIRM)->confirm.status == NET_CONFIRM_HELD,
+          "confirmed as held, which no device counts as a failure");
+    testRunFor(NET_REQUEST_TIMEOUT_MS);
     testCheckOneConfirmEach();
 }
 
@@ -628,6 +725,8 @@ int main(void)
     testFullAndStopped();
     testRestartKeepsNetwork();
     testHeldForASave();
+    testHeldNotResent();
+    testHeldStillQueued();
     testScan();
     return Harness_Finish("sim.net");
 }

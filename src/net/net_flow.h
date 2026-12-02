@@ -17,7 +17,8 @@
    A request is queued until the stack takes it, then sent until the stack confirms
    it under the tag given here. Every request taken leaves exactly once: confirmed by
    its tag, expired at its deadline, or flushed. One marked held for a save of the
-   network and still queued expires at its earlier held deadline. The table never hands out the tag
+   network and still queued leaves as held: at NET_HELD_TIMEOUT_MS when its client sends
+   it again, else at its deadline. The table never hands out the tag
    the stack keeps for its device object, nor one a sent request still holds. Time
    is a parameter. */
 

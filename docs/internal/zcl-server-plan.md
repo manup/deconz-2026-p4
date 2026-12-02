@@ -60,7 +60,7 @@ function's and not this plan's.
   CIE address (0x0000, 0x0001, 0x0010); write the coordinator's IEEE address to the CIE
   address where it is 0 or all FF, never over another coordinator's; 5 s later an Enroll
   Response unasked; 2 s later read again; enrolled once ZoneState is 1 and the CIE
-  address set; a read or write unanswered in 8 s starts again. deCONZ v2 runs it only when
+  address set; a read or write unanswered in 10 s starts again, past a request held for a save. deCONZ v2 runs it only when
   called: on the zone's frames, on polls during a search, from the binding check.
 
 **IAS ACE, server** (`ias_ace.cpp`). The coordinator is the keypad's panel:

@@ -79,7 +79,7 @@ def build():
 
     yn = y2 + BH + 30
     f.block(XA, yn, W - 2 * MX, 40,
-            'held %d s from taken, without an outcome: confirmed "timed out"; held %d s for a save: "held"'
+            'held %d s from taken: "timed out", or "held" if it waited for a save, %d s if sent again'
             % (timeout, held), None, 'gap')
 
     ly = f.legend(yn + 40 + 36, [('amb', 'the one state that sends'), ('blk', 'a state'),

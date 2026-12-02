@@ -34,9 +34,12 @@
 #define ZCL_SERVER_TOLD_MALFORMED_COMMAND 0x08
 
 #define ZCL_SERVER_ZONE_ID 100              /* legacy's IAS_DEFAULT_ZONE, the same for every zone */
-#define ZCL_SERVER_ZONE_WAIT_MS 8000        /* a read or write unanswered: start again */
+#define ZCL_SERVER_ZONE_WAIT_MS 10000       /* a read or write unanswered: start again */
 #define ZCL_SERVER_ZONE_DELAY_MS 5000       /* before the Enroll Response unasked */
 #define ZCL_SERVER_ZONE_AGAIN_MS 2000       /* after it, before reading again */
+
+/* a zone's read or write held for a save leaves the network before the zone sends it again */
+DC_STATIC_ASSERT(zcl_server_zone_outwaits_held, NET_HELD_TIMEOUT_MS + NET_HELD_MARGIN_MS <= ZCL_SERVER_ZONE_WAIT_MS);
 
 /* legacy's endpoint, as its firmware had it (p3's aps_adapter.cpp, defaultEndpoints) */
 static const uint16_t s_servers[] = { ZCL_CLUSTER_BASIC, ZCL_CLUSTER_ON_OFF, ZCL_CLUSTER_TIME, ZCL_CLUSTER_OTA_UPGRADE,
@@ -610,9 +613,10 @@ static uint8_t zclServerZoneEndpoint(const ModelDevice *device)
 }
 
 /* A frame of zcl_server's own to the zone: IAS Zone, from the coordinator's endpoint to
-   the zone's, its own sequence number; 1 when the network took it. */
+   the zone's, its own sequence number, isResent when the zone's wait sends it again; 1
+   when the network took it. */
 static int zclServerZoneSend(ZclServer *server, const ModelDevice *device, uint8_t frameControl, uint8_t command,
-                             const uint8_t *payload, uint32_t length)
+                             const uint8_t *payload, uint32_t length, int isResent)
 {
     NetDataRequest request;
     uint8_t sequence = 0;
@@ -628,6 +632,7 @@ static int zclServerZoneSend(ZclServer *server, const ModelDevice *device, uint8
     request.profileId = ZCL_PROFILE_HA;
     request.clusterId = ZCL_CLUSTER_IAS_ZONE;
     request.txOptions = NET_TX_OPTION_ACK;
+    request.isResent = (uint8_t)(isResent != 0);
     request.asduLength = (uint16_t)ZclCodec_Command(frameControl, 0, sequence, command, payload, length, request.asdu,
                                                     NET_ASDU_MAX);
     return zclServerSend(server, device, &request);
@@ -677,7 +682,7 @@ void ZclServer_Enroll(ZclServer *server, const ModelDevice *device, uint32_t now
     {
     case ZCL_SERVER_ZONE_READ:
         if (zclServerZoneSend(server, device, ZCL_FC_DISABLE_DEFAULT_RESPONSE, ZCL_CMD_READ_ATTRIBUTES, read,
-                              sizeof(read)))
+                              sizeof(read), 1))
             zclServerZoneEnter(zone, ZCL_SERVER_ZONE_WAIT_READ, nowMs);
         break;
 
@@ -700,7 +705,7 @@ void ZclServer_Enroll(ZclServer *server, const ModelDevice *device, uint32_t now
             write[3 + i] = (uint8_t)(coordinator >> (8 * i));
 
         if (zclServerZoneSend(server, device, ZCL_FC_DISABLE_DEFAULT_RESPONSE, ZCL_CMD_WRITE_ATTRIBUTES, write,
-                              sizeof(write)))
+                              sizeof(write), 1))
             zclServerZoneEnter(zone, ZCL_SERVER_ZONE_WAIT_WRITE, nowMs);
         break;
 
@@ -714,7 +719,7 @@ void ZclServer_Enroll(ZclServer *server, const ModelDevice *device, uint32_t now
         /* fall through: the Enroll Response is due now */
     case ZCL_SERVER_ZONE_ENROLL:
         if (zclServerZoneSend(server, device, ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_DISABLE_DEFAULT_RESPONSE,
-                              ZCL_CMD_IAS_ZONE_ZONE_ENROLL_RESPONSE, enroll, sizeof(enroll)))
+                              ZCL_CMD_IAS_ZONE_ZONE_ENROLL_RESPONSE, enroll, sizeof(enroll), 0))
             zclServerZoneEnter(zone, ZCL_SERVER_ZONE_WAIT_ENROLL, nowMs);
         break;
 

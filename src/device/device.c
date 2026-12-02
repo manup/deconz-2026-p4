@@ -15,7 +15,7 @@
 #include "device_parse.h"
 #include "device_tag.h"
 
-DC_STATIC_ASSERT(device_interview_outwaits_held, NET_HELD_TIMEOUT_MS < INTERVIEW_CONFIRM_WITHIN_MS);
+DC_STATIC_ASSERT(device_interview_outwaits_held, NET_HELD_TIMEOUT_MS + NET_HELD_MARGIN_MS <= INTERVIEW_CONFIRM_WITHIN_MS);
 
 DC_STATIC_ASSERT(deviceSlotFitsTag, MODEL_DEVICE_MAX <= DEVICE_TAG_DEVICE_MAX);
 

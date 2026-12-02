@@ -134,9 +134,9 @@ static void testDeadlines(void)
     CHECK(NetFlow_TakeExpired(&s_flow, 0xFFFFFF00 + NET_REQUEST_TIMEOUT_MS, &request), "and is reached on time");
 }
 
-/* Requests held for a save: each marked once, and one still queued leaves as held at
-   its held deadline, before any client's own wait ends; one sent after the hold, by its
-   deadline as any other. */
+/* Requests held for a save: each marked once, and one still queued that its client
+   sends again leaves as held at its held deadline, before the client's own wait ends;
+   one sent after the hold, by its deadline as any other. */
 static void testHeld(void)
 {
     NetDataRequest request;
@@ -144,12 +144,15 @@ static void testHeld(void)
 
     NetFlow_Init(&s_flow);
     request = testRequest(1);
+    request.isResent = 1;
     NetFlow_Take(&s_flow, &request, 1000);
     request = testRequest(2);
+    request.isResent = 1;
     NetFlow_Take(&s_flow, &request, 1000);
     CHECK(!NetFlow_TakeExpired(&s_flow, 1000 + NET_HELD_TIMEOUT_MS, &request), "a request not held keeps its own deadline");
     CHECK(NetFlow_MarkHeld(&s_flow) == 2 && NetFlow_MarkHeld(&s_flow) == 0, "both queued are marked held, each once");
     request = testRequest(3);
+    request.isResent = 1;
     NetFlow_Take(&s_flow, &request, 1000 + NET_HELD_TIMEOUT_MS);
     CHECK(NetFlow_MarkHeld(&s_flow) == 1, "one taken during the hold is marked when it waits");
 
@@ -164,6 +167,23 @@ static void testHeld(void)
     CHECK(NetFlow_TakeExpired(&s_flow, 1000 + NET_REQUEST_TIMEOUT_MS, &request) == NET_FLOW_LEFT_TIMEOUT && request.tag == 1,
           "and the one sent times out at its deadline");
     CHECK(NET_HELD_TIMEOUT_MS < NET_REQUEST_TIMEOUT_MS, "a held request leaves before any would time out");
+}
+
+/* One whose client never sends it again, an answer or a groupcast the client was told
+   is done: held, it waits for the network's own deadline, and leaves as held only then. */
+static void testHeldNotResent(void)
+{
+    NetDataRequest request;
+
+    NetFlow_Init(&s_flow);
+    request = testRequest(4);
+    NetFlow_Take(&s_flow, &request, 1000);
+    CHECK(NetFlow_MarkHeld(&s_flow) == 1, "held");
+    CHECK(!NetFlow_TakeExpired(&s_flow, 1000 + NET_HELD_TIMEOUT_MS, &request) &&
+              !NetFlow_TakeExpired(&s_flow, 1000 + NET_REQUEST_TIMEOUT_MS - 1, &request),
+          "it does not leave at the held deadline, nor before the network's own");
+    CHECK(NetFlow_TakeExpired(&s_flow, 1000 + NET_REQUEST_TIMEOUT_MS, &request) == NET_FLOW_LEFT_HELD && request.tag == 4,
+          "at that, never sent, it leaves as held");
 }
 
 static void testFlushOrder(void)
@@ -189,6 +209,7 @@ int main(void)
     testFull();
     testDeadlines();
     testHeld();
+    testHeldNotResent();
     testFlushOrder();
     return Harness_Finish("net_flow");
 }

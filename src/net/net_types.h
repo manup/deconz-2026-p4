@@ -65,12 +65,15 @@ typedef enum NetConfirmStatus
     NET_CONFIRM_STOPPED = 5,    /* still outstanding when the network stopped */
     NET_CONFIRM_TIMEOUT = 6,    /* no outcome within NET_REQUEST_TIMEOUT_MS */
     NET_CONFIRM_INVALID = 7,    /* the request message did not decode */
-    NET_CONFIRM_HELD = 8        /* never sent: held for a save of the network until NET_HELD_TIMEOUT_MS */
+    NET_CONFIRM_HELD = 8        /* never sent: held for a save of the network until its held deadline */
 } NetConfirmStatus;
 
-/* From taken until a request held for a save leaves as held: shorter than any client's
-   own wait for a confirm or an answer, so none sends it again while the network has it. */
+/* From taken until a request held for a save, one its client sends again, leaves as
+   held: shorter by NET_HELD_MARGIN_MS than any such client's own wait for a confirm or
+   an answer, so none sends it again while the network has it. One its client never
+   sends again waits for the network's own deadline, NET_REQUEST_TIMEOUT_MS. */
 #define NET_HELD_TIMEOUT_MS 8000
+#define NET_HELD_MARGIN_MS 2000     /* the confirm on its way to the client, and the client's next turn */
 
 /* phoscon_rcp's version of the radio's firmware; 0.0.0 not known */
 typedef struct NetVersion
@@ -105,6 +108,7 @@ typedef struct NetDataRequest
     uint16_t clusterId;
     uint8_t txOptions;
     uint8_t radius;             /* 0: the network's default */
+    uint8_t isResent;           /* 1: the client sends it again when no confirm comes in its own time */
     uint16_t asduLength;
     uint8_t asdu[NET_ASDU_MAX];
 } NetDataRequest;

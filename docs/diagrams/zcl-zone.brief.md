@@ -11,5 +11,5 @@ Highlight: ENROLLED; on the site, the state the zone is in, played through a new
 Motion:    one loop of 24 s; the 5 s delay (ZCL_SERVER_ZONE_DELAY_MS) and the 2 s pause
            (ZCL_SERVER_ZONE_AGAIN_MS) run at their length, as if the sensor were heard just as
            each ran out; the frames between them are quicker than drawn
-Left out:  the 8 s timeout's edges (in the band), an Enroll Request's answer (in the band), the
+Left out:  the 10 s timeout's edges (in the band), an Enroll Request's answer (in the band), the
            Status Change Notification, the ACE keypad

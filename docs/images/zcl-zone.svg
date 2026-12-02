@@ -35,7 +35,7 @@
 <text class="f-msg" x="342" y="342" text-anchor="end">2 s passed: read again</text>
 <rect class="f-band" x="24" y="498" width="1024" height="52" rx="3"/>
 <text class="f-sub" x="36" y="518">no timer of its own: a wait ends when the zone is next heard of</text>
-<text class="f-sub" x="36" y="536">a read or write unanswered for 8 s goes back to INIT; an Enroll Request is answered at once, and its Enroll Response no longer due</text>
+<text class="f-sub" x="36" y="536">a read or write unanswered for 10 s goes back to INIT; an Enroll Request is answered at once, and its Enroll Response no longer due</text>
 <g class="mo-zcl-zone-still"><text class="f-sub" x="24" y="578">a new sensor: its CIE address written, then, after a read, the Enroll Response</text></g>
 <g class="mo-zcl-zone mo-zcl-zone-0"><rect class="f-now" x="45" y="203" width="150" height="50" rx="25"/><text class="f-aid" x="120" y="225" text-anchor="middle">INIT</text><text class="f-asub" x="120" y="241" text-anchor="middle">nothing known</text></g>
 <g class="mo-zcl-zone mo-zcl-zone-1"><text class="f-sub" x="24" y="578">a motion sensor joins and is interviewed: its endpoint serves IAS Zone</text></g>

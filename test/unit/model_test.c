@@ -2726,6 +2726,8 @@ static uint32_t testEvents(int type)
 static void testReachable(void)
 {
     const NetDataRequest *asked;
+    uint32_t framesFailed;
+    uint32_t failed;
     uint32_t i;
 
     testInit();
@@ -2747,10 +2749,14 @@ static void testReachable(void)
 
     CHECK(!testDevice(0)->isUnreachable && s_test.model.stats.devicesUnreachable == 0,
           "16 failed, one well, 16 failed: reachable");
+    framesFailed = testDevice(0)->framesFailed;
     testConfirm(asked, NET_CONFIRM_NO_SPACE);
     CHECK(!testDevice(0)->isUnreachable, "one the network had no room for counts not");
+    failed = Device_StateOf(&s_test.devices, testDevice(0))->confirmsFailed;
     testConfirm(asked, NET_CONFIRM_HELD);
-    CHECK(!testDevice(0)->isUnreachable, "nor one it held unsent while its state could not be written");
+    CHECK(!testDevice(0)->isUnreachable && Device_StateOf(&s_test.devices, testDevice(0))->confirmsFailed == failed &&
+              testDevice(0)->framesFailed == framesFailed,
+          "nor one it held unsent while its state could not be written: no failure in a row, no frame failed");
     testConfirm(asked, NET_CONFIRM_FAILED);
     CHECK(testDevice(0)->isUnreachable && s_test.model.stats.devicesUnreachable == 1 &&
           testEvents(MODEL_EVENT_UNREACHABLE) == 1, "the 17th in a row: not reachable, told once");

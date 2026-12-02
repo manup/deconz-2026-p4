@@ -14,7 +14,7 @@
 #include "group.h"
 
 /* a command held for a save leaves the network before a group sends it again */
-DC_STATIC_ASSERT(group_outwaits_held, NET_HELD_TIMEOUT_MS < GROUP_RETRY_MS);
+DC_STATIC_ASSERT(group_outwaits_held, NET_HELD_TIMEOUT_MS + NET_HELD_MARGIN_MS <= GROUP_RETRY_MS);
 
 /* the Groups cluster's commands, client to server and back */
 #define GROUP_CMD_ADD 0x00
@@ -716,6 +716,7 @@ static int groupSend(Groups *groups, const GroupOp *op, const ModelRestId *light
     request.profileId = ZCL_PROFILE_HA;
     request.clusterId = ZCL_CLUSTER_GROUPS;
     request.txOptions = NET_TX_OPTION_ACK;
+    request.isResent = 1;
 
     if (op->kind == GROUP_OP_REMOVE_SCENE)
         request.clusterId = ZCL_CLUSTER_SCENES;

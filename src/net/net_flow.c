@@ -120,7 +120,10 @@ DcStatus NetFlow_Take(NetFlow *flow, const NetDataRequest *request, uint32_t now
     slot->isHeld = 0;
     slot->order = flow->nextOrder;
     slot->deadlineMs = nowMs + NET_REQUEST_TIMEOUT_MS;
-    slot->heldDeadlineMs = nowMs + NET_HELD_TIMEOUT_MS;
+    slot->heldDeadlineMs = slot->deadlineMs;
+
+    if (request->isResent)
+        slot->heldDeadlineMs = nowMs + NET_HELD_TIMEOUT_MS;
     slot->request = *request;
     flow->nextOrder++;
     flow->count++;

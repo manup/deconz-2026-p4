@@ -15,7 +15,7 @@
 #include "device_parse.h"
 #include "device_tag.h"
 
-DC_STATIC_ASSERT(device_bind_outwaits_held, NET_HELD_TIMEOUT_MS < BIND_ROUND_CONFIRM_WITHIN_MS);
+DC_STATIC_ASSERT(device_bind_outwaits_held, NET_HELD_TIMEOUT_MS + NET_HELD_MARGIN_MS <= BIND_ROUND_CONFIRM_WITHIN_MS);
 
 static void deviceBindHandle(Devices *devices, ModelDevice *device, const BindRoundEvent *event);
 
@@ -125,6 +125,7 @@ static void deviceBindSend(Devices *devices, ModelDevice *device, const BindRoun
 
     Dc_memset(&request, 0, sizeof(request));
     request.tag = DeviceTag_Make(Model_IndexOf(model, device), DEVICE_TAG_BIND, action->step);
+    request.isResent = 1;
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
     request.profileId = ZDP_PROFILE;
