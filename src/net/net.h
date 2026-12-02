@@ -32,14 +32,14 @@
 
    Every request Net_Request takes ends in exactly one NET_EVENT_CONFIRM.
 
-   While its state cannot be written the caller arms a hold (Net_Hold), and requests
-   wait, queued, where an outgoing counter would run too far past what was written
-   (NetSave_IsHeld): a restart takes the counters back to what was written plus the
-   stack's bank, and frames sent past that would be dropped as replays. Not held are
-   the frames the stack sends on its own: link status, route discovery, relays of
-   others' frames, APS retries, and a joiner's network key and link-key exchange, which
-   alone move a link key's counter, as this layer's requests are secured with the
-   network key only. They run on into the reserve the hold point leaves. */
+   A restart takes the counters back to what was written plus the stack's bank, and
+   frames sent past that would be dropped as replays. So the caller arms a hold against
+   the state last written (Net_Hold), and our requests, secured with the network key,
+   wait queued once its counter reaches the hold point (NetSave_IsHeld). Once begun, a
+   hold ends only when the caller gives a newer state, a save written, short of it.
+   Not held are the frames the stack sends on its own: link status, route discovery,
+   relays of others' frames, APS retries, and a joiner's keys. They run into the
+   reserve the hold point leaves, and past the bank while saves fail for long. */
 
 #include <stdint.h>
 #include "zb_stack.h"
@@ -191,11 +191,15 @@ DcStatus Net_PermitJoin(Net *net, uint8_t seconds);
    window is the stack's: a new join through the coordinator clears it. */
 DcStatus Net_Forget(Net *net, uint64_t ieee);
 
-/* Arms the hold against written, the state last written, which must outlive it; 0
-   releases it, and the requests held go on. */
+/* Arms the hold against written, the state last written, which must outlive it; called
+   again after each save written, it ends a hold its counters are now short of. 0 disarms
+   it, and the requests held go on. */
 void Net_Hold(Net *net, const NetSaved *written);
 /* 1 while requests wait for a save. */
 int Net_IsHolding(const Net *net);
+/* 1 when armed and a network key's counter ran past the bank beyond what was written:
+   a restart now would send counters already sent (NetSave_HasPassed). */
+int Net_HasPassed(Net *net);
 
 NetState Net_State(const Net *net);
 const NetStats *Net_Stats(const Net *net);

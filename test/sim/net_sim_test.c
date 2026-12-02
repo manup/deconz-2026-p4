@@ -422,31 +422,41 @@ static void testRestartKeepsNetwork(void)
     testCheckOneConfirmEach();
 }
 
-/* As if written long ago: every network key's counter written a hold point short of where it runs. */
-static void testWrittenLongAgo(NetSaved *written)
+/* Every network key's counter written by back frames earlier than written says. */
+static void testWrittenEarlier(NetSaved *written, uint32_t back)
 {
     uint32_t i;
 
     for (i = 0; i < written->state.keyCount; i++)
-        written->state.keys[i].outgoingFrameCounter -= ZB_STATE_COUNTER_BANK - NET_SAVE_STACK_RESERVE;
+        written->state.keys[i].outgoingFrameCounter -= back;
 }
 
-static const NetEvent *testConfirmOf(uint16_t tag)
+/* The index of tag's confirm among the events, or the count of events when there is none. */
+static uint32_t testConfirmAt(uint16_t tag)
 {
     uint32_t i;
 
     for (i = 0; i < s_test.eventCount; i++)
     {
         if (s_test.events[i].type == NET_EVENT_CONFIRM && s_test.events[i].confirm.tag == tag)
-            return &s_test.events[i];
+            return i;
     }
 
-    return 0;
+    return s_test.eventCount;
+}
+
+static const NetEvent *testConfirmOf(uint16_t tag)
+{
+    if (testConfirmAt(tag) == s_test.eventCount)
+        return 0;
+
+    return &s_test.events[testConfirmAt(tag)];
 }
 
 /* While the network's state cannot be written, its requests wait, queued, where a
-   counter reaches its hold point, and go on once a save catches up; one held until its
-   deadline leaves as held, never sent, so its device is not counted as failing. */
+   counter reaches its hold point, and go on, in their order, only once a save catches
+   up; one held until its held deadline leaves as held, never sent, so its device is not
+   counted as failing. */
 static void testHeldForASave(void)
 {
     static NetSaved written;
@@ -468,7 +478,7 @@ static void testHeldForASave(void)
     CHECK(testRouterAnswers(nwk, 30, 0x71), "armed, its counters near what was written, a request goes on");
     CHECK(!Net_IsHolding(&s_test.net) && testCount(NET_EVENT_HOLD) == 0, "and nothing waits");
 
-    testWrittenLongAgo(&written);
+    testWrittenEarlier(&written, ZB_STATE_COUNTER_BANK - NET_SAVE_STACK_RESERVE);
     sent = Net_Stats(&s_test.net)->apsSent;
     request = testNodeDescRequest(31, nwk, 0x72);
     CHECK(testRequest(&request) == DC_OK, "at the hold point a request is still taken");
@@ -482,17 +492,30 @@ static void testHeldForASave(void)
     testRunFor(1000);
     CHECK(Net_Outstanding(&s_test.net) == 2 && testCount(NET_EVENT_HOLD) == 1 && Net_Stats(&s_test.net)->holds == 1,
           "a second one waits behind it, and the hold is not told again");
+    CHECK(!Net_HasPassed(&s_test.net), "held a reserve short of the bank, nothing passed it");
 
+    /* the counter short of the hold point again, as when requests in flight are confirmed: no save */
+    testWrittenEarlier(&written, NET_SAVE_STACK_RESERVE - ZB_STATE_COUNTER_BANK);
+    testRunFor(1000);
+    CHECK(Net_IsHolding(&s_test.net) && Net_Outstanding(&s_test.net) == 2 && Net_Stats(&s_test.net)->apsSent == sent,
+          "a hold begun goes on until a save is given");
+
+    CHECK(Net_Capture(&s_test.net, &written) == DC_OK, "a save of the network as it runs");
+    testWrittenEarlier(&written, ZB_STATE_COUNTER_BANK + 1);
+    Net_Hold(&s_test.net, &written);
+    CHECK(Net_IsHolding(&s_test.net) && Net_HasPassed(&s_test.net),
+          "one written a bank and a frame behind leaves it held, and says the counter passed what a restart comes back to");
     CHECK(Net_Capture(&s_test.net, &written) == DC_OK, "a save of the network as it runs");
     Net_Hold(&s_test.net, &written);
     CHECK(!Net_IsHolding(&s_test.net) && testCount(NET_EVENT_HOLD) == 2 && !testLast(NET_EVENT_HOLD)->isHolding,
           "ends the hold, which the network says");
     testRunFor(TEST_ANSWER_WITHIN_MS);
     CHECK(testConfirmOf(31) && testConfirmOf(31)->confirm.status == NET_CONFIRM_SUCCESS && testConfirmOf(32) &&
-          testConfirmOf(32)->confirm.status == NET_CONFIRM_SUCCESS, "both go out in their order and are confirmed");
+          testConfirmOf(32)->confirm.status == NET_CONFIRM_SUCCESS, "both go out and are confirmed");
+    CHECK(testConfirmAt(31) < testConfirmAt(32), "in the order they were taken");
 
     CHECK(Net_Capture(&s_test.net, &written) == DC_OK, "captured once more");
-    testWrittenLongAgo(&written);
+    testWrittenEarlier(&written, ZB_STATE_COUNTER_BANK - NET_SAVE_STACK_RESERVE);
     request = testNodeDescRequest(33, nwk, 0x74);
     testRequest(&request);
     testRunFor(NET_HELD_TIMEOUT_MS - 500);

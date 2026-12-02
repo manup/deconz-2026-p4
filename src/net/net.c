@@ -91,8 +91,13 @@ static void netEmitHold(Net *net, int isHolding)
     net->sink(net->sinkContext, &event);
 }
 
-/* 1 when the next request waits for a save: the hold armed, and a counter at its hold
-   point once every request the stack holds of ours has gone out */
+static void netLiveCounters(Net *net, Security_KeyState *live)
+{
+    Security_Snapshot(Zb_LayersSecurity(Zb_CoreLayers(Zb_StackCore(&net->stack))), live);
+}
+
+/* 1 when the next request would take the counter to its hold point, with every frame
+   still to come of those the stack has of ours */
 static int netIsHeld(Net *net)
 {
     Security_KeyState live;
@@ -100,7 +105,7 @@ static int netIsHeld(Net *net)
     if (!net->holdWritten)
         return 0;
 
-    Security_Snapshot(Zb_LayersSecurity(Zb_CoreLayers(Zb_StackCore(&net->stack))), &live);
+    netLiveCounters(net, &live);
     return NetSave_IsHeld(&net->holdWritten->state, &live, NetFlow_SentCount(&net->flow));
 }
 
@@ -402,7 +407,8 @@ static void netSendQueued(Net *net)
         if (!slot)
             break;
 
-        if (netIsHeld(net))
+        /* a hold goes on until a save ends it, however the requests in flight drop */
+        if (net->isHolding || netIsHeld(net))
         {
             if (!net->isHolding)
                 netEmitHold(net, 1);
@@ -723,6 +729,17 @@ void Net_Hold(Net *net, const NetSaved *written)
 int Net_IsHolding(const Net *net)
 {
     return net->isHolding;
+}
+
+int Net_HasPassed(Net *net)
+{
+    Security_KeyState live;
+
+    if (!net->holdWritten)
+        return 0;
+
+    netLiveCounters(net, &live);
+    return NetSave_HasPassed(&net->holdWritten->state, &live);
 }
 
 NetState Net_State(const Net *net)
