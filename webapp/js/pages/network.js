@@ -8,7 +8,7 @@
  *
  */
 
-/* The network as a map (docs/internal/network-map-plan.md): the snapshot's devices, the
+/* The network as a map: the snapshot's devices, the
    neighbour tables asked of the REST API device by device, and the APS events of
    deCONZ v2's stream played on it.
 
@@ -20,9 +20,10 @@
    background, it is closed, so p4 makes none.
 
    A device whose lights and sensors say it is not reachable, as the plan reads them
-   (plan.js), is drawn grey with its state "unreachable"; deCONZ v2's stream keeps them
-   while the page is shown, so a device that answers again is drawn as before at once, and
-   they are read again when the stream opens again after it closed. Nothing is laid out
+   (plan.js), is drawn grey with its state "unreachable". The APS events' socket is deCONZ
+   v2's stream, so its changes keep them, and a device that answers again is drawn as
+   before at once; they are read again each time the socket opens, as changes went by
+   unheard, and what it says while they are read is laid over them. Nothing is laid out
    again for it.
 
    With a key, nothing is drawn until p4 has read the coordinator's table and every
@@ -48,7 +49,7 @@ import * as view from '../views/network.js';
 import {ApsStream} from '../aps.js';
 import {buildNetwork, keyOf, layoutNetwork, tablesToRead} from '../network.js';
 import {read} from '../grph.js';
-import {ChangeStream, bindingsOf, unreachableDevices, withChange} from '../plan.js';
+import {bindingsOf, changeOf, createMissed, heardOf, isReachChange, listingOf, unreachableDevices, withChange} from '../plan.js';
 import {gatewayPlace, markPlaces} from '../places.js';
 import {PLAN} from './plan.js';
 
@@ -86,7 +87,9 @@ export const page = {
         let planAsked = false;
         let planPlaces = null;          /* {held, origin}: a plan's places, null without one */
         let known = new Map();          /* '/lights/8' → the resource as last heard */
-        let heardAsked = false;         /* the lights and the sensors asked for since the page was shown */
+        let opened = 0;                 /* the socket's openings since the page was shown */
+        let heardFor = -1;              /* the opening the lights and sensors were read after; -1 none */
+        const missed = createMissed();  /* what the socket says while they are read */
         let keyVersion = api.version();
         let devices = null;
         let built = null;
@@ -117,7 +120,39 @@ export const page = {
             setTimeout: (run, ms) => setTimeout(run, ms),
             clearTimeout: (id) => clearTimeout(id),
             onEvent: (event) => drawing.play(event),
-            onState: (word) => drawing.streamState(word),
+            /* opened again, the lights and sensors read again: changes went by unheard */
+            onState(word) {
+                drawing.streamState(word);
+                if (word !== 'live')
+                    return;
+                opened++;
+                if (shown && !asking) {
+                    clearTimeout(timer);
+                    ask();
+                }
+            },
+            /* a light or a sensor changed, added or deleted; only whether one is reachable
+               draws anything */
+            onOther(json) {
+                const change = changeOf(json);
+                const listing = listingOf(json);
+
+                if (change) {
+                    missed.heard({change});
+                    if (!known.has(change.address))
+                        return;
+                    known.set(change.address, withChange(known.get(change.address), change));
+                    if (isReachChange(change))
+                        drawUnreachable();
+                } else if (listing) {
+                    missed.heard({listing});
+                    if (listing.resource)
+                        known.set(listing.address, listing.resource);
+                    else
+                        known.delete(listing.address);
+                    drawUnreachable();
+                }
+            },
         });
 
         function stream() {
@@ -130,36 +165,9 @@ export const page = {
         document.addEventListener('visibilitychange', () => stream());
 
         /* the devices that do not answer, as the lights and sensors heard say */
-        function drawReach() {
+        function drawUnreachable() {
             drawing.setUnreachable(unreachableDevices(known));
         }
-
-        const changes = new ChangeStream({
-            url: scheme + '//' + location.host + '/',
-            WebSocket,
-            setTimeout: (run, ms) => setTimeout(run, ms),
-            clearTimeout: (id) => clearTimeout(id),
-            onReopen() {
-                heardAsked = false;
-                if (!asking) {
-                    clearTimeout(timer);
-                    ask();
-                }
-            },
-            onListing(listing) {
-                if (listing.resource)
-                    known.set(listing.address, listing.resource);
-                else
-                    known.delete(listing.address);
-                drawReach();
-            },
-            onChange(change) {
-                if (!known.has(change.address))
-                    return;
-                known.set(change.address, withChange(known.get(change.address), change));
-                drawReach();
-            },
-        });
 
         /* The network built again when what it is built from changed. */
         function rebuild() {
@@ -242,8 +250,8 @@ export const page = {
             planAsked = false;
             planPlaces = null;
             known = new Map();
-            heardAsked = false;
-            drawReach();
+            heardFor = -1;
+            drawUnreachable();
             signature = '';
             shape = '';
             positions = null;
@@ -258,18 +266,20 @@ export const page = {
                 };
 
             /* the lights and the sensors: which device answers, and which a plan's mark is */
-            if (!heardAsked)
+            if (heardFor !== opened)
                 return async () => {
-                    heardAsked = true;
+                    const since = missed.begin();
+                    heardFor = opened;
                     try {
                         const [lights, sensors] = await Promise.all([api.lights(), api.sensors()]);
-                        known = new Map([...Object.entries(lights || {}).map(([id, r]) => ['/lights/' + id, r]),
-                                         ...Object.entries(sensors || {}).map(([id, r]) => ['/sensors/' + id, r])]);
+                        known = heardOf(lights, sensors, since);
                     } catch (failed) {
-                        heardAsked = false;
+                        heardFor = -1;
                         throw failed;
+                    } finally {
+                        missed.end(since);
                     }
-                    drawReach();
+                    drawUnreachable();
                 };
 
             /* the plan, its links and its devices' resources: its places; the plan itself is
@@ -424,10 +434,10 @@ export const page = {
                 shown = true;
                 pinAsked = new Set();   /* the places read again: one moved on the plan is moved here, */
                 planAsked = false;      /* and the plan's, a mark bound since or a plan put; */
-                heardAsked = false;     /* the lights and sensors, as changes went by unheard */
+                opened = 0;             /* the lights and sensors, as changes went by unheard */
+                heardFor = -1;
                 drawing.show();
                 stream();
-                changes.start();
                 clearTimeout(timer);
                 ask();
             },
@@ -437,7 +447,6 @@ export const page = {
                 clearTimeout(timer);
                 timer = null;
                 stream();
-                changes.stop();
                 drawing.hide();
             },
         };

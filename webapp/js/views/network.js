@@ -8,7 +8,7 @@
  *
  */
 
-/* The Network page's drawing (docs/internal/network-map-plan.md): the network network.js
+/* The Network page's drawing: the network network.js
    builds, as an SVG after the v21 page's map, and the APS events played on it.
 
    The coordinator in amber, a router a ring, an end device a triangle, a node of no known
@@ -127,6 +127,8 @@ export function create(root, {api, onSelect, onPin, onRenamed, reducedMotion}) {
     const flights = [];                 /* {dot, from, to, startAt, isOk, route} */
     let network = null;
     let state = null;
+    let byKey = new Map();              /* the latest snapshot's devices by key */
+    let byKeyOf = null;                 /* the snapshot's list byKey was made of */
     let selected = null;
     let panelFor = null;                /* the node the panel was built for, '' the network's */
     let panelParts = null;
@@ -233,22 +235,22 @@ export function create(root, {api, onSelect, onPin, onRenamed, reducedMotion}) {
        answer, the node grey with it; 1 when it changed. */
     function drawLine(el, node) {
         const device = node.device ? deviceNow(node) : null;
-        const isOff = Boolean(node.device) && unreachable.has(node.key);
-        const summary = isOff ? {text: 'unreachable', attention: false} : device ? deviceSummary(device.values) : null;
+        const isUnreachable = Boolean(node.device) && unreachable.has(node.key);
+        const summary = isUnreachable ? {text: 'unreachable', attention: false} : device ? deviceSummary(device.values) : null;
         const text = summary ? summary.text : nwkText(node.nwk);
-        const drawn = text + (summary && summary.attention ? '!' : '') + (isOff ? '?' : '');
+        const drawn = text + (summary && summary.attention ? '!' : '');
 
         if (el.line_ === drawn)
             return 0;
 
         el.line_ = drawn;
         setText(el.addr, text);
-        setClass(el.g, 'is-unreachable', isOff);
+        setClass(el.g, 'is-unreachable', isUnreachable);
         setClass(el.addr, 'is-state', Boolean(summary));
         setClass(el.addr, 'is-attention', Boolean(summary && summary.attention));
-        setClass(el.addr, 'is-unreachable', isOff);
+        setClass(el.addr, 'is-unreachable', isUnreachable);
         setText(el.title, node.name + ' · ' + nwkText(node.nwk) + (summary ? ' · ' + summary.text : ''));
-        el.g.setAttribute('aria-label', el.said_ + (isOff ? ', unreachable' : ''));
+        el.g.setAttribute('aria-label', el.said_ + (isUnreachable ? ', unreachable' : ''));
         return 1;
     }
 
@@ -557,7 +559,13 @@ export function create(root, {api, onSelect, onPin, onRenamed, reducedMotion}) {
     /* The device as the latest snapshot has it: the network keeps the one it was built from. */
     function deviceNow(node) {
         const devices = state && Array.isArray(state.devices) ? state.devices : [];
-        return devices.find((device) => keyOf(device.ieee) === node.key) || node.device;
+
+        if (byKeyOf !== devices) {
+            byKeyOf = devices;
+            byKey = new Map([...devices].reverse().map((device) => [keyOf(device.ieee), device]));
+        }
+
+        return byKey.get(node.key) || node.device;
     }
 
     function framesText(device) {
@@ -958,8 +966,12 @@ export function create(root, {api, onSelect, onPin, onRenamed, reducedMotion}) {
            nothing moved. */
         setUnreachable(keys) {
             let changed = 0;
+            const next = new Set(keys);
 
-            unreachable = new Set(keys);
+            if (next.size === unreachable.size && [...next].every((key) => unreachable.has(key)))
+                return;
+
+            unreachable = next;
 
             if (!network)
                 return;

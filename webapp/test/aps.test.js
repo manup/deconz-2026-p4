@@ -62,7 +62,7 @@ test('reset forgets the waiting and the offset', () => {
 });
 
 function world() {
-    const w = {sockets: [], timers: [], events: [], states: []};
+    const w = {sockets: [], timers: [], events: [], states: [], others: []};
 
     class FakeSocket {
         constructor(url) {
@@ -91,6 +91,7 @@ function world() {
         clearTimeout: () => {},
         onEvent: (event) => w.events.push(event),
         onState: (state) => w.states.push(state),
+        onOther: (json) => w.others.push(json),
     });
     w.socket = () => w.sockets[w.sockets.length - 1];
     return w;
@@ -106,6 +107,7 @@ test('the stream asks for the events on each open and passes on only theirs', ()
     w.socket().onmessage({data: '{"e":"changed","r":"lights","t":"event"}'});
     w.socket().onmessage({data: 'not json'});
     assert.equal(w.events.length, 1);
+    assert.deepEqual(w.others, [{e: 'changed', r: 'lights', t: 'event'}], 'the stream\'s other events handed on as they came');
     assert.deepEqual(w.states, ['connecting', 'live']);
 
     w.socket().onclose();

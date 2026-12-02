@@ -8,8 +8,9 @@
  *
  */
 
-/* The APS events of legacy's event stream (docs/api/devices.md, APS events), for the
-   Network page: the socket that asks for them, and the order they are played in.
+/* The APS events of deCONZ v2's event stream (docs/api/devices.md, APS events), for the
+   Network page: the socket that asks for them, and the order they are played in. The
+   stream's other events come on the same socket, and are handed to the page as they are.
 
    An aps_req's event comes once its confirm does, so after the indications that answer
    it, and a request not delivered seconds later. Each is played at its own time, at, on
@@ -98,17 +99,19 @@ export class Playback {
     }
 }
 
-/* A WebSocket on legacy's stream that asks for the APS events on each open, as a socket's
-   kinds do not outlive it; opened again after a close, 1, 2, then 5 s later. state:
-   'off', 'connecting', 'live' or 'closed'. */
+/* A WebSocket on deCONZ v2's stream that asks for the APS events on each open, as a
+   socket's kinds do not outlive it; opened again after a close, 1, 2, then 5 s later.
+   state: 'off', 'connecting', 'live' or 'closed'; onOther told each other event of the
+   stream, as it came. */
 export class ApsStream {
-    constructor({url, WebSocket, setTimeout, clearTimeout, onEvent, onState}) {
+    constructor({url, WebSocket, setTimeout, clearTimeout, onEvent, onState, onOther}) {
         this.url = url;
         this.WebSocket = WebSocket;
         this.setTimeout = setTimeout;
         this.clearTimeout = clearTimeout;
         this.onEvent = onEvent;
         this.onState = onState;
+        this.onOther = onOther;
         this.socket = null;
         this.timer = null;
         this.failures = 0;
@@ -179,6 +182,8 @@ export class ApsStream {
 
             if (event)
                 this.onEvent(event);
+            else if (this.onOther)
+                this.onOther(json);
         };
 
         socket.onclose = () => {
