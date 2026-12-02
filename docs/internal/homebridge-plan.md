@@ -29,7 +29,7 @@ it in API version 1, as p4 does.
 | `PUT /groups/<id>/action`, a light's keys in one call | every key, each command made with the first light offered it (step 2) | works |
 | `PUT /lights/<id>/config {color: {execute_if_off: true}}` from Adaptive Lighting while the light is off, where its DDF lists the item | served (step 3) | works |
 | `{bri, ct}` or `{bri, xy}` at once, from HomeKit's scenes, colour changes and Adaptive Lighting | IKEA bulbs end at bri 3 to 5 (`groups-plan.md` §4.4); the plugin sends `transitiontime` 0 only to a light with `capabilities.transition_block` | **degrades** |
-| `PUT /sensors/<id>/config` of thermostats, locks, purifiers, motion and temperature sensors; `…/state` `flag` and `status` | works where the DDF writes the item; a presence's `duration`, an offset at once and a lock's `lock` step 9; a model's own C missing (`release-plan.md` §2) | **degrades** for those devices |
+| `PUT /sensors/<id>/config` of thermostats, locks, purifiers, motion and temperature sensors; `…/state` `flag` and `status` | works where the DDF writes the item; a presence's `duration` and an offset at once step 9, a lock's `lock` built (step 9, not tried on air); a model's own C missing (`release-plan.md` §2) | **degrades** for those devices |
 | A covering: `PUT …/state` `stop`, `lift`, `open` (ubisys); Aqara's `lumi.curtain.acn002` also `lift_inc` and `PUT …/config {speed}` | built (step 4), not tried on air; Aqara's `lumi.curtain.acn002` serves no Window Covering, so its `lift`, `open` and `stop` are refused and its `lift_inc` steps 400; its `config/speed` written | **degrades**: built, not tried on air; the ubisys and IKEA blinds take every call |
 | A siren: `PUT …/state` `alert` `blink`, `select` or `lselect` with `ontime`, `none` to stop | built (step 4), not tried on air | **degrades**: built, not tried on air |
 | `GET /devices/<uniqueid>/state/buttonevent/introspect` of each `ZHASwitch` | served from the DDF's `buttonevents` (step 6) | **degrades**: a switch whose DDF lists none (81 of 98) and whose model is not in the plugin's own table shows no buttons |
@@ -165,7 +165,9 @@ Steps:
      next report.
    - **A door lock.** `config/lock` by generic commands `lock` and `unlock`, Door Lock's Lock Door
      and Unlock Door, offered where Door Lock is served; both lock DDFs parse the item and write
-     none of it, so p4 answers it not modifiable today.
+     none of it. *Built 2026-12-02, not tried on air* (`unit.model` lock commands, `unit.rest_sensors`
+     writes): the key's own name, where the DDF writes none of the item, asks the command, verified
+     by Lock State; a lock that serves no Door Lock answered 608.
    - `mode` of the Legrand cable outlet and the Wiser iTRV, which their DDFs do not write, waits
      for a DDF's write or a quirk, as every model's own code does (`release-plan.md` §2).
    - Bench: the bench has no sensor of the ten and no lock; each held by the sim, the SML001's

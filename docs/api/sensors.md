@@ -196,6 +196,8 @@ A field the sensor's device keeps, such as a motion sensor's `delay`, is written
 
 ![A sequence between the client, the gateway and a sleeping motion sensor, in two parts. First, a setting the device keeps. The PUT of config with delay 60 makes a request, as the DDF has a write for it, and is answered with success at once, while the sensor has nothing yet. The sensor sleeps, and the write waits. Once a report of it is heard, the gateway sends Write Attributes within 8 seconds and gets its response. With no report within 5 seconds, it reads the value back. The answer, 60, changes config/delay, and the client gets a changed event of the sensor with its config. Second, a setting the gateway keeps. The PUT of config with offset 50 sends no frame, and its success and its changed event come at once. The two events are highlighted, as where the client learns that the setting is taken.](../images/api-sensors-config.png)
 
+A door lock's `lock` is sent as Door Lock's Lock Door for `true` and Unlock Door for `false`, unless its DDF writes `lock` itself. The success comes at once, and `config.lock` changes when the lock reports that it is locked or unlocked.
+
 **Parameters**
 
 | Name | Type | Meaning |
@@ -226,7 +228,7 @@ Host: localhost:8080
 | 6, `parameter, <key>, not available` | The sensor has no such field. |
 | 7, `invalid value, <value>, for parameter, <key>` | The field doesn't take the value. |
 | 8, `parameter, <key>, not modifiable` | Its value comes from the device, such as `battery` or `reachable`. |
-| 608, `Could not set attribute` | The device can't be written this field. |
+| 608, `Could not set attribute` | The device can't be written this field, or a door lock serves no Door Lock. |
 | 901, `Internal error, 951` | The gateway has no room for one more request; try again. |
 
 ### Set a sensor's state

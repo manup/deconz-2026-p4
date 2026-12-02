@@ -49,6 +49,7 @@ static const TestItem s_switch[] = {
     { "attr/modelid", "String", "lumi.weather" },
     { "state/buttonevent", "UInt32", 0 },
     { "config/delay", "UInt16", 0 },
+    { "config/lock", "Bool", 0 },
 };
 
 static Model s_model;
@@ -216,7 +217,7 @@ static void testOneSensor(void)
                                       "\"none\",\"temperature\":2120},\"type\":\"ZHATemperature\",\"uniqueid\":"
                                       "\"00:15:8d:00:01:71:f3:ac-01-0402\"}"),
           "GET /sensors/<id>: config with legacy's on, ep, its kept name, lastupdated none while nothing was heard");
-    CHECK(testSensor(5) && testAround("{\"config\":{\"delay\":null,\"on\":true},\"ep\":2,\"etag\":\"",
+    CHECK(testSensor(5) && testAround("{\"config\":{\"delay\":null,\"lock\":null,\"on\":true},\"ep\":2,\"etag\":\"",
                                       "\",\"mode\":1,\"modelid\":\"lumi.weather\",\"name\":\"Switch 5\",\"state\":"
                                       "{\"buttonevent\":null,\"lastupdated\":\"none\"},\"type\":\"ZHASwitch\","
                                       "\"uniqueid\":\"00:15:8d:00:01:71:f3:ac-02-0006\"}"),
@@ -305,12 +306,14 @@ static void testPresence(void)
 }
 
 /* the device layer of the writes' tests: config/delay its DDF writes to the device, config/battery
-   one it parses from it; the writer sets any other on the model at once */
+   and config/lock ones it parses from it; the writer sets any other on the model at once */
 static Devices s_devices;
 static DdfItem s_writtenItem;
 static DdfItem s_parsedItem;
 static char s_target[32];
 static double s_targetValue;
+static char s_command[16];              /* the request's command */
+static uint32_t s_commandId = 8;        /* 0: the request refused */
 
 static void testDevices(void)
 {
@@ -327,7 +330,8 @@ static void testDevices(void)
 
         if (DcStr_EqualText(DcAtoms_Text(s_model.atoms, item->def->name), "config/delay"))
             s_devices.items[i].ddf = &s_writtenItem;
-        else if (DcStr_EqualText(DcAtoms_Text(s_model.atoms, item->def->name), "config/battery"))
+        else if (DcStr_EqualText(DcAtoms_Text(s_model.atoms, item->def->name), "config/battery") ||
+                 DcStr_EqualText(DcAtoms_Text(s_model.atoms, item->def->name), "config/lock"))
             s_devices.items[i].ddf = &s_parsedItem;
     }
 }
@@ -353,6 +357,21 @@ static uint32_t testRequest(uint64_t ieee, uint32_t resource, const DeviceTarget
     s_target[length] = '\0';
     s_targetValue = targets[0].value.number;
     return 7;
+}
+
+static uint32_t testCommands(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands, uint32_t count)
+{
+    uint32_t length = commands[0].name.length;
+
+    (void)ieee;
+    (void)resource;
+
+    if (count != 1 || length > sizeof(s_command) - 1)
+        return 0;
+
+    Dc_memcpy(s_command, commands[0].name.text, length);
+    s_command[length] = '\0';
+    return s_commandId;
 }
 
 static ModelItem *testItem(uint32_t r, const char *name)
@@ -444,7 +463,8 @@ static DcStatus testDeleteDevice(uint64_t ieee)
     return DC_OK;
 }
 
-static const ApiWriteSink s_sink = { .requestItems = testRequest,
+static const ApiWriteSink s_sink = { .requestCommands = testCommands,
+                                         .requestItems = testRequest,
                                          .setItem = testWriterSet,
                                          .setVirtual = testSetVirtual,
                                          .nameVirtual = testNameVirtual,
@@ -477,6 +497,56 @@ static int testByUniqueId(void)
            strcmp(s_rest.json, byId) == 0;
 }
 
+/* A PUT of config at path answered expected, command the one it sent ("": none): 1 when both are */
+static int testLockPut(const char *path, const char *body, const char *expected, const char *command)
+{
+    s_command[0] = '\0';
+    return HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, path, body, 200, expected) && strcmp(s_command, command) == 0;
+}
+
+/* config/lock, which the DDF parses and writes none of, by the commands lock and unlock, as deCONZ
+   v2 sends Lock Door and Unlock Door; written through the DDF's write where it has one */
+static void testLock(void)
+{
+    CHECK(testLockPut("/sensors/5/config", "{\"lock\": true}", "[{\"success\":{\"/sensors/5/config/lock\":true}}]",
+                      "lock") &&
+              testLockPut("/sensors/5/config", "{\"lock\": false}",
+                          "[{\"success\":{\"/sensors/5/config/lock\":false}}]", "unlock"),
+          "lock true the command lock, false unlock, each its success at once, as deCONZ v2's");
+    CHECK(testLockPut("/sensors/00:15:8d:00:01:71:f3:ac-02-0006/config", "{\"lock\": true}",
+                      "[{\"success\":{\"/sensors/00:15:8d:00:01:71:f3:ac-02-0006/config/lock\":true}}]", "lock"),
+          "by its uniqueid: answered at it");
+    CHECK(testLockPut("/sensors/5/config", "{\"lock\": 1}",
+                      "[{\"error\":{\"address\":\"/sensors/5/config/lock\",\"description\":\"invalid value, 1, "
+                      "for parameter, lock\",\"type\":7}}]",
+                      "") &&
+              testLockPut("/sensors/5/config", "{\"lock\": \"true\"}",
+                          "[{\"error\":{\"address\":\"/sensors/5/config/lock\",\"description\":\"invalid value, "
+                          "true, for parameter, lock\",\"type\":7}}]",
+                          ""),
+          "a lock of no bool: invalid value, nothing sent");
+    s_commandId = 0;
+    CHECK(testLockPut("/sensors/5/config", "{\"lock\": true}",
+                      "[{\"error\":{\"address\":\"/sensors/5/config/lock\",\"description\":\"Could not set "
+                      "attribute\",\"type\":608}}]",
+                      "lock"),
+          "the request refused, as of a lock that serves no Door Lock: deCONZ v2's answer of a task not queued");
+    s_commandId = 8;
+    CHECK(testLockPut("/sensors/4/config", "{\"lock\": true}",
+                      "[{\"error\":{\"address\":\"/sensors/4/config/lock\",\"description\":\"parameter, lock, "
+                      "not available\",\"type\":6}}]",
+                      ""),
+          "a sensor without config/lock: not available");
+
+    s_devices.items[testItem(1, "config/lock") - s_model.items].ddf = &s_writtenItem;
+    s_target[0] = '\0';
+    CHECK(testLockPut("/sensors/5/config", "{\"lock\": true}", "[{\"success\":{\"/sensors/5/config/lock\":true}}]",
+                      "") &&
+              Dc_streq(s_target, "config/lock") && s_targetValue == 1,
+          "a DDF that writes config/lock: a request of the item through its write, no command");
+    s_devices.items[testItem(1, "config/lock") - s_model.items].ddf = &s_parsedItem;
+}
+
 /* PUT /sensors/<id>/config and PUT /sensors/<id> as legacy answers them */
 static void testWrites(void)
 {
@@ -507,6 +577,7 @@ static void testWrites(void)
                               "[{\"success\":{\"/sensors/5/config/delay\":30}}]") &&
               Dc_streq(s_target, "config/delay") && s_targetValue == 30,
           "one its DDF writes to the device: a request of it");
+    testLock();
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/sensors/4/config", "[1]", 400,
                               "[{\"error\":{\"address\":\"/sensors/4/config\",\"description\":\"body contains "
                               "invalid JSON\",\"type\":2}}]"),
