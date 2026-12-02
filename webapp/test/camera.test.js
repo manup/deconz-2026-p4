@@ -75,7 +75,8 @@ test('a pinch, two fingers and a mouse\'s wheel told apart', () => {
     const wheel = (fields) => Object.assign({deltaMode: 0, deltaX: 0, deltaY: 0, ctrlKey: false, metaKey: false, timeStamp: at}, fields);
 
     assert.equal(wheelKind(wheel({ctrlKey: true, deltaY: 2.5}), null), 'pinch', 'a pinch comes with Ctrl');
-    assert.equal(wheelKind(wheel({metaKey: true, deltaY: 100}), null), 'pinch', 'Cmd and a wheel zoom finely too');
+    assert.equal(wheelKind(wheel({ctrlKey: true, deltaY: 100}), null), 'wheel', 'Ctrl and a wheel\'s notch: a wheel\'s zoom');
+    assert.equal(wheelKind(wheel({metaKey: true, deltaMode: 1, deltaY: 3}), null), 'wheel', 'Cmd and a wheel by lines');
     assert.equal(wheelKind(wheel({deltaMode: 1, deltaY: 3}), null), 'wheel', 'lines: a mouse');
     assert.equal(wheelKind(wheel({deltaX: 1.5, deltaY: 4}), null), 'pan', 'travel across: a trackpad');
     assert.equal(wheelKind(wheel({deltaY: 4, wheelDeltaY: -12}), null), 'pan', 'three times its travel: a trackpad');

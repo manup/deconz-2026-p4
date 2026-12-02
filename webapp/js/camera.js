@@ -92,15 +92,18 @@ export function wheelPixels(event, pageHeight) {
 }
 
 /* What a wheel event is: 'pinch', a trackpad's pinch, which browsers send as a wheel with
-   Ctrl held, or a wheel turned with Ctrl or Cmd; 'pan', two fingers on a trackpad; 'wheel',
-   a mouse's wheel. A trackpad and a wheel are told apart as well as browsers allow: a wheel
+   Ctrl held; 'pan', two fingers on a trackpad; 'wheel', a mouse's wheel, with Ctrl or Cmd
+   held or not. A trackpad and a wheel are told apart as well as browsers allow: a wheel
    counted in lines or pages is a mouse's; travel across is a trackpad's; where the browser
    gives the old wheelDeltaY, a trackpad's is three times its travel, a wheel's is not; else
-   a whole step of 50 pixels or more is a wheel's. An event within WHEEL_BURST_MS of the last,
-   last {kind, at}, is of its gesture, so a trackpad's glide is never taken for a wheel. */
+   a whole step of 50 pixels or more is a wheel's, as is one with Ctrl held, a pinch's steps
+   being fine. An event within WHEEL_BURST_MS of the last, last {kind, at}, is of its
+   gesture, so a trackpad's glide is never taken for a wheel. */
 export function wheelKind(event, last) {
+    const isStep = event.deltaMode !== 0 || (Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 50);
+
     if (event.ctrlKey || event.metaKey)
-        return 'pinch';
+        return isStep ? 'wheel' : 'pinch';
 
     if (last && last.kind !== 'pinch' && event.timeStamp - last.at < WHEEL_BURST_MS)
         return last.kind;
@@ -114,7 +117,7 @@ export function wheelKind(event, last) {
     if (typeof event.wheelDeltaY === 'number' && event.wheelDeltaY !== 0)
         return event.wheelDeltaY === -3 * event.deltaY ? 'pan' : 'wheel';
 
-    return Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 50 ? 'wheel' : 'pan';
+    return isStep ? 'wheel' : 'pan';
 }
 
 /* The factor a zoom by wheel travel dy pixels scales by, a pinch's finer than a wheel's. */

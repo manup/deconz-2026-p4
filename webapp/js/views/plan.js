@@ -107,7 +107,7 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
         if (onNames)
             onNames(namesShown);
     });
-    const controls = h('div', {class: 'plan-controls', role: 'toolbar', 'aria-label': 'Plan view'},
+    const controls = h('div', {class: 'plan-controls', role: 'group', 'aria-label': 'Plan view'},
                        h('div', {class: 'plan-control-group'}, control('Show all rooms', 'fit', () => fitAll()), namesButton),
                        h('div', {class: 'plan-control-group'}, control('Zoom out', 'out', () => zoomBy(1 / ZOOM_STEP)),
                          control('Zoom in', 'in', () => zoomBy(ZOOM_STEP))));
@@ -138,16 +138,16 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
     let rooms = [];                     /* {key, name, box, op}: each room's floor, as the plan was posed */
     let railTimer = 0;
     let lastWheel = null;               /* {kind, at}: the wheel's gesture under way */
-    let pinched = null;                 /* {camera, x, y}: a trackpad's pinch as Safari tells it */
+    let gesturePinch = null;            /* {camera, x, y}: a trackpad's pinch as Safari tells it */
     const pointers = new Map();         /* the pointers down on the canvas, by id: their points on it */
     let pan = null;                     /* {x, y, camera, isMoving}: a press on the plan's ground */
-    let pinch = null;                   /* {distance, middle, camera}: two pointers down */
-    let wasPinched = false;             /* until every pointer is up: no click */
+    let pointerPinch = null;            /* {distance, middle, camera}: two pointers down */
+    let isPinchEnding = false;          /* a pinch until every pointer is up: no click, no pan */
     let hovered = null;
     let pressed = null;
     let marks = new Map();              /* each mark's chain, '17/4', → its instance, as the last pose met them */
     let shapes = new Map();             /* a mark's file → {rest, reach}, as shapeOf found them */
-    let labels = new Map();             /* a mark's chain → {name, state, attention} */
+    let labels = new Map();             /* a mark's chain → {name, state, attention, isLit} */
     let places = new Map();             /* a mark's chain → its point in place of its file's, as the page says */
     let draggable = new Set();          /* the chains of the marks a drag moves */
     let drag = null;                    /* {key, x, y, at, isMoving}: a press on a draggable mark */
@@ -170,7 +170,7 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
        pixels at the window's ratio now; the whole plan fitted while it was, else the camera
        kept where it looks. */
     function size() {
-        if (!box)
+        if (!box || frameBox.clientWidth === 0)
             return;
 
         ratio = window.devicePixelRatio || 1;
@@ -198,7 +198,7 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
 
     function setView() {
         view = viewOf({s: camera.s * ratio, cx: camera.cx, cy: camera.cy}, canvas.width, canvas.height);
-        markRoom();
+        showCurrentRoom();
     }
 
     /* The camera moved to next, held to its limits, eased there when asked and motion is not
@@ -228,9 +228,20 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
         isFitted = true;
     }
 
+    /* Where the camera goes: where its flight lands, else where it is; a step eased on from
+       there, so steps taken quickly add up. */
+    function aim() {
+        return flight ? flight.to : camera;
+    }
+
+    /* The flight stopped where it is now. */
+    function land() {
+        flight = null;
+    }
+
     function zoomBy(factor) {
         if (camera)
-            moveTo(zoomAt(camera, factor, width / 2, height / 2, width, height), true);
+            moveTo(zoomAt(aim(), factor, width / 2, height / 2, width, height), true);
     }
 
     function showRoom(key) {
@@ -245,7 +256,7 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
             return;
 
         const k = Math.min(1, (now - flight.at) / CAMERA_MS);
-        camera = between(flight.from, flight.to, ease(k));
+        camera = between(flight.from, flight.to, 1 - Math.pow(1 - k, 3));
         if (k >= 1)
             flight = null;
         setView();
@@ -280,7 +291,7 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
 
     /* The room most in view marked in the rooms' list; all of them while the plan is seen
        about whole. */
-    function markRoom() {
+    function showCurrentRoom() {
         let key = ALL;
 
         if (camera && camera.s > fitScale * ROOM_ZOOM) {
@@ -843,6 +854,10 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
     /* A press: on a mark the page names draggable, its drag; elsewhere the plan's pan; a
        second pointer, a pinch, what the first began let go. */
     canvas.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0)
+            return;
+
+        land();
         pointers.set(event.pointerId, [event.offsetX, event.offsetY]);
         if (canvas.setPointerCapture)
             canvas.setPointerCapture(event.pointerId);
@@ -852,9 +867,8 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
             gesture(pressed, 'release');
             pressed = null;
             pan = null;
-            flight = null;
-            pinch = Object.assign(pinchOf(), {camera});
-            wasPinched = true;
+            pointerPinch = Object.assign(pinchOf(), {camera});
+            isPinchEnding = true;
             return;
         }
 
@@ -872,14 +886,20 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
         if (!pointers.has(event.pointerId))
             return;
 
+        /* a mouse let go where no release reached the canvas, as under a context menu */
+        if (event.pointerType === 'mouse' && event.buttons === 0) {
+            endGesture(event);
+            return;
+        }
+
         pointers.set(event.pointerId, [event.offsetX, event.offsetY]);
 
-        if (pinch) {
+        if (pointerPinch) {
             if (pointers.size < 2)
                 return;
             const now = pinchOf();
-            const moved = panBy(pinch.camera, now.middle[0] - pinch.middle[0], now.middle[1] - pinch.middle[1]);
-            moveTo(zoomAt(moved, now.distance / pinch.distance, now.middle[0], now.middle[1], width, height), false);
+            const moved = panBy(pointerPinch.camera, now.middle[0] - pointerPinch.middle[0], now.middle[1] - pointerPinch.middle[1]);
+            moveTo(zoomAt(moved, now.distance / pointerPinch.distance, now.middle[0], now.middle[1], width, height), false);
             return;
         }
 
@@ -914,11 +934,14 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
     }
 
     canvas.addEventListener('pointerup', (event) => {
+        if (!pointers.has(event.pointerId))
+            return;
+
         pointers.delete(event.pointerId);
 
-        if (wasPinched) {
-            pinch = null;
-            wasPinched = pointers.size > 0;
+        if (isPinchEnding) {
+            pointerPinch = null;
+            isPinchEnding = pointers.size > 0;
             return;
         }
 
@@ -936,17 +959,19 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
         canvas.style.cursor = '';
     });
 
-    /* a gesture the browser took back: a mark dragged where it was */
-    canvas.addEventListener('pointercancel', (event) => {
+    /* A gesture ended with no release of its own: a mark dragged put back where it was. */
+    function endGesture(event) {
         pointers.delete(event.pointerId);
         gesture(pressed, 'release');
         dropDrag();
         pressed = null;
         pan = null;
-        pinch = null;
-        wasPinched = pointers.size > 0;
+        pointerPinch = null;
+        isPinchEnding = pointers.size > 0;
         canvas.style.cursor = '';
-    });
+    }
+
+    canvas.addEventListener('pointercancel', endGesture);
 
     /* A wheel: a pinch or a mouse's wheel zooms about the pointer, two fingers on a trackpad
        move the plan; never the page. */
@@ -959,7 +984,7 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
         lastWheel = {kind, at: event.timeStamp};
 
         /* Safari tells its pinch as a gesture of its own */
-        if (kind === 'pinch' && pinched)
+        if (kind === 'pinch' && gesturePinch)
             return;
 
         const {dx, dy} = wheelPixels(event, height);
@@ -974,18 +999,18 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
     canvas.addEventListener('gesturestart', (event) => {
         event.preventDefault();
         const b = canvas.getBoundingClientRect();
-        pinched = camera ? {camera, x: event.clientX - b.left, y: event.clientY - b.top} : null;
+        gesturePinch = camera ? {camera, x: event.clientX - b.left, y: event.clientY - b.top} : null;
     });
 
     canvas.addEventListener('gesturechange', (event) => {
         event.preventDefault();
-        if (pinched && pointers.size < 2)
-            moveTo(zoomAt(pinched.camera, event.scale, pinched.x, pinched.y, width, height), false);
+        if (gesturePinch && pointers.size < 2)
+            moveTo(zoomAt(gesturePinch.camera, event.scale, gesturePinch.x, gesturePinch.y, width, height), false);
     });
 
     canvas.addEventListener('gestureend', (event) => {
         event.preventDefault();
-        pinched = null;
+        gesturePinch = null;
     });
 
     /* a double click on the plan's ground goes closer there */
@@ -1002,7 +1027,7 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
         const moves = {ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step]};
 
         if (moves[event.key])
-            moveTo(panBy(camera, moves[event.key][0], moves[event.key][1]), true);
+            moveTo(panBy(aim(), moves[event.key][0], moves[event.key][1]), true);
         else if (event.key === '+' || event.key === '=')
             zoomBy(ZOOM_STEP);
         else if (event.key === '-')
@@ -1029,8 +1054,8 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
             choose(null);
     });
 
-    /* a window made taller or shorter, zoomed or moved to a display of another ratio, fits
-       the plan again; a ratio's change is not always told by a resize */
+    /* a window made taller or shorter, zoomed or moved to a display of another ratio, sizes
+       the canvas again; a ratio's change is not always told by a resize */
     const refit = () => {
         if (shown) {
             size();
@@ -1124,7 +1149,8 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
             setClass(layout, 'has-panel', isShown);
         },
 
-        /* Each mark's name and state, by its chain: {name, state}. */
+        /* Each mark's name and state, by its chain: {name, state, attention, isLit}, isLit its
+           dot amber in the rooms' list. */
         setLabels(next) {
             labels = next;
             request();
@@ -1168,6 +1194,9 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom,
             player.hide();
             clearTimeout(playTimer);
             playTimer = 0;
+            /* out of sight, a flight is where it was going */
+            if (flight)
+                camera = flight.to;
             flight = null;
             playback.reset();
             flights = [];

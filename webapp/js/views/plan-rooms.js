@@ -18,7 +18,7 @@ export function create({onPick}) {
     const list = h('ul', {class: 'plan-rooms', 'aria-label': 'Rooms'});
     let current = null;
 
-    function mark() {
+    function drawCurrent() {
         for (const button of list.querySelectorAll('.plan-room')) {
             if (button.dataset.key === current)
                 button.setAttribute('aria-current', 'true');
@@ -48,7 +48,7 @@ export function create({onPick}) {
                     [i > 0 ? ' ' : '', h('span', {}, i < room.parts.length - 1 ? part + ' ·' : part)]));
                 paintThumb(room.key, thumb);
             });
-            mark();
+            drawCurrent();
         },
 
         /* The room most in view, by its key. */
@@ -56,7 +56,7 @@ export function create({onPick}) {
             if (key === current)
                 return;
             current = key;
-            mark();
+            drawCurrent();
         },
     };
 }
