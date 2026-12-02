@@ -29,8 +29,9 @@ a colour temperature in steps over three seconds.
 
 The Plan page's calls: GET /api/<key>/graphics/<kind>/<name>, the tree's graphics/ files;
 GET /lights, /sensors and /resourcelinks of made-up devices like the bench's, each bound to
-its instance of plan/ground by a link of class 15001, the windows and the door to none;
-PUT /lights/<id>/state's on and bri. Their changes go on the WebSocket on / as legacy's
+its instance of plan/ground by a link of class 15001, the windows and the door to none, and
+of four devices bound to none: a motion sensor and a blind pinned, which the plan draws with
+the mark of their type, a plug and a remote not on the plan until placed there; PUT /lights/<id>/state's on and bri. Their changes go on the WebSocket on / as legacy's
 changed events: temperatures drifting, presence coming and going, the plug's power, and a
 light switched.
 """
@@ -64,8 +65,12 @@ DEVICES = [
     ("0x000b57fffe000003", "0x7081", "IKEA of Sweden", "TRADFRI bulb E14 W op/ch 400lm", "done", 12),
     ("0x10bda3fffe000004", "0x92a3", "LEDVANCE", "PLUG EU EM T", "done", 11),
     ("0x10bda3fffe000005", "0xb4c5", "", "", "simple descriptor", 0),
+    ("0x0017880100000006", "0xc6d7", "Philips", "SML001", "done", 18),
+    ("0x5c0272fffe000007", "0xd8e9", "IKEA of Sweden", "FYRTUR block-out roller blind", "done", 9),
+    ("0x000b57fffe000008", "0xeafb", "IKEA of Sweden", "TRADFRI remote control", "done", 6),
 ]
-NAMES = ["Hall climate", "Kitchen plug", "Desk spot", "Shelf light", "Garden plug", ""]
+NAMES = ["Hall climate", "Kitchen plug", "Desk spot", "Shelf light", "Garden plug", "", "Hall motion", "Bedroom blind",
+         "Remote"]
 
 COORDINATOR = "0x00212effff0a0b0c"
 
@@ -73,12 +78,13 @@ COORDINATOR = "0x00212effff0a0b0c"
 # names, as what, and how well it hears it
 TABLES = {
     None: [(1, "sibling", 214), (2, "sibling", 176)],
-    1: [(None, "sibling", 208), (2, "sibling", 151), (4, "sibling", 96)],
-    2: [(None, "sibling", 181), (1, "sibling", 139), (3, "sibling", 122)],
-    3: [(2, "sibling", 117), (4, "sibling", 58)],
+    1: [(None, "sibling", 208), (2, "sibling", 151), (4, "sibling", 96), (7, "child", 131)],
+    2: [(None, "sibling", 181), (1, "sibling", 139), (3, "sibling", 122), (6, "child", 152)],
+    3: [(2, "sibling", 117), (4, "sibling", 58), (8, "child", 94)],
     4: [(1, "sibling", 88), (3, "sibling", 63), (0, "child", 143)],
 }
-KINDS = {None: "coordinator", 0: "end device", 1: "router", 2: "router", 3: "router", 4: "router"}
+KINDS = {None: "coordinator", 0: "end device", 1: "router", 2: "router", 3: "router", 4: "router", 6: "end device",
+         7: "end device", 8: "end device"}
 
 
 KEY = "PREVIEWKEY01"
@@ -86,7 +92,9 @@ LOCK = threading.Lock()
 LIGHTS = {1: {"state/on": True}, 2: {"state/on": True, "state/bri": 203, "state/ct": 370},
           3: {"state/on": False, "state/bri": 1}, 4: {"state/on": True}}
 PERMIT = {"until": 0.0}
-PINS = {}                               # a device's place on the map, by its index: GET and PUT …/position
+# a device's place on the map, by its index: GET and PUT …/position; the motion sensor and
+# the blind pinned on the plan, which has no mark for them
+PINS = {6: {"pinned": True, "x": 250, "y": 330}, 7: {"pinned": True, "x": 470, "y": 640}}
 DELETED = set()                         # devices deleted by DELETE /devices/<uniqueid>, by their index, while the preview runs
 COMMAND = {"params": {}, "targets": ["state/on"], "from": "generic"}
 LEVEL = {"bri": {"params": {"bri": {"datatype": "UInt8", "range": [1, 254]},
@@ -101,7 +109,8 @@ COLOUR = {"ct": {"params": {"ct": {"datatype": "UInt16", "range": [153, 500]},
 SWITCH = {"off": COMMAND, "on": COMMAND, "toggle": COMMAND}
 SUBDEVICES = {0: ["ZHATemperature", "ZHAHumidity", "ZHAPressure"], 1: ["On/Off plug-in unit"],
               2: ["Color temperature light"], 3: ["Dimmable light"],
-              4: ["Smart plug", "ZHAPower", "ZHAConsumption"], 5: []}
+              4: ["Smart plug", "ZHAPower", "ZHAConsumption"], 5: [], 6: ["ZHAPresence", "ZHALightLevel", "ZHATemperature"],
+              7: ["Window covering device"], 8: ["ZHASwitch"]}
 LISTINGS = {(1, 0): SWITCH, (2, 0): {**SWITCH, **LEVEL, **COLOUR}, (3, 0): {**SWITCH, **LEVEL}, (4, 0): SWITCH}
 
 
@@ -117,6 +126,9 @@ PLAN = {
               "state": {"on": False, "bri": 120, "ct": 454, "colormode": "ct", "reachable": True}},
         "8": {"name": "Ceiling light", "type": "Color light",
               "state": {"on": True, "bri": 200, "xy": [0.458, 0.41], "ct": 370, "colormode": "xy", "reachable": True}},
+        "9": {"name": "Garden plug", "type": "Smart plug", "state": {"on": False, "reachable": True}},
+        "10": {"name": "Bedroom blind", "type": "Window covering device",
+               "state": {"lift": 40, "open": True, "reachable": True}},
     },
     "sensors": {
         "2": {"name": "Plug energy", "type": "ZHAConsumption", "state": {"consumption": 18412}},
@@ -130,6 +142,12 @@ PLAN = {
         "10": {"name": "Wall humidity", "type": "ZHAHumidity", "state": {"humidity": 5100}},
         "11": {"name": "Wall pressure", "type": "ZHAPressure", "state": {"pressure": 1009}},
         "12": {"name": "Window light level", "type": "ZHALightLevel", "state": {"lightlevel": 22000, "lux": 158}},
+        "13": {"name": "Garden plug power", "type": "ZHAPower", "state": {"power": 0}},
+        "14": {"name": "Garden plug energy", "type": "ZHAConsumption", "state": {"consumption": 5120}},
+        "15": {"name": "Hall motion", "type": "ZHAPresence", "state": {"presence": True}},
+        "16": {"name": "Hall motion light level", "type": "ZHALightLevel", "state": {"lightlevel": 14000, "lux": 25}},
+        "17": {"name": "Hall motion temperature", "type": "ZHATemperature", "state": {"temperature": 2140}},
+        "18": {"name": "Remote", "type": "ZHASwitch", "state": {"buttonevent": 1002}},
     },
 }
 PLAN_LINKS = {
@@ -146,6 +164,13 @@ PLAN_LINKS = {
 for kind, rid, index in (("lights", "4", 1), ("lights", "5", 2), ("lights", "6", 3), ("sensors", "9", 0),
                          ("sensors", "10", 0), ("sensors", "11", 0)):
     PLAN[kind][rid]["uniqueid"] = ":".join(DEVICES[index][0][2:][i:i + 2] for i in range(0, 16, 2)) + "-01"
+# and those no instance of the plan is bound to, by their sub-devices' uniqueids as GET /devices
+# lists them: the garden plug and the remote not on the plan, the motion sensor and the blind
+# pinned and drawn with the mark of their type
+for kind, rid, index, sub in (("lights", "9", 4, 1), ("sensors", "13", 4, 2), ("sensors", "14", 4, 3),
+                              ("sensors", "15", 6, 1), ("sensors", "16", 6, 2), ("sensors", "17", 6, 3),
+                              ("lights", "10", 7, 1), ("sensors", "18", 8, 1)):
+    PLAN[kind][rid]["uniqueid"] = ":".join(DEVICES[index][0][2:][i:i + 2] for i in range(0, 16, 2)) + f"-0{sub}"
 LISTENERS = []                          # each WebSocket's queue of legacy's changed events
 
 
@@ -241,6 +266,9 @@ def values(k, t, wave):
         [light(4), [["state/current", 412], ["state/power", int(92 + 8 * wave)], ["state/voltage", 231]],
          [["state/consumption", 18_342 + t // 60000]]],
         [],
+        [[["state/presence", True]], [["state/lightlevel", 14000]], [["state/temperature", 2140]]],
+        [[["state/lift", 40]]],
+        [[["config/battery", 74]]],
     ][k]
 
 

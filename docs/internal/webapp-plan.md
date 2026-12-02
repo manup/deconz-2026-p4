@@ -160,7 +160,11 @@ webapp/
   js/api.js         the REST API with the key pasted: joining, a device, its commands, a
                     graphic's file, the lights, the sensors, the resource links
   js/plan.js        pure but its stream: a plan's bindings, a resource's inputs, an event's
-                    calls, legacy's changes (graphics-plan.md)
+                    calls, legacy's changes, the lights and sensors added and deleted
+                    (graphics-plan.md)
+  js/places.js      pure: a device's one place, the map's and the plan's; the mark of a
+                    device the plan's file has none for, by its type, and the devices not
+                    on the plan
   js/grph.js, grph-pose.js, grph-paint.js
                     a graphic's file, its pose, its painting on a canvas (graphics-plan.md)
   js/camera.js      pure: where the Plan page sees its plan from, what a pinch, a wheel, a
@@ -184,7 +188,7 @@ webapp/
   js/views/device-delete.js
                     a device's Delete, asked once more in place (delete-plan.md), the same two
                     each create(root) → {update(state)}, changing only what changed
-  test/*.test.js    format.js, state.js, route.js, values.js, controls.js, camera.js, and live.js and
+  test/*.test.js    format.js, state.js, route.js, values.js, controls.js, camera.js, places.js, and live.js and
                     api.js on a fake socket, clock, fetch and storage, under node --test
 ```
 

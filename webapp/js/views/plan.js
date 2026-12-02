@@ -30,6 +30,13 @@
    plan's frame, and a drag is no click. The page says where marks are in place of their
    files' points (setPlaces).
 
+   The devices not on the plan the page names (setUnplaced) are rows above the rooms'. One
+   dragged from there and dropped on the canvas, where nothing over it takes the pointer,
+   is handed to onPin with the plan's point under the drop; dropped anywhere else, nothing
+   is. One pressed, or Enter on it, is handed to onPin with the point the view is centred
+   on, or will be once it has eased there. The page's plan with marks added or taken away,
+   its file the same, is drawn on as it was (extend).
+
    A press on a mark's name, or on a mark that takes no gesture of its own, chooses it,
    onSelect told its chain, and the chosen mark's label is set in ink, its words in the
    page's colour, the mark ringed while it says none; a press beside the marks lets it
@@ -57,7 +64,7 @@ import {createRunner, multiply, pose} from '../grph-pose.js';
 import {boundsOf, fit, hitTest, paint, pathOf} from '../grph-paint.js';
 import {createPlayer} from '../grph-play.js';
 import {Playback} from '../aps.js';
-import {between, clampCamera, fitCamera, mostSeen, panBy, seenBox, viewOf, wheelKind, wheelPixels, zoomAt,
+import {between, clampCamera, fitCamera, mostSeen, panBy, planPointAt, seenBox, viewOf, wheelKind, wheelPixels, zoomAt,
         zoomFactor} from '../camera.js';
 import * as roomList from './plan-rooms.js';
 
@@ -91,7 +98,7 @@ const NAMES_MS = 220;                   /* the names going or coming, the state 
 const NAME_PX = 15;                     /* the state's line below the name's */
 const LINE_PX = 14;                     /* a label's last line */
 
-export function create(root, {onEvent, onPlace, onSelect, onNames, reducedMotion}) {
+export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reducedMotion}) {
     const canvas = h('canvas', {class: 'plan-canvas', role: 'img', tabindex: '0',
                                 'aria-label': 'Floor plan. Arrow keys move it, plus and minus zoom, 0 shows every room.'});
     /* a control's face: an icon, or the names' letters */
@@ -114,11 +121,24 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, reducedMotion
     const frameBox = h('div', {class: 'plan-frame'}, canvas, controls);
     const says = h('ul', {class: 'plan-says', 'aria-label': 'On the plan'});
     const note = h('p', {class: 'plan-note', role: 'status', hidden: true});
-    const rail = roomList.create({onPick: (key) => (key === ALL ? fitAll() : showRoom(key))});
+    const rail = roomList.create({
+        onPick: (key) => (key === ALL ? fitAll() : showRoom(key)),
+        canDrop: (x, y) => dropPoint(x, y) !== null,
+        onDrop(key, x, y) {
+            const point = dropPoint(x, y);
+            if (point && onPin)
+                onPin(key, point);
+        },
+        onPlace(key) {
+            if (camera && onPin)
+                onPin(key, [aim().cx, aim().cy]);
+        },
+        onLeave: () => canvas.focus({preventScroll: true}),
+    });
     const panel = h('aside', {class: 'net-panel plan-panel', 'aria-label': 'Plan details'});
     const side = h('div', {class: 'plan-side'}, panel);
     const figure = h('div', {class: 'plan-figure'}, frameBox, side);
-    const layout = h('div', {class: 'plan-body'}, h('div', {class: 'plan-rail'}, rail.element), figure);
+    const layout = h('div', {class: 'plan-body'}, h('div', {class: 'plan-rail'}, ...rail.elements), figure);
     side.inert = true;
     root.append(note, layout, says);
     namesButton.setAttribute('aria-pressed', 'true');
@@ -784,6 +804,16 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, reducedMotion
         canvas.style.cursor = '';
     });
 
+    /* The plan's point under a point of the window, (x, y), where the canvas is what is
+       there, nothing over it; null elsewhere, or while nothing is drawn. */
+    function dropPoint(x, y) {
+        if (!camera || document.elementFromPoint(x, y) !== canvas)
+            return null;
+
+        const b = canvas.getBoundingClientRect();
+        return planPointAt(camera, x - b.left, y - b.top, width, height);
+    }
+
     /* The canvas's point of a pointer event in the plan's frame. */
     function planPoint(event) {
         const k = canvas.width / canvas.clientWidth;
@@ -1089,6 +1119,19 @@ export function create(root, {onEvent, onPlace, onSelect, onNames, reducedMotion
             ops = [];
             rooms = [];
             request();
+        },
+
+        /* The plan with marks added or taken away, its file and every file it names the
+           same: drawn on, the instances' state kept, the camera where it is. */
+        extend(planDoc) {
+            doc = planDoc;
+            request();
+            railSoon();
+        },
+
+        /* The devices not on the plan, [{key, name}], as rows above the rooms'. */
+        setUnplaced(rows) {
+            rail.drawUnplaced(rows);
         },
 
         /* An instance's inputs by name: those that changed are given to it. */
