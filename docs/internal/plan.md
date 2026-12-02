@@ -628,3 +628,12 @@ updated with what it taught.
   secured sends where the counter would pass what was written plus the bank, and says so.
 - A program holding zll.db at the start still fails the network's start, as the store's
   read of it cannot commit. The owner, 2026-12-02: "refuse to start is ok for now".
+- The hold covers p4's own requests, not the stack's own frames (link status, acknowledgements,
+  relays), which in that outage would still have run some hundreds past the 64 left. Asked
+  whether the stack's help (Z10) would have solved the case, the owner: "yes I'd prefer to not
+  touch zbstack for this, so if we can improve in p4 that's good. of course we should aim for a
+  practical limit we have a rough boundary from the case which happened 65K seems too much for
+  me". So p4 moves the kept network key's counter on by a jump of its own before the stack's
+  bank at every start, sized from the case: some 2800 frames were sent in its 43 minutes, about
+  65 a minute; a jump of 8192 covers two hours at that rate, three times the case, and spends
+  8192 of the counter's 2^32 a start.
