@@ -8,7 +8,7 @@
  *
  */
 
-/* src/net/net_rcp: which USB serial device is which ConBee, by legacy deCONZ's rule,
+/* src/net/net_rcp: which USB serial device is which ConBee, by deCONZ v2's rule,
    the baud each takes, and phoscon_rcp's version in its firmware's text. No device is
    enumerated here. */
 
