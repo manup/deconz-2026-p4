@@ -33,18 +33,18 @@
    coordinator's the gateway mark's.
 
    A mark chosen on the plan shows its device's panel beside it, the map's (device-panel.js):
-   its state, its controls, its name to change, its pin to let go; with none chosen the panel
-   counts the plan's devices. The names on the plan are shown or hidden by a toggle under
-   it, kept in the browser. */
+   its state, its controls, its name to change, its pin to let go; with none chosen there is
+   no panel. Each room's row in the list beside the plan says what its marks' devices say
+   together, all the rooms' their devices and lights. The names on the plan are shown or
+   hidden by the view's toggle, the choice kept in the browser. */
 
 import * as view from '../views/plan.js';
 import {read} from '../grph.js';
-import {ChangeStream, bindingsOf, callsOf, inputsOf, isSwitchable, planFiles, summaryOf, withChange} from '../plan.js';
+import {ChangeStream, bindingsOf, callsOf, inputsOf, isLit, isSwitchable, planFiles, roomFacts, roomParts, summaryOf,
+        withChange} from '../plan.js';
 import {markDevices, marksOf, toMap, toPlan} from '../places.js';
 import {ApsStream} from '../aps.js';
 import {addressOf, keyOf} from '../network.js';
-import {h, setText} from '../dom.js';
-import {count} from '../format.js';
 import {createLoader} from '../views/device-controls.js';
 import {devicePanel} from '../views/device-panel.js';
 
@@ -136,6 +136,12 @@ export const page = {
                 panel = null;
                 drawPanel();
             },
+            onNames: storeNames,
+            /* a room's line, in parts: what the devices of its marks say together */
+            describeRoom(chains, isAll) {
+                const sets = chains.map((chain) => bindings.get(chain)).filter(Boolean);
+                return roomParts(roomFacts(sets, known), chains.filter((chain) => devices.has(chain)).length, isAll);
+            },
         });
 
         const inputsFor = (resources) => Object.assign({}, ...resources.map((r) => inputsOf(known.get(r))));
@@ -155,7 +161,7 @@ export const page = {
                 const name = said.name;
                 for (const [chain, bound] of bindings)
                     if (bound.join(' ') === key)
-                        labels.set(chain, said);
+                        labels.set(chain, Object.assign({isLit: isLit(resources, known)}, said));
                 const light = resources.find((r) => r.startsWith('/lights/') && isSwitchable(known.get(r)));
                 const on = light && known.get(light).state.on;
                 const action = light ? (on ? 'Switch off' : 'Switch on') : null;
@@ -229,46 +235,29 @@ export const page = {
             drawPanel();
         }
 
-        /* the names' toggle under the plan */
-        const namesButton = h('button', {type: 'button', class: 'tool', 'aria-pressed': 'true'},
-                              h('span', {class: 'tool-mark', 'aria-hidden': 'true'}), 'Names');
-        namesButton.addEventListener('click', () => {
-            const isShown = namesButton.getAttribute('aria-pressed') !== 'true';
-            namesButton.setAttribute('aria-pressed', String(isShown));
-            drawing.setNames(isShown);
-            storeNames(isShown);
-        });
-        drawing.tools.append(namesButton);
-        namesButton.setAttribute('aria-pressed', String(namesStored()));
         drawing.setNames(namesStored());
 
         function deviceOf(key) {
             return (snapshot || []).find((device) => keyOf(device.ieee) === key) || null;
         }
 
-        /* The plan's counts: its devices, those of them heard, the lights on. */
-        function countsPanel() {
-            const lights = [...new Set([...bindings.values()].flat())].filter((r) => r.startsWith('/lights/') && known.has(r));
-            const on = lights.filter((r) => known.get(r).state && known.get(r).state.on === true).length;
-            const row = (term, value) => [h('dt', {}, term), h('dd', {class: 'mono'}, value)];
-            return [h('h3', {class: 'net-panel-title'}, 'The plan'),
-                    h('dl', {class: 'net-facts'}, row('Devices', count(devices.size)), row('Lights on', count(on)))];
-        }
-
         /* The chosen mark's device's panel, built when another is chosen and drawn again with
-           each snapshot; the plan's counts with none chosen. */
+           each snapshot; none with none chosen. */
         function drawPanel() {
             const key = (chosen && devices.get(chosen)) || null;
             const isGateway = chosen !== null && chosen === gateway;
             const device = key ? deviceOf(key) : null;
             const builtFor = [chosen, key, Boolean(device)].join('|');
 
-            /* none chosen, or a mark of no device: the plan's counts */
+            /* none chosen, or a mark of no device: no panel */
             if (!chosen || (!key && !isGateway)) {
                 panel = null;
-                drawing.panel.replaceChildren(...countsPanel());
+                drawing.panel.replaceChildren();
+                drawing.showPanel(false);
                 return;
             }
+
+            drawing.showPanel(true);
 
             /* built again when the mark's device, or whether the snapshot has it, changed */
             if (!panel || panelFor !== builtFor) {

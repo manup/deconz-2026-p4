@@ -11,15 +11,19 @@
 /* The Plan page's drawing: a plan's file painted on a canvas, each instance moving with
    the inputs it is given.
 
-   The plan is fitted to the window, its width and the height left below the canvas's top,
-   on the page's own ground; a frame narrower than MIN_WIDTH, a phone's, holds it at that
-   width, as wide as it is tall, and scrolls across, as a figure does rather than shrink
-   its text. A device's mark, an instance of a `mark/` file, is drawn at a
-   fixed size on the screen however the plan is fitted, as the map's nodes are, its name
-   and its state at fixed sizes close under what its glyph paints at rest, or, where they
-   would cover another mark or another label or leave the canvas, beside or above all it
-   can paint; a room's name, its tag, a caps label in its corner. A line of no width is a
-   pixel wide.
+   The canvas fills its frame and the window's height below it, on the page's own ground,
+   and a camera (camera.js) says where the plan is seen from: all of it at first, kept so as
+   the canvas resizes until it is moved. A drag on the plan's ground moves it, a pinch or a
+   mouse's wheel zooms about the pointer, two fingers on a trackpad move it, a double click
+   on the ground goes closer, and so do the arrow keys, plus, minus and 0 on the canvas; two
+   pointers pinch on a touch screen. The view's controls over its corner show all the rooms,
+   toggle the names and zoom; a room's row in the list beside the plan (plan-rooms.js) eases
+   the plan to that room, and the room most in view is marked there. A device's mark, an
+   instance of a `mark/` file, is drawn at a fixed size on the screen however close the plan
+   is, as the map's nodes are, its name and its state at fixed sizes close under what its
+   glyph paints at rest, or, where they would cover another mark or another label or leave
+   the canvas, beside or above all it can paint; a room's name, its tag, a caps label in the
+   corner of what is seen of it. A line of no width is a pixel wide.
 
    A mark the page names draggable, a device's, is moved by a press held and dragged past
    DRAG_PX: it follows the pointer and is handed to onPlace where it is dropped, in the
@@ -29,8 +33,9 @@
    A press on a mark's name, or on a mark that takes no gesture of its own, chooses it,
    onSelect told its chain, and the chosen mark's label is set in ink, its words in the
    page's colour, the mark ringed while it says none; a press beside the marks lets it
-   go, onSelect told null, as Escape does. The names are shown or hidden (setNames), the
-   state moving up to the mark as they go, eased, at once with reduced motion asked for.
+   go, onSelect told null, as Escape does. The names are shown or hidden (setNames, or the
+   toggle, onNames told), the state moving up to the mark as they go, eased, at once with
+   reduced motion asked for, as the camera's moves are.
 
    The APS events the page hands on, from one mark to another, are played as the map plays
    them, in the order of their time a moment late (aps.js): a dot from the source's mark to
@@ -46,17 +51,32 @@
    shows a screen reader does not see is said beside it, in a list that comes into sight
    when a key's focus is in it. */
 
-import {h, keyed, setText} from '../dom.js';
+import {h, keyed, setClass, setText, svg} from '../dom.js';
 import {ENUMS} from '../grph.js';
 import {createRunner, multiply, pose} from '../grph-pose.js';
-import {boundsOf, fit, hitTest, paint} from '../grph-paint.js';
+import {boundsOf, fit, hitTest, paint, pathOf} from '../grph-paint.js';
 import {createPlayer} from '../grph-play.js';
 import {Playback} from '../aps.js';
+import {between, clampCamera, fitCamera, mostSeen, panBy, seenBox, viewOf, wheelKind, wheelPixels, zoomAt,
+        zoomFactor} from '../camera.js';
+import * as roomList from './plan-rooms.js';
 
-const PAD = 12;                         /* px around the plan */
+const PAD = 24;                         /* px around the plan fitted whole */
+const ROOM_PAD = 40;                    /* px around a room shown */
 const BELOW = 8;                        /* px left free under the page's end in the window */
 const MIN_HEIGHT = 260;                 /* px: no smaller on a short window */
-const MIN_WIDTH = 640;                  /* px: narrower, its marks and their labels would crowd */
+const CAMERA_MS = 360;                  /* the plan eased to a room, to all of them, by a step */
+const ZOOM_STEP = 1.5;                  /* a key's or a button's zoom */
+const PAN_STEP = 0.15;                  /* an arrow key's move, of the canvas's shorter side */
+const ROOM_ZOOM = 1.25;                 /* closer than this to all of them, a room is in view */
+const WALL_UNITS = 150;                 /* around a room drawn small: its walls */
+const RAIL_MS = 250;                    /* the rooms drawn small again at most this often */
+const ALL = 'all';                      /* the rooms' row of all of them */
+const ICONS = {
+    fit: 'M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10',
+    out: 'M3.5 8h9',
+    in: 'M3.5 8h9M8 3.5v9',
+};
 const MARK_PX = 12;                     /* a mark's radius on the screen */
 const MARK_UNITS = 100;                 /* its radius in its file, 10 mm */
 const LABEL_GAP = 5;                  /* px from a glyph at rest to its label under it */
@@ -71,16 +91,36 @@ const NAMES_MS = 220;                   /* the names going or coming, the state 
 const NAME_PX = 15;                     /* the state's line below the name's */
 const LINE_PX = 14;                     /* a label's last line */
 
-export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
-    const canvas = h('canvas', {class: 'plan-canvas', role: 'img', 'aria-label': 'Floor plan'});
-    const frameBox = h('div', {class: 'plan-frame'}, canvas);
+export function create(root, {onEvent, onPlace, onSelect, onNames, describeRoom, reducedMotion}) {
+    const canvas = h('canvas', {class: 'plan-canvas', role: 'img', tabindex: '0',
+                                'aria-label': 'Floor plan. Arrow keys move it, plus and minus zoom, 0 shows every room.'});
+    /* a control's face: an icon, or the names' letters */
+    const control = (label, icon, onClick) => {
+        const face = icon === 'names' ? h('span', {class: 'plan-control-text', 'aria-hidden': 'true'}, 'Aa') :
+            svg('svg', {viewBox: '0 0 16 16', 'aria-hidden': 'true'}, svg('path', {d: ICONS[icon]}));
+        const button = h('button', {type: 'button', class: 'plan-control', 'aria-label': label, title: label}, face);
+        button.addEventListener('click', onClick);
+        return button;
+    };
+    const namesButton = control('Names', 'names', () => {
+        setNames(!namesShown);
+        if (onNames)
+            onNames(namesShown);
+    });
+    const controls = h('div', {class: 'plan-controls', role: 'toolbar', 'aria-label': 'Plan view'},
+                       h('div', {class: 'plan-control-group'}, control('Show all rooms', 'fit', () => fitAll()), namesButton),
+                       h('div', {class: 'plan-control-group'}, control('Zoom out', 'out', () => zoomBy(1 / ZOOM_STEP)),
+                         control('Zoom in', 'in', () => zoomBy(ZOOM_STEP))));
+    const frameBox = h('div', {class: 'plan-frame'}, canvas, controls);
     const says = h('ul', {class: 'plan-says', 'aria-label': 'On the plan'});
     const note = h('p', {class: 'plan-note', role: 'status', hidden: true});
-    const tools = h('div', {class: 'plan-tools'});
+    const rail = roomList.create({onPick: (key) => (key === ALL ? fitAll() : showRoom(key))});
     const panel = h('aside', {class: 'net-panel plan-panel', 'aria-label': 'Plan details'});
-    const layout = h('div', {class: 'net-body plan-body'}, h('div', {class: 'plan-figure'}, frameBox),
-                     h('div', {class: 'plan-side'}, tools, panel));
+    const side = h('div', {class: 'plan-side', hidden: true}, panel);
+    const layout = h('div', {class: 'plan-body'}, h('div', {class: 'plan-rail'}, rail.element),
+                     h('div', {class: 'plan-figure'}, frameBox), side);
     root.append(note, layout, says);
+    namesButton.setAttribute('aria-pressed', 'true');
 
     const ctx = canvas.getContext('2d');
     let doc = null;
@@ -89,7 +129,20 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
     let box = null;
     let view = null;
     let shown = true;
-    let width = 0;
+    let width = 0;                      /* the canvas's size in CSS pixels */
+    let height = 0;
+    let camera = null;                  /* where the plan is seen from, in CSS pixels (camera.js) */
+    let fitScale = 1;                   /* the camera's scale that shows the whole plan */
+    let isFitted = true;                /* the whole plan shown, and kept so as the canvas resizes */
+    let flight = null;                  /* {from, to, at}: the camera eased to another */
+    let rooms = [];                     /* {key, name, box, op}: each room's floor, as the plan was posed */
+    let railTimer = 0;
+    let lastWheel = null;               /* {kind, at}: the wheel's gesture under way */
+    let pinched = null;                 /* {camera, x, y}: a trackpad's pinch as Safari tells it */
+    const pointers = new Map();         /* the pointers down on the canvas, by id: their points on it */
+    let pan = null;                     /* {x, y, camera, isMoving}: a press on the plan's ground */
+    let pinch = null;                   /* {distance, middle, camera}: two pointers down */
+    let wasPinched = false;             /* until every pointer is up: no click */
     let hovered = null;
     let pressed = null;
     let marks = new Map();              /* each mark's chain, '17/4', → its instance, as the last pose met them */
@@ -113,8 +166,9 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
     const request = player.request;
     const runnerFor = player.runnerFor;
 
-    /* The canvas as wide as its frame, MIN_WIDTH at least, as tall as the plan's shape asks
-       within the window's height below it, in device pixels at the window's ratio now. */
+    /* The canvas as wide as its frame and as tall as the window leaves below it, in device
+       pixels at the window's ratio now; the whole plan fitted while it was, else the camera
+       kept where it looks. */
     function size() {
         if (!box)
             return;
@@ -123,24 +177,183 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
         player.readTheme();
 
         const r = ratio;
-        const isNarrow = frameBox.clientWidth < MIN_WIDTH;
-        const w = Math.max(MIN_WIDTH, frameBox.clientWidth);
         /* the window's height less what is above the frame and what the page has below the
            plan's row; a panel taller than the plan beside it scrolls rather than shrink it */
         const frame = frameBox.getBoundingClientRect();
         const below = Math.max(0, document.body.getBoundingClientRect().bottom - layout.getBoundingClientRect().bottom);
-        const room = Math.max(MIN_HEIGHT, window.innerHeight - (frame.top + window.scrollY) - below - BELOW);
-        const bw = Math.max(1, box[2] - box[0]);
-        const bh = Math.max(1, box[3] - box[1]);
-        const across = (w - 2 * PAD) / bw;
-        const scale = isNarrow ? across : Math.min(across, (room - 2 * PAD) / bh);
-        const h0 = Math.round(bh * scale + 2 * PAD);
-        width = frameBox.clientWidth;
-        canvas.style.width = w + 'px';
-        canvas.style.height = h0 + 'px';
-        canvas.width = Math.round(w * r);
-        canvas.height = Math.round(h0 * r);
-        view = fit(box, canvas.width, canvas.height, PAD * r);
+        width = Math.max(1, frameBox.clientWidth);
+        height = Math.round(Math.max(MIN_HEIGHT, window.innerHeight - (frame.top + window.scrollY) - below - BELOW));
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        canvas.width = Math.round(width * r);
+        canvas.height = Math.round(height * r);
+        layout.style.setProperty('--plan-height', height + 'px');
+
+        const whole = fitCamera(box, width, height, PAD);
+        fitScale = whole.s;
+        camera = !camera || isFitted ? whole : clampCamera(camera, box, fitScale);
+        setView();
+        railSoon();
+    }
+
+    function setView() {
+        view = viewOf({s: camera.s * ratio, cx: camera.cx, cy: camera.cy}, canvas.width, canvas.height);
+        markRoom();
+    }
+
+    /* The camera moved to next, held to its limits, eased there when asked and motion is not
+       reduced. */
+    function moveTo(next, isEased) {
+        if (!camera)
+            return;
+
+        const target = clampCamera(next, box, fitScale);
+        isFitted = false;
+
+        if (isEased && !still()) {
+            flight = {from: camera, to: target, at: performance.now()};
+        } else {
+            flight = null;
+            camera = target;
+            setView();
+        }
+
+        request();
+    }
+
+    function fitAll() {
+        if (!box)
+            return;
+        moveTo(fitCamera(box, width, height, PAD), true);
+        isFitted = true;
+    }
+
+    function zoomBy(factor) {
+        if (camera)
+            moveTo(zoomAt(camera, factor, width / 2, height / 2, width, height), true);
+    }
+
+    function showRoom(key) {
+        const room = rooms.find((r) => r.key === key);
+        if (room)
+            moveTo(fitCamera(room.box, width, height, ROOM_PAD), true);
+    }
+
+    /* The camera's flight a frame on. */
+    function fly(now) {
+        if (!flight)
+            return;
+
+        const k = Math.min(1, (now - flight.at) / CAMERA_MS);
+        camera = between(flight.from, flight.to, ease(k));
+        if (k >= 1)
+            flight = null;
+        setView();
+    }
+
+    /* Each room's floor: a path tagged room, its box in the plan's frame. */
+    function findRooms(drawn) {
+        return doc.tags.filter((t) => t.key === 'room').map((tag) => {
+            const op = drawn.find((o) => o.kind === 'path' && o.id === tag.object && o.instance.length === 0);
+            return op ? {key: String(tag.object), name: tag.value, box: boundsOf([op]), op} : null;
+        }).filter((room) => room && room.box);
+    }
+
+    /* The room whose floor holds a point of the plan's frame, the smallest of those that do;
+       null for none. */
+    function roomOf(point) {
+        let found = null;
+
+        for (const room of rooms) {
+            const m = room.op.matrix;
+            const area = (b) => (b[2] - b[0]) * (b[3] - b[1]);
+            ctx.save();
+            ctx.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]);
+            const isIn = ctx.isPointInPath(pathOf(room.op.segments, true), point[0], point[1]);
+            ctx.restore();
+            if (isIn && (!found || area(room.box) < area(found.box)))
+                found = room;
+        }
+
+        return found;
+    }
+
+    /* The room most in view marked in the rooms' list; all of them while the plan is seen
+       about whole. */
+    function markRoom() {
+        let key = ALL;
+
+        if (camera && camera.s > fitScale * ROOM_ZOOM) {
+            const i = mostSeen(rooms.map((r) => r.box), seenBox(camera, width, height));
+            if (i >= 0)
+                key = rooms[i].key;
+        }
+
+        rail.setCurrent(key);
+    }
+
+    /* The rooms drawn small again soon, at most every RAIL_MS. */
+    function railSoon() {
+        if (railTimer)
+            return;
+        railTimer = setTimeout(() => {
+            railTimer = 0;
+            drawRail();
+        }, RAIL_MS);
+    }
+
+    /* Each room's row: its devices, the marks whose places its floor holds, said by the
+       page; all of them first. */
+    function drawRail() {
+        if (!doc || ops.length === 0 || !shown)
+            return;
+
+        const at = markPlaces(ops);
+        const held = new Map([[ALL, [...at.keys()]], ...rooms.map((room) => [room.key, []])]);
+
+        for (const [key, p] of at) {
+            const room = roomOf(p);
+            if (room)
+                held.get(room.key).push(key);
+        }
+
+        const rows = [{key: ALL, name: 'All rooms', box}, ...rooms];
+        rail.draw(rows.map((row) => ({key: row.key, name: row.name, parts: describeRoom ? describeRoom(held.get(row.key), row.key === ALL) : []})),
+                  (key, thumb) => paintThumb(rows.find((row) => row.key === key).box, held.get(key), at, thumb));
+    }
+
+    /* A room drawn small: the plan about its box, its walls with it, set to the left as the
+       words under it are, and a dot for each of its devices, amber while it is lit. */
+    function paintThumb(b, keys, at, thumb) {
+        const r = ratio;
+        const theme = player.theme;
+        const w = thumb.clientWidth;
+        const hgt = thumb.clientHeight;
+        if (!w || !hgt)
+            return;
+
+        thumb.width = Math.round(w * r);
+        thumb.height = Math.round(hgt * r);
+        const t = thumb.getContext('2d');
+        const v = fit([b[0] - WALL_UNITS, b[1] - WALL_UNITS, b[2] + WALL_UNITS, b[3] + WALL_UNITS], thumb.width, thumb.height, 2 * r);
+        v[4] = 2 * r - (b[0] - WALL_UNITS) * v[0];
+        t.setTransform(1, 0, 0, 1, 0, 0);
+        t.clearRect(0, 0, thumb.width, thumb.height);
+        paint(t, ops.filter((op) => !markOf(op)), v, theme);
+
+        t.setTransform(1, 0, 0, 1, 0, 0);
+        for (const key of keys) {
+            const p = at.get(key);
+            const label = labels.get(key);
+            const isLit = Boolean(label && label.isLit);
+            t.beginPath();
+            t.arc(v[0] * p[0] + v[4], v[3] * p[1] + v[5], (isLit ? 3 : 2.25) * r, 0, 2 * Math.PI);
+            t.fillStyle = isLit ? theme.colours[5] : theme.colours[4];
+            t.fill();
+            t.lineWidth = r;
+            t.strokeStyle = isLit ? theme.colours[7] : theme.colours[2];
+            t.stroke();
+        }
     }
 
     /* A mark, at any depth, at its file's point and at the scale that keeps it MARK_PX on the
@@ -277,11 +490,28 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
         ctx.stroke();
     }
 
+    function ease(k) {
+        return k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k);
+    }
+
     /* How far the names are shown, 0 to 1, as they go or come. */
     function namesShare(now) {
-        const k = still() ? 1 : Math.min(1, Math.max(0, (now - namesAt) / NAMES_MS));
-        const e = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k);
+        const e = ease(still() ? 1 : Math.min(1, Math.max(0, (now - namesAt) / NAMES_MS)));
         return namesShown ? e : 1 - e;
+    }
+
+    /* The names shown or hidden, eased, the toggle pressed while they are. */
+    function setNames(isShown) {
+        namesButton.setAttribute('aria-pressed', String(isShown));
+        if (isShown === namesShown)
+            return;
+        const now = performance.now();
+        /* turned back midway: from where it is, the ease undone to the time it stands for */
+        const s = isShown ? namesShare(now) : 1 - namesShare(now);
+        const k = s < 0.5 ? Math.sqrt(s / 2) : 1 - Math.sqrt((1 - s) / 2);
+        namesShown = isShown;
+        namesAt = now - k * NAMES_MS;
+        request();
     }
 
     /* Each mark's name and state where placeLabel puts them, a state that asks to be looked
@@ -386,12 +616,15 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
         if ('letterSpacing' in ctx)
             ctx.letterSpacing = `${0.08 * 12 * r}px`;
 
-        for (const tag of doc.tags.filter((t) => t.key === 'room')) {
-            const room = boundsOf(drawn.filter((op) => op.kind === 'path' && op.id === tag.object && op.instance.length === 0));
-            if (!room)
-                continue;
-            const [x, y] = onScreen([room[0], room[1]]);
-            ctx.fillText(tag.value.toUpperCase(), x + 14 * r, y + 14 * r);
+        /* a room's name in the corner of what is seen of it, none where too little is */
+        for (const room of rooms) {
+            const text = room.name.toUpperCase();
+            const [x0, y0] = onScreen([room.box[0], room.box[1]]);
+            const [x1, y1] = onScreen([room.box[2], room.box[3]]);
+            const x = Math.max(x0, 0) + 14 * r;
+            const y = Math.max(y0, 0) + 14 * r;
+            if (x + ctx.measureText(text).width <= x1 - 14 * r && y + 26 * r <= y1)
+                ctx.fillText(text, x, y);
         }
 
         if ('letterSpacing' in ctx)
@@ -405,14 +638,18 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
             return false;
 
         if (!box) {
-            box = planBounds(pose(doc, {drawing: true}, null, now, {resolve, runnerFor}));
+            const drawn = pose(doc, {drawing: true}, null, now, {resolve, runnerFor});
+            box = planBounds(drawn);
             if (!box)
                 return false;
+            rooms = findRooms(drawn);
             size();
         }
 
         const theme = player.theme;
+        const isFirst = ops.length === 0;
 
+        fly(now);
         ops = pose(doc, {drawing: true}, null, now, {resolve, runnerFor, place});
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -424,7 +661,10 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
         paint(ctx, ops.filter((op) => markOf(op)), view, theme);
         drawPackets(now);
 
-        if (flights.length > 0 || rings.length > 0 || (!still() && now - namesAt < NAMES_MS))
+        if (isFirst)
+            drawRail();
+
+        if (flight || flights.length > 0 || rings.length > 0 || (!still() && now - namesAt < NAMES_MS))
             request();
         else if (playback.next() !== null)
             wakeForPackets();
@@ -465,7 +705,7 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
                     rings.push({key: f.to, at: now, isOk: f.isOk});
                 return false;
             }
-            const e = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k);
+            const e = ease(k);
             const [x0, y0] = onScreen(at.get(f.from));
             const [x1, y1] = onScreen(at.get(f.to));
             ctx.beginPath();
@@ -582,53 +822,14 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
         return key && draggable.has(key) ? key : null;
     }
 
-    canvas.addEventListener('pointerdown', (event) => {
-        const key = markAt(event);
-        drag = key ? {key, x: event.offsetX, y: event.offsetY, isMoving: false, before: places.get(key)} : null;
-        pressed = targetAt(event);
-        if ((pressed || drag) && canvas.setPointerCapture)
-            canvas.setPointerCapture(event.pointerId);
-        gesture(pressed, 'press');
-    });
+    /* The two pointers down: how far apart, and the point between them. */
+    function pinchOf() {
+        const [p, q] = [...pointers.values()];
+        return {distance: Math.max(1, Math.hypot(q[0] - p[0], q[1] - p[1])), middle: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]};
+    }
 
-    canvas.addEventListener('pointermove', (event) => {
-        if (!drag)
-            return;
-
-        if (!drag.isMoving && Math.hypot(event.offsetX - drag.x, event.offsetY - drag.y) < DRAG_PX)
-            return;
-
-        drag.isMoving = true;
-        drag.at = planPoint(event);
-        places.set(drag.key, drag.at);
-        canvas.style.cursor = 'grabbing';
-        request();
-    });
-
-    canvas.addEventListener('pointerup', (event) => {
-        const target = targetAt(event);
-        const moved = drag && drag.isMoving ? drag : null;
-        gesture(pressed, 'release');
-
-        const named = moved ? null : labelAt(event);
-
-        if (moved)
-            onPlace && onPlace(moved.key, places.get(moved.key));
-        else if (named)
-            choose(named);
-        else if (pressed && target && pressed.key === target.key)
-            gesture(target, 'click');
-        else
-            choose(anyMarkAt(event));
-
-        pressed = null;
-        drag = null;
-        canvas.style.cursor = '';
-    });
-
-    /* a drag the browser took back: the mark where it was */
-    canvas.addEventListener('pointercancel', () => {
-        gesture(pressed, 'release');
+    /* a mark dragged put back where it was */
+    function dropDrag() {
         if (drag && drag.isMoving) {
             if (drag.before)
                 places.set(drag.key, drag.before);
@@ -636,18 +837,183 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
                 places.delete(drag.key);
             request();
         }
+        drag = null;
+    }
+
+    /* A press: on a mark the page names draggable, its drag; elsewhere the plan's pan; a
+       second pointer, a pinch, what the first began let go. */
+    canvas.addEventListener('pointerdown', (event) => {
+        pointers.set(event.pointerId, [event.offsetX, event.offsetY]);
+        if (canvas.setPointerCapture)
+            canvas.setPointerCapture(event.pointerId);
+
+        if (pointers.size === 2) {
+            dropDrag();
+            gesture(pressed, 'release');
+            pressed = null;
+            pan = null;
+            flight = null;
+            pinch = Object.assign(pinchOf(), {camera});
+            wasPinched = true;
+            return;
+        }
+
+        if (pointers.size > 2)
+            return;
+
+        const key = markAt(event);
+        drag = key ? {key, x: event.offsetX, y: event.offsetY, isMoving: false, before: places.get(key)} : null;
+        pan = key || !camera ? null : {x: event.offsetX, y: event.offsetY, camera, isMoving: false};
+        pressed = targetAt(event);
+        gesture(pressed, 'press');
+    });
+
+    canvas.addEventListener('pointermove', (event) => {
+        if (!pointers.has(event.pointerId))
+            return;
+
+        pointers.set(event.pointerId, [event.offsetX, event.offsetY]);
+
+        if (pinch) {
+            if (pointers.size < 2)
+                return;
+            const now = pinchOf();
+            const moved = panBy(pinch.camera, now.middle[0] - pinch.middle[0], now.middle[1] - pinch.middle[1]);
+            moveTo(zoomAt(moved, now.distance / pinch.distance, now.middle[0], now.middle[1], width, height), false);
+            return;
+        }
+
+        const from = drag || pan;
+        if (!from || (!from.isMoving && Math.hypot(event.offsetX - from.x, event.offsetY - from.y) < DRAG_PX))
+            return;
+
+        from.isMoving = true;
+        canvas.style.cursor = 'grabbing';
+
+        if (drag) {
+            drag.at = planPoint(event);
+            places.set(drag.key, drag.at);
+            request();
+        } else {
+            moveTo(panBy(pan.camera, event.offsetX - pan.x, event.offsetY - pan.y), false);
+        }
+    });
+
+    /* A click: a label chooses its mark, a press and release on one instance is its click,
+       anything else chooses the mark under it, or none. */
+    function pick(event) {
+        const target = targetAt(event);
+        const named = labelAt(event);
+
+        if (named)
+            choose(named);
+        else if (pressed && target && pressed.key === target.key)
+            gesture(target, 'click');
+        else
+            choose(anyMarkAt(event));
+    }
+
+    canvas.addEventListener('pointerup', (event) => {
+        pointers.delete(event.pointerId);
+
+        if (wasPinched) {
+            pinch = null;
+            wasPinched = pointers.size > 0;
+            return;
+        }
+
+        const moved = drag && drag.isMoving ? drag : null;
+        gesture(pressed, 'release');
+
+        if (moved)
+            onPlace && onPlace(moved.key, places.get(moved.key));
+        else if (!pan || !pan.isMoving)
+            pick(event);
+
         pressed = null;
         drag = null;
+        pan = null;
         canvas.style.cursor = '';
     });
 
-    /* a touch on a mark that moves drags it, not the page */
-    canvas.addEventListener('touchstart', (event) => {
-        const touch = event.touches[0];
-        const box = canvas.getBoundingClientRect();
-        if (touch && markAt({offsetX: touch.clientX - box.left, offsetY: touch.clientY - box.top}))
-            event.preventDefault();
+    /* a gesture the browser took back: a mark dragged where it was */
+    canvas.addEventListener('pointercancel', (event) => {
+        pointers.delete(event.pointerId);
+        gesture(pressed, 'release');
+        dropDrag();
+        pressed = null;
+        pan = null;
+        pinch = null;
+        wasPinched = pointers.size > 0;
+        canvas.style.cursor = '';
+    });
+
+    /* A wheel: a pinch or a mouse's wheel zooms about the pointer, two fingers on a trackpad
+       move the plan; never the page. */
+    canvas.addEventListener('wheel', (event) => {
+        event.preventDefault();
+        if (!camera)
+            return;
+
+        const kind = wheelKind(event, lastWheel);
+        lastWheel = {kind, at: event.timeStamp};
+
+        /* Safari tells its pinch as a gesture of its own */
+        if (kind === 'pinch' && pinched)
+            return;
+
+        const {dx, dy} = wheelPixels(event, height);
+        if (kind === 'pan')
+            moveTo(panBy(camera, -dx, -dy), false);
+        else
+            moveTo(zoomAt(camera, zoomFactor(kind, dy), event.offsetX, event.offsetY, width, height), false);
     }, {passive: false});
+
+    /* Safari's pinch on a trackpad, its scale since it began; on a touch screen the pointers
+       pinch, and these are let be */
+    canvas.addEventListener('gesturestart', (event) => {
+        event.preventDefault();
+        const b = canvas.getBoundingClientRect();
+        pinched = camera ? {camera, x: event.clientX - b.left, y: event.clientY - b.top} : null;
+    });
+
+    canvas.addEventListener('gesturechange', (event) => {
+        event.preventDefault();
+        if (pinched && pointers.size < 2)
+            moveTo(zoomAt(pinched.camera, event.scale, pinched.x, pinched.y, width, height), false);
+    });
+
+    canvas.addEventListener('gestureend', (event) => {
+        event.preventDefault();
+        pinched = null;
+    });
+
+    /* a double click on the plan's ground goes closer there */
+    canvas.addEventListener('dblclick', (event) => {
+        if (camera && !labelAt(event) && !anyMarkAt(event) && !player.isPressable(targetAt(event)))
+            moveTo(zoomAt(camera, 2, event.offsetX, event.offsetY, width, height), true);
+    });
+
+    canvas.addEventListener('keydown', (event) => {
+        if (!camera || event.altKey || event.ctrlKey || event.metaKey)
+            return;
+
+        const step = PAN_STEP * Math.min(width, height);
+        const moves = {ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step]};
+
+        if (moves[event.key])
+            moveTo(panBy(camera, moves[event.key][0], moves[event.key][1]), true);
+        else if (event.key === '+' || event.key === '=')
+            zoomBy(ZOOM_STEP);
+        else if (event.key === '-')
+            zoomBy(1 / ZOOM_STEP);
+        else if (event.key === '0')
+            fitAll();
+        else
+            return;
+
+        event.preventDefault();
+    });
 
     if (typeof ResizeObserver === 'function')
         new ResizeObserver(() => {
@@ -694,6 +1060,8 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
             shapes = new Map();
             player.clear();
             box = null;
+            ops = [];
+            rooms = [];
             request();
         },
 
@@ -709,6 +1077,7 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
             if (drag && drag.isMoving)
                 places.set(drag.key, drag.at);
             request();
+            railSoon();
         },
 
         /* The chains of the marks a drag moves. */
@@ -732,17 +1101,7 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
         },
 
         /* The names shown or hidden, eased. */
-        setNames(isShown) {
-            if (isShown === namesShown)
-                return;
-            const now = performance.now();
-            /* turned back midway: from where it is, the ease undone to the time it stands for */
-            const s = isShown ? namesShare(now) : 1 - namesShare(now);
-            const k = s < 0.5 ? Math.sqrt(s / 2) : 1 - Math.sqrt((1 - s) / 2);
-            namesShown = isShown;
-            namesAt = now - k * NAMES_MS;
-            request();
-        },
+        setNames,
 
         /* The mark chosen by the page, by chain, or none. */
         select(key) {
@@ -757,14 +1116,19 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
                 first.focus();
         },
 
-        /* Where the page puts the chosen device's panel, and its tools above it. */
+        /* Where the page puts the chosen device's panel, shown beside the plan while asked. */
         panel,
-        tools,
+
+        showPanel(isShown) {
+            side.hidden = !isShown;
+            setClass(layout, 'has-panel', isShown);
+        },
 
         /* Each mark's name and state, by its chain: {name, state}. */
         setLabels(next) {
             labels = next;
             request();
+            railSoon();
         },
 
         /* The rows said beside the canvas: {key, text, action, label, onAction, onChoose}, each
@@ -804,6 +1168,7 @@ export function create(root, {onEvent, onPlace, onSelect, reducedMotion}) {
             player.hide();
             clearTimeout(playTimer);
             playTimer = 0;
+            flight = null;
             playback.reset();
             flights = [];
             rings = [];
