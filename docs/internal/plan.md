@@ -613,3 +613,16 @@ updated with what it taught.
   figure stale; `all.py --check` belongs in every commit's checks, not the milestone's.
 - In a non-interactive shell a background job ignores SIGINT: a test run of the program
   is stopped with TERM.
+
+### 5.10 Lessons from a database held open (2026-12-02)
+
+- While DB Browser for SQLite held the bench's zll.db open, every save of network 0 failed
+  for some 43 minutes, the last one at the stop too, and the run went on sending. Started
+  again, p4 took the outgoing NWK frame counter last written and moved it on by the stack's
+  bank of 256 alone, some thousands below the last frame sent: the devices dropped its
+  frames as replays while it heard theirs, three in ten sends failed, reads went
+  unanswered, until the counter passed the old mark by itself some 15 minutes on.
+- Prototype 3's lesson (A5) held only while the store could write: nothing kept the counter
+  within what was written. The owner, 2026-12-02: "yes we can move main, and then fix the
+  counter in p4 as you recommended": while a save of the network fails, p4 holds its
+  secured sends where the counter would pass what was written plus the bank, and says so.
