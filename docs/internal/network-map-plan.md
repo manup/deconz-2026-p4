@@ -196,6 +196,13 @@ The owner, 2026-11-26:
   neighbor links go really dark and remaining links lighter, I'd prefer when the neighbor
   links would just stay as they are since the other lighter links now already show that
   they are not related". So a chosen node's links keep their colour; the others fade.
+- On letting a pin go, 2026-12-02: "lets also remove the place automatically on the map as
+  would only cause confusion on the plan". A device has one place, the map's and the
+  plan's, and a pin let go on the map would send its mark on the plan back to its file's
+  point. So the panel has no Place automatically, nor its "Pinned" line, on either page; a
+  node once dragged stays pinned and is moved by a drag. `PUT …/position` with `pinned`
+  false stays in the REST API. And: "the rename button should also be a suitable symbol":
+  a pencil, as the close is a cross.
 
 So step 4 of §4 becomes: the socket's commands (the http actor reading a client's text
 frames, a socket's event kinds), the frame events on deCONZ v2's stream to the sockets that
