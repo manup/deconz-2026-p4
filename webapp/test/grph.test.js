@@ -14,7 +14,7 @@ import {readdirSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {CHUNKS, GrphError, checkReferences, checkStructure, read, recordSize, write} from '../js/grph.js';
 import {createRunner, labelText, lengthOf, lightColour, pose, segmentsOf, symbolAt, trackValue} from '../js/grph-pose.js';
-import {boundsOf, colourOf, fit, mutedTheme, paint, rampColour, THEME_DARK, THEME_LIGHT} from '../js/grph-paint.js';
+import {boundsOf, colourOf, fit, mutedTheme, paint, rampColour, runsBy, THEME_DARK, THEME_LIGHT} from '../js/grph-paint.js';
 import {lastEvents, preset} from '../js/grph-figures.js';
 
 const GRAPHICS = new URL('../../graphics/', import.meta.url).pathname;
@@ -552,4 +552,12 @@ test('a device that does not answer is drawn in the faint ink, its face still th
     assert.equal(muted.ramps[0], null);
     assert.equal(muted.hairline, 2, 'the rest of the theme kept');
     assert.equal(mutedTheme(THEME_LIGHT).colours[0], THEME_LIGHT.colours[2], 'with no faint ink named, the muted');
+});
+
+test('ops cut into runs of one answer, in their order, so a mark muted is painted where it was', () => {
+    const odd = (n) => n % 2 === 1;
+    assert.deepEqual(runsBy([2, 4, 1, 3, 6, 5], odd), [{is: false, items: [2, 4]}, {is: true, items: [1, 3]},
+                                                       {is: false, items: [6]}, {is: true, items: [5]}]);
+    assert.deepEqual(runsBy([1], odd), [{is: true, items: [1]}], 'the first run of either answer');
+    assert.deepEqual(runsBy([], odd), []);
 });

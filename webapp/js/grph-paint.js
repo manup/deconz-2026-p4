@@ -45,6 +45,21 @@ export function mutedTheme(theme) {
     return {...theme, colours: theme.colours.map((c, i) => (kept.has(i) ? c : faint)), ramps: theme.ramps.map((r) => r && [faint])};
 }
 
+/* Items in their order cut where predicate's answer changes: [{is, items}], each run's
+   answer and its items; none for none. */
+export function runsBy(items, predicate) {
+    const runs = [];
+
+    for (const item of items) {
+        const is = Boolean(predicate(item));
+        if (runs.length === 0 || runs[runs.length - 1].is !== is)
+            runs.push({is, items: []});
+        runs[runs.length - 1].items.push(item);
+    }
+
+    return runs;
+}
+
 function hex(rgb) {
     return '#' + rgb.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('');
 }

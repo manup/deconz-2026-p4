@@ -69,7 +69,7 @@
 import {h, keyed, setClass, setText, svg} from '../dom.js';
 import {ENUMS} from '../grph.js';
 import {createRunner, multiply, pose} from '../grph-pose.js';
-import {boundsOf, fit, hitTest, mutedTheme, paint, pathOf} from '../grph-paint.js';
+import {boundsOf, fit, hitTest, mutedTheme, paint, pathOf, runsBy} from '../grph-paint.js';
 import {createPlayer} from '../grph-play.js';
 import {Playback} from '../aps.js';
 import {between, boxWith, clampCamera, fitCamera, mostSeen, panBy, planPointAt, seenBox, viewOf, wheelKind, wheelPixels,
@@ -376,8 +376,8 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
     }
 
     /* A room drawn small: the plan about its box, its walls with it, set to the left as the
-       words under it are, and a dot for each of its devices, amber while it is lit, ringed
-       in the faint ink while it does not answer. */
+       words under it are, and a dot for each of its devices, amber while it is lit, a ring
+       of the faint ink and nothing in it while it does not answer. */
     function paintThumb(b, keys, at, thumb) {
         const r = ratio;
         const theme = player.theme;
@@ -400,12 +400,15 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
             const p = at.get(key);
             const label = labels.get(key);
             const isLit = Boolean(label && label.isLit);
+            const isUnreachable = Boolean(label && label.isUnreachable);
             t.beginPath();
             t.arc(v[0] * p[0] + v[4], v[3] * p[1] + v[5], (isLit ? 3 : 2.25) * r, 0, 2 * Math.PI);
-            t.fillStyle = isLit ? theme.colours[5] : theme.colours[4];
-            t.fill();
+            if (!isUnreachable) {
+                t.fillStyle = isLit ? theme.colours[5] : theme.colours[4];
+                t.fill();
+            }
             t.lineWidth = r;
-            t.strokeStyle = isLit ? theme.colours[7] : label && label.isUnreachable ? theme.faint : theme.colours[2];
+            t.strokeStyle = isLit ? theme.colours[7] : isUnreachable ? theme.faint : theme.colours[2];
             t.stroke();
         }
     }
@@ -688,31 +691,17 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
             ctx.letterSpacing = '0px';
     }
 
-    /* Ops painted in their order, those of a mark whose device does not answer in the faint
-       ink (mutedTheme), each run of either in one call. */
-    function paintMarked(drawn, theme) {
+    /* Ops painted in their order, those of a mark whose device does not answer in `muted`,
+       the faint ink, each run of either in one call. */
+    function paintMarked(drawn, theme, muted) {
         const isMuted = (op) => {
             const key = markOf(op);
             const label = key && labels.get(key);
             return Boolean(label && label.isUnreachable);
         };
-        let run = [];
-        let isRunMuted = false;
-        const flush = () => {
-            if (run.length > 0)
-                paint(ctx, run, view, isRunMuted ? mutedTheme(theme) : theme);
-            run = [];
-        };
 
-        for (const op of drawn) {
-            if (isMuted(op) !== isRunMuted) {
-                flush();
-                isRunMuted = !isRunMuted;
-            }
-            run.push(op);
-        }
-
-        flush();
+        for (const run of runsBy(drawn, isMuted))
+            paint(ctx, run.items, view, run.is ? muted : theme);
     }
 
     /* The plan posed and painted, its labels and its packets over it; false while there is
@@ -737,12 +726,13 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
         ops = pose(doc, {drawing: true}, null, now, {resolve, runnerFor, place});
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        paintMarked(ops, theme);
+        const muted = mutedTheme(theme);
+        paintMarked(ops, theme, muted);
         drawRings(now);
         drawLabels(ops, now);
 
         /* the marks again over the labels, so a label's knockout never cuts into one */
-        paintMarked(ops.filter((op) => markOf(op)), theme);
+        paintMarked(ops.filter((op) => markOf(op)), theme, muted);
         drawPackets(now);
 
         if (isFirst)

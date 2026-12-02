@@ -10,9 +10,8 @@
 
 /* A chosen device's panel, the map's and the plan's: the device first as its user sees it,
    its name, what it is, whether it does not answer, as the page says, when it was last
-   heard, its controls and its values; its name to
-   change; its Delete; and below them what the page adds, the map its network part. A
-   pencil renames it, a cross closes it.
+   heard, its controls and its values; its name to change; its Delete; and below them what
+   the page adds, the map its network part. A pencil renames it, a cross closes it.
 
    The name is changed by its device's first sub-device, a light's or a sensor's, whose name
    is the device's (PUT /lights/<uniqueid> or /sensors/<uniqueid>), 1 to 32 characters;
@@ -172,7 +171,8 @@ export function devicePanel({api, loader, model, onClose, onRenamed}) {
             }
         },
 
-        /* Whether the device does not answer, as its lights' and sensors' reachable say. */
+        /* Whether the device does not answer, as the page tells it of its lights' and sensors'
+           reachable. */
         setUnreachable(isUnreachable) {
             parts.unreachable.hidden = !isUnreachable;
         },

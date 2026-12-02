@@ -1828,8 +1828,7 @@ body.is-placing * {
     fill: var(--err);
 }
 
-/* crowded, the lines go but a fault's */
-.net.is-crowded .node:not(.is-selected):not(:focus-visible):not(:hover):not(.is-unreachable) .node-addr {
+.net.is-crowded .node:not(.is-selected):not(:focus-visible):not(:hover) .node-addr {
     display: none;
 }
 
@@ -2000,8 +1999,7 @@ body.is-placing * {
 }
 
 .net-seen,
-.net-interview,
-.net-unreachable {
+.net-interview {
     margin-top: 0.25rem;
     font-size: 13px;
     color: var(--faint);
@@ -2009,6 +2007,8 @@ body.is-placing * {
 
 /* a device that does not answer: said once, quietly, in the error's red */
 .net-unreachable {
+    margin-top: 0.25rem;
+    font-size: 13px;
     color: var(--err);
 }
 
