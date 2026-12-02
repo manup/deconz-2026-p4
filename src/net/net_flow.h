@@ -56,6 +56,8 @@ typedef struct NetFlow
 
 void NetFlow_Init(NetFlow *flow);
 uint32_t NetFlow_Count(const NetFlow *flow);
+/* The requests the stack holds: sent, not yet confirmed. */
+uint32_t NetFlow_SentCount(const NetFlow *flow);
 
 /* Queues a copy of request. DC_ERR_NO_SPACE when full, and nothing is taken. */
 DcStatus NetFlow_Take(NetFlow *flow, const NetDataRequest *request, uint32_t nowMs);
@@ -70,8 +72,9 @@ void NetFlow_MarkSent(NetFlow *flow, NetFlowSlot *slot, uint16_t tag);
 int NetFlow_Confirm(NetFlow *flow, uint16_t stackTag, NetDataRequest *out);
 /* A slot that leaves by itself; out holds the request. */
 void NetFlow_Release(NetFlow *flow, NetFlowSlot *slot, NetDataRequest *out);
-/* One request past its deadline leaves: 1 and its copy, or 0 when none is. */
-int NetFlow_TakeExpired(NetFlow *flow, uint32_t nowMs, NetDataRequest *out);
+/* One request past its deadline leaves: the state it left, queued or sent, and its
+   copy; NET_FLOW_FREE when none is. */
+NetFlowState NetFlow_TakeExpired(NetFlow *flow, uint32_t nowMs, NetDataRequest *out);
 /* One request, whatever its state, leaves: 1 and its copy, or 0 when the table is empty. */
 int NetFlow_TakeAny(NetFlow *flow, NetDataRequest *out);
 

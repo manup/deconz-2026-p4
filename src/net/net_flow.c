@@ -85,6 +85,20 @@ uint32_t NetFlow_Count(const NetFlow *flow)
     return flow->count;
 }
 
+uint32_t NetFlow_SentCount(const NetFlow *flow)
+{
+    uint32_t count = 0;
+    uint32_t i;
+
+    for (i = 0; i < NET_FLOW_CAPACITY; i++)
+    {
+        if (flow->slots[i].state == NET_FLOW_SENT)
+            count++;
+    }
+
+    return count;
+}
+
 DcStatus NetFlow_Take(NetFlow *flow, const NetDataRequest *request, uint32_t nowMs)
 {
     NetFlowSlot *slot = 0;
@@ -159,9 +173,10 @@ void NetFlow_Release(NetFlow *flow, NetFlowSlot *slot, NetDataRequest *out)
     netFlowFree(flow, slot, out);
 }
 
-int NetFlow_TakeExpired(NetFlow *flow, uint32_t nowMs, NetDataRequest *out)
+NetFlowState NetFlow_TakeExpired(NetFlow *flow, uint32_t nowMs, NetDataRequest *out)
 {
     NetFlowSlot *slot;
+    NetFlowState state;
     uint32_t i;
 
     for (i = 0; i < NET_FLOW_CAPACITY; i++)
@@ -170,12 +185,13 @@ int NetFlow_TakeExpired(NetFlow *flow, uint32_t nowMs, NetDataRequest *out)
 
         if (slot->state != NET_FLOW_FREE && netFlowReached(nowMs, slot->deadlineMs))
         {
+            state = slot->state;
             netFlowFree(flow, slot, out);
-            return 1;
+            return state;
         }
     }
 
-    return 0;
+    return NET_FLOW_FREE;
 }
 
 int NetFlow_TakeAny(NetFlow *flow, NetDataRequest *out)

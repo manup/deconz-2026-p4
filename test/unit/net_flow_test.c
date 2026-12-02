@@ -108,6 +108,7 @@ static void testFull(void)
 static void testDeadlines(void)
 {
     NetDataRequest request;
+    NetFlowSlot *slot;
 
     NetFlow_Init(&s_flow);
     request = testRequest(1);
@@ -116,9 +117,15 @@ static void testDeadlines(void)
     NetFlow_Take(&s_flow, &request, 5000);
 
     CHECK(!NetFlow_TakeExpired(&s_flow, 1000 + NET_REQUEST_TIMEOUT_MS - 1, &request), "nothing expires early");
-    CHECK(NetFlow_TakeExpired(&s_flow, 1000 + NET_REQUEST_TIMEOUT_MS, &request) && request.tag == 1,
-          "a request expires at its deadline");
+    CHECK(NetFlow_TakeExpired(&s_flow, 1000 + NET_REQUEST_TIMEOUT_MS, &request) == NET_FLOW_QUEUED && request.tag == 1,
+          "a request expires at its deadline, saying it was still queued");
     CHECK(!NetFlow_TakeExpired(&s_flow, 1000 + NET_REQUEST_TIMEOUT_MS, &request), "the later one does not yet");
+    slot = NetFlow_NextQueued(&s_flow);
+    NetFlow_MarkSent(&s_flow, slot, NetFlow_FreeTag(&s_flow));
+    CHECK(NetFlow_SentCount(&s_flow) == 1, "the stack holds the one sent");
+    CHECK(NetFlow_TakeExpired(&s_flow, 5000 + NET_REQUEST_TIMEOUT_MS, &request) == NET_FLOW_SENT && request.tag == 2,
+          "one the stack took expires saying it was sent");
+    CHECK(NetFlow_SentCount(&s_flow) == 0, "and the stack holds none of ours");
 
     NetFlow_Init(&s_flow);
     request = testRequest(3);
