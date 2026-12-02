@@ -15,7 +15,8 @@
    the coordinator the DDF does not name; one that failed is tried again; answers about
    reporting are taken as legacy takes them, and a device that cannot read its
    configuration back is configured all the same; a router with no endpoints ends its interview without Basic; a device
-   that goes quiet in the middle fails its interview once its attempts are spent.
+   that goes quiet in the middle fails its interview once its attempts are spent; a simulated door lock is locked and
+   unlocked by its config/lock, as its Lock State reports.
 
    The network's events are queued and handed to the model after each turn, as the
    actors' messages would be, so the model never calls back into Net from its sink. */
@@ -36,6 +37,7 @@
 #include "sim.h"
 #include "dev_ledvance_plug.h"
 #include "dev_ikea_rodret.h"
+#include "dev_heimgard_lock.h"
 #include "model_keep.h"
 #include "zdp_spec.h"
 #include "dc_mem.h"
@@ -49,6 +51,7 @@
 #define TEST_PLUG_IEEE 0xF0D1B8FFFE000001u
 #define TEST_ROUTER_IEEE 0x00212EFFFF0D0E0Fu
 #define TEST_DIMMER_IEEE 0x000B57FFFE2A1B3Cu
+#define TEST_LOCK_IEEE 0x00212EFFFF0C1D2Eu
 #define TEST_OTHER_GROUP 0x1234
 #define TEST_LEARNED_IEEE 0x00212EFFFF777777u
 #define TEST_UNKNOWN_IEEE 0x00212EFFFF666666u
@@ -83,6 +86,7 @@ static uint32_t testTagKind(uint16_t tag)
 #define TEST_TAG_KIND(tag) testTagKind(tag)
 #define TEST_HANDLED_MAX 16
 #define TEST_HANDLED_WITHIN_MS 15000
+#define TEST_LOCK_HANDLED_WITHIN_MS 30000   /* a lock's state timeout and its least report interval, twice */
 
 /* An event of the model or of the device layer, as the suite keeps them in one list:
    their types are numbered apart. */
@@ -136,6 +140,9 @@ typedef struct Test
     SimNode dimmerNode;
     DevDevice dimmer;
     int hasDimmer;
+    SimNode lockNode;
+    DevDevice lock;
+    int hasLock;
     SimDevice router;
     Net net;
     NetConfig config;
@@ -300,6 +307,9 @@ static void testTurn(void)
 
     if (s_test.hasDimmer)
         Dev_Turn(&s_test.dimmer, s_test.nowMs, 0);
+
+    if (s_test.hasLock)
+        Dev_Turn(&s_test.lock, s_test.nowMs, 0);
 
     if (s_test.hasRouter)
         Sim_TurnDevice(&s_test.router, s_test.nowMs);
@@ -2529,6 +2539,96 @@ static void testMatchedByZoneType(void)
     CHECK(device && device->resourceCount > 0, "the motion sensor gets its DDF's resources");
 }
 
+static void testStartLock(void)
+{
+    DevProfile profile;
+    DevStart start;
+
+    Dev_HeimgardLock(&profile);
+    Sim_InitNode(&s_test.lockNode, TEST_LOCK_IEEE);
+    Sim_AddNode(&s_test.air, &s_test.lockNode);
+    memset(&start, 0, sizeof(start));
+    start.radio = LoopbackRadio_Seam(&s_test.lockNode.radio);
+    start.channelMask = (uint32_t)1 << TEST_CHANNEL;
+    start.entropy = testEntropy;
+    Dev_Start(&s_test.lock, &profile, &start);
+    s_test.hasLock = 1;
+}
+
+/* PUT /sensors/<id>/config's answer to body, its JSON in s_commandRest.json; its status. */
+static uint16_t testSensorConfig(uint16_t id, const char *body)
+{
+    char path[64];
+    DcStr text;
+
+    snprintf(path, sizeof(path), "/sensors/%u/config", (unsigned)id);
+    s_commandRequest = 0;
+    (void)HarnessRest_Call(&s_commandRest, HTTP_METHOD_PUT, path, body, (uint32_t)strlen(body));
+
+    if (JsonWrite_Finish(&s_commandRest.answer.json, &text) != DC_OK)
+        s_commandRest.json[0] = '\0';
+
+    return s_commandRest.answer.status;
+}
+
+/* A door lock's config/lock, which its DDF parses from Lock State and writes none of, as
+   deCONZ v2 sets it: PUT …/config's lock true sends Lock Door, met once the lock reports Lock
+   State locked, false Unlock Door; a value of no bool sends nothing. */
+static void testLockCommanded(void)
+{
+    char expected[96];
+    const ModelDevice *device;
+    const DeviceRequest *handled;
+    const DevAttribute *lockState;
+    const ModelItem *lock;
+    uint32_t resource;
+    uint16_t id = 0;
+
+    if (!s_hasDdf)
+        return;
+
+    testSetUp();
+    testStartLock();
+    testRunUntil(DEVICE_EVENT_BINDINGS_CHECKED, TEST_LOCK_IEEE,
+                 TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
+    device = Model_DeviceOf(&s_test.model, TEST_LOCK_IEEE);
+    resource = testResourceOf(device, "config/lock");
+    lock = Model_ItemOf(&s_test.model, device, resource, "config/lock");
+    lockState = Dev_Attribute(&s_test.lock, DEV_LOCK_ENDPOINT, DEV_CLUSTER_DOOR_LOCK, DEV_ATTR_LOCK_STATE);
+
+    if (device && lock)
+        id = s_test.model.resources[device->firstResource + resource].restId;
+
+    CHECK(strcmp(testChosen(TEST_LOCK_IEEE), "wattle/hc-slm-1_doorlock.json") == 0 && lock && id != 0 &&
+              testModelEventOf(DEVICE_EVENT_BINDINGS_CHECKED, TEST_LOCK_IEEE) != 0,
+          "the lock matched to its DDF, a sensor with config/lock, its Lock State bound and reported");
+
+    snprintf(expected, sizeof(expected), "[{\"success\":{\"/sensors/%u/config/lock\":true}}]", (unsigned)id);
+    CHECK(testSensorConfig(id, "{\"lock\": true}") == 200 && strcmp(s_commandRest.json, expected) == 0 &&
+              s_commandRequest != 0,
+          "lock true: its success at once, as deCONZ v2's, and a request of the command lock");
+    testRunUntilHandled(s_commandRequest, TEST_LOCK_HANDLED_WITHIN_MS);
+    handled = testHandled(s_commandRequest);
+    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->change.sendsSent == 1 &&
+              handled->change.reads == 0 && lockState && lockState->value[0] == DEV_LOCK_STATE_LOCKED && lock &&
+              lock->number == 1,
+          "Lock Door locks it, and its report of Lock State sets config/lock true and finishes the request");
+
+    snprintf(expected, sizeof(expected), "[{\"success\":{\"/sensors/%u/config/lock\":false}}]", (unsigned)id);
+    CHECK(testSensorConfig(id, "{\"lock\": false}") == 200 && strcmp(s_commandRest.json, expected) == 0 &&
+              s_commandRequest != 0,
+          "lock false: the command unlock");
+    testRunUntilHandled(s_commandRequest, TEST_LOCK_HANDLED_WITHIN_MS);
+    handled = testHandled(s_commandRequest);
+    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->change.sendsSent == 1 && lockState &&
+              lockState->value[0] == DEV_LOCK_STATE_UNLOCKED && lock && lock->number == 0,
+          "Unlock Door unlocks it, config/lock false as reported");
+
+    CHECK(testSensorConfig(id, "{\"lock\": 1}") == 200 && strstr(s_commandRest.json, "\"type\":7") != 0 &&
+              s_commandRequest == 0,
+          "a lock of no bool: invalid value, nothing sent");
+}
+
 int main(int argc, char **argv)
 {
     const char *refusal = 0;
@@ -2576,5 +2676,6 @@ int main(int argc, char **argv)
     testNeighborsRead();
     testQuietDeviceFails();
     testMatchedByZoneType();
+    testLockCommanded();
     return Harness_Finish("sim.model");
 }

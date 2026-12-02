@@ -95,7 +95,7 @@ static void testBuiltIn(const char *root)
               (item = DdfGeneric_Item(&s_generic, on)) != 0 && !item->isNotKept && item->keepExceptCount == 1 &&
               item->keepExcept[0] == 1,
           "presence is not kept, attr/mode not in scenes mode, as their item files say");
-    CHECK(DdfScan_Items(&s_scan, &s_generic, &s_arena, root) == DC_OK && s_scan.stats.genericItems == 19 &&
+    CHECK(DdfScan_Items(&s_scan, &s_generic, &s_arena, root) == DC_OK && s_scan.stats.genericItems == 22 &&
               s_generic.count == builtIn,
           "a user's are read, each in the place of the built-in one of its id");
 
@@ -117,7 +117,7 @@ static void testScan(const char *root)
     CHECK(DdfScan_Constants(&s_scan, &s_index, root) == DC_OK && s_index.constantCount == 56,
           "the constants come from generic/");
     CHECK(DdfScan_Directory(&s_scan, &s_index, root, DDF_LOCATION_SYSTEM) == DC_OK, "the fixtures are read");
-    CHECK(s_scan.stats.files == 8 && s_index.entryCount == 8 && s_index.stats.refused == 0 &&
+    CHECK(s_scan.stats.files == 9 && s_index.entryCount == 9 && s_index.stats.refused == 0 &&
               s_index.constantCount == 56,
           "every DDF in them, none refused, and generic/ is not read as DDFs");
 

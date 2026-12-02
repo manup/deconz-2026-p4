@@ -165,9 +165,10 @@ Steps:
      next report.
    - **A door lock.** `config/lock` by generic commands `lock` and `unlock`, Door Lock's Lock Door
      and Unlock Door, offered where Door Lock is served; both lock DDFs parse the item and write
-     none of it. *Built 2026-12-02, not tried on air* (`unit.model` lock commands, `unit.rest_sensors`
-     writes): the key's own name, where the DDF writes none of the item, asks the command, verified
-     by Lock State; a lock that serves no Door Lock answered 608.
+     none of it. *Built 2026-12-02, not tried on air* (`unit.model` lock commands,
+     `unit.rest_sensors` writes, `sim.model` lock, a simulated HC-SLM-1): the key's own name,
+     where the DDF writes none of the item, asks the command, verified by Lock State; a lock that
+     serves no Door Lock answered 608.
    - `mode` of the Legrand cable outlet and the Wiser iTRV, which their DDFs do not write, waits
      for a DDF's write or a quirk, as every model's own code does (`release-plan.md` §2).
    - Bench: the bench has no sensor of the ten and no lock; each held by the sim, the SML001's

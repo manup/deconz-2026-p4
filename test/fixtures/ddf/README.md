@@ -20,3 +20,9 @@ name, and the generic `config/offset`, `state/temperature`, `state/humidity` and
 Added from p4's own item files (`devices/generic/items/`, item-definitions.md §4), which
 give each its `format` and `stamp`: `attr/lastseen`, `attr/lastannounced` and
 `state/lastupdated`, so that `sim.model` stamps the plug's.
+
+Added from the de_web repository at 6c3eb015f8edaaaa8c7ad0d36cb7249a6eb66c27, unchanged:
+Heimgard's door lock SPL smart (`wattle/hc-slm-1_doorlock.json`), whose `config/lock` is
+parsed from Lock State and written by no function, and the generic `config/lock`,
+`state/lockstate` and `state/open` items it takes, so that `sim.model` locks and unlocks a
+door lock by the commands `lock` and `unlock`.

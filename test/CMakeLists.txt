@@ -224,7 +224,8 @@ add_test(NAME sim.net COMMAND sim_net)
 set_tests_properties(sim.net PROPERTIES LABELS sim TIMEOUT 120)
 
 # the simulated devices, on a loopback radio or an RCP
-add_library(deconz_devices STATIC devices/dev_device.c devices/dev_ledvance_plug.c devices/dev_ikea_rodret.c)
+add_library(deconz_devices STATIC devices/dev_device.c devices/dev_ledvance_plug.c devices/dev_ikea_rodret.c
+            devices/dev_heimgard_lock.c)
 target_include_directories(deconz_devices PUBLIC devices)
 target_link_libraries(deconz_devices PUBLIC zb_stack deconz_base)
 deconz_target_rules(deconz_devices)
