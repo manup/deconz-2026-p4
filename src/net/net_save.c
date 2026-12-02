@@ -12,6 +12,7 @@
 #include "net_save.h"
 
 DC_STATIC_ASSERT(net_save_margin_within_bank, NET_SAVE_COUNTER_MARGIN < ZB_STATE_COUNTER_BANK);
+DC_STATIC_ASSERT(net_save_hold_past_margin, NET_SAVE_COUNTER_MARGIN < ZB_STATE_COUNTER_BANK - NET_SAVE_COUNTER_RESERVE);
 
 /* 1 when counter moved forward by the margin or more since written */
 static int netSaveMoved(uint32_t written, uint32_t now)
@@ -98,4 +99,67 @@ int NetSave_IsDue(const NetSaved *written, int hasWritten, const NetSaved *now, 
         return 0;
 
     return Dc_memcmp(&written->state, &now->state, sizeof(now->state)) != 0;
+}
+
+uint32_t NetSave_HoldPoint(uint32_t written)
+{
+    return written + ZB_STATE_COUNTER_BANK - NET_SAVE_COUNTER_RESERVE;
+}
+
+/* 1 when counter, ahead frames on, reached written's hold point; one behind written,
+   read as a distance across the wrap, has not */
+static int netSaveReached(uint32_t written, uint32_t counter, uint32_t ahead)
+{
+    uint32_t run = counter + ahead - written;
+
+    return run >= ZB_STATE_COUNTER_BANK - NET_SAVE_COUNTER_RESERVE && run < 0x80000000;
+}
+
+static int netSaveKeyHeld(const Zb_State *written, uint8_t keySeqNumber, uint32_t counter, uint32_t ahead)
+{
+    uint32_t i;
+
+    for (i = 0; i < written->keyCount; i++)
+    {
+        if (written->keys[i].keySeqNumber == keySeqNumber)
+            return netSaveReached(written->keys[i].outgoingFrameCounter, counter, ahead);
+    }
+
+    return 0;
+}
+
+/* the pairs keep their order between captures, so the one at index is tried first */
+static int netSavePairHeld(const Zb_State *written, uint32_t index, uint64_t ieee, uint32_t counter, uint32_t ahead)
+{
+    uint32_t i;
+
+    if (index < written->pairCount && written->pairs[index].deviceIeee == ieee)
+        return netSaveReached(written->pairs[index].outgoingFrameCounter, counter, ahead);
+
+    for (i = 0; i < written->pairCount; i++)
+    {
+        if (written->pairs[i].deviceIeee == ieee)
+            return netSaveReached(written->pairs[i].outgoingFrameCounter, counter, ahead);
+    }
+
+    return 0;
+}
+
+int NetSave_IsHeld(const Zb_State *written, const Security_KeyState *live, uint32_t ahead)
+{
+    uint32_t i;
+
+    for (i = 0; i < live->keyCount; i++)
+    {
+        if (netSaveKeyHeld(written, live->keySeqNumber[i], live->outgoingFrameCounter[i], ahead))
+            return 1;
+    }
+
+    for (i = 0; i < live->keyPairCount; i++)
+    {
+        if (netSavePairHeld(written, i, live->keyPairDeviceIeee[i], live->keyPairOutgoingFrameCounter[i], ahead))
+            return 1;
+    }
+
+    return 0;
 }
