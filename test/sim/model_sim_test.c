@@ -2752,6 +2752,43 @@ static void testPresenceBackToFalse(void)
     s_wallMs = 0;
 }
 
+/* lumi.weather's offsets, which its DDF writes to no device: each moves its sub-device's
+   temperature or humidity at once, as deCONZ v2's REST does, the humidity held at 100 %; the
+   next report has the offset added by the DDF's parse. */
+static void testOffsetMovesAtOnce(void)
+{
+    static const uint8_t report[] = { 0x18, 0x01, 0x0a, 0x01, 0xff, 0x42, 0x1f,
+                                      0x01, 0x21, 0x22, 0x0b, 0x04, 0x21, 0xa8, 0x13, 0x05, 0x21, 0x08, 0x00,
+                                      0x06, 0x24, 0x01, 0x00, 0x00, 0x00, 0x00, 0x64, 0x29, 0x02, 0x08,
+                                      0x65, 0x21, 0x3f, 0x1a, 0x0a, 0x21, 0x00, 0x00 };
+    ModelKeptDevice kept;
+    const ModelDevice *weather;
+    uint32_t changed;
+
+    if (!s_hasDdf)
+        return;
+
+    testSetUp();
+    testKeepLumi(&kept, TEST_LUMI_WEATHER_IEEE, 0x9ce7, "lumi.weather");
+    testNewRun(&kept, 1);
+    weather = Model_DeviceOf(&s_test.model, TEST_LUMI_WEATHER_IEEE);
+    testFrameFrom(0x9ce7, 0x01, 0x0000, report, sizeof(report));
+    CHECK(testNumberOf(weather, 0, "state/temperature") == 2050 && testNumberOf(weather, 1, "state/humidity") == 6719,
+          "lumi.weather reports 20.50 °C and 67.19 %");
+
+    changed = testItemEvents(MODEL_EVENT_ITEM_CHANGED, "state/temperature");
+    CHECK(testClientSets(TEST_LUMI_WEATHER_IEEE, 0, "config/offset", 100) == MODEL_ITEM_CHANGED &&
+              testNumberOf(weather, 0, "state/temperature") == 2150 &&
+              testItemEvents(MODEL_EVENT_ITEM_CHANGED, "state/temperature") == changed + 1 &&
+              testNumberOf(weather, 1, "state/humidity") == 6719,
+          "the temperature's offset of 1 °C moves it at once, told; the humidity, another sub-device's, stays");
+    CHECK(testClientSets(TEST_LUMI_WEATHER_IEEE, 1, "config/offset", 5000) == MODEL_ITEM_CHANGED &&
+              testNumberOf(weather, 1, "state/humidity") == 10000,
+          "the humidity's of 50 % moves it to 100 % and no further");
+    testFrameFrom(0x9ce7, 0x01, 0x0000, report, sizeof(report));
+    CHECK(testNumberOf(weather, 0, "state/temperature") == 2150, "the next report has the offset added by its parse");
+}
+
 int main(int argc, char **argv)
 {
     const char *refusal = 0;
@@ -2801,5 +2838,6 @@ int main(int argc, char **argv)
     testMatchedByZoneType();
     testLockCommanded();
     testPresenceBackToFalse();
+    testOffsetMovesAtOnce();
     return Harness_Finish("sim.model");
 }

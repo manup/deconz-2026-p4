@@ -167,3 +167,50 @@ int DeviceSensor_Deadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs
 
     return hasOne;
 }
+
+/* The resource's integer item of name moved by delta through the client's setter, as deCONZ v2
+   moves it, isClamped holding it within its range, its DDF's or else its file's, where deCONZ v2
+   clamps it; one the setter does not take left as it was. */
+static void deviceSensorMove(Devices *devices, ModelDevice *device, ModelResource *resource, DcAtom name,
+                             int64_t delta, int isClamped)
+{
+    ModelItem *item = deviceSensorItem(devices, resource, name);
+    ModelValue value;
+    int64_t moved;
+    int64_t min;
+    int64_t max;
+
+    if (!item || !item->isSet || item->isReference || item->type != MODEL_ITEM_INTEGER)
+        return;
+
+    moved = item->number + delta;
+    min = item->def->rangeMin;
+    max = item->def->rangeMax;
+
+    if (item->hasRange)
+    {
+        min = item->rangeMin;
+        max = item->rangeMax;
+    }
+
+    if (isClamped && (item->hasRange || item->def->hasRange) && moved < min)
+        moved = min;
+
+    if (isClamped && (item->hasRange || item->def->hasRange) && moved > max)
+        moved = max;
+
+    Dc_memset(&value, 0, sizeof(value));
+    value.kind = MODEL_VALUE_NUMBER;
+    value.number = (double)moved;
+    (void)Device_SetItem(devices, device, resource, item, &value);
+}
+
+void DeviceSensor_ClientSet(Devices *devices, ModelDevice *device, ModelResource *resource, const ModelItem *item,
+                            int64_t previous)
+{
+    if (item->def->name != devices->names.offset || item->type != MODEL_ITEM_INTEGER || item->number == previous)
+        return;
+
+    deviceSensorMove(devices, device, resource, devices->names.temperature, item->number - previous, 0);
+    deviceSensorMove(devices, device, resource, devices->names.humidity, item->number - previous, 1);
+}

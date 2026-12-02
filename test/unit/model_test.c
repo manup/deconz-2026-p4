@@ -3432,6 +3432,98 @@ static void testDurationReset(void)
     CHECK(testMotionItem(3, "state/vibration")->number == 0, "the other at its due");
 }
 
+/* A temperature and humidity sensor whose offset no DDF writes: the generic items' parse adds it. */
+static const char s_ddfClimate[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"TH1\", \"status\": \"Gold\", "
+    "\"subdevices\": [{\"type\": \"ZHATemperature\", \"restapi\": \"/sensors\", "
+    "\"uuid\": [\"$address.ext\", \"0x01\", \"0x0402\"], "
+    "\"items\": [{\"name\": \"config/offset\"}, {\"name\": \"state/temperature\"}, {\"name\": \"state/humidity\"}]}]}";
+
+/* An attribute's Report of an integer of two octets from device i's endpoint 1. */
+static void testReport16(uint32_t i, uint16_t cluster, uint8_t type, uint16_t number)
+{
+    NetDataIndication indication;
+
+    Dc_memset(&indication, 0, sizeof(indication));
+    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddress = testAddress(i);
+    indication.srcEndpoint = 0x01;
+    indication.profileId = 0x0104;
+    indication.clusterId = cluster;
+    indication.asdu[0] = 0x18;
+    indication.asdu[1] = 0x40;
+    indication.asdu[2] = 0x0a;
+    indication.asdu[5] = type;
+    indication.asdu[6] = (uint8_t)number;
+    indication.asdu[7] = (uint8_t)(number >> 8);
+    indication.asduLength = 8;
+    (void)Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+}
+
+/* the climate sensor's offset set to number by a client */
+static ModelItemResult testOffset(int64_t number)
+{
+    ModelValue value;
+
+    Dc_memset(&value, 0, sizeof(value));
+    value.kind = MODEL_VALUE_NUMBER;
+    value.number = (double)number;
+    return Device_SetItem(&s_test.devices, testMutable(1), &s_test.model.resources[testDevice(1)->firstResource],
+                          (ModelItem *)testMotionItem(1, "config/offset"), &value);
+}
+
+/* deCONZ v2's offset at once: a client's config/offset moves state/temperature and state/humidity
+   by its difference as they stand, the humidity within its range, each told when it changed. */
+static void testOffsetAtOnce(void)
+{
+    const DdfDevice *ddf = 0;
+    const ModelItem *temperature;
+    const ModelItem *humidity;
+    uint32_t since;
+    uint32_t first;
+    int isLoaded;
+
+    testInit();
+    isLoaded = testBuiltInItem("/config_offset_item.json") && testBuiltInItem("/state_temperature_item.json") &&
+               testBuiltInItem("/state_humidity_item.json");
+    first = s_ddf.entryCount;
+    isLoaded = isLoaded &&
+               DdfIndex_AddFile(&s_ddf, s_ddfClimate, sizeof(s_ddfClimate) - 1, "m/th1.json", DDF_LOCATION_SYSTEM,
+                                s_tokens, 512) == DC_OK &&
+               DdfLoad_CompileText(&s_ddfLoad, first, s_ddfClimate, sizeof(s_ddfClimate) - 1, &ddf) == DC_OK;
+    CHECK(isLoaded, "a climate sensor's DDF compiled with its generic items");
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
+    testSetCommands();
+    testInterviewWith(1, "M", "TH1", s_doorSimple, sizeof(s_doorSimple));
+    temperature = testMotionItem(1, "state/temperature");
+    humidity = testMotionItem(1, "state/humidity");
+    CHECK(temperature && humidity && testMotionItem(1, "config/offset"), "matched");
+
+    if (!temperature || !humidity || !testMotionItem(1, "config/offset"))
+        return;
+
+    testReport16(1, 0x0402, 0x29, 2000);
+    testReport16(1, 0x0405, 0x21, 5000);
+    CHECK(temperature->number == 2000 && humidity->number == 5000, "reported as they are");
+
+    since = s_test.eventCount;
+    CHECK(testOffset(100) == MODEL_ITEM_CHANGED && temperature->number == 2100 && humidity->number == 5100 &&
+              testItemEventSince(since, MODEL_EVENT_ITEM_CHANGED, temperature) &&
+              testItemEventSince(since, MODEL_EVENT_ITEM_CHANGED, humidity) && temperature->isStoreDue,
+          "an offset of 100 moves both at once, each told and to be kept");
+    since = s_test.eventCount;
+    CHECK(testOffset(100) == MODEL_ITEM_SET && temperature->number == 2100 &&
+              !testItemEventSince(since, MODEL_EVENT_ITEM_SET, temperature),
+          "the same offset again moves nothing");
+
+    testReport16(1, 0x0405, 0x21, 9850);
+    CHECK(temperature->number == 2100 && humidity->number == 9950, "a report has the offset added by its parse");
+    CHECK(testOffset(300) == MODEL_ITEM_CHANGED && temperature->number == 2300 && humidity->number == 10000,
+          "200 more: the humidity held at its range's top");
+    CHECK(testOffset(-10000) == MODEL_ITEM_CHANGED && humidity->number == 0 && temperature->number == -8000,
+          "10300 less: the humidity held at 0, the temperature below 0");
+}
+
 /* A light's and a sensor's legacy id and name as its resources are made (model_rest_id.h): a
    kept row's id and name; a new light the lowest id free and legacy's "<type> <id>"; a new
    sensor an id after the largest its rows hold, named without its type's "ZHA". */
@@ -3590,6 +3682,7 @@ int main(void)
     testSpecDefaults();
     testKeepRules();
     testDurationReset();
+    testOffsetAtOnce();
     testLevelCommands();
     testCoveringCommands();
     testLockCommands();

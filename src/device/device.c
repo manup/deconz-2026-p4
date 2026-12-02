@@ -26,6 +26,9 @@ void Device_Init(Devices *devices, Model *model, const DeviceSink *sink)
     (void)DcAtoms_Add(model->atoms, DC_STR("state/presence"), &devices->names.presence);
     (void)DcAtoms_Add(model->atoms, DC_STR("state/vibration"), &devices->names.vibration);
     (void)DcAtoms_Add(model->atoms, DC_STR("config/duration"), &devices->names.duration);
+    (void)DcAtoms_Add(model->atoms, DC_STR("config/offset"), &devices->names.offset);
+    (void)DcAtoms_Add(model->atoms, DC_STR("state/temperature"), &devices->names.temperature);
+    (void)DcAtoms_Add(model->atoms, DC_STR("state/humidity"), &devices->names.humidity);
 }
 
 DeviceState *Device_StateOf(Devices *devices, const ModelDevice *device)
@@ -117,6 +120,7 @@ ModelItemResult Device_SetItem(Devices *devices, ModelDevice *device, ModelResou
     if (model->sink.event)
         model->sink.event(model->sink.context, &event);
 
+    DeviceSensor_ClientSet(devices, device, resource, item, previous);
     return result;
 }
 

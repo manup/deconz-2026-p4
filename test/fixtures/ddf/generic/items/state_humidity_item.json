@@ -3,6 +3,10 @@
   "id": "state/humidity",
   "datatype": "UInt16",
   "access": "R",
+  "range": [
+    0,
+    10000
+  ],
   "public": true,
   "description": "The current relative humidity in 0.01 percent.",
   "parse": {

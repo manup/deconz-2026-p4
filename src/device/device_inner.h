@@ -24,7 +24,7 @@
    - device_tag.c: the tag a request carries back in its confirm (device_tag.h);
    - device_stamp.c: its time items stamped, each on the event its item file names;
    - device_sensor.c: what deCONZ v2 does to a sensor's items by their names, apart from any
-     DDF: a presence or a vibration back to false after config/duration.
+     DDF: a presence or a vibration back to false after config/duration, an offset applied at once.
    A function one file gives the others carries that file's name (DeviceBind_Start), the
    main file's Device_. */
 
@@ -140,6 +140,11 @@ void DeviceSensor_Restored(Devices *devices, ModelDevice *device);
 void DeviceSensor_Turn(Devices *devices, uint32_t nowMs);
 /* 1 while one is armed, the earliest in *atMs. */
 int DeviceSensor_Deadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs);
+/* An item of the sub-device a client set (Device_SetItem): a config/offset changed moves its
+   state/temperature and state/humidity by as much at once, as deCONZ v2's REST does, the
+   humidity held within its range. */
+void DeviceSensor_ClientSet(Devices *devices, ModelDevice *device, ModelResource *resource, const ModelItem *item,
+                            int64_t previous);
 
 /* The neighbour tables' round (device_neighbors.c). */
 void DeviceNeighbors_Start(Devices *devices, uint32_t nowMs);

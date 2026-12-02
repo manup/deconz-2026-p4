@@ -216,6 +216,9 @@ typedef struct DeviceNames
     DcAtom presence;                /* state/presence and state/vibration: back to false after duration */
     DcAtom vibration;
     DcAtom duration;                /* config/duration */
+    DcAtom offset;                  /* config/offset: moves temperature and humidity */
+    DcAtom temperature;
+    DcAtom humidity;
 } DeviceNames;
 
 /* The device layer's state, the caller's, beside the model it acts on, which outlives it. */
@@ -290,7 +293,9 @@ int Device_IsItemFromDevice(const Devices *devices, const ModelItem *item);
 
 /* The device's sub-device's item set to value by a client, as legacy's REST sets an item it
    keeps alone (a sensor's config/offset, its name): kept and told as one the device set, but
-   not heard from it. MODEL_ITEM_REFUSED for a value the item does not take, or a reference. */
+   not heard from it; an offset changed moves the sub-device's temperature and humidity at
+   once, as deCONZ v2's REST does. MODEL_ITEM_REFUSED for a value the item does not take, or a
+   reference. */
 ModelItemResult Device_SetItem(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
                                const ModelValue *value);
 
