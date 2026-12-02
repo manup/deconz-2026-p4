@@ -10,8 +10,8 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BACKOFF_MS, ChangeStream, LINK_CLASSID, bindingsOf, callsOf, changeOf, graphicOf, inputsOf, isGraphicName, isLit, planFiles,
-        summaryOf, isSwitchable, withChange} from '../js/plan.js';
+import {BACKOFF_MS, ChangeStream, LINK_CLASSID, bindingsOf, callsOf, changeOf, graphicOf, inputsOf, isGraphicName, isLit,
+        listingOf, planFiles, summaryOf, isSwitchable, withChange} from '../js/plan.js';
 
 test('an instance\'s resources by its chain, of the plan named and the links of its class alone', () => {
     const links = {
@@ -71,6 +71,18 @@ test('a change of legacy\'s stream, laid over what was heard', () => {
                      {name: 'A', state: {on: true, bri: 9}, config: undefined});
 });
 
+test('a light or a sensor added or deleted, as legacy\'s stream tells it', () => {
+    const plug = {name: 'Plug 9', type: 'Smart plug', uniqueid: 'f0:d1:b8:be:24:0a:d5:6a-01', state: {on: false}};
+    assert.deepEqual(listingOf({t: 'event', e: 'added', r: 'lights', id: '9', light: plug, uniqueid: plug.uniqueid}),
+                     {address: '/lights/9', resource: plug});
+    assert.deepEqual(listingOf({t: 'event', e: 'deleted', r: 'sensors', id: '4', uniqueid: 'x'}),
+                     {address: '/sensors/4', resource: null});
+    assert.equal(listingOf({t: 'event', e: 'added', r: 'lights', id: '9'}), null, 'added with nothing of it');
+    assert.equal(listingOf({t: 'event', e: 'added', r: 'groups', id: '1', group: {}}), null);
+    assert.equal(listingOf({t: 'event', e: 'changed', r: 'lights', id: '9', state: {}}), null);
+    assert.equal(listingOf({t: 'event', e: 'deleted', r: 'lights', id: '../9'}), null);
+});
+
 test('a graphic file put or removed, as p4 tells the sockets that asked', () => {
     assert.equal(graphicOf({t: 'event', e: 'added', r: 'graphics', id: 'plan/ground', hash: 'ab'}), 'plan/ground');
     assert.equal(graphicOf({t: 'event', e: 'deleted', r: 'graphics', id: 'light/glow'}), 'light/glow');
@@ -82,6 +94,7 @@ test('the stream hands on changes and opens again after its backoff', () => {
     const sockets = [];
     const timers = [];
     const changes = [];
+    const listings = [];
     const sentTexts = [];
     const graphics = [];
     class FakeSocket {
@@ -99,7 +112,7 @@ test('the stream hands on changes and opens again after its backoff', () => {
     let reopened = 0;
     const stream = new ChangeStream({url: 'ws://h/', WebSocket: FakeSocket, setTimeout: (run, ms) => timers.push([run, ms]),
                                      clearTimeout() {}, onChange: (c) => changes.push(c), onReopen: () => reopened++,
-                                     onGraphic: (name) => graphics.push(name)});
+                                     onListing: (l) => listings.push(l), onGraphic: (name) => graphics.push(name)});
     stream.start();
     sockets[0].onopen();
     assert.deepEqual(sentTexts, ['{"graphics": true}'], 'the socket asks for the graphic files\' changes');
@@ -108,6 +121,8 @@ test('the stream hands on changes and opens again after its backoff', () => {
     sockets[0].onmessage({data: '{"t":"event","e":"changed","r":"lights","id":"8","state":{"on":false}}'});
     sockets[0].onmessage({data: 'not json'});
     assert.deepEqual(changes, [{address: '/lights/8', state: {on: false}, config: null}]);
+    sockets[0].onmessage({data: '{"t":"event","e":"deleted","r":"lights","id":"8"}'});
+    assert.deepEqual(listings, [{address: '/lights/8', resource: null}]);
 
     sockets[0].onclose();
     assert.equal(timers[0][1], BACKOFF_MS[0]);

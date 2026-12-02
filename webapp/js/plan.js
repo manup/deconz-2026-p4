@@ -10,7 +10,8 @@
 
 /* The Plan page's world without a browser: which resources each instance of a plan
    follows, the inputs a resource gives, the calls an event asks for, and legacy's stream
-   of changes. Pure but for the stream, whose socket and timers are passed in. */
+   of changes, the lights and sensors it adds and deletes among them. Pure but for the
+   stream, whose socket and timers are passed in. */
 
 import {deviceSummary, isReading} from './values.js';
 
@@ -174,6 +175,22 @@ export function changeOf(json) {
     return {address: '/' + json.r + '/' + json.id, state: json.state || null, config: json.config || null};
 }
 
+/* A light or a sensor added to legacy's lists or deleted from them, of its stream: {address,
+   resource}, resource the whole of one added, null for one deleted; null for any other
+   event. */
+export function listingOf(json) {
+    if (!json || json.t !== 'event' || (json.e !== 'added' && json.e !== 'deleted') ||
+        (json.r !== 'lights' && json.r !== 'sensors') || typeof json.id !== 'string' || !/^\d+$/.test(json.id))
+        return null;
+
+    const resource = json.e === 'added' ? json[json.r === 'lights' ? 'light' : 'sensor'] : null;
+
+    if (json.e === 'added' && (!resource || typeof resource !== 'object'))
+        return null;
+
+    return {address: '/' + json.r + '/' + json.id, resource};
+}
+
 /* A resource with a change laid over it. */
 export function withChange(resource, change) {
     return {...resource,
@@ -181,13 +198,13 @@ export function withChange(resource, change) {
             config: change.config ? {...(resource.config || {}), ...change.config} : resource.config};
 }
 
-/* Legacy's event stream, its changes to lights and sensors handed on, and, asked for as
-   the socket opens, the graphic files' changes; reopened after BACKOFF_MS while it is
-   wanted, onReopen told when a socket opens after one closed, as changes were missed
-   between them. */
+/* Legacy's event stream, its changes to lights and sensors handed on, those it adds and
+   deletes, and, asked for as the socket opens, the graphic files' changes; reopened after
+   BACKOFF_MS while it is wanted, onReopen told when a socket opens after one closed, as
+   changes were missed between them. */
 export class ChangeStream {
-    constructor({url, WebSocket, setTimeout, clearTimeout, onChange, onGraphic, onReopen}) {
-        Object.assign(this, {url, WebSocket, setTimeout, clearTimeout, onChange, onGraphic, onReopen});
+    constructor({url, WebSocket, setTimeout, clearTimeout, onChange, onListing, onGraphic, onReopen}) {
+        Object.assign(this, {url, WebSocket, setTimeout, clearTimeout, onChange, onListing, onGraphic, onReopen});
         this.hasClosed = false;
         this.socket = null;
         this.timer = null;
@@ -240,10 +257,13 @@ export class ChangeStream {
             }
 
             const change = changeOf(json);
+            const listing = listingOf(json);
             const graphic = graphicOf(json);
 
             if (change)
                 this.onChange(change);
+            else if (listing && this.onListing)
+                this.onListing(listing);
             else if (graphic && this.onGraphic)
                 this.onGraphic(graphic);
         };
