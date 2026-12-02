@@ -3303,6 +3303,30 @@ static void testTurnAfter(uint32_t ms)
     Device_Turn(&s_test.devices, s_test.nowMs);
 }
 
+/* The motion sensors' generic items and DDFs, MS1 and MS2, compiled and offered, the wall clock set: 1. */
+static int testMotionDdfs(void)
+{
+    const DdfDevice *ddf = 0;
+    uint32_t first;
+    int isLoaded;
+
+    isLoaded = testBuiltInItem("/state_presence_item.json") && testBuiltInItem("/state_vibration_item.json") &&
+               testBuiltInItem("/config_duration_item.json") && testBuiltInItem("/state_lastupdated_item.json");
+    first = s_ddf.entryCount;
+    isLoaded = isLoaded &&
+               DdfIndex_AddFile(&s_ddf, s_ddfMotion, sizeof(s_ddfMotion) - 1, "m/ms1.json", DDF_LOCATION_SYSTEM,
+                                s_tokens, 512) == DC_OK &&
+               DdfLoad_CompileText(&s_ddfLoad, first, s_ddfMotion, sizeof(s_ddfMotion) - 1, &ddf) == DC_OK &&
+               DdfIndex_AddFile(&s_ddf, s_ddfMotionScripted, sizeof(s_ddfMotionScripted) - 1, "m/ms2.json",
+                                DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK &&
+               DdfLoad_CompileText(&s_ddfLoad, first + 1, s_ddfMotionScripted, sizeof(s_ddfMotionScripted) - 1,
+                                   &ddf) == DC_OK;
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
+    testSetCommands();
+    Model_SetWallClock(&s_test.model, (uint64_t)TEST_WALL_S * 1000u);
+    return isLoaded;
+}
+
 /* device i of model kept, its sub-device's state/vibration "true" in a row ageS old */
 static void testKeptMotion(ModelKeptDevice *kept, ModelKeptItem *row, uint32_t i, int64_t ageS)
 {
@@ -3334,7 +3358,6 @@ static void testDurationReset(void)
 {
     static ModelKeptDevice kept[2];
     static ModelKeptItem rows[2];
-    const DdfDevice *ddf = 0;
     const ModelItem *presence;
     const ModelItem *vibration;
     const ModelItem *lastupdated;
@@ -3343,25 +3366,9 @@ static void testDurationReset(void)
     uint32_t atMs;
     uint32_t since;
     uint32_t setAtMs;
-    uint32_t first;
-    int isLoaded;
 
     testInit();
-    isLoaded = testBuiltInItem("/state_presence_item.json") && testBuiltInItem("/state_vibration_item.json") &&
-               testBuiltInItem("/config_duration_item.json") && testBuiltInItem("/state_lastupdated_item.json");
-    first = s_ddf.entryCount;
-    isLoaded = isLoaded &&
-               DdfIndex_AddFile(&s_ddf, s_ddfMotion, sizeof(s_ddfMotion) - 1, "m/ms1.json", DDF_LOCATION_SYSTEM,
-                                s_tokens, 512) == DC_OK &&
-               DdfLoad_CompileText(&s_ddfLoad, first, s_ddfMotion, sizeof(s_ddfMotion) - 1, &ddf) == DC_OK &&
-               DdfIndex_AddFile(&s_ddf, s_ddfMotionScripted, sizeof(s_ddfMotionScripted) - 1, "m/ms2.json",
-                                DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK &&
-               DdfLoad_CompileText(&s_ddfLoad, first + 1, s_ddfMotionScripted, sizeof(s_ddfMotionScripted) - 1,
-                                   &ddf) == DC_OK;
-    CHECK(isLoaded, "two motion sensors' DDFs compiled with their generic items");
-    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
-    testSetCommands();
-    Model_SetWallClock(&s_test.model, (uint64_t)TEST_WALL_S * 1000u);
+    CHECK(testMotionDdfs(), "two motion sensors' DDFs compiled with their generic items");
     testInterviewWith(1, "M", "MS1", s_doorSimple, sizeof(s_doorSimple));
     presence = testMotionItem(1, "state/presence");
     vibration = testMotionItem(1, "state/vibration");
@@ -3456,6 +3463,69 @@ static void testDurationReset(void)
     testTurnAfter(1);
     CHECK(testMotionItem(3, "state/vibration")->number == 0 && testMotionItem(4, "state/vibration")->number == 0,
           "both at their due");
+}
+
+/* A due stays with its item as the pools move: another device deleted before it, its items
+   moved down, the due is still the presence's and comes at its time. */
+static void testDurationMoved(void)
+{
+    const ModelItem *presence;
+    uint32_t setAtMs;
+
+    testInit();
+    CHECK(testMotionDdfs(), "the motion sensors' DDFs compiled");
+    testInterviewWith(1, "M", "MS1", s_doorSimple, sizeof(s_doorSimple));
+    testInterviewWith(2, "M", "MS1", s_doorSimple, sizeof(s_doorSimple));
+    testZoneStatus(1, 0, 0x0001);
+    testTurnAfter(20000);
+    testZoneStatus(2, 0, 0x0001);
+    setAtMs = s_test.nowMs;
+    CHECK(testMotionItem(2, "state/presence") && testMotionOwn(2, "state/presence")->durationDueMs == setAtMs + 60000u,
+          "both present, the second due 20 s after the first");
+
+    if (!testMotionItem(2, "state/presence"))
+        return;
+
+    CHECK(Device_Delete(&s_test.devices, testIeee(1), s_test.nowMs) == DC_OK && !testDevice(1) &&
+              s_test.model.resources[testDevice(2)->firstResource].firstItem == 0,
+          "the first deleted, the second's items moved to the pools' start");
+    presence = testMotionItem(2, "state/presence");
+    CHECK(presence->number == 1 && testMotionOwn(2, "state/presence")->hasDurationDue &&
+              testMotionOwn(2, "state/presence")->durationDueMs == setAtMs + 60000u &&
+              !testMotionOwn(2, "state/vibration")->hasDurationDue,
+          "its due moved with its presence, none on another item");
+    testTurnAfter(59999);
+    CHECK(presence->number == 1, "true a millisecond before its due");
+    testTurnAfter(1);
+    CHECK(presence->number == 0, "false at it");
+}
+
+/* A due across the wrap of the millisecond clock: armed near its end, it comes on time after it. */
+static void testDurationWraps(void)
+{
+    const ModelItem *presence;
+    uint32_t atMs;
+
+    testInit();
+    s_test.nowMs = 0xffffffffu - 10000u;
+    CHECK(testMotionDdfs(), "the motion sensors' DDFs compiled");
+    testInterviewWith(1, "M", "MS1", s_doorSimple, sizeof(s_doorSimple));
+    presence = testMotionItem(1, "state/presence");
+    CHECK(presence != 0, "matched");
+
+    if (!presence)
+        return;
+
+    testZoneStatus(1, 0, 0x0001);
+    CHECK(testMotionOwn(1, "state/presence")->durationDueMs == 49999u &&
+              Device_NextDeadline(&s_test.devices, s_test.nowMs, &atMs) && atMs == 49999u,
+          "set true 10 s before the clock wraps: due 50 s after it, the layer's next deadline");
+    testTurnAfter(20000);
+    CHECK(presence->number == 1 && s_test.nowMs == 9999u, "true past the wrap");
+    testTurnAfter(39999);
+    CHECK(presence->number == 1, "and a millisecond before its due");
+    testTurnAfter(1);
+    CHECK(presence->number == 0, "false at it");
 }
 
 /* A temperature and humidity sensor whose offset no DDF writes: the generic items' parse adds it. */
@@ -3782,6 +3852,8 @@ int main(void)
     testSpecDefaults();
     testKeepRules();
     testDurationReset();
+    testDurationMoved();
+    testDurationWraps();
     testOffsetAtOnce();
     testThermostatOffset();
     testLevelCommands();
