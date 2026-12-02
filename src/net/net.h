@@ -60,8 +60,7 @@ typedef enum NetEventType
     NET_EVENT_LEFT = 5,
     NET_EVENT_ADDRESS = 6,
     NET_EVENT_SCAN = 7,         /* the levels measured and the channel chosen */
-    NET_EVENT_POLLED = 8,
-    NET_EVENT_HOLD = 9          /* isHolding: requests began to wait for a save, or went on */
+    NET_EVENT_POLLED = 8
 } NetEventType;
 
 #define NET_SCAN_DURATION 4         /* ScanDuration (R23.1 Table 3-19): 15.36 ms x 17 per channel */
@@ -85,7 +84,6 @@ typedef struct NetEvent
     NetAddressChange address;
     NetScan scan;
     NetPolled polled;
-    int isHolding;
 } NetEvent;
 
 /* A network as it is kept between runs (net_state_db.h): the stack's state and the
@@ -139,7 +137,6 @@ typedef struct NetStats
     uint32_t apsSent;           /* data requests the stack took */
     uint32_t apsDelivered;      /* of those, confirmed */
     uint32_t apsFailed;         /* of those, confirmed failed */
-    uint32_t holds;             /* times requests began to wait for a save */
     uint32_t requestsHeld;      /* requests that waited for a save, each once */
     uint32_t requestsHeldOut;   /* of those, left as held at their held deadline, never sent */
 } NetStats;

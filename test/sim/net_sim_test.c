@@ -476,22 +476,20 @@ static void testHeldForASave(void)
     CHECK(Net_Capture(&s_test.net, &written) == DC_OK, "the network is captured, as a save writes it");
     Net_Hold(&s_test.net, &written);
     CHECK(testRouterAnswers(nwk, 30, 0x71), "armed, its counters near what was written, a request goes on");
-    CHECK(!Net_IsHolding(&s_test.net) && testCount(NET_EVENT_HOLD) == 0, "and nothing waits");
+    CHECK(!Net_IsHolding(&s_test.net), "and nothing waits");
 
     testWrittenEarlier(&written, ZB_STATE_COUNTER_BANK - NET_SAVE_STACK_RESERVE);
     sent = Net_Stats(&s_test.net)->apsSent;
     request = testNodeDescRequest(31, nwk, 0x72);
     CHECK(testRequest(&request) == DC_OK, "at the hold point a request is still taken");
     testRunFor(TEST_ANSWER_WITHIN_MS);
-    CHECK(Net_IsHolding(&s_test.net) && testCount(NET_EVENT_HOLD) == 1 && testLast(NET_EVENT_HOLD)->isHolding,
-          "but waits, and the network says so once");
+    CHECK(Net_IsHolding(&s_test.net), "but waits, and the network says it holds");
     CHECK(Net_Stats(&s_test.net)->apsSent == sent && Net_Outstanding(&s_test.net) == 1 && !testConfirmOf(31),
           "queued: never handed to the stack, nor confirmed");
     request = testNodeDescRequest(32, nwk, 0x73);
     testRequest(&request);
     testRunFor(1000);
-    CHECK(Net_Outstanding(&s_test.net) == 2 && testCount(NET_EVENT_HOLD) == 1 && Net_Stats(&s_test.net)->holds == 1,
-          "a second one waits behind it, and the hold is not told again");
+    CHECK(Net_Outstanding(&s_test.net) == 2 && Net_Stats(&s_test.net)->requestsHeld == 2, "a second one waits behind it");
     CHECK(!Net_HasPassed(&s_test.net), "held a reserve short of the bank, nothing passed it");
 
     /* the counter short of the hold point again, as when requests in flight are confirmed: no save */
@@ -507,8 +505,7 @@ static void testHeldForASave(void)
           "one written a bank and a frame behind leaves it held, and says the counter passed what a restart comes back to");
     CHECK(Net_Capture(&s_test.net, &written) == DC_OK, "a save of the network as it runs");
     Net_Hold(&s_test.net, &written);
-    CHECK(!Net_IsHolding(&s_test.net) && testCount(NET_EVENT_HOLD) == 2 && !testLast(NET_EVENT_HOLD)->isHolding,
-          "ends the hold, which the network says");
+    CHECK(!Net_IsHolding(&s_test.net), "ends the hold");
     testRunFor(TEST_ANSWER_WITHIN_MS);
     CHECK(testConfirmOf(31) && testConfirmOf(31)->confirm.status == NET_CONFIRM_SUCCESS && testConfirmOf(32) &&
           testConfirmOf(32)->confirm.status == NET_CONFIRM_SUCCESS, "both go out and are confirmed");
@@ -526,7 +523,7 @@ static void testHeldForASave(void)
     CHECK(Net_Stats(&s_test.net)->requestsHeld == 3 && Net_Stats(&s_test.net)->requestsHeldOut == 1 &&
           Net_Stats(&s_test.net)->requestsExpired == 0, "each request held counted once, the one that left so too");
     Net_Hold(&s_test.net, 0);
-    CHECK(!Net_IsHolding(&s_test.net) && Net_Stats(&s_test.net)->holds == 2, "a hold released ends it");
+    CHECK(!Net_IsHolding(&s_test.net), "a hold disarmed ends it");
     testCheckOneConfirmEach();
 }
 

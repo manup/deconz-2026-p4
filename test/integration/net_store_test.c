@@ -44,6 +44,7 @@
 #define TEST_DAMAGED_PAN 70000
 #define TEST_ASK_TIMER 1
 #define TEST_ASK_MS 50              /* how often the held scenario asks network 0 for its counters */
+#define TEST_ASKS_MAX 100           /* asks the held scenario waits through, 5 s, before it fails a check instead */
 #define TEST_TAG_HELD 7
 /* refuses the first statement of a save, leaving the reads of a load alone */
 #define TEST_REFUSE_SAVES "CREATE TRIGGER test_refuse_saves BEFORE DELETE ON net_network BEGIN SELECT RAISE(ABORT, 'refused'); END"
@@ -79,6 +80,8 @@ typedef struct Test
     TestPhase phase;
     int isConfirmedWhenHeld;
     int isTakenAgain;
+    int isSent;
+    uint32_t asks;
     uint64_t holdsWhenHeld;
     NetDataConfirm confirm;
     uint32_t confirms;
@@ -166,7 +169,8 @@ static void testSendRequest(void)
     }
 }
 
-/* Network 0's counters: a request sent once a save failed, the main thread told once it is held. */
+/* Network 0's counters: a request sent once a save failed, the main thread told once
+   the hold is told, or once the asks ran out, which the checks then find. */
 static void testOnReport(struct am_message *msg)
 {
     StatsReport report;
@@ -175,16 +179,26 @@ static void testOnReport(struct am_message *msg)
     if (Stats_GetReport(msg, &tag, &report) != DC_OK)
         return;
 
+    s_test.asks++;
+
     if (s_test.phase == TEST_PHASE_SAVE_FAILED && testCounter(&report, "savesFailed") > 0)
     {
         s_test.phase = TEST_PHASE_HELD;
+        s_test.isSent = 1;
         testSendRequest();
     }
-    else if (s_test.phase == TEST_PHASE_HELD && testCounter(&report, "holding") == 1)
+    else if (s_test.phase == TEST_PHASE_HELD && testCounter(&report, "holding") == 1 &&
+             testCounter(&report, "holds") > 0)
     {
         s_test.phase = TEST_PHASE_RELEASED;
         s_test.isConfirmedWhenHeld = s_test.confirms > 0;
         s_test.holdsWhenHeld = testCounter(&report, "holds");
+        U_thread_semaphore_post(&s_test.held);
+        return;
+    }
+
+    if (s_test.asks == TEST_ASKS_MAX)
+    {
         U_thread_semaphore_post(&s_test.held);
         return;
     }
@@ -263,7 +277,10 @@ static void testTakeSaves(const char *path)
 {
     U_thread_semaphore_wait(&s_test.held);
     s_test.isTakenAgain = testExec(path, "DROP TRIGGER test_refuse_saves");
-    U_thread_semaphore_wait(&s_test.confirmed);
+
+    /* sent, it is confirmed: sent on, or as held at its held deadline */
+    if (s_test.isSent)
+        U_thread_semaphore_wait(&s_test.confirmed);
 }
 
 /* One run of the process: up, or failed, then stopped; with isHeld, the held
@@ -365,8 +382,8 @@ static void testHeld(const char *path)
     CHECK(testRun(path, 1), "the process runs");
     CHECK(s_test.isUp && !s_test.hasFailed, "the kept network comes up: it can be read");
     CHECK(s_test.phase == TEST_PHASE_RELEASED && !s_test.isConfirmedWhenHeld,
-          "once a save failed, a request is held and not confirmed: what was written lies a bank behind");
-    CHECK(s_test.holdsWhenHeld == 1, "the hold is counted once");
+          "once a save failed, a request is held and not confirmed: what was loaded lies a bank behind");
+    CHECK(s_test.holdsWhenHeld == 1, "the hold is told and counted once");
     CHECK(s_test.isTakenAgain, "saves are taken again");
     CHECK(s_test.confirms == 1 && s_test.confirm.tag == TEST_TAG_HELD && s_test.confirm.status == NET_CONFIRM_SUCCESS,
           "a save is written and the request goes out, confirmed once");

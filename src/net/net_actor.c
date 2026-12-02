@@ -140,15 +140,65 @@ static void netActorLogScan(const NetScan *scan)
     DcLog_LineEnd(&line);
 }
 
-static void netActorLogHold(int isHolding)
+/* What the keeper has to tell, logged. */
+static void netActorTellKeeper(void)
 {
-    if (isHolding)
-        DcLog_Text(DC_LOG_LEVEL_ERROR, DC_LOG_COMP_NET,
-                   "network 0 holds its sends: its state is not written, and its frame counter is near the most "
-                   "a restart skips; told once until a save is written");
-    else
-        DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_NET, "network 0 sends again: its state is written");
+    uint32_t told = NetKeeper_TakeTold(&s_netActor.keeper);
+
+    if (told & NET_KEEPER_TELL_SAVE_FAILED)
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_NET, "a save of network 0 failed; tried again, told once until one is written");
+
+    if (told & NET_KEEPER_TELL_HOLDING)
+        DcLog_Text(DC_LOG_LEVEL_ERROR, DC_LOG_COMP_NET, "network 0 holds its requests until a save is written");
+
+    if (told & NET_KEEPER_TELL_PASSED)
+        DcLog_Text(DC_LOG_LEVEL_ERROR, DC_LOG_COMP_NET, "network 0's frame counter passed what a restart comes back to");
+
+    if (told & NET_KEEPER_TELL_SAVED_AGAIN)
+        DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_NET, "network 0 is saved again");
+
+    if (told & NET_KEEPER_TELL_SENDING)
+        DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_NET, "network 0 sends its requests again");
+
+    if (told & NET_KEEPER_TELL_FINAL_FAILED)
+        DcLog_Text(DC_LOG_LEVEL_ERROR, DC_LOG_COMP_NET, "the last save of network 0 before its stop failed");
 }
+
+/* the keeper's calls on the store and on network 0 */
+static DcStatus netActorKeeperSubmit(void *context, uint16_t tag, StoreJob *job)
+{
+    (void)context;
+    return Store_Submit(RT_ACTOR_NET0, tag, job);
+}
+
+static DcStatus netActorKeeperCapture(void *context, NetSaved *out)
+{
+    (void)context;
+    return Net_Capture(&s_netActor.net, out);
+}
+
+static void netActorKeeperHold(void *context, const NetSaved *written)
+{
+    (void)context;
+    Net_Hold(&s_netActor.net, written);
+}
+
+static int netActorKeeperIsHolding(void *context)
+{
+    (void)context;
+    return Net_IsHolding(&s_netActor.net);
+}
+
+static int netActorKeeperHasPassed(void *context)
+{
+    (void)context;
+    return Net_HasPassed(&s_netActor.net);
+}
+
+static const NetKeeperCalls s_keeperCalls = {
+    0, netActorKeeperSubmit, netActorKeeperCapture, netActorKeeperHold, netActorKeeperIsHolding,
+    netActorKeeperHasPassed
+};
 
 static struct am_message *netActorNewMessage(am_msg_id id)
 {
@@ -315,11 +365,6 @@ static void netActorOnEvent(void *context, const NetEvent *event)
         if (msg)
             NetMsg_PutPolled(msg, &event->polled);
     }
-    else if (event->type == NET_EVENT_HOLD)
-    {
-        netActorLogHold(event->isHolding);
-        return;
-    }
     else
     {
         netActorLogScan(&event->scan);
@@ -374,7 +419,13 @@ static void netActorStartNet(const NetSaved *saved)
     s_netActor.phase = NET_ACTOR_STARTING;
 
     if (Net_Start(&s_netActor.net, &config, netActorNowMs()) != DC_OK)
+    {
         netActorFail("network 0 cannot start from its config");
+        return;
+    }
+
+    if (s_netActor.config.hasStore)
+        NetKeeper_Started(&s_netActor.keeper);
 }
 
 static void netActorOnStart(void)
@@ -419,7 +470,7 @@ static void netActorOnStop(void)
     {
         s_netActor.phase = NET_ACTOR_SAVING;
 
-        if (NetKeeper_SaveFinal(&s_netActor.keeper, &s_netActor.net) == DC_OK)
+        if (NetKeeper_SaveFinal(&s_netActor.keeper) == DC_OK)
             return;
     }
 
@@ -430,7 +481,8 @@ static void netActorOnJobDone(uint16_t tag, DcStatus status)
 {
     NetKeeperResult result;
 
-    result = NetKeeper_OnJobDone(&s_netActor.keeper, &s_netActor.net, tag, status, netActorNowMs());
+    result = NetKeeper_OnJobDone(&s_netActor.keeper, tag, status, netActorNowMs());
+    netActorTellKeeper();
 
     /* a load answered after a stop is too late to act on */
     if (result == NET_KEEPER_LOADED && s_netActor.phase == NET_ACTOR_LOADING)
@@ -562,7 +614,7 @@ static void netActorReport(am_actor_id asker, uint16_t tag)
     Stats_Counter(&report, DC_STR("saves"), s_netActor.keeper.stats.saves);
     Stats_Counter(&report, DC_STR("savesFailed"), s_netActor.keeper.stats.savesFailed);
     Stats_Counter(&report, DC_STR("holding"), (uint64_t)Net_IsHolding(&s_netActor.net));
-    Stats_Counter(&report, DC_STR("holds"), stats->holds);
+    Stats_Counter(&report, DC_STR("holds"), s_netActor.keeper.stats.holds);
     Stats_Counter(&report, DC_STR("requestsHeld"), stats->requestsHeld);
     Stats_Counter(&report, DC_STR("requestsHeldOut"), stats->requestsHeldOut);
     Stats_Counter(&report, DC_STR("sendsFailed"), s_netActor.sendsFailed);
@@ -610,7 +662,10 @@ static void netActorMain(void *arg)
         Net_Turn(&s_netActor.net, netActorNowMs(), NET_ACTOR_TURN_MS);
 
         if (s_netActor.config.hasStore && s_netActor.phase == NET_ACTOR_RUNNING)
-            NetKeeper_Tick(&s_netActor.keeper, &s_netActor.net, netActorNowMs());
+        {
+            NetKeeper_Tick(&s_netActor.keeper, netActorNowMs());
+            netActorTellKeeper();
+        }
 
         if (!Net_WaitsOnRcp(&s_netActor.net))
             U_thread_msleep(NET_ACTOR_TURN_MS);
@@ -628,7 +683,7 @@ DcStatus NetActor_Init(const NetActorConfig *config)
     s_netActor.heldCount = 0;
     s_netActor.isHeldFailing = 0;
     s_netActor.confirmsLost = 0;
-    NetKeeper_Init(&s_netActor.keeper, RT_ACTOR_NET0, 0);
+    NetKeeper_Init(&s_netActor.keeper, &s_keeperCalls, 0);
     Net_Init(&s_netActor.net, netActorOnEvent, 0);
     s_netActor.queue = Rt_CreateQueue(RT_QUEUE_NET0, NET_ACTOR_QUEUE_CAPACITY);
 

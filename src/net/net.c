@@ -77,20 +77,6 @@ static void netEmitRefused(Net *net, const NetDataRequest *request, ZbStatus sta
     netEmitConfirm(net, request, NET_CONFIRM_REFUSED, &refusal);
 }
 
-static void netEmitHold(Net *net, int isHolding)
-{
-    NetEvent event;
-
-    net->isHolding = isHolding;
-
-    if (isHolding)
-        net->stats.holds++;
-
-    event.type = NET_EVENT_HOLD;
-    event.isHolding = isHolding;
-    net->sink(net->sinkContext, &event);
-}
-
 static void netLiveCounters(Net *net, Security_KeyState *live)
 {
     Security_Snapshot(Zb_LayersSecurity(Zb_CoreLayers(Zb_StackCore(&net->stack))), live);
@@ -410,9 +396,7 @@ static void netSendQueued(Net *net)
         /* a hold goes on until a save ends it, however the requests in flight drop */
         if (net->isHolding || netIsHeld(net))
         {
-            if (!net->isHolding)
-                netEmitHold(net, 1);
-
+            net->isHolding = 1;
             net->stats.requestsHeld += NetFlow_MarkHeld(&net->flow);
             break;
         }
@@ -723,7 +707,7 @@ void Net_Hold(Net *net, const NetSaved *written)
     net->holdWritten = written;
 
     if (net->isHolding && !netIsHeld(net))
-        netEmitHold(net, 0);
+        net->isHolding = 0;
 }
 
 int Net_IsHolding(const Net *net)

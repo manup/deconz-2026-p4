@@ -17,16 +17,29 @@
    one being written, and the last one the store confirmed, which the policy compares
    with; a buffer lent is not touched until its job is answered.
 
-   From a save that fails until one is written the network's requests are held against
-   the state last written (Net_Hold), the one loaded until a save of this run is. */
+   The network's hold is always armed against the state last written, the one loaded
+   until a save of the run is written (Net_Hold): our requests wait once a counter
+   reaches the hold point, which saves that are written never let it reach. A hold is
+   told once a save failed or it lasted NET_SAVE_HOLD_TELL_MS, and its end with the
+   save written that ends it.
+
+   The keeper reaches the store and the network through calls the actor gives, and
+   says what is to be logged as NET_KEEPER_TELL_* bits, so a suite turns it alone. */
 
 #include <stdint.h>
-#include "actor/plugin.h"
 #include "store.h"
 #include "net.h"
 
 #define NET_KEEPER_TAG_LOAD 1
 #define NET_KEEPER_TAG_SAVE 2
+
+/* What there is to tell, for the actor's log. */
+#define NET_KEEPER_TELL_SAVE_FAILED 0x01    /* a save failed: told once until one is written */
+#define NET_KEEPER_TELL_SAVED_AGAIN 0x02
+#define NET_KEEPER_TELL_HOLDING 0x04        /* our requests wait for a save */
+#define NET_KEEPER_TELL_SENDING 0x08        /* a save written, they go on */
+#define NET_KEEPER_TELL_PASSED 0x10         /* a counter ran past what a restart comes back to */
+#define NET_KEEPER_TELL_FINAL_FAILED 0x20   /* the last save before the stop */
 
 /* What an answered job means for the actor. */
 typedef enum NetKeeperResult
@@ -35,19 +48,33 @@ typedef enum NetKeeperResult
     NET_KEEPER_LOADED = 1,          /* NetKeeper_Loaded holds the network to come back */
     NET_KEEPER_NOTHING_SAVED = 2,   /* no network is kept: a new one is formed */
     NET_KEEPER_UNREADABLE = 3,      /* one is kept but cannot be read: none may be formed over it */
-    NET_KEEPER_FINAL_SAVED = 4      /* the last save before the stop is done, or failed and logged */
+    NET_KEEPER_FINAL_SAVED = 4      /* the last save before the stop is done, or failed and told */
 } NetKeeperResult;
+
+/* The keeper's calls on the store and the network: the actor's give them to
+   Store_Submit and to Net (submit, Net_Capture, Net_Hold, Net_IsHolding,
+   Net_HasPassed); a suite's are its own. */
+typedef struct NetKeeperCalls
+{
+    void *context;
+    DcStatus (*submit)(void *context, uint16_t tag, StoreJob *job);
+    DcStatus (*capture)(void *context, NetSaved *out);
+    void (*hold)(void *context, const NetSaved *written);
+    int (*isHolding)(void *context);
+    int (*hasPassed)(void *context);
+} NetKeeperCalls;
 
 typedef struct NetKeeperStats
 {
     uint32_t saves;
     uint32_t savesFailed;
     uint32_t captures;
+    uint32_t holds;                 /* holds told: once an outage */
 } NetKeeperStats;
 
 typedef struct NetKeeper
 {
-    am_actor_id owner;
+    NetKeeperCalls calls;
     uint32_t net;
     StoreJob loadJob;
     StoreJob saveJob;
@@ -57,8 +84,13 @@ typedef struct NetKeeper
     int isDueNow;               /* the network just came up: written at once */
     int isFailing;              /* the last save failed, which was told */
     int hasWritten;
+    int isHoldSeen;             /* the network holds, since holdSinceMs */
+    int isHoldTold;
+    int isPassedTold;
     uint32_t writtenAtMs;
     uint32_t capturedAtMs;
+    uint32_t holdSinceMs;
+    uint32_t told;              /* NET_KEEPER_TELL_* not yet taken */
     NetKeeperStats stats;
     NetSaved loaded;
     NetSaved lent;
@@ -66,21 +98,27 @@ typedef struct NetKeeper
     NetSaved current;
 } NetKeeper;
 
-void NetKeeper_Init(NetKeeper *keeper, am_actor_id owner, uint32_t net);
+void NetKeeper_Init(NetKeeper *keeper, const NetKeeperCalls *calls, uint32_t net);
 
 /* Asks the store for the kept network; NET_KEEPER_LOADED or another result follows. */
 DcStatus NetKeeper_Load(NetKeeper *keeper);
 const NetSaved *NetKeeper_Loaded(const NetKeeper *keeper);
+/* The network started: its hold armed against the state loaded, when one was; a new
+   network's is armed by its first save written. */
+void NetKeeper_Started(NetKeeper *keeper);
 
 /* The network came up: it is written at the next tick, whatever the policy says. */
 void NetKeeper_SaveSoon(NetKeeper *keeper);
-/* Captures the running network every NET_SAVE_CAPTURE_MS and saves it when due. */
-void NetKeeper_Tick(NetKeeper *keeper, Net *net, uint32_t nowMs);
+/* Watches the hold, captures the running network every NET_SAVE_CAPTURE_MS and saves it when due. */
+void NetKeeper_Tick(NetKeeper *keeper, uint32_t nowMs);
 /* Saves the network now, for the stop: DC_OK and NET_KEEPER_FINAL_SAVED follows;
    anything else when there is nothing to save, and the stop goes on at once. */
-DcStatus NetKeeper_SaveFinal(NetKeeper *keeper, Net *net);
+DcStatus NetKeeper_SaveFinal(NetKeeper *keeper);
 
 /* An answered job of the keeper's; NET_KEEPER_NOTHING for one that is not. */
-NetKeeperResult NetKeeper_OnJobDone(NetKeeper *keeper, Net *net, uint16_t tag, DcStatus status, uint32_t nowMs);
+NetKeeperResult NetKeeper_OnJobDone(NetKeeper *keeper, uint16_t tag, DcStatus status, uint32_t nowMs);
+
+/* What there is to tell since it was last taken, NET_KEEPER_TELL_* bits. */
+uint32_t NetKeeper_TakeTold(NetKeeper *keeper);
 
 #endif /* NET_KEEPER_H */
