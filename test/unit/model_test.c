@@ -3377,7 +3377,7 @@ static void testDurationReset(void)
     setAtMs = s_test.nowMs;
     CHECK(presence->number == 1 && testMotionOwn(1, "state/presence")->hasDurationDue &&
               testMotionOwn(1, "state/presence")->durationDueMs == setAtMs + 60000u &&
-              Device_NextDeadline(&s_test.devices, s_test.nowMs, &atMs) && atMs <= setAtMs + 60000u,
+              Device_NextDeadline(&s_test.devices, s_test.nowMs, &atMs) && atMs == setAtMs + 60000u,
           "a presence set true is due back 60 s after, among the layer's deadlines");
 
     testTurnAfter(30000);
