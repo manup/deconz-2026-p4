@@ -18,15 +18,19 @@
    0
   ],
   "light-level": [
-   21,
+   0,
    46
   ],
   "repeater": [
-   63,
+   42,
    46
   ],
   "gateway": [
-   105,
+   84,
+   46
+  ],
+  "device": [
+   126,
    46
   ]
  },
@@ -73,7 +77,7 @@
   "light-level": {
    "style": "caption",
    "at": [
-    21,
+    0,
     65
    ],
    "text": "mark/light-level"
@@ -81,7 +85,7 @@
   "repeater": {
    "style": "caption",
    "at": [
-    63,
+    42,
     65
    ],
    "text": "mark/repeater"
@@ -89,10 +93,18 @@
   "gateway": {
    "style": "caption",
    "at": [
-    105,
+    84,
     65
    ],
    "text": "mark/gateway"
+  },
+  "device": {
+   "style": "caption",
+   "at": [
+    126,
+    65
+   ],
+   "text": "mark/device"
   }
  },
  "instances": {
@@ -137,6 +149,12 @@
    "file": "mark/gateway",
    "symbol": "gateway",
    "at": "gateway"
+  },
+  "device": {
+   "id": 8,
+   "file": "mark/device",
+   "symbol": "device",
+   "at": "device"
   }
  }
 }

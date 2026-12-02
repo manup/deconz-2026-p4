@@ -975,6 +975,7 @@ Each picture below is a file of the library, shipped with p4, which the web app 
 <link rel="preload" as="fetch" crossorigin href="../../graphics/mark/motion.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/mark/plug.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/mark/repeater.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/mark/device.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/cover/venetian-blind.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/cover/roller-shutter.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/cover/curtain.grph">
