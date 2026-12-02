@@ -10,8 +10,8 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {WHEEL_BURST_MS, ZOOM_MAX, ZOOM_MIN, between, clampCamera, fitCamera, mostSeen, panBy, seenBox, viewOf, wheelKind,
-        wheelPixels, zoomAt, zoomFactor} from '../js/camera.js';
+import {WHEEL_BURST_MS, ZOOM_MAX, ZOOM_MIN, between, clampCamera, fitCamera, mostSeen, panBy, planPointAt, seenBox, viewOf,
+        wheelKind, wheelPixels, zoomAt, zoomFactor} from '../js/camera.js';
 
 const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} is not ${b}`);
 const onCanvas = (view, p) => [view[0] * p[0] + view[4], view[3] * p[1] + view[5]];
@@ -22,6 +22,16 @@ test('a box fitted whole, centred, its padding kept on its tighter side', () => 
     const view = viewOf(camera, 600, 600);
     assert.deepEqual(onCanvas(view, [0, 0]), [50, 175], 'the left edge at the padding');
     assert.deepEqual(onCanvas(view, [1000, 500]), [550, 425]);
+});
+
+test('the plan\'s point under a point of the canvas, as the painter places it there', () => {
+    const camera = {s: 0.25, cx: 3000, cy: 1200};
+    const view = viewOf(camera, 800, 500);
+    const p = planPointAt(camera, 130, 420, 800, 500);
+    const back = onCanvas(view, p);
+    near(back[0], 130, 'x');
+    near(back[1], 420, 'y');
+    assert.deepEqual(planPointAt(camera, 400, 250, 800, 500), [3000, 1200], 'the canvas\'s middle the camera\'s centre');
 });
 
 test('a zoom about a point keeps the plan\'s point under it', () => {

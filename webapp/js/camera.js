@@ -41,6 +41,11 @@ export function clampCamera(camera, box, fitScale) {
     return {s, cx: Math.min(box[2], Math.max(box[0], camera.cx)), cy: Math.min(box[3], Math.max(box[1], camera.cy))};
 }
 
+/* The plan's point under the canvas's point (x, y), on a canvas w by h. */
+export function planPointAt(camera, x, y, w, h) {
+    return [camera.cx + (x - w / 2) / camera.s, camera.cy + (y - h / 2) / camera.s];
+}
+
 /* Scaled by factor about the canvas's point (x, y), which keeps the plan's point under it. */
 export function zoomAt(camera, factor, x, y, w, h) {
     const s = camera.s * factor;
