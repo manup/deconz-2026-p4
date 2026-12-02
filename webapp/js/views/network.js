@@ -12,8 +12,11 @@
    builds, as an SVG after the v21 page's map, and the APS events played on it.
 
    The coordinator in amber, a router a ring, an end device a triangle, a node of no known
-   type a square, a node not heard in this run dashed; under a device's name its state in a few words, else its network address; a link as thick as its weaker side's LQI. Nodes come in hop by hop from the
-   coordinator the first time there are links; a node that moves glides. An event is a
+   type a square, a node not heard in this run dashed; under a device's name its state in
+   a few words, else its network address; a device that does not answer, as the page says
+   (setUnreachable), grey, its name faint and its state "unreachable" in the error's red; a
+   link as thick as its weaker side's LQI. Nodes come in hop by hop from the coordinator
+   the first time there are links; a node that moves glides. An event is a
    dot from its source to its destination, whose ring flashes as it lands, amber, or red
    when the request was not delivered. APS source and destination are the ends of a route,
    not a radio hop: a dot runs along the link where the two are neighbours, and along a
@@ -100,6 +103,7 @@ function createKey() {
              item('', 'end device', node('end')),
              item('', 'type unknown', node('unknown')),
              item('', 'not heard', node('end', ' is-quiet')),
+             item('', 'unreachable', node('router', ' is-unreachable')),
              item('', 'link, by LQI', svg('line', {class: 'link', x1: -8, y1: 0, x2: 8, y2: 0})),
              item('', 'route unknown', svg('line', {class: 'route', x1: -8, y1: 0, x2: 8, y2: 0})),
              item('', 'APS frame', svg('circle', {class: 'packet', r: 3})),
@@ -139,6 +143,7 @@ export function create(root, {api, onSelect, onPin, onRenamed, reducedMotion}) {
     let raf = 0;
     let shown = false;
     let plan = null;                    /* {doc, resolve}: the ground's plan, null for none */
+    let unreachable = new Set();        /* the keys of the devices that do not answer */
     let groundBox = null;               /* its bounds in map units, {x0, y0, x1, y1} */
 
     const motion = () => !reducedMotion();
@@ -195,6 +200,7 @@ export function create(root, {api, onSelect, onPin, onRenamed, reducedMotion}) {
 
         setClass(el.g, 'is-quiet', !heard);
         setClass(el.g, 'is-pinned', Boolean(p.isPinned));
+        el.said_ = node.name + ', ' + KIND_WORDS[node.kind] + ', ' + nwkText(node.nwk) + ', ' + hop + (p.isPinned ? ', pinned' : '');
         el.dot.setAttribute('d', markPath(node.kind, r));
         el.halo.setAttribute('r', r + 5);
         el.ring.setAttribute('r', r + 3);
@@ -207,8 +213,6 @@ export function create(root, {api, onSelect, onPin, onRenamed, reducedMotion}) {
         setText(el.name, node.name);
         el.line_ = null;
         drawLine(el, node);
-        el.g.setAttribute('aria-label', node.name + ', ' + KIND_WORDS[node.kind] + ', ' + nwkText(node.nwk) + ', ' + hop +
-                          (p.isPinned ? ', pinned' : ''));
 
         if (drag && drag.el === el) {
             /* held by the pointer: where it is dropped is its place */
@@ -225,21 +229,26 @@ export function create(root, {api, onSelect, onPin, onRenamed, reducedMotion}) {
     }
 
     /* The line under a node's name: its device's state as the latest snapshot has it, in a
-       few words, else its network address; 1 when it changed. */
+       few words, else its network address, or "unreachable" for a device that does not
+       answer, the node grey with it; 1 when it changed. */
     function drawLine(el, node) {
         const device = node.device ? deviceNow(node) : null;
-        const summary = device ? deviceSummary(device.values) : null;
+        const isOff = Boolean(node.device) && unreachable.has(node.key);
+        const summary = isOff ? {text: 'unreachable', attention: false} : device ? deviceSummary(device.values) : null;
         const text = summary ? summary.text : nwkText(node.nwk);
-        const drawn = text + (summary && summary.attention ? '!' : '');
+        const drawn = text + (summary && summary.attention ? '!' : '') + (isOff ? '?' : '');
 
         if (el.line_ === drawn)
             return 0;
 
         el.line_ = drawn;
         setText(el.addr, text);
+        setClass(el.g, 'is-unreachable', isOff);
         setClass(el.addr, 'is-state', Boolean(summary));
         setClass(el.addr, 'is-attention', Boolean(summary && summary.attention));
+        setClass(el.addr, 'is-unreachable', isOff);
         setText(el.title, node.name + ' · ' + nwkText(node.nwk) + (summary ? ' · ' + summary.text : ''));
+        el.g.setAttribute('aria-label', el.said_ + (isOff ? ', unreachable' : ''));
         return 1;
     }
 
@@ -678,6 +687,7 @@ export function create(root, {api, onSelect, onPin, onRenamed, reducedMotion}) {
             setText(panelParts.frames, framesText(device));
 
         panelParts.panel.draw(now, device, state);
+        panelParts.panel.setUnreachable(Boolean(node.device) && unreachable.has(node.key));
     }
 
     /* The panel built anew only when another node is chosen, so a control in it is not
@@ -942,6 +952,28 @@ export function create(root, {api, onSelect, onPin, onRenamed, reducedMotion}) {
             }
 
             run();
+        },
+
+        /* The keys of the devices that do not answer: their nodes and the panel drawn again,
+           nothing moved. */
+        setUnreachable(keys) {
+            let changed = 0;
+
+            unreachable = new Set(keys);
+
+            if (!network)
+                return;
+
+            for (const [key, el] of nodeEls) {
+                if (network.nodes.has(key))
+                    changed += drawLine(el, network.nodes.get(key));
+            }
+
+            if (changed > 0) {
+                fitBox(positions, performance.now());
+                drawPanel(false);
+                run();
+            }
         },
 
         /* A plan as the map's ground, {doc, resolve}; null for none. */

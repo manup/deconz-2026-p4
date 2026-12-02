@@ -28,7 +28,9 @@ A **Network** page beside Stats and Devices, in the page's design (`webapp-plan.
 
 - every device of the model, the coordinator at the centre, or at a plan's gateway mark
   (below, 2026-12-01); a router a ring, an end device a triangle (below, 2026-12-02),
-  the unreachable dashed; name and short address beside each;
+  one not heard in this run dashed, a device that does not answer grey with its state
+  "unreachable" in the error's red (`graphics-plan.md` §19); name and short address beside
+  each;
 - its links: a router's neighbours as their tables say (with their LQI as the line's
   weight), an end device to its parent;
 - laid out by hop from the coordinator, as the v21 map orders its fade-in, settled by a

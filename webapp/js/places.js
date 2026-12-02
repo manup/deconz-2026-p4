@@ -19,6 +19,7 @@
    written to it; one neither marked nor pinned is not on the plan. Pure. */
 
 import {keyOf} from './network.js';
+import {isUnreachable} from './plan.js';
 
 export const PLAN_PER_UNIT = 100;       /* a map unit, 1 cm, in the plan's tenths of a millimetre */
 export const PINNED_ID = 2 ** 32;       /* the first id of a mark added for a pinned device: past a file's every id */
@@ -133,6 +134,20 @@ export function deviceResources(key, known, subdevices = []) {
     };
 
     return [...known.keys()].filter((address) => deviceKeyOf(known.get(address)) === key).sort((a, b) => rank(a) - rank(b));
+}
+
+/* The devices that do not answer, by key, of the lights and sensors as last heard: each
+   whose resources do not, as the plan reads a mark's (plan.js). */
+export function unreachableDevices(known) {
+    const byDevice = new Map();
+
+    for (const address of known.keys()) {
+        const key = deviceKeyOf(known.get(address));
+        if (key)
+            byDevice.set(key, [...(byDevice.get(key) || []), address]);
+    }
+
+    return new Set([...byDevice].filter(([, resources]) => isUnreachable(resources, known)).map(([key]) => key));
 }
 
 /* The snapshot's devices that may have a place of their own: each with sub-devices, not the

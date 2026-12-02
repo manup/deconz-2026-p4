@@ -10,14 +10,20 @@
 
 /* The network as a map (docs/internal/network-map-plan.md): the snapshot's devices, the
    neighbour tables asked of the REST API device by device, and the APS events of
-   legacy's stream played on it.
+   deCONZ v2's stream played on it.
 
    While the page is shown and the key holds, it asks the coordinator's IEEE address of
-   GET /config, then each device's place on the map once, each router's table, the
-   nearest first, and each device's name once; then a table again once it is
-   READ_AGAIN_MS old, as p4 reads them no faster. While the page is shown a socket asks
+   GET /config, then the lights and the sensors, each device's place on the map once, each
+   router's table, the nearest first, and each device's name once; then a table again once
+   it is READ_AGAIN_MS old, as p4 reads them no faster. While the page is shown a socket asks
    for the APS events, with nothing to switch; hidden, or the browser's tab in the
    background, it is closed, so p4 makes none.
+
+   A device whose lights and sensors say it is not reachable, as the plan reads them
+   (plan.js), is drawn grey with its state "unreachable"; deCONZ v2's stream keeps them
+   while the page is shown, so a device that answers again is drawn as before at once, and
+   they are read again when the stream opens again after it closed. Nothing is laid out
+   again for it.
 
    With a key, nothing is drawn until p4 has read the coordinator's table and every
    device's place, and the coordinator's, is known (or a call failed, or READY_MS passed),
@@ -42,8 +48,8 @@ import * as view from '../views/network.js';
 import {ApsStream} from '../aps.js';
 import {buildNetwork, keyOf, layoutNetwork, tablesToRead} from '../network.js';
 import {read} from '../grph.js';
-import {bindingsOf} from '../plan.js';
-import {gatewayPlace, markPlaces} from '../places.js';
+import {ChangeStream, bindingsOf, withChange} from '../plan.js';
+import {gatewayPlace, markPlaces, unreachableDevices} from '../places.js';
 import {PLAN} from './plan.js';
 
 const READ_AGAIN_MS = 60000;
@@ -79,6 +85,8 @@ export const page = {
         let pinAsked = new Set();
         let planAsked = false;
         let planPlaces = null;          /* {held, origin}: a plan's places, null without one */
+        let known = new Map();          /* '/lights/8' → the resource as last heard */
+        let heardAsked = false;         /* the lights and the sensors asked for since the page was shown */
         let keyVersion = api.version();
         let devices = null;
         let built = null;
@@ -120,6 +128,38 @@ export const page = {
         }
 
         document.addEventListener('visibilitychange', () => stream());
+
+        /* the devices that do not answer, as the lights and sensors heard say */
+        function drawReach() {
+            drawing.setUnreachable(unreachableDevices(known));
+        }
+
+        const changes = new ChangeStream({
+            url: scheme + '//' + location.host + '/',
+            WebSocket,
+            setTimeout: (run, ms) => setTimeout(run, ms),
+            clearTimeout: (id) => clearTimeout(id),
+            onReopen() {
+                heardAsked = false;
+                if (!asking) {
+                    clearTimeout(timer);
+                    ask();
+                }
+            },
+            onListing(listing) {
+                if (listing.resource)
+                    known.set(listing.address, listing.resource);
+                else
+                    known.delete(listing.address);
+                drawReach();
+            },
+            onChange(change) {
+                if (!known.has(change.address))
+                    return;
+                known.set(change.address, withChange(known.get(change.address), change));
+                drawReach();
+            },
+        });
 
         /* The network built again when what it is built from changed. */
         function rebuild() {
@@ -201,6 +241,9 @@ export const page = {
             pinAsked = new Set();
             planAsked = false;
             planPlaces = null;
+            known = new Map();
+            heardAsked = false;
+            drawReach();
             signature = '';
             shape = '';
             positions = null;
@@ -214,6 +257,21 @@ export const page = {
                     coordinator = keyOf(config && config.bridgeid);
                 };
 
+            /* the lights and the sensors: which device answers, and which a plan's mark is */
+            if (!heardAsked)
+                return async () => {
+                    heardAsked = true;
+                    try {
+                        const [lights, sensors] = await Promise.all([api.lights(), api.sensors()]);
+                        known = new Map([...Object.entries(lights || {}).map(([id, r]) => ['/lights/' + id, r]),
+                                         ...Object.entries(sensors || {}).map(([id, r]) => ['/sensors/' + id, r])]);
+                    } catch (failed) {
+                        heardAsked = false;
+                        throw failed;
+                    }
+                    drawReach();
+                };
+
             /* the plan, its links and its devices' resources: its places; the plan itself is
                not drawn under the map */
             if (!planAsked)
@@ -221,10 +279,7 @@ export const page = {
                     planAsked = true;
                     try {
                         const plan = read(await api.graphic(PLAN));
-                        const [links, lights, sensors] = await Promise.all([api.resourceLinks(), api.lights(), api.sensors()]);
-                        const known = new Map([...Object.entries(lights || {}).map(([id, r]) => ['/lights/' + id, r]),
-                                               ...Object.entries(sensors || {}).map(([id, r]) => ['/sensors/' + id, r])]);
-                        const held = markPlaces(plan, bindingsOf(links, PLAN), known);
+                        const held = markPlaces(plan, bindingsOf(await api.resourceLinks(), PLAN), known);
                         planPlaces = {held, origin: gatewayPlace(plan)};
                         layOutAgain();
                     } catch (failed) {
@@ -368,9 +423,11 @@ export const page = {
             show() {
                 shown = true;
                 pinAsked = new Set();   /* the places read again: one moved on the plan is moved here, */
-                planAsked = false;      /* and the plan's, a mark bound since or a plan put */
+                planAsked = false;      /* and the plan's, a mark bound since or a plan put; */
+                heardAsked = false;     /* the lights and sensors, as changes went by unheard */
                 drawing.show();
                 stream();
+                changes.start();
                 clearTimeout(timer);
                 ask();
             },
@@ -380,6 +437,7 @@ export const page = {
                 clearTimeout(timer);
                 timer = null;
                 stream();
+                changes.stop();
                 drawing.hide();
             },
         };

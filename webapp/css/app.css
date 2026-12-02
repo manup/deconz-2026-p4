@@ -1766,6 +1766,16 @@ body.is-placing * {
     fill: var(--faint);
 }
 
+/* a device that does not answer: grey, solid, its state in the error's red */
+.node.is-unreachable .node-dot,
+.node-dot.is-unreachable {
+    stroke: var(--faint);
+}
+
+.node.is-unreachable .node-name {
+    fill: var(--faint);
+}
+
 .node-halo {
     fill: none;
     stroke: none;
@@ -1814,7 +1824,12 @@ body.is-placing * {
     fill: var(--ochre);
 }
 
-.net.is-crowded .node:not(.is-selected):not(:focus-visible):not(:hover) .node-addr {
+.node-addr.is-unreachable {
+    fill: var(--err);
+}
+
+/* crowded, the lines go but a fault's */
+.net.is-crowded .node:not(.is-selected):not(:focus-visible):not(:hover):not(.is-unreachable) .node-addr {
     display: none;
 }
 
