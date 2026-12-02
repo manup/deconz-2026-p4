@@ -27,6 +27,9 @@ typedef struct DeviceItem
     uint8_t isAnswered;             /* its read was answered in this run, its value set or not */
     uint8_t isReadForced;           /* read at the next visit, its interval passed or not (Device_ReadNow) */
     uint32_t answeredAtMs;          /* when, while isAnswered */
+    uint8_t isDurationSet;          /* set true by the frame at hand: armed once its items are all set */
+    uint8_t hasDurationDue;         /* to be set back to false at durationDueMs, as deCONZ v2's durationDue */
+    uint32_t durationDueMs;
 } DeviceItem;
 
 #endif /* DEVICE_ITEM_H */

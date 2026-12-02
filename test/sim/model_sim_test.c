@@ -2639,6 +2639,119 @@ static void testLockCommanded(void)
           "a lock of no bool: invalid value, nothing sent");
 }
 
+#define TEST_MOTION_IEEE 0x588E81FFFE000001u
+#define TEST_MOTION_ADDRESS 0x3a01
+
+/* Nedis' motion sensor kept, a sleeper of IAS Zone on endpoint 1; its state/presence kept true
+   in a row of a minute ago when isKeptTrue */
+static void testKeepMotion(ModelKeptDevice *kept, ModelKeptItem *row, int isKeptTrue)
+{
+    memset(kept, 0, sizeof(*kept));
+    kept->ieee = TEST_MOTION_IEEE;
+    kept->networkAddress = TEST_MOTION_ADDRESS;
+    kept->hasNodeDesc = 1;
+    kept->nodeDesc[0] = 0x02;
+    kept->nodeDesc[2] = 0x80;
+    kept->simpleCount = 1;
+    kept->simple[0].endpoint = 0x01;
+    kept->simple[0].profileId = 0x0104;
+    kept->simple[0].deviceId = 0x0402;
+    kept->simple[0].inputCount = 3;
+    kept->simple[0].inputClusters[0] = 0x0000;
+    kept->simple[0].inputClusters[1] = 0x0001;
+    kept->simple[0].inputClusters[2] = 0x0500;
+    (void)DC_TEXT_SET(kept->manufacturer, DC_STR("_TZ3000_nss8amz9"));
+    (void)DC_TEXT_SET(kept->model, DC_STR("TS0202"));
+
+    if (!isKeptTrue)
+        return;
+
+    memset(row, 0, sizeof(*row));
+    row->endpoint = 0x01;
+    row->hasCluster = 1;
+    row->cluster = 0x0500;
+    row->timestampS = (int64_t)(s_wallMs / 1000u) - 60;
+    (void)DC_TEXT_SET(row->name, DC_STR("state/presence"));
+    (void)DC_TEXT_SET(row->value, DC_STR("true"));
+    kept->items = row;
+    kept->itemCount = 1;
+}
+
+/* the motion sensor's Zone Status Change Notification of status */
+static void testMotionZone(uint16_t status)
+{
+    uint8_t notification[] = { 0x19, 0x30, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00 };
+
+    notification[3] = (uint8_t)status;
+    notification[4] = (uint8_t)(status >> 8);
+    testFrameFrom(TEST_MOTION_ADDRESS, 0x01, 0x0500, notification, sizeof(notification));
+}
+
+/* a client's value of the device's sub-device's item of name, through the device layer's setter */
+static ModelItemResult testClientSets(uint64_t ieee, uint32_t resource, const char *name, int64_t number)
+{
+    ModelDevice *device = Model_ByIeee(&s_test.model, ieee);
+    ModelValue value;
+
+    if (!device || resource >= device->resourceCount || !Model_ItemOf(&s_test.model, device, resource, name))
+        return MODEL_ITEM_REFUSED;
+
+    memset(&value, 0, sizeof(value));
+    value.kind = MODEL_VALUE_NUMBER;
+    value.number = (double)number;
+    return Device_SetItem(&s_test.devices, device, &s_test.model.resources[device->firstResource + resource],
+                          (ModelItem *)Model_ItemOf(&s_test.model, device, resource, name), &value);
+}
+
+/* A motion sensor that only ever reports its presence true, Nedis' ZBSM10WT, whose DDF keeps a
+   duration of 120 s and writes none: false again 120 s after its last true, as deCONZ v2's
+   durationDue sets it, lastupdated stamped; never with a duration of 0. Its presence kept true
+   is not read back, its item file keeping none, so nothing is left to set back after a restart. */
+static void testPresenceBackToFalse(void)
+{
+    static ModelKeptDevice kept;
+    static ModelKeptItem row;
+    const ModelDevice *device;
+    const ModelItem *presence;
+    const ModelItem *lastupdated;
+    uint32_t changed;
+
+    if (!s_hasDdf)
+        return;
+
+    testSetUp();
+    s_wallMs = (uint64_t)1794800000 * 1000u;
+    testKeepMotion(&kept, &row, 1);
+    testNewRun(&kept, 1);
+    device = Model_DeviceOf(&s_test.model, TEST_MOTION_IEEE);
+    presence = testItemOf(device, "state/presence");
+    lastupdated = testItemOf(device, "state/lastupdated");
+    CHECK(device && presence && lastupdated && testNumberOf(device, 0, "config/duration") == 120,
+          "the kept motion sensor is matched to its DDF, its duration the DDF's 120 s");
+
+    if (!presence || !lastupdated)
+        return;
+
+    CHECK(presence->number == 0 && !presence->isRestored, "its presence kept true is not read back: none to set back");
+
+    testMotionZone(0x0001);
+    CHECK(presence->number == 1 && lastupdated->number == (int64_t)s_wallMs, "a report of presence: true, stamped");
+    testRunFor(60000);
+    testMotionZone(0x0001);
+    testRunFor(119000);
+    changed = testItemEvents(MODEL_EVENT_ITEM_CHANGED, "state/presence");
+    CHECK(presence->number == 1, "true again a minute on: still true 119 s after it");
+    testRunFor(2000);
+    CHECK(presence->number == 0 && testItemEvents(MODEL_EVENT_ITEM_CHANGED, "state/presence") == changed + 1,
+          "120 s after the last true it is false, told as changed");
+
+    CHECK(testClientSets(TEST_MOTION_IEEE, 0, "config/duration", 0) == MODEL_ITEM_CHANGED, "a client sets its duration 0");
+    testMotionZone(0x0001);
+    testRunFor(200000);
+    CHECK(presence->number == 1, "a duration of 0: still true 200 s on");
+    s_wallMs = 0;
+}
+
 int main(int argc, char **argv)
 {
     const char *refusal = 0;
@@ -2687,5 +2800,6 @@ int main(int argc, char **argv)
     testQuietDeviceFails();
     testMatchedByZoneType();
     testLockCommanded();
+    testPresenceBackToFalse();
     return Harness_Finish("sim.model");
 }

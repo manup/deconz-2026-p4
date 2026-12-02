@@ -23,6 +23,9 @@ void Device_Init(Devices *devices, Model *model, const DeviceSink *sink)
     devices->model = model;
     devices->sink = *sink;
     (void)Arena_Init(&devices->scratch, devices->scratchStorage, sizeof(devices->scratchStorage));
+    (void)DcAtoms_Add(model->atoms, DC_STR("state/presence"), &devices->names.presence);
+    (void)DcAtoms_Add(model->atoms, DC_STR("state/vibration"), &devices->names.vibration);
+    (void)DcAtoms_Add(model->atoms, DC_STR("config/duration"), &devices->names.duration);
 }
 
 DeviceState *Device_StateOf(Devices *devices, const ModelDevice *device)
@@ -100,6 +103,56 @@ ModelItemResult Device_SetItem(Devices *devices, ModelDevice *device, ModelResou
     if (result == MODEL_ITEM_CHANGED)
         item->isChangedSinceKept = 1;
 
+    Dc_memset(&event, 0, sizeof(event));
+    event.type = MODEL_EVENT_ITEM_SET;
+    event.device = device;
+    event.ieee = device->ieee;
+    event.resource = resource;
+    event.item = item;
+    event.previous = previous;
+
+    if (result == MODEL_ITEM_CHANGED)
+        event.type = MODEL_EVENT_ITEM_CHANGED;
+
+    if (model->sink.event)
+        model->sink.event(model->sink.context, &event);
+
+    return result;
+}
+
+ModelItemResult Device_SetHeard(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
+                                const ModelValue *value, uint32_t nowMs)
+{
+    Model *model = devices->model;
+    ModelItemResult result;
+    ModelEvent event;
+    int64_t previous = item->number;
+
+    if (item->isReference)
+        return MODEL_ITEM_REFUSED;
+
+    result = ModelItem_Set(item, value);
+
+    if (result == MODEL_ITEM_REFUSED)
+        return result;
+
+    item->isHeard = 1;
+    item->isRestored = 0;
+    item->heardAtMs = nowMs;
+    item->heardCount++;
+
+    /* to be kept, as deCONZ v2's setValue marks every item set, at the wall clock's time of its last change */
+    item->isStoreDue = 1;
+
+    if (result == MODEL_ITEM_CHANGED || item->changedAtS == 0)
+        item->changedAtS = (int64_t)(model->wallMs / 1000u);
+
+    item->setAtS = (int64_t)(model->wallMs / 1000u);
+
+    if (result == MODEL_ITEM_CHANGED)
+        item->isChangedSinceKept = 1;
+
+    DeviceSensor_Set(devices, item);
     Dc_memset(&event, 0, sizeof(event));
     event.type = MODEL_EVENT_ITEM_SET;
     event.device = device;
@@ -333,6 +386,7 @@ void Device_MakeResources(Devices *devices, ModelDevice *device, const ModelKept
     if (first.isNamed)
         BindRound_SetGroups(&state->bind, first.groups, first.count);
 
+    DeviceSensor_Restored(devices, device);
     Model_Tell(model, MODEL_EVENT_RESOURCES, device, device->ieee);
 }
 
@@ -857,6 +911,8 @@ static ZclCodecTaken deviceOnIndication(Devices *devices, const NetDataIndicatio
     if (isTaken)
         taken = ZCL_CODEC_TAKEN;
 
+    DeviceSensor_Arm(devices, device);
+
     /* legacy's lastupdated, once a frame for each sub-device whose state/ items it set, changed or not */
     for (r = 0; stateSet != 0 && r < device->resourceCount && r < 32; r++)
     {
@@ -1158,6 +1214,8 @@ static void deviceTurn(Devices *devices, uint32_t nowMs)
             DeviceRequest_Event(devices, request, STATE_CHANGE_EV_DEADLINE, nowMs);
     }
 
+    DeviceSensor_Turn(devices, nowMs);
+
     /* a user waits for a request, not for a read: requests are sent first */
     DeviceRequest_Tick(devices, nowMs);
     DeviceRead_Tick(devices, nowMs);
@@ -1223,6 +1281,13 @@ int Device_NextDeadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs)
     }
 
     if (DeviceNeighbors_Deadline(devices, &deadline) &&
+        (!hasOne || (int32_t)(deadline - nowMs) < (int32_t)(earliest - nowMs)))
+    {
+        earliest = deadline;
+        hasOne = 1;
+    }
+
+    if (DeviceSensor_Deadline(devices, nowMs, &deadline) &&
         (!hasOne || (int32_t)(deadline - nowMs) < (int32_t)(earliest - nowMs)))
     {
         earliest = deadline;

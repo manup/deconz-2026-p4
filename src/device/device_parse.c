@@ -14,6 +14,7 @@
 #include "js_run.h"
 #include "model_item.h"
 #include "device_parse.h"
+#include "device_inner.h"
 #include "model_uid.h"
 #include "zcl_codec.h"
 #include "zcl_spec.h"
@@ -228,54 +229,17 @@ static DcStatus deviceItemSet(void *context, const char *name, const JsValue *va
 {
     DeviceRun *run = (DeviceRun *)context;
     ModelItem *item = deviceRunItem(run, name);
-    ModelItemResult result;
-    ModelEvent event;
-    int64_t previous = item->number;
+    ModelValue v;
 
-    /* a reference has no value of its own to set */
-    if (item->isReference)
+    if (!DeviceParse_ValueOf(value, &v) ||
+        Device_SetHeard(run->devices, run->device, run->resource, item, &v, run->nowMs) == MODEL_ITEM_REFUSED)
         return DC_ERR_INVALID;
-
-    result = DeviceParse_Set(item, value);
-
-    if (result == MODEL_ITEM_REFUSED)
-        return DC_ERR_INVALID;
-
-    item->isHeard = 1;
-    item->isRestored = 0;
-    item->heardAtMs = run->nowMs;
-    item->heardCount++;
-
-    /* to be kept, as legacy's setValue marks every item set, at the wall clock's time of its last change */
-    item->isStoreDue = 1;
-
-    if (result == MODEL_ITEM_CHANGED || item->changedAtS == 0)
-        item->changedAtS = (int64_t)(run->model->wallMs / 1000u);
-
-    item->setAtS = (int64_t)(run->model->wallMs / 1000u);
-
-    if (result == MODEL_ITEM_CHANGED)
-        item->isChangedSinceKept = 1;
 
     if (Device_DdfItem(run->devices, item)->isAwake)
         run->isAwake = 1;
 
     if (DcStr_StartsWith(DcAtoms_Text(run->model->atoms, item->def->name), DC_STR("state/")))
         run->isStateSet = 1;
-
-    Dc_memset(&event, 0, sizeof(event));
-    event.type = MODEL_EVENT_ITEM_SET;
-    event.device = run->device;
-    event.ieee = run->device->ieee;
-    event.resource = run->resource;
-    event.item = item;
-    event.previous = previous;
-
-    if (result == MODEL_ITEM_CHANGED)
-        event.type = MODEL_EVENT_ITEM_CHANGED;
-
-    if (run->model->sink.event)
-        run->model->sink.event(run->model->sink.context, &event);
 
     return DC_OK;
 }

@@ -63,7 +63,7 @@ Each found, with its evidence, by a read of deCONZ v2's REST plugin; where it go
 | reachability | `state/reachable`, `config/reachable` follow the device | `device.cpp:895` | behaviour: `device` |
 | from the lights | groups' any_on, all_on | `rest_lights.cpp:4057` | behaviour: `group` |
 | groups and bindings | `config/group` | `device_ddf_init.cpp:269` | behaviour: `group` |
-| derived | dark, daylight from lightlevel and its thresholds; presence, vibration back after `config/duration` | `rest_sensors.cpp:2343,2893` | behaviour: a sensor's |
+| derived | dark, daylight from lightlevel and its thresholds; presence, vibration back after `config/duration` | `rest_sensors.cpp:2343,2893` | behaviour: a sensor's; the last built 2026-12-02 in `device` (`device_sensor.c`) |
 | the alarm system | armstate onto keypads; presence, vibration, open, buttonevent, on as triggers | `alarm_system_event_handler.cpp:135,161` | behaviour: `alarm` |
 | rules | a sensor with `config/on` false triggers none; localtime's comparisons; `ddx` | `rest_rules.cpp:1023,1057,1146` | behaviour: `rule` |
 | the store's pacing | by prefix, 600 or 1800 s | `database.cpp:7308` | behaviour: `keep` |
@@ -213,6 +213,7 @@ and where it goes:
 | `stats_json.c` | 30 `state/` and `config/` items | what the page's device table shows | stays: the page's choice, finding them |
 | `rest_lights.c` | the startup, onlevel and dim level items, `state/x` and `y`, `cap/color/*`, `cap/alert/trigger_effect`, `cap/groups/not_supported` | deCONZ v2's forms of `lightToMap` (§2) | stays: REST's resource module, finding them, until the schema holds "previous", the scale and the pair (§2) |
 | `api_write_light.c` | `state/on`, `bri`, `ct`, `effect`, `config/*/execute_if_off`, `cap/color/*`, `cap/bri/move_with_onoff`, `cap/on/off_with_effect` | deCONZ v2's checks of `setLightState` before a command is chosen | stays: the light's write, finding them (2026-11-29) |
+| `device.c`, `device_sensor.c` | `state/presence`, `state/vibration`, `config/duration` | deCONZ v2's sensor behaviour by name (§2): back to false after the duration | stays: a sensor's behaviour, finding them, its atoms added once (2026-12-02) |
 | none | the time items | served from their files' `format` and `zone`, stamped on the event their `stamp` names (§4), 2026-11-24 | done |
 
 ## 6. Decided

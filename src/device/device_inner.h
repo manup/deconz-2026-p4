@@ -22,7 +22,9 @@
    - device_request.c: requests, their state changes and commands;
    - device_parse.c: its frames through its items' DDF functions (device_parse.h);
    - device_tag.c: the tag a request carries back in its confirm (device_tag.h);
-   - device_stamp.c: its time items stamped, each on the event its item file names.
+   - device_stamp.c: its time items stamped, each on the event its item file names;
+   - device_sensor.c: what deCONZ v2 does to a sensor's items by their names, apart from any
+     DDF: a presence or a vibration back to false after config/duration.
    A function one file gives the others carries that file's name (DeviceBind_Start), the
    main file's Device_. */
 
@@ -36,6 +38,10 @@
    the layer's entry points that may change them, so that what reads the model between
    them, REST among them, finds them current. */
 void Device_SyncAll(Devices *devices);
+/* The item of the device's sub-device set to value as the device set it: heard at nowMs, to be
+   kept, and told; MODEL_ITEM_REFUSED for a value the item does not take, or a reference. */
+ModelItemResult Device_SetHeard(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
+                                const ModelValue *value, uint32_t nowMs);
 /* Time passed deadline at nowMs, across the wrap of a 32-bit millisecond clock. */
 int Device_IsDue(uint32_t deadlineMs, uint32_t nowMs);
 DcStatus Device_Send(Devices *devices, const NetDataRequest *request);
@@ -117,6 +123,23 @@ void DeviceRead_Tick(Devices *devices, uint32_t nowMs);
    stamp, set to the wall clock. */
 void DeviceStamp_Resource(Devices *devices, ModelResource *resource, ModelItemStamp stamp, uint32_t nowMs);
 void DeviceStamp_Device(Devices *devices, ModelDevice *device, ModelItemStamp stamp, uint32_t nowMs);
+
+/* device_sensor.c */
+
+/* An item set from the device: a presence or a vibration set true is armed once the frame's
+   items are all set (DeviceSensor_Arm), as deCONZ v2 arms it on the item's event, a script
+   setting config/duration after it in the same frame. */
+void DeviceSensor_Set(Devices *devices, const ModelItem *item);
+/* The device's presences and vibrations set true since, each to be set back to false
+   config/duration seconds after it was set, when that is above 0. */
+void DeviceSensor_Arm(Devices *devices, ModelDevice *device);
+/* The same of those given back true from zll.db, from their row's time. */
+void DeviceSensor_Restored(Devices *devices, ModelDevice *device);
+/* Each one due at nowMs set back to false as a report of false would set it, its sub-device's
+   state/lastupdated stamped. */
+void DeviceSensor_Turn(Devices *devices, uint32_t nowMs);
+/* 1 while one is armed, the earliest in *atMs. */
+int DeviceSensor_Deadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs);
 
 /* The neighbour tables' round (device_neighbors.c). */
 void DeviceNeighbors_Start(Devices *devices, uint32_t nowMs);

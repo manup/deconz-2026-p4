@@ -1,0 +1,169 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#include "dc_mem.h"
+#include "device_inner.h"
+
+/* The resource's item of name; 0 for none. */
+static ModelItem *deviceSensorItem(const Devices *devices, const ModelResource *resource, DcAtom name)
+{
+    ModelItem *item;
+    uint32_t i;
+
+    for (i = 0; i < resource->itemCount; i++)
+    {
+        item = &devices->model->items[resource->firstItem + i];
+
+        if (item->def->name == name)
+            return item;
+    }
+
+    return 0;
+}
+
+/* 1 for an item deCONZ v2 sets back to false after config/duration, while it is true. */
+static int deviceSensorIsTimed(const Devices *devices, const ModelItem *item)
+{
+    return (item->def->name == devices->names.presence || item->def->name == devices->names.vibration) &&
+           item->type == MODEL_ITEM_BOOL && item->number != 0;
+}
+
+/* item due back to false its sub-device's config/duration seconds after it was set, as deCONZ v2's
+   durationDue of lastSet: a duration of 0, or none, arms nothing and leaves an earlier one as it is */
+static void deviceSensorArm(Devices *devices, const ModelResource *resource, const ModelItem *item)
+{
+    const ModelItem *duration = deviceSensorItem(devices, resource, devices->names.duration);
+    DeviceItem *own = Device_ItemOf(devices, item);
+
+    own->isDurationSet = 0;
+
+    if (!duration || duration->type != MODEL_ITEM_INTEGER || duration->number <= 0)
+        return;
+
+    own->hasDurationDue = 1;
+    own->durationDueMs = item->heardAtMs + (uint32_t)duration->number * 1000u;
+}
+
+void DeviceSensor_Set(Devices *devices, const ModelItem *item)
+{
+    if (deviceSensorIsTimed(devices, item))
+        Device_ItemOf(devices, item)->isDurationSet = 1;
+}
+
+void DeviceSensor_Arm(Devices *devices, ModelDevice *device)
+{
+    const ModelResource *resource;
+    const ModelItem *item;
+    uint32_t r;
+    uint32_t i;
+
+    for (r = 0; r < device->resourceCount; r++)
+    {
+        resource = &devices->model->resources[device->firstResource + r];
+
+        for (i = 0; i < resource->itemCount; i++)
+        {
+            item = &devices->model->items[resource->firstItem + i];
+
+            if (Device_ItemOf(devices, item)->isDurationSet)
+                deviceSensorArm(devices, resource, item);
+        }
+    }
+}
+
+/* where deCONZ v2 leaves one given back true until the device reports again, it is set back
+   once its duration from its row's time has passed, at once for a row older than that */
+void DeviceSensor_Restored(Devices *devices, ModelDevice *device)
+{
+    const ModelResource *resource;
+    const ModelItem *item;
+    uint32_t r;
+    uint32_t i;
+
+    for (r = 0; r < device->resourceCount; r++)
+    {
+        resource = &devices->model->resources[device->firstResource + r];
+
+        for (i = 0; i < resource->itemCount; i++)
+        {
+            item = &devices->model->items[resource->firstItem + i];
+
+            if (item->isRestored && deviceSensorIsTimed(devices, item))
+                deviceSensorArm(devices, resource, item);
+        }
+    }
+}
+
+/* where deCONZ v2 sets back a vibration for one vendor's model alone, either item is set back
+   whatever the device */
+void DeviceSensor_Turn(Devices *devices, uint32_t nowMs)
+{
+    Model *model = devices->model;
+    ModelDevice *device;
+    ModelResource *resource;
+    ModelItem *item;
+    DeviceItem *own;
+    ModelValue value;
+    uint32_t d;
+    uint32_t r;
+    uint32_t i;
+
+    for (d = 0; d < MODEL_DEVICE_MAX; d++)
+    {
+        device = &model->devices[d];
+
+        for (r = 0; device->isUsed && r < device->resourceCount; r++)
+        {
+            resource = &model->resources[device->firstResource + r];
+
+            for (i = 0; i < resource->itemCount; i++)
+            {
+                item = &model->items[resource->firstItem + i];
+                own = Device_ItemOf(devices, item);
+
+                if (!own->hasDurationDue || !Device_IsDue(own->durationDueMs, nowMs))
+                    continue;
+
+                own->hasDurationDue = 0;
+
+                if (!deviceSensorIsTimed(devices, item))
+                    continue;
+
+                Dc_memset(&value, 0, sizeof(value));
+                value.kind = MODEL_VALUE_BOOL;
+
+                if (Device_SetHeard(devices, device, resource, item, &value, nowMs) != MODEL_ITEM_REFUSED)
+                    DeviceStamp_Resource(devices, resource, MODEL_STAMP_STATE, nowMs);
+            }
+        }
+    }
+}
+
+int DeviceSensor_Deadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs)
+{
+    const DeviceItem *own;
+    int hasOne = 0;
+    uint32_t i;
+
+    for (i = 0; i < devices->model->itemCount; i++)
+    {
+        own = &devices->items[i];
+
+        if (!own->hasDurationDue)
+            continue;
+
+        if (!hasOne || (int32_t)(own->durationDueMs - nowMs) < (int32_t)(*atMs - nowMs))
+            *atMs = own->durationDueMs;
+
+        hasOne = 1;
+    }
+
+    return hasOne;
+}

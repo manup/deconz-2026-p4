@@ -26,3 +26,8 @@ Heimgard's door lock SPL smart (`wattle/hc-slm-1_doorlock.json`), whose `config/
 parsed from Lock State and written by no function, and the generic `config/lock`,
 `state/lockstate` and `state/open` items it takes, so that `sim.model` locks and unlocks a
 door lock by the commands `lock` and `unlock`.
+
+Added from the de_web repository at 6c3eb015f8edaaaa8c7ad0d36cb7249a6eb66c27, unchanged: Nedis'
+ZBSM10WT motion sensor (`nedis/nedis_zbsm10wt_motion_sensor.json`), which keeps `config/duration`
+and writes none of it; with p4's own `state/presence` and `config/duration` items, so that
+`sim.model` sets its presence back to false after the duration.

@@ -13,4 +13,4 @@ Arrows:    core actor -> layer: the network's events and the time; layer -> core
            what is offered and what is open; layer -> model: sets the tables; ddf -> layer: read-only;
            device_parse -> js; glue <-> machine: events down, actions up
 Highlight: the four pure machines
-Left out:  device_tag, device_stamp, device_inner.h, the stats page, the model's own sink, sizes
+Left out:  device_tag, device_stamp, device_sensor, device_inner.h, the stats page, the model's own sink, sizes

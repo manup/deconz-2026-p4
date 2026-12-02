@@ -210,10 +210,19 @@ typedef struct DeviceNeighborRound
     uint32_t tablesFailed;          /* no answer, a refusal, or a send that failed */
 } DeviceNeighborRound;
 
+/* The names of the items the layer's sensor behaviour looks up, added when it is made. */
+typedef struct DeviceNames
+{
+    DcAtom presence;                /* state/presence and state/vibration: back to false after duration */
+    DcAtom vibration;
+    DcAtom duration;                /* config/duration */
+} DeviceNames;
+
 /* The device layer's state, the caller's, beside the model it acts on, which outlives it. */
 typedef struct Devices
 {
     Model *model;
+    DeviceNames names;
     DeviceSink sink;
     NetInfo network;                /* the network's state as it told it last */
     const DdfIndex *ddfIndex;       /* the DDFs, read-only; 0: none */

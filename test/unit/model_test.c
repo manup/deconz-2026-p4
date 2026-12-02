@@ -3229,6 +3229,209 @@ static void testSpecDefaults(void)
           "a DDF's \"1\" is 1, as legacy's setter took it; its \"0xfeff\" is no decimal, unset as in legacy");
 }
 
+/* A motion sensor of IAS Zone: its presence by alarm1, its vibration by alarm2, its duration the
+   generic item's 60 s, written by no DDF. */
+static const char s_ddfMotion[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"MS1\", \"status\": \"Gold\", "
+    "\"subdevices\": [{\"type\": \"ZHAPresence\", \"restapi\": \"/sensors\", "
+    "\"uuid\": [\"$address.ext\", \"0x01\", \"0x0500\"], "
+    "\"items\": [{\"name\": \"state/presence\", \"parse\": {\"fn\": \"ias:zonestatus\", \"mask\": \"alarm1\"}}, "
+    "{\"name\": \"state/vibration\", \"parse\": {\"fn\": \"ias:zonestatus\", \"mask\": \"alarm2\"}}, "
+    "{\"name\": \"config/duration\"}, {\"name\": \"state/lastupdated\"}]}]}";
+/* One whose script sets its presence first and its duration after it, from the same frame,
+   as a motion sensor's On with Timed Off gives both. */
+static const char s_ddfMotionScripted[] =
+    "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"MS2\", \"status\": \"Gold\", "
+    "\"subdevices\": [{\"type\": \"ZHAPresence\", \"restapi\": \"/sensors\", "
+    "\"uuid\": [\"$address.ext\", \"0x01\", \"0x0500\"], "
+    "\"items\": [{\"name\": \"state/presence\", \"parse\": {\"fn\": \"zcl:cmd\", \"ep\": 1, \"cl\": \"0x0006\", "
+    "\"cmd\": \"0x42\", \"eval\": \"Item.val = true; R.item('config/duration').val = ZclFrame.at(0)\"}}, "
+    "{\"name\": \"config/duration\"}, {\"name\": \"state/lastupdated\"}]}]}";
+
+/* device i's item of name, its own beside it */
+static const ModelItem *testMotionItem(uint32_t i, const char *name)
+{
+    return Model_ItemOf(&s_test.model, testDevice(i), 0, name);
+}
+
+static const DeviceItem *testMotionOwn(uint32_t i, const char *name)
+{
+    return Device_ItemOfConst(&s_test.devices, testMotionItem(i, name));
+}
+
+/* 1 when an event of type of item was told since index since */
+static int testItemEventSince(uint32_t since, int type, const ModelItem *item)
+{
+    uint32_t i;
+
+    for (i = since; i < s_test.eventCount; i++)
+    {
+        if (s_test.events[i].type == type && s_test.events[i].item == item)
+            return 1;
+    }
+
+    return 0;
+}
+
+/* The turn at s_test.nowMs + ms, the wall clock as far on. */
+static void testTurnAfter(uint32_t ms)
+{
+    s_test.nowMs += ms;
+    Model_SetWallClock(&s_test.model, s_test.model.wallMs + ms);
+    Device_Turn(&s_test.devices, s_test.nowMs);
+}
+
+/* device i of model kept, its sub-device's state/vibration "true" in a row ageS old */
+static void testKeptMotion(ModelKeptDevice *kept, ModelKeptItem *row, uint32_t i, int64_t ageS)
+{
+    Dc_memset(kept, 0, sizeof(*kept));
+    kept->ieee = testIeee(i);
+    kept->networkAddress = testAddress(i);
+    kept->hasNodeDesc = 1;
+    Dc_memcpy(kept->nodeDesc, s_nodeDesc, sizeof(s_nodeDesc));
+    kept->simpleCount = 1;
+    kept->simple[0].endpoint = 0x01;
+    kept->simple[0].profileId = 0x0104;
+    kept->simple[0].inputCount = 2;
+    kept->simple[0].inputClusters[0] = 0x0000;
+    kept->simple[0].inputClusters[1] = 0x0500;
+    (void)DC_TEXT_SET(kept->manufacturer, DC_STR("M"));
+    (void)DC_TEXT_SET(kept->model, DC_STR("MS1"));
+    testKeptRow(row, "state/vibration", "true", (int64_t)(s_test.model.wallMs / 1000u) - ageS);
+    row->hasCluster = 1;
+    row->cluster = 0x0500;
+    kept->items = row;
+    kept->itemCount = 1;
+}
+
+/* deCONZ v2's durationDue: a presence or a vibration set true by the device goes back to false
+   config/duration seconds after it was last set true, as a report of false would set it, its
+   lastupdated stamped and its event told; a duration of 0 never; one given back true from
+   zll.db from its row's time, where deCONZ v2 leaves it true. */
+static void testDurationReset(void)
+{
+    static ModelKeptDevice kept[2];
+    static ModelKeptItem rows[2];
+    const DdfDevice *ddf = 0;
+    const ModelItem *presence;
+    const ModelItem *vibration;
+    const ModelItem *lastupdated;
+    ModelItem *duration;
+    ModelValue value;
+    uint32_t atMs;
+    uint32_t since;
+    uint32_t setAtMs;
+    uint32_t first;
+    int isLoaded;
+
+    testInit();
+    isLoaded = testBuiltInItem("/state_presence_item.json") && testBuiltInItem("/state_vibration_item.json") &&
+               testBuiltInItem("/config_duration_item.json") && testBuiltInItem("/state_lastupdated_item.json");
+    first = s_ddf.entryCount;
+    isLoaded = isLoaded &&
+               DdfIndex_AddFile(&s_ddf, s_ddfMotion, sizeof(s_ddfMotion) - 1, "m/ms1.json", DDF_LOCATION_SYSTEM,
+                                s_tokens, 512) == DC_OK &&
+               DdfLoad_CompileText(&s_ddfLoad, first, s_ddfMotion, sizeof(s_ddfMotion) - 1, &ddf) == DC_OK &&
+               DdfIndex_AddFile(&s_ddf, s_ddfMotionScripted, sizeof(s_ddfMotionScripted) - 1, "m/ms2.json",
+                                DDF_LOCATION_SYSTEM, s_tokens, 512) == DC_OK &&
+               DdfLoad_CompileText(&s_ddfLoad, first + 1, s_ddfMotionScripted, sizeof(s_ddfMotionScripted) - 1,
+                                   &ddf) == DC_OK;
+    CHECK(isLoaded, "two motion sensors' DDFs compiled with their generic items");
+    Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
+    testSetCommands();
+    Model_SetWallClock(&s_test.model, (uint64_t)TEST_WALL_S * 1000u);
+    testInterviewWith(1, "M", "MS1", s_doorSimple, sizeof(s_doorSimple));
+    presence = testMotionItem(1, "state/presence");
+    vibration = testMotionItem(1, "state/vibration");
+    lastupdated = testMotionItem(1, "state/lastupdated");
+    duration = (ModelItem *)testMotionItem(1, "config/duration");
+    CHECK(presence && vibration && lastupdated && duration && duration->number == 60,
+          "matched, its duration its generic item's default");
+
+    if (!presence || !vibration || !lastupdated || !duration)
+        return;
+
+    testZoneStatus(1, 0, 0x0001);
+    setAtMs = s_test.nowMs;
+    CHECK(presence->number == 1 && testMotionOwn(1, "state/presence")->hasDurationDue &&
+              testMotionOwn(1, "state/presence")->durationDueMs == setAtMs + 60000u &&
+              Device_NextDeadline(&s_test.devices, s_test.nowMs, &atMs) && atMs <= setAtMs + 60000u,
+          "a presence set true is due back 60 s after, among the layer's deadlines");
+
+    testTurnAfter(30000);
+    testZoneStatus(1, 0, 0x0001);
+    CHECK(testMotionOwn(1, "state/presence")->durationDueMs == setAtMs + 90000u,
+          "true again, already true: due 60 s after this set, as deCONZ v2's lastSet");
+
+    since = s_test.eventCount;
+    testTurnAfter(30000);
+    CHECK(presence->number == 1 && !testItemEventSince(since, MODEL_EVENT_ITEM_CHANGED, presence),
+          "60 s after the first true it is still true");
+    testTurnAfter(29999);
+    CHECK(presence->number == 1, "and a millisecond before its due");
+    testTurnAfter(1);
+    CHECK(presence->number == 0 && testItemEventSince(since, MODEL_EVENT_ITEM_CHANGED, presence) &&
+              presence->isHeard && presence->heardAtMs == s_test.nowMs && presence->isStoreDue &&
+              !testMotionOwn(1, "state/presence")->hasDurationDue,
+          "at its due it is false, told as changed, set as a report sets it");
+    CHECK(lastupdated->number == (int64_t)s_test.model.wallMs && !testMotionOwn(1, "state/vibration")->hasDurationDue,
+          "its lastupdated stamped then, and nothing more is due");
+
+    since = s_test.eventCount;
+    testZoneStatus(1, 0, 0x0002);
+    CHECK(vibration->number == 1 && presence->number == 0 && testMotionOwn(1, "state/vibration")->hasDurationDue &&
+              !testMotionOwn(1, "state/presence")->hasDurationDue,
+          "a vibration set true is due back; a presence set false is not");
+    testTurnAfter(60000);
+    CHECK(vibration->number == 0 && testItemEventSince(since, MODEL_EVENT_ITEM_CHANGED, vibration),
+          "the vibration back to false after the duration too, whatever the device");
+
+    testZoneStatus(1, 0, 0x0001);
+    testTurnAfter(10);
+    testZoneStatus(1, 0, 0x0000);
+    since = s_test.eventCount;
+    testTurnAfter(60000);
+    CHECK(presence->number == 0 && !testItemEventSince(since, MODEL_EVENT_ITEM_SET, presence) &&
+              !testItemEventSince(since, MODEL_EVENT_ITEM_CHANGED, presence) &&
+              !testMotionOwn(1, "state/presence")->hasDurationDue,
+          "a presence the device set false before its due: nothing set at the due");
+
+    Dc_memset(&value, 0, sizeof(value));
+    value.kind = MODEL_VALUE_NUMBER;
+    value.number = 0;
+    CHECK(Device_SetItem(&s_test.devices, testMutable(1),
+                         &s_test.model.resources[testDevice(1)->firstResource], duration, &value) == MODEL_ITEM_CHANGED,
+          "a client sets its duration 0");
+    testZoneStatus(1, 0, 0x0001);
+    testTurnAfter(3600000);
+    CHECK(presence->number == 1 && !testMotionOwn(1, "state/presence")->hasDurationDue,
+          "a duration of 0: never set back");
+
+    testInterviewWith(2, "M", "MS2", s_doorSimple, sizeof(s_doorSimple));
+    testOnOffCommand(2, 0x42, 5);
+    CHECK(testMotionItem(2, "state/presence") && testMotionItem(2, "state/presence")->number == 1 &&
+              testMotionItem(2, "config/duration")->number == 5 &&
+              testMotionOwn(2, "state/presence")->durationDueMs == s_test.nowMs + 5000u,
+          "a script setting the duration after the presence: armed with the frame's duration, as deCONZ v2 "
+          "arms it on the event after the parse");
+    testTurnAfter(5000);
+    CHECK(testMotionItem(2, "state/presence")->number == 0, "and back to false 5 s on");
+
+    testKeptMotion(&kept[0], &rows[0], 3, 30);
+    testKeptMotion(&kept[1], &rows[1], 4, 100);
+    Device_Restore(&s_test.devices, kept, 2, s_test.nowMs);
+    CHECK(testMotionItem(3, "state/vibration") && testMotionItem(3, "state/vibration")->isRestored &&
+              testMotionItem(3, "state/vibration")->number == 1 && testMotionOwn(3, "state/vibration")->hasDurationDue &&
+              testMotionOwn(3, "state/vibration")->durationDueMs == s_test.nowMs + 30000u,
+          "a vibration given back true from a row 30 s old is due back 30 s on");
+    testTurnAfter(1);
+    CHECK(testMotionItem(4, "state/vibration") && testMotionItem(4, "state/vibration")->number == 0 &&
+              testMotionItem(3, "state/vibration")->number == 1,
+          "one of a row older than its duration is set back at the first turn");
+    testTurnAfter(29999);
+    CHECK(testMotionItem(3, "state/vibration")->number == 0, "the other at its due");
+}
+
 /* A light's and a sensor's legacy id and name as its resources are made (model_rest_id.h): a
    kept row's id and name; a new light the lowest id free and legacy's "<type> <id>"; a new
    sensor an id after the largest its rows hold, named without its type's "ZHA". */
@@ -3386,6 +3589,7 @@ int main(void)
     testItemsKept();
     testSpecDefaults();
     testKeepRules();
+    testDurationReset();
     testLevelCommands();
     testCoveringCommands();
     testLockCommands();
