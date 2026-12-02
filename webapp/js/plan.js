@@ -182,8 +182,16 @@ export function isLit(resources, known) {
     });
 }
 
+/* Whether a light an instance follows is on as the instance is drawn: as last heard, and
+   off while the device of the resources it follows does not answer. */
+export function isDrawnOn(address, resources, known) {
+    const state = (known.get(address) || {}).state || {};
+    return state.on === true && !isUnreachable(resources, known);
+}
+
 /* The calls an event of an instance asks for, of the resources it follows as they are:
-   [{path, body}]. toggle, on and off a light's that has an on; anything else none. */
+   [{path, body}]. toggle, on and off a light's that has an on, a toggle from the light as
+   it is drawn; anything else none. */
 export function callsOf(event, resources, known) {
     const calls = [];
 
@@ -193,7 +201,7 @@ export function callsOf(event, resources, known) {
         if (!address.startsWith('/lights/') || !isSwitchable(resource))
             continue;
 
-        const on = resource.state && resource.state.on === true;
+        const on = isDrawnOn(address, resources, known);
 
         if (event.name === 'toggle')
             calls.push({path: address + '/state', body: {on: !on}});

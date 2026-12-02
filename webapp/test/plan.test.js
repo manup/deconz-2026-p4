@@ -10,8 +10,9 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BACKOFF_MS, ChangeStream, LINK_CLASSID, bindingsOf, callsOf, changeOf, graphicOf, inputsFor, inputsOf, isGraphicName,
-        isLit, isUnreachable, listingOf, planFiles, reachableOf, summaryOf, isSwitchable, withChange} from '../js/plan.js';
+import {BACKOFF_MS, ChangeStream, LINK_CLASSID, bindingsOf, callsOf, changeOf, graphicOf, inputsFor, inputsOf, isDrawnOn,
+        isGraphicName, isLit, isUnreachable, listingOf, planFiles, reachableOf, summaryOf, isSwitchable,
+        withChange} from '../js/plan.js';
 
 test('an instance\'s resources by its chain, of the plan named and the links of its class alone', () => {
     const links = {
@@ -230,9 +231,14 @@ test('a device that does not answer says so, is never lit and is given its input
                      {'state/presence': false, 'state/lux': 40, 'config/battery': 9, 'config/reachable': false},
                      'no input made that its resources do not give');
 
+    assert.deepEqual(callsOf({name: 'toggle'}, ['/lights/8'], known), [{path: '/lights/8/state', body: {on: true}}],
+                     'a grey bulb last heard on is switched on, as it is drawn off');
+    assert.equal(isDrawnOn('/lights/8', ['/lights/8'], known), false);
+
     /* reachable again: as before at once */
     known.set('/lights/8', withChange(known.get('/lights/8'), {state: {reachable: true}, config: null}));
     assert.equal(summaryOf(['/lights/8'], known).isUnreachable, false);
     assert.equal(isLit(['/lights/8'], known), true);
     assert.equal(inputsFor(['/lights/8'], known)['state/on'], true);
+    assert.deepEqual(callsOf({name: 'toggle'}, ['/lights/8'], known), [{path: '/lights/8/state', body: {on: false}}]);
 });

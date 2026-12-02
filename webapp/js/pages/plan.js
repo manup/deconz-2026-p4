@@ -50,7 +50,7 @@
 
 import * as view from '../views/plan.js';
 import {read} from '../grph.js';
-import {ChangeStream, bindingsOf, callsOf, inputsFor, isLit, isSwitchable, isUnreachable, planFiles, summaryOf,
+import {ChangeStream, bindingsOf, callsOf, inputsFor, isDrawnOn, isLit, isSwitchable, isUnreachable, planFiles, summaryOf,
         withChange} from '../plan.js';
 import {DEVICE_MARK, MARK_FILES, deviceResources, markDevices, marksOf, withMarks} from '../places.js';
 import {createPlanPlaces} from '../plan-places.js';
@@ -170,7 +170,7 @@ export const page = {
                     if (bound.join(' ') === key)
                         labels.set(chain, Object.assign({isLit: isLit(resources, known)}, said));
                 const light = resources.find((r) => r.startsWith('/lights/') && isSwitchable(known.get(r)));
-                const on = light && known.get(light).state.on;
+                const on = light && isDrawnOn(light, resources, known);
                 const action = light ? (on ? 'Switch off' : 'Switch on') : null;
 
                 const chain = [...bindings].find(([, bound]) => bound.join(' ') === key)[0];
