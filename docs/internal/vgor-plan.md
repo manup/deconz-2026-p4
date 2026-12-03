@@ -143,8 +143,9 @@ it alone.
 
 ## 7. Rules
 
-- `coding-rules.md` binds vgor as it binds `src/`. vgor has no log: its messages are built
-  with `U_SStream` and written with `Pl_ConsoleWrite` (`coding-rules.md` §7).
+- The coding rules bind vgor as they bind all of the tree's C.
+- vgor is a program of commands and has no log. Its messages are built with `U_SStream` and
+  written with `Pl_ConsoleWrite`, to the standard error stream.
 - `source_audit.py` holds each part's includes, as listed in §3, and checks that nothing of
   `src/` is included except `base` and `platform`.
 

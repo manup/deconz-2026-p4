@@ -1,6 +1,6 @@
 # Coding rules
 
-Binding for every C source in `src/`, `test/` and `tools/vgor/`, modelled on phoscon_zbstack's rules.
+Binding for every C source of this tree, modelled on phoscon_zbstack's rules.
 `test/audit/source_audit.py` checks what a machine can and lists it; the rest is a
 reader's review.
 
@@ -110,8 +110,6 @@ module's header aside. It is judged by a reader, never counted (2026-11-28).
   a full ring drops and counts.
 - Every refusal, timeout and give-up that changes what the program does is logged once,
   where it happens.
-- vgor, a program of commands, has no log: what it says is built with `U_SStream` and
-  written with `Pl_ConsoleWrite`, to the standard error stream (2026-12-03).
 
 ## 8. Text
 
