@@ -357,6 +357,7 @@ function(deconz_fuzz_target name)
         target_link_options(fuzz_${name} PRIVATE -fsanitize=fuzzer)
     else ()
         add_executable(fuzz_${name} fuzz/fuzz_${name}.c fuzz/fuzz_input.c fuzz/fuzz_replay.c)
+        target_link_libraries(fuzz_${name} PRIVATE deconz_platform)
     endif ()
 
     target_include_directories(fuzz_${name} PRIVATE fuzz)

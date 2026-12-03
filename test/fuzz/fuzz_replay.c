@@ -12,11 +12,13 @@
    to run; without arguments it runs FUZZ_REPLAY_RUNS pseudo-random inputs from a
    fixed seed, the same on every run. */
 
-#include <stdio.h>
+#include "pl.h"
+#include "u_sstream_ex.h"
 #include "fuzz.h"
 
 #define FUZZ_REPLAY_RUNS 20000
 #define FUZZ_REPLAY_INPUT_MAX 1024
+#define FUZZ_REPLAY_FILE_MAX (1u << 20)
 
 static uint32_t s_state = 0x2026B04Cu;
 
@@ -29,22 +31,33 @@ static uint32_t replayNext(void)
     return s_state;
 }
 
+static void replayHeld(long count, const char *what)
+{
+    char text[64];
+    U_SStream ss;
+
+    U_sstream_init(&ss, text, sizeof(text));
+    U_sstream_put_long(&ss, count);
+    U_sstream_put_str(&ss, what);
+    (void)Pl_ConsoleWrite(text, U_sstream_pos(&ss));
+}
+
 static int replayFile(const char *path)
 {
-    static uint8_t data[1 << 20];
-    FILE *f;
-    size_t size;
+    static uint8_t data[FUZZ_REPLAY_FILE_MAX];
+    char text[PL_PATH_MAX + 32];
+    uint32_t size;
+    U_SStream ss;
 
-    f = fopen(path, "rb");
-
-    if (!f)
+    if (Pl_ReadFile(path, data, sizeof(data), &size) != DC_OK)
     {
-        fprintf(stderr, "%s: cannot open\n", path);
+        U_sstream_init(&ss, text, sizeof(text));
+        U_sstream_put_str(&ss, path);
+        U_sstream_put_str(&ss, ": cannot be read\n");
+        (void)Pl_ConsoleWrite(text, U_sstream_pos(&ss));
         return 0;
     }
 
-    size = fread(data, 1, sizeof(data), f);
-    fclose(f);
     LLVMFuzzerTestOneInput(data, size);
     return 1;
 }
@@ -52,8 +65,8 @@ static int replayFile(const char *path)
 int main(int argc, char **argv)
 {
     static uint8_t data[FUZZ_REPLAY_INPUT_MAX];
-    size_t size;
-    size_t i;
+    uint32_t size;
+    uint32_t i;
     int run;
 
     if (argc > 1)
@@ -64,7 +77,7 @@ int main(int argc, char **argv)
                 return 1;
         }
 
-        fprintf(stderr, "%d corpus inputs held\n", argc - 1);
+        replayHeld(argc - 1, " corpus inputs held\n");
         return 0;
     }
 
@@ -78,6 +91,6 @@ int main(int argc, char **argv)
         LLVMFuzzerTestOneInput(data, size);
     }
 
-    fprintf(stderr, "%d pseudo-random inputs held\n", FUZZ_REPLAY_RUNS);
+    replayHeld(FUZZ_REPLAY_RUNS, " pseudo-random inputs held\n");
     return 0;
 }
