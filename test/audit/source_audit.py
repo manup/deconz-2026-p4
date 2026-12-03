@@ -77,6 +77,7 @@ VGOR_INCLUDES = {
     "grph_text": {"grph", "jsjson", "base", "platform"},
     "library": {"grph", "base"},
     "font": {"base"},
+    "raster": {"base", "platform"},
     "pose": {"grph", "library", "jsjson", "base", "platform"},
     "vgor": {"grph", "grph_text", "base", "platform"},
 }
