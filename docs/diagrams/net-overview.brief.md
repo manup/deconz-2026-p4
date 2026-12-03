@@ -5,7 +5,7 @@ Point:     One network runs on a thread of its own: net turns phoscon_zbstack's 
            tree's types, the actor around it turns that into messages for the model and the
            supervisor, and the keeper keeps it in zll.db through the store's thread.
 Boxes:     outside: supervisor, model (the client), app setup; the store actor; Zb_Stack; the RCP
-           net0 thread: net_actor, net (with net_flow, net_channel), net_keeper
+           net0 thread: net_actor, net (with net_flow, net_channel, net_permit), net_keeper
            store thread: net_state_db, zll.db
            beside: net_rcp, which app setup asks for the ConBee
 Arrows:    supervisor <-> net_actor (start, stop / started, failed, stopped)

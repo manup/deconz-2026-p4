@@ -40,6 +40,8 @@ typedef struct NetEndpoint
 #define NET_ADDR_MODE_NWK 0x02
 #define NET_ADDR_MODE_IEEE 0x03
 
+#define NET_BROADCAST_ROUTERS 0xFFFC     /* every router and the coordinator (R23.1 Table 3-69) */
+
 #define NET_TX_OPTION_ACK 0x04          /* a data request's txOptions: APS acknowledged (Table 2-2) */
 
 typedef enum NetState

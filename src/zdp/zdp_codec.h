@@ -126,6 +126,8 @@ uint32_t ZdpCodec_MgmtLqiReq(uint8_t sequence, uint8_t startIndex, uint8_t *out,
 /* Mgmt_Leave_req (R23 2.4.3.3.5): the device that is to leave, its IEEE address; no rejoin,
    its children not asked to leave. */
 uint32_t ZdpCodec_MgmtLeaveReq(uint8_t sequence, uint64_t ieee, uint8_t *out, uint32_t cap);
+/* Mgmt_Permit_Joining_req (R23 2.4.3.3.7): PermitDuration in seconds, ZDP_TC_SIGNIFICANCE. */
+uint32_t ZdpCodec_MgmtPermitJoiningReq(uint8_t sequence, uint8_t permitDuration, uint8_t *out, uint32_t cap);
 
 /* DC_ERR_INVALID when a response is shorter than its header. */
 DcStatus ZdpCodec_ParseHeader(const uint8_t *asdu, uint32_t length, ZdpCodecHeader *header);

@@ -11,8 +11,9 @@
 #ifndef NET_H
 #define NET_H
 
-/* One Zigbee network: phoscon_zbstack's Zb_Stack, its lifecycle and the requests it
-   holds for its clients. It owns the stack and the RCP and never sees devices.
+/* One Zigbee network: phoscon_zbstack's Zb_Stack, its lifecycle, the requests it
+   holds for its clients, and joining, which it opens on the coordinator and tells every
+   router of (net_permit.h). It owns the stack and the RCP and never sees devices.
 
    It knows no actor, thread or clock: the caller turns it with the time, hands it
    commands, and receives what happens through the sink, as this tree's own types
@@ -37,6 +38,7 @@
 #include "dc_status.h"
 #include "net_channel.h"
 #include "net_flow.h"
+#include "net_permit.h"
 #include "net_types.h"
 
 #define NET_ENDPOINT_MAX 4
@@ -51,7 +53,8 @@ typedef enum NetEventType
     NET_EVENT_LEFT = 5,
     NET_EVENT_ADDRESS = 6,
     NET_EVENT_SCAN = 7,         /* the levels measured and the channel chosen */
-    NET_EVENT_POLLED = 8
+    NET_EVENT_POLLED = 8,
+    NET_EVENT_PERMIT = 9        /* a broadcast telling the routers to permit joining: sent, refused or failed */
 } NetEventType;
 
 #define NET_SCAN_DURATION 4         /* ScanDuration (R23.1 Table 3-19): 15.36 ms x 17 per channel */
@@ -64,6 +67,21 @@ typedef struct NetScan
     NetChannelLevel levels[NET_CHANNEL_CANDIDATES];
 } NetScan;
 
+typedef enum NetPermitOutcome
+{
+    NET_PERMIT_OUTCOME_SENT = 1,
+    NET_PERMIT_OUTCOME_REFUSED,         /* the stack would not take it */
+    NET_PERMIT_OUTCOME_FAILED           /* taken, then confirmed failed */
+} NetPermitOutcome;
+
+typedef struct NetPermitBroadcast
+{
+    NetPermitOutcome outcome;
+    uint8_t seconds;            /* PermitDuration; 0 closes joining */
+    uint32_t stackStatus;
+    uint8_t apsStatus;          /* Table 2-3's, of a failed confirm */
+} NetPermitBroadcast;
+
 typedef struct NetEvent
 {
     NetEventType type;
@@ -75,6 +93,7 @@ typedef struct NetEvent
     NetAddressChange address;
     NetScan scan;
     NetPolled polled;
+    NetPermitBroadcast permit;
 } NetEvent;
 
 /* A network as it is kept between runs (net_state_db.h): the stack's state and the
@@ -107,7 +126,7 @@ typedef struct NetConfig
     uint8_t channel;            /* 11 to 26; 0: chosen by an energy scan */
     uint16_t panId;             /* 0: drawn */
     uint64_t extendedPanId;     /* 0: the coordinator's own address */
-    uint8_t permitSeconds;      /* joining open for this long once the network is up; 0: closed */
+    uint8_t permitSeconds;      /* joining open for this long once the network is up, to NET_PERMIT_SECONDS_MAX; 0: closed */
     uint8_t networkKey[NET_KEY_OCTETS];   /* all zero: drawn */
     uint8_t linkKeySeed[NET_KEY_OCTETS];  /* never all zero */
     NetEntropy entropy;
@@ -128,6 +147,9 @@ typedef struct NetStats
     uint32_t apsSent;           /* data requests the stack took */
     uint32_t apsDelivered;      /* of those, confirmed */
     uint32_t apsFailed;         /* of those, confirmed failed */
+    uint32_t permitsSent;       /* Mgmt_Permit_Joining_req broadcasts the stack took */
+    uint32_t permitsRefused;    /* those it would not take */
+    uint32_t permitsFailed;     /* of those it took, confirmed failed */
 } NetStats;
 
 typedef struct Net
@@ -146,6 +168,8 @@ typedef struct Net
     NetScan scan;
     Zb_StackConfig pending;     /* a new network's, while its channel is being chosen */
     NetFlow flow;
+    NetPermit permit;
+    uint8_t permitOnUpS;        /* the config's permitSeconds, told the routers once the network is up */
     NetStats stats;
     Zb_Stack stack;             /* large: a Net lives in static storage */
 } Net;
@@ -168,6 +192,9 @@ int Net_WaitsOnRcp(const Net *net);
    DC_ERR_STATE: the network is not running, DC_ERR_INVALID: the request is malformed;
    then nothing follows. */
 DcStatus Net_Request(Net *net, const NetDataRequest *request);
+/* Joining open for seconds on the coordinator and every router, 0 closing it
+   (net_permit.h); DC_ERR_INVALID past NET_PERMIT_SECONDS_MAX, DC_ERR_STATE while the
+   network is not up. */
 DcStatus Net_PermitJoin(Net *net, uint8_t seconds);
 /* The device's own link key forgotten at the trust centre, so that it joins again with the
    global key once it is reset (Zb_CoreForgetLinkKey); DC_ERR_NOT_FOUND for a device that

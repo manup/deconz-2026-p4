@@ -64,11 +64,12 @@ static void testReservedTag(void)
     uint16_t tag;
 
     NetFlow_Init(&s_flow);
-    s_flow.nextStackTag = NET_FLOW_TAG_RESERVED;
+    s_flow.nextStackTag = NET_FLOW_TAG_PERMIT;
     NetFlow_Take(&s_flow, &request, 0);
     slot = NetFlow_NextQueued(&s_flow);
     tag = NetFlow_FreeTag(&s_flow);
-    CHECK(tag != NET_FLOW_TAG_RESERVED, "the stack's own tag is never handed out");
+    CHECK(tag != NET_FLOW_TAG_PERMIT && tag != NET_FLOW_TAG_RESERVED,
+          "neither the network's own tag nor the stack's is handed out");
     NetFlow_MarkSent(&s_flow, slot, tag);
     CHECK(tag == 0 && s_flow.nextStackTag == 1, "the tags wrap past it");
 }

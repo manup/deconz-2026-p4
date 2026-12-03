@@ -164,6 +164,48 @@ static void netActorLogSaveFailed(DcStatus status)
     DcLog_LineEnd(&line);
 }
 
+static void netActorLogPermit(const NetPermitBroadcast *permit)
+{
+    DcLogLine line;
+
+    if (permit->outcome == NET_PERMIT_OUTCOME_REFUSED)
+    {
+        DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_NET);
+        U_sstream_put_str(&line.ss, "the stack refused network 0's broadcast telling its routers of joining (status ");
+        U_sstream_put_ulonglong(&line.ss, permit->stackStatus);
+        U_sstream_put_str(&line.ss, ")");
+        DcLog_LineEnd(&line);
+        return;
+    }
+
+    if (permit->outcome == NET_PERMIT_OUTCOME_FAILED)
+    {
+        DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_NET);
+        U_sstream_put_str(&line.ss, "network 0's broadcast telling its routers of joining failed (status ");
+        U_sstream_put_ulonglong(&line.ss, permit->stackStatus);
+        U_sstream_put_str(&line.ss, ", APS status ");
+        U_sstream_put_ulonglong(&line.ss, permit->apsStatus);
+        U_sstream_put_str(&line.ss, ")");
+        DcLog_LineEnd(&line);
+        return;
+    }
+
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_NET);
+
+    if (permit->seconds == 0)
+    {
+        U_sstream_put_str(&line.ss, "network 0 told its routers to close joining");
+    }
+    else
+    {
+        U_sstream_put_str(&line.ss, "network 0 told its routers to permit joining for ");
+        U_sstream_put_ulonglong(&line.ss, permit->seconds);
+        U_sstream_put_str(&line.ss, " s");
+    }
+
+    DcLog_LineEnd(&line);
+}
+
 /* What the keeper has to tell, logged. */
 static void netActorTellKeeper(void)
 {
@@ -302,7 +344,7 @@ static void netActorReportState(NetState state)
     }
 }
 
-/* Net's sink: every event goes to the client as its message. */
+/* Net's sink: events go to the client as messages, a scan and a permit broadcast to the log. */
 static void netActorOnEvent(void *context, const NetEvent *event)
 {
     struct am_message *msg;
@@ -364,6 +406,11 @@ static void netActorOnEvent(void *context, const NetEvent *event)
 
         if (msg)
             NetMsg_PutPolled(msg, &event->polled);
+    }
+    else if (event->type == NET_EVENT_PERMIT)
+    {
+        netActorLogPermit(&event->permit);
+        return;
     }
     else
     {
@@ -614,6 +661,9 @@ static void netActorReport(am_actor_id asker, uint16_t tag)
     Stats_Counter(&report, DC_STR("confirmsUnknown"), stats->confirmsUnknown);
     Stats_Counter(&report, DC_STR("stackRefusals"), stats->stackRefusals);
     Stats_Counter(&report, DC_STR("eventsIgnored"), stats->eventsIgnored);
+    Stats_Counter(&report, DC_STR("permitsSent"), stats->permitsSent);
+    Stats_Counter(&report, DC_STR("permitsRefused"), stats->permitsRefused);
+    Stats_Counter(&report, DC_STR("permitsFailed"), stats->permitsFailed);
     Stats_Counter(&report, DC_STR("saves"), s_netActor.keeper.stats.saves);
     Stats_Counter(&report, DC_STR("savesFailed"), s_netActor.keeper.stats.savesFailed);
     Stats_Counter(&report, DC_STR("sendsFailed"), s_netActor.sendsFailed);

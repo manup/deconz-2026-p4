@@ -17,8 +17,8 @@
    A request is queued until the stack takes it, then sent until the stack confirms
    it under the tag given here. Every request taken leaves exactly once: confirmed by
    its tag, expired at its deadline, or flushed. The table never hands out the tag
-   the stack keeps for its device object, nor one a sent request still holds. Time
-   is a parameter. */
+   the stack keeps for its device object, nor the network's own, nor one a sent request
+   still holds. Time is a parameter. */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -26,6 +26,7 @@
 
 #define NET_FLOW_CAPACITY 32
 #define NET_FLOW_TAG_RESERVED 0xFFFF        /* the stack's ZB_STACK_TAG_DEVICE_OBJECT, which net.c asserts */
+#define NET_FLOW_TAG_PERMIT 0xFFFE          /* the network's own Mgmt_Permit_Joining_req, never a client's */
 #define NET_REQUEST_TIMEOUT_MS 30000        /* from taken to confirmed, retries and routing included */
 
 typedef enum NetFlowState

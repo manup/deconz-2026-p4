@@ -16,11 +16,13 @@ net has no thread or clock of its own, so a simulation can run it on one thread 
 
 **net_channel** picks a new network's channel from the stack's energy scan.
 
+**net_permit** decides when net tells every router to permit joining, so a new device can join through any of them.
+
 **net_rcp** finds an attached ConBee when no device is named. It names the ConBee by its serial number, so the stack finds it again wherever the system puts it. A RaspBee sits on a UART and can't be found this way; the user names it with `--dev`.
 
 ## Interface
 
-The **model** hands in requests and gets exactly one confirm for each. It can also open joining, and have a deleted device's own link key forgotten, so that the device joins again with the global key once it is reset. It hears the network's state, incoming frames, devices that join or leave or change address, and sleeping children that poll.
+The **model** hands in requests and gets exactly one confirm for each. It can also open joining on the coordinator and every router, and have a deleted device's own link key forgotten, so that the device joins again with the global key once it is reset. It hears the network's state, incoming frames, devices that join or leave or change address, and sleeping children that poll.
 
 The overview shows the supervisor, the store and app setup. Besides them:
 
@@ -61,6 +63,10 @@ A new network without a named channel measures the energy on four channels and t
 ![Two examples side by side, each a bar chart of the energy measured on channels 11, 15, 20 and 25, with invented levels, louder taller. A dashed band runs 3 dB above the quietest bar. Under each chart the preferred order 15, 20, 25, 11 is walked until a channel inside the band is found. In the first, 11 is quietest but 15 is only 2 dB louder, so 15 is taken and the rest are not reached. In the second, 11 is clearly quieter than all, 15 and 25 are too loud and 20 was not measured, so 11 is taken.](../images/net-channel.png)
 
 Zigbee 15, 20 and 25 lie in the gaps beside Wi-Fi channels 1, 6 and 11, while 11 lies inside Wi-Fi channel 1. With nothing measured, the network takes 15.
+
+### Joining
+
+When joining opens, the coordinator permits it, and net broadcasts a ZDP Mgmt_Permit_Joining_req to every router (0xFFFC). While joining stays open, net broadcasts again every minute, each time for the seconds left but never more than 65, and broadcasts 0 when joining is closed early. A router that missed a broadcast, or joined since, opens at the next one. One that missed the close shuts when its last broadcast runs out, within 65 seconds. Joining that runs out is not broadcast: every router's own timer ends with it. deCONZ v2 tells its routers the same way.
 
 ### When the network is written
 

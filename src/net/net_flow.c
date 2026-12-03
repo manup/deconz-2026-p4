@@ -121,7 +121,7 @@ uint16_t NetFlow_FreeTag(const NetFlow *flow)
     uint16_t tag = flow->nextStackTag;
 
     /* at most NET_FLOW_CAPACITY tags are held, so a free one is near */
-    while (tag == NET_FLOW_TAG_RESERVED || netFlowTagInUse(flow, tag))
+    while (tag == NET_FLOW_TAG_RESERVED || tag == NET_FLOW_TAG_PERMIT || netFlowTagInUse(flow, tag))
         tag++;
 
     return tag;

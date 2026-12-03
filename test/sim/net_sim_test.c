@@ -17,6 +17,8 @@
 #include "net.h"
 #include "net_save.h"
 #include "net_state_db.h"
+#include "nwk_permit.h"
+#include "zb_core.h"
 #include "sim.h"
 #include "zdp_spec.h"
 
@@ -520,6 +522,60 @@ static void testFullAndStopped(void)
     testCheckOneConfirmEach();
 }
 
+/* Joining told every router: one that missed the broadcasts is opened by the minute's,
+   for 65 s at most, closed by an early close, opened at once again, and closed as joining
+   runs out. */
+static void testRoutersPermitJoining(void)
+{
+    const Nwk_Nwk *routerNwk = Zb_CoreNwk(Zb_StackCore(&s_test.router.stack));
+    uint32_t windowMs;
+
+    testSetUp(1);
+
+    if (!testJoinRouter())
+    {
+        CHECK(0, "the router joins");
+        return;
+    }
+
+    CHECK(Net_PermitJoin(&s_test.net, 200) == DC_OK, "joining opened for 200 s");
+    testRunFor(1000);
+    CHECK(Zb_StackPermitJoining(&s_test.router.stack, 0) == ZB_OK &&
+              !Nwk_PermitJoiningActive(routerNwk), "a router that missed the broadcast does not permit");
+    testRunFor(NET_PERMIT_RESEND_MS);
+    windowMs = routerNwk->permitUntilMs - s_test.nowMs;
+    CHECK(Nwk_PermitJoiningActive(routerNwk), "the minute's broadcast opens it");
+    CHECK(windowMs > 60000 && windowMs <= 65000, "for 65 s, not the 140 left");
+    CHECK(Net_PermitJoin(&s_test.net, 0) == DC_OK, "joining closed early");
+    testRunFor(1000);
+    CHECK(!Nwk_PermitJoiningActive(routerNwk), "the router closes with it");
+    CHECK(Net_PermitJoin(&s_test.net, 30) == DC_OK, "joining opened for 30 s");
+    testRunFor(1000);
+    CHECK(Nwk_PermitJoiningActive(routerNwk), "the router opens at once");
+    testRunFor(30000);
+    CHECK(!Nwk_PermitJoiningActive(routerNwk), "and closes as joining runs out");
+    CHECK(Net_PermitJoin(&s_test.net, 255) == DC_ERR_INVALID, "255, a permit with no end, refused");
+    CHECK(Net_Stats(&s_test.net)->permitsRefused == 0 && Net_Stats(&s_test.net)->permitsFailed == 0,
+          "no broadcast refused or failed");
+}
+
+/* --permit-join: the stack opens the coordinator as the network comes up, and the routers
+   are told at once. */
+static void testPermitOnUp(void)
+{
+    const NetEvent *told;
+
+    testSetUp(0);
+    s_test.config.permitSeconds = 30;
+    Net_Start(&s_test.net, &s_test.config, s_test.nowMs);
+    testRunUntilState(NET_STATE_UP, TEST_UP_WITHIN_MS);
+    testRunFor(100);
+    told = testLast(NET_EVENT_PERMIT);
+    CHECK(told && told->permit.outcome == NET_PERMIT_OUTCOME_SENT && told->permit.seconds == 30,
+          "the routers told for the configured 30 s as the network is up");
+    CHECK(Net_Stats(&s_test.net)->permitsSent == 1, "once");
+}
+
 int main(void)
 {
     testComesUp();
@@ -529,5 +585,7 @@ int main(void)
     testFullAndStopped();
     testRestartKeepsNetwork();
     testScan();
+    testRoutersPermitJoining();
+    testPermitOnUp();
     return Harness_Finish("sim.net");
 }

@@ -72,7 +72,7 @@ The fields are those of Read the configuration. deCONZ v2 also gives the host's 
 
 `PUT /api/<apikey>/config`
 
-Opens the network for joining for a number of seconds, or closes it with 0. It also unlocks the gateway for new API keys. Unlike deCONZ v2, only the gateway opens, not its routers, so a new device has to join within reach of the gateway.
+Opens the network for joining for a number of seconds, or closes it with 0. It also unlocks the gateway for new API keys. The gateway and every router open, so a new device can join through any of them.
 
 **Parameters**
 

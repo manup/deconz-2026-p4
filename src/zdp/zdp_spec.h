@@ -13,7 +13,8 @@
 
 /* The Zigbee device profile's identifiers p4 uses (R23.1 2.4), named as the specification
    names them: the profile's id, the request and response clusters, the status codes
-   (Table 2-139) and a binding's destination address modes (Table 2-106). */
+   (Table 2-139), a binding's destination address modes (Table 2-106) and Mgmt_Permit_Joining_req's
+   TC_Significance. */
 
 #define ZDP_PROFILE 0x0000
 #define ZDP_RESPONSE 0x8000                 /* set in a response's cluster */
@@ -30,6 +31,7 @@
 #define ZDP_MGMT_LQI_REQ 0x0031
 #define ZDP_MGMT_BIND_REQ 0x0033
 #define ZDP_MGMT_LEAVE_REQ 0x0034
+#define ZDP_MGMT_PERMIT_JOINING_REQ 0x0036
 #define ZDP_BIND_RSP 0x8021
 #define ZDP_UNBIND_RSP 0x8022
 #define ZDP_MGMT_LQI_RSP 0x8031
@@ -39,6 +41,9 @@
 #define ZDP_STATUS_SUCCESS 0x00
 #define ZDP_STATUS_NOT_SUPPORTED 0x84
 #define ZDP_STATUS_NOT_PERMITTED 0x8b
+
+/* Mgmt_Permit_Joining_req's TC_Significance, the one value R23 allows */
+#define ZDP_TC_SIGNIFICANCE 0x01
 
 /* a binding's destination address mode */
 #define ZDP_ADDR_MODE_GROUP 0x01

@@ -126,6 +126,17 @@ uint32_t ZdpCodec_MgmtLeaveReq(uint8_t sequence, uint64_t ieee, uint8_t *out, ui
     return zdpCodecLength(&bs);
 }
 
+uint32_t ZdpCodec_MgmtPermitJoiningReq(uint8_t sequence, uint8_t permitDuration, uint8_t *out, uint32_t cap)
+{
+    U_BStream bs;
+
+    U_bstream_init(&bs, out, cap);
+    U_bstream_put_u8(&bs, sequence);
+    U_bstream_put_u8(&bs, permitDuration);
+    U_bstream_put_u8(&bs, ZDP_TC_SIGNIFICANCE);
+    return zdpCodecLength(&bs);
+}
+
 DcStatus ZdpCodec_ParseHeader(const uint8_t *asdu, uint32_t length, ZdpCodecHeader *header)
 {
     U_BStream bs;

@@ -102,6 +102,7 @@ deconz_unit_test(net_state_db deconz_net)
 deconz_unit_test(args deconz_app)
 deconz_unit_test(net_rcp deconz_net)
 deconz_unit_test(net_channel deconz_net)
+deconz_unit_test(net_permit deconz_net)
 deconz_unit_test(zdp_codec deconz_zdp)
 deconz_unit_test(interview deconz_device)
 

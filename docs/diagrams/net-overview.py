@@ -18,7 +18,7 @@ L0, L1 = 40, 380            # net's column
 K0, K1 = 400, 584           # the keeper's column
 R0, R1 = 640, 900           # the store's column
 
-PATHS = ['src/net/net_actor.c', 'src/net/net.c', 'src/net/net_flow.c', 'src/net/net_channel.c',
+PATHS = ['src/net/net_actor.c', 'src/net/net.c', 'src/net/net_flow.c', 'src/net/net_channel.c', 'src/net/net_permit.c',
          'src/net/net_keeper.c', 'src/net/net_save.c', 'src/net/net_state_db.c', 'src/net/net_rcp.c',
          'src/net/net_msg.h', 'src/store/store.h', 'src/runtime/lifecycle.h', 'src/core/core_actor.c',
          'src/app/app_setup.c', 'vendor/phoscon_zbstack/src/stack/zb_stack.h']
@@ -50,7 +50,7 @@ def build():
     bt = y0 + BH + 72
     yA = bt + 30
     yB = yA + BH + 56
-    NH = 128
+    NH = 188
     yD = yB + NH + 64
     bb = yD + BH + S4
     f.band(MX, bt, K1 + S4 - MX, bb - bt, 'NET0 THREAD')
@@ -65,17 +65,18 @@ def build():
     f.block(L0, yA, K1 - L0, BH, 'net_actor',
             'messages in, calls on net; net\'s events out as messages')
 
-    # net: the container of net_flow and net_channel
+    # net: the container of net_flow, net_channel and net_permit
     f.rect(L0, yB, L1 - L0, NH, 'f-amb')
     f.fits('net', 'f-aid', L1 - L0 - 2 * S3, 'its block')
     f.text(L0 + S3, yB + 24, 'net', 'f-aid')
-    sub = 'the stack\'s lifecycle and the requests it holds'
+    sub = 'the stack\'s lifecycle, its requests and joining'
     f.fits(sub, 'f-asub', L1 - L0 - 2 * S3, 'net')
     f.text(L0 + S3, yB + 41, sub, 'f-asub')
     iw = (L1 - L0 - 3 * S3) / 2.0
-    iy = yB + NH - S3 - 48
+    iy = yB + NH - 2 * (S3 + 48)
     f.block(L0 + S3, iy, iw, 48, 'net_flow', 'requests till confirmed')
     f.block(L0 + 2 * S3 + iw, iy, iw, 48, 'net_channel', 'picks a new channel')
+    f.block(L0 + S3, iy + 48 + S3, L1 - L0 - 2 * S3, 48, 'net_permit', 'when the routers are told to permit joining')
 
     f.block(K0, yB, K1 - K0, BH, 'net_keeper', 'loads it, saves it when due')
 

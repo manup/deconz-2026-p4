@@ -181,6 +181,7 @@ static void testLqi(void)
     static const uint8_t refused[] = { 0x19, 0x84 };
     uint8_t out[8];
     uint8_t leave[10];
+    uint8_t permit[3];
     ZdpCodecLqiTable table;
 
     CHECK(ZdpCodec_MgmtLqiReq(0x17, 3, out, sizeof(out)) == 2 && out[0] == 0x17 && out[1] == 3,
@@ -190,6 +191,10 @@ static void testLqi(void)
               leave[1] == 0x80 && leave[8] == 0x04 && leave[9] == 0x00,
           "Mgmt_Leave_req: its sequence number, the device's IEEE address little-endian, no rejoin, children kept; "
           "none where it does not fit");
+    CHECK(ZdpCodec_MgmtPermitJoiningReq(0x19, 65, out, 2) == 0 &&
+              ZdpCodec_MgmtPermitJoiningReq(0x19, 65, permit, sizeof(permit)) == 3 && permit[0] == 0x19 &&
+              permit[1] == 65 && permit[2] == 0x01,
+          "Mgmt_Permit_Joining_req: its sequence number, the seconds, TC_Significance 1; none where it does not fit");
     CHECK(ZdpCodec_ParseLqiTable(page, sizeof(page), &table) == DC_OK && table.sequence == 0x17 && table.entries == 5 &&
               table.startIndex == 3 && table.count == 2 && table.recordCount == 2 && !table.isMalformed,
           "a page: five in the table, two from the fourth");

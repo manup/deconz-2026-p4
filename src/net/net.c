@@ -11,6 +11,8 @@
 #include "dc_mem.h"
 #include "net.h"
 #include "net_rcp.h"
+#include "zdp_codec.h"
+#include "zdp_spec.h"
 
 DC_STATIC_ASSERT(net_tag_reserved, NET_FLOW_TAG_RESERVED == ZB_STACK_TAG_DEVICE_OBJECT);
 DC_STATIC_ASSERT(net_asdu_holds_indication, NET_ASDU_MAX >= APS_INDICATION_ASDU_MAX);
@@ -152,12 +154,49 @@ static void netOnUp(Net *net, const Zb_StackNetwork *network)
     /* a text the stack cut short may have lost the end of its version */
     if (versionLength < sizeof(version))
         (void)NetRcp_Version(DcStr_Make((const char *)version, versionLength), &net->info.firmware);
+
+    /* the stack permits joining on the coordinator already: only the routers are left */
+    NetPermit_Set(&net->permit, net->permitOnUpS, net->nowMs);
     netEmitState(net, NET_STATE_UP);
+}
+
+static void netEmitPermit(Net *net, NetPermitOutcome outcome, uint8_t seconds, ZbStatus status, uint8_t apsStatus)
+{
+    NetEvent event;
+
+    event.type = NET_EVENT_PERMIT;
+    event.permit.outcome = outcome;
+    event.permit.seconds = seconds;
+    event.permit.stackStatus = (uint32_t)status;
+    event.permit.apsStatus = apsStatus;
+    net->sink(net->sinkContext, &event);
+}
+
+/* The broadcast's confirm: a failure counted and told, of the stack or of APS. */
+static void netOnPermitSent(Net *net, const Aps_Confirm *sent)
+{
+    uint8_t apsStatus = APS_STATUS_SUCCESS;
+
+    /* a status above an octet is the stack's sentinel for none */
+    if (sent->apsStatus <= 0xFF)
+        apsStatus = (uint8_t)sent->apsStatus;
+
+    if (sent->status == ZB_OK && apsStatus == APS_STATUS_SUCCESS)
+        return;
+
+    net->stats.permitsFailed++;
+    netEmitPermit(net, NET_PERMIT_OUTCOME_FAILED, 0, sent->status, apsStatus);
 }
 
 static void netOnSent(Net *net, const Aps_Confirm *sent)
 {
     NetDataRequest request;
+
+    if (sent->tag == NET_FLOW_TAG_PERMIT)
+    {
+        netOnPermitSent(net, sent);
+        return;
+    }
 
     if (!NetFlow_Confirm(&net->flow, sent->tag, &request))
     {
@@ -393,6 +432,45 @@ static void netSendQueued(Net *net)
     }
 }
 
+/* The routers told to permit joining when it is due; one the stack cannot take now is
+   tried again at the next turn. */
+static void netSendPermit(Net *net)
+{
+    uint8_t asdu[3];
+    uint8_t seconds;
+    uint8_t sequence;
+    Aps_ApsdeReq aps;
+    ZbStatus status;
+
+    if (net->state != NET_STATE_UP || !NetPermit_Due(&net->permit, net->nowMs, &seconds, &sequence))
+        return;
+
+    Dc_memset(&aps, 0, sizeof(aps));
+    aps.dstAddrMode = NET_ADDR_MODE_NWK;
+    aps.dstAddress = NET_BROADCAST_ROUTERS;
+    aps.profileId = ZDP_PROFILE;
+    aps.clusterId = ZDP_MGMT_PERMIT_JOINING_REQ;
+    aps.asdu = asdu;
+    aps.asduLength = ZdpCodec_MgmtPermitJoiningReq(sequence, seconds, asdu, sizeof(asdu));
+    aps.tag = NET_FLOW_TAG_PERMIT;
+    status = Zb_StackApsRequest(&net->stack, &aps);
+
+    if (status == ZB_ERR_NO_SPACE || status == ZB_ERR_BUSY || status == ZB_ERR_NOT_READY)
+        return;
+
+    NetPermit_Sent(&net->permit, net->nowMs);
+
+    if (status != ZB_OK)
+    {
+        net->stats.permitsRefused++;
+        netEmitPermit(net, NET_PERMIT_OUTCOME_REFUSED, seconds, status, 0);
+        return;
+    }
+
+    net->stats.permitsSent++;
+    netEmitPermit(net, NET_PERMIT_OUTCOME_SENT, seconds, status, 0);
+}
+
 static void netExpire(Net *net)
 {
     NetDataRequest request;
@@ -440,7 +518,7 @@ static int netConfigValid(const NetConfig *config)
 {
     uint32_t i;
 
-    if (config->endpointCount > NET_ENDPOINT_MAX)
+    if (config->endpointCount > NET_ENDPOINT_MAX || config->permitSeconds > NET_PERMIT_SECONDS_MAX)
         return 0;
 
     if (!config->saved && netIsZero(config->linkKeySeed, NET_KEY_OCTETS))
@@ -508,6 +586,8 @@ void Net_Init(Net *net, NetSink sink, void *sinkContext)
     net->hasOwnRadio = 0;
     net->nowMs = 0;
     NetFlow_Init(&net->flow);
+    NetPermit_Init(&net->permit);
+    net->permitOnUpS = 0;
     Dc_memset(&net->stats, 0, sizeof(net->stats));
 }
 
@@ -525,6 +605,7 @@ DcStatus Net_Start(Net *net, const NetConfig *config, uint32_t nowMs)
     net->entropyContext = config->entropyContext;
     net->hasOwnRadio = config->radio != 0;
     net->nowMs = nowMs;
+    net->permitOnUpS = config->permitSeconds;
     netStackConfig(net, config, &cfg);
 
     if (!config->saved && config->channel == 0)
@@ -594,6 +675,7 @@ void Net_Turn(Net *net, uint32_t nowMs, uint32_t waitMs)
         netOnStackEvent(net, &event);
 
     netSendQueued(net);
+    netSendPermit(net);
     netExpire(net);
 }
 
@@ -631,12 +713,17 @@ DcStatus Net_Request(Net *net, const NetDataRequest *request)
 
 DcStatus Net_PermitJoin(Net *net, uint8_t seconds)
 {
+    if (seconds > NET_PERMIT_SECONDS_MAX)
+        return DC_ERR_INVALID;
+
     if (net->state != NET_STATE_UP)
         return DC_ERR_STATE;
 
     if (Zb_StackPermitJoining(&net->stack, seconds) != ZB_OK)
         return DC_ERR_IO;
 
+    NetPermit_Set(&net->permit, seconds, net->nowMs);
+    netSendPermit(net);
     return DC_OK;
 }
 
