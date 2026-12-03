@@ -21,6 +21,11 @@ target_include_directories(vgor_grph_text PUBLIC src/grph_text)
 target_link_libraries(vgor_grph_text PUBLIC vgor_grph vgor_jsjson)
 deconz_target_rules(vgor_grph_text)
 
+add_library(vgor_library STATIC src/library/library.c)
+target_include_directories(vgor_library PUBLIC src/library)
+target_link_libraries(vgor_library PUBLIC vgor_grph)
+deconz_target_rules(vgor_library)
+
 add_library(vgor_program STATIC src/vgor/vgor_run.c src/vgor/vgor_check.c src/vgor/vgor_text.c src/vgor/vgor_say.c)
 target_include_directories(vgor_program PUBLIC src/vgor)
 target_link_libraries(vgor_program PUBLIC vgor_grph vgor_grph_text deconz_platform)
@@ -59,3 +64,4 @@ vgor_suite(grph_text_library test/integration/grph_text_library_test.c vgor_grph
 vgor_suite(grph_text_large test/integration/grph_text_large_test.c vgor_grph_text)
 vgor_suite(text test/integration/vgor_text_test.c vgor_program)
 vgor_suite(grph_text_fuzz test/fuzz/grph_text_fuzz.c vgor_grph_text)
+vgor_suite(library test/unit/library_test.c vgor_library)
