@@ -13,7 +13,6 @@
 #include "raster_inner.h"
 
 #define RASTER_BAND 16u             /* rows covered at once */
-#define RASTER_CLIPS_MAX 16u
 
 /* A box of whole pixels, x0 and y0 in it, x1 and y1 past it. */
 typedef struct RasterBox
@@ -133,9 +132,9 @@ static void rasterNarrow(const RasterLine *line, RasterBox *box)
     box->y1 = (int32_t)y1;
 }
 
-/* An edge's signed area added to a band's rows, x from 0 to w, y from 0 to h, the edge's x
-   inside them, each step's held there against the drift of its sums: each pixel the area of it the edge leaves to its right, which the
-   row's running sum makes the pixel's covered area. */
+/* An edge added to a band of w columns and h rows, its x from 0 to w: each pixel it crosses
+   gets the signed area the edge leaves of it to its right, so a row's running sum is each
+   pixel's covered area. Each row's x is held to the columns against the drift of its sums. */
 static void rasterEdge(float *band, uint32_t w, uint32_t h, double x0, double y0, double x1, double y1)
 {
     double dir = 1.0;
@@ -250,6 +249,11 @@ static void rasterEdge(float *band, uint32_t w, uint32_t h, double x0, double y0
     }
 }
 
+static int rasterIsFinite(double value)
+{
+    return value == value && value < Pl_Infinity() && value > -Pl_Infinity();
+}
+
 /* An edge of a band whose columns are 0 to w: what lies left of them runs down column 0,
    what lies right of them down column w, so it still counts for the rows it crosses. */
 static void rasterEdgeInside(float *band, uint32_t w, uint32_t h, RasterPoint a, RasterPoint b)
@@ -263,6 +267,9 @@ static void rasterEdgeInside(float *band, uint32_t w, uint32_t h, RasterPoint a,
     double mid;
     uint32_t count = 1;
     uint32_t i;
+
+    if (!rasterIsFinite(a.x) || !rasterIsFinite(a.y) || !rasterIsFinite(b.x) || !rasterIsFinite(b.y))
+        return;
 
     cuts[0] = 0.0;
 
@@ -347,15 +354,25 @@ static void rasterBand(const RasterLine *line, float *band, int32_t left, int32_
     }
 }
 
-/* A tile's pixel at (x, y), the tile repeated every way. */
-static const uint8_t *rasterTexel(const RasterSource *source, int32_t x, int32_t y)
+/* A whole number's place in a repeat of size, 0 for one that is no number. */
+static uint32_t rasterRepeat(double value, uint32_t size)
 {
-    int32_t w = (int32_t)source->tileWidth;
-    int32_t h = (int32_t)source->tileHeight;
-    int32_t column = ((x % w) + w) % w;
-    int32_t row = ((y % h) + h) % h;
+    double place = Pl_Fmod(value, size);
 
-    return &source->tile[((uint32_t)row * source->tileWidth + (uint32_t)column) * 4u];
+    if (place < 0.0)
+        place += size;
+
+    if (!(place >= 0.0 && place < size))
+        return 0;
+
+    return (uint32_t)place;
+}
+
+/* A tile's pixel at (x, y), whole numbers, the tile repeated every way. */
+static const uint8_t *rasterTexel(const RasterSource *source, double x, double y)
+{
+    return &source->tile[(rasterRepeat(y, source->tileHeight) * source->tileWidth +
+                          rasterRepeat(x, source->tileWidth)) * 4u];
 }
 
 /* A source's colour at a pixel's middle, premultiplied RGBA 0 to 1. */
@@ -374,8 +391,8 @@ static void rasterSourceAt(const RasterSource *source, double px, double py, dou
     double fy;
     double wx[2];
     double wy[2];
-    int32_t tx;
-    int32_t ty;
+    double tx;
+    double ty;
     uint32_t i;
     uint32_t j;
     uint32_t k;
@@ -415,8 +432,8 @@ static void rasterSourceAt(const RasterSource *source, double px, double py, dou
     {
         fx = u - 0.5;
         fy = v - 0.5;
-        tx = (int32_t)Pl_Floor(fx);
-        ty = (int32_t)Pl_Floor(fy);
+        tx = Pl_Floor(fx);
+        ty = Pl_Floor(fy);
         wx[1] = fx - tx;
         wx[0] = 1.0 - wx[1];
         wy[1] = fy - ty;
@@ -430,7 +447,7 @@ static void rasterSourceAt(const RasterSource *source, double px, double py, dou
         {
             for (i = 0; i < 2; i++)
             {
-                texel = rasterTexel(source, tx + (int32_t)i, ty + (int32_t)j);
+                texel = rasterTexel(source, tx + i, ty + j);
 
                 for (k = 0; k < 4; k++)
                     out[k] += texel[k] / 255.0 * wx[i] * wy[j];
@@ -461,23 +478,29 @@ DcStatus Raster_Fill(RasterCanvas *canvas, const RasterLine *shape, const Raster
                      const RasterSource *source, double alpha, Arena *scratch)
 {
     ArenaMark mark = Arena_Mark(scratch);
-    float *bands[1u + RASTER_CLIPS_MAX];
-    double sums[1u + RASTER_CLIPS_MAX];
+    float *band;
+    float *cover;
     double colour[4];
+    double sum;
     double k;
     uint8_t *pixel;
     RasterBox box;
     uint32_t w;
     uint32_t h;
-    uint32_t b;
     uint32_t c;
     uint32_t r;
     uint32_t x;
     uint32_t i;
     int32_t top;
 
-    if (shape->status != DC_OK || clipCount > RASTER_CLIPS_MAX)
-        return DC_ERR_NO_SPACE;
+    if (shape->status != DC_OK)
+        return shape->status;
+
+    for (c = 0; c < clipCount; c++)
+    {
+        if (clips[c]->status != DC_OK)
+            return clips[c]->status;
+    }
 
     if (!(alpha > 0.0))
         return DC_OK;
@@ -498,16 +521,13 @@ DcStatus Raster_Fill(RasterCanvas *canvas, const RasterLine *shape, const Raster
         return DC_OK;
 
     w = (uint32_t)(box.x1 - box.x0);
+    band = Arena_Alloc(scratch, (w + 2u) * RASTER_BAND * (uint32_t)sizeof(float), sizeof(float));
+    cover = Arena_Alloc(scratch, w * RASTER_BAND * (uint32_t)sizeof(float), sizeof(float));
 
-    for (b = 0; b <= clipCount; b++)
+    if (!band || !cover)
     {
-        bands[b] = Arena_Alloc(scratch, (w + 2u) * RASTER_BAND * (uint32_t)sizeof(float), sizeof(float));
-
-        if (!bands[b])
-        {
-            Arena_Rewind(scratch, mark);
-            return DC_ERR_NO_SPACE;
-        }
+        Arena_Rewind(scratch, mark);
+        return DC_ERR_NO_SPACE;
     }
 
     for (top = box.y0; top < box.y1; top += (int32_t)RASTER_BAND)
@@ -517,25 +537,35 @@ DcStatus Raster_Fill(RasterCanvas *canvas, const RasterLine *shape, const Raster
         if ((uint32_t)(box.y1 - top) < h)
             h = (uint32_t)(box.y1 - top);
 
-        rasterBand(shape, bands[0], box.x0, top, w, h);
+        for (i = 0; i < w * h; i++)
+            cover[i] = (float)alpha;
 
         for (c = 0; c < clipCount; c++)
-            rasterBand(clips[c], bands[c + 1u], box.x0, top, w, h);
+        {
+            rasterBand(clips[c], band, box.x0, top, w, h);
+
+            for (r = 0; r < h; r++)
+            {
+                sum = 0.0;
+
+                for (x = 0; x < w; x++)
+                {
+                    sum += band[r * (w + 2u) + x];
+                    cover[r * w + x] *= (float)rasterCover(sum);
+                }
+            }
+        }
+
+        rasterBand(shape, band, box.x0, top, w, h);
 
         for (r = 0; r < h; r++)
         {
-            for (b = 0; b <= clipCount; b++)
-                sums[b] = 0.0;
+            sum = 0.0;
 
             for (x = 0; x < w; x++)
             {
-                k = alpha;
-
-                for (b = 0; b <= clipCount; b++)
-                {
-                    sums[b] += bands[b][r * (w + 2u) + x];
-                    k *= rasterCover(sums[b]);
-                }
+                sum += band[r * (w + 2u) + x];
+                k = cover[r * w + x] * rasterCover(sum);
 
                 if (k <= 0.0)
                     continue;

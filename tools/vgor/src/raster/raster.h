@@ -146,7 +146,8 @@ typedef struct RasterSource
 int Raster_Invert(const double matrix[6], double inverse[6]);
 
 /* shape, in the canvas's pixels, filled from source at alpha, inside each of clips, closed
-   shapes in the canvas's pixels too. DC_ERR_NO_SPACE when scratch is too small. */
+   shapes in the canvas's pixels too, of any count. A line that ran out of its arena gives
+   its status; DC_ERR_NO_SPACE when scratch is too small. */
 DcStatus Raster_Fill(RasterCanvas *canvas, const RasterLine *shape, const RasterLine *const *clips, uint32_t clipCount,
                      const RasterSource *source, double alpha, Arena *scratch);
 

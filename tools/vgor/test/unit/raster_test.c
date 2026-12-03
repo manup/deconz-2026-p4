@@ -30,6 +30,13 @@ static RasterCanvas s_canvas;
 
 static const double s_clear[4] = { 0.0, 0.0, 0.0, 0.0 };
 
+static double testNaN(void)
+{
+    double zero = 0.0;
+
+    return zero / zero;
+}
+
 static void testCanvas(uint32_t width, uint32_t height)
 {
     Arena_Reset(&s_arena);
@@ -358,6 +365,105 @@ static void testTransformsAndArcs(void)
     CHECK(testNear(testArea(), 4.0 * TEST_PI * 100.0, 4.0), "angles 2 pi apart the whole circle");
 }
 
+static double testPolyline(const RasterStroke *stroke, const double *xy, uint32_t count, int closed)
+{
+    RasterLine line;
+    RasterLine outline;
+    uint32_t i;
+
+    testCanvas(TEST_SIZE, TEST_SIZE);
+    Raster_LineInit(&line, &s_arena, 0.01);
+    Raster_LineInit(&outline, &s_arena, 0.01);
+    Raster_LineMove(&line, xy[0], xy[1]);
+
+    for (i = 1; i < count; i++)
+        Raster_LineTo(&line, xy[2u * i], xy[2u * i + 1u]);
+
+    if (closed)
+        Raster_LineClose(&line);
+
+    Raster_Stroke(&line, stroke, &outline);
+    testFill(&outline, 0, 0);
+    return testArea();
+}
+
+static void testEdges(void)
+{
+    static const double there[6] = { 20, 32, 40, 32, 20, 32 };
+    static const double back[6] = { 40, 32, 20, 32, 40, 32 };
+    static const double pair[4] = { 20, 32, 40, 32 };
+    static const double square[8] = { 10, 10, 50, 10, 50, 50, 10, 50 };
+    static const double dashes[2] = { 30.0, 10.0 };
+    static const double tiny[2] = { 1e-9, 1e-9 };
+    RasterStroke stroke = testStroke(8.0, RASTER_CAP_BUTT, RASTER_JOIN_ROUND);
+    double one;
+
+    one = testPolyline(&stroke, there, 3, 0);
+    CHECK(testNear(one, 160.0 + TEST_PI * 8.0, 1.0) && testNear(testPolyline(&stroke, back, 3, 0), one, 0.5),
+          "a turn back joined round outside, whichever way it heads");
+
+    stroke = testStroke(8.0, RASTER_CAP_SQUARE, RASTER_JOIN_BEVEL);
+    CHECK(testNear(testPolyline(&stroke, pair, 2, 1), 160.0, 0.5), "a closed pair joined, not capped");
+
+    stroke = testStroke(4.0, RASTER_CAP_BUTT, RASTER_JOIN_MITER);
+    stroke.dashes = dashes;
+    stroke.dashCount = 2;
+    stroke.dashOffset = 10.0;
+    testPolyline(&stroke, square, 4, 1);
+    CHECK(testAlpha(9, 9) == 255, "a closed contour's last dash joined to its first, mitered");
+
+    stroke = testStroke(2.0, RASTER_CAP_BUTT, RASTER_JOIN_MITER);
+    stroke.dashes = tiny;
+    stroke.dashCount = 2;
+    CHECK(testNear(testPolyline(&stroke, pair, 2, 0), 40.0, 0.5), "dashes too many to walk stroked solid");
+}
+
+static void testCurves(void)
+{
+    RasterLine line;
+    RasterLine clips[20];
+    const RasterLine *nested[20];
+    uint32_t i;
+
+    testCanvas(TEST_SIZE, TEST_SIZE);
+    Raster_LineInit(&line, &s_arena, 0.01);
+    Raster_LineMove(&line, 10, 40);
+    Raster_LineQuad(&line, 30, 0, 50, 40);
+    Raster_LineClose(&line);
+    testFill(&line, 0, 0);
+    CHECK(testNear(testArea(), 2.0 / 3.0 * 40.0 * 20.0, 1.0), "a quad's area, two thirds of its box");
+
+    testCanvas(TEST_SIZE, TEST_SIZE);
+    Raster_LineInit(&line, &s_arena, 0.01);
+    Raster_LineMove(&line, 10, 40);
+    Raster_LineCubic(&line, 10, 0, 50, 0, 50, 40);
+    Raster_LineClose(&line);
+    testFill(&line, 0, 0);
+    CHECK(testNear(testArea(), 960.0, 2.0), "a cubic's area");
+
+    testCanvas(TEST_SIZE, TEST_SIZE);
+    Raster_LineInit(&line, &s_arena, 0.01);
+    testRect(&line, 0, 0, 64, 64, 0);
+
+    for (i = 0; i < 20; i++)
+    {
+        Raster_LineInit(&clips[i], &s_arena, 0.01);
+        testRect(&clips[i], 10 + i, 10, 50, 50, 0);
+        nested[i] = &clips[i];
+    }
+
+    testFill(&line, nested, 20);
+    CHECK(testNear(testArea(), 21.0 * 40.0, 0.5), "twenty clips, their intersection");
+
+    testCanvas(TEST_SIZE, TEST_SIZE);
+    Raster_LineInit(&line, &s_arena, 0.01);
+    testRect(&line, 10, 10, 20, 20, 0);
+    Raster_LineTo(&line, testNaN(), 5);
+    Raster_LineTo(&line, 1e300, -1e300);
+    testFill(&line, 0, 0);
+    CHECK(testArea() >= 0.0, "points of no number or past any size, no harm");
+}
+
 static void testRoom(void)
 {
     RasterLine line;
@@ -382,6 +488,8 @@ int main(void)
     testJoins();
     testSources();
     testTransformsAndArcs();
+    testEdges();
+    testCurves();
     testRoom();
     return Check_Finish("vgor.raster");
 }

@@ -14,6 +14,7 @@
 
 #define RASTER_POLYGON_MAX 1024u    /* a round join's or cap's points, the most */
 #define RASTER_STRAIGHT 1e-12       /* a turn this small no turn */
+#define RASTER_DASHES_WALKED_MAX 1e6 /* a contour's dashes, past which it is stroked solid */
 
 /* A stroke being made: what it is, where it goes, and room for a piece of a contour. */
 typedef struct RasterStroking
@@ -28,6 +29,9 @@ typedef struct RasterStroking
     uint32_t pieceCount;
     uint32_t pieceCap;
     RasterPoint pieceWay;       /* the way a piece heads where it begins */
+    RasterPoint *first;         /* a closed contour's first dash, kept to join its last */
+    uint32_t firstCount;
+    int isFirstOpen;            /* the first dash is being gathered */
     RasterPoint polygon[RASTER_POLYGON_MAX];
 } RasterStroking;
 
@@ -142,7 +146,6 @@ static void rasterJoin(RasterStroking *s, RasterPoint v, RasterPoint in, RasterP
     double dot = in.x * out.x + in.y * out.y;
     double side = 1.0;
     double a0;
-    double a1;
     double sweep;
     double ratio;
     RasterPoint n0;
@@ -163,14 +166,10 @@ static void rasterJoin(RasterStroking *s, RasterPoint v, RasterPoint in, RasterP
     if (s->stroke->join == RASTER_JOIN_ROUND)
     {
         a0 = Pl_Atan2(n0.y, n0.x);
-        a1 = Pl_Atan2(n1.y, n1.x);
-        sweep = a1 - a0;
+        sweep = Pl_Atan2(cross, dot);
 
-        while (sweep > RASTER_PI)
-            sweep -= 2.0 * RASTER_PI;
-
-        while (sweep < -RASTER_PI)
-            sweep += 2.0 * RASTER_PI;
+        if (cross > -RASTER_STRAIGHT && cross < RASTER_STRAIGHT)
+            sweep = -side * RASTER_PI;
 
         count = rasterTurn(s, v, a0, sweep, 1);
         rasterPolygon(s, s->polygon, count);
@@ -289,12 +288,74 @@ static void rasterPieceAdd(RasterStroking *s, RasterPoint p)
     }
 }
 
+/* A dash drawn; a closed contour's first kept instead, to join its last. */
 static void rasterPieceEnd(RasterStroking *s)
 {
-    if (s->pieceCount > 0)
+    if (s->isFirstOpen && s->pieceCount > 0)
+    {
+        Dc_memcpy(s->first, s->piece, s->pieceCount * (uint32_t)sizeof(RasterPoint));
+        s->firstCount = s->pieceCount;
+        s->isFirstOpen = 0;
+    }
+    else if (s->pieceCount > 0)
+    {
         rasterRun(s, s->piece, s->pieceCount, 0, s->pieceWay);
+    }
 
     s->pieceCount = 0;
+}
+
+/* A contour's length, closed or open. */
+static double rasterLength(const RasterPoint *points, uint32_t count, int closed)
+{
+    RasterPoint way;
+    double total = 0.0;
+    uint32_t k;
+
+    for (k = 0; k + 1u < count; k++)
+        total += rasterHeading(points[k], points[k + 1u], &way);
+
+    if (closed)
+        total += rasterHeading(points[count - 1u], points[0], &way);
+
+    return total;
+}
+
+/* A closed contour's dashes ended: its last joined to its first where the pattern is on at
+   both ends, the whole contour one dash a closed run. */
+static void rasterDashesEnd(RasterStroking *s, int on)
+{
+    uint32_t i;
+
+    if (on && s->isFirstOpen)
+    {
+        s->isFirstOpen = 0;
+
+        if (s->pieceCount > 2u)
+        {
+            rasterRun(s, s->piece, s->pieceCount - 1u, 1, s->pieceWay);
+            s->pieceCount = 0;
+        }
+
+        rasterPieceEnd(s);
+        return;
+    }
+
+    if (on && s->firstCount > 0)
+    {
+        for (i = 1; i < s->firstCount; i++)
+            rasterPieceAdd(s, s->first[i]);
+
+        s->firstCount = 0;
+    }
+
+    if (on)
+        rasterPieceEnd(s);
+
+    if (s->firstCount > 0)
+        rasterRun(s, s->first, s->firstCount, 0, s->pieceWay);
+
+    s->firstCount = 0;
 }
 
 /* A contour's dashes stroked, the pattern begun at the stroke's offset. */
@@ -325,11 +386,13 @@ static void rasterDashed(RasterStroking *s, const RasterPoint *points, uint32_t 
     left = s->dashes[dash] - phase;
     on = dash % 2u == 0;
     s->pieceCount = 0;
+    s->firstCount = 0;
+    s->isFirstOpen = closed && on && left > 0.0;
 
     if (closed)
         segments = count;
 
-    for (k = 0; k < segments; k++)
+    for (k = 0; k < segments && s->out->status == DC_OK; k++)
     {
         a = points[k];
         b = points[(k + 1u) % count];
@@ -345,7 +408,7 @@ static void rasterDashed(RasterStroking *s, const RasterPoint *points, uint32_t 
             rasterPieceAdd(s, a);
         }
 
-        while (1)
+        while (s->out->status == DC_OK)
         {
             step = length - at;
 
@@ -379,8 +442,7 @@ static void rasterDashed(RasterStroking *s, const RasterPoint *points, uint32_t 
         }
     }
 
-    if (on)
-        rasterPieceEnd(s);
+    rasterDashesEnd(s, on);
 }
 
 /* The dashes a stroke draws, an odd count twice; 0 when its line is solid. */
@@ -457,10 +519,11 @@ void Raster_Stroke(const RasterLine *in, const RasterStroke *stroke, RasterLine 
         count = RasterLine_Contour(in, c, &points);
         closed = in->closed[c];
         kept = Arena_Alloc(in->arena, (count + 1u) * (uint32_t)sizeof(RasterPoint), sizeof(double));
-        s->piece = Arena_Alloc(in->arena, (count + 2u) * (uint32_t)sizeof(RasterPoint), sizeof(double));
-        s->pieceCap = count + 2u;
+        s->piece = Arena_Alloc(in->arena, (2u * count + 4u) * (uint32_t)sizeof(RasterPoint), sizeof(double));
+        s->first = Arena_Alloc(in->arena, (count + 2u) * (uint32_t)sizeof(RasterPoint), sizeof(double));
+        s->pieceCap = 2u * count + 4u;
 
-        if (!kept || !s->piece)
+        if (!kept || !s->piece || !s->first)
         {
             out->status = DC_ERR_NO_SPACE;
             break;
@@ -482,9 +545,9 @@ void Raster_Stroke(const RasterLine *in, const RasterStroke *stroke, RasterLine 
 
         if (n == 1 && count > 1)
             rasterDot(s, kept[0], rasterPoint(1.0, 0.0));
-        else if (n > 1 && dashed)
+        else if (n > 1 && dashed && rasterLength(kept, n, closed) / s->period * s->dashCount <= RASTER_DASHES_WALKED_MAX)
             rasterDashed(s, kept, n, closed);
         else if (n > 1)
-            rasterRun(s, kept, n, closed && n > 2, rasterPoint(1.0, 0.0));
+            rasterRun(s, kept, n, closed, rasterPoint(1.0, 0.0));
     }
 }
