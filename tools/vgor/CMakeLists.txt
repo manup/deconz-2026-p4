@@ -32,6 +32,25 @@ target_include_directories(vgor_pose PUBLIC src/pose)
 target_link_libraries(vgor_pose PUBLIC vgor_library vgor_jsjson deconz_platform)
 deconz_target_rules(vgor_pose)
 
+# Inter, made from its files under the SIL OFL, kept beside its licence
+add_library(vgor_font STATIC src/font/font.c font/inter.c)
+target_include_directories(vgor_font PUBLIC src/font)
+target_link_libraries(vgor_font PUBLIC deconz_base)
+deconz_target_rules(vgor_font)
+
+# the font's data made from Inter's files, by hand when the font changes: where HarfBuzz is
+find_package(PkgConfig QUIET)
+
+if(PKG_CONFIG_FOUND)
+    pkg_check_modules(VGOR_HARFBUZZ QUIET IMPORTED_TARGET harfbuzz)
+endif()
+
+if(VGOR_HARFBUZZ_FOUND)
+    add_executable(vgor_font_maker font/font_maker.c)
+    target_link_libraries(vgor_font_maker PRIVATE deconz_platform PkgConfig::VGOR_HARFBUZZ)
+    deconz_target_rules(vgor_font_maker)
+endif()
+
 add_library(vgor_program STATIC src/vgor/vgor_run.c src/vgor/vgor_check.c src/vgor/vgor_text.c src/vgor/vgor_say.c)
 target_include_directories(vgor_program PUBLIC src/vgor)
 target_link_libraries(vgor_program PUBLIC vgor_grph vgor_grph_text deconz_platform)
@@ -71,5 +90,6 @@ vgor_suite(grph_text_large test/integration/grph_text_large_test.c vgor_grph_tex
 vgor_suite(text test/integration/vgor_text_test.c vgor_program)
 vgor_suite(grph_text_fuzz test/fuzz/grph_text_fuzz.c vgor_grph_text)
 vgor_suite(library test/unit/library_test.c vgor_library)
+vgor_suite(font test/unit/font_test.c vgor_font)
 vgor_suite(pose test/unit/pose_test.c vgor_pose)
 vgor_suite(pose_cases test/integration/pose_cases_test.c vgor_pose)
