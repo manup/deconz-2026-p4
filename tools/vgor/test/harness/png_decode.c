@@ -17,7 +17,11 @@
 #define DECODE_FIRST_LENGTH 257
 #define DECODE_LENGTH_MAX 258
 #define DECODE_DISTANCE_MAX 32768u
+#define DECODE_BTYPE_STORED 0
 #define DECODE_BTYPE_FIXED 1
+#define DECODE_BTYPE_DYNAMIC 2
+#define DECODE_CODE_LENGTH_CODES 19
+#define DECODE_LITERALS_USED 286
 #define DECODE_ADLER_MODULUS 65521u
 #define DECODE_COLOUR_TYPE_RGB 2
 #define DECODE_COLOUR_TYPE_RGBA 6
@@ -291,6 +295,119 @@ static const char *decodeFixed(DecodeBits *bits, DecodeOut *out)
     return decodeCodes(bits, out, &literals, &distances);
 }
 
+static const char *decodeStored(DecodeBits *bits, DecodeOut *out)
+{
+    uint32_t length;
+    uint32_t complement;
+
+    if (bits->bit != 0)
+    {
+        bits->bit = 0;
+        bits->at++;
+    }
+
+    if (bits->at > bits->length || bits->length - bits->at < 4)
+        return "a stored block cut short";
+
+    length = bits->octets[bits->at] | ((uint32_t)bits->octets[bits->at + 1u] << 8);
+    complement = bits->octets[bits->at + 2u] | ((uint32_t)bits->octets[bits->at + 3u] << 8);
+    bits->at += 4;
+
+    if ((length ^ 0xFFFFu) != complement)
+        return "a stored block whose length is not its complement's";
+
+    if (length > bits->length - bits->at)
+        return "a stored block cut short";
+
+    if (length > out->cap - out->length)
+        return "more octets than the scanlines";
+
+    Dc_memcpy(out->octets + out->length, bits->octets + bits->at, length);
+    bits->at += length;
+    out->length += length;
+    return 0;
+}
+
+/* A block of its own codes: their lengths coded by a code of the code lengths. */
+static const char *decodeDynamic(DecodeBits *bits, DecodeOut *out)
+{
+    static const uint8_t order[DECODE_CODE_LENGTH_CODES] = { 16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14,
+                                                            1, 15 };
+    uint8_t codeLengths[DECODE_CODE_LENGTH_CODES];
+    uint8_t lengths[DECODE_LITERALS + PNG_DECODE_DISTANCE_CODES];
+    DecodeHuffman codes;
+    DecodeHuffman literals;
+    DecodeHuffman distances;
+    uint32_t literalCount = decodeBits(bits, 5) + DECODE_FIRST_LENGTH;
+    uint32_t distanceCount = decodeBits(bits, 5) + 1u;
+    uint32_t codeCount = decodeBits(bits, 4) + 4u;
+    uint32_t repeat;
+    uint32_t n = 0;
+    uint32_t i;
+    uint8_t value;
+    int symbol;
+
+    if (literalCount > DECODE_LITERALS_USED || distanceCount > PNG_DECODE_DISTANCE_CODES)
+        return "more codes than deflate has";
+
+    Dc_memset(codeLengths, 0, sizeof(codeLengths));
+
+    for (i = 0; i < codeCount; i++)
+        codeLengths[order[i]] = (uint8_t)decodeBits(bits, 3);
+
+    decodeBuild(&codes, codeLengths, DECODE_CODE_LENGTH_CODES);
+
+    while (n < literalCount + distanceCount)
+    {
+        symbol = decodeSymbol(bits, &codes);
+
+        if (symbol < 0 || bits->isShort)
+            return "a code length's code that is none";
+
+        if (symbol < 16)
+        {
+            lengths[n] = (uint8_t)symbol;
+            n++;
+            continue;
+        }
+
+        value = 0;
+
+        if (symbol == 16)
+        {
+            if (n == 0)
+                return "a length repeated before any";
+
+            value = lengths[n - 1u];
+            repeat = 3u + decodeBits(bits, 2);
+        }
+        else if (symbol == 17)
+        {
+            repeat = 3u + decodeBits(bits, 3);
+        }
+        else
+        {
+            repeat = 11u + decodeBits(bits, 7);
+        }
+
+        if (repeat > literalCount + distanceCount - n)
+            return "lengths repeated past the codes";
+
+        for (i = 0; i < repeat; i++)
+        {
+            lengths[n] = value;
+            n++;
+        }
+    }
+
+    if (lengths[DECODE_END_OF_BLOCK] == 0)
+        return "no code for the block's end";
+
+    decodeBuild(&literals, lengths, literalCount);
+    decodeBuild(&distances, lengths + literalCount, distanceCount);
+    return decodeCodes(bits, out, &literals, &distances);
+}
+
 static const char *decodeZlib(const uint8_t *stream, uint32_t length, DecodeOut *out)
 {
     DecodeBits bits;
@@ -325,8 +442,12 @@ static const char *decodeZlib(const uint8_t *stream, uint32_t length, DecodeOut 
 
         if (type == DECODE_BTYPE_FIXED)
             fault = decodeFixed(&bits, out);
+        else if (type == DECODE_BTYPE_DYNAMIC)
+            fault = decodeDynamic(&bits, out);
+        else if (type == DECODE_BTYPE_STORED)
+            fault = decodeStored(&bits, out);
         else
-            fault = "a block the writer does not write";
+            fault = "a block of the reserved type";
     }
 
     if (fault)

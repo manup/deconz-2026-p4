@@ -12,9 +12,9 @@
 #define PNG_DECODE_H
 
 /* A PNG reader of the suites' own, written from the specifications rather than from the
-   writer: it takes the 8-bit RGB and RGBA files the writer makes, holds every chunk's CRC,
-   the zlib header and Adler-32, inflates fixed-Huffman blocks, the one kind the writer
-   makes, and unfilters the scanlines. Its memory comes from the caller's arena. */
+   writer: it takes 8-bit RGB and RGBA files, the writer's and a browser's, holds every
+   chunk's CRC, the zlib header and Adler-32, inflates stored, fixed-Huffman and dynamic
+   Huffman blocks, and unfilters the scanlines. Its memory comes from the caller's arena. */
 
 #include <stdint.h>
 #include "arena.h"
