@@ -83,8 +83,7 @@ static void vgorSayDone(const char *path, const char *what)
     VgorSay_End(&line);
 }
 
-/* VGOR_EXIT_DONE when the file is good, else why not said. */
-static int vgorCheckFile(const char *path)
+int VgorCheck_File(const char *path)
 {
     Arena *arena = VgorRun_Arena();
     VgorChecking checking;
@@ -145,7 +144,7 @@ int VgorCheck_Run(int argc, const char *const *argv)
 
     for (i = 0; i < argc; i++)
     {
-        result = vgorCheckFile(argv[i]);
+        result = VgorCheck_File(argv[i]);
 
         if (result > worst)
             worst = result;

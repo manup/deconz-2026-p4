@@ -19,6 +19,8 @@
 #include "dc_status.h"
 #include "grph.h"
 #include "grph_text.h"
+#include "http_message.h"
+#include "pl_net.h"
 #include "u_sstream.h"
 
 #define VGOR_ARENA_SIZE (32u * 1024u * 1024u)   /* the documents of a run, a text's tokens, their scratch */
@@ -50,7 +52,43 @@ uint8_t *VgorRun_Out(void);
 /* length octets as the whole file at path, or a line said why not. */
 DcStatus VgorFile_Write(const char *path, const uint8_t *data, uint32_t length);
 
+#define VGOR_POSITIONAL_MAX 4
+
+/* A command's arguments: its files and names in their order, its options by name. */
+typedef struct VgorArgs
+{
+    const char *positional[VGOR_POSITIONAL_MAX];
+    uint32_t positionalCount;
+    const char *host;           /* --host */
+    const char *keyFile;        /* --key-file */
+} VgorArgs;
+
+/* 0 for an option not known, one without its value, or too many arguments. */
+int VgorArgs_Parse(int argc, const char *const *argv, VgorArgs *args);
+
+/* One request to a gateway and its answer. */
+typedef struct VgorExchange
+{
+    const uint8_t *head;
+    uint32_t headLength;
+    const uint8_t *body;
+    uint32_t bodyLength;
+    int expectsContinue;
+    uint8_t *answer;            /* what the gateway answers comes here, cap octets at most */
+    uint32_t cap;
+} VgorExchange;
+
+/* The request sent and its final answer read, an interim 100 Continue let through, the body
+   held back when a final answer comes first: DC_OK; DC_ERR_IO when the gateway cannot be
+   reached or the connection fails; DC_ERR_WOULD_BLOCK when it does not answer in time;
+   DC_ERR_INVALID for an answer that is no HTTP; DC_ERR_NO_SPACE for one past cap. */
+DcStatus VgorGateway_Exchange(const PlAddress *address, const VgorExchange *exchange, HttpMessageAnswer *answer);
+
 int VgorCheck_Run(int argc, const char *const *argv);
+/* One file checked, every fault or problem said: VGOR_EXIT_DONE when it is good. */
+int VgorCheck_File(const char *path);
+int VgorTransfer_Put(int argc, const char *const *argv);
+int VgorTransfer_Get(int argc, const char *const *argv);
 /* Why a reader refused the file at path, and where. */
 void VgorCheck_SayFault(const char *path, const GrphFaultAt *fault);
 int VgorText_Compile(int argc, const char *const *argv);
