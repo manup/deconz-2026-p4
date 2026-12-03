@@ -26,6 +26,12 @@ target_include_directories(vgor_library PUBLIC src/library)
 target_link_libraries(vgor_library PUBLIC vgor_grph)
 deconz_target_rules(vgor_library)
 
+add_library(vgor_pose STATIC src/pose/pose_math.c src/pose/pose_index.c src/pose/pose_runner.c
+    src/pose/pose_colour.c src/pose/pose_label.c src/pose/pose_given.c src/pose/pose_walk.c)
+target_include_directories(vgor_pose PUBLIC src/pose)
+target_link_libraries(vgor_pose PUBLIC vgor_library vgor_jsjson deconz_platform)
+deconz_target_rules(vgor_pose)
+
 add_library(vgor_program STATIC src/vgor/vgor_run.c src/vgor/vgor_check.c src/vgor/vgor_text.c src/vgor/vgor_say.c)
 target_include_directories(vgor_program PUBLIC src/vgor)
 target_link_libraries(vgor_program PUBLIC vgor_grph vgor_grph_text deconz_platform)
@@ -65,3 +71,5 @@ vgor_suite(grph_text_large test/integration/grph_text_large_test.c vgor_grph_tex
 vgor_suite(text test/integration/vgor_text_test.c vgor_program)
 vgor_suite(grph_text_fuzz test/fuzz/grph_text_fuzz.c vgor_grph_text)
 vgor_suite(library test/unit/library_test.c vgor_library)
+vgor_suite(pose test/unit/pose_test.c vgor_pose)
+vgor_suite(pose_cases test/integration/pose_cases_test.c vgor_pose)
