@@ -38,16 +38,16 @@ def build():
     f.band(XR - pad, y0 - 30, RW + 2 * pad, bottom - (y0 - 30), 'THE USER\'S DEVICES')
 
     # the plan file on the gateway, its instances
-    f.block(XL, rows[0], LW, BH, 'door', 'instance 10')
-    f.block(XL, rows[1], LW, BH, 'lamp', 'instance 20')
-    f.block(XL, rows[2], LW, BH, 'window', 'instance 11')
-    f.block(XL, rows[3], LW, BH, 'contact', 'instance 21')
+    f.block(XL, rows[0], LW, BH, 'living room door', 'instance 11')
+    f.block(XL, rows[1], LW, BH, 'living room light', 'instance 20')
+    f.block(XL, rows[2], LW, BH, 'front door', 'instance 10')
+    f.block(XL, rows[3], LW, BH, 'door contact', 'instance 28')
 
     # the links, one per bound instance
     f.text(XM + MW / 2.0, rows[0] + BH / 2.0 + 4, 'no link: only a picture', 'f-sub', 'middle')
-    links = [(rows[1], '/graphics/home/ground/20', 'then /devices/00:0b:57:ff:fe:00:00:08'),
-             (rows[2], '/graphics/home/ground/11', 'then /devices/00:15:8d:00:01:00:00:05'),
-             (rows[3], '/graphics/home/ground/21', 'then /devices/00:15:8d:00:01:00:00:05')]
+    links = [(rows[1], '/graphics/home/ground/20', 'then /devices/00:0b:57:ff:fe:00:00:01'),
+             (rows[2], '/graphics/home/ground/10', 'then /devices/00:15:8d:00:01:00:00:09'),
+             (rows[3], '/graphics/home/ground/28', 'then /devices/00:15:8d:00:01:00:00:09')]
     for y, first, then in links:
         f.block(XM, y, MW, BH, first, then, 'amb')
         ym = y + BH / 2.0
@@ -55,8 +55,8 @@ def build():
         f.arrow([(XM + MW + 1, ym), (XR - 2, ym)])
 
     # the user's devices, as the REST API names them
-    f.block(XR, rows[1], RW, BH, 'the lamp', '/devices/00:0b:57:ff:fe:00:00:08', 'brd')
-    f.block(XR, rows[2], RW, rows[3] + BH - rows[2], 'the contact sensor', '/devices/00:15:8d:00:01:00:00:05', 'brd')
+    f.block(XR, rows[1], RW, BH, 'the Living room light', '/devices/00:0b:57:ff:fe:00:00:01', 'brd')
+    f.block(XR, rows[2], RW, rows[3] + BH - rows[2], 'the Front door sensor', '/devices/00:15:8d:00:01:00:00:09', 'brd')
 
     ly = f.legend(bottom + 34, [('amb', 'a resource link'), ('blk', 'an instance in the plan'),
                                 ('brd', 'a device')])

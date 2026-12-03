@@ -1,33 +1,69 @@
 # Make your own floor plan
 
-This guide makes a floor plan of the user's home for the web app's Plan page. On the plan, each device sits where it is in the home and shows its state: a lamp lights up when it is on, a window opens when its contact sensor does.
+This guide makes a floor plan of the user's home for the web app's Plan page. On the plan, each device sits where it is in the home and shows its state: a lamp lights up when it is on, a door opens when its contact sensor does.
 
-A coding agent follows the steps in order. The user answers questions about the home, says whether the picture is right, and sees the result in the web app.
+A coding agent follows the steps in order. The user hands over a floor plan of the home, answers what it leaves open, says whether the picture is right, and sees the result in the web app.
 
-![Two rows of numbered steps. The top row, on the agent's machine: ask the user, write the plan, compile and check, render and look. An arrow leads from render and look back to write the plan, for when the picture is not right yet; render and look is highlighted, because there the user says yes or no. Once the picture is right, an arrow leads down to the bottom row, on the gateway: get an API key, upload the file, make it a plan, link each device, see it in the web app.](../images/floor-plan-steps.png)
+![Two rows of numbered steps. The top row, on the agent's machine: read the user's plan, write the plan, compile and check, render and look. An arrow leads from render and look back to write the plan, for when the picture is not right yet; render and look is highlighted, because there the user says yes or no. Once the picture is right, an arrow leads down to the bottom row, on the gateway: get an API key, upload the file, make it a plan, link each device, see it in the web app.](../images/floor-plan-steps.png)
 
 The plan stays on the agent's machine until the user says the picture is right. Only then does anything go to the gateway.
 
-The steps use one small example all the way through: a flat of two rooms, with a door, a window, a lamp and a contact sensor. Its text form is [floor-plan/flat.json](floor-plan/flat.json).
+The steps carry one example all the way through: a flat of five rooms, from the drawing in its rental listing to the plan on the gateway. Its text form is [floor-plan/flat.json](floor-plan/flat.json).
 
 ## Before you start
 
 - **The p4 source tree, with vgor built.** vgor is p4's graphic tool. `cmake -B build` and then `cmake --build build` build it as `build/tools/vgor/vgor`. Run the vgor commands below from the top of the tree: vgor takes the doors, windows and device marks from the library in `graphics/` there.
 - **A gateway running p4**, and `curl`. The commands write `<gateway>` for its address and port, such as `localhost:8080` on the gateway's own machine.
 
-## 1. Ask the user about the home
+## 1. Read the user's floor plan
 
-Ask for:
+Most owners and renters have a plan of their home: from the estate agent, the rental listing or the architect, or a photo of a sketch. Ask the user for it, one image for each floor. The example's user gave this one:
 
-- **Each room:** its name, its inside length and width, and where it lies next to the others.
-- **The walls:** how thick they are.
-- **Each door and window:** which wall it is in, how far it is from a corner, how wide it is, which room it opens into, and which end of the gap its hinge is at, as seen on the plan: left, right, top or bottom.
-- **Each opening without a door:** which wall, where and how wide.
+![A floor plan in black lines, as an estate agent draws it, of a flat of five rooms in two rows. On top are the bedroom, 4.40 × 3.60 m, and the living room, 5.30 × 4.40 m max, whose top-right corner is rounded. Below are the bathroom, 3.10 × 2.40 m, the hall, with no size, and the kitchen, 3.60 × 3.10 m. The doors are drawn open with their swings, the front door at the bottom of the hall marked Entrance. The hall and the kitchen meet through a gap with no door. The windows are thin frames in the outer walls. The kitchen counter with its sink and hob, the bath, the toilet, the basin and the furniture are drawn in outline. Under the plan: Ground floor flat, approx. internal area 65.7 m².](floor-plan/listing-plan.png)
+
+Read from the image what it shows:
+
+- **The rooms:** each one's name and where it lies next to the others.
+- **Their sizes:** the inside sizes printed in each room. A size often gives the longer side first without saying which, so match it to the room's sides by the drawing's proportions. A size marked max is the room's largest extent, such as across a rounded corner.
+- **What is not printed:** measure it off the image against a printed size, and round it to 50 mm. That gives a door's place, a window's width, the radius of a curve. Take an inside door as 880 wide, the library door's width. A room with no size, often the hall, follows from the rooms around it.
+- **The doors:** the arc of each shows which room it opens into and which end its hinge is at.
+- **The windows**, and **each opening without a door**.
+- **Fittings and furniture:** a kitchen counter with its sink and hob, a bath, a toilet, a basin, stairs, and any furniture drawn.
+
+If the image has no measurement at all, neither a size nor a scale bar, ask the user to measure one long wall, and scale everything from it. If they can't, take an inside door as 880 mm wide and scale from that, and say in the summary that every size is an estimate.
+
+Then ask the user only about what the image leaves open:
+
+- **The walls:** how thick they are. Plans rarely print it.
+- **A size** that is neither printed nor follows from the others.
+- **A door without its swing**, or a gap that may be a doorway or a door left out.
+- **The windows:** which end of each its hinge is at. Plans rarely show it.
 - **Each device:** what it is, which room it is in, where in the room, and its name in the app. A sensor on a door or window goes beside it, outside the way it swings.
 
-Then write the answers back as one short summary in millimetres, and ask the user to confirm it. For the example flat:
+The example's image left open the walls, the gap between the hall and the kitchen, the windows' hinges and the devices.
 
-> Living room, 5000 × 4000, on the left. Bedroom, 3500 × 4000, to its right. Walls 100 thick. A door 880 wide in the wall between them, 1500 from the top, opening into the living room, hinged at its bottom end. A window 1200 wide in the bedroom's top wall, 1150 from its left corner, opening into the bedroom, hinged at its left end. The lamp "Living room lamp" on the living room's ceiling, in the middle. The contact sensor "Bedroom window" on the window, near the side that opens.
+Without any image, ask for all of it: each room's name, inside length and width, and where it lies next to the others; each door's and window's wall, its distance from a corner, its width, the room it opens into and the end its hinge is at.
+
+Write back what you read and heard as a short summary in millimetres, and ask the user to confirm it. A door's or a window's place is its distance from the room's left or top corner. For the example flat:
+
+> **Rooms**, inside sizes, walls 100 thick:
+> - Bedroom 3600 × 4400, top left. Living room 5300 × 4400, right of it, its top-right corner rounded with a radius of 1800.
+> - Bathroom 2400 × 3100, below the bedroom. Hall 2800 × 3100, right of the bathroom. Kitchen 3600 × 3100, right of the hall.
+>
+> **Doors**, each opening into the room named:
+> - Front door 1000 wide, in the hall's bottom wall at 1000, hinged left.
+> - Living room door 880, in its bottom wall at 600, hinged left. Bedroom door 880, in its bottom wall at 2600, hinged right. Bathroom door 880, in its right wall at 200, hinged at the bottom.
+> - Between the hall and the kitchen, an opening 900 wide without a door, in the kitchen's left wall at 200.
+>
+> **Windows**, each opening into its room:
+> - Bedroom 1200, in its top wall at 1200, hinged left. Living room 1400, in its top wall at 700, hinged left, and 1200 in its right wall at 2000, hinged at the top.
+> - Kitchen 1200, in its bottom wall at 1000, hinged right. Bathroom 800, in its left wall at 1100, hinged at the bottom.
+>
+> **Fittings and furniture** as drawn.
+>
+> **Devices:**
+> - Lights "Living room" in the middle of the living room, "Dining table" over the round table, "Kitchen" over the kitchen table, and "Bedroom", "Bathroom" and "Hall" on their ceilings.
+> - Motion sensor "Hall motion" in the hall's bottom-left corner. Temperature sensor "Living room temperature" on the living room's left wall. Contact sensor "Front door" beside the front door, at the side that opens.
 
 **Done when** the user agrees with the summary.
 
@@ -35,18 +71,29 @@ Then write the answers back as one short summary in millimetres, and ask the use
 
 The plan is a JSON file, vgor's text form. All lengths are in millimetres. Point 0, 0 is the inside top-left corner of the home; x runs to the right and y runs down.
 
-A plan has four parts:
+A plan has six parts:
 
-- **Rooms.** Each room is a closed path around its floor, in style `space`, with a tag `[path, "room", name]`. The web app lists the rooms by these tags.
+- **Rooms.** Each room is a closed path around its floor, in style `space`, with a tag `[path, "room", name]`. The web app lists the rooms by these tags. A curved side is an arc, `["arc", end, centre]`, which runs clockwise; add `"ccw"` for the other way.
 - **Walls.** One path in style `wall`, with a rectangle for each piece of wall, as thick as the real wall. Leave a gap for each door, window and opening. An opening without a door is only the gap. Wind every rectangle the same way round, so they add up where they meet; one wound the other way would cut a hole.
 - **Doors and windows.** An instance of `opening/door` or `opening/window` from the library, set in its gap as the figure below shows. The door is 880 wide; for a width `w`, set `"scale"` to `w / 880`. The window is 1000 wide; for a width `w`, set `"scale"` to `[w / 1000, 1]`.
+- **Furniture and fittings.** Symbols of the plan's own, copied from the format page's [example/furniture](../formats/graphics/example/furniture.json): each symbol you need, its root group, the paths in that group with their points, and the styles `piece` and `detail`. The gateway's library has no `example/furniture`, so a plan that named it would show no furniture in the web app. Place each piece with an instance that names its `symbol` and no `file`. A counter or a table is a path in style `piece`.
+- **Room names.** A text in each room. The web app's list of rooms reads the tags; the texts are only drawn.
 - **Devices.** One instance of a mark for each device, from the table below, at the device's place, with `"scale": 12`.
+
+A curved wall is one more piece of wall: along its outside with one arc, then back along its inside with another about the same centre. The example's rounded corner:
+
+```json
+["move", [7200, -100]], ["arc", [9100, 1800], [7200, 1800]], ["line", [9000, 1800]],
+["arc", [7200, 0], [7200, 1800], "ccw"]
+```
 
 ![A room drawn from above, its four walls each broken by a gap with a door in it. Every door is drawn from inside the room: a dot marks its at, the end of the gap you reach first going clockwise round the room. From there an arrow runs along the gap, and the door swings into the room from the far end. Each wall is labelled with its rotation: top 0, right 90, bottom 180, left 270. In the room's top-left corner, the frame: 0, 0 at the corner, x to the right, y down.](../images/floor-plan-openings.png)
 
 Stand in the room the door or window opens into, and the picture gives its `at` and its `rotation`. A door's hinge is at the far end of the gap, a window's at its `at`. For a hinge at the other end, put `at` at the other end of the gap and set `"mirror": "x"`. Shut, a door lies along the wall on the room's side, with the gap open behind it; a window fills the gap's first 100 mm on the room's side.
 
-An instance names its file and, in `"symbol"`, the symbol in it. Each mark's symbol is the part of its name after the slash, and the inputs are the items of the device that it shows:
+Each piece of furniture is drawn with its back at the bottom: rotation 0 sets it against a bottom wall, 90 against a left wall, 180 against a top wall and -90 against a right wall.
+
+An instance of the library names its file and, in `"symbol"`, the symbol in it. Each mark's symbol is the part of its name after the slash, and the inputs are the items of the device that it shows:
 
 | Device | Mark | Symbol | Inputs |
 | --- | --- | --- | --- |
@@ -62,62 +109,31 @@ The door and the window, `opening/door` and `opening/window`, have the symbols `
 
 Use these marks, not the library's larger device pictures such as `light/bulb-e27`. The web app draws marks at a fixed size and lets the user drag them. A device linked to any other picture counts as not on the plan.
 
-Give every instance its own `id`, and never change it. Step 8 links each device to its instance by this id. The ids are the plan's own and have nothing to do with the gateway's numbers for lights and sensors.
+Give every door, window and mark its own `id`, and never change it. Step 8 links each device to its instance by this id. The ids are the plan's own and have nothing to do with the gateway's numbers for lights and sensors. Furniture needs no id.
 
-The example flat in full:
+Some of the example's instances:
 
 ```json
-{
-  "grph": 0,
-  "styles": {
-    "wall": {"fill": 1, "fillKind": "solid", "line": "none"},
-    "space": {"fillKind": "none", "line": "none"}
-  },
-  "groups": {
-    "openings": {"order": 3},
-    "devices": {"order": 4}
-  },
-  "paths": {
-    "living": {"style": "space", "order": -1, "closed": true, "start": [0, 0],
-               "segments": [["line", [5000, 0]], ["line", [5000, 4000]], ["line", [0, 4000]]]},
-    "bedroom": {"style": "space", "order": -1, "closed": true, "start": [5100, 0],
-                "segments": [["line", [8600, 0]], ["line", [8600, 4000]], ["line", [5100, 4000]]]},
-    "walls": {"style": "wall", "order": 2, "closed": true, "start": [-100, -100],
-              "segments": [
-                ["line", [6250, -100]], ["line", [6250, 0]], ["line", [-100, 0]],
-                ["move", [7450, -100]], ["line", [8700, -100]], ["line", [8700, 0]], ["line", [7450, 0]],
-                ["move", [-100, 4000]], ["line", [8700, 4000]], ["line", [8700, 4100]], ["line", [-100, 4100]],
-                ["move", [-100, 0]], ["line", [0, 0]], ["line", [0, 4000]], ["line", [-100, 4000]],
-                ["move", [8600, 0]], ["line", [8700, 0]], ["line", [8700, 4000]], ["line", [8600, 4000]],
-                ["move", [5000, 0]], ["line", [5100, 0]], ["line", [5100, 1500]], ["line", [5000, 1500]],
-                ["move", [5000, 2380]], ["line", [5100, 2380]], ["line", [5100, 4000]], ["line", [5000, 4000]]
-              ]}
-  },
-  "instances": {
-    "door": {"id": 10, "group": "openings", "file": "opening/door", "symbol": "door",
-             "at": [5000, 1500], "rotation": 90},
-    "window": {"id": 11, "group": "openings", "file": "opening/window", "symbol": "window",
-               "at": [6250, 0], "scale": [1.2, 1]},
-    "lamp": {"id": 20, "group": "devices", "file": "mark/light", "symbol": "light",
-             "at": [2500, 2000], "scale": 12},
-    "contact": {"id": 21, "group": "devices", "file": "mark/device", "symbol": "device",
-                "at": [7650, 300], "scale": 12}
-  },
-  "tags": [
-    ["living", "room", "Living room"],
-    ["bedroom", "room", "Bedroom"]
-  ]
-}
+"front-door": {"id": 10, "group": "openings", "file": "opening/door", "symbol": "door", "at": [4500, 7600], "rotation": 180, "scale": 1.136},
+"bedroom-door": {"id": 12, "group": "openings", "file": "opening/door", "symbol": "door", "at": [2600, 4400], "rotation": 180, "mirror": "x"},
+"bath-door": {"id": 13, "group": "openings", "file": "opening/door", "symbol": "door", "at": [2400, 4700], "rotation": 90},
+"living-window-2": {"id": 16, "group": "openings", "file": "opening/window", "symbol": "window", "at": [9000, 2000], "rotation": 90, "scale": [1.2, 1]},
+"living-light": {"id": 20, "group": "devices", "file": "mark/light", "symbol": "light", "at": [6350, 2300], "scale": 12},
+"door-contact": {"id": 28, "group": "devices", "file": "mark/device", "symbol": "device", "at": [4700, 7400], "scale": 12},
+"sofa": {"group": "furniture", "symbol": "sofa", "at": [6350, 3975]},
+"bed": {"group": "furniture", "symbol": "bed", "at": [1050, 2000], "rotation": 90},
 ```
 
-The door opens into the living room, so it is placed from there: in the living room's right wall, with rotation 90 and its `at` at the top end of the gap. The window opens into the bedroom and sits in its top wall, so it needs no rotation.
+The front door opens into the hall from its bottom wall, so it has rotation 180, and its `at` is the right end of its gap. It is 1000 wide, so its scale is 1000 / 880. The bedroom door is hinged at the right end of its gap, not the left, so its `at` is the left end and it is mirrored. The bathroom door and the living room's second window are each in their room's right wall, with rotation 90 and their `at` at the top end of the gap. The bed's back, its pillows, is against the bedroom's left wall.
 
-**Done when** the file holds every room, wall, opening and device from the summary.
+**Done when** the file holds every room, wall, opening, piece of furniture and device from the summary.
 
 ## 3. Compile and check
 
+The commands below run on the example beside this guide; put your own file's path in its place.
+
 ```sh
-build/tools/vgor/vgor compile flat.json flat.grph
+build/tools/vgor/vgor compile docs/guides/floor-plan/flat.json flat.grph
 build/tools/vgor/vgor check flat.grph
 ```
 
@@ -136,7 +152,7 @@ flat.grph: instance 20: mark/lamp is in no root [library-file]
 A mistake in the text stops `compile` with the line and column of the mistake. A misspelt `rotation`, for example:
 
 ```
-flat.json:29:34: a key of no meaning here
+docs/guides/floor-plan/flat.json:220:113: a key of no meaning here
 ```
 
 Fix the text and compile again.
@@ -146,12 +162,12 @@ Fix the text and compile again.
 ## 4. Render and look
 
 ```sh
-build/tools/vgor/vgor render flat.grph flat.png --size 960x480
+build/tools/vgor/vgor render flat.grph flat.png --size 920x780
 ```
 
-Give `--size` the plan's own proportions, so it fills the picture: this flat is 2 to 1, so 960 × 480.
+Give `--size` the plan's own proportions, so it fills the picture: this flat is 9.2 by 7.8 m with its outer walls, so 920 × 780.
 
-![The example flat from above: the living room on the left with the lamp's mark in its middle, the bedroom on the right with the window in its top wall and the contact sensor's mark beside it, the door shut in the wall between them.](floor-plan/flat.png)
+![The plan made from the user's image: the same five rooms with their names, walls, furniture and fittings, the doors and windows shut. A small mark sits at each device: a light in every room and one over the dining table, a motion sensor in the hall, a thermometer on the living room's left wall, and a contact sensor beside the front door.](floor-plan/flat.png)
 
 `render` prints nothing when it drew everything the plan names. A line like this one means a door, a window or a mark is missing from the picture:
 
@@ -161,16 +177,16 @@ vgor: mark/lamp is in no root, its instances not drawn
 
 Either the name in `"file"` is wrong, or vgor was not run from the top of the tree; `check` would have said so too. A wrong `"symbol"` is said the same way. Still look for every instance in the picture.
 
-Next, check that each door and window opens into the right room. Render them open, and the lamp on. In each `--input`, the number before the colon is the instance's id.
+Next, check that each door and window opens into the right room. Render them open, and the lights on. An `--input` without an id sets that input on every instance that has it:
 
 ```sh
-build/tools/vgor/vgor render flat.grph flat-open.png --size 960x480 \
-    --input 10:state/open=1 --input 11:state/open=1 --input 20:state/on=1
+build/tools/vgor/vgor render flat.grph flat-open.png --size 920x780 \
+    --input state/open=1 --input state/on=1
 ```
 
-![The same flat with the door open into the living room, the window open into the bedroom and the lamp lit.](floor-plan/flat-open.png)
+![The same plan with every door and window open into its room and every light lit in amber.](floor-plan/flat-open.png)
 
-An `--input` whose name no instance has, or whose id is no instance's, changes nothing, and `render` says so:
+To set one instance alone, put its id and a colon before the name: `--input 10:state/open=1` opens only the front door. An `--input` whose name no instance has, or whose id is no instance's, changes nothing, and `render` says so:
 
 ```
 vgor: an input given set no input of a symbol drawn: 20:state/open=1
@@ -217,7 +233,7 @@ curl -X PUT --data-binary @flat.grph http://<gateway>/api/<apikey>/graphics/home
 The answer gives the file's SHA-1 and its size in bytes, the same as `shasum flat.grph` and `wc -c flat.grph`:
 
 ```json
-[{"success":{"/graphics/home/ground":{"hash":"0b01fe745b7086a03ee48c1c2d1c902961f8691e","size":1800}}}]
+[{"success":{"/graphics/home/ground":{"hash":"2a5a4db145de3f39b90a9dd50671495a11134b38","size":12906}}}]
 ```
 
 The gateway refuses a file that isn't a graphic with status 400, and one larger than 1 MiB with 413.
@@ -225,7 +241,7 @@ The gateway refuses a file that isn't a graphic with status 400, and one larger 
 **Done when** `curl http://<gateway>/api/<apikey>/graphics` lists `home/ground` with `"uploaded": true` and the hash of your file:
 
 ```json
-{"home/ground": {"hash": "0b01fe745b7086a03ee48c1c2d1c902961f8691e", "shipped": false, "size": 1800, "uploaded": true}}
+{"home/ground": {"hash": "2a5a4db145de3f39b90a9dd50671495a11134b38", "shipped": false, "size": 12906, "uploaded": true}}
 ```
 
 The listing names every other graphic too, the library's among them.
@@ -255,25 +271,39 @@ Find the user's devices on the gateway. The first call lists every device by its
 
 ```sh
 curl http://<gateway>/api/<apikey>/devices
-curl http://<gateway>/api/<apikey>/devices/00:0b:57:ff:fe:00:00:08
+curl http://<gateway>/api/<apikey>/devices/00:0b:57:ff:fe:00:00:01
 ```
 
 ```json
-["00:0b:57:ff:fe:00:00:08", "00:15:8d:00:01:00:00:05"]
+["00:0b:57:ff:fe:00:00:01", "00:0b:57:ff:fe:00:00:02", "00:0b:57:ff:fe:00:00:03",
+ "00:0b:57:ff:fe:00:00:04", "00:0b:57:ff:fe:00:00:05", "00:0b:57:ff:fe:00:00:06",
+ "00:15:8d:00:01:00:00:07", "00:15:8d:00:01:00:00:08", "00:15:8d:00:01:00:00:09"]
 ```
 
 ```
-{"name": "Living room lamp", "manufacturername": "IKEA of Sweden", "subdevices": [...], ...}
+{"name": "Living room", "manufacturername": "IKEA of Sweden", "subdevices": [...], ...}
 ```
 
-Match each device by the name the user gave in step 1, and ask the user when a name is unclear. In the example, the lamp is `00:0b:57:ff:fe:00:00:08` and the contact sensor, "Bedroom window", is `00:15:8d:00:01:00:00:05`.
+Match each device by the name the user gave in step 1, and ask the user when a name is unclear. In the example:
 
-![Three columns. On the left, the plan's instances: door 10, lamp 20, window 11, contact 21. On the right, the user's devices: the lamp and the contact sensor, each by its /devices address. In the middle, highlighted, one resource link per bound instance, each starting with the instance's address and then naming the device: /graphics/home/ground/20 then the lamp, /graphics/home/ground/11 then the contact sensor, /graphics/home/ground/21 then the contact sensor. Arrows run from each link to its instance and to its device. The door has no link: it is only a picture.](../images/floor-plan-binding.png)
+| Device | `uniqueid` | Instances |
+| --- | --- | --- |
+| Living room | `00:0b:57:ff:fe:00:00:01` | 20 |
+| Dining table | `00:0b:57:ff:fe:00:00:02` | 21 |
+| Kitchen | `00:0b:57:ff:fe:00:00:03` | 22 |
+| Bedroom | `00:0b:57:ff:fe:00:00:04` | 23 |
+| Bathroom | `00:0b:57:ff:fe:00:00:05` | 24 |
+| Hall | `00:0b:57:ff:fe:00:00:06` | 25 |
+| Hall motion | `00:15:8d:00:01:00:00:07` | 26 |
+| Living room temperature | `00:15:8d:00:01:00:00:08` | 27 |
+| Front door | `00:15:8d:00:01:00:00:09` | 28, and the front door, 10 |
 
-The plan file doesn't say which device is which; a resource link does. Its `links` list starts with the instance's address, the file's followed by the instance's id, `/graphics/home/ground/<id>`, then the device's, `/devices/<uniqueid>`. The link for the lamp:
+![Three columns. On the left, four of the plan's instances: the living room door 11, the living room light 20, the front door 10 and the door contact 28. On the right, two of the user's devices: the Living room light and the Front door sensor, each by its /devices address. In the middle, highlighted, one resource link per bound instance, each starting with the instance's address and then naming the device: /graphics/home/ground/20 then the light, /graphics/home/ground/10 then the contact sensor, /graphics/home/ground/28 then the contact sensor. Arrows run from each link to its instance and to its device. The living room door has no link: it is only a picture.](../images/floor-plan-binding.png)
+
+The plan file doesn't say which device is which; a resource link does. Its `links` list starts with the instance's address, the file's followed by the instance's id, `/graphics/home/ground/<id>`, then the device's, `/devices/<uniqueid>`. The link for the living room light:
 
 ```sh
-curl -X POST -d '{"name": "home/ground 20", "classid": 15001, "links": ["/graphics/home/ground/20", "/devices/00:0b:57:ff:fe:00:00:08"]}' \
+curl -X POST -d '{"name": "home/ground 20", "classid": 15001, "links": ["/graphics/home/ground/20", "/devices/00:0b:57:ff:fe:00:00:01"]}' \
     http://<gateway>/api/<apikey>/resourcelinks
 ```
 
@@ -283,7 +313,7 @@ The answer gives the link's number:
 [{"success":{"id":"2"}}]
 ```
 
-Make one link for each device's mark. The example needs two more: the contact sensor's mark, 21, to `/devices/00:15:8d:00:01:00:00:05`, and the window, 11, to the same device, so the window on the plan opens when the real one does. A device with several parts, such as a motion sensor that also measures temperature, is one device: its mark shows all of them.
+Make one link for each instance in the table: the example needs nine more. The front door's sensor has two, one for its mark and one for the front door, so the door on the plan opens when the real one does. A device with several parts, such as a motion sensor that also measures temperature, is one device: its mark shows all of them.
 
 **Done when** `curl http://<gateway>/api/<apikey>/resourcelinks` lists a link for every device.
 
@@ -291,7 +321,7 @@ Make one link for each device's mark. The example needs two more: the contact se
 
 Open `http://<gateway>/#/plan` in a browser. Press API key in the tool bar, paste the key from step 5, and press Use API key.
 
-The Plan page shows the plan, with the rooms listed beside it; with several plans, a choice above the rooms picks the floor, and the browser remembers it. Each linked device shows its name and state under its mark. A click on the lamp switches it, and when the real window opens, the window on the plan opens too.
+The Plan page shows the plan, with the rooms listed beside it; with several plans, a choice above the rooms picks the floor, and the browser remembers it. Each linked device shows its name and state under its mark. A click on a light switches it, and when the real front door opens, the front door on the plan opens too.
 
 Two things may surprise the user:
 
@@ -306,7 +336,7 @@ Edit the text form, then repeat steps 3, 4 and 6. The links stay valid as long a
 
 - To remove a link: `curl -X DELETE http://<gateway>/api/<apikey>/resourcelinks/<id>`.
 - To remove the plan: delete its plan link, then the file, `curl -X DELETE http://<gateway>/api/<apikey>/graphics/home/ground`. Without any plan link, the Plan page shows the plan p4 ships.
-- If the text form is lost, download the plan and decompile it. The ids are kept, but the names come back as `i10`, `pa3` and so on.
+- If the text form is lost, download the plan and decompile it. The ids and the symbols' names are kept, but the other names come back as `i10`, `pa3` and so on.
 
 ```sh
 curl -o ground.grph http://<gateway>/api/<apikey>/graphics/home/ground

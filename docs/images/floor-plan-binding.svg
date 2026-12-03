@@ -8,39 +8,39 @@
 <rect class="f-band" x="796" y="78" width="274" height="310" rx="3"/>
 <text class="f-cap" x="804" y="92">THE USER'S DEVICES</text>
 <rect class="f-blk" x="36" y="108" width="250" height="52" rx="2"/>
-<text class="f-id" x="48" y="131">door</text>
-<text class="f-sub" x="48" y="147">instance 10</text>
+<text class="f-id" x="48" y="131">living room door</text>
+<text class="f-sub" x="48" y="147">instance 11</text>
 <rect class="f-blk" x="36" y="180" width="250" height="52" rx="2"/>
-<text class="f-id" x="48" y="203">lamp</text>
+<text class="f-id" x="48" y="203">living room light</text>
 <text class="f-sub" x="48" y="219">instance 20</text>
 <rect class="f-blk" x="36" y="252" width="250" height="52" rx="2"/>
-<text class="f-id" x="48" y="275">window</text>
-<text class="f-sub" x="48" y="291">instance 11</text>
+<text class="f-id" x="48" y="275">front door</text>
+<text class="f-sub" x="48" y="291">instance 10</text>
 <rect class="f-blk" x="36" y="324" width="250" height="52" rx="2"/>
-<text class="f-id" x="48" y="347">contact</text>
-<text class="f-sub" x="48" y="363">instance 21</text>
+<text class="f-id" x="48" y="347">door contact</text>
+<text class="f-sub" x="48" y="363">instance 28</text>
 <text class="f-sub" x="547" y="138" text-anchor="middle">no link: only a picture</text>
 <rect class="f-amb" x="382" y="180" width="330" height="52" rx="2"/>
 <text class="f-aid" x="394" y="203">/graphics/home/ground/20</text>
-<text class="f-asub" x="394" y="219">then /devices/00:0b:57:ff:fe:00:00:08</text>
+<text class="f-asub" x="394" y="219">then /devices/00:0b:57:ff:fe:00:00:01</text>
 <path class="f-out" d="M381 206 L288 206" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M713 206 L806 206" marker-end="url(#a-ink)"/>
 <rect class="f-amb" x="382" y="252" width="330" height="52" rx="2"/>
-<text class="f-aid" x="394" y="275">/graphics/home/ground/11</text>
-<text class="f-asub" x="394" y="291">then /devices/00:15:8d:00:01:00:00:05</text>
+<text class="f-aid" x="394" y="275">/graphics/home/ground/10</text>
+<text class="f-asub" x="394" y="291">then /devices/00:15:8d:00:01:00:00:09</text>
 <path class="f-out" d="M381 278 L288 278" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M713 278 L806 278" marker-end="url(#a-ink)"/>
 <rect class="f-amb" x="382" y="324" width="330" height="52" rx="2"/>
-<text class="f-aid" x="394" y="347">/graphics/home/ground/21</text>
-<text class="f-asub" x="394" y="363">then /devices/00:15:8d:00:01:00:00:05</text>
+<text class="f-aid" x="394" y="347">/graphics/home/ground/28</text>
+<text class="f-asub" x="394" y="363">then /devices/00:15:8d:00:01:00:00:09</text>
 <path class="f-out" d="M381 350 L288 350" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M713 350 L806 350" marker-end="url(#a-ink)"/>
 <rect class="f-brd" x="808" y="180" width="250" height="52" rx="2"/>
-<text class="f-bid" x="820" y="203">the lamp</text>
-<text class="f-bsub" x="820" y="219">/devices/00:0b:57:ff:fe:00:00:08</text>
+<text class="f-bid" x="820" y="203">the Living room light</text>
+<text class="f-bsub" x="820" y="219">/devices/00:0b:57:ff:fe:00:00:01</text>
 <rect class="f-brd" x="808" y="252" width="250" height="124" rx="2"/>
-<text class="f-bid" x="820" y="311">the contact sensor</text>
-<text class="f-bsub" x="820" y="327">/devices/00:15:8d:00:01:00:00:05</text>
+<text class="f-bid" x="820" y="311">the Front door sensor</text>
+<text class="f-bsub" x="820" y="327">/devices/00:15:8d:00:01:00:00:09</text>
 <rect class="f-amb" x="24" y="413" width="18" height="12" rx="1"/>
 <text class="f-sub" x="50" y="422">a resource link</text>
 <rect class="f-blk" x="153.2" y="413" width="18" height="12" rx="1"/>

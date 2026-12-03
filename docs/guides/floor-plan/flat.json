@@ -2,40 +2,274 @@
   "grph": 0,
   "styles": {
     "wall": {"fill": 1, "fillKind": "solid", "line": "none"},
-    "space": {"fillKind": "none", "line": "none"}
+    "space": {"fillKind": "none", "line": "none"},
+    "piece": {"width": 0, "stroke": 2, "fill": 4, "fillKind": "solid", "join": "round"},
+    "detail": {"width": 0, "stroke": 2, "cap": "round", "join": "round"}
+  },
+  "textStyles": {
+    "room": {"size": 180, "colour": 2, "weight": 600}
   },
   "groups": {
+    "furniture": {"order": 1},
     "openings": {"order": 3},
-    "devices": {"order": 4}
+    "devices": {"order": 4},
+    "bed": {"symbol": true},
+    "wardrobe": {"symbol": true},
+    "sofa": {"symbol": true},
+    "armchair": {"symbol": true},
+    "chair": {"symbol": true},
+    "sink": {"symbol": true},
+    "hob": {"symbol": true},
+    "toilet": {"symbol": true},
+    "basin": {"symbol": true},
+    "bathtub": {"symbol": true}
   },
   "paths": {
-    "living": {"style": "space", "order": -1, "closed": true, "start": [0, 0],
-               "segments": [["line", [5000, 0]], ["line", [5000, 4000]], ["line", [0, 4000]]]},
-    "bedroom": {"style": "space", "order": -1, "closed": true, "start": [5100, 0],
-                "segments": [["line", [8600, 0]], ["line", [8600, 4000]], ["line", [5100, 4000]]]},
-    "walls": {"style": "wall", "order": 2, "closed": true, "start": [-100, -100],
-              "segments": [
-                ["line", [6250, -100]], ["line", [6250, 0]], ["line", [-100, 0]],
-                ["move", [7450, -100]], ["line", [8700, -100]], ["line", [8700, 0]], ["line", [7450, 0]],
-                ["move", [-100, 4000]], ["line", [8700, 4000]], ["line", [8700, 4100]], ["line", [-100, 4100]],
-                ["move", [-100, 0]], ["line", [0, 0]], ["line", [0, 4000]], ["line", [-100, 4000]],
-                ["move", [8600, 0]], ["line", [8700, 0]], ["line", [8700, 4000]], ["line", [8600, 4000]],
-                ["move", [5000, 0]], ["line", [5100, 0]], ["line", [5100, 1500]], ["line", [5000, 1500]],
-                ["move", [5000, 2380]], ["line", [5100, 2380]], ["line", [5100, 4000]], ["line", [5000, 4000]]
-              ]}
+    "floor-bedroom": {"style": "space", "order": -1, "closed": true, "start": [0, 0], "segments": [
+      ["line", [3600, 0]], ["line", [3600, 4400]], ["line", [0, 4400]]
+    ]},
+    "floor-living": {"style": "space", "order": -1, "closed": true, "start": [3700, 0], "segments": [
+      ["line", [7200, 0]], ["arc", [9000, 1800], [7200, 1800]], ["line", [9000, 4400]],
+      ["line", [3700, 4400]]
+    ]},
+    "floor-bath": {"style": "space", "order": -1, "closed": true, "start": [0, 4500], "segments": [
+      ["line", [2400, 4500]], ["line", [2400, 7600]], ["line", [0, 7600]]
+    ]},
+    "floor-hall": {"style": "space", "order": -1, "closed": true, "start": [2500, 4500], "segments": [
+      ["line", [5300, 4500]], ["line", [5300, 7600]], ["line", [2500, 7600]]
+    ]},
+    "floor-kitchen": {"style": "space", "order": -1, "closed": true, "start": [5400, 4500], "segments": [
+      ["line", [9000, 4500]], ["line", [9000, 7600]], ["line", [5400, 7600]]
+    ]},
+    "walls": {"style": "wall", "order": 2, "closed": true, "start": [-100, -100], "segments": [
+      ["line", [1200, -100]], ["line", [1200, 0]], ["line", [-100, 0]],
+      ["move", [2400, -100]], ["line", [4400, -100]], ["line", [4400, 0]], ["line", [2400, 0]],
+      ["move", [5800, -100]], ["line", [7200, -100]], ["line", [7200, 0]], ["line", [5800, 0]],
+      ["move", [9000, 1800]], ["line", [9100, 1800]], ["line", [9100, 2000]], ["line", [9000, 2000]],
+      ["move", [9000, 3200]], ["line", [9100, 3200]], ["line", [9100, 7600]], ["line", [9000, 7600]],
+      ["move", [-100, 7600]], ["line", [3500, 7600]], ["line", [3500, 7700]], ["line", [-100, 7700]],
+      ["move", [4500, 7600]], ["line", [6400, 7600]], ["line", [6400, 7700]], ["line", [4500, 7700]],
+      ["move", [7600, 7600]], ["line", [9100, 7600]], ["line", [9100, 7700]], ["line", [7600, 7700]],
+      ["move", [-100, 0]], ["line", [0, 0]], ["line", [0, 5600]], ["line", [-100, 5600]],
+      ["move", [-100, 6400]], ["line", [0, 6400]], ["line", [0, 7600]], ["line", [-100, 7600]],
+      ["move", [3600, 0]], ["line", [3700, 0]], ["line", [3700, 4400]], ["line", [3600, 4400]],
+      ["move", [0, 4400]], ["line", [2600, 4400]], ["line", [2600, 4500]], ["line", [0, 4500]],
+      ["move", [3480, 4400]], ["line", [4300, 4400]], ["line", [4300, 4500]], ["line", [3480, 4500]],
+      ["move", [5180, 4400]], ["line", [9000, 4400]], ["line", [9000, 4500]], ["line", [5180, 4500]],
+      ["move", [2400, 4500]], ["line", [2500, 4500]], ["line", [2500, 4700]], ["line", [2400, 4700]],
+      ["move", [2400, 5580]], ["line", [2500, 5580]], ["line", [2500, 7600]], ["line", [2400, 7600]],
+      ["move", [5300, 4500]], ["line", [5400, 4500]], ["line", [5400, 4700]], ["line", [5300, 4700]],
+      ["move", [5300, 5600]], ["line", [5400, 5600]], ["line", [5400, 7600]], ["line", [5300, 7600]],
+      ["move", [7200, -100]], ["arc", [9100, 1800], [7200, 1800]], ["line", [9000, 1800]],
+      ["arc", [7200, 0], [7200, 1800], "ccw"]
+    ]},
+    "counter": {"group": "furniture", "style": "piece", "order": -1, "closed": true, "start": [8400, 4500], "segments": [
+      ["line", [9000, 4500]], ["line", [9000, 7600]], ["line", [5400, 7600]], ["line", [5400, 7000]],
+      ["line", [8400, 7000]]
+    ]},
+    "round-table": {"group": "furniture", "style": "piece", "order": 2, "closed": true, "start": [8200, 1300], "segments": [
+      ["circle", [7700, 1300]]
+    ]},
+    "coffee-table": {"group": "furniture", "style": "piece", "order": 2, "closed": true, "start": [5850, 2850], "segments": [
+      ["line", [6850, 2850]], ["line", [6850, 3350]], ["line", [5850, 3350]]
+    ]},
+    "kitchen-table": {"group": "furniture", "style": "piece", "order": 2, "closed": true, "start": [7000, 5100], "segments": [
+      ["line", [7800, 5100]], ["line", [7800, 5900]], ["line", [7000, 5900]]
+    ]},
+    "bed-frame": {"group": "bed", "style": "piece", "closed": true, "start": [-850, -1050], "segments": [
+      ["line", [850, -1050]], ["line", [850, 1050]], ["line", [-850, 1050]]
+    ]},
+    "bed-pillow-l": {"group": "bed", "style": "piece", "order": 1, "closed": true, "start": [-640, 640], "segments": [
+      ["line", [-170, 640]], ["arc", [-90, 720], [-170, 720]], ["line", [-90, 860]],
+      ["arc", [-170, 940], [-170, 860]], ["line", [-640, 940]], ["arc", [-720, 860], [-640, 860]],
+      ["line", [-720, 720]], ["arc", [-640, 640], [-640, 720]]
+    ]},
+    "bed-pillow-r": {"group": "bed", "style": "piece", "order": 1, "closed": true, "start": [170, 640], "segments": [
+      ["line", [640, 640]], ["arc", [720, 720], [640, 720]], ["line", [720, 860]],
+      ["arc", [640, 940], [640, 860]], ["line", [170, 940]], ["arc", [90, 860], [170, 860]],
+      ["line", [90, 720]], ["arc", [170, 640], [170, 720]]
+    ]},
+    "bed-fold": {"group": "bed", "style": "detail", "order": 1, "start": [-850, 480], "segments": [
+      ["line", [850, 480]]
+    ]},
+    "wardrobe-body": {"group": "wardrobe", "style": "piece", "closed": true, "start": [-600, -300], "segments": [
+      ["line", [600, -300]], ["line", [600, 300]], ["line", [-600, 300]]
+    ]},
+    "wardrobe-cross": {"group": "wardrobe", "style": "detail", "order": 1, "start": [-600, -300], "segments": [
+      ["line", [600, 300]]
+    ]},
+    "wardrobe-cross-2": {"group": "wardrobe", "style": "detail", "order": 1, "start": [-600, 300], "segments": [
+      ["line", [600, -300]]
+    ]},
+    "sofa-body": {"group": "sofa", "style": "piece", "closed": true, "start": [-950, -425], "segments": [
+      ["line", [950, -425]], ["line", [950, 425]], ["line", [-950, 425]]
+    ]},
+    "sofa-back": {"group": "sofa", "style": "detail", "order": 1, "start": [-770, 225], "segments": [
+      ["line", [770, 225]]
+    ]},
+    "sofa-arm-l": {"group": "sofa", "style": "detail", "order": 1, "start": [-770, -425], "segments": [
+      ["line", [-770, 225]]
+    ]},
+    "sofa-arm-r": {"group": "sofa", "style": "detail", "order": 1, "start": [770, -425], "segments": [
+      ["line", [770, 225]]
+    ]},
+    "sofa-seat-1": {"group": "sofa", "style": "detail", "order": 1, "start": [-257, -425], "segments": [
+      ["line", [-257, 225]]
+    ]},
+    "sofa-seat-2": {"group": "sofa", "style": "detail", "order": 1, "start": [257, -425], "segments": [
+      ["line", [257, 225]]
+    ]},
+    "armchair-body": {"group": "armchair", "style": "piece", "closed": true, "start": [-380, -360], "segments": [
+      ["line", [380, -360]], ["line", [380, 360]], ["line", [-380, 360]]
+    ]},
+    "armchair-back": {"group": "armchair", "style": "detail", "order": 1, "start": [-250, 190], "segments": [
+      ["line", [250, 190]]
+    ]},
+    "armchair-arm-l": {"group": "armchair", "style": "detail", "order": 1, "start": [-250, -360], "segments": [
+      ["line", [-250, 190]]
+    ]},
+    "armchair-arm-r": {"group": "armchair", "style": "detail", "order": 1, "start": [250, -360], "segments": [
+      ["line", [250, 190]]
+    ]},
+    "chair-seat": {"group": "chair", "style": "piece", "closed": true, "start": [-210, -200], "segments": [
+      ["line", [210, -200]], ["line", [210, 200]], ["line", [-210, 200]]
+    ]},
+    "chair-back": {"group": "chair", "style": "piece", "order": 1, "closed": true, "start": [-230, 200], "segments": [
+      ["line", [230, 200]], ["line", [230, 270]], ["line", [-230, 270]]
+    ]},
+    "sink-top": {"group": "sink", "style": "piece", "closed": true, "start": [-450, -300], "segments": [
+      ["line", [450, -300]], ["line", [450, 300]], ["line", [-450, 300]]
+    ]},
+    "sink-bowl": {"group": "sink", "style": "piece", "order": 1, "closed": true, "start": [-340, -230], "segments": [
+      ["line", [-20, -230]], ["arc", [40, -170], [-20, -170]], ["line", [40, 140]],
+      ["arc", [-20, 200], [-20, 140]], ["line", [-340, 200]], ["arc", [-400, 140], [-340, 140]],
+      ["line", [-400, -170]], ["arc", [-340, -230], [-340, -170]]
+    ]},
+    "sink-tap": {"group": "sink", "style": "piece", "order": 2, "closed": true, "start": [-158, 250], "segments": [
+      ["circle", [-180, 250]]
+    ]},
+    "sink-rib-0": {"group": "sink", "style": "detail", "order": 1, "start": [130, -200], "segments": [
+      ["line", [130, 170]]
+    ]},
+    "sink-rib-1": {"group": "sink", "style": "detail", "order": 1, "start": [210, -200], "segments": [
+      ["line", [210, 170]]
+    ]},
+    "sink-rib-2": {"group": "sink", "style": "detail", "order": 1, "start": [290, -200], "segments": [
+      ["line", [290, 170]]
+    ]},
+    "sink-rib-3": {"group": "sink", "style": "detail", "order": 1, "start": [370, -200], "segments": [
+      ["line", [370, 170]]
+    ]},
+    "hob-top": {"group": "hob", "style": "piece", "closed": true, "start": [-300, -300], "segments": [
+      ["line", [300, -300]], ["line", [300, 300]], ["line", [-300, 300]]
+    ]},
+    "hob-ring-0": {"group": "hob", "style": "detail", "order": 1, "closed": true, "start": [-45, -140], "segments": [
+      ["circle", [-140, -140]]
+    ]},
+    "hob-ring-1": {"group": "hob", "style": "detail", "order": 1, "closed": true, "start": [215, -140], "segments": [
+      ["circle", [140, -140]]
+    ]},
+    "hob-ring-2": {"group": "hob", "style": "detail", "order": 1, "closed": true, "start": [-65, 140], "segments": [
+      ["circle", [-140, 140]]
+    ]},
+    "hob-ring-3": {"group": "hob", "style": "detail", "order": 1, "closed": true, "start": [235, 140], "segments": [
+      ["circle", [140, 140]]
+    ]},
+    "toilet-cistern": {"group": "toilet", "style": "piece", "closed": true, "start": [-230, 200], "segments": [
+      ["line", [230, 200]], ["line", [230, 380]], ["line", [-230, 380]]
+    ]},
+    "toilet-bowl": {"group": "toilet", "style": "piece", "order": 1, "closed": true, "start": [-190, 200], "segments": [
+      ["cubic", [-200, -60], [-130, -320], [0, -320]], ["cubic", [130, -320], [200, -60], [190, 200]]
+    ]},
+    "toilet-seat": {"group": "toilet", "style": "piece", "order": 2, "closed": true, "start": [-120, 140], "segments": [
+      ["cubic", [-130, -40], [-80, -230], [0, -230]], ["cubic", [80, -230], [130, -40], [120, 140]]
+    ]},
+    "basin-body": {"group": "basin", "style": "piece", "closed": true, "start": [-220, -200], "segments": [
+      ["line", [220, -200]], ["arc", [280, -140], [220, -140]], ["line", [280, 180]],
+      ["arc", [220, 240], [220, 180]], ["line", [-220, 240]], ["arc", [-280, 180], [-220, 180]],
+      ["line", [-280, -140]], ["arc", [-220, -200], [-220, -140]]
+    ]},
+    "basin-bowl": {"group": "basin", "style": "piece", "order": 1, "closed": true, "start": [-80, -130], "segments": [
+      ["line", [80, -130]], ["arc", [200, -10], [80, -10]], ["line", [200, 20]],
+      ["arc", [80, 140], [80, 20]], ["line", [-80, 140]], ["arc", [-200, 20], [-80, 20]],
+      ["line", [-200, -10]], ["arc", [-80, -130], [-80, -10]]
+    ]},
+    "basin-tap": {"group": "basin", "style": "piece", "order": 2, "closed": true, "start": [22, 190], "segments": [
+      ["circle", [0, 190]]
+    ]},
+    "bathtub-rim": {"group": "bathtub", "style": "piece", "closed": true, "start": [-850, -375], "segments": [
+      ["line", [850, -375]], ["line", [850, 375]], ["line", [-850, 375]]
+    ]},
+    "bathtub-basin": {"group": "bathtub", "style": "piece", "order": 1, "closed": true, "start": [-530, -285], "segments": [
+      ["line", [530, -285]], ["arc", [760, -55], [530, -55]], ["line", [760, 55]],
+      ["arc", [530, 285], [530, 55]], ["line", [-530, 285]], ["arc", [-760, 55], [-530, 55]],
+      ["line", [-760, -55]], ["arc", [-530, -285], [-530, -55]]
+    ]},
+    "bathtub-drain": {"group": "bathtub", "style": "piece", "order": 2, "closed": true, "start": [-565, 0], "segments": [
+      ["circle", [-600, 0]]
+    ]}
+  },
+  "texts": {
+    "name-bedroom": {"style": "room", "at": [250, 300], "text": "BEDROOM"},
+    "name-living": {"style": "room", "at": [3950, 300], "text": "LIVING ROOM"},
+    "name-bath": {"style": "room", "at": [250, 5350], "text": "BATHROOM"},
+    "name-hall": {"style": "room", "at": [2750, 4750], "text": "HALL"},
+    "name-kitchen": {"style": "room", "at": [5650, 4750], "text": "KITCHEN"}
   },
   "instances": {
-    "door": {"id": 10, "group": "openings", "file": "opening/door", "symbol": "door",
-             "at": [5000, 1500], "rotation": 90},
-    "window": {"id": 11, "group": "openings", "file": "opening/window", "symbol": "window",
-               "at": [6250, 0], "scale": [1.2, 1]},
-    "lamp": {"id": 20, "group": "devices", "file": "mark/light", "symbol": "light",
-             "at": [2500, 2000], "scale": 12},
-    "contact": {"id": 21, "group": "devices", "file": "mark/device", "symbol": "device",
-                "at": [7650, 300], "scale": 12}
+    "front-door": {"id": 10, "group": "openings", "file": "opening/door", "symbol": "door", "at": [4500, 7600], "rotation": 180, "scale": 1.136},
+    "living-door": {"id": 11, "group": "openings", "file": "opening/door", "symbol": "door", "at": [5180, 4400], "rotation": 180},
+    "bedroom-door": {"id": 12, "group": "openings", "file": "opening/door", "symbol": "door", "at": [2600, 4400], "rotation": 180, "mirror": "x"},
+    "bath-door": {"id": 13, "group": "openings", "file": "opening/door", "symbol": "door", "at": [2400, 4700], "rotation": 90},
+    "bedroom-window": {"id": 14, "group": "openings", "file": "opening/window", "symbol": "window", "at": [1200, 0], "scale": [1.2, 1]},
+    "living-window-1": {"id": 15, "group": "openings", "file": "opening/window", "symbol": "window", "at": [4400, 0], "scale": [1.4, 1]},
+    "living-window-2": {"id": 16, "group": "openings", "file": "opening/window", "symbol": "window", "at": [9000, 2000], "rotation": 90, "scale": [1.2, 1]},
+    "kitchen-window": {"id": 17, "group": "openings", "file": "opening/window", "symbol": "window", "at": [7600, 7600], "rotation": 180, "scale": [1.2, 1]},
+    "bath-window": {"id": 18, "group": "openings", "file": "opening/window", "symbol": "window", "at": [0, 6400], "rotation": 270, "scale": [0.8, 1]},
+    "living-light": {"id": 20, "group": "devices", "file": "mark/light", "symbol": "light", "at": [6350, 2300], "scale": 12},
+    "dining-light": {"id": 21, "group": "devices", "file": "mark/light", "symbol": "light", "at": [7700, 1300], "scale": 12},
+    "kitchen-light": {"id": 22, "group": "devices", "file": "mark/light", "symbol": "light", "at": [7400, 5500], "scale": 12},
+    "bedroom-light": {"id": 23, "group": "devices", "file": "mark/light", "symbol": "light", "at": [1800, 3500], "scale": 12},
+    "bath-light": {"id": 24, "group": "devices", "file": "mark/light", "symbol": "light", "at": [1200, 6050], "scale": 12},
+    "hall-light": {"id": 25, "group": "devices", "file": "mark/light", "symbol": "light", "at": [3900, 5900], "scale": 12},
+    "hall-motion": {"id": 26, "group": "devices", "file": "mark/motion", "symbol": "motion", "at": [2850, 7250], "scale": 12},
+    "living-climate": {"id": 27, "group": "devices", "file": "mark/climate", "symbol": "climate", "at": [3950, 2200], "scale": 12},
+    "door-contact": {"id": 28, "group": "devices", "file": "mark/device", "symbol": "device", "at": [4700, 7400], "scale": 12},
+    "bed": {"group": "furniture", "symbol": "bed", "at": [1050, 2000], "rotation": 90},
+    "wardrobe": {"group": "furniture", "symbol": "wardrobe", "at": [3300, 1300], "rotation": -90},
+    "sofa": {"group": "furniture", "symbol": "sofa", "at": [6350, 3975]},
+    "armchair-1": {"group": "furniture", "symbol": "armchair", "at": [4900, 3100], "rotation": 90},
+    "armchair-2": {"group": "furniture", "symbol": "armchair", "at": [7800, 3100], "rotation": -90},
+    "chair-1": {"group": "furniture", "symbol": "chair", "at": [7700, 620], "rotation": 180},
+    "chair-2": {"group": "furniture", "symbol": "chair", "at": [8380, 1300], "rotation": -90},
+    "chair-3": {"group": "furniture", "symbol": "chair", "at": [7700, 1980]},
+    "chair-4": {"group": "furniture", "symbol": "chair", "at": [7020, 1300], "rotation": 90},
+    "sink": {"group": "furniture", "symbol": "sink", "at": [7000, 7300]},
+    "hob": {"group": "furniture", "symbol": "hob", "at": [8700, 5700], "rotation": -90},
+    "chair-5": {"group": "furniture", "symbol": "chair", "at": [7400, 4920], "rotation": 180},
+    "chair-6": {"group": "furniture", "symbol": "chair", "at": [7400, 6080]},
+    "toilet": {"group": "furniture", "symbol": "toilet", "at": [500, 4880], "rotation": 180},
+    "basin": {"group": "furniture", "symbol": "basin", "at": [1300, 4740], "rotation": 180},
+    "bathtub": {"group": "furniture", "symbol": "bathtub", "at": [850, 7225]},
+    "coats": {"group": "furniture", "symbol": "wardrobe", "at": [5000, 6400], "rotation": -90}
   },
   "tags": [
-    ["living", "room", "Living room"],
-    ["bedroom", "room", "Bedroom"]
-  ]
+    ["floor-bedroom", "room", "Bedroom"],
+    ["floor-living", "room", "Living room"],
+    ["floor-bath", "room", "Bathroom"],
+    ["floor-hall", "room", "Hall"],
+    ["floor-kitchen", "room", "Kitchen"]
+  ],
+  "symbols": {
+    "bed": {"root": "bed"},
+    "wardrobe": {"root": "wardrobe"},
+    "sofa": {"root": "sofa"},
+    "armchair": {"root": "armchair"},
+    "chair": {"root": "chair"},
+    "sink": {"root": "sink"},
+    "hob": {"root": "hob"},
+    "toilet": {"root": "toilet"},
+    "basin": {"root": "basin"},
+    "bathtub": {"root": "bathtub"}
+  }
 }

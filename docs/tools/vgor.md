@@ -807,5 +807,5 @@ A file that is not a graphic file is refused at the first fault, with exit statu
 ## Related docs
 
 - [Graphic files](../formats/graphics.md): what a file means, how it is drawn, its colours, and the library's files.
-- [The floor plan guide](../guides/floor-plan.md): a plan from an empty text form to the gateway, uploaded with `curl`.
+- [The floor plan guide](../guides/floor-plan.md): a plan from the user's floor plan image to the gateway, uploaded with `curl`.
 - [/graphics](../api/graphics.md): uploading and serving graphic files.

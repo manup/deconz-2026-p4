@@ -4,8 +4,8 @@
 <rect class="f-band" x="24" y="78" width="1052" height="134" rx="3"/>
 <text class="f-cap" x="32" y="92">ON THE AGENT'S MACHINE</text>
 <rect class="f-blk" x="36" y="108" width="236" height="56" rx="2"/>
-<text class="f-id" x="48" y="133">1  ask the user</text>
-<text class="f-sub" x="48" y="149">rooms, sizes, openings, devices</text>
+<text class="f-id" x="48" y="133">1  read the user's plan</text>
+<text class="f-sub" x="48" y="149">their image; ask what it lacks</text>
 <rect class="f-blk" x="300" y="108" width="236" height="56" rx="2"/>
 <text class="f-id" x="312" y="133">2  write the plan</text>
 <text class="f-sub" x="312" y="149">the text form, in millimetres</text>

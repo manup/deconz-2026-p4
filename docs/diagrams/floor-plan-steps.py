@@ -28,12 +28,12 @@ def build():
                    'only then sent to the gateway')
     pad = 12
 
-    # on the agent's machine: ask, write, compile, render, with the loop back
+    # on the agent's machine: read, write, compile, render, with the loop back
     ra = f.top + 30
     yl = ra + BH + 30                       # the loop's line
     b1 = yl + 18                            # the band's bottom
     f.band(X[0] - pad, ra - 30, X[3] + BW + pad - (X[0] - pad), b1 - (ra - 30), 'ON THE AGENT\'S MACHINE')
-    f.block(X[0], ra, BW, BH, '1  ask the user', 'rooms, sizes, openings, devices')
+    f.block(X[0], ra, BW, BH, '1  read the user\'s plan', 'their image; ask what it lacks')
     f.block(X[1], ra, BW, BH, '2  write the plan', 'the text form, in millimetres')
     f.block(X[2], ra, BW, BH, '3  compile and check', 'vgor makes the file')
     f.block(X[3], ra, BW, BH, '4  render and look', 'the user sees the picture', 'amb')
