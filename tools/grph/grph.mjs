@@ -6,13 +6,11 @@
 // style license a copy of which has been included with this distribution in
 // the LICENSE.txt file.
 
-/* The graphic files' CLI.
+/* A graphic file rendered to a picture, until vgor renders; vgor checks, compiles,
+   decompiles, puts and gets.
 
-     node tools/grph/grph.mjs check <file.grph>...
      node tools/grph/grph.mjs render <file.grph> <out.png> [--symbol <name>] [--input [<chain>:]<name>=<value>]...
                                      [--time <ms>] [--size <w>x<h>] [--dark] [--root <dir>]...
-     node tools/grph/grph.mjs put <file.grph> <name> --host <host:port> --key-file <file>
-     node tools/grph/grph.mjs get <name> <file.grph> --host <host:port> --key-file <file>
 
    An input's value is a number, true or false, xy:<x>,<y>, ct:<mired> or hs:<hue>,<sat>; it
    is given to every instance that has the input, or with a chain, 17/4:state/on=1, to
@@ -21,28 +19,25 @@
    the picture is what the page shows. --root is where another file an instance names is
    found: given more than once, the first root that holds the file; given none, the tree's
    graphics/. The pose is made in Node first, so a file that cannot be drawn fails here,
-   not in a blank picture. put checks a file as p4 will
-   and its references as p4 does not before it sends it. A key is read from its file, of
-   mode 600, never from the command line, and never written out. */
+   not in a blank picture. */
 
 import {spawnSync} from 'node:child_process';
-import {mkdtempSync, readFileSync, rmSync, statSync, writeFileSync, existsSync} from 'node:fs';
+import {mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
-import {isKey} from '../../webapp/js/api.js';
-import {FLAGS, checkReferences, read} from '../../webapp/js/grph.js';
+import {FLAGS, read} from '../../webapp/js/grph.js';
 import {createRunner, pose} from '../../webapp/js/grph-pose.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tree = resolve(here, '..', '..');
 const NAME_PATTERN = /^[a-z0-9-]+\/[a-z0-9-]+$/;
 
+/* JSON safe inside a <script>: no '<' to end it. */
 export function isName(text) {
     return text.length <= 64 && NAME_PATTERN.test(text);
 }
 
-/* JSON safe inside a <script>: no '<' to end it. */
 function embed(value) {
     return JSON.stringify(value).replace(/</g, '\\u003c');
 }
@@ -94,10 +89,6 @@ export function parseValue(text) {
         throw new Error(`the value ${text} is no number, true, false, xy:, ct: or hs:`);
 
     return n;
-}
-
-function readFile(path) {
-    return read(new Uint8Array(readFileSync(path)));
 }
 
 /* Every file the instances of `doc` name, and theirs, each read from the first of `roots`
@@ -201,41 +192,6 @@ if (box) paint(ctx, ops, fit(box, canvas.width, canvas.height, 16), theme);
         fail(`Chrome painted nothing: ${result.stderr || result.error}`);
 }
 
-async function transfer(command, opts) {
-    if (!opts.host || !opts['key-file'])
-        fail('--host and --key-file are needed');
-
-    if ((statSync(opts['key-file']).mode & 0o077) !== 0)
-        fail(`${opts['key-file']} may be read by others: make it mode 600`);
-
-    const key = readFileSync(opts['key-file'], 'utf8').trim();
-    const [a, b] = opts.rest;
-    const name = command === 'put' ? b : a;
-
-    if (!isKey(key))
-        fail(`${opts['key-file']} holds no key: 1 to 40 letters and digits`);
-
-    if (!isName(name))
-        fail(`${name} is no name of <kind>/<name>, 64 characters at most`);
-
-    if (command === 'put') {
-        const problems = checkReferences(read(new Uint8Array(readFileSync(a))));
-        if (problems.length > 0)
-            fail(`${a}: ${problems[0]}`);
-    }
-
-    const url = `http://${opts.host}/api/${key}/graphics/${name}`;
-    const response = command === 'put' ?
-        await fetch(url, {method: 'PUT', body: readFileSync(a), headers: {'Content-Type': 'application/octet-stream'}}) :
-        await fetch(url);
-
-    if (!response.ok)
-        fail(`${command} ${name}: ${response.status}`);
-
-    if (command === 'get')
-        writeFileSync(b, new Uint8Array(await response.arrayBuffer()));
-}
-
 async function main(argv) {
     const [command, ...args] = argv;
     const opts = options(args);
@@ -243,27 +199,11 @@ async function main(argv) {
 
     try {
         switch (command) {
-        case 'check': {
-            let bad = 0;
-            for (const path of opts.rest) {
-                const problems = checkReferences(readFile(path));
-                for (const p of problems)
-                    process.stderr.write(`${path}: ${p}\n`);
-                bad += problems.length;
-            }
-            if (bad > 0)
-                process.exit(1);
-            break;
-        }
         case 'render':
             render(a, b, opts);
             break;
-        case 'put':
-        case 'get':
-            await transfer(command, opts);
-            break;
         default:
-            fail('check, render, put or get; compile and decompile are vgor\'s');
+            fail('render; check, compile, decompile, put and get are vgor\'s');
         }
     } catch (error) {
         fail(error.message);
