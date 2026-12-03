@@ -129,6 +129,67 @@ test('the format\'s conformance cases: each refused file by its fault, each prob
     }
 });
 
+/* An input's value as a conformance case writes it: true, false, xy:x,y, ct:mired, hs:hue,sat or a number. */
+function caseValue(text) {
+    if (text === 'true' || text === 'false')
+        return text === 'true';
+
+    const [kind, rest] = text.split(':');
+    const n = rest === undefined ? [] : rest.split(',').map(Number);
+
+    if (kind === 'xy')
+        return {xy: n};
+    if (kind === 'ct')
+        return {ct: n[0]};
+    if (kind === 'hs')
+        return {hs: n};
+    return Number(text);
+}
+
+test('the format\'s conformance poses: each file\'s draw ops at its inputs and time, as they were made', () => {
+    const tree = new URL('../../', import.meta.url).pathname;
+    const lines = readFileSync(join(CONFORMANCE, 'poses.txt'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#'));
+    const drawsItself = (doc) => doc.paths.some((p) => !p.group) || doc.texts.some((t) => !t.group) ||
+        doc.instances.some((i) => !i.group) || doc.groups.some((g) => !g.parent && !(g.flags & 1));
+    const docs = new Map();
+    const resolve = (name) => {
+        if (!docs.has(name))
+            docs.set(name, read(new Uint8Array(readFileSync(join(GRAPHICS, name + '.grph')))));
+        return docs.get(name);
+    };
+    assert.ok(lines.length >= 40);
+
+    for (const line of lines) {
+        const [name, file, given, time, expected] = line.split('\t');
+        const doc = read(new Uint8Array(readFileSync(join(tree, file))));
+        const inputs = given === '-' ? [] : given.split(' ').map((pair) => {
+            const at = pair.indexOf('=');
+            const left = pair.slice(0, at);
+            const [chain, input] = left.includes(':') ? left.split(':') : [null, left];
+            return [chain, input, caseValue(pair.slice(at + 1))];
+        });
+        const prepare = (runner, chain) => {
+            for (const [c, n, v] of inputs) {
+                if (c === null || c === chain)
+                    runner.setInput(n, v, 0);
+            }
+            runner.tick(Number(time));
+            return runner;
+        };
+        const runners = new Map();
+        const options = {resolve, runnerFor: (chain, inst, d, s) => {
+            const k = chain.join('/');
+            if (!runners.has(k))
+                runners.set(k, prepare(createRunner(d, s, 0), k));
+            return runners.get(k);
+        }};
+        const symbol = drawsItself(doc) ? null : doc.symbols[0];
+        const ops = symbol ? pose(doc, {symbol}, prepare(createRunner(doc, symbol, 0), ''), Number(time), options) :
+            pose(doc, {drawing: true}, null, Number(time), options);
+        assert.deepEqual(JSON.parse(JSON.stringify(ops)), JSON.parse(expected), name);
+    }
+});
+
 test('a later version\'s longer records and its chunk of its own are read, their tails skipped', () => {
     const doc = switchDoc();
     const plain = write(doc);

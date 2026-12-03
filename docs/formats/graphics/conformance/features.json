@@ -1,0 +1,96 @@
+{
+  "grph": 0,
+  "points": {
+    "o": [0, 0],
+    "l1a": [5, 8], "l1b": [45, 8],
+    "l2a": [5, 14], "l2b": [45, 14],
+    "l3a": [5, 20], "l3b": [45, 20],
+    "l4a": [5, 26], "l4b": [45, 26],
+    "z1": [55, 5], "z2": [62, 25], "z3": [69, 5],
+    "z4": [76, 5], "z5": [83, 25], "z6": [90, 5],
+    "z7": [97, 5], "z8": [104, 25], "z9": [111, 5],
+    "c1": [10, 40], "c1e": [25, 40],
+    "c2": [40, 40], "c2e": [52, 40], "c2s": [40, 28],
+    "q1": [60, 45], "q1a": [70, 30], "q1b": [90, 60], "q1c": [100, 45],
+    "b1": [5, 55], "b2": [35, 55], "b3": [35, 75], "b4": [5, 75],
+    "h1": [12, 61], "h2": [28, 61], "h3": [28, 69], "h4": [12, 69],
+    "g1": [45, 55], "g2": [75, 55], "g3": [75, 85], "g4": [45, 85],
+    "r1": [85, 55], "r2": [115, 55], "r3": [115, 75], "r4": [85, 75],
+    "k1": [-6, -6], "k2": [6, -6], "k3": [6, 6], "k4": [-6, 6],
+    "cl1": [5, 80], "cl2": [40, 80], "cl3": [40, 95], "cl4": [5, 95],
+    "cc": [22, 87],
+    "t1": [52, 101], "t2": [86, 101], "t3": [118, 101], "t4": [52, 107],
+    "m1": [100, 30]
+  },
+  "styles": {
+    "solid": {"width": 1.2, "stroke": 0, "cap": "butt"},
+    "dashed": {"width": 1.2, "stroke": 2, "line": "dashed"},
+    "dotted": {"width": 1.2, "stroke": 6, "line": "dotted"},
+    "hair": {"width": 0, "stroke": 8},
+    "miter": {"width": 2, "stroke": 0, "join": "miter", "cap": "butt"},
+    "roundj": {"width": 2, "stroke": 2, "join": "round", "cap": "round"},
+    "bevel": {"width": 2, "stroke": 8, "join": "bevel", "cap": "square"},
+    "arc": {"width": 1.5, "stroke": 0, "cap": "round"},
+    "disc": {"width": 0.6, "stroke": 0, "fill": 5, "fillKind": "solid"},
+    "cubic": {"width": 1.5, "stroke": 6},
+    "holed": {"width": 0.4, "stroke": 0, "fill": 3, "fillKind": "solid"},
+    "hatched": {"width": 0.4, "stroke": 0, "fill": 2, "fillKind": "hatched"},
+    "glow": {"width": 0, "stroke": 0, "fill": 5, "fillKind": "glow", "line": "none"},
+    "ramp": {"width": 0.4, "stroke": 0, "fill": 1, "fillKind": "ramp"},
+    "square": {"width": 0.8, "stroke": 0, "fill": 1, "fillKind": "ramp"},
+    "clipped": {"width": 0, "stroke": 0, "fill": 6, "fillKind": "solid", "line": "none"},
+    "trimmed": {"width": 1.6, "stroke": 8, "cap": "round"}
+  },
+  "textStyles": {
+    "left": {"size": 4, "colour": 0, "weight": 400, "align": "left"},
+    "centre": {"size": 4, "colour": 2, "weight": 500, "align": "centre"},
+    "right": {"size": 4, "colour": 8, "weight": 600, "align": "right"},
+    "small": {"size": 3, "colour": 0, "weight": 400, "align": "left"}
+  },
+  "groups": {
+    "sq": {"symbol": true},
+    "clipgroup": {"clip": "clipshape", "opacity": 0.6},
+    "turned": {"symbol": true, "rotation": 30}
+  },
+  "paths": {
+    "line1": {"style": "solid", "start": "l1a", "segments": [["line", "l1b"]]},
+    "line2": {"style": "dashed", "start": "l2a", "segments": [["line", "l2b"]]},
+    "line3": {"style": "dotted", "start": "l3a", "segments": [["line", "l3b"]]},
+    "line4": {"style": "hair", "start": "l4a", "segments": [["line", "l4b"]]},
+    "zig1": {"style": "miter", "start": "z1", "segments": [["line", "z2"], ["line", "z3"]]},
+    "zig2": {"style": "roundj", "start": "z4", "segments": [["line", "z5"], ["line", "z6"]]},
+    "zig3": {"style": "bevel", "start": "z7", "segments": [["line", "z8"], ["line", "z9"]]},
+    "circle": {"style": "disc", "closed": true, "start": "c1e", "segments": [["circle", "c1"]]},
+    "quarter": {"style": "arc", "start": "c2e", "segments": [["arc", "c2s", "c2", "ccw"]]},
+    "wave": {"style": "cubic", "start": "q1", "segments": [["cubic", "q1a", "q1b", "q1c"]]},
+    "frame": {"style": "holed", "closed": true, "start": "b1",
+              "segments": [["line", "b2"], ["line", "b3"], ["line", "b4"], ["move", "h1"], ["line", "h4"], ["line", "h3"], ["line", "h2"]]},
+    "hatch": {"style": "hatched", "closed": true, "start": "g1", "segments": [["line", "g2"], ["line", "g3"], ["line", "g4"]]},
+    "glowing": {"style": "glow", "closed": true, "start": "g1", "segments": [["line", "g2"], ["line", "g3"], ["line", "g4"]], "order": 1},
+    "ramped": {"style": "ramp", "closed": true, "start": "r1", "segments": [["line", "r2"], ["line", "r3"], ["line", "r4"]]},
+    "sqpath": {"group": "sq", "style": "square", "closed": true, "start": "k1", "segments": [["line", "k2"], ["line", "k3"], ["line", "k4"]]},
+    "clipshape": {"style": "hair", "closed": true, "start": "cc", "segments": [["circle", "cl1"]]},
+    "clipfill": {"group": "clipgroup", "style": "clipped", "closed": true, "start": "cl1",
+                 "segments": [["line", "cl2"], ["line", "cl3"], ["line", "cl4"]]},
+    "trim": {"group": "turned", "style": "trimmed", "start": "o", "segments": [["line", [14, 0]]]}
+  },
+  "texts": {
+    "tleft": {"style": "left", "at": "t1", "text": "Küche left"},
+    "tcentre": {"style": "centre", "at": "t2", "text": "centre 500"},
+    "tright": {"style": "right", "at": "t3", "text": "right 600"},
+    "twrap": {"style": "small", "at": "t4", "maxWidth": 22, "text": "a label broken at its width"},
+    "tvalue": {"group": "sq", "style": "small", "at": [-6, 8], "text": "{} °C", "input": "state/temperature", "divisor": 100, "decimals": 1}
+  },
+  "instances": {
+    "sqa": {"symbol": "sq", "at": [85, 85], "rotation": 15},
+    "sqb": {"symbol": "sq", "at": [105, 85], "scale": 0.7, "mirror": "x"},
+    "turn1": {"symbol": "turner", "at": "m1"}
+  },
+  "symbols": {
+    "sq": {"root": "sq", "inputs": {"state/temperature": {"kind": "number", "min": -1000, "max": 4000, "initial": 2150},
+                                     "place": {"kind": "number", "min": 0, "max": 1000, "initial": 400}},
+           "drives": [["place", "square", "place"]]},
+    "turner": {"root": "turned", "inputs": {"trim": {"kind": "number", "min": 0, "max": 1000, "initial": 650}},
+               "drives": [["trim", "trim", "trimEnd"]]}
+  }
+}

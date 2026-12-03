@@ -1,0 +1,51 @@
+# A picture of the browser's painter in Chrome, Inter its font: name, file, size, time, theme, inputs.
+cover-curtain	graphics/cover/curtain.grph	320x320	0	light	-
+cover-roller-shutter	graphics/cover/roller-shutter.grph	320x320	0	light	-
+cover-venetian-blind	graphics/cover/venetian-blind.grph	320x320	0	light	-
+fan-ceiling	graphics/fan/ceiling.grph	320x320	0	light	-
+light-bulb-e14	graphics/light/bulb-e14.grph	320x320	0	light	-
+light-bulb-e27	graphics/light/bulb-e27.grph	320x320	0	light	-
+light-bulb-gu10	graphics/light/bulb-gu10.grph	320x320	0	light	-
+lock-door	graphics/lock/door.grph	320x320	0	light	-
+mark-climate	graphics/mark/climate.grph	320x320	0	light	-
+mark-device	graphics/mark/device.grph	320x320	0	light	-
+mark-gateway	graphics/mark/gateway.grph	320x320	0	light	-
+mark-light-level	graphics/mark/light-level.grph	320x320	0	light	-
+mark-light	graphics/mark/light.grph	320x320	0	light	-
+mark-motion	graphics/mark/motion.grph	320x320	0	light	-
+mark-plug	graphics/mark/plug.grph	320x320	0	light	-
+mark-repeater	graphics/mark/repeater.grph	320x320	0	light	-
+opening-casement	graphics/opening/casement.grph	320x320	0	light	-
+opening-door	graphics/opening/door.grph	320x320	0	light	-
+opening-window	graphics/opening/window.grph	320x320	0	light	-
+plan-ground	graphics/plan/ground.grph	320x320	0	light	-
+plug-eu-meter	graphics/plug/eu-meter.grph	320x320	0	light	-
+plug-power-strip	graphics/plug/power-strip.grph	320x320	0	light	-
+router-repeater	graphics/router/repeater.grph	320x320	0	light	-
+sensor-air-quality	graphics/sensor/air-quality.grph	320x320	0	light	-
+sensor-climate-round	graphics/sensor/climate-round.grph	320x320	0	light	-
+sensor-climate-square	graphics/sensor/climate-square.grph	320x320	0	light	-
+sensor-contact	graphics/sensor/contact.grph	320x320	0	light	-
+sensor-light-level	graphics/sensor/light-level.grph	320x320	0	light	-
+sensor-motion	graphics/sensor/motion.grph	320x320	0	light	-
+sensor-smoke	graphics/sensor/smoke.grph	320x320	0	light	-
+sensor-vibration	graphics/sensor/vibration.grph	320x320	0	light	-
+sensor-water-leak	graphics/sensor/water-leak.grph	320x320	0	light	-
+switch-button	graphics/switch/button.grph	320x320	0	light	-
+switch-dimmer	graphics/switch/dimmer.grph	320x320	0	light	-
+thermostat-radiator-valve	graphics/thermostat/radiator-valve.grph	320x320	0	light	-
+thermostat-wall	graphics/thermostat/wall.grph	320x320	0	light	-
+light-bulb-e27-on-hs	graphics/light/bulb-e27.grph	320x320	0	light	state/on=1 state/bri=220 state/colormode=hs:49000,200
+light-bulb-gu10-on-ct	graphics/light/bulb-gu10.grph	320x320	0	light	state/on=1 state/bri=254 state/colormode=ct:175
+light-bulb-e14-on-xy	graphics/light/bulb-e14.grph	320x320	0	light	state/on=1 state/bri=128 state/colormode=xy:0.458,0.41
+sensor-motion-seen	graphics/sensor/motion.grph	320x320	0	light	state/presence=1 state/temperature=2150
+cover-venetian-blind-half	graphics/cover/venetian-blind.grph	320x320	0	light	state/lift=80 state/tilt=45
+plug-eu-meter-on	graphics/plug/eu-meter.grph	320x320	0	light	state/on=1 state/power=260
+opening-door-open	graphics/opening/door.grph	320x320	400	light	state/open=1
+fan-ceiling-spinning	graphics/fan/ceiling.grph	320x320	700	light	state/speed=3
+switch-dimmer-pressed	graphics/switch/dimmer.grph	320x320	120	light	state/buttonevent=2001
+thermostat-radiator-valve-open	graphics/thermostat/radiator-valve.grph	320x320	0	light	config/heatsetpoint=2300 state/temperature=1980 state/valve=80
+sensor-water-leak-wet	graphics/sensor/water-leak.grph	320x320	900	light	state/water=1
+features	docs/formats/graphics/conformance/features.grph	960x880	0	light	-
+features-dark	docs/formats/graphics/conformance/features.grph	960x880	0	dark	-
+plan-ground-dark	graphics/plan/ground.grph	640x480	0	dark	-
