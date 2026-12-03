@@ -12,7 +12,7 @@
 #include "u_sstream_ex.h"
 #include "api_write_inner.h"
 
-#define API_WRITE_PERMIT_MAX 254          /* one Mgmt_Permit_Joining_req's longest; legacy opens again past it */
+#define API_WRITE_PERMIT_MAX 254          /* one Mgmt_Permit_Joining_req's longest; deCONZ v2 opens again past it */
 #define API_WRITE_UNLOCK_MAX 600          /* legacy's MAX_UNLOCK_GATEWAY_TIME */
 
 /* A key's seconds, 0 to max; else legacy's invalid value, the value as it was given, its first

@@ -1137,7 +1137,7 @@ static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
         {
             Device_OnPolled(&s_coreActor.devices, &polled, nowMs);
 
-            /* legacy moves a zone's enrolment on a poll while a search is open */
+            /* deCONZ v2 moves a zone's enrolment on a poll while a search is open */
             if (CoreActor_PermitLeft() > 0)
                 ZclServer_Enroll(&s_coreActor.zclServer, Model_ByAddress(&s_coreActor.model, polled.networkAddress),
                                  nowMs);
