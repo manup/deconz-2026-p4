@@ -145,6 +145,13 @@ DcStatus Pl_FileRemove(const char *path)
     return DC_ERR_UNSUPPORTED;
 }
 
+DcStatus Pl_FileIsPrivate(const char *path, int *isPrivate)
+{
+    (void)path;
+    *isPrivate = 0;
+    return DC_ERR_UNSUPPORTED;
+}
+
 DcStatus Pl_DirOpen(PlDir *dir, const char *path)
 {
     (void)path;

@@ -13,6 +13,15 @@
 
 #include "pl_net.h"
 
+DcStatus Pl_AddressResolve(const char *name, uint32_t length, uint16_t port, PlAddress *out)
+{
+    (void)name;
+    (void)length;
+    (void)port;
+    (void)out;
+    return DC_ERR_UNSUPPORTED;
+}
+
 DcStatus Pl_AddressParse(const char *text, uint32_t length, uint16_t port, PlAddress *out)
 {
     (void)text;

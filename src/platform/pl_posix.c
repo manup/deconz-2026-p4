@@ -489,6 +489,19 @@ DcStatus Pl_FileRemove(const char *path)
     return DC_ERR_IO;
 }
 
+DcStatus Pl_FileIsPrivate(const char *path, int *isPrivate)
+{
+    struct stat st;
+
+    *isPrivate = 0;
+
+    if (stat(path, &st) != 0)
+        return DC_ERR_NOT_FOUND;
+
+    *isPrivate = (st.st_mode & 077) == 0;
+    return DC_OK;
+}
+
 DcStatus Pl_LibraryOpen(PlLibrary *out, const char *path)
 {
     out->handle = dlopen(path, RTLD_NOW | RTLD_LOCAL);

@@ -17,8 +17,8 @@
    Every socket is non-blocking: an accept, a read or a write that would wait answers
    DC_ERR_WOULD_BLOCK, and Pl_Poll waits on many sockets at once, with a timeout, which is
    how a thread that serves them waits. A peer's close is DC_ERR_CLOSED, never a signal.
-   Addresses are numeric, IPv4 or IPv6: nothing here asks a name server. The caller owns
-   every struct; nothing is allocated. */
+   Addresses are numeric, IPv4 or IPv6; Pl_AddressResolve alone asks the system's resolver
+   for a name, and waits for it. The caller owns every struct; nothing is allocated. */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -66,6 +66,10 @@ typedef struct PlInterface
 /* A numeric address, "127.0.0.1" or "::1", length octets of text, with port: DC_ERR_INVALID
    when it is neither. */
 DcStatus Pl_AddressParse(const char *text, uint32_t length, uint16_t port, PlAddress *out);
+/* A host's name, or a numeric address, length octets of text, as an address with port: the
+   system resolver's first answer, IPv4 or IPv6, waited for. DC_ERR_NOT_FOUND when the name
+   has none, DC_ERR_INVALID for no name. */
+DcStatus Pl_AddressResolve(const char *name, uint32_t length, uint16_t port, PlAddress *out);
 /* "a.b.c.d:port" or "[v6]:port", terminated: DC_ERR_NO_SPACE when cap is too small. */
 DcStatus Pl_AddressText(const PlAddress *address, char *out, uint32_t cap);
 
