@@ -10,7 +10,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BACKOFF_MS, ChangeStream, DEFAULT_PLAN, LINK_CLASSID, bindingsOf, devicesBoundElsewhere, planShown, plansOf, withDevices, callsOf, changeOf, createMissed, graphicOf, heardOf, inputsFor,
+import {BACKOFF_MS, ChangeStream, DEFAULT_PLAN, LINK_CLASSID, bindingsOf, devicesBound, devicesBoundElsewhere, planShown, plansOf, withDevices, callsOf, changeOf, createMissed, graphicOf, heardOf, inputsFor,
         inputsOf, isDrawnOn, isGraphicName, isLit, isReachChange, isUnreachable, listingOf, planFiles, reachableOf, summaryOf,
         isSwitchable, unreachableDevices, withChange} from '../js/plan.js';
 
@@ -359,4 +359,10 @@ test('the devices bound on another plan: placed there, so not this plan\'s to li
                      ['000b57fffe265680', '000b57fffec31164']);
     assert.deepEqual([...devicesBoundElsewhere(links, 'home/upper', known)], ['000b57fffe13053f']);
     assert.equal(devicesBoundElsewhere(null, 'home/ground', known).size, 0);
+});
+
+test('the devices this plan\'s pictures follow, a fan drawn as itself among them', () => {
+    const known = new Map([['/lights/3', {uniqueid: '00:12:4b:00:00:00:00:03-01'}], ['/sensors/4', {uniqueid: 'nope'}]]);
+    const bound = new Map([['30', ['/lights/3']], ['31', ['/sensors/4', '/lights/9']]]);
+    assert.deepEqual([...devicesBound(bound, known)], ['00124b0000000003']);
 });

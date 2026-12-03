@@ -124,6 +124,22 @@ export function devicesBoundElsewhere(links, name, known) {
     return out;
 }
 
+/* The devices any instance of bindings follows, by the keys of their lights and sensors as
+   heard (known): a ceiling fan drawn as a picture, not a mark, has its place too. */
+export function devicesBound(bindings, known) {
+    const out = new Set();
+
+    for (const resources of bindings.values()) {
+        for (const r of resources) {
+            const key = deviceKeyOf(known.get(r));
+            if (key)
+                out.add(key);
+        }
+    }
+
+    return out;
+}
+
 /* bindings with each device's address in place of the lights and sensors heard of that
    device (known: '/lights/8' → the resource), in its sub-devices' order; a device not heard
    yet follows nothing until it is. A resource named twice is followed once. */

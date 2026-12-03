@@ -51,7 +51,7 @@
 
 import * as view from '../views/plan.js';
 import {read} from '../grph.js';
-import {ChangeStream, DEFAULT_PLAN, bindingsOf, callsOf, devicesBoundElsewhere, planShown, plansOf, withDevices, createMissed, heardOf, inputsFor, isDrawnOn, isLit, isSwitchable, isUnreachable,
+import {ChangeStream, DEFAULT_PLAN, bindingsOf, callsOf, devicesBound, devicesBoundElsewhere, planShown, plansOf, withDevices, createMissed, heardOf, inputsFor, isDrawnOn, isLit, isSwitchable, isUnreachable,
         planFiles, summaryOf, withChange} from '../plan.js';
 import {DEVICE_MARK, MARK_FILES, deviceResources, markDevices, marksOf, withMarks} from '../places.js';
 import {createPlanPlaces} from '../plan-places.js';
@@ -266,8 +266,10 @@ export const page = {
         function bindFile() {
             fileBindings = withDevices(fileLinks, known);
             fileDevices = markDevices(fileDoc, fileBindings, known);
-            /* a device bound on another floor's plan is placed there, so not listed as unplaced here */
-            const marked = new Set([...fileDevices.values(), ...devicesBoundElsewhere(allLinks, planName, known)]);
+            /* a device bound to any of this plan's pictures, or on another floor's plan, has its
+               place, so is not listed as unplaced here */
+            const marked = new Set([...fileDevices.values(), ...devicesBound(fileBindings, known),
+                                    ...devicesBoundElsewhere(allLinks, planName, known)]);
             places.setNetwork({devices: snapshot, coordinator, marked});
         }
 
