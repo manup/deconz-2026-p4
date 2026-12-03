@@ -19,6 +19,7 @@
 #include "dc_mem.h"
 #include "grph_text.h"
 #include "grph_text_inner.h"
+#include "jsjson.h"
 #include "u_sstream_ex.h"
 
 #define TEST_ARENA_SIZE (4u * 1024u * 1024u)
@@ -26,19 +27,19 @@
 ARENA_STORAGE(s_storage, TEST_ARENA_SIZE);
 static Arena s_arena;
 
-static int testJson(const char *text, GrphJson *json)
+static int testJson(const char *text, JsJson *json)
 {
     Arena_Reset(&s_arena);
-    return GrphTextJson_Parse(json, DcStr_Bounded(text, 4096), &s_arena) == DC_OK;
+    return JsJson_Parse(json, DcStr_Bounded(text, 4096), &s_arena) == DC_OK;
 }
 
 static int testStringIs(const char *json, const char *expected)
 {
-    GrphJson parsed;
+    JsJson parsed;
     DcStr out;
 
     return testJson(json, &parsed) &&
-           GrphTextJson_String(&parsed, GrphTextJson_At(&parsed, 0, 0), &s_arena, &out) == DC_OK &&
+           JsJson_String(&parsed, JsJson_At(&parsed, 0, 0), &s_arena, &out) == DC_OK &&
            DcStr_EqualText(out, expected);
 }
 
@@ -53,24 +54,24 @@ static void testStrings(void)
 
 static void testValues(void)
 {
-    GrphJson json;
+    JsJson json;
     double number;
     uint32_t object;
 
     CHECK(testJson("{\"a\": 0, \"b\": \"\", \"c\": [], \"d\": null, \"e\": 2.5, \"f\": false, \"g\": \"x\"}", &json),
           "an object of each kind of value");
-    object = GrphTextJson_Root(&json);
-    CHECK(!GrphTextJson_IsTruthy(&json, GrphTextJson_Member(&json, object, "a")) &&
-              !GrphTextJson_IsTruthy(&json, GrphTextJson_Member(&json, object, "b")) &&
-              GrphTextJson_IsTruthy(&json, GrphTextJson_Member(&json, object, "c")) &&
-              !GrphTextJson_IsTruthy(&json, GrphTextJson_Member(&json, object, "d")) &&
-              !GrphTextJson_IsTruthy(&json, GrphTextJson_Member(&json, object, "f")) &&
-              !GrphTextJson_IsTruthy(&json, GrphTextJson_Member(&json, object, "z")),
+    object = JsJson_Root(&json);
+    CHECK(!JsJson_IsTruthy(&json, JsJson_Member(&json, object, "a")) &&
+              !JsJson_IsTruthy(&json, JsJson_Member(&json, object, "b")) &&
+              JsJson_IsTruthy(&json, JsJson_Member(&json, object, "c")) &&
+              !JsJson_IsTruthy(&json, JsJson_Member(&json, object, "d")) &&
+              !JsJson_IsTruthy(&json, JsJson_Member(&json, object, "f")) &&
+              !JsJson_IsTruthy(&json, JsJson_Member(&json, object, "z")),
           "0, \"\", null, false and a missing member false; an empty array true");
-    CHECK(GrphTextJson_Number(&json, GrphTextJson_Member(&json, object, "e"), &number) && number == 2.5,
+    CHECK(JsJson_Number(&json, JsJson_Member(&json, object, "e"), &number) && number == 2.5,
           "a number read");
-    CHECK(GrphTextJson_Count(&json, object) == 7 && GrphTextJson_Type(&json, GrphTextJson_Member(&json, object, "c")) ==
-                                                         GRPH_JSON_ARRAY,
+    CHECK(JsJson_Count(&json, object) == 7 && JsJson_Type(&json, JsJson_Member(&json, object, "c")) ==
+                                                         JSJSON_ARRAY,
           "members counted, their types");
     CHECK(!testJson("{\"a\": }", &json) && !testJson("[1, 2", &json), "a text that is no JSON refused");
 }
@@ -81,7 +82,7 @@ static int testNumberIs(double value, const char *expected)
     U_SStream ss;
 
     U_sstream_init(&ss, text, sizeof(text));
-    GrphTextJson_PutNumber(&ss, value);
+    JsJson_PutNumber(&ss, value);
     return DcStr_Equal(DcStr_Make(text, U_sstream_pos(&ss)), DcStr_Bounded(expected, 64));
 }
 
@@ -100,7 +101,7 @@ static void testStringOut(void)
     U_SStream ss;
 
     U_sstream_init(&ss, text, sizeof(text));
-    GrphTextJson_PutString(&ss, DC_STR("a\"\\\n\x01\xc2\xb0"));
+    JsJson_PutString(&ss, DC_STR("a\"\\\n\x01\xc2\xb0"));
     CHECK(DcStr_Equal(DcStr_Make(text, U_sstream_pos(&ss)), DC_STR("\"a\\\"\\\\\\n\\u0001\xc2\xb0\"")),
           "a string escaped as JSON.stringify escapes it, UTF-8 left as it is");
 }

@@ -9,10 +9,16 @@ deconz_target_rules(vgor_grph)
 add_library(vgor_cj STATIC ${PROJECT_SOURCE_DIR}/vendor/cj/cj.c)
 target_include_directories(vgor_cj PUBLIC ${PROJECT_SOURCE_DIR}/vendor/cj)
 
-add_library(vgor_grph_text STATIC src/grph_text/grph_text_json.c src/grph_text/grph_text_compile.c
+add_library(vgor_jsjson STATIC src/jsjson/jsjson_read.c src/jsjson/jsjson_write.c)
+target_include_directories(vgor_jsjson PUBLIC src/jsjson)
+target_link_libraries(vgor_jsjson PUBLIC vgor_cj deconz_platform)
+deconz_target_rules(vgor_jsjson)
+
+add_library(vgor_grph_text STATIC src/grph_text/grph_text_value.c src/grph_text/grph_text_names.c
+    src/grph_text/grph_text_drawing.c src/grph_text/grph_text_behaviour.c src/grph_text/grph_text_compile.c
     src/grph_text/grph_text_decompile.c)
 target_include_directories(vgor_grph_text PUBLIC src/grph_text)
-target_link_libraries(vgor_grph_text PUBLIC vgor_grph vgor_cj deconz_platform)
+target_link_libraries(vgor_grph_text PUBLIC vgor_grph vgor_jsjson)
 deconz_target_rules(vgor_grph_text)
 
 add_library(vgor_program STATIC src/vgor/vgor_run.c src/vgor/vgor_check.c src/vgor/vgor_text.c src/vgor/vgor_say.c)

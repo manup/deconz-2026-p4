@@ -111,7 +111,7 @@ static void grphClose(GrphWriter *w, char bracket)
 static void grphKeyText(GrphWriter *w, DcStr name)
 {
     grphItem(w);
-    GrphTextJson_PutString(&w->ss, name);
+    JsJson_PutString(&w->ss, name);
     U_sstream_put_str(&w->ss, ": ");
     w->isAfterKey = 1;
 }
@@ -124,13 +124,13 @@ static void grphKey(GrphWriter *w, const char *name)
 static void grphNumber(GrphWriter *w, double value)
 {
     grphItem(w);
-    GrphTextJson_PutNumber(&w->ss, value);
+    JsJson_PutNumber(&w->ss, value);
 }
 
 static void grphString(GrphWriter *w, DcStr text)
 {
     grphItem(w);
-    GrphTextJson_PutString(&w->ss, text);
+    JsJson_PutString(&w->ss, text);
 }
 
 static void grphWord(GrphWriter *w, const char *word)

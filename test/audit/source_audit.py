@@ -73,7 +73,8 @@ TEXT_WALKS = [
 # tools/vgor/src/ and, of src/, base and platform alone. vendor/ headers are below them all.
 VGOR_INCLUDES = {
     "grph": {"base"},
-    "grph_text": {"grph", "base", "platform"},
+    "jsjson": {"base", "platform"},
+    "grph_text": {"grph", "jsjson", "base", "platform"},
     "vgor": {"grph", "grph_text", "base", "platform"},
 }
 VGOR_P4_LAYERS = {"base", "platform"}
