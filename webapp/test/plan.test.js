@@ -10,7 +10,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BACKOFF_MS, ChangeStream, LINK_CLASSID, bindingsOf, callsOf, changeOf, createMissed, graphicOf, heardOf, inputsFor,
+import {BACKOFF_MS, ChangeStream, DEFAULT_PLAN, LINK_CLASSID, bindingsOf, planShown, plansOf, callsOf, changeOf, createMissed, graphicOf, heardOf, inputsFor,
         inputsOf, isDrawnOn, isGraphicName, isLit, isReachChange, isUnreachable, listingOf, planFiles, reachableOf, summaryOf,
         isSwitchable, unreachableDevices, withChange} from '../js/plan.js';
 
@@ -293,4 +293,30 @@ test('a change says whether its resource is reachable, in its state or its confi
     assert.equal(isReachChange({state: null, config: {reachable: true}}), true);
     assert.equal(isReachChange({state: {on: true, bri: 3}, config: null}), false);
     assert.equal(isReachChange({state: null, config: null}), false);
+});
+
+test('the files shown as plans: a link naming a file alone, its name the title, in the links\' order', () => {
+    const links = {
+        12: {name: 'Upstairs', classid: LINK_CLASSID, links: ['/graphics/home/upstairs']},
+        3: {name: 'Ground floor', classid: LINK_CLASSID, links: ['/graphics/home/ground']},
+        4: {name: 'lamp', classid: LINK_CLASSID, links: ['/graphics/home/ground/20', '/lights/8']},
+        5: {name: 'other class', classid: 1, links: ['/graphics/home/cellar']},
+        6: {name: 'again', classid: LINK_CLASSID, links: ['/graphics/home/ground']},
+        7: {name: '', classid: LINK_CLASSID, links: ['/graphics/home/attic']},
+        8: {name: 'no name', classid: LINK_CLASSID, links: ['/graphics/Bad Name']},
+    };
+    assert.deepEqual(plansOf(links), [{file: 'home/ground', title: 'Ground floor'}, {file: 'home/attic', title: 'home/attic'},
+                                      {file: 'home/upstairs', title: 'Upstairs'}]);
+    assert.deepEqual(plansOf(null), []);
+    assert.equal(bindingsOf(links, 'home/ground').get('20')[0], '/lights/8', 'a binding still read beside them');
+    assert.equal(bindingsOf(links, 'home/ground').size, 1, 'a plan\'s link no binding');
+});
+
+test('the plan shown: the one chosen last while it is a plan, else the first, else the shipped one', () => {
+    const plans = [{file: 'home/ground', title: 'G'}, {file: 'home/upstairs', title: 'U'}];
+    assert.equal(planShown(plans, 'home/upstairs'), 'home/upstairs');
+    assert.equal(planShown(plans, 'home/gone'), 'home/ground');
+    assert.equal(planShown(plans, ''), 'home/ground');
+    assert.equal(planShown([], 'home/upstairs'), DEFAULT_PLAN);
+    assert.equal(DEFAULT_PLAN, 'plan/ground');
 });

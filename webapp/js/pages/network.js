@@ -51,7 +51,7 @@ import {buildNetwork, keyOf, layoutNetwork, tablesToRead} from '../network.js';
 import {read} from '../grph.js';
 import {bindingsOf, changeOf, createMissed, heardOf, isReachChange, listingOf, unreachableDevices, withChange} from '../plan.js';
 import {gatewayPlace, markPlaces} from '../places.js';
-import {PLAN} from './plan.js';
+import {shownPlan} from './plan.js';
 
 const READ_AGAIN_MS = 60000;
 const UNREAD_AGAIN_MS = 10000;          /* p4 reads the coordinator's 30 s after its start */
@@ -288,8 +288,10 @@ export const page = {
                 return async () => {
                     planAsked = true;
                     try {
-                        const plan = read(await api.graphic(PLAN));
-                        const held = markPlaces(plan, bindingsOf(await api.resourceLinks(), PLAN), known);
+                        const links = await api.resourceLinks();
+                        const name = shownPlan(links);
+                        const plan = read(await api.graphic(name));
+                        const held = markPlaces(plan, bindingsOf(links, name), known);
                         planPlaces = {held, origin: gatewayPlace(plan)};
                         layOutAgain();
                     } catch (failed) {

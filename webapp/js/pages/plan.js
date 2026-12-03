@@ -51,7 +51,7 @@
 
 import * as view from '../views/plan.js';
 import {read} from '../grph.js';
-import {ChangeStream, bindingsOf, callsOf, createMissed, heardOf, inputsFor, isDrawnOn, isLit, isSwitchable, isUnreachable,
+import {ChangeStream, DEFAULT_PLAN, bindingsOf, callsOf, planShown, plansOf, createMissed, heardOf, inputsFor, isDrawnOn, isLit, isSwitchable, isUnreachable,
         planFiles, summaryOf, withChange} from '../plan.js';
 import {DEVICE_MARK, MARK_FILES, deviceResources, markDevices, marksOf, withMarks} from '../places.js';
 import {createPlanPlaces} from '../plan-places.js';
@@ -79,7 +79,30 @@ function storeNames(isShown) {
     }
 }
 
-export const PLAN = 'plan/ground';
+const PLAN_KEY = 'p4.plan.file';
+
+/* The plan chosen last on this browser, '' when none. */
+function planStored() {
+    try {
+        return window.localStorage.getItem(PLAN_KEY) || '';
+    } catch {
+        return '';
+    }
+}
+
+function storePlan(file) {
+    try {
+        window.localStorage.setItem(PLAN_KEY, file);
+    } catch {
+        /* a private window: the choice lasts the page */
+    }
+}
+
+/* The plan the page shows of the resource links: the one chosen last while it is one,
+   else the first a link names, else the plan p4 ships. */
+export function shownPlan(links) {
+    return planShown(plansOf(links), planStored());
+}
 
 export const page = {
     id: 'plan',
@@ -97,7 +120,8 @@ export const page = {
         let loadedFor = -1;             /* the key's version the plan was read with */
         let loading = 0;                /* counted up each load: a load overtaken drops what it read */
         let isLoaded = false;
-        let names = new Set([PLAN]);    /* the plan's and every file's it names; the plan's before it is read */
+        let planName = DEFAULT_PLAN;    /* the file shown as the plan */
+        let names = new Set([planName]); /* the plan's and every file's it names; the plan's before it is read */
         let fileDevices = new Map();    /* a file mark's chain → its device's key */
         let devices = new Map();        /* a bound mark's chain → its device's key, an added mark's too */
         let gateway = null;             /* the gateway mark's chain */
@@ -153,6 +177,10 @@ export const page = {
                 drawPanel();
             },
             onNames: storeNames,
+            onPlan(file) {
+                storePlan(file);
+                load();
+            },
         });
 
         /* One row a set of resources: its name, its state in the few words the map uses, and
@@ -423,7 +451,7 @@ export const page = {
 
         /* The plan and every file it names, and every mark a device may be drawn with. */
         async function files() {
-            const found = await planFiles((name) => api.graphic(name).then(read), PLAN, MARK_FILES);
+            const found = await planFiles((name) => api.graphic(name).then(read), planName, MARK_FILES);
             names = found.names;
             return found;
         }
@@ -439,9 +467,13 @@ export const page = {
             }
 
             try {
+                const links = await api.resourceLinks();
+                const plans = plansOf(links);
+                planName = planShown(plans, planStored());
+                drawing.setPlans(plans, planName);
                 const {plan, resolve} = await files();
                 /* without /config the plan is drawn all the same, its gateway mark not moved */
-                const [links, config] = await Promise.all([api.resourceLinks(), api.config().catch(() => null)]);
+                const config = await api.config().catch(() => null);
                 await hear();
 
                 if (mine !== loading)
@@ -449,7 +481,7 @@ export const page = {
 
                 fileDoc = plan;
                 resolveFile = resolve;
-                fileBindings = bindingsOf(links, PLAN);
+                fileBindings = bindingsOf(links, planName);
                 gateway = (marksOf(plan).find((m) => m.item.file === 'mark/gateway') || {}).chain || null;
                 coordinator = keyOf(config && config.bridgeid);
                 bindFile();

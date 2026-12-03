@@ -106,7 +106,7 @@ const NAMES_MS = 220;                   /* the names going or coming, the state 
 const NAME_PX = 15;                     /* the state's line below the name's */
 const LINE_PX = 14;                     /* a label's last line */
 
-export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reducedMotion}) {
+export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, onPlan, reducedMotion}) {
     const canvas = h('canvas', {class: 'plan-canvas', role: 'img', tabindex: '0',
                                 'aria-label': 'Floor plan. Arrow keys move it, plus and minus zoom, 0 shows every room.'});
     /* a control's face: an icon, or the names' letters */
@@ -145,7 +145,14 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
     const panel = h('aside', {class: 'net-panel plan-panel', 'aria-label': 'Plan details'});
     const side = h('div', {class: 'plan-side'}, panel);
     const figure = h('div', {class: 'plan-figure'}, frameBox, side);
-    const layout = h('div', {class: 'plan-body'}, h('div', {class: 'plan-rail'}, ...rail.elements), figure);
+    /* the plans to choose among, shown when there are two or more */
+    const planPicker = h('select', {class: 'field plan-picker', 'aria-label': 'Plan'});
+    const planLabel = h('label', {class: 'plan-pick', hidden: true}, h('span', {class: 'visually-hidden'}, 'Plan'), planPicker);
+    planPicker.addEventListener('change', () => {
+        if (onPlan)
+            onPlan(planPicker.value);
+    });
+    const layout = h('div', {class: 'plan-body'}, h('div', {class: 'plan-rail'}, planLabel, ...rail.elements), figure);
     side.inert = true;
     root.append(note, layout, says);
     namesButton.setAttribute('aria-pressed', 'true');
@@ -1169,6 +1176,14 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, reduce
             doc = planDoc;
             request();
             railSoon();
+        },
+
+        /* The plans to choose among, [{file, title}], and the one shown: a choice above the
+           rooms when there are two or more. */
+        setPlans(plans, shownFile) {
+            planPicker.replaceChildren(...plans.map((p) => h('option', {value: p.file}, p.title)));
+            planPicker.value = shownFile;
+            planLabel.hidden = plans.length < 2;
         },
 
         /* The devices not on the plan, [{key, name}], as rows above the rooms'. */

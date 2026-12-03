@@ -27,7 +27,8 @@ device's place on the map and the coordinator's, kept while the preview runs, a 
 values then show as a light's reports would: on and off a second later, a brightness or
 a colour temperature in steps over three seconds.
 
-The Plan page's calls: GET /api/<key>/graphics/<kind>/<name>, the tree's graphics/ files;
+The Plan page's calls: GET /api/<key>/graphics/<kind>/<name>, the tree's graphics/ files and
+the format page's examples; two plans, the ground floor and the example house, by links;
 GET /lights, /sensors and /resourcelinks of made-up devices like the bench's, each bound to
 its instance of plan/ground by a link of class 15001, the windows and the door to none. Four
 devices more have no instance: a motion sensor and a blind, pinned, which the plan draws with
@@ -57,6 +58,7 @@ import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2] / "webapp"
 GRAPHICS = ROOT.parent / "graphics"
+EXAMPLES = ROOT.parent / "docs" / "formats" / "graphics"
 GRAPHIC_NAME = re.compile(r"^[a-z0-9-]+/[a-z0-9-]+$")
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8"}
 START = time.monotonic()
@@ -163,6 +165,11 @@ PLAN_LINKS = {
         (309, ["/sensors/9", "/sensors/10", "/sensors/11"]), (304, ["/sensors/4", "/sensors/5"]),
         (312, ["/sensors/12"])])
 }
+# the files shown as plans: a link naming a file alone, its name the plan's title
+PLAN_LINKS["20"] = {"classid": 15001, "description": "", "name": "Ground floor", "owner": KEY, "recycle": False,
+                    "type": "Link", "links": ["/graphics/plan/ground"]}
+PLAN_LINKS["21"] = {"classid": 15001, "description": "", "name": "Example house", "owner": KEY, "recycle": False,
+                    "type": "Link", "links": ["/graphics/example/house"]}
 # each sensor says it answers, as deCONZ v2's do in their config; the daylight, the gateway's
 # own, says nothing of it, as on a real gateway
 for sensor in PLAN["sensors"].values():
@@ -577,6 +584,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if len(parts) == 5 and parts[0] == "api" and parts[1] == KEY and parts[2] == "graphics":
             name = parts[3] + "/" + parts[4]
             file = GRAPHICS / (name + ".grph")
+            if not file.is_file():
+                file = EXAMPLES / (name + ".grph")
             if GRAPHIC_NAME.fullmatch(name) and file.is_file():
                 self.answer(200, file.read_bytes(), "application/octet-stream")
             else:

@@ -35,6 +35,42 @@ export function isSwitchable(resource) {
     return Boolean(resource && resource.state && typeof resource.state.on === 'boolean');
 }
 
+/* The plan shown when no resource link names one: the plan p4 ships. */
+export const DEFAULT_PLAN = 'plan/ground';
+
+/* The files shown as plans: each resource link of a graphic whose first link is a file's
+   own address, '/graphics/plan/upstairs', and no instance's, its name the plan's title:
+   [{file, title}] in their links' ids' order, a file named twice once. */
+export function plansOf(links) {
+    const out = [];
+    const seen = new Set();
+    const entries = Object.entries(links || {}).sort(([a], [b]) => (Number(a) - Number(b)) || (a < b ? -1 : a > b ? 1 : 0));
+
+    for (const [, link] of entries) {
+        if (!link || link.classid !== LINK_CLASSID || !Array.isArray(link.links) || typeof link.links[0] !== 'string')
+            continue;
+
+        const file = link.links[0].startsWith('/graphics/') ? link.links[0].slice('/graphics/'.length) : '';
+
+        if (!isGraphicName(file) || seen.has(file))
+            continue;
+
+        seen.add(file);
+        out.push({file, title: typeof link.name === 'string' && link.name ? link.name : file});
+    }
+
+    return out;
+}
+
+/* The plan to show: the one chosen last while it still is a plan, else the first plan,
+   else the plan p4 ships. */
+export function planShown(plans, remembered) {
+    if (plans.some((p) => p.file === remembered))
+        return remembered;
+
+    return plans.length > 0 ? plans[0].file : DEFAULT_PLAN;
+}
+
 /* Each bound instance of the plan `name` by its chain, '108' or '17/4': the resources
    it follows, '/lights/8', in their links' order. */
 export function bindingsOf(links, name) {
