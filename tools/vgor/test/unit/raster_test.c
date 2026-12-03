@@ -178,6 +178,8 @@ static RasterStroke testStroke(double width, RasterCap cap, RasterJoin join)
 
 static void testStrokes(void)
 {
+    static const double dashed[2] = { 4.0, 4.0 };
+    static const double dotted[2] = { 0.0, 8.0 };
     RasterStroke stroke = testStroke(4.0, RASTER_CAP_BUTT, RASTER_JOIN_MITER);
 
     testStroked(&stroke, 10, 20, 30, 20, 80.0, "a butt line, its length by its width");
@@ -188,8 +190,7 @@ static void testStrokes(void)
     testStroked(&stroke, 10, 10, 30, 40, 4.0 * 36.0555 + TEST_PI * 4.0, "a slant");
 
     stroke = testStroke(2.0, RASTER_CAP_BUTT, RASTER_JOIN_MITER);
-    stroke.dashes[0] = 4.0;
-    stroke.dashes[1] = 4.0;
+    stroke.dashes = dashed;
     stroke.dashCount = 2;
     testStroked(&stroke, 10, 20, 50, 20, 40.0, "dashes, on half the length");
     CHECK(testAlpha(12, 20) == 255 && testAlpha(16, 20) == 0 && testAlpha(20, 20) == 255, "on, off, on");
@@ -201,8 +202,7 @@ static void testStrokes(void)
     testStroked(&stroke, 10, 20, 50, 20, 40.0, "an odd count given twice");
 
     stroke = testStroke(4.0, RASTER_CAP_ROUND, RASTER_JOIN_MITER);
-    stroke.dashes[0] = 0.0;
-    stroke.dashes[1] = 8.0;
+    stroke.dashes = dotted;
     stroke.dashCount = 2;
     testStroked(&stroke, 10, 20, 50, 20, 6.0 * TEST_PI * 4.0, "dots: dashes of no length, round");
     stroke.cap = RASTER_CAP_BUTT;

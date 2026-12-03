@@ -21,7 +21,7 @@ typedef struct RasterStroking
     const RasterStroke *stroke;
     RasterLine *out;
     double half;
-    double dashes[2u * RASTER_DASHES_MAX];
+    double *dashes;
     uint32_t dashCount;
     double period;
     RasterPoint *piece;
@@ -391,8 +391,16 @@ static int rasterDashes(RasterStroking *s)
     s->dashCount = s->stroke->dashCount;
     s->period = 0.0;
 
-    if (s->dashCount > RASTER_DASHES_MAX)
+    if (s->dashCount == 0 || s->dashCount > 0x0FFFFFFFu)
         return 0;
+
+    s->dashes = Arena_Alloc(s->out->arena, 2u * s->dashCount * (uint32_t)sizeof(double), sizeof(double));
+
+    if (!s->dashes)
+    {
+        s->out->status = DC_ERR_NO_SPACE;
+        return 0;
+    }
 
     for (i = 0; i < s->dashCount; i++)
     {

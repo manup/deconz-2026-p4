@@ -24,7 +24,6 @@
 #include "dc_status.h"
 
 #define RASTER_SIZE_MAX 4096u        /* a canvas's width or height, the most */
-#define RASTER_DASHES_MAX 64u
 #define RASTER_STOPS_MAX 8u
 
 typedef struct RasterPoint
@@ -87,7 +86,7 @@ typedef struct RasterStroke
     RasterCap cap;
     RasterJoin join;
     double miterLimit;
-    double dashes[RASTER_DASHES_MAX];
+    const double *dashes;
     uint32_t dashCount;
     double dashOffset;
 } RasterStroke;
