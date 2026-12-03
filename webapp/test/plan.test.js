@@ -10,7 +10,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BACKOFF_MS, ChangeStream, DEFAULT_PLAN, LINK_CLASSID, bindingsOf, planShown, plansOf, callsOf, changeOf, createMissed, graphicOf, heardOf, inputsFor,
+import {BACKOFF_MS, ChangeStream, DEFAULT_PLAN, LINK_CLASSID, bindingsOf, planShown, plansOf, withDevices, callsOf, changeOf, createMissed, graphicOf, heardOf, inputsFor,
         inputsOf, isDrawnOn, isGraphicName, isLit, isReachChange, isUnreachable, listingOf, planFiles, reachableOf, summaryOf,
         isSwitchable, unreachableDevices, withChange} from '../js/plan.js';
 
@@ -319,4 +319,29 @@ test('the plan shown: the one chosen last while it is a plan, else the first, el
     assert.equal(planShown(plans, ''), 'home/ground');
     assert.equal(planShown([], 'home/upstairs'), DEFAULT_PLAN);
     assert.equal(DEFAULT_PLAN, 'plan/ground');
+});
+
+test('a binding of a device: its address kept, then its lights and sensors heard in its place', () => {
+    const links = {
+        1: {classid: LINK_CLASSID, links: ['/graphics/home/ground/20', '/devices/00:0b:57:ff:fe:13:05:3f']},
+        2: {classid: LINK_CLASSID, links: ['/graphics/home/ground/21', '/devices/0x000b57fffe265680', '/lights/9']},
+        3: {classid: LINK_CLASSID, links: ['/graphics/home/ground/22', '/devices/not-a-mac', '/groups/3']},
+        4: {classid: LINK_CLASSID, links: ['/graphics/home/ground/23', '/devices/00:15:8d:00:01:02:03:04']},
+    };
+    const known = new Map([
+        ['/lights/8', {uniqueid: '00:0b:57:ff:fe:13:05:3f-01'}],
+        ['/sensors/4', {uniqueid: '00:0b:57:ff:fe:13:05:3f-01-0b04'}],
+        ['/lights/9', {uniqueid: '00:0b:57:ff:fe:26:56:80-0b'}],
+        ['/sensors/7', {uniqueid: '00:0b:57:ff:fe:26:56:80-02-0402'}],
+    ]);
+    const bound = bindingsOf(links, 'home/ground');
+    assert.deepEqual(bound.get('20'), ['/devices/00:0b:57:ff:fe:13:05:3f']);
+    assert.deepEqual(bound.get('22'), [], 'neither a device of no address nor a group');
+
+    const resolved = withDevices(bound, known);
+    assert.deepEqual(resolved.get('20'), ['/lights/8', '/sensors/4'], 'a device\'s light and its sensor');
+    assert.deepEqual(resolved.get('21'), ['/lights/9', '/sensors/7'], 'a device by its key too, a resource named twice once');
+    assert.deepEqual(resolved.get('23'), [], 'a device not heard yet follows nothing');
+    assert.deepEqual(withDevices(bindingsOf({5: {classid: LINK_CLASSID, links: ['/graphics/home/ground/24', '/lights/9']}},
+                                            'home/ground'), known).get('24'), ['/lights/9'], 'a light\'s address as before');
 });

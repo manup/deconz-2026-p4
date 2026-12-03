@@ -14,11 +14,13 @@
    adds and deletes among them. Pure but for the stream, whose socket and timers are passed
    in. */
 
-import {deviceKeyOf} from './places.js';
+import {deviceKeyOf, deviceResources} from './places.js';
+import {keyOf} from './network.js';
 import {deviceSummary, isReading} from './values.js';
 
-/* A resource link of a graphic: its links an instance's address, then the resources it
-   follows. p4's own class, proposed. */
+/* A resource link of a graphic: its links an instance's address, then the devices it
+   follows, '/devices/00:0b:57:ff:fe:13:05:3f', or their lights and sensors, '/lights/8'; or a
+   file's address alone, which makes the file a plan. p4's own class. */
 export const LINK_CLASSID = 15001;
 export const BACKOFF_MS = [1000, 2000, 5000];
 
@@ -71,8 +73,9 @@ export function planShown(plans, remembered) {
     return plans.length > 0 ? plans[0].file : DEFAULT_PLAN;
 }
 
-/* Each bound instance of the plan `name` by its chain, '108' or '17/4': the resources
-   it follows, '/lights/8', in their links' order. */
+/* Each bound instance of the plan `name` by its chain, '108' or '17/4': what it follows in
+   its links' order, a device's address, '/devices/00:0b:57:ff:fe:13:05:3f', or a light's or a
+   sensor's, '/lights/8'; withDevices gives a device's lights and sensors in its place. */
 export function bindingsOf(links, name) {
     const out = new Map();
     const prefix = '/graphics/' + name + '/';
@@ -87,7 +90,33 @@ export function bindingsOf(links, name) {
             continue;
 
         const chain = address.slice(prefix.length);
-        out.set(chain, [...(out.get(chain) || []), ...resources.filter((r) => /^\/(lights|sensors)\/\d+$/.test(r))]);
+        out.set(chain, [...(out.get(chain) || []),
+                        ...resources.filter((r) => /^\/(lights|sensors)\/\d+$/.test(r) ||
+                                                   (r.startsWith('/devices/') && keyOf(r.slice('/devices/'.length))))]);
+    }
+
+    return out;
+}
+
+/* bindings with each device's address in place of the lights and sensors heard of that
+   device (known: '/lights/8' → the resource), in its sub-devices' order; a device not heard
+   yet follows nothing until it is. A resource named twice is followed once. */
+export function withDevices(bindings, known) {
+    const out = new Map();
+
+    for (const [chain, followed] of bindings) {
+        const resources = [];
+
+        for (const address of followed) {
+            const key = address.startsWith('/devices/') ? keyOf(address.slice('/devices/'.length)) : null;
+
+            for (const r of key ? deviceResources(key, known) : [address]) {
+                if (!resources.includes(r))
+                    resources.push(r);
+            }
+        }
+
+        out.set(chain, resources);
     }
 
     return out;

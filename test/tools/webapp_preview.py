@@ -155,14 +155,19 @@ PLAN = {
         "18": {"name": "Remote", "type": "ZHASwitch", "state": {"buttonevent": 1002}},
     },
 }
+def device_address(index):
+    """A device of DEVICES as a resource link names it: /devices/<its uniqueid>."""
+    return "/devices/" + ":".join(DEVICES[index][0][2:][i:i + 2] for i in range(0, 16, 2))
+
+
 PLAN_LINKS = {
     str(n + 1): {"classid": 15001, "description": "", "name": f"plan/ground {inst}", "owner": KEY, "recycle": False,
                  "type": "Link", "links": [f"/graphics/plan/ground/{inst}", *resources]}
     for n, (inst, resources) in enumerate([
-        (208, ["/lights/8"]), (205, ["/lights/5"]), (206, ["/lights/6"]),
+        (208, ["/lights/8"]), (205, [device_address(2)]), (206, ["/lights/6"]),
         (204, ["/lights/4", "/sensors/3", "/sensors/2"]),
         (201, ["/lights/1"]), (306, ["/sensors/6", "/sensors/7", "/sensors/8"]),
-        (309, ["/sensors/9", "/sensors/10", "/sensors/11"]), (304, ["/sensors/4", "/sensors/5"]),
+        (309, [device_address(0)]), (304, ["/sensors/4", "/sensors/5"]),
         (312, ["/sensors/12"])])
 }
 # the files shown as plans: a link naming a file alone, its name the plan's title

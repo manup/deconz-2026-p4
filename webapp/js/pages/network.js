@@ -49,7 +49,8 @@ import * as view from '../views/network.js';
 import {ApsStream} from '../aps.js';
 import {buildNetwork, keyOf, layoutNetwork, tablesToRead} from '../network.js';
 import {read} from '../grph.js';
-import {bindingsOf, changeOf, createMissed, heardOf, isReachChange, listingOf, unreachableDevices, withChange} from '../plan.js';
+import {bindingsOf, changeOf, createMissed, heardOf, isReachChange, listingOf, unreachableDevices, withChange,
+        withDevices} from '../plan.js';
 import {gatewayPlace, markPlaces} from '../places.js';
 import {shownPlan} from './plan.js';
 
@@ -291,7 +292,7 @@ export const page = {
                         const links = await api.resourceLinks();
                         const name = shownPlan(links);
                         const plan = read(await api.graphic(name));
-                        const held = markPlaces(plan, bindingsOf(links, name), known);
+                        const held = markPlaces(plan, withDevices(bindingsOf(links, name), known), known);
                         planPlaces = {held, origin: gatewayPlace(plan)};
                         layOutAgain();
                     } catch (failed) {

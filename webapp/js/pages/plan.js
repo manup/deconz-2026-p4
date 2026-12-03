@@ -51,7 +51,7 @@
 
 import * as view from '../views/plan.js';
 import {read} from '../grph.js';
-import {ChangeStream, DEFAULT_PLAN, bindingsOf, callsOf, planShown, plansOf, createMissed, heardOf, inputsFor, isDrawnOn, isLit, isSwitchable, isUnreachable,
+import {ChangeStream, DEFAULT_PLAN, bindingsOf, callsOf, planShown, plansOf, withDevices, createMissed, heardOf, inputsFor, isDrawnOn, isLit, isSwitchable, isUnreachable,
         planFiles, summaryOf, withChange} from '../plan.js';
 import {DEVICE_MARK, MARK_FILES, deviceResources, markDevices, marksOf, withMarks} from '../places.js';
 import {createPlanPlaces} from '../plan-places.js';
@@ -115,7 +115,8 @@ export const page = {
         const missed = createMissed();  /* what the stream says while the lights and sensors are read */
         let fileDoc = null;             /* the plan as its file has it */
         let resolveFile = null;         /* a file the plan names, or a mark's, by name */
-        let fileBindings = new Map();   /* a file instance's chain → the resources its links bind it to */
+        let fileLinks = new Map();      /* a file instance's chain → what its links bind it to, devices among them */
+        let fileBindings = new Map();   /* the same, each device's lights and sensors in its place */
         let bindings = new Map();       /* an instance's chain → the resources it follows, an added mark's too */
         let loadedFor = -1;             /* the key's version the plan was read with */
         let loading = 0;                /* counted up each load: a load overtaken drops what it read */
@@ -262,6 +263,7 @@ export const page = {
         /* The devices of the file's marks as the lights and sensors heard now say them, and the
            network as plan-places.js reads it. */
         function bindFile() {
+            fileBindings = withDevices(fileLinks, known);
             fileDevices = markDevices(fileDoc, fileBindings, known);
             places.setNetwork({devices: snapshot, coordinator, marked: new Set(fileDevices.values())});
         }
@@ -481,7 +483,7 @@ export const page = {
 
                 fileDoc = plan;
                 resolveFile = resolve;
-                fileBindings = bindingsOf(links, planName);
+                fileLinks = bindingsOf(links, planName);
                 gateway = (marksOf(plan).find((m) => m.item.file === 'mark/gateway') || {}).chain || null;
                 coordinator = keyOf(config && config.bridgeid);
                 bindFile();
