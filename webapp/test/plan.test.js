@@ -10,7 +10,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BACKOFF_MS, ChangeStream, DEFAULT_PLAN, LINK_CLASSID, bindingsOf, planShown, plansOf, withDevices, callsOf, changeOf, createMissed, graphicOf, heardOf, inputsFor,
+import {BACKOFF_MS, ChangeStream, DEFAULT_PLAN, LINK_CLASSID, bindingsOf, devicesBoundElsewhere, planShown, plansOf, withDevices, callsOf, changeOf, createMissed, graphicOf, heardOf, inputsFor,
         inputsOf, isDrawnOn, isGraphicName, isLit, isReachChange, isUnreachable, listingOf, planFiles, reachableOf, summaryOf,
         isSwitchable, unreachableDevices, withChange} from '../js/plan.js';
 
@@ -344,4 +344,19 @@ test('a binding of a device: its address kept, then its lights and sensors heard
     assert.deepEqual(resolved.get('23'), [], 'a device not heard yet follows nothing');
     assert.deepEqual(withDevices(bindingsOf({5: {classid: LINK_CLASSID, links: ['/graphics/home/ground/24', '/lights/9']}},
                                             'home/ground'), known).get('24'), ['/lights/9'], 'a light\'s address as before');
+});
+
+test('the devices bound on another plan: placed there, so not this plan\'s to list', () => {
+    const links = {
+        1: {classid: LINK_CLASSID, links: ['/graphics/home/ground/20', '/devices/00:0b:57:ff:fe:13:05:3f']},
+        2: {classid: LINK_CLASSID, links: ['/graphics/home/upper/40', '/devices/00:0b:57:ff:fe:26:56:80']},
+        3: {classid: LINK_CLASSID, links: ['/graphics/home/upper/41/2', '/lights/9']},
+        4: {classid: LINK_CLASSID, links: ['/graphics/home/upper']},
+        5: {classid: 1, links: ['/graphics/home/upper/42', '/devices/00:15:8d:00:01:00:00:01']},
+    };
+    const known = new Map([['/lights/9', {uniqueid: '00:0b:57:ff:fe:c3:11:64-01'}]]);
+    assert.deepEqual([...devicesBoundElsewhere(links, 'home/ground', known)].sort(),
+                     ['000b57fffe265680', '000b57fffec31164']);
+    assert.deepEqual([...devicesBoundElsewhere(links, 'home/upper', known)], ['000b57fffe13053f']);
+    assert.equal(devicesBoundElsewhere(null, 'home/ground', known).size, 0);
 });

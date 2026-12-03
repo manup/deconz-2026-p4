@@ -98,6 +98,32 @@ export function bindingsOf(links, name) {
     return out;
 }
 
+/* The devices bound to an instance of a file other than `name`, a plan of another floor's:
+   the keys of those named by their /devices address, and of the lights' and sensors' named,
+   as heard (known). They have a place, if not on this plan. */
+export function devicesBoundElsewhere(links, name, known) {
+    const out = new Set();
+
+    for (const link of Object.values(links || {})) {
+        if (!link || link.classid !== LINK_CLASSID || !Array.isArray(link.links) || typeof link.links[0] !== 'string')
+            continue;
+
+        const [address, ...resources] = link.links;
+        const file = /^\/graphics\/([a-z0-9-]+\/[a-z0-9-]+)\/\d+(\/\d+)*$/.exec(address);
+
+        if (!file || file[1] === name)
+            continue;
+
+        for (const r of resources) {
+            const key = r.startsWith('/devices/') ? keyOf(r.slice('/devices/'.length)) : deviceKeyOf(known.get(r));
+            if (key)
+                out.add(key);
+        }
+    }
+
+    return out;
+}
+
 /* bindings with each device's address in place of the lights and sensors heard of that
    device (known: '/lights/8' → the resource), in its sub-devices' order; a device not heard
    yet follows nothing until it is. A resource named twice is followed once. */

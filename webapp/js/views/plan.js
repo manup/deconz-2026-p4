@@ -85,6 +85,7 @@ const ZOOM_STEP = 1.5;                  /* a key's or a button's zoom */
 const PAN_STEP = 0.15;                  /* an arrow key's move, of the canvas's shorter side */
 const ROOM_ZOOM = 1.25;                 /* closer than this to all of them, a room is in view */
 const WALL_UNITS = 150;                 /* around a room drawn small: its walls */
+const NAME_INSET = 0.06;                /* a room's name set in from its box's corner, of its smaller side */
 const RAIL_MS = 250;                    /* the rooms drawn small again at most this often */
 const ALL = 'all';                      /* the rooms' row of all of them */
 const ICONS = {
@@ -306,10 +307,41 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, onPlan
 
     /* Each room's floor: a path tagged room, its box in the plan's frame. */
     function findRooms(drawn) {
-        return doc.tags.filter((t) => t.key === 'room').map((tag) => {
+        const found = doc.tags.filter((t) => t.key === 'room').map((tag) => {
             const op = drawn.find((o) => o.kind === 'path' && o.id === tag.object && o.instance.length === 0);
             return op ? {key: String(tag.object), name: tag.value, box: boundsOf([op]), op} : null;
         }).filter((room) => room && room.box);
+        /* the plan's own words, where it writes them: a room it names needs no name of ours */
+        const words = drawn.filter((o) => o.kind === 'text' && o.instance.length === 0)
+            .map((o) => [o.matrix[0] * o.x + o.matrix[2] * o.y + o.matrix[4], o.matrix[1] * o.x + o.matrix[3] * o.y + o.matrix[5]]);
+
+        for (const room of found) {
+            room.isNamed = words.some((point) => isOnFloor(room, point));
+            room.corner = nameCorner(room);
+        }
+
+        return found;
+    }
+
+    /* Whether a point of the plan's frame is on a room's floor. */
+    function isOnFloor(room, point) {
+        const m = room.op.matrix;
+        ctx.save();
+        ctx.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]);
+        const isIn = ctx.isPointInPath(pathOf(room.op.segments, true), point[0], point[1]);
+        ctx.restore();
+        return isIn;
+    }
+
+    /* Where a room's name goes: the first corner of its box, set in, that is on its floor,
+       {at, isRight}; null when none is, as in a room of a shape no corner of its box is in. */
+    function nameCorner(room) {
+        const [x0, y0, x1, y1] = room.box;
+        const d = Math.min(x1 - x0, y1 - y0) * NAME_INSET;
+        const corners = [[[x0 + d, y0 + d], false], [[x1 - d, y0 + d], true], [[x0 + d, y1 - d], false],
+                         [[x1 - d, y1 - d], true]];
+        const corner = corners.find(([point]) => isOnFloor(room, point));
+        return corner ? {at: corner[0], isRight: corner[1]} : null;
     }
 
     /* The room whose floor holds a point of the plan's frame, the smallest of those that do;
@@ -683,14 +715,28 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, onPlan
         if ('letterSpacing' in ctx)
             ctx.letterSpacing = `${0.08 * 12 * r}px`;
 
-        /* a room's name in the corner of what is seen of it, none where too little is */
+        /* a room's name in the corner of what is seen of it, none where too little is, nor
+           where the plan names the room itself; a room whose box's top left is off its floor
+           named at another corner that is on it */
         for (const room of rooms) {
+            if (room.isNamed || !room.corner)
+                continue;
+
             const text = room.name.toUpperCase();
+            const width = ctx.measureText(text).width;
             const [x0, y0] = onScreen([room.box[0], room.box[1]]);
             const [x1, y1] = onScreen([room.box[2], room.box[3]]);
-            const x = Math.max(x0, 0) + 14 * r;
-            const y = Math.max(y0, 0) + 14 * r;
-            if (x + ctx.measureText(text).width <= x1 - 14 * r && y + 26 * r <= y1)
+            const [cx, cy] = onScreen(room.corner.at);
+            const isTopLeft = cx - x0 < (x1 - x0) / 2 && cy - y0 < (y1 - y0) / 2;
+            let x = isTopLeft ? Math.max(x0, 0) + 14 * r : cx;
+            let y = isTopLeft ? Math.max(y0, 0) + 14 * r : cy;
+
+            if (room.corner.isRight)
+                x -= width;
+            if (!isTopLeft && cy > (y0 + y1) / 2)
+                y -= 12 * r;
+
+            if (x >= x0 + 4 * r && x + width <= x1 - 4 * r && y >= y0 && y + 26 * r <= y1)
                 ctx.fillText(text, x, y);
         }
 

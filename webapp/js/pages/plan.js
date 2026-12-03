@@ -51,7 +51,7 @@
 
 import * as view from '../views/plan.js';
 import {read} from '../grph.js';
-import {ChangeStream, DEFAULT_PLAN, bindingsOf, callsOf, planShown, plansOf, withDevices, createMissed, heardOf, inputsFor, isDrawnOn, isLit, isSwitchable, isUnreachable,
+import {ChangeStream, DEFAULT_PLAN, bindingsOf, callsOf, devicesBoundElsewhere, planShown, plansOf, withDevices, createMissed, heardOf, inputsFor, isDrawnOn, isLit, isSwitchable, isUnreachable,
         planFiles, summaryOf, withChange} from '../plan.js';
 import {DEVICE_MARK, MARK_FILES, deviceResources, markDevices, marksOf, withMarks} from '../places.js';
 import {createPlanPlaces} from '../plan-places.js';
@@ -115,6 +115,7 @@ export const page = {
         const missed = createMissed();  /* what the stream says while the lights and sensors are read */
         let fileDoc = null;             /* the plan as its file has it */
         let resolveFile = null;         /* a file the plan names, or a mark's, by name */
+        let allLinks = {};              /* every resource link, as last read */
         let fileLinks = new Map();      /* a file instance's chain → what its links bind it to, devices among them */
         let fileBindings = new Map();   /* the same, each device's lights and sensors in its place */
         let bindings = new Map();       /* an instance's chain → the resources it follows, an added mark's too */
@@ -265,7 +266,9 @@ export const page = {
         function bindFile() {
             fileBindings = withDevices(fileLinks, known);
             fileDevices = markDevices(fileDoc, fileBindings, known);
-            places.setNetwork({devices: snapshot, coordinator, marked: new Set(fileDevices.values())});
+            /* a device bound on another floor's plan is placed there, so not listed as unplaced here */
+            const marked = new Set([...fileDevices.values(), ...devicesBoundElsewhere(allLinks, planName, known)]);
+            places.setNetwork({devices: snapshot, coordinator, marked});
         }
 
         /* What the plan shows: each mark at its device's pin, the file's own at its point while
@@ -483,6 +486,7 @@ export const page = {
 
                 fileDoc = plan;
                 resolveFile = resolve;
+                allLinks = links;
                 fileLinks = bindingsOf(links, planName);
                 gateway = (marksOf(plan).find((m) => m.item.file === 'mark/gateway') || {}).chain || null;
                 coordinator = keyOf(config && config.bridgeid);
