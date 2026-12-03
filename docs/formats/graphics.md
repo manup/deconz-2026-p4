@@ -769,7 +769,7 @@ A reader refuses a file whose structure is not as above: no RIFF of form `GRPH` 
 
 A writer checks besides what a reader does not: every id unique and not 0, every reference to an object of its kind, every run inside its chunk, no group its own parent, no symbol placed inside itself. The renderer draws nothing for what it does not find, so a file that breaks these draws less, never wrongly.
 
-The conformance cases are files that show each rule: [`refused.txt`](graphics/conformance/refused.txt) holds a file a reader refuses for each fault, and [`problems.txt`](graphics/conformance/problems.txt) a file a writer's check finds one problem in for each problem, each named.
+The conformance cases are files that show each rule, each named: [`refused.txt`](graphics/conformance/refused.txt) holds files a reader refuses, at least one for each fault and one for each chunk or text a fault applies to; [`problems.txt`](graphics/conformance/problems.txt) a file a writer's check finds one problem in for each problem; and [`accepted.txt`](graphics/conformance/accepted.txt) files a reader takes and a writer writes back to the same octets, a text that begins with a byte order mark among them, which a reader keeps.
 
 ## Where graphics live
 

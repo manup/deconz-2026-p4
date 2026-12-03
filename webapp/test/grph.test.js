@@ -101,16 +101,32 @@ test('the structure p4 checks: each fault refused, by a GrphError', () => {
     bad((b, v) => { v.setUint32(strs.at, 9, true); }, 'STRS past its size');
 });
 
-test('the format\'s conformance cases: each refused file by its fault, each problem found alone', () => {
+const FAULTS = ['not-riff', 'riff-size', 'chunk-head-past-end', 'chunk-past-end', 'head-not-first', 'chunk-twice',
+                'chunks-too-many', 'head-too-short', 'version-unknown', 'strs-too-short', 'strs-past-size',
+                'strs-not-size', 'chunk-too-short', 'record-too-short', 'chunk-not-count', 'padding-past-end', 'no-head',
+                'text-not-utf8', 'text-past-strs'];
+const PROBLEMS = ['run-past-chunk', 'id-zero', 'id-twice', 'reference-none', 'reference-wrong-kind', 'segment-kind',
+                  'property-unknown', 'instance-empty', 'group-cycle', 'symbol-places-itself'];
+
+test('the format\'s conformance cases: each refused file by its fault, each problem found alone, each taken back alike', () => {
     const refused = conformance('refused.txt');
     const problems = conformance('problems.txt');
-    assert.ok(refused.length >= 19 && problems.length >= 10);
+    const accepted = conformance('accepted.txt');
+    assert.deepEqual([...new Set(refused.map(([n]) => n))].sort(), [...FAULTS].sort(), 'a case for every fault');
+    assert.deepEqual(problems.map(([n]) => n).sort(), [...PROBLEMS].sort(), 'one case for every problem');
+    assert.ok(accepted.length > 0);
 
     for (const [fault, bytes] of refused)
         assert.throws(() => read(bytes), (e) => e instanceof GrphError && e.fault === fault, fault);
 
     for (const [kind, bytes] of problems)
         assert.deepEqual(problemsOf(read(bytes)).map((p) => p.kind), [kind], kind);
+
+    for (const [name, bytes] of accepted) {
+        const doc = read(bytes);
+        assert.deepEqual(problemsOf(doc), [], name);
+        assert.deepEqual(write(doc), bytes, name);
+    }
 });
 
 test('a later version\'s longer records and its chunk of its own are read, their tails skipped', () => {

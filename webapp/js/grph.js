@@ -257,7 +257,7 @@ function checkChunk(view, tag, body, size) {
         throw new GrphError(`${tag} not its count of records`, 'chunk-not-count');
 }
 
-const decoder = new TextDecoder('utf-8', {fatal: true});
+const decoder = new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}); /* a text's octets kept, a BOM's too */
 const encoder = new TextEncoder();
 
 function readStrings(view, chunk) {
