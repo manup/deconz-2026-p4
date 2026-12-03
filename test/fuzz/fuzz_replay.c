@@ -83,7 +83,7 @@ int main(int argc, char **argv)
 
     for (run = 0; run < FUZZ_REPLAY_RUNS; run++)
     {
-        size = replayNext() % sizeof(data);
+        size = replayNext() % (uint32_t)sizeof(data);
 
         for (i = 0; i < size; i++)
             data[i] = (uint8_t)replayNext();
