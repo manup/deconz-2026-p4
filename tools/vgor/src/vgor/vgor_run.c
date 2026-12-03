@@ -23,7 +23,7 @@ typedef struct VgorCommand
 } VgorCommand;
 
 static const VgorCommand s_commands[] = {
-    { "check", "vgor check <file>...", VgorCheck_Run },
+    { "check", "vgor check <file>... [--root <dir>]...", VgorCheck_Run },
     { "compile", "vgor compile <text> <file>", VgorText_Compile },
     { "decompile", "vgor decompile <file> <text>", VgorText_Decompile },
     { "render", "vgor render <file> <picture.png> [--symbol <name>] [--input [<chain>:]<name>=<value>]... "

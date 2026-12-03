@@ -67,7 +67,7 @@ target_link_libraries(vgor_paint PUBLIC vgor_pose vgor_raster vgor_font)
 deconz_target_rules(vgor_paint)
 
 add_library(vgor_program STATIC src/vgor/vgor_run.c src/vgor/vgor_check.c src/vgor/vgor_text.c src/vgor/vgor_say.c
-    src/vgor/vgor_render.c)
+    src/vgor/vgor_render.c src/vgor/vgor_library.c)
 target_include_directories(vgor_program PUBLIC src/vgor)
 target_link_libraries(vgor_program PUBLIC vgor_grph vgor_grph_text vgor_paint vgor_png deconz_platform)
 deconz_target_rules(vgor_program)

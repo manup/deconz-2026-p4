@@ -9,9 +9,10 @@
  */
 
 /* vgor check, through the run the program's main calls, its exit status checked. Library
-   files pass. A file the format refuses, or one with a problem, makes it answer refused,
-   also beside a good one. A file that is not there, no file, or a command it does not know
-   is a wrong command. */
+   files pass, the files their instances name found in the roots given. A file the format
+   refuses, one with a problem, or one whose instances name a file no root holds, makes it
+   answer refused, also beside a good one. A file that is not there, no file, a root without
+   its folder, or a command it does not know is a wrong command. */
 
 #include "check.h"
 #include "pl.h"
@@ -30,7 +31,9 @@ int main(void)
 {
     char good[PL_PATH_MAX];
     char other[PL_PATH_MAX];
-    const char *checkGood[3];
+    const char *checkGood[5];
+    const char *checkNoRoot[5];
+    const char *checkBareRoot[4];
     const char *checkTwo[4];
     const char *checkRefused[3];
     const char *checkProblem[3];
@@ -48,6 +51,17 @@ int main(void)
     checkGood[0] = "vgor";
     checkGood[1] = "check";
     checkGood[2] = good;
+    checkGood[3] = "--root";
+    checkGood[4] = VGOR_TREE_ROOT "/graphics";
+    checkNoRoot[0] = "vgor";
+    checkNoRoot[1] = "check";
+    checkNoRoot[2] = good;
+    checkNoRoot[3] = "--root";
+    checkNoRoot[4] = "nowhere";
+    checkBareRoot[0] = "vgor";
+    checkBareRoot[1] = "check";
+    checkBareRoot[2] = good;
+    checkBareRoot[3] = "--root";
     checkTwo[0] = "vgor";
     checkTwo[1] = "check";
     checkTwo[2] = other;
@@ -59,7 +73,9 @@ int main(void)
     checkProblem[1] = "check";
     checkProblem[2] = "vgor_check_problem.grph";
 
-    CHECK(Vgor_Run(3, checkGood) == VGOR_EXIT_DONE, "a library file passes");
+    CHECK(Vgor_Run(5, checkGood) == VGOR_EXIT_DONE, "a library file passes, what it places in the root given");
+    CHECK(Vgor_Run(5, checkNoRoot) == VGOR_EXIT_REFUSED, "the files it places in no root: refused");
+    CHECK(Vgor_Run(4, checkBareRoot) == VGOR_EXIT_WRONG, "a root without its folder: a wrong command");
     CHECK(Vgor_Run(3, checkRefused) == VGOR_EXIT_REFUSED, "a file the format refuses: refused");
     CHECK(Vgor_Run(3, checkProblem) == VGOR_EXIT_REFUSED, "a file with a problem: refused");
     CHECK(Vgor_Run(4, checkTwo) == VGOR_EXIT_REFUSED, "a good file and a refused one: refused");

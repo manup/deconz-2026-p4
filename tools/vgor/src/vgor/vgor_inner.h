@@ -57,4 +57,18 @@ int VgorText_Compile(int argc, const char *const *argv);
 int VgorText_Decompile(int argc, const char *const *argv);
 int VgorRender_Run(int argc, const char *const *argv);
 
+#define VGOR_ROOTS_MAX 8u
+#define VGOR_ROOT_DEFAULT "graphics"    /* where the library is found unless roots are given */
+
+/* A file's octets kept in the run's arena, where its document's texts stay, and read:
+   Grph_Read's status, *fault set before anything is taken. */
+DcStatus VgorLibrary_Read(const uint8_t *octets, uint32_t length, const GrphDoc **doc, GrphFaultAt *fault);
+/* The file of a library name from the first of roots that holds it, path then its path, of
+   PL_PATH_MAX: DC_OK and *doc; DC_ERR_NOT_FOUND when no root holds it; DC_ERR_INVALID, its
+   fault in *fault; DC_ERR_NO_SPACE past the run's memory. */
+DcStatus VgorLibrary_Find(const char *const *roots, uint32_t rootCount, DcStr name, const GrphDoc **doc,
+                          char *path, GrphFaultAt *fault);
+/* A file's first symbol of name, 0 when it has none. */
+const GrphSymbol *VgorLibrary_Symbol(const GrphDoc *doc, DcStr name);
+
 #endif /* VGOR_INNER_H */

@@ -19,11 +19,9 @@
 #include "vgor_inner.h"
 
 #define VGOR_GIVEN_MAX 64u
-#define VGOR_ROOTS_MAX 8u
 #define VGOR_SIZE_DEFAULT 480u
 #define VGOR_SIZE_MAX 2048u         /* a picture's width or height, the most the run's memory holds */
 #define VGOR_MARGIN 16.0            /* pixels round what is drawn */
-#define VGOR_ROOT_DEFAULT "graphics"
 
 /* What render is asked: the file, the picture, the symbol, the inputs, the time, the size,
    the theme and where the files an instance names are found. */
@@ -181,26 +179,6 @@ static DcStatus vgorOptions(VgorRendering *r, int argc, const char *const *argv)
     return DC_OK;
 }
 
-/* A file's octets kept in the arena, where its document's texts stay, and read. */
-static DcStatus vgorDoc(const uint8_t *octets, uint32_t length, const GrphDoc **doc, GrphFaultAt *fault)
-{
-    Arena *arena = VgorRun_Arena();
-    GrphDoc *read = Arena_Alloc(arena, sizeof(GrphDoc), sizeof(void *));
-    uint8_t *kept = Arena_Alloc(arena, length + 1u, 1);
-    DcStatus status;
-
-    fault->fault = GRPH_FAULT_NONE;
-    fault->at = 0;
-
-    if (!read || !kept)
-        return DC_ERR_NO_SPACE;
-
-    Dc_memcpy(kept, octets, length);
-    status = Grph_Read(kept, length, arena, read, fault);
-    *doc = read;
-    return status;
-}
-
 /* The file of a library name from the first root that holds it, *doc 0 when none does or
    it is refused, said so. DC_ERR_NO_SPACE when the run's memory cannot hold it. */
 static DcStatus vgorFind(const VgorRendering *r, DcStr name, const GrphDoc **doc)
@@ -208,35 +186,15 @@ static DcStatus vgorFind(const VgorRendering *r, DcStr name, const GrphDoc **doc
     char path[PL_PATH_MAX];
     GrphFaultAt fault;
     VgorLine line;
-    uint32_t length;
-    uint32_t i;
-    U_SStream ss;
-    DcStatus status;
+    DcStatus status = VgorLibrary_Find(r->roots, r->rootCount, name, doc, path, &fault);
 
-    *doc = 0;
+    if (status == DC_ERR_INVALID)
+        VgorCheck_SayFault(path, &fault);
 
-    for (i = 0; i < r->rootCount; i++)
+    if (status != DC_ERR_NOT_FOUND)
     {
-        U_sstream_init(&ss, path, sizeof(path));
-        U_sstream_put_str(&ss, r->roots[i]);
-        U_sstream_put_str(&ss, "/");
-        U_sstream_put_strn(&ss, name.text, name.length);
-        U_sstream_put_str(&ss, ".grph");
-
-        if (ss.status != U_SSTREAM_OK || Pl_ReadFile(path, VgorRun_Out(), GRPH_FILE_MAX, &length) != DC_OK)
-            continue;
-
-        status = vgorDoc(VgorRun_Out(), length, doc, &fault);
-
         if (status == DC_ERR_INVALID)
-        {
-            VgorCheck_SayFault(path, &fault);
-            *doc = 0;
-            return DC_OK;
-        }
-
-        if (status != DC_OK)
-            *doc = 0;
+            status = DC_OK;
 
         return status;
     }
@@ -514,7 +472,7 @@ int VgorRender_Run(int argc, const char *const *argv)
     if (status != DC_OK)
         return VGOR_EXIT_WRONG;
 
-    status = vgorDoc(octets, length, &doc, &fault);
+    status = VgorLibrary_Read(octets, length, &doc, &fault);
 
     if (status == DC_ERR_INVALID)
         VgorCheck_SayFault(r->file, &fault);
