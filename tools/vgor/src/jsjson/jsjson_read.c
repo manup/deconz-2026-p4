@@ -13,8 +13,8 @@
 #include "u_sstream_ex.h"
 #include "jsjson.h"
 
-#define JSJSON_TOKENS_MAX (1024u * 1024u)
 #define JSJSON_DEPTH_MAX 256
+#define JSJSON_TOKENS_MIN 8          /* the fewest CJ parses with */
 
 static int jsjsonIsBegin(const cj_token *token)
 {
@@ -31,11 +31,123 @@ static int jsjsonIsSeparator(const cj_token *token)
     return token->type == CJ_TOKEN_ITEM_SEP || token->type == CJ_TOKEN_NAME_SEP;
 }
 
-/* Where each object and array ends, by a walk with a stack of those still open. */
-static DcStatus jsjsonFindEnds(JsJson *json, Arena *arena)
+/* What a container waits for next: its tokens alternate as JSON's grammar has them. */
+typedef enum JsJsonExpect
+{
+    JSJSON_EXPECT_KEY_OR_END = 0,   /* after { */
+    JSJSON_EXPECT_KEY,              /* after a comma in an object */
+    JSJSON_EXPECT_COLON,
+    JSJSON_EXPECT_VALUE,            /* after a colon, or a comma in an array */
+    JSJSON_EXPECT_VALUE_OR_END,     /* after [ */
+    JSJSON_EXPECT_COMMA_OR_END
+} JsJsonExpect;
+
+typedef struct JsJsonWalk
 {
     uint32_t open[JSJSON_DEPTH_MAX];
-    uint32_t depth = 0;
+    uint8_t expect[JSJSON_DEPTH_MAX];
+    uint32_t depth;
+    int isRootDone;
+} JsJsonWalk;
+
+static int jsjsonIsValue(const cj_token *token)
+{
+    return token->type == CJ_TOKEN_STRING || token->type == CJ_TOKEN_PRIMITIVE || jsjsonIsBegin(token);
+}
+
+/* A value whole: its container waits for a comma or its end next; the root is done. */
+static void jsjsonValueDone(JsJsonWalk *walk)
+{
+    if (walk->depth == 0)
+        walk->isRootDone = 1;
+    else
+        walk->expect[walk->depth - 1] = JSJSON_EXPECT_COMMA_OR_END;
+}
+
+/* One token, in its place or not. */
+static int jsjsonStep(JsJson *json, JsJsonWalk *walk, uint32_t i)
+{
+    const cj_token *token = &json->tokens[i];
+    uint8_t *expect;
+    int isObject;
+
+    if (walk->isRootDone)
+        return 0;
+
+    if (walk->depth == 0)
+    {
+        if (!jsjsonIsValue(token))
+            return 0;
+    }
+    else
+    {
+        expect = &walk->expect[walk->depth - 1];
+        isObject = json->tokens[walk->open[walk->depth - 1]].type == CJ_TOKEN_OBJECT_BEG;
+
+        if ((*expect == JSJSON_EXPECT_KEY_OR_END || *expect == JSJSON_EXPECT_KEY) && token->type == CJ_TOKEN_STRING)
+        {
+            *expect = JSJSON_EXPECT_COLON;
+            return 1;
+        }
+
+        if (*expect == JSJSON_EXPECT_COLON)
+        {
+            *expect = JSJSON_EXPECT_VALUE;
+            return token->type == CJ_TOKEN_NAME_SEP;
+        }
+
+        if (*expect == JSJSON_EXPECT_COMMA_OR_END && token->type == CJ_TOKEN_ITEM_SEP)
+        {
+            *expect = JSJSON_EXPECT_VALUE;
+
+            if (isObject)
+                *expect = JSJSON_EXPECT_KEY;
+
+            return 1;
+        }
+
+        if (jsjsonIsEnd(token))
+        {
+            if (*expect != JSJSON_EXPECT_COMMA_OR_END && *expect != JSJSON_EXPECT_KEY_OR_END &&
+                *expect != JSJSON_EXPECT_VALUE_OR_END)
+                return 0;
+
+            if (isObject != (token->type == CJ_TOKEN_OBJECT_END))
+                return 0;
+
+            walk->depth--;
+            json->ends[walk->open[walk->depth]] = i;
+            jsjsonValueDone(walk);
+            return 1;
+        }
+
+        if ((*expect != JSJSON_EXPECT_VALUE && *expect != JSJSON_EXPECT_VALUE_OR_END) || !jsjsonIsValue(token))
+            return 0;
+    }
+
+    if (!jsjsonIsBegin(token))
+    {
+        jsjsonValueDone(walk);
+        return 1;
+    }
+
+    if (walk->depth == JSJSON_DEPTH_MAX)
+        return 0;
+
+    walk->open[walk->depth] = i;
+    walk->expect[walk->depth] = JSJSON_EXPECT_KEY_OR_END;
+
+    if (token->type == CJ_TOKEN_ARRAY_BEG)
+        walk->expect[walk->depth] = JSJSON_EXPECT_VALUE_OR_END;
+
+    walk->depth++;
+    return 1;
+}
+
+/* The tokens held to JSON's grammar, and where each object and array ends. */
+static DcStatus jsjsonCheck(JsJson *json, Arena *arena)
+{
+    JsJsonWalk walk;
     uint32_t i;
 
     json->ends = Arena_Alloc(arena, (json->count + 1) * (uint32_t)sizeof(uint32_t), 8);
@@ -43,51 +155,101 @@ static DcStatus jsjsonFindEnds(JsJson *json, Arena *arena)
     if (!json->ends)
         return DC_ERR_NO_SPACE;
 
+    walk.depth = 0;
+    walk.isRootDone = 0;
+
     for (i = 0; i < json->count; i++)
     {
         json->ends[i] = i;
 
-        if (jsjsonIsBegin(&json->tokens[i]))
-        {
-            if (depth == JSJSON_DEPTH_MAX)
-                return DC_ERR_INVALID;
-
-            open[depth] = i;
-            depth++;
-        }
-        else if (jsjsonIsEnd(&json->tokens[i]))
-        {
-            if (depth == 0)
-                return DC_ERR_INVALID;
-
-            depth--;
-            json->ends[open[depth]] = i;
-        }
+        if (!jsjsonStep(json, &walk, i))
+            return DC_ERR_INVALID;
     }
 
-    if (depth != 0)
+    if (!walk.isRootDone)
         return DC_ERR_INVALID;
 
     return DC_OK;
 }
 
+static int jsjsonIsStructural(char c)
+{
+    return c == '{' || c == '}' || c == '[' || c == ']' || c == ',' || c == ':';
+}
+
+static int jsjsonIsSpace(char c)
+{
+    return c == ' ' || c == '\t' || c == '\n' || c == '\r';
+}
+
+/* How many tokens CJ makes of text at most: each structural character, string and run of
+   anything else one. */
+static uint64_t jsjsonCountTokens(DcStr text)
+{
+    uint64_t count = 0;
+    uint32_t at = 0;
+
+    while (at < text.length)
+    {
+        if (jsjsonIsSpace(text.text[at]))
+        {
+            at++;
+            continue;
+        }
+
+        count++;
+
+        if (jsjsonIsStructural(text.text[at]))
+        {
+            at++;
+            continue;
+        }
+
+        if (text.text[at] == '"')
+        {
+            at++;
+
+            while (at < text.length && text.text[at] != '"')
+            {
+                if (text.text[at] == '\\')
+                    at++;
+
+                at++;
+            }
+
+            at++;
+            continue;
+        }
+
+        while (at < text.length && !jsjsonIsStructural(text.text[at]) && !jsjsonIsSpace(text.text[at]) &&
+               text.text[at] != '"')
+            at++;
+    }
+
+    return count;
+}
+
 DcStatus JsJson_Parse(JsJson *json, DcStr text, Arena *arena)
 {
     cj_ctx ctx;
-    uint32_t capacity = text.length + 2;
+    uint64_t capacity = jsjsonCountTokens(text) + 2;
 
-    if (capacity > JSJSON_TOKENS_MAX)
-        capacity = JSJSON_TOKENS_MAX;
+    if (capacity < JSJSON_TOKENS_MIN)
+        capacity = JSJSON_TOKENS_MIN;
 
     Dc_memset(json, 0, sizeof(*json));
     json->text = text.text;
     json->length = text.length;
-    json->tokens = Arena_Alloc(arena, capacity * (uint32_t)sizeof(cj_token), 8);
+
+    if (capacity * sizeof(cj_token) > 0xFFFFFFFFu)
+        return DC_ERR_NO_SPACE;
+
+    json->tokens = Arena_Alloc(arena, (uint32_t)(capacity * sizeof(cj_token)), 8);
 
     if (!json->tokens)
         return DC_ERR_NO_SPACE;
 
-    cj_parse_init(&ctx, text.text, text.length, json->tokens, capacity);
+    cj_parse_init(&ctx, text.text, text.length, json->tokens, (cj_size)capacity);
     cj_parse(&ctx);
 
     if (ctx.status == CJ_PARSE_TOKENS_EXHAUSTED)
@@ -97,7 +259,7 @@ DcStatus JsJson_Parse(JsJson *json, DcStr text, Arena *arena)
         return DC_ERR_INVALID;
 
     json->count = (uint32_t)ctx.tokens_pos;
-    return jsjsonFindEnds(json, arena);
+    return jsjsonCheck(json, arena);
 }
 
 uint32_t JsJson_Root(const JsJson *json)

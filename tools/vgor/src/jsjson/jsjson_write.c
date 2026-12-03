@@ -28,9 +28,24 @@ void JsJson_PutNumber(U_SStream *ss, double value)
     uint32_t k;
     int32_t n;
 
+    if (value != value)
+    {
+        U_sstream_put_str(ss, "NaN");
+        return;
+    }
+
     if (value == 0.0)
     {
         U_sstream_put_char(ss, '0');
+        return;
+    }
+
+    if (value == Pl_Infinity() || value == -Pl_Infinity())
+    {
+        if (value < 0.0)
+            U_sstream_put_char(ss, '-');
+
+        U_sstream_put_str(ss, "Infinity");
         return;
     }
 

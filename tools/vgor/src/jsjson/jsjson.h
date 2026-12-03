@@ -74,8 +74,8 @@ int JsJson_Number(const JsJson *json, uint32_t value, double *out);
 /* As JavaScript takes a value in a condition: absent, null, false, 0 and "" are false. */
 int JsJson_IsTruthy(const JsJson *json, uint32_t value);
 
-/* A number as JavaScript writes it: the shortest digits that read back, no exponent from
-   1e-7 to below 1e21. */
+/* A number as JavaScript's String() writes it: the shortest digits that read back, no
+   exponent from 1e-7 to below 1e21, Infinity and NaN by name. */
 void JsJson_PutNumber(U_SStream *ss, double value);
 /* A string in quotes, escaped as JSON.stringify escapes it. */
 void JsJson_PutString(U_SStream *ss, DcStr text);
