@@ -46,12 +46,10 @@ The gaps an app meets in its first hour, in the order they hurt.
    "note the channel 15 zll.db from my messy development network it has way too much api
    keys in it, which are mostly stale"). Still proposed, as a table past 256 drops the newest:
    the keys read most recently used first (`lastusedate`).
-5. **Joining through a router.** `permitjoin` opens the coordinator alone. deCONZ v2 also
-   broadcasts Mgmt_Permit_Joining_req to 0xFFFC (`status.md` §2).
-6. **Keys from another host.** p4 has the unlock. It lacks the gateway password's HTTP
+5. **Keys from another host.** p4 has the unlock. It lacks the gateway password's HTTP
    Basic, the HMAC challenge (`GET /api/challenge`), `DELETE /config/whitelist/<key>`, and
    `PUT` and `DELETE /config/password` (`http-parity.md`, keys).
-7. **`/config` whole.** p4 gives the keys a client needs to find it. Still to come:
+6. **`/config` whole.** p4 gives the keys a client needs to find it. Still to come:
    `name` set by a client, `zigbeechannel` and `panid` written, `rfconnected`, `otauactive`,
    `networkopenduration`, `groupdelay` and deCONZ v2's other read and written keys; the
    ETag of `/config`, `/groups` and `/rules`; the `Gateway-Name` and `Gateway-Uuid`
@@ -75,7 +73,7 @@ The gaps an app meets in its first hour, in the order they hurt.
      firmware itself, so we need to have a minimal parser to extract the version").
    - `bridgeid` the one kept in zll.db until the coordinator is known, as deCONZ v2's,
      `"0000000000000000"` when none is kept.
-8. **Discovery.** `/description.xml` and SSDP on 239.255.255.250:1900, an actor of its
+7. **Discovery.** `/description.xml` and SSDP on 239.255.255.250:1900, an actor of its
    own, built 2026-11-30 (`homebridge-plan.md` step 5); phoscon.de's internet discovery
    waits (§6.1). SSDP's answers
    carry `GWID.phoscon.de`, which homebridge-deconz keeps an answer by; `/description.xml`
@@ -231,9 +229,9 @@ Proposed, each step green in the three builds with its parity rows:
 
 1. §1.1 a group's colour, §1.2 switches, §1.3 a device's items: Home Assistant's lights and
    remotes whole.
-2. §1.4 size and a day on the full bench; §1.5 joining through routers; §3's network deCONZ v2
-   formed, if §6 question 5 makes it a condition of the release.
-3. §1.6 keys, §1.7 `/config`, §1.8 discovery.
+2. §1.4 size and a day on the full bench; §3's network deCONZ v2 formed, if §6 question 5
+   makes it a condition of the release.
+3. §1.5 keys, §1.6 `/config`, §1.7 discovery.
 4. §2's bundles and reload; OTA; backup.
 5. What question 2 puts before the release from §3 and §4; the rest after it.
 6. §5: platforms, the recordings against deCONZ v2, packaging.

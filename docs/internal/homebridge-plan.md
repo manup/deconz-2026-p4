@@ -43,17 +43,17 @@ it in API version 1, as p4 does.
 
 | Gap | Owner |
 | --- | --- |
-| The basic config, `devicename`, `fwversion`, `bridgeid` kept | `release-plan.md` §1.7, `http-plan.md` §7 step 7 |
+| The basic config, `devicename`, `fwversion`, `bridgeid` kept | `release-plan.md` §1.6, `http-plan.md` §7 step 7 |
 | A group's colour | `groups-plan.md` step 3 and §3, `release-plan.md` §1.1 |
 | `{bri, ct}` on IKEA bulbs | `groups-plan.md` §4.4, open |
 | A light's config, a light's name | `lights-plan.md` step 6, `release-plan.md` §1.1 |
 | Sensors' writes per device | step 9; `release-plan.md` §2, `sensors-plan.md` §5 |
 | Coverings and sirens | `lights-plan.md` step 7, `ddf-commands.md`, `release-plan.md` §2 |
 | Introspect | `release-plan.md` §1.2 (the compiler's `buttonevents`) and §4 |
-| Discovery | `release-plan.md` §1.8, `http-plan.md` §7 |
+| Discovery | `release-plan.md` §1.7, `http-plan.md` §7 |
 | `/alarmsystems` | `alarm-plan.md` |
 | `/devices/<mac>/ddf` | `release-plan.md` §4 |
-| `DELETE /config/whitelist/<apikey>`, `POST /config/restartapp` | `release-plan.md` §1.6 and §4 |
+| `DELETE /config/whitelist/<apikey>`, `POST /config/restartapp` | `release-plan.md` §1.5 and §4 |
 | `capabilities` events, `scene-called` | `http-parity.md`, `groups-plan.md` step 5 |
 | `/groups/0`'s action | `groups-plan.md` §4.2: an error, not built |
 | HTTPS | `release-plan.md` §4 |
