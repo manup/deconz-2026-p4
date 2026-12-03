@@ -9,11 +9,12 @@
  */
 
 /* grph_text: JSON's strings and numbers read and written as JavaScript reads and writes
-   them; a text refused for each fault, where the fault is; ids given as text.mjs gives
+   them; a text refused for each fault, where the fault is; ids given as the form gives
    them, explicit ones kept and the rest the lowest free in order met; the defaults of a
    style, a text style and a group; points given as coordinates made points of their own;
    lengths rounded as Math.round rounds; one event for a name and value sent twice; a track
-   turning an instance or a group, and refused for a point. */
+   turning an instance or a group, and refused for a point; names that look like numbers
+   given their ids in the text's order, not first as JavaScript lists them. */
 
 #include "check.h"
 #include "dc_mem.h"
@@ -284,6 +285,19 @@ static void testTracks(void)
           "a track turning a point refused: a point has no rotation");
 }
 
+static void testNumberNames(void)
+{
+    const GrphPoint *points;
+    GrphDoc doc;
+
+    CHECK(testCompile("{\"grph\": 0, \"points\": {\"b\": [0, 0], \"10\": [1, 0], \"2\": [2, 0]}}", &doc),
+          "points named b, 10 and 2");
+    points = doc.chunks[GRPH_PNTS].records;
+    CHECK(points[0].id == 1 && points[0].x == 0 && points[1].id == 2 && points[1].x == 10 && points[2].id == 3 &&
+              points[2].x == 20,
+          "their ids in the text's order");
+}
+
 int main(void)
 {
     CHECK(Arena_Init(&s_arena, s_storage, TEST_ARENA_SIZE) == DC_OK, "the arena");
@@ -296,5 +310,6 @@ int main(void)
     testDefaults();
     testEvents();
     testTracks();
+    testNumberNames();
     return Check_Finish("vgor.grph_text");
 }

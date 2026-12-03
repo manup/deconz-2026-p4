@@ -59,7 +59,8 @@ part of several files has one header for its users and an `_inner.h` for its fil
 | `raster` | Drawing into pixels: paths flattened, then stroked with miter, round and bevel joins, round and square caps, and dashes. Paths are filled by their winding and anti-aliased. A canvas of premultiplied colour, with a clip, an opacity, a radial gradient whose stops carry alpha, and a hatch pattern. Runs of glyphs come from a font of outlines, measured and drawn. Taken from the owner's vg, rewritten to these rules. | `base`, `platform`'s maths |
 | `png` | An image written as PNG, compressed with fixed-Huffman deflate, so neither zlib nor a large file. | `base` |
 | `http_message` | HTTP/1.1 messages: a request written, and an answer parsed from its octets. | `base` |
-| `grph_text` | The text form, JSON in millimetres, degrees and names, read into a document and written from one, its numbers read and written as JavaScript reads and writes them. | `grph`, CJ, `platform`'s number conversions |
+| `jsjson` | JSON as JavaScript reads and writes it: a text held to JSON's grammar and walked over CJ's tokens, its strings and numbers read, numbers and strings written as JavaScript writes them. | `base`, CJ, `platform`'s number conversions |
+| `grph_text` | The text form, JSON in millimetres, degrees and names, read into a document and written from one. Its members are taken in the order the text gives them, a name that looks like a number too: text.mjs, the Node compiler before vgor, took those first, as JavaScript lists an object's, and no file relies on that. | `grph`, `jsjson` |
 | `library` | Graphics by name: a name checked, and the documents that a drawing and its instances name, held by name for the parts that resolve them. | `grph` |
 | `pose` | A symbol's runner (inputs, timelines, state machines and drives at a given time), and a document's draw ops in their frames, with each instance's document resolved through `library`. | `grph`, `library`, `platform`'s maths |
 | `paint` | A pose's draw ops painted on a `raster` canvas in a theme. A colour's number becomes a colour, and a fill's or a line's kind becomes pixels. A label is laid out as the format says: broken at its width and at line feeds, each line 1.25 of its size below the last, its `{}` filled with its input's value. The two themes are the browser's, held to `grph-paint.js` by a suite. | `grph`, `pose`, `raster`, `platform`'s maths |
@@ -89,7 +90,8 @@ what it uses. Each limit is one named constant:
 | Limit | Size |
 | --- | --- |
 | A file | 1 MiB, the gateway's limit |
-| The documents of a command and their scratch | 16 MiB together |
+| A text form, read or written | 2 MiB, so a text decompile writes compiles again |
+| The documents of a command, a text's tokens and their scratch | 32 MiB together |
 | The documents one render loads, the drawing and the files its instances name | 32 |
 | A picture | 2048 pixels a side; its canvas 16 MiB |
 | The whole program | 64 MiB at most, of which a render takes most |

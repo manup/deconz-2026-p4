@@ -9,7 +9,7 @@
  */
 
 /* The library in graphics/ and the format page's own examples: every text form compiles
-   to the file beside it octet for octet, as text.mjs compiled it, and every file
+   to the file beside it octet for octet, and every file
    decompiled and compiled again is the same file. */
 
 #include "check.h"
