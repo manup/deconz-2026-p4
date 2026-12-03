@@ -2,9 +2,9 @@
 
 vgor, a vector graphics object renderer, is the program an agent uses to make a graphic: a
 floor plan or a device's picture, in the format that `docs/formats/graphics.md` specifies.
-It checks a file, compiles the text form to a file and back, renders a picture of a file,
-and uploads a file to a p4 gateway. What the owner decided about it, and why, is in
-`graphics-plan.md` §20.
+It checks a file, compiles the text form to a file and back, and renders a picture of a
+file. It has no networking: an agent uploads a file with `curl` (§1). What the owner
+decided about it, and why, is in `graphics-plan.md` §20.
 
 **After reading** you know vgor's parts and what each may use, where its memory comes from,
 how it is held to the browser's reader and painter, how it is tested, and the order it is
@@ -20,8 +20,6 @@ vgor is one program with subcommands. The owner agreed to that with "ok" on 2026
 | `vgor compile <text> <file>` | Compiles the text form into a file. |
 | `vgor decompile <file> <text>` | Writes a file as text, with every id, so that compiling the text again gives the same file. |
 | `vgor render <file> <png> [options]` | Renders a still picture. |
-| `vgor put <file> <name> --host <host:port> --key-file <path>` | Checks a file, then uploads it under a name. |
-| `vgor get <name> <file> --host <host:port> --key-file <path>` | Downloads a file. |
 
 `render` takes the options of `tools/grph/grph.mjs`:
 - `--size WxH`, 480 by 480 unless given;
@@ -29,10 +27,19 @@ vgor is one program with subcommands. The owner agreed to that with "ok" on 2026
 - `--time ms`, `--symbol name`, and `--dark`;
 - `--root dir`, which may be given more than once, for the folders searched for the files an instance names. `graphics/` is searched unless one is given.
 
-The exit status is 0 when vgor did what it was asked, 1 when a file or a gateway refused,
-a file past 1 MiB among them, and 2 when the command was wrong or names a file that cannot
-be read. Messages go to the standard error stream. What vgor makes
-goes to the file it is given, so nothing goes to the standard output.
+The exit status is 0 when vgor did what it was asked, 1 when a file is refused, one past
+1 MiB among them, and 2 when the command was wrong or names a file that cannot be read.
+Messages go to the standard error stream. What vgor makes goes to the file it is given, so
+nothing goes to the standard output.
+
+The owner, 2026-12-03: "put get can be done better via curl, since an agent is supposed to
+create/edit upload graphics there is no need to have networking in vgor". So an agent
+checks a file with vgor and uploads it to p4's `/graphics` with `curl`, as the guide shows:
+
+```sh
+vgor check plan.grph
+curl -X PUT --data-binary @plan.grph http://<gateway>/api/<key>/graphics/plan/ground
+```
 
 ## 2. What it may use
 
@@ -58,15 +65,14 @@ part of several files has one header for its users and an `_inner.h` for its fil
 | `grph` | The format: one table of every chunk's record, with its fields' names, types and offsets, and the enumerations, flags and properties. It also holds the document, with each chunk's records typed; the reader from octets to a document; the writer back to octets; and the check of structure and references. | `base` |
 | `raster` | Drawing into pixels: paths flattened, then stroked with miter, round and bevel joins, round and square caps, and dashes. Paths are filled by their winding and anti-aliased. A canvas of premultiplied colour, with a clip, an opacity, a radial gradient whose stops carry alpha, and a hatch pattern. Runs of glyphs come from a font of outlines, measured and drawn. Taken from the owner's vg, rewritten to these rules. | `base`, `platform`'s maths |
 | `png` | An image written as PNG, compressed with fixed-Huffman deflate, so neither zlib nor a large file. | `base` |
-| `http_message` | HTTP/1.1 messages: a request written, and an answer parsed from its octets. | `base` |
 | `jsjson` | JSON as JavaScript reads and writes it: a text held to JSON's grammar and walked over CJ's tokens, its strings and numbers read, numbers and strings written as JavaScript writes them. | `base`, CJ, `platform`'s number conversions |
 | `grph_text` | The text form, JSON in millimetres, degrees and names, read into a document and written from one. Its members are taken in the order the text gives them, a name that looks like a number too: text.mjs, the Node compiler before vgor, took those first, as JavaScript lists an object's, and no file relies on that. | `grph`, `jsjson` |
 | `library` | Graphics by name: a name checked, and the documents that a drawing and its instances name, held by name for the parts that resolve them. | `grph` |
 | `pose` | A symbol's runner (inputs, timelines, state machines and drives at a given time), and a document's draw ops in their frames, with each instance's document resolved through `library`. | `grph`, `library`, `platform`'s maths |
 | `paint` | A pose's draw ops painted on a `raster` canvas in a theme. A colour's number becomes a colour, and a fill's or a line's kind becomes pixels. A label is laid out as the format says: broken at its width and at line feeds, each line 1.25 of its size below the last, its `{}` filled with its input's value. The two themes are the browser's, held to `grph-paint.js` by a suite. | `grph`, `pose`, `raster`, `platform`'s maths |
-| `vgor` | The program: its arguments, the files and the key file read and written, the socket to a gateway, each command, and its messages. | every part, and `platform` |
+| `vgor` | The program: its arguments, the files read and written, each command, and its messages. | every part, and `platform` |
 
-Every part except `vgor` takes buffers and gives buffers. None opens a file or a socket,
+Every part except `vgor` takes buffers and gives buffers. None opens a file,
 reads a clock or writes a message, so each is tested alone. `pose` takes its time as a
 parameter. `source_audit.py` holds what each part may include.
 
@@ -126,7 +132,7 @@ suites hold the two sides together. None of them runs Node on vgor's side.
   named in its suite.
 
 `spec.mjs` makes the format page's tables and stills and stays in Node, as a tool of this
-tree. After step 2 it compiles with `vgor compile`, and after step 4 it renders with
+tree. After step 2 it compiles with `vgor compile`, and after step 3 it renders with
 `vgor render`. `tools/grph/` then holds `spec.mjs` alone, and the `tools.grph` suite tests
 it alone.
 
@@ -138,11 +144,8 @@ it alone.
   - `grph`'s refuses every fault the Validity section lists, for every chunk it applies to.
   - `raster`'s measures the coverage of shapes whose area is known.
   - `png`'s decodes its own output.
-  - `http_message`'s parses answers p4 gives, such as a 200, a 400 with its error, a 413 and a 507.
-- Each command has an integration suite, described in lean prose. `put` and `get` run
-  against a server the suite starts on a local socket, which answers as p4's `/graphics`
-  does. At step 3 they are also tried once against the bench's p4.
-- The reader, the text form's reader and the HTTP answer's parser are fuzzed.
+- Each command has an integration suite, described in lean prose.
+- The reader and the text form's reader are fuzzed.
 - Every suite runs in ctest under `vgor.`, in the plain build and in the sanitizer builds,
   as p4's suites do.
 
@@ -156,17 +159,14 @@ it alone.
 
 ## 8. What the platform gains
 
-These go in `src/platform/`, the one part p4 and vgor share, each with its suite:
-
-- with step 3, a host's name resolved to an address for `put` and `get`, and whether a file
-  can be read by its owner alone, for the key file;
-- with step 4, `Pl_Cbrt` and `Pl_Atan2`, for the colour ramps and the pose.
+These go in `src/platform/`, the one part p4 and vgor share, with their suite: with step 3,
+`Pl_Cbrt` and `Pl_Atan2`, for the colour ramps and the pose.
 
 ## 9. Documentation
 
 - This plan is internal.
-- With step 5, two pages go into the published site: vgor's reference, and a guide for an
-  agent that makes a user's floor plan and for that user.
+- With step 4, two pages go into the published site: vgor's reference, and a guide for an
+  agent that makes a user's floor plan and for that user, its upload with `curl` among it.
 
 ## 10. Steps
 
@@ -178,8 +178,6 @@ These go in `src/platform/`, the one part p4 and vgor share, each with its suite
    the browser's suite reads them too.
 2. **The text form** (built 2026-12-03). `compile` and `decompile`, to the library's octets. `spec.mjs` compiles
    with vgor, and `text.mjs` goes.
-3. **The gateway** (built 2026-12-03). `put` and `get`, `http_message`, and the platform's two additions;
-   tried on the bench's p4, a file put, got back the same and deleted.
-4. **The picture.** `library`, `pose`, `raster`, `paint`, `png` and the font, then `render`.
+3. **The picture.** `library`, `pose`, `raster`, `paint`, `png` and the font, then `render`.
    The reference pictures and the conformance poses are made before `grph.mjs` goes.
-5. **The documents.** The reference and the guide, tried by an agent that has only them.
+4. **The documents.** The reference and the guide, tried by an agent that has only them.

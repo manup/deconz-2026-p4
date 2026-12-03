@@ -6,8 +6,8 @@
 // style license a copy of which has been included with this distribution in
 // the LICENSE.txt file.
 
-/* A graphic file rendered to a picture, until vgor renders; vgor checks, compiles,
-   decompiles, puts and gets.
+/* A graphic file rendered to a picture, until vgor renders; vgor checks, compiles and
+   decompiles, and curl uploads.
 
      node tools/grph/grph.mjs render <file.grph> <out.png> [--symbol <name>] [--input [<chain>:]<name>=<value>]...
                                      [--time <ms>] [--size <w>x<h>] [--dark] [--root <dir>]...

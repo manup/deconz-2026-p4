@@ -777,7 +777,7 @@ The conformance cases are files that show each rule, each named: [`refused.txt`]
 - **The library.** The files p4 comes with, under `--graphics-root`; a file uploaded of the same name is served in place of one shipped ([`/graphics`](../api/graphics.md)).
 - **Bindings.** A resource link binds an instance to the resources it follows: its links the instance's address first, `/graphics/plan/ground/17`, then the resources, `/lights/8`; each input follows the item of its name.
 - **A device's own.** A DDF bundle may carry one graphic, an `EXTF` chunk of type `GRPH` whose body is the file's octets.
-- **The text form.** vgor, the graphic tools (`tools/vgor`), compiles a file from JSON, in millimetres, degrees and fractions, and back, checks one and uploads one; `tools/grph` renders one to a PNG.
+- **The text form.** vgor, the graphic tools (`tools/vgor`), compiles a file from JSON, in millimetres, degrees and fractions, and back, and checks one; `tools/grph` renders one to a PNG. A file is uploaded through [`/graphics`](../api/graphics.md), with `curl` or any HTTP client.
 
 ![Every device picture of the library](graphics/library.png)
 

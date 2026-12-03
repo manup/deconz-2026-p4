@@ -15,14 +15,14 @@ from figure import S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['tools/vgor', 'src/http/http_conn.c', 'src/rest/rest_graphics_api.c', 'src/graphics/graphics_check.c']
+PATHS = ['src/http/http_conn.c', 'src/rest/rest_graphics_api.c', 'src/graphics/graphics_check.c']
 SYMBOLS = ['HTTP_CONN_DRAIN_MS']
 
 
 def build():
     f = figure.Fig(W, 900, 'AN UPLOAD',
                    'the head checked before a byte of the body is read; the file checked before it is served')
-    seq = figure.Seq(f, {'client': (110, 'client', 'vgor, or any'),
+    seq = figure.Seq(f, {'client': (110, 'client', 'curl, or any'),
                          'gw': (540, 'gateway', 'its graphics'),
                          'ev': (960, 'event stream', 'sockets that asked')}, f.top + 8, head_w=170)
 
