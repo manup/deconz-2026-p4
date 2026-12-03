@@ -8,11 +8,13 @@
  *
  */
 
-/* grph's reader: every file the format's conformance cases refuse, refused for its fault;
-   a file read into typed records and texts that are views of its octets; a document past
+/* grph's reader: every file the format's conformance cases refuse, refused for its fault,
+   a case for every fault; every file they accept read, clean and written back alike; a
+   file read into typed records and texts that are views of its octets; a document past
    its arena refused for room, not as a fault. */
 
 #include "check.h"
+#include "dc_mem.h"
 #include "grph.h"
 
 #define TEST_ARENA_SIZE (1024u * 1024u)
@@ -21,15 +23,35 @@ ARENA_STORAGE(s_storage, TEST_ARENA_SIZE);
 static Arena s_arena;
 static CheckCases s_cases;
 
+/* 1 when some case has the name. */
+static int testNamed(const char *name)
+{
+    uint32_t i;
+
+    for (i = 0; i < s_cases.count; i++)
+    {
+        if (DcStr_EqualText(s_cases.cases[i].name, name))
+            return 1;
+    }
+
+    return 0;
+}
+
 static void testRefused(void)
 {
     GrphFaultAt fault;
     GrphDoc doc;
+    uint32_t f;
     uint32_t i;
     int isRefused;
+    int isNamed = 1;
 
-    CHECK(Check_Cases("refused.txt", &s_cases) && s_cases.count == GRPH_FAULT_COUNT - 1,
-          "a refused file for every fault");
+    CHECK(Check_Cases("refused.txt", &s_cases), "the refused files");
+
+    for (f = GRPH_FAULT_NONE + 1; f < GRPH_FAULT_COUNT; f++)
+        isNamed = isNamed && testNamed(Grph_FaultName((GrphFault)f));
+
+    CHECK(isNamed, "a refused file for every fault");
 
     for (i = 0; i < s_cases.count; i++)
     {
@@ -37,6 +59,36 @@ static void testRefused(void)
         isRefused = Grph_Read(s_cases.cases[i].octets, s_cases.cases[i].length, &s_arena, &doc, &fault) ==
                     DC_ERR_INVALID && DcStr_EqualText(s_cases.cases[i].name, Grph_FaultName(fault.fault));
         CHECK(isRefused, "a conformance case refused for its fault");
+    }
+}
+
+static void testIgnore(void *context, const GrphProblem *problem)
+{
+    (void)context;
+    (void)problem;
+}
+
+/* Each accepted case read, without a problem, and written back to its own octets. */
+static void testAccepted(void)
+{
+    static uint8_t out[CHECK_CASES_SIZE];
+    GrphFaultAt fault;
+    GrphDoc doc;
+    uint32_t problems;
+    uint32_t length;
+    uint32_t i;
+    int isTaken;
+
+    CHECK(Check_Cases("accepted.txt", &s_cases) && s_cases.count > 0, "the accepted files");
+
+    for (i = 0; i < s_cases.count; i++)
+    {
+        Arena_Reset(&s_arena);
+        isTaken = Grph_Read(s_cases.cases[i].octets, s_cases.cases[i].length, &s_arena, &doc, &fault) == DC_OK &&
+                  Grph_Check(&doc, &s_arena, testIgnore, 0, &problems) == DC_OK && problems == 0 &&
+                  Grph_Write(&doc, &s_arena, out, sizeof(out), &length) == DC_OK &&
+                  length == s_cases.cases[i].length && Dc_memcmp(out, s_cases.cases[i].octets, length) == 0;
+        CHECK(isTaken, "an accepted case read, clean, and written back alike");
     }
 }
 
@@ -91,6 +143,7 @@ int main(void)
 {
     CHECK(Arena_Init(&s_arena, s_storage, TEST_ARENA_SIZE) == DC_OK, "the arena");
     testRefused();
+    testAccepted();
     testRead();
     testNoRoom();
     return Check_Finish("vgor.grph_read");

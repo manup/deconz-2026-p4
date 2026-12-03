@@ -34,7 +34,7 @@ typedef struct CheckCase
     uint32_t length;
 } CheckCase;
 
-#define CHECK_CASES_MAX 64
+#define CHECK_CASES_MAX 128
 #define CHECK_CASES_SIZE (64u * 1024u)
 
 typedef struct CheckCases

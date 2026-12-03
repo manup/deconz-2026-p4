@@ -8,9 +8,10 @@
  *
  */
 
-/* grph's tables: each chunk's fields bound to its record's members, its sizes their sum,
-   and every table of the format's page, which grph.js writes, found in grph's and no
-   more. */
+/* grph's tables: each chunk's fields bound to its record's members in their order, its
+   sizes their sum, its runs' fields named as runs; every reference the check follows a
+   field that names an object; and every table of the format's page, which grph.js writes,
+   found in grph's and no more. */
 
 #include "check.h"
 #include "dc_mem.h"
@@ -26,11 +27,43 @@ static DcStr s_pageText;
 
 static const char *const s_typeNames[] = { "u8", "u16", "i16", "u32", "i32", "u32, a text" };
 
+/* A run's field: a u32 named as the first run's or the second's. */
+static int testIsRunField(GrphField field, uint32_t run, const char *first, const char *second)
+{
+    const char *name = first;
+
+    if (run == 1)
+        name = second;
+
+    return field.type == GRPH_TYPE_U32 && field.name && Dc_streq(field.name, name);
+}
+
+static void testReferences(void)
+{
+    const GrphReference *references;
+    uint32_t count;
+    uint32_t field;
+    uint32_t i;
+    int isField = 1;
+
+    references = GrphCheck_References(&count);
+
+    for (i = 0; i < count; i++)
+    {
+        field = GrphSpec_FieldIndex(references[i].chunk, references[i].field);
+        isField = isField && field != GRPH_FIELD_NONE &&
+                  Grph_ChunkSpec(references[i].chunk)->fields[field].type == GRPH_TYPE_U32;
+    }
+
+    CHECK(count > 0 && isField, "every reference the check follows a u32 field of its chunk");
+}
+
 static void testBindings(void)
 {
     const GrphChunkSpec *spec;
     GrphMember members[GRPH_FIELDS_MAX + 1];
     uint8_t record[GRPH_STRUCT_MAX];
+    uint8_t *last;
     uint32_t sum;
     uint32_t chunk;
     uint32_t f;
@@ -44,6 +77,7 @@ static void testBindings(void)
         Dc_memset(members, 0xA5, sizeof(members));
         GrphSpec_Bind((GrphChunk)chunk, record, members);
         sum = 0;
+        last = 0;
 
         for (f = 0; f < spec->fieldCount; f++)
         {
@@ -51,16 +85,20 @@ static void testBindings(void)
 
             if (spec->fields[f].name)
                 isBound = isBound && members[f].size == Grph_TypeSize(spec->fields[f].type) &&
-                          (uint8_t *)members[f].at >= record && (uint8_t *)members[f].at < record + spec->structSize;
+                          (uint8_t *)members[f].at > last && (uint8_t *)members[f].at < record + spec->structSize;
             else
                 isBound = isBound && members[f].size == 0 && members[f].at == 0;
+
+            if (spec->fields[f].name)
+                last = members[f].at;
         }
 
         isBound = isBound && members[spec->fieldCount].size == 0xA5A5A5A5u;
 
         for (r = 0; r < spec->runCount; r++)
-            isBound = isBound && spec->fields[spec->runs[r].firstField].type == GRPH_TYPE_U32 &&
-                      spec->fields[spec->runs[r].countField].type == GRPH_TYPE_U32 && spec->runs[r].chunk > chunk;
+            isBound = isBound && spec->runs[r].chunk > chunk &&
+                      testIsRunField(spec->fields[spec->runs[r].firstField], r, "first", "firstTransition") &&
+                      testIsRunField(spec->fields[spec->runs[r].countField], r, "count", "transitionCount");
 
         CHECK(isBound, Grph_ChunkSpec((GrphChunk)chunk)->tag);
         CHECK(sum == spec->recordSize, "a record's size is the sum of its fields'");
@@ -233,6 +271,18 @@ static GrphChunk testChunkField(DcStr cell, DcStr *field)
     return GRPH_CHUNK_COUNT;
 }
 
+/* A cell's first two words: "`SEGS` `flags`" of "`SEGS` `flags` of an arc". */
+static DcStr testFirstTwo(DcStr cell)
+{
+    DcStr rest = cell;
+    DcStr word;
+
+    if (!DcStr_Split(&rest, ' ', &word) || !DcStr_Split(&rest, ' ', &word))
+        return cell;
+
+    return DcStr_Make(cell.text, (uint32_t)(word.text + word.length - cell.text));
+}
+
 /* "0 `none`, 1 `solid`, …" held to an enumeration's names. */
 static int testValues(DcStr cell, const GrphEnum *grphEnum)
 {
@@ -304,7 +354,9 @@ static void testFlagTable(void)
     DcStr rest = testPart("flags");
     DcStr line;
     DcStr cells[4];
+    DcStr field;
     const GrphFlag *flags;
+    GrphChunk chunk;
     uint32_t count;
     uint32_t rows = 0;
     int isSame = rest.length > 0;
@@ -316,12 +368,44 @@ static void testFlagTable(void)
         if (testCells(line, cells, 4) != 3 || !testIsNumber(cells[1]))
             continue;
 
-        isSame = rows < count && testNumber(cells[1]) == flags[rows].bit && cells[0].length > 6 &&
-                 DcStr_Equal(testCode(DcStr_Make(cells[0].text, 6)), DcStr_Bounded(Grph_ChunkSpec(flags[rows].chunk)->tag, 4));
+        chunk = testChunkField(testFirstTwo(cells[0]), &field);
+        isSame = rows < count && testNumber(cells[1]) == flags[rows].bit && chunk == flags[rows].chunk &&
+                 DcStr_EqualText(field, flags[rows].field);
         rows++;
     }
 
-    CHECK(isSame && rows == count, "every flag of the page, its chunk and its bit, and no more");
+    CHECK(isSame && rows == count, "every flag of the page, its chunk, field and bit, and no more");
+}
+
+/* The page's words for the kinds a property may be of: "a path, a group or an instance". */
+static void testPutKinds(U_SStream *ss, uint32_t kinds)
+{
+    static const char *const words[GRPH_KIND_COUNT] = {
+        "a point", "a style", "a text style", "a path", "a group", "a label", "a symbol", "an input",
+        "an instance", "an event", "a timeline", "a machine", "a state"
+    };
+    uint32_t left = 0;
+    uint32_t kind;
+
+    for (kind = 0; kind < GRPH_KIND_COUNT; kind++)
+    {
+        if (kinds & GRPH_KIND_BIT(kind))
+            left++;
+    }
+
+    for (kind = 0; kind < GRPH_KIND_COUNT; kind++)
+    {
+        if ((kinds & GRPH_KIND_BIT(kind)) == 0)
+            continue;
+
+        U_sstream_put_str(ss, words[kind]);
+        left--;
+
+        if (left > 1)
+            U_sstream_put_str(ss, ", ");
+        else if (left == 1)
+            U_sstream_put_str(ss, " or ");
+    }
 }
 
 static void testPropertyTable(void)
@@ -329,6 +413,8 @@ static void testPropertyTable(void)
     DcStr rest = testPart("properties");
     DcStr line;
     DcStr cells[5];
+    char words[TEST_WORD_MAX];
+    U_SStream ss;
     const GrphProperty *properties;
     uint32_t count;
     uint32_t rows = 0;
@@ -341,12 +427,21 @@ static void testPropertyTable(void)
         if (testCells(line, cells, 5) != 4 || !testIsNumber(cells[0]))
             continue;
 
-        isSame = rows < count && testNumber(cells[0]) == properties[rows].code &&
-                 DcStr_EqualText(testCode(cells[1]), properties[rows].name);
+        isSame = rows < count;
+
+        if (isSame)
+        {
+            U_sstream_init(&ss, words, sizeof(words));
+            testPutKinds(&ss, properties[rows].kinds);
+            isSame = testNumber(cells[0]) == properties[rows].code &&
+                     DcStr_EqualText(testCode(cells[1]), properties[rows].name) &&
+                     DcStr_Equal(cells[2], DcStr_Make(words, U_sstream_pos(&ss)));
+        }
+
         rows++;
     }
 
-    CHECK(isSame && rows == count, "every property of the page, its code and its name, and no more");
+    CHECK(isSame && rows == count, "every property of the page, its code, name and kinds, and no more");
 }
 
 int main(void)
@@ -354,6 +449,7 @@ int main(void)
     uint32_t length = 0;
 
     testBindings();
+    testReferences();
     CHECK(Check_ReadFile("docs/formats/graphics.md", (uint8_t *)s_page, TEST_PAGE_MAX, &length),
           "the format's page read");
     s_pageText = DcStr_Make(s_page, length);

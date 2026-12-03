@@ -52,7 +52,7 @@ static DcStatus grphRefuse(GrphReading *reading, GrphFault fault, uint32_t at)
     return DC_ERR_INVALID;
 }
 
-/* The chunk spec whose tag is at, or GRPH_CHUNK_COUNT for a chunk not known. */
+/* The chunk whose tag is at, or GRPH_CHUNK_COUNT for a chunk not known. */
 static GrphChunk grphChunkOfTag(const uint8_t *at)
 {
     uint32_t chunk;
@@ -243,6 +243,9 @@ static DcStatus grphReadTexts(GrphReading *reading, Arena *arena, GrphDoc *doc)
 
     if (strs)
         count = grphU32(reading->octets + strs->body);
+
+    if (((uint64_t)count + 1) * sizeof(DcStr) > 0xFFFFFFFFu)
+        return DC_ERR_NO_SPACE;
 
     doc->texts = Arena_Alloc(arena, (count + 1) * (uint32_t)sizeof(DcStr), 8);
 

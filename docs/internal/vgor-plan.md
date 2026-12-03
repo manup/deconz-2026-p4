@@ -30,7 +30,8 @@ vgor is one program with subcommands. The owner agreed to that with "ok" on 2026
 - `--root dir`, which may be given more than once, for the folders searched for the files an instance names. `graphics/` is searched unless one is given.
 
 The exit status is 0 when vgor did what it was asked, 1 when a file or a gateway refused,
-and 2 when the command was wrong. Messages go to the standard error stream. What vgor makes
+a file past 1 MiB among them, and 2 when the command was wrong or names a file that cannot
+be read. Messages go to the standard error stream. What vgor makes
 goes to the file it is given, so nothing goes to the standard output.
 
 ## 2. What it may use
@@ -93,7 +94,9 @@ what it uses. Each limit is one named constant:
 | A picture | 2048 pixels a side; its canvas 16 MiB |
 | The whole program | 64 MiB at most, of which a render takes most |
 
-Running out is a status and a message, never a crash.
+Running out is a status and a message, never a crash. A file whose runs repeat, many
+parents naming one long run, can need more than these limits to check; vgor then refuses
+it as too large, where the browser's reader would list its problems.
 
 ## 5. How vgor is held to the browser
 

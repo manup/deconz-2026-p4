@@ -34,5 +34,26 @@ void GrphSpec_SetU32(const GrphMember *member, uint32_t value);
 
 /* The record at index of a chunk in doc. */
 void *GrphSpec_Record(const GrphDoc *doc, GrphChunk chunk, uint32_t index);
+/* The index of a chunk's field by its name, GRPH_FIELD_NONE when it has none of it. */
+uint32_t GrphSpec_FieldIndex(GrphChunk chunk, const char *name);
+
+#define GRPH_PLACED (GRPH_KIND_BIT(GRPH_KIND_GROUP) | GRPH_KIND_BIT(GRPH_KIND_INSTANCE))
+#define GRPH_DRAWN (GRPH_KIND_BIT(GRPH_KIND_PATH) | GRPH_KIND_BIT(GRPH_KIND_GROUP) | \
+                    GRPH_KIND_BIT(GRPH_KIND_LABEL) | GRPH_KIND_BIT(GRPH_KIND_INSTANCE))
+#define GRPH_KINDS_PRESENT 0u   /* of any kind the document has an object of */
+
+/* A field that names an object, of one of kinds, or none where it is optional. */
+typedef struct GrphReference
+{
+    GrphChunk chunk;
+    const char *field;
+    uint32_t kinds;
+    int isOptional;
+} GrphReference;
+
+/* The references the check follows field by field, each chunk's in the order it checks
+   them; a segment's points and a track's or a drive's object, which depend on another
+   field, are not among them. */
+const GrphReference *GrphCheck_References(uint32_t *count);
 
 #endif /* GRPH_INNER_H */

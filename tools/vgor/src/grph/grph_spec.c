@@ -176,10 +176,6 @@ static const GrphFlag s_flags[] = {
     { GRPH_INST, "flags", GRPH_INSTANCE_MIRROR_Y }
 };
 
-#define GRPH_PLACED (GRPH_KIND_BIT(GRPH_KIND_GROUP) | GRPH_KIND_BIT(GRPH_KIND_INSTANCE))
-#define GRPH_DRAWN (GRPH_KIND_BIT(GRPH_KIND_PATH) | GRPH_KIND_BIT(GRPH_KIND_GROUP) | \
-                    GRPH_KIND_BIT(GRPH_KIND_LABEL) | GRPH_KIND_BIT(GRPH_KIND_INSTANCE))
-
 static const GrphProperty s_properties[] = {
     { 1, "x", GRPH_KIND_BIT(GRPH_KIND_POINT), GRPH_UNIT_MM },
     { 2, "y", GRPH_KIND_BIT(GRPH_KIND_POINT), GRPH_UNIT_MM },
@@ -639,6 +635,20 @@ void GrphSpec_SetU32(const GrphMember *member, uint32_t value)
         Dc_memcpy(member->at, &value, 4);
         break;
     }
+}
+
+uint32_t GrphSpec_FieldIndex(GrphChunk chunk, const char *name)
+{
+    const GrphChunkSpec *spec = &s_chunks[chunk];
+    uint32_t i;
+
+    for (i = 0; i < spec->fieldCount; i++)
+    {
+        if (spec->fields[i].name && Dc_streq(spec->fields[i].name, name))
+            return i;
+    }
+
+    return GRPH_FIELD_NONE;
 }
 
 void *GrphSpec_Record(const GrphDoc *doc, GrphChunk chunk, uint32_t index)

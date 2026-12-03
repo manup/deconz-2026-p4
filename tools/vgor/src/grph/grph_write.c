@@ -158,15 +158,14 @@ static DcStatus grphLayOut(GrphWriting *writing)
             continue;
         }
 
-        layout->items = grphAllocZero(writing->scratch, (uint64_t)writing->doc->chunks[chunk].count * sizeof(uint32_t));
+        layout->count = writing->doc->chunks[chunk].count;
+        layout->items = grphAllocZero(writing->scratch, (uint64_t)layout->count * sizeof(uint32_t));
 
         if (!layout->items)
             return DC_ERR_NO_SPACE;
 
-        for (i = 0; i < writing->doc->chunks[chunk].count; i++)
+        for (i = 0; i < layout->count; i++)
             layout->items[i] = i;
-
-        layout->count = writing->doc->chunks[chunk].count;
     }
 
     return DC_OK;
@@ -226,6 +225,7 @@ static DcStatus grphGiveTexts(GrphWriting *writing)
     const GrphChunkSpec *spec;
     const GrphLayout *layout;
     GrphMember members[GRPH_FIELDS_MAX];
+    void *record;
     uint32_t slots = 1;
     uint32_t chunk;
     uint32_t i;
@@ -249,7 +249,8 @@ static DcStatus grphGiveTexts(GrphWriting *writing)
 
         for (i = 0; i < layout->count; i++)
         {
-            GrphSpec_Bind((GrphChunk)chunk, GrphSpec_Record(writing->doc, (GrphChunk)chunk, layout->items[i]), members);
+            record = GrphSpec_Record(writing->doc, (GrphChunk)chunk, layout->items[i]);
+            GrphSpec_Bind((GrphChunk)chunk, record, members);
 
             for (f = 0; f < spec->fieldCount; f++)
             {
@@ -278,6 +279,11 @@ static uint64_t grphStrsSize(const GrphWriting *writing)
     return size;
 }
 
+static uint64_t grphChunkSize(const GrphWriting *writing, GrphChunk chunk)
+{
+    return 8 + (uint64_t)writing->layouts[chunk].count * Grph_ChunkSpec(chunk)->recordSize;
+}
+
 static uint64_t grphFileSize(const GrphWriting *writing)
 {
     uint64_t size = 12 + 8 + 4 + 8 + grphPadded(grphStrsSize(writing));
@@ -286,7 +292,7 @@ static uint64_t grphFileSize(const GrphWriting *writing)
     for (chunk = 0; chunk < GRPH_CHUNK_COUNT; chunk++)
     {
         if (writing->layouts[chunk].count > 0)
-            size += 8 + grphPadded(8 + (uint64_t)writing->layouts[chunk].count * Grph_ChunkSpec((GrphChunk)chunk)->recordSize);
+            size += 8 + grphPadded(grphChunkSize(writing, (GrphChunk)chunk));
     }
 
     return size;
@@ -381,7 +387,7 @@ static void grphPutChunk(U_BStream *bs, GrphWriting *writing, GrphChunk chunk)
 {
     const GrphChunkSpec *spec = Grph_ChunkSpec(chunk);
     uint32_t count = writing->layouts[chunk].count;
-    uint64_t size = 8 + (uint64_t)count * spec->recordSize;
+    uint64_t size = grphChunkSize(writing, chunk);
     uint32_t i;
 
     grphPutTag(bs, spec->tag);

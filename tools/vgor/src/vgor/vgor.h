@@ -15,7 +15,7 @@
    standard error stream. */
 
 #define VGOR_EXIT_DONE 0
-#define VGOR_EXIT_REFUSED 1         /* a file or a gateway refused */
+#define VGOR_EXIT_REFUSED 1         /* a file or a gateway refused, a file past 1 MiB among them */
 #define VGOR_EXIT_WRONG 2           /* the command was wrong, or a file it names cannot be read */
 
 /* argv[0] is the program's name, argv[1] the command. */

@@ -25,7 +25,7 @@ static uint8_t s_file[GRPH_FILE_MAX];
 static uint8_t s_out[GRPH_FILE_MAX];
 static uint32_t s_files;
 
-static void testCount(void *context, const GrphProblem *problem)
+static void testIgnore(void *context, const GrphProblem *problem)
 {
     (void)context;
     (void)problem;
@@ -49,7 +49,7 @@ static void testFile(const char *path)
     Arena_Reset(&s_arena);
     CHECK(Pl_ReadFile(path, s_file, GRPH_FILE_MAX, &length) == DC_OK, path);
     CHECK(Grph_Read(s_file, length, &s_arena, &doc, &fault) == DC_OK, path);
-    CHECK(Grph_Check(&doc, &s_arena, testCount, 0, &problems) == DC_OK && problems == 0, path);
+    CHECK(Grph_Check(&doc, &s_arena, testIgnore, 0, &problems) == DC_OK && problems == 0, path);
     CHECK(Grph_Write(&doc, &s_arena, s_out, GRPH_FILE_MAX, &written) == DC_OK && written == length &&
               Dc_memcmp(s_out, s_file, length) == 0,
           path);

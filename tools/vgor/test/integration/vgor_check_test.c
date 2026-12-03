@@ -8,9 +8,10 @@
  *
  */
 
-/* vgor check, run as the program runs it. Library files pass. A file the format refuses,
-   or one with a problem, makes it answer refused, also beside a good one. A file that is
-   not there, no file, or a command it does not know is a wrong command. */
+/* vgor check, through the run the program's main calls, its exit status checked. Library
+   files pass. A file the format refuses, or one with a problem, makes it answer refused,
+   also beside a good one. A file that is not there, no file, or a command it does not know
+   is a wrong command. */
 
 #include "check.h"
 #include "pl.h"

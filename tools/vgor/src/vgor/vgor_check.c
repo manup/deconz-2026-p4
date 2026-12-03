@@ -97,7 +97,12 @@ static int vgorCheckFile(const char *path)
 
     Arena_Reset(arena);
 
-    if (VgorFile_Read(path, &octets, &length) != DC_OK)
+    status = VgorFile_Read(path, &octets, &length);
+
+    if (status == DC_ERR_NO_SPACE)
+        return VGOR_EXIT_REFUSED;
+
+    if (status != DC_OK)
         return VGOR_EXIT_WRONG;
 
     status = Grph_Read(octets, length, arena, &doc, &fault);
