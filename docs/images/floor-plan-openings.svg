@@ -1,0 +1,49 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="630" viewBox="-0 0 1120 630"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">PLACING A DOOR OR A WINDOW</text>
+<text class="f-lead" x="24" y="54">the same on every wall: from inside the room it opens into, going clockwise</text>
+<rect class="f-brd" x="284" y="132" width="206" height="16" rx="0"/>
+<rect class="f-brd" x="614" y="132" width="222" height="16" rx="0"/>
+<rect class="f-brd" x="820" y="148" width="16" height="110" rx="0"/>
+<rect class="f-brd" x="820" y="382" width="16" height="146" rx="0"/>
+<rect class="f-brd" x="284" y="528" width="222" height="16" rx="0"/>
+<rect class="f-brd" x="630" y="528" width="206" height="16" rx="0"/>
+<rect class="f-brd" x="284" y="148" width="16" height="146" rx="0"/>
+<rect class="f-brd" x="284" y="418" width="16" height="110" rx="0"/>
+<path class="f-out" d="M490 148 L606.56 148" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M614 148 L614 272"/>
+<path class="f-back" d="M490 148 A124 124 0 0 0 614 272"/>
+<circle class="f-amb" cx="490" cy="148" r="6"/>
+<path class="f-out" d="M820 258 L820 374.56" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M820 382 L696 382"/>
+<path class="f-back" d="M820 258 A124 124 0 0 0 696 382"/>
+<circle class="f-amb" cx="820" cy="258" r="6"/>
+<path class="f-out" d="M630 528 L513.44 528" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M506 528 L506 404"/>
+<path class="f-back" d="M630 528 A124 124 0 0 0 506 404"/>
+<circle class="f-amb" cx="630" cy="528" r="6"/>
+<path class="f-out" d="M300 418 L300 301.44" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M300 294 L424 294"/>
+<path class="f-back" d="M300 418 A124 124 0 0 0 424 294"/>
+<circle class="f-amb" cx="300" cy="418" r="6"/>
+<text class="f-msg" x="552" y="118" text-anchor="middle">top wall: rotation 0</text>
+<text class="f-lab" x="486" y="170" text-anchor="end">at</text>
+<text class="f-msg" x="850" y="324">right wall: rotation 90</text>
+<text class="f-lab" x="808" y="250" text-anchor="end">at</text>
+<text class="f-msg" x="568" y="568" text-anchor="middle">bottom wall: rotation 180</text>
+<text class="f-lab" x="634" y="516">at</text>
+<text class="f-msg" x="270" y="360" text-anchor="end">left wall: rotation 270</text>
+<text class="f-lab" x="312" y="436">at</text>
+<path class="f-out" d="M312 160 L392 160" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M312 160 L312 240" marker-end="url(#a-ink)"/>
+<text class="f-lab" x="400" y="164">x</text>
+<text class="f-lab" x="308" y="260">y</text>
+<text class="f-num" x="322" y="182">0, 0</text>
+<path class="f-out" d="M514 338 A46 46 0 1 1 560 384" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="560" y="342" text-anchor="middle">clockwise</text>
+<rect class="f-amb" x="24" y="605" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="614">at: the end of the gap reached first, going clockwise</text>
+<path class="f-out" d="M353.84 611 L371.84 611"/>
+<text class="f-sub" x="379.84" y="614">the way the opening runs, and a door's leaf</text>
+<path class="f-back" d="M630.88 611 L648.88 611"/>
+<text class="f-sub" x="656.88" y="614">a door's swing</text>
+</svg>

@@ -1,0 +1,62 @@
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="462" viewBox="-0 0 1120 462"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="f-title" x="24" y="34">COMMANDS</text>
+<text class="f-lead" x="24" y="54">you write the text form; the graphic file is what the other commands and the gateway read</text>
+<rect class="f-band" x="236" y="166" width="200" height="172" rx="3"/>
+<text class="f-cap" x="244" y="180">VGOR</text>
+<rect class="f-band" x="684" y="166" width="200" height="172" rx="3"/>
+<text class="f-cap" x="692" y="180">VGOR</text>
+<rect class="f-tag" x="24" y="194" width="176" height="132" rx="2"/>
+<text class="f-id" x="36" y="257">text form</text>
+<text class="f-sub" x="36" y="273">.json, what you write</text>
+<rect class="f-amb" x="472" y="194" width="176" height="212" rx="2"/>
+<text class="f-aid" x="484" y="297">graphic file</text>
+<text class="f-asub" x="484" y="313">.grph, what a gateway takes</text>
+<rect class="f-tag" x="696" y="86" width="176" height="52" rx="2"/>
+<text class="f-id" x="708" y="109">library root</text>
+<text class="f-sub" x="708" y="125">the files instances name</text>
+<rect class="f-blk" x="248" y="194" width="176" height="52" rx="2"/>
+<text class="f-id" x="260" y="217">compile</text>
+<text class="f-sub" x="260" y="233">text to file</text>
+<rect class="f-blk" x="248" y="274" width="176" height="52" rx="2"/>
+<text class="f-id" x="260" y="297">decompile</text>
+<text class="f-sub" x="260" y="313">file to text</text>
+<rect class="f-blk" x="696" y="194" width="176" height="52" rx="2"/>
+<text class="f-id" x="708" y="217">render</text>
+<text class="f-sub" x="708" y="233">draws it</text>
+<rect class="f-blk" x="696" y="274" width="176" height="52" rx="2"/>
+<text class="f-id" x="708" y="297">check</text>
+<text class="f-sub" x="708" y="313">reads it</text>
+<rect class="f-gap" x="696" y="354" width="176" height="52" rx="2"/>
+<text class="f-id" x="708" y="377">curl</text>
+<text class="f-sub" x="708" y="393">uploads it; not vgor</text>
+<rect class="f-tag" x="920" y="194" width="176" height="52" rx="2"/>
+<text class="f-id" x="932" y="217">picture</text>
+<text class="f-sub" x="932" y="233">.png, to look at</text>
+<rect class="f-tag" x="920" y="274" width="176" height="52" rx="2"/>
+<text class="f-id" x="932" y="297">its messages</text>
+<text class="f-sub" x="932" y="313">good, or each problem</text>
+<rect class="f-brd" x="920" y="354" width="176" height="52" rx="2"/>
+<text class="f-brt" x="932" y="377">gateway</text>
+<text class="f-bsub" x="932" y="393">serves it to the web app</text>
+<path class="f-out" d="M201 220 L246 220" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M425 220 L470 220" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M471 300 L426 300" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M247 300 L202 300" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M649 220 L694 220" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M873 220 L918 220" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M649 300 L694 300" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M873 300 L918 300" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M649 380 L694 380" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M873 380 L918 380" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M784 139 L784 192" marker-end="url(#a-ink)"/>
+<rect class="f-amb" x="24" y="437" width="18" height="12" rx="1"/>
+<text class="f-sub" x="50" y="446">the file vgor makes</text>
+<rect class="f-band" x="174.32" y="437" width="18" height="12" rx="1"/>
+<text class="f-sub" x="200.32" y="446">a vgor command</text>
+<rect class="f-tag" x="298.24" y="437" width="18" height="12" rx="1"/>
+<text class="f-sub" x="324.24" y="446">a file or a folder</text>
+<rect class="f-gap" x="443.28" y="437" width="18" height="12" rx="1"/>
+<text class="f-sub" x="469.28" y="446">not vgor</text>
+<rect class="f-brd" x="535.52" y="437" width="18" height="12" rx="1"/>
+<text class="f-sub" x="561.52" y="446">outside the tools</text>
+</svg>
