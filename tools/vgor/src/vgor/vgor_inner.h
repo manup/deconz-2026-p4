@@ -17,9 +17,11 @@
 #include <stdint.h>
 #include "arena.h"
 #include "dc_status.h"
+#include "grph.h"
 #include "u_sstream.h"
 
 #define VGOR_ARENA_SIZE (16u * 1024u * 1024u)   /* the documents of a run, and their scratch */
+#define VGOR_OUT_SIZE (8u * 1024u * 1024u)      /* what a command writes: a file, a text form */
 #define VGOR_LINE_MAX 512
 
 typedef struct VgorLine
@@ -40,6 +42,16 @@ void VgorSay_Begin(VgorLine *line);
 void VgorSay_End(VgorLine *line);
 void VgorSay_Text(const char *text);
 
+/* The run's buffer for what a command writes. */
+uint8_t *VgorRun_Out(void);
+
+/* length octets as the whole file at path, or a line said why not. */
+DcStatus VgorFile_Write(const char *path, const uint8_t *data, uint32_t length);
+
 int VgorCheck_Run(int argc, const char *const *argv);
+/* Why a reader refused the file at path, and where. */
+void VgorCheck_SayFault(const char *path, const GrphFaultAt *fault);
+int VgorText_Compile(int argc, const char *const *argv);
+int VgorText_Decompile(int argc, const char *const *argv);
 
 #endif /* VGOR_INNER_H */

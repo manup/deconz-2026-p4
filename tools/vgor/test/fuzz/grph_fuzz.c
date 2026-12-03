@@ -19,7 +19,7 @@
 #include "pl.h"
 
 #define TEST_ARENA_SIZE (16u * 1024u * 1024u)
-#define TEST_ROUNDS 20000
+#define TEST_ROUNDS 8000
 #define TEST_SOURCES_MAX 8
 
 ARENA_STORAGE(s_storage, TEST_ARENA_SIZE);

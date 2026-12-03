@@ -57,7 +57,7 @@ static void vgorSayProblem(void *context, const GrphProblem *problem)
     VgorSay_End(&line);
 }
 
-static void vgorSayFault(const char *path, const GrphFaultAt *fault)
+void VgorCheck_SayFault(const char *path, const GrphFaultAt *fault)
 {
     VgorLine line;
 
@@ -109,7 +109,7 @@ static int vgorCheckFile(const char *path)
 
     if (status == DC_ERR_INVALID)
     {
-        vgorSayFault(path, &fault);
+        VgorCheck_SayFault(path, &fault);
         return VGOR_EXIT_REFUSED;
     }
 

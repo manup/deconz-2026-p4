@@ -23,18 +23,41 @@ typedef struct VgorCommand
 } VgorCommand;
 
 static const VgorCommand s_commands[] = {
-    { "check", "vgor check <file>...", VgorCheck_Run }
+    { "check", "vgor check <file>...", VgorCheck_Run },
+    { "compile", "vgor compile <text> <file>", VgorText_Compile },
+    { "decompile", "vgor decompile <file> <text>", VgorText_Decompile }
 };
 
 #define VGOR_COMMAND_COUNT ((uint32_t)(sizeof(s_commands) / sizeof(s_commands[0])))
 
 ARENA_STORAGE(s_arenaStorage, VGOR_ARENA_SIZE);
 static uint8_t s_file[GRPH_FILE_MAX];
+static uint8_t s_out[VGOR_OUT_SIZE];
 static Arena s_arena;
 
 Arena *VgorRun_Arena(void)
 {
     return &s_arena;
+}
+
+uint8_t *VgorRun_Out(void)
+{
+    return s_out;
+}
+
+DcStatus VgorFile_Write(const char *path, const uint8_t *data, uint32_t length)
+{
+    VgorLine line;
+    DcStatus status = Pl_WriteFile(path, data, length, 0);
+
+    if (status == DC_OK)
+        return DC_OK;
+
+    VgorSay_Begin(&line);
+    U_sstream_put_str(&line.ss, path);
+    U_sstream_put_str(&line.ss, ": cannot be written");
+    VgorSay_End(&line);
+    return status;
 }
 
 DcStatus VgorFile_Read(const char *path, const uint8_t **octets, uint32_t *length)
