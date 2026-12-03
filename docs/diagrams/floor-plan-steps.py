@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Making a floor plan: a loop on the agent's machine, then four calls to the gateway.
+"""Making a floor plan: a loop on the agent's machine, then five steps on the gateway.
 
     python3 diagrams/floor-plan-steps.py --root <p4>     # images/floor-plan-steps.png
 Brief: floor-plan-steps.brief.md
@@ -15,6 +15,8 @@ from figure import MX, S2, S4  # noqa: E402
 BW, G, BH = 236, 28, 56          # a step's width, the gap between steps, a step's height
 X = [MX + 12 + i * (BW + G) for i in range(4)]
 W = X[3] + BW + 12 + MX
+BW2 = (4 * BW + 3 * G - 4 * G) / 5.0   # a gateway step's width: five in the row of four
+X2 = [X[0] + i * (BW2 + G) for i in range(5)]
 
 PATHS = ['tools/vgor/src/vgor/vgor_run.c', 'src/rest/rest_graphics_api.c',
          'src/api_write/api_write_resourcelink.c', 'webapp/js/pages/plan.js']
@@ -49,18 +51,19 @@ def build():
     yc = b1 + 22
     rg = yc + 22 + 30
     xd = X[3] + BW * 0.8
-    x5 = X[0] + BW / 2.0
+    x5 = X2[0] + BW2 * 0.75
     f.text(xd - S2, yc - 6, 'right: the finished file', 'f-sub', 'end')
 
-    # on the gateway: key, upload, link, see
+    # on the gateway: key, upload, plan, link, see
     f.band(X[0] - pad, rg - 30, X[3] + BW + pad - (X[0] - pad), BH + 30 + pad, 'ON THE GATEWAY')
-    f.block(X[0], rg, BW, BH, '5  get an API key', 'once, for curl and the web app')
-    f.block(X[1], rg, BW, BH, '6  upload the plan', 'as plan/ground')
-    f.block(X[2], rg, BW, BH, '7  link each device', 'one resource link each')
-    f.block(X[3], rg, BW, BH, '8  see it in the web app', 'the Plan page')
+    f.block(X2[0], rg, BW2, BH, '5  get an API key', 'once, for curl and the app')
+    f.block(X2[1], rg, BW2, BH, '6  upload the file', 'under a name of its own')
+    f.block(X2[2], rg, BW2, BH, '7  make it a plan', 'a link names the file')
+    f.block(X2[3], rg, BW2, BH, '8  link each device', 'a link per instance')
+    f.block(X2[4], rg, BW2, BH, '9  see it in the app', 'the Plan page')
     ym = rg + BH / 2.0
-    for i in range(3):
-        f.arrow([(X[i] + BW + 1, ym), (X[i + 1] - 2, ym)])
+    for i in range(4):
+        f.arrow([(X2[i] + BW2 + 1, ym), (X2[i + 1] - 2, ym)])
 
     # drawn over the band, so its head reaches step 5
     f.line([(xd, ra + BH + 1), (xd, yc), (x5, yc), (x5, rg - 2)], 'f-out', 'ink')

@@ -33,7 +33,7 @@ def build():
     bottom = rows[3] + BH + pad
 
     # the three columns' bands first, so every arrow is drawn over them
-    f.band(XL - pad, y0 - 30, LW + 2 * pad, bottom - (y0 - 30), 'THE PLAN, plan/ground')
+    f.band(XL - pad, y0 - 30, LW + 2 * pad, bottom - (y0 - 30), 'THE PLAN, home/ground')
     f.band(XM - pad, y0 - 30, MW + 2 * pad, bottom - (y0 - 30), 'RESOURCE LINKS')
     f.band(XR - pad, y0 - 30, RW + 2 * pad, bottom - (y0 - 30), 'THE USER\'S DEVICES')
 
@@ -45,9 +45,9 @@ def build():
 
     # the links, one per bound instance
     f.text(XM + MW / 2.0, rows[0] + BH / 2.0 + 4, 'no link: only a picture', 'f-sub', 'middle')
-    links = [(rows[1], '/graphics/plan/ground/20', 'then /lights/8'),
-             (rows[2], '/graphics/plan/ground/11', 'then /sensors/5'),
-             (rows[3], '/graphics/plan/ground/21', 'then /sensors/5')]
+    links = [(rows[1], '/graphics/home/ground/20', 'then /lights/8'),
+             (rows[2], '/graphics/home/ground/11', 'then /sensors/5'),
+             (rows[3], '/graphics/home/ground/21', 'then /sensors/5')]
     for y, first, then in links:
         f.block(XM, y, MW, BH, first, then, 'amb')
         ym = y + BH / 2.0

@@ -2,7 +2,7 @@
 <text class="f-title" x="24" y="34">HOW THE PLAN FOLLOWS DEVICES</text>
 <text class="f-lead" x="24" y="54">the plan names no device; a resource link names an instance by its id, then the device it follows</text>
 <rect class="f-band" x="24" y="78" width="274" height="310" rx="3"/>
-<text class="f-cap" x="32" y="92">THE PLAN, plan/ground</text>
+<text class="f-cap" x="32" y="92">THE PLAN, home/ground</text>
 <rect class="f-band" x="370" y="78" width="354" height="310" rx="3"/>
 <text class="f-cap" x="378" y="92">RESOURCE LINKS</text>
 <rect class="f-band" x="796" y="78" width="274" height="310" rx="3"/>
@@ -21,17 +21,17 @@
 <text class="f-sub" x="48" y="363">instance 21</text>
 <text class="f-sub" x="547" y="138" text-anchor="middle">no link: only a picture</text>
 <rect class="f-amb" x="382" y="180" width="330" height="52" rx="2"/>
-<text class="f-aid" x="394" y="203">/graphics/plan/ground/20</text>
+<text class="f-aid" x="394" y="203">/graphics/home/ground/20</text>
 <text class="f-asub" x="394" y="219">then /lights/8</text>
 <path class="f-out" d="M381 206 L288 206" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M713 206 L806 206" marker-end="url(#a-ink)"/>
 <rect class="f-amb" x="382" y="252" width="330" height="52" rx="2"/>
-<text class="f-aid" x="394" y="275">/graphics/plan/ground/11</text>
+<text class="f-aid" x="394" y="275">/graphics/home/ground/11</text>
 <text class="f-asub" x="394" y="291">then /sensors/5</text>
 <path class="f-out" d="M381 278 L288 278" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M713 278 L806 278" marker-end="url(#a-ink)"/>
 <rect class="f-amb" x="382" y="324" width="330" height="52" rx="2"/>
-<text class="f-aid" x="394" y="347">/graphics/plan/ground/21</text>
+<text class="f-aid" x="394" y="347">/graphics/home/ground/21</text>
 <text class="f-asub" x="394" y="363">then /sensors/5</text>
 <path class="f-out" d="M381 350 L288 350" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M713 350 L806 350" marker-end="url(#a-ink)"/>

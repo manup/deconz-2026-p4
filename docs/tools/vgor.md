@@ -75,15 +75,16 @@ vgor compile docs/formats/graphics/example/house.json house.grph
 
 ### Check a file
 
-`vgor check <file>...`
+`vgor check <file>... [--root <dir>]...`
 
-Checks that each file can be read, that every id is unique, that every reference names an object of the right kind, and that no group or symbol contains itself.
+Checks that each file can be read, that every id is unique, that every reference names an object of the right kind, that no group or symbol contains itself, and that every file and symbol its instances name is in the library.
 
 **Arguments**
 
 | Name | Meaning |
 | --- | --- |
 | `<file>...` | one or more graphic files |
+| `--root <dir>` | a folder the files an instance names are found in, as `render` takes it; give it more than once, and the first that holds a file wins. Without one, `graphics/` in the current folder |
 
 **Example**
 
@@ -104,10 +105,11 @@ house.grph: good
 | 0 | `house.grph: good` | the file is good |
 | 1 | `bad.grph: not a RIFF of form GRPH, at octet 0 [not-riff]` | the file is not a graphic file ([Faults](#faults)) |
 | 1 | `cycle.grph: GRUP record 0, parent 1: a group whose parents go round [group-cycle]` | the file has a problem ([Problems](#problems)) |
+| 1 | `flat.grph: instance 20: mark/lamp is in no root [library-file]` | an instance names a file or a symbol the library lacks ([Problems](#problems)) |
 | 1 | `big.grph: larger than 1 MiB, the most a gateway takes` | the file is too large |
 | 1 | `<file>: too large for vgor's memory` | vgor cannot hold the file |
 | 2 | `missing.grph: cannot be read` | the file is missing or unreadable |
-| 2 | `usage: vgor check <file>...` | no file was given |
+| 2 | `usage: vgor check <file>... [--root <dir>]...` | no file was given, or `--root` without its folder |
 
 ### Render a picture
 
@@ -339,7 +341,7 @@ Without a command, or with one it does not know, vgor prints its usage and exits
 
 ```text
 usage:
-vgor check <file>...
+vgor check <file>... [--root <dir>]...
 vgor compile <text> <file>
 vgor decompile <file> <text>
 vgor render <file> <picture.png> [--symbol <name>] [--input [<chain>:]<name>=<value>]... [--time <ms>] [--size <w>x<h>] [--dark] [--root <dir>]...
@@ -742,7 +744,7 @@ A fault about a key that was left out is reported where its object, or the text,
 
 ### Problems
 
-`check` reports each problem a file has. A file vgor compiled can have only the first four; the others come from a file another tool wrote.
+`check` reports each problem a file has. A file vgor compiled can have only the first four and the library's three; the others come from a file another tool wrote.
 
 | Problem | Example | Means |
 | --- | --- | --- |
@@ -756,6 +758,16 @@ A fault about a key that was left out is reported where its object, or the text,
 | `segment-kind` | `segment-kind.grph: SEGS record 0, kind 9: a segment of no kind known [segment-kind]` | a segment of no known kind |
 | `property-unknown` | `property-unknown.grph: DRIV record 0, property 999: a property not known [property-unknown]` | a drive or track names no known property |
 | `run-past-chunk` | `run-past-chunk.grph: PATH record 0, first: its run past its chunk [run-past-chunk]` | a record's run goes past the end of its chunk |
+
+The library's problems give the instance's id, as `--input` names it:
+
+| Problem | Example | Means |
+| --- | --- | --- |
+| `library-file` | `flat.grph: instance 21: mark/lamp is in no root [library-file]` | no root holds the file an instance names |
+| `library-symbol` | `flat.grph: instance 20: mark/light has no symbol named lamp [library-symbol]` | the file has no symbol of the instance's `symbol` |
+| `library-name` | `flat.grph: instance 22: Bad is no library name [library-name]` | the instance's `file` is not `kind/name` of a-z, 0-9 and `-` |
+
+A library file a root holds but the format refuses is said as a [fault](#faults) of that file, and counts as a problem of the file checked.
 
 ### Faults
 

@@ -4,7 +4,7 @@ This guide makes a floor plan of the user's home for the web app's Plan page. On
 
 A coding agent follows the steps in order. The user answers questions about the home, says whether the picture is right, and sees the result in the web app.
 
-![Two rows of numbered steps. The top row, on the agent's machine: ask the user, write the plan, compile and check, render and look. An arrow leads from render and look back to write the plan, for when the picture is not right yet; render and look is highlighted, because there the user says yes or no. Once the picture is right, an arrow leads down to the bottom row, on the gateway: get an API key, upload the plan, link each device, see it in the web app.](../images/floor-plan-steps.png)
+![Two rows of numbered steps. The top row, on the agent's machine: ask the user, write the plan, compile and check, render and look. An arrow leads from render and look back to write the plan, for when the picture is not right yet; render and look is highlighted, because there the user says yes or no. Once the picture is right, an arrow leads down to the bottom row, on the gateway: get an API key, upload the file, make it a plan, link each device, see it in the web app.](../images/floor-plan-steps.png)
 
 The plan stays on the agent's machine until the user says the picture is right. Only then does anything go to the gateway.
 
@@ -58,11 +58,11 @@ An instance names its file and, in `"symbol"`, the symbol in it. Each mark's sym
 | a light sensor | `mark/light-level` | `light-level` | none |
 | any other device: a contact sensor, a switch | `mark/device` | `device` | none |
 
-The door and the window, `opening/door` and `opening/window`, have the symbols `door` and `window` and the one input `state/open`. A contact sensor shows its state through the door or window it is linked to, in step 7.
+The door and the window, `opening/door` and `opening/window`, have the symbols `door` and `window` and the one input `state/open`. A contact sensor shows its state through the door or window it is linked to, in step 8.
 
 Use these marks, not the library's larger device pictures such as `light/bulb-e27`. The web app draws marks at a fixed size and lets the user drag them. A device linked to any other picture counts as not on the plan.
 
-Give every instance its own `id`, and never change it. Step 7 links each device to its instance by this id. The ids are the plan's own: instance 21 has nothing to do with the gateway's `/sensors/21`, so keep the two apart in step 7.
+Give every instance its own `id`, and never change it. Step 8 links each device to its instance by this id. The ids are the plan's own: instance 21 has nothing to do with the gateway's `/sensors/21`, so keep the two apart in step 8.
 
 The example flat in full:
 
@@ -127,6 +127,12 @@ build/tools/vgor/vgor check flat.grph
 flat.grph: good
 ```
 
+`check` also finds every door, window and mark in the library, so a misspelt `"file"` or `"symbol"` is caught here:
+
+```
+flat.grph: instance 20: mark/lamp is in no root [library-file]
+```
+
 A mistake in the text stops `compile` with the line and column of the mistake. A misspelt `rotation`, for example:
 
 ```
@@ -153,7 +159,7 @@ Give `--size` the plan's own proportions, so it fills the picture: this flat is 
 vgor: mark/lamp is in no root, its instances not drawn
 ```
 
-Either the name in `"file"` is wrong, or vgor was not run from the top of the tree. A wrong `"symbol"` is said the same way. `compile` and `check` don't notice either, so read what `render` prints and look for every instance in the picture.
+Either the name in `"file"` is wrong, or vgor was not run from the top of the tree; `check` would have said so too. A wrong `"symbol"` is said the same way. Still look for every instance in the picture.
 
 Next, check that each door and window opens into the right room. Render them open, and the lamp on. In each `--input`, the number before the colon is the instance's id.
 
@@ -198,33 +204,52 @@ Sent from another machine, or to the gateway's network address, the request is r
 
 The one exception is the minute after someone presses Unlock in the web app's tool bar. But Unlock needs a key itself.
 
-**Done when** you have a key. The user needs it too, in step 8.
+**Done when** you have a key. The user needs it too, in step 9.
 
 ## 6. Upload the plan
 
-The web app's Plan page shows the plan named `plan/ground`. p4 ships a plan of that name; a plan you upload under the same name is shown instead.
+Upload the file under a name of its own: two parts of lower-case letters, digits and `-`, joined by a `/`. This guide uses `home/ground`. A home of several floors has a file each, such as `home/ground` and `home/upstairs`.
 
 ```sh
-curl -X PUT --data-binary @flat.grph http://<gateway>/api/<apikey>/graphics/plan/ground
+curl -X PUT --data-binary @flat.grph http://<gateway>/api/<apikey>/graphics/home/ground
 ```
 
 The answer gives the file's SHA-1 and its size in bytes, the same as `shasum flat.grph` and `wc -c flat.grph`:
 
 ```json
-[{"success":{"/graphics/plan/ground":{"hash":"0b01fe745b7086a03ee48c1c2d1c902961f8691e","size":1800}}}]
+[{"success":{"/graphics/home/ground":{"hash":"0b01fe745b7086a03ee48c1c2d1c902961f8691e","size":1800}}}]
 ```
 
 The gateway refuses a file that isn't a graphic with status 400, and one larger than 1 MiB with 413.
 
-**Done when** `curl http://<gateway>/api/<apikey>/graphics` lists `plan/ground` with `"uploaded": true` and the hash of your file:
+**Done when** `curl http://<gateway>/api/<apikey>/graphics` lists `home/ground` with `"uploaded": true` and the hash of your file:
 
 ```json
-{"plan/ground": {"hash": "0b01fe745b7086a03ee48c1c2d1c902961f8691e", "shipped": true, "size": 1800, "uploaded": true}}
+{"home/ground": {"hash": "0b01fe745b7086a03ee48c1c2d1c902961f8691e", "shipped": false, "size": 1800, "uploaded": true}}
 ```
 
 The listing names every other graphic too, the library's among them.
 
-## 7. Link each device
+## 7. Make it a plan
+
+A graphic file is only a picture until a resource link makes it a plan of the web app. The link names the file alone, and its `name` is the plan's title on the Plan page:
+
+```sh
+curl -X POST -d '{"name": "Ground floor", "classid": 15001, "links": ["/graphics/home/ground"]}' \
+    http://<gateway>/api/<apikey>/resourcelinks
+```
+
+The answer gives the link's number:
+
+```json
+[{"success":{"id":"1"}}]
+```
+
+Make one such link for each floor. With two or more, the Plan page lets the user choose among them, in the order the links were made. With none, it shows the plan p4 ships, `plan/ground`.
+
+**Done when** `curl http://<gateway>/api/<apikey>/resourcelinks` lists the link.
+
+## 8. Link each device
 
 Find the user's devices on the gateway. Lights and sensors are listed separately:
 
@@ -242,30 +267,30 @@ Each answer is an object keyed by the resource's number. Match each device by th
 
 So the lamp is `/lights/8` and the contact sensor is `/sensors/5`.
 
-![Three columns. On the left, the plan's instances: door 10, lamp 20, window 11, contact 21. On the right, the user's devices: /lights/8, the lamp, and /sensors/5, the contact sensor. In the middle, highlighted, one resource link per bound instance, each starting with the instance's address and then naming the device: /graphics/plan/ground/20 then /lights/8, /graphics/plan/ground/11 then /sensors/5, /graphics/plan/ground/21 then /sensors/5. Arrows run from each link to its instance and to its device. The door has no link: it is only a picture.](../images/floor-plan-binding.png)
+![Three columns. On the left, the plan's instances: door 10, lamp 20, window 11, contact 21. On the right, the user's devices: /lights/8, the lamp, and /sensors/5, the contact sensor. In the middle, highlighted, one resource link per bound instance, each starting with the instance's address and then naming the device: /graphics/home/ground/20 then /lights/8, /graphics/home/ground/11 then /sensors/5, /graphics/home/ground/21 then /sensors/5. Arrows run from each link to its instance and to its device. The door has no link: it is only a picture.](../images/floor-plan-binding.png)
 
-The plan file doesn't say which device is which; a resource link does. Its `links` list starts with the instance's address, `/graphics/plan/ground/<id>`, followed by the device's resources. `classid` 15001 marks it as a link for a plan. The link for the lamp:
+The plan file doesn't say which device is which; a resource link does. Its `links` list starts with the instance's address, the file's followed by the instance's id, `/graphics/home/ground/<id>`, then the device's resources. The link for the lamp:
 
 ```sh
-curl -X POST -d '{"name": "plan/ground 20", "classid": 15001, "links": ["/graphics/plan/ground/20", "/lights/8"]}' \
+curl -X POST -d '{"name": "home/ground 20", "classid": 15001, "links": ["/graphics/home/ground/20", "/lights/8"]}' \
     http://<gateway>/api/<apikey>/resourcelinks
 ```
 
 The answer gives the link's number:
 
 ```json
-[{"success":{"id":"1"}}]
+[{"success":{"id":"2"}}]
 ```
 
 Make one link for each device's mark. The example needs two more: the contact sensor's mark, 21, to `/sensors/5`, and the window, 11, to `/sensors/5` too, so the window on the plan opens when the real one does. Some devices have several resources, such as a motion sensor that also measures temperature. List all of them in the one link, after the instance's address. A device's resources share the start of their `uniqueid`, up to its first `-`.
 
 **Done when** `curl http://<gateway>/api/<apikey>/resourcelinks` lists a link for every device.
 
-## 8. See it in the web app
+## 9. See it in the web app
 
 Open `http://<gateway>/#/plan` in a browser. Press API key in the tool bar, paste the key from step 5, and press Use API key.
 
-The Plan page shows the plan, with the rooms listed beside it. Each linked device shows its name and state under its mark. A click on the lamp switches it, and when the real window opens, the window on the plan opens too.
+The Plan page shows the plan, with the rooms listed beside it; with several plans, a choice above the rooms picks the floor, and the browser remembers it. Each linked device shows its name and state under its mark. A click on the lamp switches it, and when the real window opens, the window on the plan opens too.
 
 Two things may surprise the user:
 
@@ -276,14 +301,14 @@ Two things may surprise the user:
 
 ## Change the plan later
 
-Edit the text form, then repeat steps 3, 4 and 6. The links stay valid as long as the instances keep their ids.
+Edit the text form, then repeat steps 3, 4 and 6. The links stay valid as long as the file keeps its name and the instances keep their ids.
 
 - To remove a link: `curl -X DELETE http://<gateway>/api/<apikey>/resourcelinks/<id>`.
-- To go back to the plan p4 ships: `curl -X DELETE http://<gateway>/api/<apikey>/graphics/plan/ground`.
+- To remove the plan: delete its plan link, then the file, `curl -X DELETE http://<gateway>/api/<apikey>/graphics/home/ground`. Without any plan link, the Plan page shows the plan p4 ships.
 - If the text form is lost, download the plan and decompile it. The ids are kept, but the names come back as `i10`, `pa3` and so on.
 
 ```sh
-curl -o ground.grph http://<gateway>/api/<apikey>/graphics/plan/ground
+curl -o ground.grph http://<gateway>/api/<apikey>/graphics/home/ground
 build/tools/vgor/vgor decompile ground.grph ground.json
 ```
 
