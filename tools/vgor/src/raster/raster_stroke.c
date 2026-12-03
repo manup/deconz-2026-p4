@@ -15,6 +15,7 @@
 #define RASTER_POLYGON_MAX 1024u    /* a round join's or cap's points, the most */
 #define RASTER_STRAIGHT 1e-12       /* a turn this small no turn */
 #define RASTER_DASHES_WALKED_MAX 1e6 /* a contour's dashes, past which it is stroked solid */
+#define RASTER_SAME_POINT 1e-3      /* points nearer than this of the tolerance one point */
 
 /* A stroke being made: what it is, where it goes, and room for a piece of a contour. */
 typedef struct RasterStroking
@@ -29,6 +30,7 @@ typedef struct RasterStroking
     uint32_t pieceCount;
     uint32_t pieceCap;
     RasterPoint pieceWay;       /* the way a piece heads where it begins */
+    double same;                /* how near two points are one, a segment between them none */
     RasterPoint *first;         /* a closed contour's first dash, kept to join its last */
     uint32_t firstCount;
     int isFirstOpen;            /* the first dash is being gathered */
@@ -276,9 +278,16 @@ static void rasterRun(RasterStroking *s, const RasterPoint *points, uint32_t cou
     rasterCap(s, points[count - 1u], out);
 }
 
+/* Whether two points are one: a segment between them of no way to head, whose join would
+   turn anywhere, as an arc begun where the line already is leaves one. */
+static int rasterIsSame(const RasterStroking *s, RasterPoint a, RasterPoint b)
+{
+    return Pl_Hypot(a.x - b.x, a.y - b.y) <= s->same;
+}
+
 static void rasterPieceAdd(RasterStroking *s, RasterPoint p)
 {
-    if (s->pieceCount > 0 && s->piece[s->pieceCount - 1u].x == p.x && s->piece[s->pieceCount - 1u].y == p.y)
+    if (s->pieceCount > 0 && rasterIsSame(s, s->piece[s->pieceCount - 1u], p))
         return;
 
     if (s->pieceCount < s->pieceCap)
@@ -512,6 +521,7 @@ void Raster_Stroke(const RasterLine *in, const RasterStroke *stroke, RasterLine 
     s->stroke = stroke;
     s->out = out;
     s->half = stroke->width / 2.0;
+    s->same = in->tolerance * RASTER_SAME_POINT;
     dashed = rasterDashes(s);
 
     for (c = 0; c < in->contourCount && out->status == DC_OK; c++)
@@ -533,14 +543,14 @@ void Raster_Stroke(const RasterLine *in, const RasterStroke *stroke, RasterLine 
 
         for (i = 0; i < count; i++)
         {
-            if (n == 0 || kept[n - 1u].x != points[i].x || kept[n - 1u].y != points[i].y)
+            if (n == 0 || !rasterIsSame(s, kept[n - 1u], points[i]))
             {
                 kept[n] = points[i];
                 n++;
             }
         }
 
-        if (closed && n > 1 && kept[n - 1u].x == kept[0].x && kept[n - 1u].y == kept[0].y)
+        if (closed && n > 1 && rasterIsSame(s, kept[n - 1u], kept[0]))
             n--;
 
         if (n == 1 && count > 1)

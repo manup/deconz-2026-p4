@@ -450,6 +450,25 @@ static void testDashEdges(void)
     CHECK(testNear(testPolyline(&stroke, line, 1, 0), 0.0, 0.5), "a lone point no line");
 }
 
+/* An arc begun where the line is: its start a rounding off the point moved to, a segment of
+   no way to head that must not join with a spike. */
+static void testArcFromHere(void)
+{
+    RasterStroke stroke = testStroke(4.0, RASTER_CAP_BUTT, RASTER_JOIN_MITER);
+    RasterLine line;
+    RasterLine outline;
+
+    testCanvas(TEST_SIZE, TEST_SIZE);
+    Raster_LineInit(&line, &s_arena, 0.01);
+    Raster_LineInit(&outline, &s_arena, 0.01);
+    Raster_LineMove(&line, 20.0 + 15.0 * 0.866025403784, 32.0 - 15.0 * 0.5);
+    Raster_LineArc(&line, 20.0, 32.0, 15.0, -TEST_PI / 6.0, TEST_PI / 6.0, 0);
+    Raster_Stroke(&line, &stroke, &outline);
+    testFill(&outline, 0, 0);
+    CHECK(testNear(testArea(), (TEST_PI / 3.0) / 2.0 * (17.0 * 17.0 - 13.0 * 13.0), 1.5),
+          "a ring's sixth and nothing more, no spike where the arc began");
+}
+
 static void testThreeStops(void)
 {
     RasterSource source;
@@ -549,6 +568,7 @@ int main(void)
     testTransformsAndArcs();
     testEdges();
     testDashEdges();
+    testArcFromHere();
     testThreeStops();
     testCurves();
     testRoom();
