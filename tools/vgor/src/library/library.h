@@ -23,7 +23,7 @@
 #include "grph.h"
 
 #define LIBRARY_NAME_MAX 64
-#define LIBRARY_DOCS_MAX 32         /* the drawing and the files it names, theirs among them */
+#define LIBRARY_DOCS_MAX 32         /* the files a drawing names, theirs among them */
 
 typedef struct LibraryEntry
 {

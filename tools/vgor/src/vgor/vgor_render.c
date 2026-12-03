@@ -186,6 +186,9 @@ static DcStatus vgorDoc(const uint8_t *octets, uint32_t length, const GrphDoc **
     uint8_t *kept = Arena_Alloc(arena, length + 1u, 1);
     DcStatus status;
 
+    fault->fault = GRPH_FAULT_NONE;
+    fault->at = 0;
+
     if (!read || !kept)
         return DC_ERR_NO_SPACE;
 
@@ -195,17 +198,19 @@ static DcStatus vgorDoc(const uint8_t *octets, uint32_t length, const GrphDoc **
     return status;
 }
 
-/* The file of a library name from the first root that holds it, 0 when none does or it is
-   refused, said so. */
-static const GrphDoc *vgorFind(const VgorRendering *r, DcStr name)
+/* The file of a library name from the first root that holds it, *doc 0 when none does or
+   it is refused, said so. DC_ERR_NO_SPACE when the run's memory cannot hold it. */
+static DcStatus vgorFind(const VgorRendering *r, DcStr name, const GrphDoc **doc)
 {
     char path[PL_PATH_MAX];
-    const GrphDoc *doc;
     GrphFaultAt fault;
     VgorLine line;
     uint32_t length;
     uint32_t i;
     U_SStream ss;
+    DcStatus status;
+
+    *doc = 0;
 
     for (i = 0; i < r->rootCount; i++)
     {
@@ -218,11 +223,19 @@ static const GrphDoc *vgorFind(const VgorRendering *r, DcStr name)
         if (ss.status != U_SSTREAM_OK || Pl_ReadFile(path, VgorRun_Out(), GRPH_FILE_MAX, &length) != DC_OK)
             continue;
 
-        if (vgorDoc(VgorRun_Out(), length, &doc, &fault) == DC_OK)
-            return doc;
+        status = vgorDoc(VgorRun_Out(), length, doc, &fault);
 
-        VgorCheck_SayFault(path, &fault);
-        return 0;
+        if (status == DC_ERR_INVALID)
+        {
+            VgorCheck_SayFault(path, &fault);
+            *doc = 0;
+            return DC_OK;
+        }
+
+        if (status != DC_OK)
+            *doc = 0;
+
+        return status;
     }
 
     VgorSay_Begin(&line);
@@ -230,22 +243,69 @@ static const GrphDoc *vgorFind(const VgorRendering *r, DcStr name)
     U_sstream_put_strn(&line.ss, name.text, name.length);
     U_sstream_put_str(&line.ss, " is in no root, its instances not drawn");
     VgorSay_End(&line);
-    return 0;
+    return DC_OK;
 }
 
-/* Every file the drawing's instances name, and theirs, held by name. */
+/* Each file an instance of doc names that is no library name, said once: it is not drawn. */
+static void vgorSayNoNames(const GrphDoc *doc)
+{
+    const GrphInstance *instances = doc->chunks[GRPH_INST].records;
+    VgorLine line;
+    DcStr file;
+    uint32_t i;
+    uint32_t j;
+    int said;
+
+    for (i = 0; i < doc->chunks[GRPH_INST].count; i++)
+    {
+        file = doc->texts[instances[i].file];
+        said = 0;
+
+        for (j = 0; j < i && !said; j++)
+            said = DcStr_Equal(doc->texts[instances[j].file], file);
+
+        if (file.length == 0 || Library_IsName(file) || said)
+            continue;
+
+        VgorSay_Begin(&line);
+        U_sstream_put_str(&line.ss, "vgor: ");
+        U_sstream_put_strn(&line.ss, file.text, file.length);
+        U_sstream_put_str(&line.ss, " is no library name, of two parts of a-z, 0-9 and -; its instances not drawn");
+        VgorSay_End(&line);
+    }
+}
+
+/* Every file the drawing's instances name, and theirs, held by name; past the library's
+   most, the rest left undrawn, said so. DC_ERR_NO_SPACE when the run's memory cannot hold
+   them. */
 static DcStatus vgorLibrary(VgorRendering *r, const GrphDoc *doc)
 {
+    const GrphDoc *found;
     DcStr name;
     uint32_t next = 0;
     DcStatus status = DC_OK;
+    int isFull = 0;
 
     Library_Init(&r->library);
 
     while (doc && status == DC_OK)
     {
-        while (status == DC_OK && Library_Missing(&r->library, doc, &name))
-            status = Library_Add(&r->library, name, vgorFind(r, name));
+        vgorSayNoNames(doc);
+
+        while (status == DC_OK && !isFull && Library_Missing(&r->library, doc, &name))
+        {
+            if (r->library.count == LIBRARY_DOCS_MAX)
+            {
+                VgorSay_Text("vgor: a drawing names more than 32 files; the rest are not drawn");
+                isFull = 1;
+                break;
+            }
+
+            status = vgorFind(r, name, &found);
+
+            if (status == DC_OK)
+                status = Library_Add(&r->library, name, found);
+        }
 
         doc = 0;
 
@@ -255,9 +315,6 @@ static DcStatus vgorLibrary(VgorRendering *r, const GrphDoc *doc)
             next++;
         }
     }
-
-    if (status == DC_ERR_NO_SPACE)
-        VgorSay_Text("vgor: a drawing of more than 32 files is not drawn");
 
     return status;
 }
@@ -330,6 +387,7 @@ static int vgorPaint(VgorRendering *r, const GrphDoc *doc, const GrphSymbol *sym
     double ground[4];
     double box[4];
     double view[6];
+    DcStatus status;
 
     Dc_memset(&request, 0, sizeof(request));
     request.doc = doc;
@@ -349,6 +407,9 @@ static int vgorPaint(VgorRendering *r, const GrphDoc *doc, const GrphSymbol *sym
     if (ops.tooDeep)
         VgorSay_Text("vgor: groups and instances nested deeper than 64 are not drawn");
 
+    if (ops.tooMany)
+        VgorSay_Text("vgor: the drawing walked a million members; the rest are not drawn");
+
     Paint_Ground(theme, ground);
     Raster_Clear(&canvas, ground);
 
@@ -363,7 +424,15 @@ static int vgorPaint(VgorRendering *r, const GrphDoc *doc, const GrphSymbol *sym
         }
     }
 
-    if (vgorWrite(r, &canvas) != DC_OK)
+    status = vgorWrite(r, &canvas);
+
+    if (status == DC_ERR_NO_SPACE)
+    {
+        VgorSay_Text("vgor: the picture is past the run's memory");
+        return VGOR_EXIT_REFUSED;
+    }
+
+    if (status != DC_OK)
     {
         vgorSayAbout("vgor: the picture is not written: ", r->out);
         return VGOR_EXIT_WRONG;
@@ -431,7 +500,10 @@ int VgorRender_Run(int argc, const char *const *argv)
     }
 
     if (vgorLibrary(r, doc) != DC_OK)
+    {
+        VgorSay_Text("vgor: the files the drawing names are past the run's memory");
         return VGOR_EXIT_REFUSED;
+    }
 
     return vgorPaint(r, doc, symbol);
 }
