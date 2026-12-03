@@ -8,55 +8,61 @@
  *
  */
 
-#include <stdio.h>
-#include <string.h>
+#include "u_sstream_ex.h"
 #include "harness_device.h"
 #include "ddf_items.h"
+
+#define HARNESS_NAME_MARK "\"name\": \""
 
 /* the device file names its items as "name": "attr/zonetype"; their files are attr_zonetype_item.json */
 static void harnessItemsOf(const char *octets, uint32_t length, DdfGeneric *generic, Arena *arena, cj_token *tokens,
                            uint32_t tokenMax)
 {
-    static char text[8192];         /* the file, terminated: a built-in file is not */
     const HttpFiles *files = DdfItemFiles();
     DdfCompileReport report;
-    const char *at = text;
-    const char *end;
     const HttpFile *file;
-    char name[64];
+    U_SStream device;
+    U_SStream ss;
     char path[96];
     DcAtom atom;
-    size_t n;
-    size_t i;
+    DcStr name;
+    uint32_t at;
+    uint32_t n;
+    uint32_t i;
 
-    if (length >= sizeof(text))
-        return;
+    U_sstream_init_read(&device, octets, length);
 
-    memcpy(text, octets, length);
-    text[length] = '\0';
-    end = text + length;
-
-    while ((at = strstr(at, "\"name\": \"")) != 0 && at < end)
+    while (U_sstream_find(&device, HARNESS_NAME_MARK))
     {
-        at += 9;
+        at = U_sstream_pos(&device) + (uint32_t)sizeof(HARNESS_NAME_MARK) - 1;
+        n = 0;
 
-        for (n = 0; at + n < end && at[n] != '"' && n < sizeof(name) - 1; n++)
-            name[n] = at[n];
+        while (at + n < length && octets[at + n] != '"')
+            n++;
 
-        name[n] = '\0';
+        U_sstream_seek(&device, at + n);
+        name = DcStr_Make(octets + at, n);
 
-        if (DcAtoms_Find(generic->atoms, DcStr_Bounded(name, sizeof(name)), &atom) == DC_OK &&
-            DdfGeneric_Item(generic, atom))
+        if (DcAtoms_Find(generic->atoms, name, &atom) == DC_OK && DdfGeneric_Item(generic, atom))
             continue;
+
+        U_sstream_init(&ss, path, sizeof(path));
+        U_sstream_put_char(&ss, '/');
 
         for (i = 0; i < n; i++)
         {
-            if (name[i] == '/')
-                name[i] = '_';
+            if (name.text[i] == '/')
+                U_sstream_put_char(&ss, '_');
+            else
+                U_sstream_put_char(&ss, name.text[i]);
         }
 
-        snprintf(path, sizeof(path), "/%s_item.json", name);
-        file = HttpFiles_Find(files, DcStr_Bounded(path, sizeof(path)));
+        U_sstream_put_str(&ss, "_item.json");
+
+        if (ss.status != U_SSTREAM_OK)
+            continue;
+
+        file = HttpFiles_Find(files, DcStr_Make(path, U_sstream_pos(&ss)));
 
         if (file)
             (void)DdfGeneric_AddFile(generic, (const char *)file->octets, file->length, file->path, 0, arena, tokens,
