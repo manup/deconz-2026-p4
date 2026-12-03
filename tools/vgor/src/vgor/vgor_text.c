@@ -44,13 +44,13 @@ static void vgorSayTextFault(const char *path, DcStr text, const GrphTextFaultAt
     VgorSay_End(&line);
 }
 
-static void vgorSayTooLarge(const char *path)
+static void vgorSayWhy(const char *path, const char *why)
 {
     VgorLine line;
 
     VgorSay_Begin(&line);
     U_sstream_put_str(&line.ss, path);
-    U_sstream_put_str(&line.ss, ": too large for vgor's memory, or for a gateway's 1 MiB");
+    U_sstream_put_str(&line.ss, why);
     VgorSay_End(&line);
 }
 
@@ -72,7 +72,7 @@ int VgorText_Compile(int argc, const char *const *argv)
     }
 
     Arena_Reset(arena);
-    status = VgorFile_Read(argv[0], &octets, &length);
+    status = VgorFile_ReadText(argv[0], &octets, &length);
 
     if (status == DC_ERR_NO_SPACE)
         return VGOR_EXIT_REFUSED;
@@ -88,9 +88,17 @@ int VgorText_Compile(int argc, const char *const *argv)
         return VGOR_EXIT_REFUSED;
     }
 
-    if (Grph_Write(&doc, arena, VgorRun_Out(), GRPH_FILE_MAX, &written) != DC_OK)
+    status = Grph_Write(&doc, arena, VgorRun_Out(), GRPH_FILE_MAX, &written);
+
+    if (status == DC_ERR_NO_SPACE && written > GRPH_FILE_MAX)
     {
-        vgorSayTooLarge(argv[0]);
+        vgorSayWhy(argv[0], ": its file would pass 1 MiB, the most a gateway takes");
+        return VGOR_EXIT_REFUSED;
+    }
+
+    if (status != DC_OK)
+    {
+        vgorSayWhy(argv[0], ": too large for vgor's memory");
         return VGOR_EXIT_REFUSED;
     }
 
@@ -134,11 +142,11 @@ int VgorText_Decompile(int argc, const char *const *argv)
     }
 
     if (status == DC_OK)
-        status = GrphText_Decompile(&doc, arena, (char *)VgorRun_Out(), VGOR_OUT_SIZE, &written);
+        status = GrphText_Decompile(&doc, arena, (char *)VgorRun_Out(), GRPH_TEXT_MAX, &written);
 
     if (status != DC_OK)
     {
-        vgorSayTooLarge(argv[0]);
+        vgorSayWhy(argv[0], ": its text would pass 2 MiB, the most vgor compiles, or vgor's memory");
         return VGOR_EXIT_REFUSED;
     }
 

@@ -31,8 +31,8 @@ static const VgorCommand s_commands[] = {
 #define VGOR_COMMAND_COUNT ((uint32_t)(sizeof(s_commands) / sizeof(s_commands[0])))
 
 ARENA_STORAGE(s_arenaStorage, VGOR_ARENA_SIZE);
-static uint8_t s_file[GRPH_FILE_MAX];
-static uint8_t s_out[VGOR_OUT_SIZE];
+static uint8_t s_in[GRPH_TEXT_MAX];
+static uint8_t s_out[GRPH_TEXT_MAX];
 static Arena s_arena;
 
 Arena *VgorRun_Arena(void)
@@ -60,12 +60,13 @@ DcStatus VgorFile_Write(const char *path, const uint8_t *data, uint32_t length)
     return status;
 }
 
-DcStatus VgorFile_Read(const char *path, const uint8_t **octets, uint32_t *length)
+static DcStatus vgorRead(const char *path, uint32_t cap, const char *tooLarge, const uint8_t **octets,
+                         uint32_t *length)
 {
     VgorLine line;
-    DcStatus status = Pl_ReadFile(path, s_file, GRPH_FILE_MAX, length);
+    DcStatus status = Pl_ReadFile(path, s_in, cap, length);
 
-    *octets = s_file;
+    *octets = s_in;
 
     if (status == DC_OK)
         return DC_OK;
@@ -74,12 +75,22 @@ DcStatus VgorFile_Read(const char *path, const uint8_t **octets, uint32_t *lengt
     U_sstream_put_str(&line.ss, path);
 
     if (status == DC_ERR_NO_SPACE)
-        U_sstream_put_str(&line.ss, ": larger than 1 MiB, the most a gateway takes");
+        U_sstream_put_str(&line.ss, tooLarge);
     else
         U_sstream_put_str(&line.ss, ": cannot be read");
 
     VgorSay_End(&line);
     return status;
+}
+
+DcStatus VgorFile_Read(const char *path, const uint8_t **octets, uint32_t *length)
+{
+    return vgorRead(path, GRPH_FILE_MAX, ": larger than 1 MiB, the most a gateway takes", octets, length);
+}
+
+DcStatus VgorFile_ReadText(const char *path, const uint8_t **octets, uint32_t *length)
+{
+    return vgorRead(path, GRPH_TEXT_MAX, ": larger than 2 MiB, the most vgor compiles", octets, length);
 }
 
 static void vgorUsage(void)

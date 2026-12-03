@@ -25,7 +25,7 @@ static void grphResolveDrawing(GrphCompiling *c)
     GrphSymbol *symbol;
     GrphInstance *instance;
     GrphTag *tag;
-    uint32_t i = 0;
+    uint32_t i;
 
     for (i = 0; i < doc->chunks[GRPH_PATH].count; i++)
     {
@@ -93,8 +93,8 @@ static void grphResolveBehaviour(GrphCompiling *c)
     GrphMachine *machine;
     GrphState *state;
     GrphTransition *transition;
-    uint32_t i = 0;
-    uint32_t k = 0;
+    uint32_t i;
+    uint32_t k;
 
     for (i = 0; i < doc->chunks[GRPH_HITS].count; i++)
     {
@@ -155,12 +155,84 @@ static void grphResolveBehaviour(GrphCompiling *c)
     }
 }
 
+/* A member that holds objects or records: none or false for empty, else of its type. */
+static DcStatus grphShape(GrphCompiling *c, uint32_t object, const char *name, JsJsonType type)
+{
+    uint32_t value = GrphTextValue_Member(c, object, name);
+
+    if (!JsJson_IsTruthy(c->json, value) || GrphTextValue_Type(c, value) == type)
+        return DC_OK;
+
+    return GrphTextValue_Refuse(c, GRPH_TEXT_FAULT_TYPE, value);
+}
+
+static DcStatus grphShapeEach(GrphCompiling *c, uint32_t section, const char *name, JsJsonType type)
+{
+    uint32_t key;
+    DcStatus status = DC_OK;
+
+    for (key = JsJson_First(c->json, section); key != JSJSON_NONE && status == DC_OK;
+         key = JsJson_Next(c->json, section, key))
+        status = grphShape(c, JsJson_Value(c->json, key), name, type);
+
+    return status;
+}
+
+/* Every member that holds objects or records of the type it must be, before any is counted. */
+static DcStatus grphShapes(GrphCompiling *c)
+{
+    static const char *const objects[] = {
+        "points", "styles", "textStyles", "groups", "paths", "texts", "instances", "symbols"
+    };
+    uint32_t symbols = GrphTextValue_Member(c, c->root, "symbols");
+    uint32_t key;
+    uint32_t value;
+    uint32_t i;
+    DcStatus status = grphShape(c, c->root, "tags", JSJSON_ARRAY);
+
+    for (i = 0; i < GRPH_ARRAY_COUNT(objects) && status == DC_OK; i++)
+        status = grphShape(c, c->root, objects[i], JSJSON_OBJECT);
+
+    if (status == DC_OK)
+        status = grphShapeEach(c, GrphTextValue_Member(c, c->root, "paths"), "segments", JSJSON_ARRAY);
+
+    for (key = JsJson_First(c->json, symbols); key != JSJSON_NONE && status == DC_OK;
+         key = JsJson_Next(c->json, symbols, key))
+    {
+        value = JsJson_Value(c->json, key);
+        status = grphShape(c, value, "inputs", JSJSON_OBJECT);
+
+        if (status == DC_OK)
+            status = grphShape(c, value, "hits", JSJSON_ARRAY);
+
+        if (status == DC_OK)
+            status = grphShape(c, value, "drives", JSJSON_ARRAY);
+
+        if (status == DC_OK)
+            status = grphShape(c, value, "timelines", JSJSON_OBJECT);
+
+        if (status == DC_OK)
+            status = grphShape(c, value, "machines", JSJSON_OBJECT);
+
+        if (status == DC_OK)
+            status = grphShapeEach(c, GrphTextValue_Member(c, value, "timelines"), "tracks", JSJSON_ARRAY);
+
+        if (status == DC_OK)
+            status = grphShapeEach(c, GrphTextValue_Member(c, value, "machines"), "states", JSJSON_OBJECT);
+
+        if (status == DC_OK)
+            status = grphShapeEach(c, GrphTextValue_Member(c, value, "machines"), "transitions", JSJSON_ARRAY);
+    }
+
+    return status;
+}
+
 /* The members of each symbol's section of name, summed. */
 static uint32_t grphSymbolsSum(const GrphCompiling *c, const char *name)
 {
     uint32_t symbols = GrphTextValue_Member(c, c->root, "symbols");
     uint32_t sum = 0;
-    uint32_t key = 0;
+    uint32_t key;
 
     for (key = JsJson_First(c->json, symbols); key != JSJSON_NONE; key = JsJson_Next(c->json, symbols, key))
         sum += JsJson_Count(c->json, GrphTextValue_Member(c, JsJson_Value(c->json, key), name));
@@ -183,12 +255,12 @@ static uint32_t grphCountAnonymous(const GrphCompiling *c)
     static const char *const placedKeys[] = { "origin", "at", "at" };
     uint32_t paths = GrphTextValue_Member(c, c->root, "paths");
     uint32_t count = 0;
-    uint32_t section = 0;
-    uint32_t key = 0;
-    uint32_t value = 0;
-    uint32_t segment = 0;
-    uint32_t segments = 0;
-    uint32_t i = 0;
+    uint32_t section;
+    uint32_t key;
+    uint32_t value;
+    uint32_t segment;
+    uint32_t segments;
+    uint32_t i;
 
     for (key = JsJson_First(c->json, paths); key != JSJSON_NONE; key = JsJson_Next(c->json, paths, key))
     {
@@ -223,11 +295,11 @@ static void grphCount(GrphCompiling *c)
     uint32_t *capacity = c->capacity;
     uint32_t paths = GrphTextValue_Member(c, c->root, "paths");
     uint32_t symbols = GrphTextValue_Member(c, c->root, "symbols");
-    uint32_t key = 0;
-    uint32_t value = 0;
-    uint32_t inner = 0;
-    uint32_t item = 0;
-    uint32_t machine = 0;
+    uint32_t key;
+    uint32_t value;
+    uint32_t inner;
+    uint32_t item;
+    uint32_t track;
 
     capacity[GRPH_PNTS] = JsJson_Count(json, GrphTextValue_Member(c, c->root, "points")) + grphCountAnonymous(c);
     capacity[GRPH_STYL] = JsJson_Count(json, GrphTextValue_Member(c, c->root, "styles"));
@@ -256,9 +328,8 @@ static void grphCount(GrphCompiling *c)
             item = GrphTextValue_Member(c, JsJson_Value(json, inner), "tracks");
             capacity[GRPH_TRAK] += JsJson_Count(json, item);
 
-            for (machine = JsJson_First(json, item); machine != JSJSON_NONE;
-                 machine = JsJson_Next(json, item, machine))
-                capacity[GRPH_KEYS] += JsJson_Count(json, JsJson_At(json, machine, 2));
+            for (track = JsJson_First(json, item); track != JSJSON_NONE; track = JsJson_Next(json, item, track))
+                capacity[GRPH_KEYS] += JsJson_Count(json, JsJson_At(json, track, 2));
         }
 
         value = GrphTextValue_Member(c, JsJson_Value(json, key), "machines");
@@ -292,11 +363,11 @@ static DcStatus grphAllocate(GrphCompiling *c)
     GrphDoc *doc = c->doc;
     uint64_t items = 0;
     uint64_t texts;
-    uint32_t chunk = 0;
-    uint32_t takenSize = 0;
-    uint32_t nameSize = 0;
-    uint32_t eventSize = 0;
-    uint32_t i = 0;
+    uint32_t chunk;
+    uint32_t takenSize;
+    uint32_t nameSize;
+    uint32_t eventSize;
+    uint32_t i;
 
     for (i = 0; i < GRPH_ARRAY_COUNT(named); i++)
         items += c->capacity[named[i]];
@@ -310,7 +381,7 @@ static DcStatus grphAllocate(GrphCompiling *c)
     takenSize = grphPowerOfTwo(2 * items + 2);
     nameSize = grphPowerOfTwo(2 * (items + c->capacity[GRPH_TIME]) + 2);
     eventSize = grphPowerOfTwo(2 * (uint64_t)c->capacity[GRPH_EMIT] + 2);
-    c->capacity[GRPH_EMIT] = eventSize / 2 - 1;
+    c->eventMask = eventSize - 1;
     c->textCapacity = (uint32_t)texts;
     c->items = Arena_Alloc(c->arena, ((uint32_t)items + 1) * (uint32_t)sizeof(GrphItem), 8);
     c->pending = Arena_Alloc(c->arena, ((uint32_t)items + 1) * (uint32_t)sizeof(uint32_t), 8);
@@ -319,11 +390,11 @@ static DcStatus grphAllocate(GrphCompiling *c)
     c->events = Arena_Alloc(c->arena, eventSize * (uint32_t)sizeof(GrphEventKey), 8);
     c->symbolHandles = Arena_Alloc(c->arena, (c->capacity[GRPH_SYMB] + 1) * (uint32_t)sizeof(uint32_t), 8);
     c->symbolValues = Arena_Alloc(c->arena, (c->capacity[GRPH_SYMB] + 1) * (uint32_t)sizeof(uint32_t), 8);
-    c->symbolRoots = Arena_Alloc(c->arena, (c->capacity[GRPH_SYMB] + 1) * (uint32_t)sizeof(uint32_t), 8);
+    c->rootSymbols = Arena_Alloc(c->arena, ((uint32_t)items + 1) * (uint32_t)sizeof(uint32_t), 8);
     doc->texts = Arena_Alloc(c->arena, c->textCapacity * (uint32_t)sizeof(DcStr), 8);
 
     if (!c->items || !c->pending || !c->taken || !c->names || !c->events || !c->symbolHandles || !c->symbolValues ||
-        !c->symbolRoots || !doc->texts)
+        !c->rootSymbols || !doc->texts)
         return GrphTextValue_NoRoom(c);
 
     Dc_memset(c->taken, 0, takenSize * (uint32_t)sizeof(uint32_t));
@@ -392,6 +463,10 @@ DcStatus GrphText_Compile(DcStr text, Arena *arena, GrphDoc *doc, GrphTextFaultA
 
     c.root = JsJson_Root(&json);
     status = grphTop(&c);
+
+    if (status == DC_OK)
+        status = grphShapes(&c);
+
     grphCount(&c);
 
     if (status == DC_OK)

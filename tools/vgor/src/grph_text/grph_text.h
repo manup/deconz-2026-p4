@@ -27,7 +27,7 @@
 #include "dc_str.h"
 #include "grph.h"
 
-#define GRPH_TEXT_MAX (1024u * 1024u)
+#define GRPH_TEXT_MAX (2u * 1024u * 1024u)    /* a text form, the most compiled or written */
 
 /* Why a text is not compiled. */
 typedef enum GrphTextFault

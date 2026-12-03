@@ -83,8 +83,8 @@ double GrphTextValue_Round(double value)
 DcStatus GrphTextValue_Known(GrphCompiling *c, uint32_t object, const char *const *keys, uint32_t keyCount)
 {
     uint32_t seen = 0;
-    uint32_t key = 0;
-    uint32_t i = 0;
+    uint32_t key;
+    uint32_t i;
     DcStr name;
 
     for (key = JsJson_First(c->json, object); key != JSJSON_NONE; key = JsJson_Next(c->json, object, key))
@@ -209,12 +209,12 @@ DcStatus GrphTextValue_NumberScaled(GrphCompiling *c, uint32_t value, double fal
     return GrphTextValue_Scaled(c, value, number, scale, type, out);
 }
 
-DcStatus GrphTextValue_RequiredScaled(GrphCompiling *c, uint32_t value, double scale, GrphType type, uint32_t *out)
+DcStatus GrphTextValue_ScaledOrZero(GrphCompiling *c, uint32_t value, double scale, GrphType type, uint32_t *out)
 {
-    double number;
+    double number = 0.0;
 
-    if (!JsJson_Number(c->json, value, &number))
-        return GrphTextValue_Refuse(c, GRPH_TEXT_FAULT_RANGE, value);
+    if (!GrphTextValue_IsNullish(c, value) && !JsJson_Number(c->json, value, &number))
+        return GrphTextValue_Refuse(c, GRPH_TEXT_FAULT_TYPE, value);
 
     return GrphTextValue_Scaled(c, value, number, scale, type, out);
 }
@@ -271,31 +271,13 @@ DcStatus GrphTextValue_StringOr(GrphCompiling *c, uint32_t value, uint32_t *inde
     return GrphTextValue_Text(c, value, text, index);
 }
 
-DcStatus GrphTextValue_Enum(GrphCompiling *c, uint32_t value, const char *fallback, GrphChunk chunk, const char *field,
-                         uint8_t *out)
+/* The value of name in a chunk's field's enumeration. */
+static int grphEnumValue(GrphChunk chunk, const char *field, DcStr name, uint8_t *out)
 {
     const GrphEnum *enums;
-    DcStr name;
-    uint32_t count = 0;
-    uint32_t e = 0;
-    uint32_t i = 0;
-    DcStatus status;
-
-    name = DcStr_Make("", 0);
-
-    if (fallback)
-        name = DcStr_Bounded(fallback, GRPH_TEXT_OCTETS_MAX);
-
-    if (GrphTextValue_Type(c, value) != JSJSON_ABSENT || !fallback)
-    {
-        if (GrphTextValue_Type(c, value) != JSJSON_STRING)
-            return GrphTextValue_Refuse(c, GRPH_TEXT_FAULT_ENUM, value);
-
-        status = GrphTextValue_String(c, value, &name);
-
-        if (status != DC_OK)
-            return status;
-    }
+    uint32_t count;
+    uint32_t e;
+    uint32_t i;
 
     enums = Grph_Enums(&count);
 
@@ -309,12 +291,47 @@ DcStatus GrphTextValue_Enum(GrphCompiling *c, uint32_t value, const char *fallba
             if (enums[e].names[i] && DcStr_EqualText(name, enums[e].names[i]))
             {
                 *out = (uint8_t)i;
-                return DC_OK;
+                return 1;
             }
         }
     }
 
-    return GrphTextValue_Refuse(c, GRPH_TEXT_FAULT_ENUM, value);
+    return 0;
+}
+
+static DcStatus grphEnumOf(GrphCompiling *c, uint32_t value, const char *fallback, int isFallback, GrphChunk chunk,
+                           const char *field, uint8_t *out)
+{
+    DcStr name;
+    DcStatus status;
+
+    if (isFallback && grphEnumValue(chunk, field, DcStr_Bounded(fallback, GRPH_TEXT_OCTETS_MAX), out))
+        return DC_OK;
+
+    if (GrphTextValue_Type(c, value) != JSJSON_STRING)
+        return GrphTextValue_Refuse(c, GRPH_TEXT_FAULT_ENUM, value);
+
+    status = GrphTextValue_String(c, value, &name);
+
+    if (status != DC_OK)
+        return status;
+
+    if (!grphEnumValue(chunk, field, name, out))
+        return GrphTextValue_Refuse(c, GRPH_TEXT_FAULT_ENUM, value);
+
+    return DC_OK;
+}
+
+DcStatus GrphTextValue_Enum(GrphCompiling *c, uint32_t value, const char *fallback, GrphChunk chunk, const char *field,
+                            uint8_t *out)
+{
+    return grphEnumOf(c, value, fallback, fallback && !JsJson_IsTruthy(c->json, value), chunk, field, out);
+}
+
+DcStatus GrphTextValue_EnumOrAbsent(GrphCompiling *c, uint32_t value, const char *fallback, GrphChunk chunk,
+                                    const char *field, uint8_t *out)
+{
+    return grphEnumOf(c, value, fallback, GrphTextValue_Type(c, value) == JSJSON_ABSENT, chunk, field, out);
 }
 
 DcStatus GrphTextValue_StringOf(GrphCompiling *c, uint32_t value, uint32_t *index)
@@ -337,7 +354,9 @@ DcStatus GrphTextValue_StringOf(GrphCompiling *c, uint32_t value, uint32_t *inde
         return GrphTextValue_Text(c, value, text, index);
 
     case JSJSON_NUMBER:
-        (void)JsJson_Number(c->json, value, &number);
+        if (!JsJson_Number(c->json, value, &number))
+            return GrphTextValue_Refuse(c, GRPH_TEXT_FAULT_RANGE, value);
+
         U_sstream_init(&ss, digits, sizeof(digits));
         JsJson_PutNumber(&ss, number);
         copy = Arena_Alloc(c->arena, U_sstream_pos(&ss), 1);

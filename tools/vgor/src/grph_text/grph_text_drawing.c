@@ -29,7 +29,7 @@ static const char *const s_inputKeys[] = { "id", "kind", "min", "max", "initial"
 
 static DcStatus grphNewPointAt(GrphCompiling *c, uint32_t at, GrphPoint *point)
 {
-    uint32_t x = 0;
+    uint32_t x;
     uint32_t y = 0;
     uint32_t z = 0;
     DcStatus status;
@@ -37,10 +37,10 @@ static DcStatus grphNewPointAt(GrphCompiling *c, uint32_t at, GrphPoint *point)
     if (GrphTextValue_Type(c, at) != JSJSON_ARRAY)
         return GrphTextValue_Refuse(c, GRPH_TEXT_FAULT_TYPE, at);
 
-    status = GrphTextValue_RequiredScaled(c, JsJson_At(c->json, at, 0), 10.0, GRPH_TYPE_I32, &x);
+    status = GrphTextValue_ScaledOrZero(c, JsJson_At(c->json, at, 0), 10.0, GRPH_TYPE_I32, &x);
 
     if (status == DC_OK)
-        status = GrphTextValue_RequiredScaled(c, JsJson_At(c->json, at, 1), 10.0, GRPH_TYPE_I32, &y);
+        status = GrphTextValue_ScaledOrZero(c, JsJson_At(c->json, at, 1), 10.0, GRPH_TYPE_I32, &y);
 
     if (status == DC_OK)
         status = GrphTextValue_NumberScaled(c, JsJson_At(c->json, at, 2), 0.0, 10.0, GRPH_TYPE_I32, &z);
@@ -55,7 +55,7 @@ static DcStatus grphNewPointAt(GrphCompiling *c, uint32_t at, GrphPoint *point)
 static DcStatus grphPoint(GrphCompiling *c, uint32_t value, uint32_t *handle)
 {
     GrphPoint *point;
-    uint32_t record = 0;
+    uint32_t record;
     DcStatus status;
 
     if (GrphTextValue_Type(c, value) != JSJSON_ARRAY)
@@ -76,11 +76,11 @@ static DcStatus grphPoints(GrphCompiling *c)
 {
     uint32_t section = GrphTextValue_Member(c, c->root, "points");
     GrphPoint *point;
-    uint32_t key = 0;
-    uint32_t value = 0;
-    uint32_t at = 0;
-    uint32_t record = 0;
-    uint32_t handle = 0;
+    uint32_t key;
+    uint32_t value;
+    uint32_t at;
+    uint32_t record;
+    uint32_t handle;
     DcStr name;
     DcStatus status = DC_OK;
 
@@ -93,7 +93,7 @@ static DcStatus grphPoints(GrphCompiling *c)
         if (GrphTextValue_Type(c, value) == JSJSON_OBJECT)
             at = GrphTextValue_Member(c, value, "at");
 
-        status = GrphTextNames_KeyText(c, key, &name);
+        status = GrphTextValue_String(c, key, &name);
 
         if (status == DC_OK)
             status = GrphTextNames_Declare(c, GRPH_NAME_POINT, GRPH_PNTS, key, name, value, s_pointKeys,
@@ -109,7 +109,7 @@ static DcStatus grphPoints(GrphCompiling *c)
 
 static DcStatus grphStyle(GrphCompiling *c, uint32_t value, GrphStyle *style)
 {
-    uint32_t width = 0;
+    uint32_t width;
     uint32_t stroke = 0;
     uint32_t fill = 0;
     DcStatus status;
@@ -143,7 +143,7 @@ static DcStatus grphStyle(GrphCompiling *c, uint32_t value, GrphStyle *style)
 static DcStatus grphTextStyle(GrphCompiling *c, uint32_t value, GrphTextStyle *style)
 {
     double weight;
-    uint32_t size = 0;
+    uint32_t size;
     uint32_t colour = 0;
     uint32_t hundreds = 0;
     DcStatus status;
@@ -173,10 +173,10 @@ static DcStatus grphSection(GrphCompiling *c, const char *sectionName, GrphNameK
                             DcStatus (*make)(GrphCompiling *c, uint32_t value, void *record))
 {
     uint32_t section = GrphTextValue_Member(c, c->root, sectionName);
-    uint32_t key = 0;
-    uint32_t value = 0;
-    uint32_t record = 0;
-    uint32_t handle = 0;
+    uint32_t key;
+    uint32_t value;
+    uint32_t record;
+    uint32_t handle;
     void *at;
     DcStr name;
     DcStatus status = DC_OK;
@@ -185,7 +185,7 @@ static DcStatus grphSection(GrphCompiling *c, const char *sectionName, GrphNameK
          key = JsJson_Next(c->json, section, key))
     {
         value = JsJson_Value(c->json, key);
-        status = GrphTextNames_KeyText(c, key, &name);
+        status = GrphTextValue_String(c, key, &name);
 
         if (status == DC_OK && GrphTextValue_Type(c, value) != JSJSON_OBJECT)
             status = GrphTextValue_Refuse(c, GRPH_TEXT_FAULT_TYPE, value);
@@ -239,10 +239,10 @@ static DcStatus grphSymbolInputs(GrphCompiling *c, uint32_t value, GrphSymbol *s
 {
     uint32_t inputs = GrphTextValue_Member(c, value, "inputs");
     GrphInput *input;
-    uint32_t key = 0;
-    uint32_t inputValue = 0;
-    uint32_t record = 0;
-    uint32_t inputHandle = 0;
+    uint32_t key;
+    uint32_t inputValue;
+    uint32_t record;
+    uint32_t inputHandle;
     DcStr name;
     DcStatus status = DC_OK;
 
@@ -281,10 +281,10 @@ static DcStatus grphDeclareSymbols(GrphCompiling *c)
 {
     uint32_t section = GrphTextValue_Member(c, c->root, "symbols");
     GrphSymbol *symbol;
-    uint32_t key = 0;
-    uint32_t value = 0;
-    uint32_t record = 0;
-    uint32_t handle = 0;
+    uint32_t key;
+    uint32_t value;
+    uint32_t record;
+    uint32_t handle;
     DcStr name;
     DcStatus status = DC_OK;
 
@@ -292,7 +292,7 @@ static DcStatus grphDeclareSymbols(GrphCompiling *c)
          key = JsJson_Next(c->json, section, key))
     {
         value = JsJson_Value(c->json, key);
-        status = GrphTextNames_KeyText(c, key, &name);
+        status = GrphTextValue_String(c, key, &name);
 
         if (status == DC_OK && GrphTextValue_Type(c, value) != JSJSON_OBJECT)
             status = GrphTextValue_Refuse(c, GRPH_TEXT_FAULT_TYPE, value);
@@ -313,6 +313,15 @@ static DcStatus grphDeclareSymbols(GrphCompiling *c)
     }
 
     return status;
+}
+
+/* An arc's or a circle's turn given as "ccw": counter-clockwise; anything else clockwise. */
+static int grphIsCcw(GrphCompiling *c, uint32_t value)
+{
+    DcStr turn;
+
+    return GrphTextValue_Type(c, value) == JSJSON_STRING && GrphTextValue_String(c, value, &turn) == DC_OK &&
+           DcStr_EqualText(turn, "ccw");
 }
 
 static DcStatus grphSegment(GrphCompiling *c, uint32_t value, uint32_t start, GrphSegment *segment)
@@ -350,7 +359,7 @@ static DcStatus grphSegment(GrphCompiling *c, uint32_t value, uint32_t start, Gr
         segment->kind = GRPH_SEGMENT_ARC;
         segment->flags = GRPH_ARC_CLOCKWISE;
 
-        if (GrphTextValue_Type(c, d) == JSJSON_STRING && DcStr_EqualText(GrphTextNames_KeyName(c, d), "ccw"))
+        if (grphIsCcw(c, d))
             segment->flags = 0;
 
         status = grphPoint(c, a, &segment->p1);
@@ -366,7 +375,7 @@ static DcStatus grphSegment(GrphCompiling *c, uint32_t value, uint32_t start, Gr
         segment->kind = GRPH_SEGMENT_ARC;
         segment->flags = GRPH_ARC_CIRCLE | GRPH_ARC_CLOCKWISE;
 
-        if (GrphTextValue_Type(c, b) == JSJSON_STRING && DcStr_EqualText(GrphTextNames_KeyName(c, b), "ccw"))
+        if (grphIsCcw(c, b))
             segment->flags = GRPH_ARC_CIRCLE;
 
         segment->p1 = start;
@@ -395,12 +404,13 @@ static DcStatus grphPaths(GrphCompiling *c)
     uint32_t section = GrphTextValue_Member(c, c->root, "paths");
     GrphSegment *segment;
     GrphPath *path;
-    uint32_t key = 0;
-    uint32_t value = 0;
-    uint32_t segments = 0;
-    uint32_t item = 0;
+    uint32_t key;
+    uint32_t value;
+    uint32_t segments;
+    uint32_t item;
     uint32_t record = 0;
-    uint32_t order = 0;
+    uint32_t order;
+    uint32_t segmentRecord;
     DcStatus status = DC_OK;
 
     for (key = JsJson_First(c->json, section); key != JSJSON_NONE && status == DC_OK;
@@ -429,7 +439,7 @@ static DcStatus grphPaths(GrphCompiling *c)
         for (item = JsJson_First(c->json, segments); item != JSJSON_NONE && status == DC_OK;
              item = JsJson_Next(c->json, segments, item))
         {
-            status = GrphTextNames_NewRecord(c, GRPH_SEGS, &order, (void **)&segment);
+            status = GrphTextNames_NewRecord(c, GRPH_SEGS, &segmentRecord, (void **)&segment);
 
             if (status == DC_OK)
                 status = grphSegment(c, item, path->start, segment);
@@ -452,10 +462,10 @@ static DcStatus grphScale(GrphCompiling *c, uint32_t value, int32_t *scaleX, int
 
     if (GrphTextValue_Type(c, value) == JSJSON_ARRAY)
     {
-        status = GrphTextValue_RequiredScaled(c, JsJson_At(c->json, value, 0), 1000.0, GRPH_TYPE_I32, &x);
+        status = GrphTextValue_ScaledOrZero(c, JsJson_At(c->json, value, 0), 1000.0, GRPH_TYPE_I32, &x);
 
         if (status == DC_OK)
-            status = GrphTextValue_RequiredScaled(c, JsJson_At(c->json, value, 1), 1000.0, GRPH_TYPE_I32, &y);
+            status = GrphTextValue_ScaledOrZero(c, JsJson_At(c->json, value, 1), 1000.0, GRPH_TYPE_I32, &y);
     }
     else
     {
@@ -516,7 +526,7 @@ static DcStatus grphGroup(GrphCompiling *c, uint32_t value, GrphGroup *group)
 static DcStatus grphGroups(GrphCompiling *c)
 {
     uint32_t section = GrphTextValue_Member(c, c->root, "groups");
-    uint32_t key = 0;
+    uint32_t key;
     uint32_t record = 0;
     DcStatus status = DC_OK;
 
@@ -535,16 +545,12 @@ static DcStatus grphGroups(GrphCompiling *c)
 static uint32_t grphSymbolOf(const GrphCompiling *c, uint32_t group)
 {
     const GrphGroup *record;
-    uint32_t depth = 0;
-    uint32_t s = 0;
+    uint32_t depth;
 
     for (depth = 0; group != 0 && depth < GRPH_GROUP_DEPTH_MAX; depth++)
     {
-        for (s = 0; s < c->doc->chunks[GRPH_SYMB].count; s++)
-        {
-            if (c->symbolRoots[s] == group)
-                return c->symbolHandles[s];
-        }
+        if (c->rootSymbols[group] != 0)
+            return c->rootSymbols[group];
 
         record = GrphTextNames_RecordAt(c->doc, GRPH_GRUP, c->items[group - 1].record);
         group = record->parent;
@@ -553,19 +559,27 @@ static uint32_t grphSymbolOf(const GrphCompiling *c, uint32_t group)
     return 0;
 }
 
-static void grphFindSymbolRoots(GrphCompiling *c)
+/* Each root group's first symbol, as the text names the root. */
+static void grphFindRootSymbols(GrphCompiling *c)
 {
-    uint32_t root = 0;
-    uint32_t s = 0;
+    uint32_t root;
+    uint32_t group;
+    uint32_t s;
     DcStr name;
+
+    Dc_memset(c->rootSymbols, 0, (c->itemCount + 1) * (uint32_t)sizeof(uint32_t));
 
     for (s = 0; s < c->doc->chunks[GRPH_SYMB].count; s++)
     {
         root = GrphTextValue_Member(c, c->symbolValues[s], "root");
-        c->symbolRoots[s] = 0;
 
-        if (JsJson_String(c->json, root, c->arena, &name) == DC_OK)
-            c->symbolRoots[s] = GrphTextNames_FindName(c, GRPH_NAME_GROUP, 0, name);
+        if (JsJson_String(c->json, root, c->arena, &name) != DC_OK)
+            continue;
+
+        group = GrphTextNames_FindName(c, GRPH_NAME_GROUP, 0, name);
+
+        if (group != 0 && c->rootSymbols[group] == 0)
+            c->rootSymbols[group] = c->symbolHandles[s];
     }
 }
 
@@ -644,11 +658,11 @@ static DcStatus grphLabel(GrphCompiling *c, uint32_t value, GrphLabel *label)
 static DcStatus grphLabels(GrphCompiling *c)
 {
     uint32_t section = GrphTextValue_Member(c, c->root, "texts");
-    uint32_t key = 0;
-    uint32_t record = 0;
+    uint32_t key;
+    uint32_t record;
     DcStatus status = DC_OK;
 
-    grphFindSymbolRoots(c);
+    grphFindRootSymbols(c);
 
     record = 0;
 
@@ -665,7 +679,7 @@ static DcStatus grphLabels(GrphCompiling *c)
 static DcStatus grphSymbolRootsLookedUp(GrphCompiling *c)
 {
     GrphSymbol *symbol;
-    uint32_t s = 0;
+    uint32_t s;
     DcStatus status = DC_OK;
 
     for (s = 0; s < c->doc->chunks[GRPH_SYMB].count && status == DC_OK; s++)
@@ -729,7 +743,7 @@ static DcStatus grphInstance(GrphCompiling *c, uint32_t value, GrphInstance *ins
 static DcStatus grphInstances(GrphCompiling *c)
 {
     uint32_t section = GrphTextValue_Member(c, c->root, "instances");
-    uint32_t key = 0;
+    uint32_t key;
     uint32_t record = 0;
     DcStatus status = DC_OK;
 
@@ -747,9 +761,9 @@ static DcStatus grphTags(GrphCompiling *c)
 {
     uint32_t section = GrphTextValue_Member(c, c->root, "tags");
     GrphTag *tag;
-    uint32_t item = 0;
-    uint32_t record = 0;
-    uint32_t key = 0;
+    uint32_t item;
+    uint32_t record;
+    uint32_t key;
     DcStr text;
     DcStatus status = DC_OK;
 

@@ -92,15 +92,16 @@ typedef struct GrphCompiling
     uint32_t takenMask;
     GrphName *names;
     uint32_t nameMask;
-    GrphEventKey *events;
-    uint32_t eventCount;
+    GrphEventKey *events;       /* the events made, by their name and value */
+    uint32_t eventMask;
     uint32_t *symbolHandles;    /* each symbol record's handle */
     uint32_t *symbolValues;     /* and its object in the text */
-    uint32_t *symbolRoots;      /* and its root group's handle, as its text names it */
+    uint32_t *rootSymbols;      /* by a group's handle, the first symbol whose root it is */
     uint32_t textCapacity;
 } GrphCompiling;
 
-/* grph_text_value.c: the text's values read as text.mjs read them, and fitted to their fields */
+/* grph_text_value.c: the text's values read as the form reads them, JavaScript's rules where
+   it leans on them, and fitted to their fields */
 
 DcStatus GrphTextValue_Refuse(GrphCompiling *c, GrphTextFault fault, uint32_t value);
 DcStatus GrphTextValue_NoRoom(GrphCompiling *c);
@@ -124,16 +125,20 @@ DcStatus GrphTextValue_Whole(GrphCompiling *c, uint32_t value, GrphType type, ui
 DcStatus GrphTextValue_Scaled(GrphCompiling *c, uint32_t value, double number, double scale, GrphType type, uint32_t *out);
 DcStatus GrphTextValue_NumberScaled(GrphCompiling *c, uint32_t value, double fallback, double scale, GrphType type,
                                  uint32_t *out);
-/* A number that must be there: refused, as NaN would be, when it is not one. */
-DcStatus GrphTextValue_RequiredScaled(GrphCompiling *c, uint32_t value, double scale, GrphType type, uint32_t *out);
+/* A number in a unit of the text that has no fallback of its own: none or null 0. */
+DcStatus GrphTextValue_ScaledOrZero(GrphCompiling *c, uint32_t value, double scale, GrphType type, uint32_t *out);
 DcStatus GrphTextValue_String(GrphCompiling *c, uint32_t value, DcStr *out);
 /* A text into the document, its index: 0 for the empty text. */
 DcStatus GrphTextValue_Text(GrphCompiling *c, uint32_t value, DcStr text, uint32_t *index);
 /* A string field, `value || ''`. */
 DcStatus GrphTextValue_StringOr(GrphCompiling *c, uint32_t value, uint32_t *index);
-/* The index of name among names, as text.mjs's enumerations; fallback for none. */
+/* A field's value by its name in its enumeration, the fallback's for a value JavaScript
+   takes as false, as `value || fallback`; no fallback, 0, for an enumeration without one. */
 DcStatus GrphTextValue_Enum(GrphCompiling *c, uint32_t value, const char *fallback, GrphChunk chunk, const char *field,
-                         uint8_t *out);
+                            uint8_t *out);
+/* As GrphTextValue_Enum, the fallback for none alone, as `[x = fallback] = …` takes it. */
+DcStatus GrphTextValue_EnumOrAbsent(GrphCompiling *c, uint32_t value, const char *fallback, GrphChunk chunk,
+                                    const char *field, uint8_t *out);
 /* A value as JavaScript's String() writes it: a string itself, a number, true, false,
    null, or "undefined" for none. */
 DcStatus GrphTextValue_StringOf(GrphCompiling *c, uint32_t value, uint32_t *index);
@@ -155,9 +160,6 @@ DcStatus GrphTextNames_Declare(GrphCompiling *c, GrphNameKind kind, GrphChunk ch
 /* A reference by name to an object of one of kinds: its handle, 0 for none or null. */
 DcStatus GrphTextNames_Lookup(GrphCompiling *c, uint32_t value, uint32_t kinds, uint32_t *handle);
 void *GrphTextNames_RecordAt(const GrphDoc *doc, GrphChunk chunk, uint32_t record);
-/* A string's text as the file gives it, escapes and all. */
-DcStr GrphTextNames_KeyName(const GrphCompiling *c, uint32_t key);
-DcStatus GrphTextNames_KeyText(GrphCompiling *c, uint32_t key, DcStr *name);
 uint32_t GrphTextNames_IdOf(const GrphCompiling *c, uint32_t handle);
 /* Every object without an id given the lowest free one, in the order they were met. */
 void GrphTextNames_GiveIds(GrphCompiling *c);
@@ -171,8 +173,8 @@ DcStatus GrphTextDrawing_InputOf(GrphCompiling *c, uint32_t symbol, uint32_t val
    ids are given: points, styles, text styles, paths, groups, labels, symbols with their
    inputs, instances. */
 DcStatus GrphTextDrawing_Declare(GrphCompiling *c);
-/* The drawing's objects made, in text.mjs's order, the points given as coordinates among
-   them. */
+/* The drawing's objects made in the order ids are given, the points given as coordinates
+   among them. */
 DcStatus GrphTextDrawing_Make(GrphCompiling *c);
 
 /* grph_text_behaviour.c: each symbol's hits, drives, timelines and machines */

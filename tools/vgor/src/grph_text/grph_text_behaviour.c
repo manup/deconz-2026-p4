@@ -16,11 +16,9 @@ static const char *const s_machineKeys[] = { "id", "initial", "states", "transit
 static const char *const s_stateKeys[] = { "id", "timeline", "mode", "input", "speed", "next", "event" };
 static const char *const s_transitionKeys[] = { "from", "to", "input", "test", "a", "b", "crossfade", "event" };
 
-static uint32_t grphHashEvent(DcStr name, double value)
+static uint32_t grphHashEvent(DcStr name, uint32_t value)
 {
-    uint32_t hash = GrphTextNames_HashName(GRPH_NAME_POINT, (uint32_t)(int32_t)value, name);
-
-    return hash;
+    return GrphTextNames_HashName(GRPH_NAME_POINT, value, name);
 }
 
 /* An event a state or a transition sends: [name, value, id], one record for each that
@@ -32,10 +30,9 @@ static DcStatus grphEvent(GrphCompiling *c, uint32_t value, uint32_t *handle)
     uint32_t idValue = JsJson_At(c->json, value, 2);
     GrphEventKey *key;
     GrphEvent *event;
-    uint32_t record = 0;
-    uint32_t bits = 0;
-    uint32_t mask = c->capacity[GRPH_EMIT] * 2 + 1;
-    uint32_t at = 0;
+    uint32_t record;
+    uint32_t bits;
+    uint32_t at;
     double number = 0.0;
     double id = 0.0;
     int hasId;
@@ -61,13 +58,13 @@ static DcStatus grphEvent(GrphCompiling *c, uint32_t value, uint32_t *handle)
     if (status == DC_OK && hasId && !JsJson_Number(c->json, idValue, &id))
         status = GrphTextValue_Refuse(c, GRPH_TEXT_FAULT_ID, idValue);
 
+    if (status == DC_OK)
+        status = GrphTextValue_Fit(c, numberValue, number, GRPH_TYPE_I32, &bits);
+
     if (status != DC_OK)
         return status;
 
-    while (mask & (mask + 1))
-        mask |= mask >> 1;
-
-    at = grphHashEvent(name, number) & mask;
+    at = grphHashEvent(name, bits) & c->eventMask;
 
     for (key = &c->events[at]; key->handle != 0; key = &c->events[at])
     {
@@ -77,16 +74,13 @@ static DcStatus grphEvent(GrphCompiling *c, uint32_t value, uint32_t *handle)
             return DC_OK;
         }
 
-        at = (at + 1) & mask;
+        at = (at + 1) & c->eventMask;
     }
 
     status = GrphTextNames_NewRecord(c, GRPH_EMIT, &record, (void **)&event);
 
     if (status == DC_OK)
         status = GrphTextValue_Text(c, nameValue, name, &event->name);
-
-    if (status == DC_OK)
-        status = GrphTextValue_Fit(c, numberValue, number, GRPH_TYPE_I32, &bits);
 
     if (status == DC_OK)
         status = GrphTextNames_Claim(c, GRPH_EMIT, record, idValue, handle);
@@ -131,8 +125,8 @@ static uint32_t grphNameKindsOf(uint32_t kinds)
 static DcStatus grphPropertyOf(GrphCompiling *c, uint32_t value, const GrphProperty **property)
 {
     const GrphProperty *properties;
-    uint32_t count = 0;
-    uint32_t i = 0;
+    uint32_t count;
+    uint32_t i;
     DcStr name;
 
     *property = 0;
@@ -158,8 +152,8 @@ static DcStatus grphHits(GrphCompiling *c, uint32_t value, uint32_t symbol)
 {
     uint32_t hits = GrphTextValue_Member(c, value, "hits");
     GrphHit *hit;
-    uint32_t item = 0;
-    uint32_t record = 0;
+    uint32_t item;
+    uint32_t record;
     DcStatus status = DC_OK;
 
     for (item = JsJson_First(c->json, hits); item != JSJSON_NONE && status == DC_OK;
@@ -188,8 +182,8 @@ static DcStatus grphDrives(GrphCompiling *c, uint32_t value, uint32_t symbol)
     uint32_t drives = GrphTextValue_Member(c, value, "drives");
     const GrphProperty *property;
     GrphDrive *drive;
-    uint32_t item = 0;
-    uint32_t record = 0;
+    uint32_t item;
+    uint32_t record;
     DcStatus status = DC_OK;
 
     for (item = JsJson_First(c->json, drives); item != JSJSON_NONE && status == DC_OK;
@@ -221,7 +215,7 @@ static DcStatus grphDrives(GrphCompiling *c, uint32_t value, uint32_t symbol)
 static DcStatus grphKeyValue(GrphCompiling *c, uint32_t value, const GrphProperty *property, int32_t *out)
 {
     uint32_t kind = GRPH_NAME_BIT(GRPH_NAME_STYLE);
-    uint32_t bits = 0;
+    uint32_t bits;
     double number;
     DcStatus status;
 
@@ -235,12 +229,12 @@ static DcStatus grphKeyValue(GrphCompiling *c, uint32_t value, const GrphPropert
         break;
 
     case GRPH_UNIT_MM:
-        status = GrphTextValue_RequiredScaled(c, value, 10.0, GRPH_TYPE_I32, &bits);
+        status = GrphTextValue_ScaledOrZero(c, value, 10.0, GRPH_TYPE_I32, &bits);
         break;
 
     case GRPH_UNIT_DEG:
     case GRPH_UNIT_FRAC:
-        status = GrphTextValue_RequiredScaled(c, value, 1000.0, GRPH_TYPE_I32, &bits);
+        status = GrphTextValue_ScaledOrZero(c, value, 1000.0, GRPH_TYPE_I32, &bits);
         break;
 
     case GRPH_UNIT_FLAG:
@@ -271,8 +265,8 @@ static DcStatus grphKey(GrphCompiling *c, uint32_t value, const GrphProperty *pr
     uint32_t easing = JsJson_At(c->json, value, 2);
     uint32_t params = JsJson_At(c->json, value, 3);
     uint32_t parts[4];
-    uint32_t time = 0;
-    uint32_t i = 0;
+    uint32_t time;
+    uint32_t i;
     DcStatus status;
 
     if (GrphTextValue_Type(c, value) != JSJSON_ARRAY)
@@ -284,14 +278,14 @@ static DcStatus grphKey(GrphCompiling *c, uint32_t value, const GrphProperty *pr
         status = grphKeyValue(c, JsJson_At(c->json, value, 1), property, &key->value);
 
     if (status == DC_OK)
-        status = GrphTextValue_Enum(c, easing, "linear", GRPH_KEYS, "easing", &key->easing);
+        status = GrphTextValue_EnumOrAbsent(c, easing, "linear", GRPH_KEYS, "easing", &key->easing);
 
     for (i = 0; i < 4 && status == DC_OK; i++)
     {
         if (GrphTextValue_Type(c, params) == JSJSON_ABSENT)
             status = GrphTextValue_Scaled(c, params, defaults[i], 1000.0, GRPH_TYPE_I16, &parts[i]);
         else
-            status = GrphTextValue_RequiredScaled(c, JsJson_At(c->json, params, i), 1000.0, GRPH_TYPE_I16, &parts[i]);
+            status = GrphTextValue_ScaledOrZero(c, JsJson_At(c->json, params, i), 1000.0, GRPH_TYPE_I16, &parts[i]);
     }
 
     if (status != DC_OK)
@@ -310,8 +304,8 @@ static DcStatus grphTrack(GrphCompiling *c, uint32_t value, GrphTrack *track)
     const GrphProperty *property;
     GrphKey *key;
     uint32_t keys = JsJson_At(c->json, value, 2);
-    uint32_t item = 0;
-    uint32_t record = 0;
+    uint32_t item;
+    uint32_t record;
     DcStatus status;
 
     if (GrphTextValue_Type(c, value) != JSJSON_ARRAY)
@@ -367,12 +361,13 @@ static DcStatus grphTimelines(GrphCompiling *c, uint32_t value, uint32_t symbol)
     GrphTimeline *timeline;
     GrphTrack *track;
     uint32_t first = c->doc->chunks[GRPH_TIME].count;
-    uint32_t key = 0;
-    uint32_t tlValue = 0;
-    uint32_t tracks = 0;
-    uint32_t item = 0;
-    uint32_t record = 0;
-    uint32_t handle = 0;
+    uint32_t key;
+    uint32_t tlValue;
+    uint32_t tracks;
+    uint32_t item;
+    uint32_t record;
+    uint32_t handle;
+    uint32_t trackRecord;
     DcStr name;
     DcStr scoped;
     DcStatus status = DC_OK;
@@ -381,7 +376,7 @@ static DcStatus grphTimelines(GrphCompiling *c, uint32_t value, uint32_t symbol)
          key = JsJson_Next(c->json, timelines, key))
     {
         tlValue = JsJson_Value(c->json, key);
-        status = GrphTextNames_KeyText(c, key, &name);
+        status = GrphTextValue_String(c, key, &name);
 
         if (status == DC_OK && GrphTextValue_Type(c, tlValue) != JSJSON_OBJECT)
             status = GrphTextValue_Refuse(c, GRPH_TEXT_FAULT_TYPE, tlValue);
@@ -412,7 +407,7 @@ static DcStatus grphTimelines(GrphCompiling *c, uint32_t value, uint32_t symbol)
         for (item = JsJson_First(c->json, tracks); item != JSJSON_NONE && status == DC_OK;
              item = JsJson_Next(c->json, tracks, item))
         {
-            status = GrphTextNames_NewRecord(c, GRPH_TRAK, &handle, (void **)&track);
+            status = GrphTextNames_NewRecord(c, GRPH_TRAK, &trackRecord, (void **)&track);
 
             if (status == DC_OK)
                 status = grphTrack(c, item, track);
@@ -478,13 +473,11 @@ static DcStatus grphState(GrphCompiling *c, uint32_t value, uint32_t symbol, uin
     if (status == DC_OK)
         status = GrphTextDrawing_InputOf(c, symbol, GrphTextValue_Member(c, value, "input"), &state->input);
 
-    if (status == DC_OK && GrphTextValue_Type(c, speed) != JSJSON_ABSENT)
-    {
+    if (status == DC_OK)
         status = GrphTextValue_NumberNullish(c, speed, 0.0, &number);
 
-        if (status == DC_OK)
-            status = GrphTextValue_Scaled(c, speed, number, 1000.0, GRPH_TYPE_I32, &fraction);
-    }
+    if (status == DC_OK)
+        status = GrphTextValue_Scaled(c, speed, number, 1000.0, GRPH_TYPE_I32, &fraction);
 
     if (status == DC_OK)
         status = grphStateOf(c, machine, GrphTextValue_Member(c, value, "next"), &state->next);
@@ -543,10 +536,10 @@ static DcStatus grphMachineBody(GrphCompiling *c, uint32_t value, uint32_t symbo
     uint32_t transitions = GrphTextValue_Member(c, value, "transitions");
     GrphTransition *transition;
     GrphState *state;
-    uint32_t key = 0;
-    uint32_t item = 0;
-    uint32_t record = 0;
-    uint32_t stateHandle = 0;
+    uint32_t key;
+    uint32_t item;
+    uint32_t record;
+    uint32_t stateHandle;
     DcStr name;
     DcStatus status = DC_OK;
 
@@ -607,10 +600,10 @@ static DcStatus grphMachines(GrphCompiling *c, uint32_t value, uint32_t symbol)
 {
     uint32_t machines = GrphTextValue_Member(c, value, "machines");
     GrphMachine *machine;
-    uint32_t key = 0;
-    uint32_t mValue = 0;
-    uint32_t record = 0;
-    uint32_t handle = 0;
+    uint32_t key;
+    uint32_t mValue;
+    uint32_t record;
+    uint32_t handle;
     DcStr name;
     DcStr scoped;
     DcStatus status = DC_OK;
@@ -619,7 +612,7 @@ static DcStatus grphMachines(GrphCompiling *c, uint32_t value, uint32_t symbol)
          key = JsJson_Next(c->json, machines, key))
     {
         mValue = JsJson_Value(c->json, key);
-        status = GrphTextNames_KeyText(c, key, &name);
+        status = GrphTextValue_String(c, key, &name);
 
         if (status == DC_OK && GrphTextValue_Type(c, mValue) != JSJSON_OBJECT)
             status = GrphTextValue_Refuse(c, GRPH_TEXT_FAULT_TYPE, mValue);
@@ -643,7 +636,7 @@ static DcStatus grphMachines(GrphCompiling *c, uint32_t value, uint32_t symbol)
 
 DcStatus GrphTextBehaviour_Make(GrphCompiling *c)
 {
-    uint32_t s = 0;
+    uint32_t s;
     DcStatus status = DC_OK;
 
     for (s = 0; s < c->doc->chunks[GRPH_SYMB].count && status == DC_OK; s++)

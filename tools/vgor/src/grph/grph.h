@@ -511,7 +511,8 @@ DcStatus Grph_Read(const uint8_t *octets, uint32_t length, Arena *arena, GrphDoc
 /* The file of doc as the format's writer lays it out: every run in the order its parents
    come, a run past its chunk empty, each text once in the order first met, the empty text
    as 0, chunks without records left out. A file written by that writer reads and writes
-   back to its own octets. DC_ERR_NO_SPACE when cap or scratch is too small. */
+   back to its own octets. DC_ERR_NO_SPACE when cap is too small, *length then the file's
+   length, or when scratch is, *length then 0. */
 DcStatus Grph_Write(const GrphDoc *doc, Arena *scratch, uint8_t *out, uint32_t cap, uint32_t *length);
 
 typedef enum GrphProblemKind

@@ -18,10 +18,10 @@
 #include "arena.h"
 #include "dc_status.h"
 #include "grph.h"
+#include "grph_text.h"
 #include "u_sstream.h"
 
-#define VGOR_ARENA_SIZE (16u * 1024u * 1024u)   /* the documents of a run, and their scratch */
-#define VGOR_OUT_SIZE (8u * 1024u * 1024u)      /* what a command writes: a file, a text form */
+#define VGOR_ARENA_SIZE (32u * 1024u * 1024u)   /* the documents of a run, a text's tokens, their scratch */
 #define VGOR_LINE_MAX 512
 
 typedef struct VgorLine
@@ -33,16 +33,18 @@ typedef struct VgorLine
 /* The run's arena, reset by each command. */
 Arena *VgorRun_Arena(void);
 
-/* The file at path into the run's file buffer: DC_OK and its octets, or a line said why
-   not and DC_ERR_NOT_FOUND, DC_ERR_NO_SPACE or DC_ERR_IO. */
+/* The graphic file at path into the run's buffer: DC_OK and its octets, or a line said why
+   not and DC_ERR_NOT_FOUND, DC_ERR_NO_SPACE past GRPH_FILE_MAX, or DC_ERR_IO. */
 DcStatus VgorFile_Read(const char *path, const uint8_t **octets, uint32_t *length);
+/* A text form at path, as VgorFile_Read, DC_ERR_NO_SPACE past GRPH_TEXT_MAX. */
+DcStatus VgorFile_ReadText(const char *path, const uint8_t **octets, uint32_t *length);
 
 void VgorSay_Begin(VgorLine *line);
 /* The line, a line feed after it, to the standard error stream. */
 void VgorSay_End(VgorLine *line);
 void VgorSay_Text(const char *text);
 
-/* The run's buffer for what a command writes. */
+/* The run's buffer for what a command writes, a file or a text form: GRPH_TEXT_MAX. */
 uint8_t *VgorRun_Out(void);
 
 /* length octets as the whole file at path, or a line said why not. */

@@ -176,9 +176,35 @@ static const char *grphEnumName(GrphChunk chunk, const char *field, uint32_t val
     return 0;
 }
 
+/* A member of an enumeration's value: its name, null for a value of none, left out for a
+   value past the enumeration. */
+static void grphMemberEnum(GrphWriter *w, const char *key, GrphChunk chunk, const char *field, uint32_t value)
+{
+    const GrphEnum *enums;
+    uint32_t count;
+    uint32_t i;
+
+    enums = Grph_Enums(&count);
+
+    for (i = 0; i < count; i++)
+    {
+        if (enums[i].chunk != chunk || !Dc_streq(enums[i].field, field) || value >= enums[i].count)
+            continue;
+
+        grphKey(w, key);
+
+        if (enums[i].names[value])
+            grphString(w, DcStr_Bounded(enums[i].names[value], 64));
+        else
+            grphWord(w, "null");
+    }
+}
+
 static uint32_t grphSlot(uint32_t id, uint32_t mask)
 {
-    return (id * 2654435761u) & mask;
+    uint32_t hash = id * 2654435761u;
+
+    return (hash ^ (hash >> 16)) & mask;
 }
 
 static void grphName(GrphDecompiling *d, uint32_t id, const char *prefix, DcStr name)
@@ -328,14 +354,12 @@ static DcStr grphInputName(const GrphDecompiling *d, uint32_t id, int *isFound)
     return d->doc->texts[input->name];
 }
 
-static uint32_t grphInputSymbol(const GrphDecompiling *d, uint32_t id)
+/* 1 when the input of id is the symbol's, of the symbol whose id is symbol. */
+static int grphIsSymbolsInput(const GrphDecompiling *d, uint32_t id, uint32_t symbol)
 {
     uint32_t record = grphFind(d->inputs, d->tableMask, d->doc, GRPH_INPT, id);
 
-    if (record == GRPH_NOT_FOUND)
-        return GRPH_NOT_FOUND;
-
-    return d->inputSymbols[record];
+    return record != GRPH_NOT_FOUND && d->inputSymbols[record] == symbol;
 }
 
 static void grphMemberInput(GrphDecompiling *d, const char *key, uint32_t id)
@@ -490,10 +514,10 @@ static void grphStyles(GrphDecompiling *d)
         grphMemberNumber(&d->w, "width", style->width / 10.0, 1);
         grphMemberNumber(&d->w, "stroke", style->stroke, 1);
         grphMemberNumber(&d->w, "fill", style->fill, 1);
-        grphMemberWord(&d->w, "fillKind", grphEnumName(GRPH_STYL, "fillKind", style->fillKind));
-        grphMemberWord(&d->w, "line", grphEnumName(GRPH_STYL, "line", style->line));
-        grphMemberWord(&d->w, "cap", grphEnumName(GRPH_STYL, "cap", style->cap));
-        grphMemberWord(&d->w, "join", grphEnumName(GRPH_STYL, "join", style->join));
+        grphMemberEnum(&d->w, "fillKind", GRPH_STYL, "fillKind", style->fillKind);
+        grphMemberEnum(&d->w, "line", GRPH_STYL, "line", style->line);
+        grphMemberEnum(&d->w, "cap", GRPH_STYL, "cap", style->cap);
+        grphMemberEnum(&d->w, "join", GRPH_STYL, "join", style->join);
         grphClose(&d->w, '}');
     }
 
@@ -510,7 +534,7 @@ static void grphStyles(GrphDecompiling *d)
         grphMemberNumber(&d->w, "size", textStyle->size / 10.0, 1);
         grphMemberNumber(&d->w, "colour", textStyle->colour, 1);
         grphMemberNumber(&d->w, "weight", textStyle->weight * 100.0, 1);
-        grphMemberWord(&d->w, "align", grphEnumName(GRPH_TSTY, "align", textStyle->align));
+        grphMemberEnum(&d->w, "align", GRPH_TSTY, "align", textStyle->align);
         grphClose(&d->w, '}');
     }
 
@@ -769,7 +793,7 @@ static void grphInputs(GrphDecompiling *d, const GrphSymbol *symbol)
         grphKeyText(&d->w, d->doc->texts[input->name]);
         grphOpen(&d->w, '{');
         grphMemberNumber(&d->w, "id", input->id, 1);
-        grphMemberWord(&d->w, "kind", grphEnumName(GRPH_INPT, "kind", input->kind));
+        grphMemberEnum(&d->w, "kind", GRPH_INPT, "kind", input->kind);
         grphMemberNumber(&d->w, "min", input->min, 1);
         grphMemberNumber(&d->w, "max", input->max, 1);
         grphMemberNumber(&d->w, "initial", input->initial, 1);
@@ -801,7 +825,7 @@ static void grphHitsAndDrives(GrphDecompiling *d, const GrphSymbol *symbol)
     {
         hit = grphRecordAt(d->doc, GRPH_HITS, i);
 
-        if (grphInputSymbol(d, hit->input) != symbol->id)
+        if (!grphIsSymbolsInput(d, hit->input, symbol->id))
             continue;
 
         grphOpen(&d->w, '[');
@@ -820,7 +844,7 @@ static void grphHitsAndDrives(GrphDecompiling *d, const GrphSymbol *symbol)
         drive = grphRecordAt(d->doc, GRPH_DRIV, i);
         property = Grph_PropertyByCode(drive->property);
 
-        if (grphInputSymbol(d, drive->input) != symbol->id)
+        if (!grphIsSymbolsInput(d, drive->input, symbol->id))
             continue;
 
         grphOpen(&d->w, '[');
@@ -992,7 +1016,7 @@ static void grphState(GrphDecompiling *d, const GrphState *state)
         grphPutName(&d->w, timeline);
     }
 
-    grphMemberWord(&d->w, "mode", grphEnumName(GRPH_STAT, "mode", state->mode));
+    grphMemberEnum(&d->w, "mode", GRPH_STAT, "mode", state->mode);
     grphMemberInput(d, "input", state->input);
     grphMemberNumber(&d->w, "speed", state->speed / 1000.0, state->speed != 0);
 
@@ -1014,7 +1038,7 @@ static void grphTransition(GrphDecompiling *d, const GrphTransition *transition)
 
     grphMemberState(d, "to", transition->to);
     grphMemberInput(d, "input", transition->input);
-    grphMemberWord(&d->w, "test", grphEnumName(GRPH_TRAN, "test", transition->test));
+    grphMemberEnum(&d->w, "test", GRPH_TRAN, "test", transition->test);
     grphMemberNumber(&d->w, "a", transition->a, 1);
     grphMemberNumber(&d->w, "b", transition->b, 1);
     grphMemberNumber(&d->w, "crossfade", transition->crossfade, transition->crossfade != 0);

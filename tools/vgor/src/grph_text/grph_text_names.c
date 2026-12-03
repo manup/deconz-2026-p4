@@ -12,10 +12,18 @@
 #include "pl.h"
 #include "grph_text_inner.h"
 
+/* An id's bits mixed, high into low, so that ids of a common step spread over a table. */
+static uint32_t grphMix(uint32_t id)
+{
+    uint32_t hash = id * 2654435761u;
+
+    return hash ^ (hash >> 16);
+}
+
 uint32_t GrphTextNames_HashName(GrphNameKind kind, uint32_t scope, DcStr name)
 {
-    uint32_t hash = 2166136261u ^ (uint32_t)kind ^ (scope * 2654435761u);
-    uint32_t i = 0;
+    uint32_t hash = 2166136261u ^ (uint32_t)kind ^ grphMix(scope);
+    uint32_t i;
 
     for (i = 0; i < name.length; i++)
     {
@@ -49,7 +57,7 @@ uint32_t GrphTextNames_FindName(const GrphCompiling *c, GrphNameKind kind, uint3
 
 static int grphIsTaken(const GrphCompiling *c, uint32_t id)
 {
-    uint32_t at = (id * 2654435761u) & c->takenMask;
+    uint32_t at = grphMix(id) & c->takenMask;
 
     while (c->taken[at] != 0)
     {
@@ -64,7 +72,7 @@ static int grphIsTaken(const GrphCompiling *c, uint32_t id)
 
 static void grphTake(GrphCompiling *c, uint32_t id)
 {
-    uint32_t at = (id * 2654435761u) & c->takenMask;
+    uint32_t at = grphMix(id) & c->takenMask;
 
     while (c->taken[at] != 0 && c->taken[at] != id)
         at = (at + 1) & c->takenMask;
@@ -158,8 +166,8 @@ DcStatus GrphTextNames_Lookup(GrphCompiling *c, uint32_t value, uint32_t kinds, 
 {
     DcStr name;
     uint32_t found = 0;
-    uint32_t kind = 0;
-    uint32_t h = 0;
+    uint32_t kind;
+    uint32_t h;
     DcStatus status;
 
     *handle = 0;
@@ -203,16 +211,6 @@ void *GrphTextNames_RecordAt(const GrphDoc *doc, GrphChunk chunk, uint32_t recor
     return (uint8_t *)doc->chunks[chunk].records + (uint64_t)record * Grph_ChunkSpec(chunk)->structSize;
 }
 
-DcStr GrphTextNames_KeyName(const GrphCompiling *c, uint32_t key)
-{
-    return DcStr_Make(c->json->text + c->json->tokens[key].pos, (uint32_t)c->json->tokens[key].len);
-}
-
-DcStatus GrphTextNames_KeyText(GrphCompiling *c, uint32_t key, DcStr *name)
-{
-    return GrphTextValue_String(c, key, name);
-}
-
 uint32_t GrphTextNames_IdOf(const GrphCompiling *c, uint32_t handle)
 {
     if (handle == 0)
@@ -224,7 +222,7 @@ uint32_t GrphTextNames_IdOf(const GrphCompiling *c, uint32_t handle)
 void GrphTextNames_GiveIds(GrphCompiling *c)
 {
     uint32_t next = 1;
-    uint32_t i = 0;
+    uint32_t i;
 
     for (i = 0; i < c->pendingCount; i++)
     {

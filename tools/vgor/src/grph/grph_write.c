@@ -412,6 +412,7 @@ DcStatus Grph_Write(const GrphDoc *doc, Arena *scratch, uint8_t *out, uint32_t c
     Dc_memset(&writing, 0, sizeof(writing));
     writing.doc = doc;
     writing.scratch = scratch;
+    *length = 0;
 
     status = grphLayOut(&writing);
 
@@ -424,7 +425,14 @@ DcStatus Grph_Write(const GrphDoc *doc, Arena *scratch, uint8_t *out, uint32_t c
     size = grphFileSize(&writing);
 
     if (size > cap)
+    {
+        *length = 0xFFFFFFFFu;
+
+        if (size < 0xFFFFFFFFu)
+            *length = (uint32_t)size;
+
         return DC_ERR_NO_SPACE;
+    }
 
     U_bstream_init(&bs, out, cap);
     grphPutTag(&bs, "RIFF");
