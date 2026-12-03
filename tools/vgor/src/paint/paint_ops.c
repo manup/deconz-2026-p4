@@ -9,14 +9,12 @@
  */
 
 #include "dc_mem.h"
-#include "font.h"
 #include "pl.h"
 #include "paint_inner.h"
 
 #define PAINT_TOLERANCE 0.1         /* pixels a flattened curve strays, the most */
 #define PAINT_MITER_LIMIT 10.0      /* a canvas's own */
 #define PAINT_HATCH 8u              /* a hatch tile's side, in the frame it fills */
-#define PAINT_LINE_HEIGHT 1.25
 #define PAINT_DASHES_MAX 1000.0     /* a trimmed pattern's dashes, past which it is drawn solid */
 #define PAINT_GLOW_MIDDLE 0.55
 #define PAINT_GLOW_ALPHA (170.0 / 255.0)
@@ -206,9 +204,32 @@ static uint32_t paintTrimmed(const double *pattern, double shown, double length,
     return count + 2u;
 }
 
-/* A path's stroke as a canvas strokes it: 0 when it draws none. */
+static RasterCap paintCap(uint8_t cap)
+{
+    if (cap == GRPH_CAP_ROUND)
+        return RASTER_CAP_ROUND;
+
+    if (cap == GRPH_CAP_SQUARE)
+        return RASTER_CAP_SQUARE;
+
+    return RASTER_CAP_BUTT;
+}
+
+static RasterJoin paintJoin(uint8_t join)
+{
+    if (join == GRPH_JOIN_ROUND)
+        return RASTER_JOIN_ROUND;
+
+    if (join == GRPH_JOIN_BEVEL)
+        return RASTER_JOIN_BEVEL;
+
+    return RASTER_JOIN_MITER;
+}
+
+/* A path's stroke as a canvas strokes it: 0 when it draws none, or when its room is not
+   there, *status then DC_ERR_NO_SPACE. */
 static int paintStroke(const PoseOp *op, const double m[6], const PaintTheme *theme, Arena *arena,
-                       RasterStroke *stroke, double *pattern, uint32_t *rgb)
+                       RasterStroke *stroke, double *pattern, uint32_t *rgb, DcStatus *status)
 {
     double scale = m[0] * m[3] - m[1] * m[2];
     double length;
@@ -232,8 +253,8 @@ static int paintStroke(const PoseOp *op, const double m[6], const PaintTheme *th
     if (!(op->style.width > 0.0))
         stroke->width = theme->hairline / scale;
 
-    stroke->cap = (RasterCap)op->style.cap;
-    stroke->join = (RasterJoin)op->style.join;
+    stroke->cap = paintCap(op->style.cap);
+    stroke->join = paintJoin(op->style.join);
     stroke->miterLimit = PAINT_MITER_LIMIT;
     pattern[0] = stroke->width * 4.0;
     pattern[1] = stroke->width * 3.0;
@@ -254,7 +275,10 @@ static int paintStroke(const PoseOp *op, const double m[6], const PaintTheme *th
         dashes = Arena_Alloc(arena, (2u * (uint32_t)PAINT_DASHES_MAX + 4u) * (uint32_t)sizeof(double), sizeof(double));
 
         if (!dashes)
+        {
+            *status = DC_ERR_NO_SPACE;
             return 0;
+        }
 
         if (patterned)
             stroke->dashCount = paintTrimmed(pattern, (op->trim[1] - op->trim[0]) * length, length, dashes);
@@ -294,7 +318,10 @@ static DcStatus paintPath(RasterCanvas *canvas, const PoseOp *op, const double m
     if (status != DC_OK)
         return status;
 
-    stroked = paintStroke(op, m, theme, arena, &stroke, pattern, &rgb);
+    stroked = paintStroke(op, m, theme, arena, &stroke, pattern, &rgb, &status);
+
+    if (status != DC_OK)
+        return status;
 
     if (stroked)
         Raster_Stroke(&line, &stroke, &outline);
@@ -332,7 +359,7 @@ static void paintGlyphs(RasterLine *line, const FontFace *face, DcStr text, doub
 
     while (at < text.length)
     {
-        index = Font_Glyph(face, Font_Next(text, &at));
+        index = Font_Glyph(face, Font_Canvas(Font_Next(text, &at)));
 
         if (started)
             pen += Font_Kern(face, previous, index) * k;
@@ -380,47 +407,97 @@ static void paintRow(RasterLine *line, const PoseOp *op, const FontFace *face, D
                 op->size);
 }
 
-/* A paragraph's lines broken at the label's max width, between words, drawn from the
-   index of its first; the count of them. */
-static uint32_t paintParagraph(RasterLine *line, const PoseOp *op, const FontFace *face, DcStr paragraph,
-                               uint32_t index)
+uint32_t PaintLabel_LinesMax(DcStr text)
+{
+    uint32_t count = 1;
+    uint32_t i;
+
+    for (i = 0; i < text.length; i++)
+    {
+        if (text.text[i] == ' ' || text.text[i] == '\n')
+            count++;
+    }
+
+    return count;
+}
+
+/* A paragraph's lines broken between words where the next word would pass max width: each
+   line grown by what follows its end, its kerning across the join, so in linear time. */
+static uint32_t paintParagraph(const FontFace *face, DcStr paragraph, double size, double maxWidth, DcStr *lines)
 {
     uint32_t start = 0;
     uint32_t end = 0;
     uint32_t word = 0;
-    uint32_t i;
+    uint32_t first;
+    uint32_t last;
+    uint32_t lineLast = 0;
     uint32_t count = 0;
-    int empty = 1;
+    uint32_t i;
+    int32_t units = 0;
+    int32_t joined;
+    int isEmpty = 1;
 
     for (i = 0; i <= paragraph.length; i++)
     {
         if (i < paragraph.length && paragraph.text[i] != ' ')
             continue;
 
-        if (empty)
+        if (!isEmpty)
         {
-            start = word;
-            end = i;
-            empty = end == start;
-        }
-        else if (Font_Width(face, DcStr_Make(paragraph.text + start, i - start), op->size) > op->maxWidth)
-        {
-            paintRow(line, op, face, DcStr_Make(paragraph.text + start, end - start), index + count);
+            joined = Font_Units(face, DcStr_Make(paragraph.text + end, i - end), &first, &last);
+            joined += units + Font_Kern(face, lineLast, first);
+
+            if (joined * size / face->unitsPerEm <= maxWidth)
+            {
+                end = i;
+                units = joined;
+                lineLast = last;
+                word = i + 1u;
+                continue;
+            }
+
+            lines[count] = DcStr_Make(paragraph.text + start, end - start);
             count++;
-            start = word;
-            end = i;
-            empty = end == start;
-        }
-        else
-        {
-            end = i;
         }
 
+        start = word;
+        end = i;
+        units = Font_Units(face, DcStr_Make(paragraph.text + start, end - start), &first, &lineLast);
+        isEmpty = end == start;
         word = i + 1u;
     }
 
-    paintRow(line, op, face, DcStr_Make(paragraph.text + start, end - start), index + count);
+    lines[count] = DcStr_Make(paragraph.text + start, end - start);
     return count + 1u;
+}
+
+uint32_t PaintLabel_Lines(const FontFace *face, DcStr text, double size, double maxWidth, DcStr *lines)
+{
+    DcStr paragraph;
+    uint32_t from = 0;
+    uint32_t count = 0;
+    uint32_t i;
+
+    for (i = 0; i <= text.length; i++)
+    {
+        if (i < text.length && text.text[i] != '\n')
+            continue;
+
+        paragraph = DcStr_Make(text.text + from, i - from);
+        from = i + 1u;
+
+        if (maxWidth > 0.0)
+        {
+            count += paintParagraph(face, paragraph, size, maxWidth, lines + count);
+        }
+        else
+        {
+            lines[count] = paragraph;
+            count++;
+        }
+    }
+
+    return count;
 }
 
 static DcStatus paintText(RasterCanvas *canvas, const PoseOp *op, const double m[6], const PaintTheme *theme,
@@ -430,10 +507,9 @@ static DcStatus paintText(RasterCanvas *canvas, const PoseOp *op, const double m
     PoseColour colour;
     RasterSource source;
     RasterLine line;
-    DcStr paragraph;
+    DcStr *lines;
     uint32_t rgb;
-    uint32_t from = 0;
-    uint32_t index = 0;
+    uint32_t count;
     uint32_t i;
     double weight = op->weight;
 
@@ -441,33 +517,23 @@ static DcStatus paintText(RasterCanvas *canvas, const PoseOp *op, const double m
         weight = PAINT_WEIGHT;
 
     face = Font_ForWeight(weight);
+    lines = Arena_Alloc(arena, PaintLabel_LinesMax(op->text) * (uint32_t)sizeof(DcStr), sizeof(void *));
+
+    if (!lines)
+        return DC_ERR_NO_SPACE;
+
     Dc_memset(&colour, 0, sizeof(colour));
     colour.kind = POSE_COLOUR_INDEX;
     colour.index = op->colour;
     PaintColour_Of(&colour, theme, &rgb);
     Raster_LineInit(&line, arena, paintTolerance(m));
+    count = PaintLabel_Lines(face, op->text, op->size, op->maxWidth, lines);
 
-    for (i = 0; i <= op->text.length; i++)
-    {
-        if (i < op->text.length && op->text.text[i] != '\n')
-            continue;
-
-        paragraph = DcStr_Make(op->text.text + from, i - from);
-        from = i + 1u;
-
-        if (op->maxWidth > 0.0)
-        {
-            index += paintParagraph(&line, op, face, paragraph, index);
-        }
-        else
-        {
-            paintRow(&line, op, face, paragraph, index);
-            index++;
-        }
-    }
+    for (i = 0; i < count; i++)
+        paintRow(&line, op, face, lines[i], i);
 
     if (line.status != DC_OK)
-        return DC_ERR_NO_SPACE;
+        return line.status;
 
     Raster_LineTransform(&line, m);
     paintColourSource(rgb, &source);
@@ -499,7 +565,10 @@ DcStatus Paint_Ops(RasterCanvas *canvas, const PoseOps *ops, const double view[6
         clipLines = Arena_Alloc(arena, (op->clipCount + 1u) * (uint32_t)sizeof(RasterLine), sizeof(double));
 
         if (!clips || !clipLines)
+        {
+            Arena_Rewind(arena, mark);
             return DC_ERR_NO_SPACE;
+        }
 
         for (c = 0; c < op->clipCount; c++)
         {

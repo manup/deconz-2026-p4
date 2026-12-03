@@ -11,19 +11,21 @@
 #include "pl.h"
 #include "paint_inner.h"
 
+/* The ramps both themes share, as the browser's dark theme takes the light one's. */
+#define PAINT_RAMPS_BOTH                                                                                     \
+    { { 0, 0, 0, 0 }, { 0x3b6fb6, 0x5fb0c9, 0xe9c25a, 0xd9572b }, { 0xd8c9a3, 0x7fb2c9, 0x2f6f9f, 0 },          \
+      { 0x57554f, 0xc8b25a, 0xffe36e, 0 } },                                                                  \
+    { 0, 4, 3, 3 }
+
 static const PaintTheme s_light = {
     { 0x161719, 0x161719, 0x45474c, 0xc4c2bb, 0xf2f1ed, 0xf8c448, 0x1b7340, 0x8a5a00, 0xb3261e, 0xe4e3de },
-    { { 0, 0, 0, 0 }, { 0x3b6fb6, 0x5fb0c9, 0xe9c25a, 0xd9572b }, { 0xd8c9a3, 0x7fb2c9, 0x2f6f9f, 0 },
-      { 0x57554f, 0xc8b25a, 0xffe36e, 0 } },
-    { 0, 4, 3, 3 },
+    PAINT_RAMPS_BOTH,
     1.0
 };
 
 static const PaintTheme s_dark = {
     { 0xf4f4f2, 0xf4f4f2, 0xa8aaae, 0x3a3c42, 0x161719, 0xf8c448, 0x4eca7a, 0xf8c448, 0xff6b6b, 0x26272b },
-    { { 0, 0, 0, 0 }, { 0x3b6fb6, 0x5fb0c9, 0xe9c25a, 0xd9572b }, { 0xd8c9a3, 0x7fb2c9, 0x2f6f9f, 0 },
-      { 0x57554f, 0xc8b25a, 0xffe36e, 0 } },
-    { 0, 4, 3, 3 },
+    PAINT_RAMPS_BOTH,
     1.0
 };
 
@@ -116,6 +118,9 @@ uint32_t Paint_RampColour(const uint32_t *stops, uint32_t count, double place)
     double f;
     uint32_t i;
     uint32_t k;
+
+    if (count == 0)
+        return 0;
 
     if (count == 1)
         return stops[0];

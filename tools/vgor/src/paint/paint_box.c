@@ -9,13 +9,11 @@
  */
 
 #include "dc_mem.h"
-#include "font.h"
 #include "pl.h"
 #include "paint_inner.h"
 
 #define PAINT_ARC_STEP (PAINT_PI / 32.0)
 #define PAINT_GUESSED_LETTER 0.6    /* a letter's width guessed, of its size */
-#define PAINT_LINE_HEIGHT 1.25
 
 void PaintMatrix_Multiply(const double m[6], const double n[6], double out[6])
 {
@@ -147,23 +145,6 @@ int PaintBox_Of(const double m[6], const PoseSegment *segments, uint32_t count, 
     return b.any;
 }
 
-/* A text's length as JavaScript counts it: in UTF-16 code units. */
-static uint32_t paintUtf16Length(DcStr text)
-{
-    uint32_t at = 0;
-    uint32_t length = 0;
-
-    while (at < text.length)
-    {
-        if (Font_Next(text, &at) >= 0x10000u)
-            length++;
-
-        length++;
-    }
-
-    return length;
-}
-
 /* An op's box, of a label's guessed width, within its clips: 0 for none. */
 static int paintOpBox(const PoseOp *op, double box[4])
 {
@@ -176,7 +157,7 @@ static int paintOpBox(const PoseOp *op, double box[4])
 
     if (op->kind == POSE_OP_TEXT)
     {
-        w = paintUtf16Length(op->text) * op->size * PAINT_GUESSED_LETTER;
+        w = DcStr_Utf16Length(op->text) * op->size * PAINT_GUESSED_LETTER;
 
         if (op->maxWidth > 0.0)
             w = op->maxWidth;

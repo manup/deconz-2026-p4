@@ -44,7 +44,7 @@ const PaintTheme *Paint_Theme(int dark);
 void Paint_Ground(const PaintTheme *theme, double rgba[4]);
 
 /* The colour at place, 0 to 1, along a ramp's stops, mixed in OKLab and rounded to whole
-   octets as the browser's hex gives it. */
+   octets as the browser's hex gives it; black of no stops. */
 uint32_t Paint_RampColour(const uint32_t *stops, uint32_t count, double place);
 
 /* The box of ops in the file's frame, [x0, y0, x1, y1], each op's within its clips, a

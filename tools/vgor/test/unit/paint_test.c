@@ -15,6 +15,7 @@
 #include "check.h"
 #include "dc_mem.h"
 #include "paint.h"
+#include "paint_inner.h"
 
 #define TEST_ARENA_SIZE (4u * 1024u * 1024u)
 #define TEST_SOURCE_MAX (64u * 1024u)
@@ -222,6 +223,187 @@ static void testHairlineGlowHatch(void)
           "a line of width 0 a pixel wide, whatever the view");
 }
 
+static int testLines(const char *text, double maxWidth, const char *const *expected, uint32_t count)
+{
+    DcStr lines[16];
+    DcStr all = DcStr_Make(text, Dc_strnlen(text, 256));
+    uint32_t made;
+    uint32_t i;
+
+    if (PaintLabel_LinesMax(all) > 16)
+        return 0;
+
+    made = PaintLabel_Lines(Font_ForWeight(400), all, 10.0, maxWidth, lines);
+
+    if (made != count)
+        return 0;
+
+    for (i = 0; i < count; i++)
+    {
+        if (!DcStr_EqualText(lines[i], expected[i]))
+            return 0;
+    }
+
+    return 1;
+}
+
+static void testBreaking(void)
+{
+    static const char *const two[] = { "a label", "broken" };
+    static const char *const word[] = { "unbreakable" };
+    static const char *const feeds[] = { "one", "two", "" };
+    static const char *const spaces[] = { "a  b" };
+    static const char *const leading[] = { "a", "b" };
+    static const char *const each[] = { "a", "label", "broken" };
+    static const char *const whole[] = { "a label broken" };
+    const FontFace *face = Font_ForWeight(400);
+    double width = Font_Width(face, DC_STR("a label"), 10.0);
+    DcStr *many;
+    DcStr text;
+    char *words;
+    uint32_t i;
+
+    CHECK(testLines("a label broken", width, two, 2), "broken between words, a line up to its width");
+    CHECK(testLines("a label broken", width - 0.01, each, 3), "a word past the width on a line of its own");
+    CHECK(testLines("unbreakable", 1.0, word, 1), "a word wider than the width not broken");
+    CHECK(testLines("one\ntwo\n", 0.0, feeds, 3), "no width: at line feeds alone");
+    CHECK(testLines("a label broken", -5.0, whole, 1), "a width below 0 none");
+    CHECK(testLines(" a  b", 1000.0, spaces, 1), "a leading space dropped, spaces inside a line kept");
+    CHECK(testLines(" a b", Font_Width(face, DC_STR("a"), 10.0), leading, 2), "a leading space no line of its own");
+
+    Arena_Reset(&s_arena);
+    words = Arena_Alloc(&s_arena, 20000u * 4u, 1);
+    CHECK(words != 0, "room for 20000 words");
+
+    for (i = 0; i < 20000u; i++)
+        Dc_memcpy(words + i * 4u, "abc ", 4);
+
+    text = DcStr_Make(words, 20000u * 4u - 1u);
+    many = Arena_Alloc(&s_arena, PaintLabel_LinesMax(text) * (uint32_t)sizeof(DcStr), sizeof(void *));
+    CHECK(many && PaintLabel_Lines(face, text, 10.0, 1e9, many) == 1 && many[0].length == text.length,
+          "a label of 20000 words on one line, measured in passing");
+}
+
+/* The feature sheet's pose painted at each arena size from the least that holds it: no
+   room, or the same pixels, never a picture silently short. */
+static void testRoom(void)
+{
+    static const double view[6] = { 0.5, 0.0, 0.0, 0.5, 0.0, 0.0 };
+    static uint8_t reference[160u * 120u * 4u];
+    static uint8_t file[GRPH_FILE_MAX];
+    double ground[4];
+    GrphFaultAt fault;
+    PoseRequest request;
+    PoseOps ops;
+    RasterCanvas canvas;
+    GrphDoc doc;
+    Arena room;
+    ArenaMark mark;
+    uint32_t length = 0;
+    uint32_t size;
+    uint32_t shortOnes = 0;
+    uint32_t wrong = 0;
+    void *rest;
+    DcStatus status;
+
+    Arena_Reset(&s_arena);
+    CHECK(Check_ReadFile("docs/formats/graphics/conformance/features.grph", file, GRPH_FILE_MAX, &length) &&
+              Grph_Read(file, length, &s_arena, &doc, &fault) == DC_OK,
+          "the feature sheet read");
+    Dc_memset(&request, 0, sizeof(request));
+    request.doc = &doc;
+    CHECK(Pose_Root(&doc, DC_STR(""), &request.symbol) == DC_OK &&
+              Pose_Make(&request, &s_arena, &ops) == DC_OK,
+          "posed");
+    Paint_Ground(Paint_Theme(0), ground);
+    CHECK(Raster_CanvasInit(&canvas, 160, 120, &s_arena) == DC_OK, "a canvas");
+    Raster_Clear(&canvas, ground);
+    mark = Arena_Mark(&s_arena);
+    CHECK(Paint_Ops(&canvas, &ops, view, Paint_Theme(0), &s_arena) == DC_OK, "painted with room");
+    Dc_memcpy(reference, canvas.pixels, sizeof(reference));
+
+    for (size = 4096; size < 256u * 1024u; size += 1531u)
+    {
+        Arena_Rewind(&s_arena, mark);
+        rest = Arena_Alloc(&s_arena, size, sizeof(double));
+
+        if (!rest || Arena_Init(&room, rest, size) != DC_OK)
+            continue;
+
+        Raster_Clear(&canvas, ground);
+        status = Paint_Ops(&canvas, &ops, view, Paint_Theme(0), &room);
+
+        if (status == DC_ERR_NO_SPACE)
+            shortOnes++;
+        else if (status != DC_OK || Dc_memcmp(canvas.pixels, reference, sizeof(reference)) != 0)
+            wrong++;
+    }
+
+    CHECK(shortOnes > 0 && wrong == 0, "at every arena size no room said, or the whole picture");
+}
+
+static void testBoundsAndColours(void)
+{
+    const PaintTheme *dark = Paint_Theme(1);
+    const PaintTheme *light = Paint_Theme(0);
+    PoseSegment segments[2];
+    PoseColour colour;
+    PoseOps ops;
+    PoseOp op[2];
+    double box[4];
+    uint32_t rgb = 0;
+
+    Dc_memset(segments, 0, sizeof(segments));
+    Dc_memset(op, 0, sizeof(op));
+    segments[0].kind = POSE_SEGMENT_MOVE;
+    segments[0].x = 10;
+    segments[0].y = 20;
+    segments[1].kind = POSE_SEGMENT_LINE;
+    segments[1].x = 30;
+    segments[1].y = 20;
+    op[0].kind = POSE_OP_PATH;
+    op[0].matrix[0] = 1.0;
+    op[0].matrix[3] = 1.0;
+    op[0].segments = segments;
+    op[0].segmentCount = 2;
+    op[0].style.width = 4.0;
+    op[1].kind = POSE_OP_TEXT;
+    op[1].matrix[0] = 2.0;
+    op[1].matrix[3] = 2.0;
+    op[1].x = 100;
+    op[1].y = 100;
+    op[1].size = 10;
+    op[1].text = DC_STR("ab");
+    op[1].align = GRPH_ALIGN_RIGHT;
+    ops.ops = op;
+    ops.count = 2;
+    CHECK(Paint_Bounds(&ops, box) && box[0] == 8.0 && box[1] == 18.0 && box[2] == 200.0 && box[3] == 225.0,
+          "a path's box widened by half its width, a label's guessed, right aligned, through its frame");
+    ops.count = 0;
+    CHECK(!Paint_Bounds(&ops, box), "no ops, no box");
+
+    Dc_memset(&colour, 0, sizeof(colour));
+    colour.kind = POSE_COLOUR_INDEX;
+    colour.index = 8;
+    CHECK(PaintColour_Of(&colour, dark, &rgb) && rgb == 0xff6b6b, "a colour by number");
+    colour.index = 3.5;
+    CHECK(PaintColour_Of(&colour, light, &rgb) && rgb == light->colours[0], "a number of no colour the first");
+    colour.kind = POSE_COLOUR_NO_RGB;
+    CHECK(PaintColour_Of(&colour, light, &rgb) && rgb == light->colours[0], "a light's colour of none the first");
+    colour.kind = POSE_COLOUR_RGB;
+    colour.rgb[0] = 300.0;
+    colour.rgb[1] = -40.0;
+    colour.rgb[2] = 127.5;
+    CHECK(PaintColour_Of(&colour, light, &rgb) && rgb == 0xff0080, "a light's colour clamped to its octets");
+    colour.kind = POSE_COLOUR_RAMP;
+    colour.index = 0;
+    CHECK(!PaintColour_Of(&colour, light, &rgb), "ramp 0 paints nothing");
+    colour.index = 2;
+    colour.place = 1.0;
+    CHECK(PaintColour_Of(&colour, dark, &rgb) && rgb == 0x2f6f9f, "the dark theme's ramps the light one's");
+    CHECK(Paint_RampColour(light->ramps[1], 0, 0.5) == 0, "a ramp of no stops black");
+}
+
 int main(void)
 {
     CHECK(Arena_Init(&s_arena, s_storage, TEST_ARENA_SIZE) == DC_OK, "the arena");
@@ -229,5 +411,8 @@ int main(void)
     testRamps();
     testFit();
     testHairlineGlowHatch();
+    testBreaking();
+    testRoom();
+    testBoundsAndColours();
     return Check_Finish("vgor.paint");
 }
