@@ -173,7 +173,7 @@ static int testSeed(const char *path)
     SqlDb *db = 0;
     int isSeeded;
 
-    remove(path);
+    (void)Pl_FileRemove(path);
     isSeeded = Sql_Init() == DC_OK && Sql_Open(path, &db) == DC_OK &&
                Sql_Exec(db, "CREATE TABLE auth (apikey TEXT PRIMARY KEY, devicetype TEXT, createdate TEXT, "
                             "lastusedate TEXT, useragent TEXT)") == DC_OK &&

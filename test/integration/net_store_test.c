@@ -28,6 +28,7 @@
 #include <string.h>
 #include "u_threads.h"
 #include "harness.h"
+#include "pl.h"
 #include "dc_log.h"
 #include "rt.h"
 #include "rt_ids.h"
@@ -193,7 +194,7 @@ static void testFirst(const char *path)
 {
     TestKept kept;
 
-    remove(path);
+    (void)Pl_FileRemove(path);
     CHECK(!testReadKept(path).isKept, "the file starts empty");
     CHECK(testRun(path), "the process runs");
     CHECK(s_test.isUp && !s_test.hasFailed, "a new network is formed and comes up");

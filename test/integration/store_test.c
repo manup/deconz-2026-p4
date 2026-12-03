@@ -14,9 +14,9 @@
    writes; what was answered DC_OK is in the file after the stop. The database is
    the file the first argument names, made anew. */
 
-#include <stdio.h>
 #include "u_threads.h"
 #include "harness.h"
+#include "pl.h"
 #include "dc_log.h"
 #include "rt.h"
 #include "rt_ids.h"
@@ -214,7 +214,7 @@ int main(int argc, char **argv)
     if (argc != 2)
         return 2;
 
-    remove(argv[1]);
+    (void)Pl_FileRemove(argv[1]);
     U_thread_semaphore_init(&s_test.allAnswered, 0);
     U_thread_semaphore_init(&s_test.done, 0);
     DcLog_Init(DC_LOG_LEVEL_INFO);

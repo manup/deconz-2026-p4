@@ -25,6 +25,7 @@
 #include <string.h>
 #include "u_threads.h"
 #include "harness.h"
+#include "pl.h"
 #include "dc_log.h"
 #include "lifecycle.h"
 #include "rt.h"
@@ -406,7 +407,7 @@ int main(int argc, char **argv)
     isSecond = strcmp(argv[1], "second") == 0;
 
     if (!isSecond)
-        remove(argv[2]);
+        (void)Pl_FileRemove(argv[2]);
 
     U_thread_semaphore_init(&s_test.started, 0);
     U_thread_semaphore_init(&s_test.answered, 0);
