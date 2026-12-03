@@ -59,7 +59,7 @@ part of several files has one header for its users and an `_inner.h` for its fil
 | `raster` | Drawing into pixels: paths flattened, then stroked with miter, round and bevel joins, round and square caps, and dashes. Paths are filled by their winding and anti-aliased. A canvas of premultiplied colour, with a clip, an opacity, a radial gradient whose stops carry alpha, and a hatch pattern. Runs of glyphs come from a font of outlines, measured and drawn. Taken from the owner's vg, rewritten to these rules. | `base`, `platform`'s maths |
 | `png` | An image written as PNG, compressed with fixed-Huffman deflate, so neither zlib nor a large file. | `base` |
 | `http_message` | HTTP/1.1 messages: a request written, and an answer parsed from its octets. | `base` |
-| `grph_text` | The text form, JSON in millimetres, degrees and names, read into a document and written from one. | `grph`, CJ |
+| `grph_text` | The text form, JSON in millimetres, degrees and names, read into a document and written from one, its numbers read and written as JavaScript reads and writes them. | `grph`, CJ, `platform`'s number conversions |
 | `library` | Graphics by name: a name checked, and the documents that a drawing and its instances name, held by name for the parts that resolve them. | `grph` |
 | `pose` | A symbol's runner (inputs, timelines, state machines and drives at a given time), and a document's draw ops in their frames, with each instance's document resolved through `library`. | `grph`, `library`, `platform`'s maths |
 | `paint` | A pose's draw ops painted on a `raster` canvas in a theme. A colour's number becomes a colour, and a fill's or a line's kind becomes pixels. A label is laid out as the format says: broken at its width and at line feeds, each line 1.25 of its size below the last, its `{}` filled with its input's value. The two themes are the browser's, held to `grph-paint.js` by a suite. | `grph`, `pose`, `raster`, `platform`'s maths |
@@ -174,7 +174,7 @@ These go in `src/platform/`, the one part p4 and vgor share, each with its suite
    library file read, checked and written back to its octets, the specification's tables
    found, and the reader fuzzed. The conformance cases for refused files are written, and
    the browser's suite reads them too.
-2. **The text form.** `compile` and `decompile`, to the library's octets. `spec.mjs` compiles
+2. **The text form** (built 2026-12-03). `compile` and `decompile`, to the library's octets. `spec.mjs` compiles
    with vgor, and `text.mjs` goes.
 3. **The gateway.** `put` and `get`, `http_message`, and the platform's two additions.
 4. **The picture.** `library`, `pose`, `raster`, `paint`, `png` and the font, then `render`.

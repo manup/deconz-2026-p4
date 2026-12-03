@@ -8,7 +8,7 @@ These are the graphics the gateway ships, its library, which it serves by the ca
 
 ## Overview
 
-A graphic is a picture that moves with the devices' state: a floor plan, a door that opens with its contact, a lamp that shows its light's colour when it is on. Each is a file of p4's own format ([its specification](../formats/graphics.md)), made with the tool `tools/grph`. The gateway keeps the files, checks each one as it comes, and serves them to the web app and any other client. It never draws one and never reads what one shows.
+A graphic is a picture that moves with the devices' state: a floor plan, a door that opens with its contact, a lamp that shows its light's colour when it is on. Each is a file of p4's own format ([its specification](../formats/graphics.md)), made with vgor, the graphic tools (`tools/vgor`). The gateway keeps the files, checks each one as it comes, and serves them to the web app and any other client. It never draws one and never reads what one shows.
 
 These calls are new, a draft open for comment ([coverage](../rest-api.md)). A file is named `<kind>/<name>`, such as `light/bulb-e27` or `plan/ground`. Each of the two parts is made of lower-case letters, digits and `-`, and the name is 64 octets at most. These are the paths, each with its methods:
 
