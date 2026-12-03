@@ -650,3 +650,17 @@ updated with what it taught.
   restart there should be no problem". Offered instead to keep the jump, a failing save told
   once and its end, and one ERROR when the counter passes what a restart comes back to, and to
   take the hold and all it asks of the senders out, the owner: "yes".
+
+### 5.11 Lessons from vgor's picture (2026-12-03)
+
+- The browser's renderer was the oracle, so its poses and Chrome's pictures were kept before
+  the Node renderer went: the C port was held to 50 poses and 50 pictures from its first
+  build, and the browser's own suite reads the same poses, so neither side drifts alone.
+- A picture is compared by a tolerance, not by its octets: two rasterisers anti-alias apart
+  and macOS draws its glyphs heavier. The font is the one thing to match exactly: the
+  pictures were made in Inter, so a label's width and wrapping are the browser's to the unit.
+- Every loop a file drives needs a bound of its own, named, said when reached, and taken
+  before the arena: review found a dashed hairline under a large scale, files placed whole in
+  each other and a long label each walking for hours, none of them stopped by memory, as
+  each step took none. Running out of memory is a status everywhere, never a short picture
+  called done; a suite that paints at every arena size finds the place that forgets it.
