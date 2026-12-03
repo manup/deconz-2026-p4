@@ -20,7 +20,6 @@
 #include <net/if.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
-#include <netdb.h>
 #include <poll.h>
 #include <string.h>
 #include <sys/socket.h>
@@ -170,52 +169,6 @@ DcStatus Pl_AddressParse(const char *text, uint32_t length, uint16_t port, PlAdd
 
     memset(out, 0, sizeof(*out));
     return DC_ERR_INVALID;
-}
-
-DcStatus Pl_AddressResolve(const char *name, uint32_t length, uint16_t port, PlAddress *out)
-{
-    char copy[256];
-    struct addrinfo hints;
-    struct addrinfo *found = 0;
-    struct addrinfo *at;
-    DcStatus status = DC_ERR_NOT_FOUND;
-
-    if (Pl_AddressParse(name, length, port, out) == DC_OK)
-        return DC_OK;
-
-    memset(out, 0, sizeof(*out));
-
-    if (length == 0 || length >= sizeof(copy))
-        return DC_ERR_INVALID;
-
-    memcpy(copy, name, length);
-    copy[length] = '\0';
-    memset(&hints, 0, sizeof(hints));
-    hints.ai_family = AF_UNSPEC;
-    hints.ai_socktype = SOCK_STREAM;
-
-    if (getaddrinfo(copy, 0, &hints, &found) != 0)
-        return DC_ERR_NOT_FOUND;
-
-    for (at = found; at && status != DC_OK; at = at->ai_next)
-    {
-        if (at->ai_family == AF_INET)
-        {
-            out->family = PL_AF_IPV4;
-            memcpy(out->octets, &((const struct sockaddr_in *)(const void *)at->ai_addr)->sin_addr, 4);
-            status = DC_OK;
-        }
-        else if (at->ai_family == AF_INET6)
-        {
-            out->family = PL_AF_IPV6;
-            memcpy(out->octets, &((const struct sockaddr_in6 *)(const void *)at->ai_addr)->sin6_addr, 16);
-            status = DC_OK;
-        }
-    }
-
-    freeaddrinfo(found);
-    out->port = port;
-    return status;
 }
 
 DcStatus Pl_AddressText(const PlAddress *address, char *out, uint32_t cap)

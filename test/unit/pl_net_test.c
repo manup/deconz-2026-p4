@@ -41,17 +41,6 @@ static void testAddresses(void)
           "an octet out of range is no address");
     CHECK(Pl_AddressParse("localhost", 9, 0, &address) == DC_ERR_INVALID, "nor is a name: no name server is asked");
     CHECK(Pl_AddressParse("", 0, 0, &address) == DC_ERR_INVALID, "nor nothing");
-
-    CHECK(Pl_AddressResolve("127.0.0.1", 9, 80, &address) == DC_OK && address.family == PL_AF_IPV4 &&
-              address.port == 80,
-          "a numeric address resolved as it is");
-    CHECK(Pl_AddressResolve("localhost", 9, 3700, &address) == DC_OK && address.port == 3700 &&
-              ((address.family == PL_AF_IPV4 && address.octets[0] == 127) ||
-               (address.family == PL_AF_IPV6 && address.octets[15] == 1)),
-          "localhost resolved by the system to the loopback");
-    CHECK(Pl_AddressResolve("no-such-host.invalid", 20, 80, &address) == DC_ERR_NOT_FOUND && address.family == 0,
-          "a name of the reserved .invalid has none");
-    CHECK(Pl_AddressResolve("", 0, 80, &address) == DC_ERR_INVALID, "no name, no address");
 }
 
 /* Polls entry alone until it has one of flags, or TEST_WAIT_MS pass. */

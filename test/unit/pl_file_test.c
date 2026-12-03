@@ -63,21 +63,6 @@ static void testRenameRemove(void)
     CHECK(Pl_FileOpen(&none, s_b) == DC_ERR_NOT_FOUND && none.handle == -1, "a file not there is not opened");
 }
 
-static void testPrivate(void)
-{
-    int isPrivate = 1;
-
-    CHECK(Pl_WriteFile(s_a, (const uint8_t *)"12345", 5, 1) == DC_OK &&
-              Pl_FileIsPrivate(s_a, &isPrivate) == DC_OK && isPrivate,
-          "a file written private is the owner's alone");
-    CHECK(Pl_WriteFile(s_b, (const uint8_t *)"12345", 5, 0) == DC_OK &&
-              Pl_FileIsPrivate(s_b, &isPrivate) == DC_OK && !isPrivate,
-          "one written for all to read is not");
-    CHECK(Pl_FileRemove(s_a) == DC_OK && Pl_FileIsPrivate(s_a, &isPrivate) == DC_ERR_NOT_FOUND && !isPrivate,
-          "nor is one not there");
-    (void)Pl_FileRemove(s_b);
-}
-
 int main(int argc, char **argv)
 {
     CHECK(argc == 2 && Pl_MakeDirs(argv[1]) == DC_OK, "a directory of its own");
@@ -86,7 +71,6 @@ int main(int argc, char **argv)
     {
         testWriteRead();
         testRenameRemove();
-        testPrivate();
     }
     return Harness_Finish("pl_file");
 }

@@ -120,9 +120,6 @@ void Pl_FileClose(PlFile *file);
 DcStatus Pl_FileRename(const char *from, const char *to);
 /* The file at path removed; DC_ERR_NOT_FOUND when none is there, DC_ERR_IO when it cannot be. */
 DcStatus Pl_FileRemove(const char *path);
-/* *isPrivate 1 when the file at path may be read and written by its owner alone, as a key's
-   must; DC_ERR_NOT_FOUND when there is none. */
-DcStatus Pl_FileIsPrivate(const char *path, int *isPrivate);
 
 /* Numbers for the DDF JavaScript, the C library's behind this layer
    (pl_math.c, the same on every platform). Decimal text is read and written in the C

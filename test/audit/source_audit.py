@@ -75,8 +75,7 @@ VGOR_INCLUDES = {
     "grph": {"base"},
     "jsjson": {"base", "platform"},
     "grph_text": {"grph", "jsjson", "base", "platform"},
-    "http_message": {"base"},
-    "vgor": {"grph", "grph_text", "jsjson", "http_message", "base", "platform"},
+    "vgor": {"grph", "grph_text", "base", "platform"},
 }
 VGOR_P4_LAYERS = {"base", "platform"}
 

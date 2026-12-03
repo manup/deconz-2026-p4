@@ -25,9 +25,7 @@ typedef struct VgorCommand
 static const VgorCommand s_commands[] = {
     { "check", "vgor check <file>...", VgorCheck_Run },
     { "compile", "vgor compile <text> <file>", VgorText_Compile },
-    { "decompile", "vgor decompile <file> <text>", VgorText_Decompile },
-    { "put", "vgor put <file> <name> --host <host:port> --key-file <path>", VgorTransfer_Put },
-    { "get", "vgor get <name> <file> --host <host:port> --key-file <path>", VgorTransfer_Get }
+    { "decompile", "vgor decompile <file> <text>", VgorText_Decompile }
 };
 
 #define VGOR_COMMAND_COUNT ((uint32_t)(sizeof(s_commands) / sizeof(s_commands[0])))
