@@ -178,7 +178,8 @@ These go in `src/platform/`, the one part p4 and vgor share, each with its suite
    the browser's suite reads them too.
 2. **The text form** (built 2026-12-03). `compile` and `decompile`, to the library's octets. `spec.mjs` compiles
    with vgor, and `text.mjs` goes.
-3. **The gateway.** `put` and `get`, `http_message`, and the platform's two additions.
+3. **The gateway** (built 2026-12-03). `put` and `get`, `http_message`, and the platform's two additions;
+   tried on the bench's p4, a file put, got back the same and deleted.
 4. **The picture.** `library`, `pose`, `raster`, `paint`, `png` and the font, then `render`.
    The reference pictures and the conformance poses are made before `grph.mjs` goes.
 5. **The documents.** The reference and the guide, tried by an agent that has only them.

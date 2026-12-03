@@ -6,7 +6,7 @@
 <text class="f-lead" x="24" y="54">the head checked before a byte of the body is read; the file checked before it is served</text>
 <rect class="f-hd" x="25" y="86" width="170" height="40" rx="2"/>
 <text class="f-head" x="110" y="103" text-anchor="middle">client</text>
-<text class="f-sub" x="110" y="119" text-anchor="middle">tools/grph, or any</text>
+<text class="f-sub" x="110" y="119" text-anchor="middle">vgor, or any</text>
 <rect class="f-hd" x="455" y="86" width="170" height="40" rx="2"/>
 <text class="f-head" x="540" y="103" text-anchor="middle">gateway</text>
 <text class="f-sub" x="540" y="119" text-anchor="middle">its graphics</text>
