@@ -1,53 +1,18 @@
 # vgor
 
-vgor is the command-line tool for graphic files, the `.grph` files that hold a floor plan or a device's picture. You write a graphic as JSON, its text form; vgor compiles it to a file, checks the file, renders it to a PNG, and decompiles a file back to text. What a file means is the format's specification, [Graphic files](../formats/graphics.md).
+## Overview
+
+vgor makes graphic files, the `.grph` files that hold a floor plan or a device's picture. You write a graphic as JSON, its text form, and compile it into a file. vgor then checks the file, renders it to a PNG, or decompiles it back to text.
 
 ![Five columns, read left to right. On the left is the text form, the JSON you write. The compile command turns it into the graphic file in the middle, which is highlighted; the decompile command turns the file back into text. To the right of the file, render draws it into a picture and takes the files its instances name from a library root above it, check reports each file good or lists its problems, and curl, which is not part of vgor, uploads the file to the gateway.](../images/vgor-commands.png)
 
-You write the text form and compile it. Every other step reads the compiled file: check, render and decompile, and the gateway you upload it to.
+`compile` doesn't run `check`'s tests, so run `check` on every file you compile.
 
 The program is built at `build/tools/vgor/vgor`. The examples call it `vgor` and run from the top of the tree.
 
 ## Commands
 
-Every command writes its messages to standard error and nothing to standard output. When all goes well, only `check` prints anything.
-
-### Check a file
-
-`vgor check <file>...`
-
-Reads each graphic file, then checks that every id is unique, every reference names an object of the right kind, and no group or symbol contains itself.
-
-**Arguments**
-
-| Name | Meaning |
-| --- | --- |
-| `<file>...` | one or more graphic files |
-
-`compile` does not run these checks. Run `check` on every file you compile.
-
-**Example**
-
-```sh
-vgor check house.grph
-```
-
-```text
-house.grph: good
-```
-
-**Prints** `<file>: good` for each good file. For any other it prints why: one line when the file cannot be read, or one line for each problem. A problem's line gives the chunk, the record counted from 0, the field and its value, then the problem with its name in brackets.
-
-**Exit status**: 0 when every file is good, otherwise the worst status of any file.
-
-| Status | Line | When |
-| ---: | --- | --- |
-| 1 | `bad.grph: not a RIFF of form GRPH, at octet 0 [not-riff]` | the file is not a graphic file ([Faults](#faults)) |
-| 1 | `cycle.grph: GRUP record 0, parent 1: a group whose parents go round [group-cycle]` | the file has a problem ([Problems](#problems)) |
-| 1 | `big.grph: larger than 1 MiB, the most a gateway takes` | the file is too large |
-| 1 | `<file>: too large for vgor's memory` | vgor cannot hold the file |
-| 2 | `missing.grph: cannot be read` | the file is missing or unreadable |
-| 2 | `usage: vgor check <file>...` | no file was given |
+vgor writes every message to standard error and nothing to standard output. When all goes well, only `check` prints anything.
 
 ### Compile a text form
 
@@ -64,7 +29,7 @@ Compiles a text form into a graphic file, replacing any file at that path.
 
 **Example**
 
-`house.json` is the format page's `example/house` (`docs/formats/graphics/example/house.json`), laid out more compactly; it compiles to the same file. It places the file `example/room` twice and puts a caption under each. Its point, its label and its instance named `first` share one name, which [names](#names-and-ids) allow.
+`docs/formats/graphics/example/house.json` places the file `example/room` twice and puts a caption under each. Laid out more compactly, it reads:
 
 ```json
 {
@@ -87,8 +52,10 @@ Compiles a text form into a graphic file, replacing any file at that path.
 }
 ```
 
+The point, the text and the instance named `first` share a name. That is allowed, because each kind has its own names.
+
 ```sh
-vgor compile house.json house.grph
+vgor compile docs/formats/graphics/example/house.json house.grph
 ```
 
 **Prints** nothing when the file is written.
@@ -106,6 +73,131 @@ vgor compile house.json house.grph
 | 2 | `/nonexistent/x.grph: cannot be written` | the file cannot be written there |
 | 2 | `usage: vgor compile <text> <file>` | not two arguments |
 
+### Check a file
+
+`vgor check <file>...`
+
+Checks that each file can be read, that every id is unique, that every reference names an object of the right kind, and that no group or symbol contains itself.
+
+**Arguments**
+
+| Name | Meaning |
+| --- | --- |
+| `<file>...` | one or more graphic files |
+
+**Example**
+
+```sh
+vgor check house.grph
+```
+
+```text
+house.grph: good
+```
+
+**Prints** `<file>: good` for each good file. For any other file it prints why: one line when the file cannot be read, or one line for each problem. A problem's line gives the chunk, the record counted from 0, the field and its value, then the problem with its name in brackets.
+
+**Exit status**: the worst status of any file.
+
+| Status | Line | When |
+| ---: | --- | --- |
+| 0 | `house.grph: good` | the file is good |
+| 1 | `bad.grph: not a RIFF of form GRPH, at octet 0 [not-riff]` | the file is not a graphic file ([Faults](#faults)) |
+| 1 | `cycle.grph: GRUP record 0, parent 1: a group whose parents go round [group-cycle]` | the file has a problem ([Problems](#problems)) |
+| 1 | `big.grph: larger than 1 MiB, the most a gateway takes` | the file is too large |
+| 1 | `<file>: too large for vgor's memory` | vgor cannot hold the file |
+| 2 | `missing.grph: cannot be read` | the file is missing or unreadable |
+| 2 | `usage: vgor check <file>...` | no file was given |
+
+### Render a picture
+
+`vgor render <file> <picture.png> [--symbol <name>] [--input [<chain>:]<name>=<value>]... [--time <ms>] [--size <w>x<h>] [--dark] [--root <dir>]...`
+
+Draws a graphic file into a PNG, with the inputs given and at the time asked. The drawing is fitted into the picture with a margin of 16 pixels, its proportions kept.
+
+**Arguments and options**
+
+| Name | Meaning |
+| --- | --- |
+| `<file>` | the graphic file to draw |
+| `<picture.png>` | the PNG to write |
+| `--symbol <name>` | the symbol to draw. Default: the file's drawing if it draws anything outside its symbols, else its first symbol. |
+| `--input <name>=<value>` | a value for every instance that has an input of that name, and for the symbol drawn. Give up to 64 inputs. |
+| `--input <chain>:<name>=<value>` | a value for one instance. The chain is the ids of the instances down to it, joined by `/`, such as `20` or `1/20`. An empty chain, `:name=value`, means the symbol drawn. |
+| `--time <ms>` | the time to draw, in milliseconds after the inputs are given; default 0 |
+| `--size <w>x<h>` | the picture's width and height in pixels, each 1 to 2048; default `480x480` |
+| `--dark` | the dark theme's colours; default the light theme's |
+| `--root <dir>` | a folder that holds the files the instances name: the file `kind/name` is `<dir>/kind/name.grph`. Give up to 8; the first that holds a file is used. Default: `graphics` in the current directory. |
+
+An input's value is one of these:
+
+| Value | Written |
+| --- | --- |
+| a number | `650`, `0.5` |
+| a bool | `true`, `false` |
+| a colour as x and y | `xy:<x>,<y>` |
+| a colour temperature | `ct:<mired>` |
+| a colour as hue and saturation | `hs:<hue>,<sat>`, hue 0 to 65535, saturation 0 to 254 |
+
+Each instance starts its machines in their initial states. The inputs are given at time 0, and time then jumps to `--time` in one step. A state that plays its timeline once, or in a loop, shows where it is at that time; a state that scrubs follows its input and looks the same at any time. vgor sets a value at once; it doesn't ease towards it as the web app does.
+
+**Example**
+
+The house compiled above, with the library and the format page's examples as roots, and the ceiling light of the first room switched on. That light is instance 20 of `example/room`, inside instance 1 of the house, so its chain is `1/20`. The second room's light stays off.
+
+```sh
+vgor render house.grph house.png --root graphics --root docs/formats/graphics --input 1/20:state/on=1 --size 960x480
+```
+
+![Two copies of the same study side by side, the second turned by 90 degrees, each with walls, a door, a window, a thermometer and two lights. Only the ceiling light of the first copy is lit, in amber; the second copy's lights are dark. Under the rooms are the captions instance 1 and instance 2, turned 90°.](vgor/vgor-house.png)
+
+**Prints** nothing when everything is drawn. When vgor has to leave something out, it prints a line and still writes the picture. Without the roots, no file `example/room` is found:
+
+```sh
+vgor render house.grph house.png
+```
+
+```text
+vgor: example/room is in no root, its instances not drawn
+```
+
+| Line | When |
+| --- | --- |
+| `vgor: example/room is in no root, its instances not drawn` | no root holds the file |
+| `vgor: Lamp is no library name, of two parts of a-z, 0-9 and -; its instances not drawn` | an instance's `file` is not a library name |
+| `badroot/mark/light.grph: not a RIFF of form GRPH, at octet 0 [not-riff]` | a root holds the file, but it is not a graphic file |
+| `vgor: a drawing names more than 32 files; the rest are not drawn` | the drawing and the files it names name more than 32 files |
+| `vgor: groups and instances nested deeper than 64 are not drawn` | groups and instances inside each other more than 64 deep |
+| `vgor: the drawing walked a million members; the rest are not drawn` | the drawing places more than a million objects |
+
+**Exit status**
+
+| Status | Line | When |
+| ---: | --- | --- |
+| 0 | none, or the lines above | the picture is written |
+| 1 | `bad.grph: not a RIFF of form GRPH, at octet 0 [not-riff]` | the file is not a graphic file ([Faults](#faults)) |
+| 1 | `big.grph: larger than 1 MiB, the most a gateway takes` | the file is too large |
+| 1 | `vgor: the file is past the run's memory` | vgor cannot hold the file |
+| 1 | `vgor: the files the drawing names are past the run's memory` | vgor cannot hold the files it names |
+| 1 | `vgor: the drawing is past the run's memory` | vgor cannot hold what it draws |
+| 1 | `vgor: the picture is past the run's memory` | vgor cannot hold the picture |
+| 2 | `missing.grph: cannot be read` | the file is missing or unreadable |
+| 2 | `vgor: drives.grph has no symbol named knob` | `--symbol` names no symbol of the file |
+| 2 | `vgor: the picture is not written: /nonexistent/d.png` | the picture cannot be written there |
+| 2 | `vgor: no option --zoom` | an option render does not have, then the usage line |
+| 2 | `vgor: no value given to --time` | an option without its value, then the usage line |
+| 2 | `vgor: no input of [<chain>:]<name>=<value>, a value a number, true, false, xy:, ct: or hs: level` | an input not written as shown, or a 65th, then the usage line |
+| 2 | `vgor: no time in milliseconds: -5` | a time not a number, or below 0, then the usage line |
+| 2 | `vgor: no size of <width>x<height>, each 1 to 2048: 4000x10` | a size not written as shown, then the usage line |
+| 2 | `vgor: more roots than 8` | a ninth `--root`, then the usage line |
+| 2 | the usage line below | not one file and one picture |
+
+The usage line:
+
+```text
+usage: vgor render <file> <picture.png> [--symbol <name>] [--input [<chain>:]<name>=<value>]... [--time <ms>] [--size <w>x<h>] [--dark] [--root <dir>]...
+```
+
 ### Decompile a file
 
 `vgor decompile <file> <text>`
@@ -119,7 +211,7 @@ Writes a graphic file as its text form, which compiles back to the same file.
 | `<file>` | the graphic file to read |
 | `<text>` | the text form to write |
 
-A file keeps no names but its symbols' and their inputs', so decompile names every other object by its kind and id: `p3` is point 3. Every key is written, defaults too, so the output is also a way to see all the keys an object has.
+A file keeps only the names of its symbols and their inputs. `decompile` names every other object by its kind and id, so `p3` is point 3:
 
 | Prefix | Kind |
 | --- | --- |
@@ -233,84 +325,6 @@ vgor decompile house.grph house-back.json
 | 2 | `/nonexistent/x.json: cannot be written` | the text cannot be written there |
 | 2 | `usage: vgor decompile <file> <text>` | not two arguments |
 
-### Render a picture
-
-`vgor render <file> <picture.png> [--symbol <name>] [--input [<chain>:]<name>=<value>]... [--time <ms>] [--size <w>x<h>] [--dark] [--root <dir>]...`
-
-Draws a graphic file into a PNG, at the inputs given and the time asked. A value is drawn as it is given; vgor does not ease towards it as the web app does. The drawing is fitted into the picture, its proportions kept, with a margin of 16 pixels.
-
-**Arguments and options**
-
-| Name | Meaning |
-| --- | --- |
-| `<file>` | the graphic file to draw |
-| `<picture.png>` | the PNG to write |
-| `--symbol <name>` | the symbol to draw. Default: the file's drawing if it draws anything outside its symbols, else its first symbol. |
-| `--input [<chain>:]<name>=<value>` | a value for an input; give up to 64. Without a chain it goes to every instance that has an input of that name, and to the symbol drawn. With a chain it goes to one instance: the ids of the instances down to it, joined by `/`, such as `20` or `1/20`; an empty chain, `:name=value`, means the symbol drawn. The value is a number, `true`, `false`, or a colour: `xy:<x>,<y>`, `ct:<mired>`, or `hs:<hue>,<sat>` with hue 0 to 65535 and saturation 0 to 254. |
-| `--time <ms>` | the time to draw, in milliseconds from when the inputs are given; default 0. A state that plays its timeline once, or in a loop, shows where it is at that time. A state that scrubs follows its input and looks the same at any time. |
-| `--size <w>x<h>` | the picture's width and height in pixels, each 1 to 2048; default `480x480` |
-| `--dark` | the dark theme's colours; default the light theme's |
-| `--root <dir>` | a folder that holds the files the instances name, a file `kind/name` at `<dir>/kind/name.grph`. Give up to 8; the first that holds a file is used. Default: `graphics` in the current directory. |
-
-Each instance runs its own machines from their initial states. The inputs are given at time 0, then time moves on to `--time` in one step.
-
-**Example**
-
-The house from the compile example, the library and the format page's examples as roots, and the ceiling light of the first room switched on. That light is instance 20 of `example/room`, inside instance 1 of the house, so its chain is `1/20`; the second room's light stays off.
-
-```sh
-vgor render house.grph house.png --root graphics --root docs/formats/graphics --input 1/20:state/on=1 --size 960x480
-```
-
-![Two copies of the same study side by side, the second turned by 90 degrees, each with walls, a door, a window, a thermometer and two lights. Only the ceiling light of the first copy is lit, in amber; the second copy's lights are dark. Under the rooms are the captions instance 1 and instance 2, turned 90°.](vgor/vgor-house.png)
-
-**Prints** nothing when everything is drawn. When vgor cannot draw a file an instance names, it says so in a line and writes the picture without it:
-
-```sh
-vgor render house.grph house.png
-```
-
-```text
-vgor: example/room is in no root, its instances not drawn
-```
-
-| Line | When |
-| --- | --- |
-| `vgor: example/room is in no root, its instances not drawn` | no root holds the file |
-| `vgor: Lamp is no library name, of two parts of a-z, 0-9 and -; its instances not drawn` | an instance's `file` is not a library name |
-| `badroot/mark/light.grph: not a RIFF of form GRPH, at octet 0 [not-riff]` | a root holds the file, but it is not a graphic file |
-| `vgor: a drawing names more than 32 files; the rest are not drawn` | the drawing and the files it names name more than 32 files |
-| `vgor: groups and instances nested deeper than 64 are not drawn` | groups and instances inside each other more than 64 deep |
-| `vgor: the drawing walked a million members; the rest are not drawn` | the drawing places more than a million objects |
-
-**Exit status**
-
-| Status | Line | When |
-| ---: | --- | --- |
-| 0 | none, or the lines above | the picture is written |
-| 1 | `bad.grph: not a RIFF of form GRPH, at octet 0 [not-riff]` | the file is not a graphic file ([Faults](#faults)) |
-| 1 | `big.grph: larger than 1 MiB, the most a gateway takes` | the file is too large |
-| 1 | `vgor: the file is past the run's memory` | vgor cannot hold the file |
-| 1 | `vgor: the files the drawing names are past the run's memory` | vgor cannot hold the files it names |
-| 1 | `vgor: the drawing is past the run's memory` | vgor cannot hold what it draws |
-| 1 | `vgor: the picture is past the run's memory` | vgor cannot hold the picture |
-| 2 | `missing.grph: cannot be read` | the file is missing or unreadable |
-| 2 | `vgor: drives.grph has no symbol named knob` | `--symbol` names no symbol of the file |
-| 2 | `vgor: the picture is not written: /nonexistent/d.png` | the picture cannot be written there |
-| 2 | `vgor: no option --zoom` | an option render does not have, then the usage line |
-| 2 | `vgor: no value given to --time` | an option without its value, then the usage line |
-| 2 | `vgor: no input of [<chain>:]<name>=<value>, a value a number, true, false, xy:, ct: or hs: level` | an input not written as shown, or a 65th, then the usage line |
-| 2 | `vgor: no time in milliseconds: -5` | a time not a number, or below 0, then the usage line |
-| 2 | `vgor: no size of <width>x<height>, each 1 to 2048: 4000x10` | a size not written as shown, then the usage line |
-| 2 | `vgor: more roots than 8` | a ninth `--root`, then the usage line |
-| 2 | the usage line below | not one file and one picture; also after each line above that says so |
-
-The usage line:
-
-```text
-usage: vgor render <file> <picture.png> [--symbol <name>] [--input [<chain>:]<name>=<value>]... [--time <ms>] [--size <w>x<h>] [--dark] [--root <dir>]...
-```
-
 ## Exit status
 
 | Status | Means |
@@ -329,17 +343,13 @@ vgor decompile <file> <text>
 vgor render <file> <picture.png> [--symbol <name>] [--input [<chain>:]<name>=<value>]... [--time <ms>] [--size <w>x<h>] [--dark] [--root <dir>]...
 ```
 
-## Uploading
-
-vgor does not upload. A file goes to a gateway with `curl` or any HTTP client; the [floor plan guide](../guides/floor-plan.md) shows how.
-
 ## Text form
 
 The text form is one JSON object. It has no comments.
 
 ![Four rows. On top is the groups section. Below it, highlighted, are the three sections of what is drawn: paths, texts and instances. Each names the group it sits in by the key group, with an arrow up. Below each is the section it names: a path names a style by style, a text a text style by style, an instance a symbol by symbol, and a symbol names its root group, with an arrow back up to groups. At the bottom is the points section: paths name their points by start and segments, texts and instances by at.](../images/vgor-text-form.png)
 
-Each object is named in its section, and other objects name it by that name. What is drawn sits in a group and names the points and styles it uses; an instance places a symbol, and a symbol's root is a group.
+Objects refer to each other by name. What is drawn sits in a group and uses points and styles; an instance places a symbol, whose root is a group.
 
 ### Sections
 
@@ -356,7 +366,7 @@ Each object is named in its section, and other objects name it by that name. Wha
 | `tags` | array | [tags](#tags) |
 | `symbols` | object | [symbols](#symbols) by name, each with its inputs and behaviour |
 
-Every section may be left out. A key the form does not know is refused, in any object, so a misspelt key is never lost.
+Every section may be left out. `compile` refuses a key it does not know, in any object, so a misspelt key is never lost.
 
 ### Units
 
@@ -375,15 +385,17 @@ A whole number, such as an `order` or a colour, must fit its field: `order` hold
 ### Names and ids
 
 - **A name** is an object's key in its section. Each kind has its own names, so a point, a path, a text and an instance may share one.
-- **A reference** is a name, of the kinds its key may name. A key that may name several kinds, such as a tag's object, is refused when the name fits two of them; rename one.
+- **A reference** is the name of another object. Some keys may name several kinds, such as a tag's object. `compile` refuses a name there that fits two of them; rename one.
 - **Inputs** and **timelines** are named within their symbol, **states** within their machine. Two symbols may each have an input `state/on`.
 - **A point** can be written in place, as `[x, y]`, wherever a point is named. Such a point has no name.
-- **An id** is a whole number from 1 to 4294967295, unique in the file across every kind. Give one with `"id"`; an object without one gets the lowest free id, in the order the objects come.
-- **Give an instance an id** when anything outside the file addresses it: a resource link, or a chain of `--input`. An id given by vgor changes when objects are added before it.
+- **An id** is a whole number from 1 to 4294967295, unique in the file across every kind. Give one with `"id"`. An object without one gets the lowest free id, in the order the objects come.
+- **Give an instance an id** when anything outside the file addresses it, such as a resource link or a chain of `--input`. An id vgor gives changes when objects are added before it.
 
 ### Defaults
 
-A key left out takes its default. For most keys, `0`, `false`, `""` and `null` take the default too. `scale` and `opacity` take theirs only when left out or `null`, so an opacity of `0` stays `0`. A key marked required is one a file needs: compile refuses it missing when it names an enumeration value, a property or an initial state, and check reports any other as `reference-none`.
+A key left out takes its default. For most keys, `0`, `false`, `""` and `null` mean the default too. `scale` and `opacity` take theirs only when left out or `null`, so an opacity of `0` stays `0`.
+
+A key marked required must be given. `compile` refuses some missing ones. A missing reference, such as a path's `style`, compiles, and `check` reports it as `reference-none`.
 
 ### Points
 
@@ -392,7 +404,7 @@ A key left out takes its default. For most keys, `0`, `false`, `""` and `null` t
 | Key | Value | Default |
 | --- | --- | --- |
 | `id` | the point's id | the lowest free |
-| `at` | `[x, y]` or `[x, y, z]`, millimetres | required in this form; a missing x or y is 0, a missing z is 0, which a flat drawing ignores |
+| `at` | `[x, y]` or `[x, y, z]`, millimetres | required in this form; a missing z is 0, which a flat drawing ignores |
 
 ### Styles
 
@@ -445,7 +457,7 @@ A key left out takes its default. For most keys, `0`, `false`, `""` and `null` t
 
 ### Segments
 
-A segment is an array, its kind first. Each goes from where the last one ended.
+A segment is an array, its kind first. Each goes on from where the last one ended.
 
 | Segment | Goes |
 | --- | --- |
@@ -457,7 +469,7 @@ A segment is an array, its kind first. Each goes from where the last one ended.
 | `["circle", centre, "ccw"]` | the same, counter-clockwise |
 | `["cubic", c1, c2, end]` | in a curve to `end`, pulled towards the control points `c1` and `c2` |
 
-Each point is a name or `[x, y]`. Any fourth element of an arc but `"ccw"` means clockwise; decompile writes `"cw"`.
+Each point is a name or `[x, y]`. `decompile` writes a clockwise arc with `"cw"` as its fourth element, which means the same as none.
 
 ### Texts
 
@@ -472,13 +484,13 @@ A text is a label.
 | `text` | what it says; a line feed breaks a line | `""` |
 | `maxWidth` | millimetres, where its lines break; 0 never | 0 |
 | `order` | its place among its group's members | 0 |
-| `input` | an input of the symbol the text is drawn in; its value replaces the first `{}` of the text, or is the whole text when it is `""` | none |
+| `input` | an input of the symbol the text is drawn in. Its value replaces the first `{}` of the text, or is the whole text when that is `""`. | none |
 | `divisor` | what the input's value is divided by before it is shown | 1 |
 | `decimals` | digits shown after the point, 6 at most | 0 |
 
 ### Instances
 
-An instance draws one of three: a symbol of this file, by `symbol`; a symbol of another file, by `file` and `symbol`; or another file's drawing whole, by `file` alone.
+An instance draws one of three things: a symbol of this file, by `symbol`; a symbol of another file, by `file` and `symbol`; or another file's whole drawing, by `file` alone.
 
 | Key | Value | Default |
 | --- | --- | --- |
@@ -499,8 +511,8 @@ A tag gives an object a meaning that a page reads, such as a room's name. The re
 | Place | Value |
 | --- | --- |
 | 0 | the object: a point, style, text style, path, group, text or instance; required |
-| 1 | the key, a string: `room`, `button`, `kind`; required |
-| 2 | the value, kept as a string: `3` becomes `"3"`, and a missing value `"undefined"` |
+| 1 | the key, a string such as `room`, `button` or `kind`; required |
+| 2 | the value, kept as a string: `3` becomes `"3"` |
 
 Example: `["floor", "room", "Study"]`.
 
@@ -520,7 +532,7 @@ A symbol is a group that instances can place, with the inputs that move it and w
 
 ![A row from left to right. Three sources on the left feed the symbol's input, which is highlighted: a device's item, a gesture on an object, and the --input option of render. From the input, two ways lead to a property of an object on the right. In the top way, a transition whose test holds leads to a state, the state plays its timeline, and the timeline's tracks set the property. In the bottom way, a drive sets the property at once. A dashed line runs from the input to the state, for a scrub or loop state that follows the input's value. Above, a transition taken and a state entered each send an event to the page.](../images/vgor-symbol.png)
 
-An input moves what a symbol draws in two ways. A drive sets its value into a property at once. A machine's transition picks a state, and the state's timeline sets properties over time; a state that scrubs follows the input's value instead of the clock.
+An input moves the drawing in two ways. A drive sets a property at once; a machine's state plays a timeline that sets it over time.
 
 This fader, `example/drives` of the format page, has three inputs and a drive for each:
 
@@ -561,11 +573,11 @@ This fader, `example/drives` of the format page, has three inputs and a drive fo
 }
 ```
 
-The first drive's `bar` is the path, since `trimEnd` is a path's property; the second's is the style, since `stroke` is a style's.
+The first drive's `bar` is the path, since `trimEnd` is a path's property. The second's is the style, since `stroke` is a style's.
 
 ### Inputs
 
-An input named after an item, such as `state/on` or `state/bri`, takes that item's value from the device the instance follows. Any other name takes its value from a hit or from the page.
+An input named after an item, such as `state/on` or `state/bri`, takes that item's value from the device the instance follows. Any other input takes its value from a hit or from the page.
 
 | Key | Value | Default |
 | --- | --- | --- |
@@ -643,7 +655,7 @@ A state:
 | --- | --- | --- |
 | `id` | the state's id | the lowest free |
 | `timeline` | a timeline of the symbol, which the state plays | none |
-| `mode` | `once`: plays the timeline, then goes to `next`; `loop`: turns it round; `scrub`: shows it at the input's place | `once` |
+| `mode` | `once`: plays the timeline, then goes to `next`; `loop`: plays it over and over; `scrub`: shows it at the input's place | `once` |
 | `input` | the input a `scrub` follows, or that sets a `loop`'s pace | none |
 | `speed` | a `loop`'s pace, a factor of the timeline's own; 0 means 1 | 0 |
 | `next` | the state a `once` state goes to; none stays | none |
@@ -676,30 +688,6 @@ An event is what a state or a transition sends to the page: `[name, value]` or `
 
 Events of the same name and value are one event in the file. Example: `["button", 3002]`.
 
-### Enumerations
-
-| Key | Values |
-| --- | --- |
-| a style's `fillKind` | `none`, `solid`, `hatched`, `ramp`, `glow` |
-| a style's `line` | `solid`, `dashed`, `dotted`, `none` |
-| a style's `cap` | `butt`, `round`, `square` |
-| a style's `join` | `miter`, `round`, `bevel` |
-| a text style's `align` | `left`, `centre`, `right` |
-| an input's `kind` | `bool`, `number`, `trigger`, `colour` |
-| a hit's gesture | `press`, `release`, `click`, `enter`, `leave` |
-| a key's easing | `step`, `linear`, `cubic` |
-| a state's `mode` | `once`, `loop`, `scrub` |
-| a transition's `test` | `equal`, `unequal`, `below`, `above`, `within`, `any` |
-
-### Flags
-
-| Written | Means |
-| --- | --- |
-| a path's `"closed": true` | each outline ends where it began |
-| a group's `"symbol": true` | a symbol's root, drawn only where an instance places it |
-| an instance's `"mirror": "x"`, `"y"` or `"xy"` | mirrored: x negated, y negated, or both |
-| an arc's or a circle's `"ccw"` | counter-clockwise; clockwise without it |
-
 ### Properties
 
 What a track keys and a drive sets.
@@ -722,7 +710,7 @@ What a track keys and a drive sets.
 
 ### Text form faults
 
-`compile` refuses a text form at the first fault it finds: `<text>:<line>:<column>: <fault>`, with exit status 1.
+`compile` refuses a text form at the first fault it finds, with exit status 1. The line is `<text>:<line>:<column>: <fault>`.
 
 | Fault | Example |
 | --- | --- |
@@ -746,28 +734,28 @@ What a track keys and a drive sets.
 | a machine without `initial` | `no-initial.json:1:97: a machine without its initial state` |
 | more than vgor can hold | `<text>:1:1: too large for vgor's memory` |
 
-A key left out has no place of its own, so a fault about it is reported where its object, or the text, starts.
+A fault about a key that was left out is reported where its object, or the text, starts.
 
 ### Problems
 
-`check` reports each problem a file has. A file vgor compiled can have the first four; the rest compile refuses first, or a text form cannot write.
+`check` reports each problem a file has. A file vgor compiled can have only the first four; the others come from a file another tool wrote.
 
-| Problem | Example | In the text form |
+| Problem | Example | Means |
 | --- | --- | --- |
 | `reference-none` | `must.grph: PATH record 0, style: names no object, and must [reference-none]` | a required key is missing |
 | `instance-empty` | `cycle.grph: INST record 0: an instance of neither a symbol nor a file [instance-empty]` | an instance has neither `symbol` nor `file` |
 | `group-cycle` | `cycle.grph: GRUP record 0, parent 1: a group whose parents go round [group-cycle]` | a group is its own parent, or its parents' |
 | `symbol-places-itself` | `self.grph: SYMB record 0 2: a symbol that places itself [symbol-places-itself]` | a symbol's root holds an instance of the symbol |
-| `id-zero` | `id-zero.grph: PNTS record 3, id: an object of id 0 [id-zero]` | compile refuses an id of 0 |
-| `id-twice` | `id-twice.grph: PNTS record 3, id 1: an id given twice [id-twice]` | compile refuses an id given twice |
-| `reference-wrong-kind` | `reference-wrong-kind.grph: PATH record 0, style 1: names no object of a kind it may name [reference-wrong-kind]` | names are looked up by kind |
-| `segment-kind` | `segment-kind.grph: SEGS record 0, kind 9: a segment of no kind known [segment-kind]` | compile refuses an unknown segment |
-| `property-unknown` | `property-unknown.grph: DRIV record 0, property 999: a property not known [property-unknown]` | compile refuses an unknown property |
-| `run-past-chunk` | `run-past-chunk.grph: PATH record 0, first: its run past its chunk [run-past-chunk]` | compile writes every run whole |
+| `id-zero` | `id-zero.grph: PNTS record 3, id: an object of id 0 [id-zero]` | an object has id 0 |
+| `id-twice` | `id-twice.grph: PNTS record 3, id 1: an id given twice [id-twice]` | two objects share an id |
+| `reference-wrong-kind` | `reference-wrong-kind.grph: PATH record 0, style 1: names no object of a kind it may name [reference-wrong-kind]` | a reference names an object of the wrong kind |
+| `segment-kind` | `segment-kind.grph: SEGS record 0, kind 9: a segment of no kind known [segment-kind]` | a segment of no known kind |
+| `property-unknown` | `property-unknown.grph: DRIV record 0, property 999: a property not known [property-unknown]` | a drive or track names no known property |
+| `run-past-chunk` | `run-past-chunk.grph: PATH record 0, first: its run past its chunk [run-past-chunk]` | a record's run goes past the end of its chunk |
 
 ### Faults
 
-A file that is not a graphic file is refused at the first fault: `<file>: <fault>, at octet <n> [<name>]`, with exit status 1. A file vgor compiled has none; they come from a file that was cut short, damaged, or written by another tool.
+A file that is not a graphic file is refused at the first fault, with exit status 1. The line is `<file>: <fault>, at octet <n> [<name>]`. A file vgor compiled has none; they come from a file that was cut short, damaged, or written by another tool.
 
 | Name | Fault |
 | --- | --- |
@@ -793,6 +781,6 @@ A file that is not a graphic file is refused at the first fault: `<file>: <fault
 
 ## Related docs
 
-- [Graphic files](../formats/graphics.md): what a file means, how it is drawn, and the library's files.
-- [The floor plan guide](../guides/floor-plan.md): a plan from an empty text form to the gateway.
+- [Graphic files](../formats/graphics.md): what a file means, how it is drawn, its colours, and the library's files.
+- [The floor plan guide](../guides/floor-plan.md): a plan from an empty text form to the gateway, uploaded with `curl`.
 - [/graphics](../api/graphics.md): uploading and serving graphic files.
