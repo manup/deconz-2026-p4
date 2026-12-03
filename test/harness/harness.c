@@ -18,6 +18,14 @@
 static unsigned s_checks;
 static unsigned s_failures;
 
+static void harnessPlace(U_SStream *ss, char text[HARNESS_LINE_MAX], const char *file, int line)
+{
+    U_sstream_init(ss, text, HARNESS_LINE_MAX);
+    U_sstream_put_str(ss, file);
+    U_sstream_put_char(ss, ':');
+    U_sstream_put_long(ss, line);
+}
+
 void Harness_Check(int isTrue, const char *what, const char *file, int line)
 {
     char text[HARNESS_LINE_MAX];
@@ -29,14 +37,18 @@ void Harness_Check(int isTrue, const char *what, const char *file, int line)
         return;
 
     s_failures++;
-    U_sstream_init(&ss, text, sizeof(text));
-    U_sstream_put_str(&ss, file);
-    U_sstream_put_char(&ss, ':');
-    U_sstream_put_long(&ss, line);
+    harnessPlace(&ss, text, file, line);
     U_sstream_put_str(&ss, ": check failed: ");
+    U_sstream_put_strn(&ss, what, Dc_strnlen(what, HARNESS_LINE_MAX));
+    U_sstream_put_char(&ss, '\n');
+
+    if (ss.status != U_SSTREAM_OK)
+    {
+        harnessPlace(&ss, text, file, line);
+        U_sstream_put_str(&ss, ": check failed, its words too long to print\n");
+    }
+
     (void)Pl_ConsoleWrite(text, U_sstream_pos(&ss));
-    (void)Pl_ConsoleWrite(what, Dc_strnlen(what, HARNESS_LINE_MAX));
-    (void)Pl_ConsoleWrite("\n", 1);
 }
 
 int Harness_Finish(const char *suite)
