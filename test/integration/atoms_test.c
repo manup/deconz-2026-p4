@@ -16,10 +16,10 @@
    its text. Run in the thread sanitizer build, it checks the order the lock-free read
    relies on. */
 
-#include <stdio.h>
 #include "u_threads.h"
 #include "harness.h"
 #include "dc_atom.h"
+#include "u_sstream_ex.h"
 
 #define TEST_ADDERS 4
 #define TEST_TEXTS 600
@@ -66,7 +66,12 @@ static void testUnlock(void *context)
 
 static uint32_t testText(uint32_t index, char out[TEST_TEXT_MAX])
 {
-    return (uint32_t)snprintf(out, TEST_TEXT_MAX, "attr/%u", (unsigned)index);
+    U_SStream ss;
+
+    U_sstream_init(&ss, out, TEST_TEXT_MAX);
+    U_sstream_put_str(&ss, "attr/");
+    U_sstream_put_ulonglong(&ss, index);
+    return U_sstream_pos(&ss);
 }
 
 static void testPost(DcAtom id, uint32_t text)
