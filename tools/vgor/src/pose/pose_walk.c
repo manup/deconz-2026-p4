@@ -45,6 +45,7 @@ typedef struct PoseWalk
     const void *visiting[POSE_NESTING_MAX + 1u];
     uint32_t visitingCount;
     uint32_t depth;
+    uint32_t walked;
     DcStatus status;
 } PoseWalk;
 
@@ -545,7 +546,18 @@ static void poseMember(PoseWalk *walk, const PoseIndex *index, const PoseKey *me
     const GrphDoc *doc = index->doc;
     const GrphGroup *group;
 
-    if (walk->status != DC_OK || poseNumberOf(values, poseMemberId(doc, member), GRPH_PROPERTY_VISIBLE, 1.0) == 0.0)
+    if (walk->status != DC_OK || walk->ops->tooMany)
+        return;
+
+    if (walk->walked == POSE_WALKED_MAX)
+    {
+        walk->ops->tooMany = 1;
+        return;
+    }
+
+    walk->walked++;
+
+    if (poseNumberOf(values, poseMemberId(doc, member), GRPH_PROPERTY_VISIBLE, 1.0) == 0.0)
         return;
 
     switch (member->kind)

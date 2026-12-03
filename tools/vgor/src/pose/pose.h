@@ -26,6 +26,7 @@
 #include "library.h"
 
 #define POSE_NESTING_MAX 64     /* groups and instances inside each other, the most drawn */
+#define POSE_WALKED_MAX 1000000u    /* members walked, the most: a file placed whole many times in many */
 
 typedef enum PoseValueKind
 {
@@ -159,13 +160,15 @@ typedef struct PoseOp
     double maxWidth;
 } PoseOp;
 
-/* tooDeep when something nested past POSE_NESTING_MAX was left out. */
+/* tooDeep when something nested past POSE_NESTING_MAX was left out, tooMany when the walk
+   ended at POSE_WALKED_MAX members. */
 typedef struct PoseOps
 {
     PoseOp *ops;
     uint32_t count;
     uint32_t cap;
     int tooDeep;
+    int tooMany;
 } PoseOps;
 
 /* doc drawn as symbol, its drawing for 0; library the files its instances name. */

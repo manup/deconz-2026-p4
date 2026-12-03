@@ -262,6 +262,58 @@ static void testPlacesItself(void)
           "a symbol inside itself drawn once, through the drawing's instance");
 }
 
+/* Files each placing the next whole ten times, ten to the depth of members walked. */
+static void testWalkedMax(void)
+{
+    static GrphDoc docs[8];
+    static DcStr texts[8][2];
+    static char names[8][8];
+    static GrphInstance instances[10];
+    static Library library;
+    PoseRequest request;
+    PoseOps ops;
+    uint32_t d;
+    uint32_t i;
+
+    Dc_memset(docs, 0, sizeof(docs));
+    Dc_memset(instances, 0, sizeof(instances));
+    Library_Init(&library);
+
+    for (i = 0; i < 10; i++)
+    {
+        instances[i].id = 1 + i;
+        instances[i].file = 1;
+        instances[i].scaleX = 1000;
+        instances[i].scaleY = 1000;
+    }
+
+    for (d = 0; d < 8; d++)
+    {
+        Dc_memcpy(names[d], "t/d0", 4);
+        names[d][3] = (char)('0' + d + 1u);
+        texts[d][0] = DC_STR("");
+        texts[d][1] = DcStr_Make(names[d], 4);
+        docs[d].texts = texts[d];
+        docs[d].textCount = 2;
+
+        if (d < 7)
+        {
+            docs[d].chunks[GRPH_INST].records = instances;
+            docs[d].chunks[GRPH_INST].count = 10;
+        }
+
+        if (d > 0)
+            CHECK(Library_Add(&library, DcStr_Make(names[d - 1u], 4), &docs[d]) == DC_OK, "a file held");
+    }
+
+    Dc_memset(&request, 0, sizeof(request));
+    request.doc = &docs[0];
+    request.library = &library;
+    Arena_Reset(&s_arena);
+    CHECK(Pose_Make(&request, &s_arena, &ops) == DC_OK && ops.tooMany && ops.count == 0,
+          "a file placed whole in many walked no further than the most, and said so");
+}
+
 int main(void)
 {
     CHECK(Arena_Init(&s_arena, s_storage, TEST_ARENA_SIZE) == DC_OK, "the arena");
@@ -273,5 +325,6 @@ int main(void)
     testNesting(POSE_NESTING_MAX, 1, 0);
     testNesting(TEST_NEST, 0, 1);
     testPlacesItself();
+    testWalkedMax();
     return Check_Finish("vgor.pose");
 }
