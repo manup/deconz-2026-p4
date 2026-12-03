@@ -133,10 +133,10 @@ static void rasterNarrow(const RasterLine *line, RasterBox *box)
     box->y1 = (int32_t)y1;
 }
 
-/* An edge's signed area added to a band's rows, x from 0 to its width, y from 0 to h, the
-   edge's x inside them: each pixel the area of it the edge leaves to its right, which the
+/* An edge's signed area added to a band's rows, x from 0 to w, y from 0 to h, the edge's x
+   inside them, each step's held there against the drift of its sums: each pixel the area of it the edge leaves to its right, which the
    row's running sum makes the pixel's covered area. */
-static void rasterEdge(float *band, uint32_t stride, uint32_t h, double x0, double y0, double x1, double y1)
+static void rasterEdge(float *band, uint32_t w, uint32_t h, double x0, double y0, double x1, double y1)
 {
     double dir = 1.0;
     double swap;
@@ -188,7 +188,7 @@ static void rasterEdge(float *band, uint32_t stride, uint32_t h, double x0, doub
 
     if (y0 < 0.0)
     {
-        x -= y0 * dxdy;
+        x = rasterGreater(0.0, rasterLesser(x - y0 * dxdy, w));
         y0 = 0.0;
     }
 
@@ -202,7 +202,7 @@ static void rasterEdge(float *band, uint32_t stride, uint32_t h, double x0, doub
         top = rasterGreater(y, y0);
         bottom = rasterLesser(y + 1.0, y1);
         dy = bottom - top;
-        next = x + dxdy * dy;
+        next = rasterGreater(0.0, rasterLesser(x + dxdy * dy, w));
         d = dy * dir;
         xa = rasterLesser(x, next);
         xb = rasterGreater(x, next);
@@ -210,7 +210,7 @@ static void rasterEdge(float *band, uint32_t stride, uint32_t h, double x0, doub
         xbCeil = Pl_Ceil(xb);
         xai = (int32_t)xaFloor;
         xbi = (int32_t)xbCeil;
-        row = band + y * stride;
+        row = band + y * (w + 2u);
 
         if (xbi <= xai + 1)
         {
@@ -315,7 +315,7 @@ static void rasterEdgeInside(float *band, uint32_t w, uint32_t h, RasterPoint a,
             x1 = rasterGreater(0.0, rasterLesser(x1, w));
         }
 
-        rasterEdge(band, w + 2u, h, x0, y0, x1, y1);
+        rasterEdge(band, w, h, x0, y0, x1, y1);
     }
 }
 
