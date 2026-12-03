@@ -21,12 +21,13 @@ Ask for:
 
 - **Each room:** its name, its inside length and width, and where it lies next to the others.
 - **The walls:** how thick they are.
-- **Each door and window:** which wall it is in, how far it is from a corner, how wide it is, which room it opens into, and which side its hinge is on.
-- **Each device:** what it is, which room it is in, where in the room, and its name in the app.
+- **Each door and window:** which wall it is in, how far it is from a corner, how wide it is, which room it opens into, and which end of the gap its hinge is at, as seen on the plan: left, right, top or bottom.
+- **Each opening without a door:** which wall, where and how wide.
+- **Each device:** what it is, which room it is in, where in the room, and its name in the app. A sensor on a door or window goes beside it, outside the way it swings.
 
 Then write the answers back as one short summary in millimetres, and ask the user to confirm it. For the example flat:
 
-> Living room, 5000 × 4000, on the left. Bedroom, 3500 × 4000, to its right. Walls 100 thick. A door 880 wide in the wall between them, 1500 from the top, opening into the living room, hinged at its bottom end. A window 1200 wide in the bedroom's top wall, 1150 from its left corner, opening into the bedroom, hinged on its left. The lamp "Living room lamp" on the living room's ceiling, in the middle. The contact sensor "Bedroom window" on the window, near the side that opens.
+> Living room, 5000 × 4000, on the left. Bedroom, 3500 × 4000, to its right. Walls 100 thick. A door 880 wide in the wall between them, 1500 from the top, opening into the living room, hinged at its bottom end. A window 1200 wide in the bedroom's top wall, 1150 from its left corner, opening into the bedroom, hinged at its left end. The lamp "Living room lamp" on the living room's ceiling, in the middle. The contact sensor "Bedroom window" on the window, near the side that opens.
 
 **Done when** the user agrees with the summary.
 
@@ -37,27 +38,31 @@ The plan is a JSON file, vgor's text form. All lengths are in millimetres. Point
 A plan has four parts:
 
 - **Rooms.** Each room is a closed path around its floor, in style `space`, with a tag `[path, "room", name]`. The web app lists the rooms by these tags.
-- **Walls.** One path in style `wall`, with a rectangle for each piece of wall, as thick as the real wall. Leave a gap for each door and window.
+- **Walls.** One path in style `wall`, with a rectangle for each piece of wall, as thick as the real wall. Leave a gap for each door, window and opening. An opening without a door is only the gap. Wind every rectangle the same way round, so they add up where they meet; one wound the other way would cut a hole.
 - **Doors and windows.** An instance of `opening/door` or `opening/window` from the library, set in its gap as the figure below shows. The door is 880 wide; for a width `w`, set `"scale"` to `w / 880`. The window is 1000 wide; for a width `w`, set `"scale"` to `[w / 1000, 1]`.
 - **Devices.** One instance of a mark for each device, from the table below, at the device's place, with `"scale": 12`.
 
 ![A room drawn from above, its four walls each broken by a gap with a door in it. Every door is drawn from inside the room: a dot marks its at, the end of the gap you reach first going clockwise round the room. From there an arrow runs along the gap, and the door swings into the room from the far end. Each wall is labelled with its rotation: top 0, right 90, bottom 180, left 270. In the room's top-left corner, the frame: 0, 0 at the corner, x to the right, y down.](../images/floor-plan-openings.png)
 
-Stand in the room the door or window opens into, and the picture gives its `at` and its `rotation`. A door's hinge is at the far end of the gap, a window's at its `at`. For a hinge at the other end, put `at` at the other end of the gap and set `"mirror": "x"`. A door or window fills only 100 mm of the wall on the room's side, so in a thicker wall the rest of the gap stays open.
+Stand in the room the door or window opens into, and the picture gives its `at` and its `rotation`. A door's hinge is at the far end of the gap, a window's at its `at`. For a hinge at the other end, put `at` at the other end of the gap and set `"mirror": "x"`. Shut, a door lies along the wall on the room's side, with the gap open behind it; a window fills the gap's first 100 mm on the room's side.
 
-| Device | Mark |
-| --- | --- |
-| a light | `mark/light` |
-| a smart plug | `mark/plug` |
-| a range extender | `mark/repeater` |
-| a motion sensor | `mark/motion` |
-| a temperature, humidity or pressure sensor | `mark/climate` |
-| a light sensor | `mark/light-level` |
-| any other device: a contact sensor, a switch | `mark/device` |
+An instance names its file and, in `"symbol"`, the symbol in it. Each mark's symbol is the part of its name after the slash, and the inputs are the items of the device that it shows:
+
+| Device | Mark | Symbol | Inputs |
+| --- | --- | --- | --- |
+| a light | `mark/light` | `light` | `state/on`, `state/bri`, `state/colormode` |
+| a smart plug | `mark/plug` | `plug` | `state/on` |
+| a range extender | `mark/repeater` | `repeater` | none |
+| a motion sensor | `mark/motion` | `motion` | `state/presence` |
+| a temperature, humidity or pressure sensor, or a thermostat | `mark/climate` | `climate` | `state/temperature`, in hundredths of a degree |
+| a light sensor | `mark/light-level` | `light-level` | none |
+| any other device: a contact sensor, a switch | `mark/device` | `device` | none |
+
+The door and the window, `opening/door` and `opening/window`, have the symbols `door` and `window` and the one input `state/open`. A contact sensor shows its state through the door or window it is linked to, in step 7.
 
 Use these marks, not the library's larger device pictures such as `light/bulb-e27`. The web app draws marks at a fixed size and lets the user drag them. A device linked to any other picture counts as not on the plan.
 
-Give every instance its own `id`, and never change it. Step 7 links each device to its instance by this id.
+Give every instance its own `id`, and never change it. Step 7 links each device to its instance by this id. The ids are the plan's own: instance 21 has nothing to do with the gateway's `/sensors/21`, so keep the two apart in step 7.
 
 The example flat in full:
 
@@ -138,15 +143,17 @@ Fix the text and compile again.
 build/tools/vgor/vgor render flat.grph flat.png --size 960x480
 ```
 
+Give `--size` the plan's own proportions, so it fills the picture: this flat is 2 to 1, so 960 × 480.
+
 ![The example flat from above: the living room on the left with the lamp's mark in its middle, the bedroom on the right with the window in its top wall and the contact sensor's mark beside it, the door shut in the wall between them.](floor-plan/flat.png)
 
-`render` prints nothing when it found every file the plan names. A line like this one means a door, a window or a mark is missing from the picture:
+`render` prints nothing when it drew everything the plan names. A line like this one means a door, a window or a mark is missing from the picture:
 
 ```
 vgor: mark/lamp is in no root, its instances not drawn
 ```
 
-Either the name in `"file"` is wrong, or vgor was not run from the top of the tree. `compile` and `check` don't notice this, so read what `render` prints and look for every instance in the picture.
+Either the name in `"file"` is wrong, or vgor was not run from the top of the tree. A wrong `"symbol"` is said the same way. `compile` and `check` don't notice either, so read what `render` prints and look for every instance in the picture.
 
 Next, check that each door and window opens into the right room. Render them open, and the lamp on. In each `--input`, the number before the colon is the instance's id.
 
@@ -157,6 +164,12 @@ build/tools/vgor/vgor render flat.grph flat-open.png --size 960x480 \
 
 ![The same flat with the door open into the living room, the window open into the bedroom and the lamp lit.](floor-plan/flat-open.png)
 
+An `--input` whose name no instance has, or whose id is no instance's, changes nothing, and `render` says so:
+
+```
+vgor: an input given set no input of a symbol drawn: 20:state/open=1
+```
+
 Show both pictures to the user. If something is wrong, change the text and go back to step 3.
 
 **Done when** the user says the picture matches their home.
@@ -165,7 +178,7 @@ Show both pictures to the user. If something is wrong, change the text and go ba
 
 If the user already has an API key, use it and go on to step 6.
 
-Otherwise, ask for a key on the gateway's own machine, sent to `localhost`. 8080 is p4's port unless p4 was started with another `--http-port`:
+Otherwise, ask for a key on the gateway's own machine, sent to `localhost`; an agent on another machine asks the user to run this there. 8080 is p4's port unless p4 was started with another `--http-port`:
 
 ```sh
 curl -X POST -d '{"devicetype": "floor-plan"}' http://localhost:8080/api
@@ -203,7 +216,13 @@ The answer gives the file's SHA-1 and its size in bytes, the same as `shasum fla
 
 The gateway refuses a file that isn't a graphic with status 400, and one larger than 1 MiB with 413.
 
-**Done when** `curl http://<gateway>/api/<apikey>/graphics` lists `plan/ground` with `"uploaded": true`.
+**Done when** `curl http://<gateway>/api/<apikey>/graphics` lists `plan/ground` with `"uploaded": true` and the hash of your file:
+
+```json
+{"plan/ground": {"hash": "0b01fe745b7086a03ee48c1c2d1c902961f8691e", "shipped": true, "size": 1800, "uploaded": true}}
+```
+
+The listing names every other graphic too, the library's among them.
 
 ## 7. Link each device
 
@@ -214,7 +233,7 @@ curl http://<gateway>/api/<apikey>/lights
 curl http://<gateway>/api/<apikey>/sensors
 ```
 
-Each answer is an object keyed by the resource's number. Match each device by the name the user gave in step 1, and ask the user when a name is unclear. Shortened, for the example:
+Each answer is an object keyed by the resource's number. Match each device by the name the user gave in step 1, and ask the user when a name is unclear. If the user gave the numbers instead, use them. Shortened, for the example:
 
 ```
 {"8": {"name": "Living room lamp", "type": "Extended color light", "state": {"on": false, ...}, ...}}
@@ -238,7 +257,7 @@ The answer gives the link's number:
 [{"success":{"id":"1"}}]
 ```
 
-Make one link for each device's mark. The example needs two more: the contact sensor's mark, 21, to `/sensors/5`, and the window, 11, to `/sensors/5` too, so the window on the plan opens when the real one does. Some devices have several resources, such as a motion sensor that also measures temperature. List all of them in the one link, after the instance's address.
+Make one link for each device's mark. The example needs two more: the contact sensor's mark, 21, to `/sensors/5`, and the window, 11, to `/sensors/5` too, so the window on the plan opens when the real one does. Some devices have several resources, such as a motion sensor that also measures temperature. List all of them in the one link, after the instance's address. A device's resources share the start of their `uniqueid`, up to its first `-`.
 
 **Done when** `curl http://<gateway>/api/<apikey>/resourcelinks` lists a link for every device.
 

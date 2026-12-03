@@ -169,6 +169,8 @@ vgor: example/room is in no root, its instances not drawn
 | `vgor: a drawing names more than 32 files; the rest are not drawn` | the drawing and the files it names name more than 32 files |
 | `vgor: groups and instances nested deeper than 64 are not drawn` | groups and instances inside each other more than 64 deep |
 | `vgor: the drawing walked a million members; the rest are not drawn` | the drawing places more than a million objects |
+| `vgor: mark/light has no symbol named lamp; its instances not drawn` | an instance's `symbol` is not in its `file` |
+| `vgor: an input given set no input of a symbol drawn: 20:state/open=1` | an `--input` names an input no symbol drawn has, or a chain that is no instance's |
 
 **Exit status**
 
@@ -455,6 +457,8 @@ A key marked required must be given. `compile` refuses some missing ones. A miss
 | `closed` | `true`: each outline ends where it began | `false` |
 | `order` | its place among its group's members | 0 |
 
+A path is filled by the nonzero rule: outlines wound the same way round add up where they overlap, and an outline inside another, wound the other way, cuts a hole.
+
 ### Segments
 
 A segment is an array, its kind first. Each goes on from where the last one ended.
@@ -490,7 +494,7 @@ A text is a label.
 
 ### Instances
 
-An instance draws one of three things: a symbol of this file, by `symbol`; a symbol of another file, by `file` and `symbol`; or another file's whole drawing, by `file` alone.
+An instance draws one of three things: a symbol of this file, by `symbol`; a symbol of another file, by `file` and `symbol`; or another file's whole drawing, by `file` alone. To see a library file's symbols and their inputs, decompile it: `vgor decompile graphics/mark/light.grph light.json`.
 
 | Key | Value | Default |
 | --- | --- | --- |
