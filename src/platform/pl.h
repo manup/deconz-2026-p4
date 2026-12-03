@@ -127,6 +127,13 @@ DcStatus Pl_FileRemove(const char *path);
 double Pl_Pow(double x, double y);
 double Pl_Log10(double x);
 double Pl_Atan(double x);
+/* The angle of (x, y) from the x axis, -pi to pi; y first, as atan2 takes them. */
+double Pl_Atan2(double y, double x);
+double Pl_Cbrt(double x);
+/* The natural logarithm. */
+double Pl_Log(double x);
+/* sqrt(x * x + y * y), without overflow on the way. */
+double Pl_Hypot(double x, double y);
 double Pl_Sqrt(double x);
 double Pl_Sin(double x);
 double Pl_Cos(double x);

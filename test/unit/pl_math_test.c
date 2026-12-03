@@ -67,6 +67,15 @@ static void testMath(void)
     CHECK(Pl_Fmod(-7.0, 2.0) == -1.0 && Pl_Fmod(7.0, -2.0) == 1.0, "a remainder takes the dividend's sign");
     CHECK(Pl_Floor(-2.5) == -3.0 && Pl_Ceil(-2.5) == -2.0, "floor and ceil");
     CHECK(Pl_Log10(1000.0) == 3.0 && Pl_Sqrt(16.0) == 4.0 && Pl_Pow(2.0, 10.0) == 1024.0, "log10, sqrt, pow");
+    CHECK(Pl_Cbrt(-27.0) == -3.0 && Pl_Hypot(3.0, 4.0) == 5.0 && Pl_Hypot(3e200, 4e200) > 4.9999999e200 &&
+              Pl_Hypot(3e200, 4e200) < 5.0000001e200,
+          "cbrt of a negative, hypot without overflow");
+    CHECK(Pl_Log(1.0) == 0.0 && Pl_Log(Pl_Pow(2.718281828459045, 3.0)) > 2.999999 &&
+              Pl_Log(Pl_Pow(2.718281828459045, 3.0)) < 3.000001,
+          "the natural logarithm");
+    CHECK(Pl_Atan2(1.0, 0.0) > 1.5707963 && Pl_Atan2(1.0, 0.0) < 1.5707964 && Pl_Atan2(0.0, -1.0) > 3.1415926 &&
+              Pl_Atan2(-0.0, 1.0) == 0.0,
+          "atan2, y first, the whole circle");
 }
 
 int main(void)

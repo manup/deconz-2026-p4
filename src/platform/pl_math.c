@@ -35,6 +35,26 @@ double Pl_Atan(double x)
     return atan(x);
 }
 
+double Pl_Atan2(double y, double x)
+{
+    return atan2(y, x);
+}
+
+double Pl_Cbrt(double x)
+{
+    return cbrt(x);
+}
+
+double Pl_Log(double x)
+{
+    return log(x);
+}
+
+double Pl_Hypot(double x, double y)
+{
+    return hypot(x, y);
+}
+
 double Pl_Sqrt(double x)
 {
     return sqrt(x);
