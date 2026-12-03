@@ -109,8 +109,11 @@ what it uses. Each limit is one named constant:
 | The whole program | 64 MiB at most, of which a render takes most |
 
 A render's canvas is the arena's; a fill takes a few hundred KiB of scratch, given back
-after each op, and the PNG is written row by row, so no file is held. Groups and instances
-nested deeper than 64 are left out and said so, where the browser would go on.
+after each op, whatever its count of clips, and the PNG is written row by row, so no file
+is held. Where the browser would go on, vgor stops and says so: groups and instances nested
+deeper than 64 are left out, a walk ends at a million members, as a file placed whole many
+times in many would walk for hours, and a drawing's files past 32 are left out. A contour
+of more than a million dashes is stroked solid, as Skia strokes it.
 
 Running out is a status and a message, never a crash. A file whose runs repeat, many
 parents naming one long run, can need more than these limits to check; vgor then refuses
@@ -154,7 +157,8 @@ What vgor does not do as the browser does: it parses a given value strictly, a n
 decimal and a colour of its count of numbers, where `Number()` takes more; it clamps a
 light's colour of a saturation past 254 to its octets, where the browser's canvas ignores
 the colour; it draws a character Inter lacks as Inter's box, where the browser would fall
-back to another font.
+back to another font; and it draws a label of a size below 0 mirrored and of a weight past
+1000 semi-bold, where CSS refuses the font and the canvas keeps the last one it had.
 
 ## 6. Testing
 
