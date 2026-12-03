@@ -769,6 +769,8 @@ A reader refuses a file whose structure is not as above: no RIFF of form `GRPH` 
 
 A writer checks besides what a reader does not: every id unique and not 0, every reference to an object of its kind, every run inside its chunk, no group its own parent, no symbol placed inside itself. The renderer draws nothing for what it does not find, so a file that breaks these draws less, never wrongly.
 
+The conformance cases are files that show each rule: [`refused.txt`](graphics/conformance/refused.txt) holds a file a reader refuses for each fault, and [`problems.txt`](graphics/conformance/problems.txt) a file a writer's check finds one problem in for each problem, each named.
+
 ## Where graphics live
 
 - **Names.** A file is named `<kind>/<name>`: two parts of lower-case letters, digits and `-`, joined by one `/`, 64 characters at most: `light/bulb-e27`, `plan/ground`.

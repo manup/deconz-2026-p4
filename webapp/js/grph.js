@@ -28,7 +28,13 @@
 export const VERSION = 0;
 export const CHUNKS_MAX = 64;           /* p4's check keeps each chunk's tag, so many at most */
 
-export class GrphError extends Error {}
+/* fault: the conformance cases' name of why a reader refused, for a refusal of the reader. */
+export class GrphError extends Error {
+    constructor(message, fault) {
+        super(message);
+        this.fault = fault;
+    }
+}
 
 /* Each chunk's fields in their order: [name, type]; a name of null a reserved field,
    written 0. 'str' is a u32 index into STRS, read as its string. */
@@ -162,10 +168,10 @@ export function checkStructure(bytes) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
     if (bytes.byteLength < 12 || fourcc(view, 0) !== 'RIFF' || fourcc(view, 8) !== 'GRPH')
-        throw new GrphError('not a RIFF of form GRPH');
+        throw new GrphError('not a RIFF of form GRPH', 'not-riff');
 
     if (view.getUint32(4, true) + 8 !== bytes.byteLength)
-        throw new GrphError('the RIFF\'s size is not the file\'s');
+        throw new GrphError('the RIFF\'s size is not the file\'s', 'riff-size');
 
     const chunks = [];
     const seen = new Set();
@@ -173,22 +179,22 @@ export function checkStructure(bytes) {
 
     while (at < bytes.byteLength) {
         if (at + 8 > bytes.byteLength)
-            throw new GrphError('a chunk\'s head past the end');
+            throw new GrphError('a chunk\'s head past the end', 'chunk-head-past-end');
 
         const tag = fourcc(view, at);
         const size = view.getUint32(at + 4, true);
         const body = at + 8;
 
         if (size > bytes.byteLength - body)
-            throw new GrphError(`${tag} past the end`);
+            throw new GrphError(`${tag} past the end`, 'chunk-past-end');
 
         if (chunks.length === 0 && tag !== 'HEAD')
-            throw new GrphError('HEAD is not first');
+            throw new GrphError('HEAD is not first', 'head-not-first');
 
         if (seen.has(tag))
-            throw new GrphError(`${tag} twice`);
+            throw new GrphError(`${tag} twice`, 'chunk-twice');
         if (seen.size === CHUNKS_MAX)
-            throw new GrphError(`more than ${CHUNKS_MAX} chunks`);
+            throw new GrphError(`more than ${CHUNKS_MAX} chunks`, 'chunks-too-many');
         seen.add(tag);
 
         checkChunk(view, tag, body, size);
@@ -197,10 +203,10 @@ export function checkStructure(bytes) {
     }
 
     if (at !== bytes.byteLength)
-        throw new GrphError('the last chunk\'s padding past the end');
+        throw new GrphError('the last chunk\'s padding past the end', 'padding-past-end');
 
     if (chunks.length === 0)
-        throw new GrphError('no HEAD');
+        throw new GrphError('no HEAD', 'no-head');
 
     return chunks;
 }
@@ -208,29 +214,29 @@ export function checkStructure(bytes) {
 function checkChunk(view, tag, body, size) {
     if (tag === 'HEAD') {
         if (size < 4)
-            throw new GrphError('HEAD too short');
+            throw new GrphError('HEAD too short', 'head-too-short');
 
         if (view.getUint16(body, true) !== VERSION)
-            throw new GrphError('a version not known');
+            throw new GrphError('a version not known', 'version-unknown');
 
         return;
     }
 
     if (tag === 'STRS') {
         if (size < 4)
-            throw new GrphError('STRS too short');
+            throw new GrphError('STRS too short', 'strs-too-short');
 
         const count = view.getUint32(body, true);
         let at = body + 4;
 
         for (let i = 0; i < count; i++) {
             if (at + 2 > body + size)
-                throw new GrphError('STRS past its size');
+                throw new GrphError('STRS past its size', 'strs-past-size');
             at += 2 + view.getUint16(at, true);
         }
 
         if (at !== body + size)
-            throw new GrphError('STRS not its size');
+            throw new GrphError('STRS not its size', 'strs-not-size');
 
         return;
     }
@@ -239,16 +245,16 @@ function checkChunk(view, tag, body, size) {
         return;
 
     if (size < 8)
-        throw new GrphError(`${tag} too short`);
+        throw new GrphError(`${tag} too short`, 'chunk-too-short');
 
     const count = view.getUint32(body, true);
     const record = view.getUint32(body + 4, true);
 
     if (record < recordSize(tag))
-        throw new GrphError(`${tag}'s record shorter than version ${VERSION}'s`);
+        throw new GrphError(`${tag}'s record shorter than version ${VERSION}'s`, 'record-too-short');
 
     if (count * record + 8 !== size)
-        throw new GrphError(`${tag} not its count of records`);
+        throw new GrphError(`${tag} not its count of records`, 'chunk-not-count');
 }
 
 const decoder = new TextDecoder('utf-8', {fatal: true});
@@ -263,7 +269,7 @@ function readStrings(view, chunk) {
         try {
             strings.push(decoder.decode(new Uint8Array(view.buffer, view.byteOffset + at + 2, length)));
         } catch (error) {
-            throw new GrphError('a text not UTF-8');
+            throw new GrphError('a text not UTF-8', 'text-not-utf8');
         }
         at += 2 + length;
     }
@@ -299,7 +305,7 @@ function readRecords(view, chunk, tag, strings) {
                 else if (value < strings.length)
                     item[name] = strings[value];
                 else
-                    throw new GrphError(`${tag}: a text past STRS`);
+                    throw new GrphError(`${tag}: a text past STRS`, 'text-past-strs');
             }
             at += SIZES[type];
         }
@@ -318,7 +324,7 @@ function takeRun(parent, records, first, count, problems, what) {
     const n = parent[count];
 
     if (from + n > records.length) {
-        problems.push(`${what} ${parent.id || ''}: its run past its chunk`);
+        problems.push({kind: 'run-past-chunk', text: `${what} ${parent.id || ''}: its run past its chunk`});
         return [];
     }
 
@@ -334,7 +340,8 @@ function without(item, keys) {
 
 /* The document of a GRPH file: {version, points, styles, ...}, each kind's records with
    their runs nested. Throws a GrphError for any structure checkStructure refuses or a
-   text that is not UTF-8; a run past its chunk reads as empty, listed in `problems`. */
+   text that is not UTF-8; a run past its chunk reads as empty, listed in `problems` as
+   problemsOf lists one. */
 export function read(bytes) {
     const chunks = checkStructure(bytes);
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -569,7 +576,7 @@ function checkCycles(doc, problems) {
         let g = groups.get(group.parent);
         for (let n = 0; g && n <= groups.size; g = groups.get(g.parent), n++) {
             if (g === group) {
-                problems.push(`group ${group.id}: its parents go round`);
+                problems.push({kind: 'group-cycle', text: `group ${group.id}: its parents go round`});
                 break;
             }
         }
@@ -591,7 +598,7 @@ function checkCycles(doc, problems) {
         while (todo.length > 0) {
             const next = todo.pop();
             if (next === symbol.id) {
-                problems.push(`symbol ${symbol.name}: it places itself`);
+                problems.push({kind: 'symbol-places-itself', text: `symbol ${symbol.name}: it places itself`});
                 break;
             }
             if (!seen.has(next)) {
@@ -604,8 +611,8 @@ function checkCycles(doc, problems) {
 
 /* What the CLI checks before an upload and p4 does not: every id unique, every reference
    to an object of its kind, every run inside its chunk, no cycle. A list of problems,
-   empty when none. */
-export function checkReferences(doc) {
+   each {kind, text}, the kind the conformance cases' name; empty when none. */
+export function problemsOf(doc) {
     const problems = [...(doc.problems || [])];
     const seen = new Set();
     const all = objects(doc);
@@ -618,9 +625,9 @@ export function checkReferences(doc) {
     for (const list of lists) {
         for (const item of list || []) {
             if (!item.id)
-                problems.push('an object of id 0');
+                problems.push({kind: 'id-zero', text: 'an object of id 0'});
             else if (seen.has(item.id))
-                problems.push(`id ${item.id} given twice`);
+                problems.push({kind: 'id-twice', text: `id ${item.id} given twice`});
             seen.add(item.id);
         }
     }
@@ -628,12 +635,12 @@ export function checkReferences(doc) {
     const ref = (id, kinds, what, optional) => {
         if (!id) {
             if (!optional)
-                problems.push(`${what}: none`);
+                problems.push({kind: 'reference-none', text: `${what}: none`});
             return;
         }
         const found = all.get(id);
         if (!found || !kinds.includes(found.kind))
-            problems.push(`${what}: ${id} is no ${kinds.join(' or ')}`);
+            problems.push({kind: 'reference-wrong-kind', text: `${what}: ${id} is no ${kinds.join(' or ')}`});
     };
 
     for (const path of doc.paths || []) {
@@ -644,7 +651,7 @@ export function checkReferences(doc) {
         for (const seg of path.segments) {
             const kind = ENUMS.segment[seg.kind];
             if (!kind)
-                problems.push(`${what}: a segment of kind ${seg.kind}`);
+                problems.push({kind: 'segment-kind', text: `${what}: a segment of kind ${seg.kind}`});
             ref(seg.p1, ['point'], `${what}'s segment`);
             if (kind === 'arc' || kind === 'cubic')
                 ref(seg.p2, ['point'], `${what}'s segment`);
@@ -674,7 +681,7 @@ export function checkReferences(doc) {
         ref(inst.symbol, ['symbol'], `instance ${inst.id}'s symbol`, true);
         ref(inst.position, ['point'], `instance ${inst.id}'s position`);
         if (!inst.symbol && !inst.file)
-            problems.push(`instance ${inst.id}: neither a symbol nor a file`);
+            problems.push({kind: 'instance-empty', text: `instance ${inst.id}: neither a symbol nor a file`});
     }
 
     for (const tag of doc.tags || [])
@@ -690,7 +697,7 @@ export function checkReferences(doc) {
         for (const track of timeline.tracks) {
             const property = propertyByCode(track.property);
             if (!property)
-                problems.push(`timeline ${timeline.id}: a property ${track.property}`);
+                problems.push({kind: 'property-unknown', text: `timeline ${timeline.id}: a property ${track.property}`});
             else
                 ref(track.object, propertyKinds(property), `timeline ${timeline.id}'s track`);
         }
@@ -718,11 +725,16 @@ export function checkReferences(doc) {
         const property = propertyByCode(drive.property);
         ref(drive.input, ['input'], 'a drive\'s input');
         if (!property)
-            problems.push(`a drive of property ${drive.property}`);
+            problems.push({kind: 'property-unknown', text: `a drive of property ${drive.property}`});
         else
             ref(drive.object, propertyKinds(property), 'a drive\'s object');
     }
 
     checkCycles(doc, problems);
     return problems;
+}
+
+/* problemsOf's texts. */
+export function checkReferences(doc) {
+    return problemsOf(doc).map((p) => p.text);
 }

@@ -12,12 +12,19 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {CHUNKS, GrphError, checkReferences, checkStructure, read, recordSize, write} from '../js/grph.js';
+import {CHUNKS, GrphError, checkReferences, checkStructure, problemsOf, read, recordSize, write} from '../js/grph.js';
 import {createRunner, labelText, lengthOf, lightColour, pose, segmentsOf, symbolAt, trackValue} from '../js/grph-pose.js';
 import {boundsOf, colourOf, fit, mutedTheme, paint, rampColour, runsBy, THEME_DARK, THEME_LIGHT} from '../js/grph-paint.js';
 import {lastEvents, preset} from '../js/grph-figures.js';
 
 const GRAPHICS = new URL('../../graphics/', import.meta.url).pathname;
+const CONFORMANCE = new URL('../../docs/formats/graphics/conformance/', import.meta.url).pathname;
+
+/* A conformance file's cases: [name, the file's octets], a line each, # lines left out. */
+function conformance(name) {
+    return readFileSync(join(CONFORMANCE, name), 'utf8').split('\n').filter((l) => l && !l.startsWith('#'))
+        .map((l) => l.split(' ')).map(([n, hex]) => [n, new Uint8Array(Buffer.from(hex, 'hex'))]);
+}
 
 function libraryFiles() {
     const out = [];
@@ -92,6 +99,18 @@ test('the structure p4 checks: each fault refused, by a GrphError', () => {
     bad((b, v) => { v.setUint32(pnts.at + 4, recordSize('PNTS') - 4, true); }, 'a record shorter than this version\'s');
     const strs = chunks.find((c) => c.tag === 'STRS');
     bad((b, v) => { v.setUint32(strs.at, 9, true); }, 'STRS past its size');
+});
+
+test('the format\'s conformance cases: each refused file by its fault, each problem found alone', () => {
+    const refused = conformance('refused.txt');
+    const problems = conformance('problems.txt');
+    assert.ok(refused.length >= 19 && problems.length >= 10);
+
+    for (const [fault, bytes] of refused)
+        assert.throws(() => read(bytes), (e) => e instanceof GrphError && e.fault === fault, fault);
+
+    for (const [kind, bytes] of problems)
+        assert.deepEqual(problemsOf(read(bytes)).map((p) => p.kind), [kind], kind);
 });
 
 test('a later version\'s longer records and its chunk of its own are read, their tails skipped', () => {
