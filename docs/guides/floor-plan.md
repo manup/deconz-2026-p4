@@ -25,8 +25,8 @@ Read from the image what it shows:
 
 - **The rooms:** each one's name and where it lies next to the others.
 - **Their sizes:** the inside sizes printed in each room. A size often gives the longer side first without saying which, so match it to the room's sides by the drawing's proportions. A size marked max is the room's largest extent, such as across a rounded corner.
-- **What is not printed:** measure it off the image against a printed size, and round it to 50 mm. That gives a door's place, a window's width, the radius of a curve. Take an inside door as 880 wide, the library door's width. A room with no size, often the hall, follows from the rooms around it.
-- **The doors:** the arc of each shows which room it opens into and which end its hinge is at.
+- **What is not printed:** measure it off the image against a printed size, and round it to 50 mm. That gives a door's place and width, a window's width, the radius of a curve. Take an inside door as 880 wide, the library door's width, only when its width can't be told. A room with no size, often the hall, follows from the rooms around it. If you can't view the image precisely, scan its pixels, with the printed sizes as the yardstick.
+- **The doors:** the arc of each shows which room it opens into, but not the hinge, since it spans the whole gap. The hinge is where the straight line of the open leaf stands.
 - **The windows**, and **each opening without a door**.
 - **Fittings and furniture:** a kitchen counter with its sink and hob, a bath, a toilet, a basin, stairs, and any furniture drawn.
 
@@ -44,7 +44,7 @@ The example's image left open the walls, the gap between the hall and the kitche
 
 Without any image, ask for all of it: each room's name, inside length and width, and where it lies next to the others; each door's and window's wall, its distance from a corner, its width, the room it opens into and the end its hinge is at.
 
-Write back what you read and heard as a short summary in millimetres, and ask the user to confirm it. A door's or a window's place is its distance from the room's left or top corner. For the example flat:
+Write back what you read and heard as a short summary in millimetres, and ask the user to confirm it. A door's or a window's place is its distance from the room's left or top corner; on a wall that starts after a cut corner, from that wall's own end. For the example flat:
 
 > **Rooms**, inside sizes, walls 100 thick:
 > - Bedroom 3600 × 4400, top left. Living room 5300 × 4400, right of it, its top-right corner rounded with a radius of 1800.
@@ -73,10 +73,10 @@ The plan is a JSON file, vgor's text form. All lengths are in millimetres. Point
 
 A plan has six parts:
 
-- **Rooms.** Each room is a closed path around its floor, in style `space`, with a tag `[path, "room", name]`. The web app lists the rooms by these tags. A curved side is an arc, `["arc", end, centre]`, which runs clockwise; add `"ccw"` for the other way.
+- **Rooms.** Each room is a closed path around its floor, in style `space`, with a tag `[path, "room", name]`. The web app lists the rooms by these tags. A curved side is an arc, `["arc", end, centre]`, which runs clockwise; add `"ccw"` for the other way. A balcony is a room too; its railing is a thin path in style `detail`, not a wall. A room inside another, such as a store in the living room's corner, has its own floor path and tag; the bigger room's floor may go round it or under it.
 - **Walls.** One path in style `wall`, with a rectangle for each piece of wall, as thick as the real wall. Leave a gap for each door, window and opening. An opening without a door is only the gap. Wind every rectangle the same way round, so they add up where they meet; one wound the other way would cut a hole.
-- **Doors and windows.** An instance of `opening/door` or `opening/window` from the library, set in its gap as the figure below shows. The door is 880 wide; for a width `w`, set `"scale"` to `w / 880`. The window is 1000 wide; for a width `w`, set `"scale"` to `[w / 1000, 1]`.
-- **Furniture and fittings.** Symbols of the plan's own, copied from the format page's [example/furniture](../formats/graphics/example/furniture.json): each symbol you need, its root group, the paths in that group with their points, and the styles `piece` and `detail`. The gateway's library has no `example/furniture`, so a plan that named it would show no furniture in the web app. Place each piece with an instance that names its `symbol` and no `file`. A counter or a table is a path in style `piece`.
+- **Doors and windows.** An instance of `opening/door` or `opening/window` from the library, set in its gap as the figure below shows. The door is 880 wide; for a width `w`, set `"scale"` to `w / 880`. The window is 1000 wide; for a width `w`, set `"scale"` to `[w / 1000, 1]`. The library has no sliding door: leave its gap, draw the panels as a thin path across it in style `detail`, from the furniture, and place its sensor beside it.
+- **Furniture and fittings.** Symbols of the plan's own, copied from the format page's [example/furniture](../formats/graphics/example/furniture.json) or from this guide's [flat.json](floor-plan/flat.json), which carries the same set: each symbol you need, its root group, the paths in that group with their points, and the styles `piece` and `detail`. The gateway's library has no `example/furniture`, so a plan that named it would show no furniture in the web app. Place each piece with an instance that names its `symbol` and no `file`. A counter or a table is a path in style `piece`. A piece the set lacks is a symbol of your own, or an existing one scaled: a fridge is a wardrobe scaled to its size.
 - **Room names.** A text in each room. The web app's list of rooms reads the tags; the texts are only drawn.
 - **Devices.** One instance of a mark for each device, from the table below, at the device's place, with `"scale": 12`.
 
@@ -91,7 +91,13 @@ A curved wall is one more piece of wall: along its outside with one arc, then ba
 
 Stand in the room the door or window opens into, and the picture gives its `at` and its `rotation`. A door's hinge is at the far end of the gap, a window's at its `at`. For a hinge at the other end, put `at` at the other end of the gap and set `"mirror": "x"`. Shut, a door lies along the wall on the room's side, with the gap open behind it; a window fills the gap's first 100 mm on the room's side.
 
-Each piece of furniture is drawn with its back at the bottom: rotation 0 sets it against a bottom wall, 90 against a left wall, 180 against a top wall and -90 against a right wall.
+In a wall thicker than 100, fill the rest of each window's gap with a sill: one more rectangle in the walls path, from 100 into the wall to its outer face. Were the bedroom's top wall 300 thick, its window's sill would be `["move", [1200, -300]], ["line", [2400, -300]], ["line", [2400, -100]], ["line", [1200, -100]]`. Scaling the window's depth instead would stretch its swing.
+
+A wall at an angle takes openings the same way. Their rotation is the wall's angle, clockwise: 45 on a corner cut off between a top and a right wall. Their `at` is the end of the gap reached first going clockwise, as on any wall, so it is rarely a round number. The outside of a wall t thick at 45° lies t·√2 further out than its inside, measured along x or y.
+
+Each piece of furniture is drawn with its back at the bottom: rotation 0 sets it against a bottom wall, 90 against a left wall, 180 against a top wall and -90 against a right wall. Rotation 180 also swaps its left and right; where they differ, such as a bath's drain end, add `"mirror": "x"` to keep them as the image shows.
+
+A symbol is drawn about its own 0, 0, which the instance's `at` places. Read its points to see where its back lies: the bed's is 1050 below 0, 0, so the bed against the bedroom's left wall has its `at` 1050 from that wall.
 
 An instance of the library names its file and, in `"symbol"`, the symbol in it. Each mark's symbol is the part of its name after the slash, and the inputs are the items of the device that it shows:
 
@@ -130,23 +136,24 @@ The front door opens into the hall from its bottom wall, so it has rotation 180,
 
 ## 3. Compile and check
 
-The commands below run on the example beside this guide; put your own file's path in its place.
+The commands below run on the example beside this guide; put your own file's path in its place. They write into `plan/`, a folder of your own made first, so nothing lands among the tree's files. Keep your text form there too.
 
 ```sh
-build/tools/vgor/vgor compile docs/guides/floor-plan/flat.json flat.grph
-build/tools/vgor/vgor check flat.grph
+mkdir -p plan
+build/tools/vgor/vgor compile docs/guides/floor-plan/flat.json plan/flat.grph
+build/tools/vgor/vgor check plan/flat.grph
 ```
 
 `compile` prints nothing when it succeeds. `check` answers:
 
 ```
-flat.grph: good
+plan/flat.grph: good
 ```
 
 `check` also finds every door, window and mark in the library, so a misspelt `"file"` or `"symbol"` is caught here:
 
 ```
-flat.grph: instance 20: mark/lamp is in no root [library-file]
+plan/flat.grph: instance 20: mark/lamp is in no root [library-file]
 ```
 
 A mistake in the text stops `compile` with the line and column of the mistake. A misspelt `rotation`, for example:
@@ -162,7 +169,7 @@ Fix the text and compile again.
 ## 4. Render and look
 
 ```sh
-build/tools/vgor/vgor render flat.grph flat.png --size 920x780
+build/tools/vgor/vgor render plan/flat.grph plan/flat.png --size 920x780
 ```
 
 Give `--size` the plan's own proportions, so it fills the picture: this flat is 9.2 by 7.8 m with its outer walls, so 920 × 780.
@@ -180,7 +187,7 @@ Either the name in `"file"` is wrong, or vgor was not run from the top of the tr
 Next, check that each door and window opens into the right room. Render them open, and the lights on. An `--input` without an id sets that input on every instance that has it:
 
 ```sh
-build/tools/vgor/vgor render flat.grph flat-open.png --size 920x780 \
+build/tools/vgor/vgor render plan/flat.grph plan/flat-open.png --size 920x780 \
     --input state/open=1 --input state/on=1
 ```
 
@@ -227,10 +234,10 @@ The one exception is the minute after someone presses Unlock in the web app's to
 Upload the file under a name of its own: two parts of lower-case letters, digits and `-`, joined by a `/`. This guide uses `home/ground`. A home of several floors has a file each, such as `home/ground` and `home/upstairs`.
 
 ```sh
-curl -X PUT --data-binary @flat.grph http://<gateway>/api/<apikey>/graphics/home/ground
+curl -X PUT --data-binary @plan/flat.grph http://<gateway>/api/<apikey>/graphics/home/ground
 ```
 
-The answer gives the file's SHA-1 and its size in bytes, the same as `shasum flat.grph` and `wc -c flat.grph`:
+The answer gives the file's SHA-1 and its size in bytes, the same as `shasum plan/flat.grph` and `wc -c plan/flat.grph`:
 
 ```json
 [{"success":{"/graphics/home/ground":{"hash":"2a5a4db145de3f39b90a9dd50671495a11134b38","size":12906}}}]
@@ -313,7 +320,7 @@ The answer gives the link's number:
 [{"success":{"id":"2"}}]
 ```
 
-Make one link for each instance in the table: the example needs nine more. The front door's sensor has two, one for its mark and one for the front door, so the door on the plan opens when the real one does. A device with several parts, such as a motion sensor that also measures temperature, is one device: its mark shows all of them.
+Make one link for each instance in the table: the example needs nine more. The front door's sensor has two, one for its mark and one for the front door, so the door on the plan opens when the real one does. French doors are two door instances, and their sensor has a link to each, as to its mark. A device with several parts, such as a motion sensor that also measures temperature, is one device: its mark shows all of them.
 
 **Done when** `curl http://<gateway>/api/<apikey>/resourcelinks` lists a link for every device.
 
@@ -339,8 +346,8 @@ Edit the text form, then repeat steps 3, 4 and 6. The links stay valid as long a
 - If the text form is lost, download the plan and decompile it. The ids and the symbols' names are kept, but the other names come back as `i10`, `pa3` and so on.
 
 ```sh
-curl -o ground.grph http://<gateway>/api/<apikey>/graphics/home/ground
-build/tools/vgor/vgor decompile ground.grph ground.json
+curl -o plan/ground.grph http://<gateway>/api/<apikey>/graphics/home/ground
+build/tools/vgor/vgor decompile plan/ground.grph plan/ground.json
 ```
 
 ## More
