@@ -7,7 +7,7 @@
 # the LICENSE.txt file.
 
 """The source audit: the coding rules a machine can check, over every C file in src/
-and, for the rules marked *, in test/. Fails with one line per finding.
+and tools/vgor/, and, for the rules marked *, in test/. Fails with one line per finding.
 
   include   outside src/platform/, a <...> include other than <stdint.h>
   call      a C library function or allocator called outside src/platform/
@@ -26,6 +26,9 @@ and, for the rules marked *, in test/. Fails with one line per finding.
   text      outside src/base/ and src/platform/, a loop that walks text to its
             terminator: text is a view or a DcText field (dc_str.h), written with
             U_SStream
+  part      in tools/vgor/, a part includes a header of a part or a layer of src/ that
+            VGOR_INCLUDES does not give it, or another part's inner header; its suites
+            are held to the include and call rules too
 """
 
 import pathlib
@@ -65,6 +68,14 @@ TEXT_WALKS = [
     re.compile(r"\bfor\s*\([^;]*;\s*\*\w+\s*;"),
     re.compile(r"\bwhile\s*\(\s*(\*\w+|\w+\[\w+(\s*[+-]\s*\w+)?\])\s*(&&|\))"),
 ]
+
+# vgor's parts, each with what it may include besides its own headers: other parts of
+# tools/vgor/src/ and, of src/, base and platform alone. vendor/ headers are below them all.
+VGOR_INCLUDES = {
+    "grph": {"base"},
+    "vgor": {"grph", "base", "platform"},
+}
+VGOR_P4_LAYERS = {"base", "platform"}
 
 # A vendored library reached through one seam only: its header, and the one file allowed it.
 SEAMS = {"sqlite3.h": "src/store/sql.c"}
@@ -228,6 +239,72 @@ def audit_source(root, path, findings):
                 findings.append(f"{rel}:{number}: call: {name}() is the C library's; use the platform layer or src/base")
 
 
+def vgor_header_part(root, header):
+    for part in VGOR_INCLUDES:
+        if (root / "tools" / "vgor" / "src" / part / header).exists():
+            return part
+
+    return None
+
+
+def audit_vgor_lines(root, rel, raw, code, part, findings):
+    """Includes and calls in a file of vgor: part is its part, None for a suite's."""
+    for number, (raw_line, line) in enumerate(zip(raw.splitlines(), code.splitlines()), start=1):
+        system = re.match(r"\s*#\s*include\s*<([^>]+)>", raw_line)
+        local = re.match(r'\s*#\s*include\s*"([^"]+)"', raw_line)
+
+        if system and system.group(1) not in ALLOWED_SYSTEM_HEADERS:
+            findings.append(f"{rel}:{number}: include: <{system.group(1)}> in vgor, which reaches the system through the platform")
+
+        if local and part is not None:
+            header = local.group(1)
+            other = vgor_header_part(root, header)
+            layer = header_layer(root, header)
+
+            if other and other != part and other not in VGOR_INCLUDES[part]:
+                findings.append(f"{rel}:{number}: part: {part} includes {header} of {other}, which it may not")
+
+            if other and other != part and header.endswith("_inner.h"):
+                findings.append(f"{rel}:{number}: inner: {header} is {other}'s own")
+
+            if not other and layer and (layer not in VGOR_P4_LAYERS or layer not in VGOR_INCLUDES[part]):
+                findings.append(f"{rel}:{number}: part: {part} includes {header} of src/{layer}, which it may not")
+
+        if raw_line.lstrip().startswith("#"):
+            continue
+
+        if part is not None and any(walk.search(raw_line) for walk in TEXT_WALKS):
+            findings.append(f"{rel}:{number}: text: a loop walks text to its terminator; take a view (dc_str.h)")
+
+        for name in re.findall(r"\b([A-Za-z_]\w*)\s*\(", line):
+            if name in FORBIDDEN_CALLS:
+                findings.append(f"{rel}:{number}: call: {name}() is the C library's; use the platform layer or src/base")
+
+
+def audit_vgor(root, findings):
+    vgor = root / "tools" / "vgor"
+
+    for path in sorted((vgor / "src").rglob("*.[ch]")):
+        rel = path.relative_to(root)
+        part = rel.parts[3]
+        raw = path.read_text()
+        code = strip_comments_and_strings(raw)
+        audit_common(rel, raw, code, findings)
+
+        if part not in VGOR_INCLUDES:
+            findings.append(f"{rel}: part: tools/vgor/src/{part} is no part of VGOR_INCLUDES")
+            continue
+
+        audit_vgor_lines(root, rel, raw, code, part, findings)
+
+    for path in sorted((vgor / "test").rglob("*.[ch]")):
+        rel = path.relative_to(root)
+        raw = path.read_text()
+        code = strip_comments_and_strings(raw)
+        audit_common(rel, raw, code, findings)
+        audit_vgor_lines(root, rel, raw, code, None, findings)
+
+
 def main():
     root = pathlib.Path(sys.argv[1]).resolve()
     findings = []
@@ -236,6 +313,7 @@ def main():
         audit_source(root, path, findings)
 
     audit_collisions(root, findings)
+    audit_vgor(root, findings)
 
     for path in sorted((root / "test").rglob("*.[ch]")):
         raw = path.read_text()

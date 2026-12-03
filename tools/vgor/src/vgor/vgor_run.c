@@ -1,0 +1,93 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#include "dc_mem.h"
+#include "grph.h"
+#include "pl.h"
+#include "u_sstream_ex.h"
+#include "vgor.h"
+#include "vgor_inner.h"
+
+typedef struct VgorCommand
+{
+    const char *name;
+    const char *usage;
+    int (*run)(int argc, const char *const *argv);
+} VgorCommand;
+
+static const VgorCommand s_commands[] = {
+    { "check", "vgor check <file>...", VgorCheck_Run }
+};
+
+#define VGOR_COMMAND_COUNT ((uint32_t)(sizeof(s_commands) / sizeof(s_commands[0])))
+
+ARENA_STORAGE(s_arenaStorage, VGOR_ARENA_SIZE);
+static uint8_t s_file[GRPH_FILE_MAX];
+static Arena s_arena;
+
+Arena *VgorRun_Arena(void)
+{
+    return &s_arena;
+}
+
+DcStatus VgorFile_Read(const char *path, const uint8_t **octets, uint32_t *length)
+{
+    VgorLine line;
+    DcStatus status = Pl_ReadFile(path, s_file, GRPH_FILE_MAX, length);
+
+    *octets = s_file;
+
+    if (status == DC_OK)
+        return DC_OK;
+
+    VgorSay_Begin(&line);
+    U_sstream_put_str(&line.ss, path);
+
+    if (status == DC_ERR_NO_SPACE)
+        U_sstream_put_str(&line.ss, ": larger than 1 MiB, the most a gateway takes");
+    else
+        U_sstream_put_str(&line.ss, ": cannot be read");
+
+    VgorSay_End(&line);
+    return status;
+}
+
+static void vgorUsage(void)
+{
+    uint32_t i;
+
+    VgorSay_Text("usage:");
+
+    for (i = 0; i < VGOR_COMMAND_COUNT; i++)
+        VgorSay_Text(s_commands[i].usage);
+}
+
+int Vgor_Run(int argc, const char *const *argv)
+{
+    uint32_t i;
+
+    if (Arena_Init(&s_arena, s_arenaStorage, VGOR_ARENA_SIZE) != DC_OK)
+        return VGOR_EXIT_WRONG;
+
+    if (argc < 2)
+    {
+        vgorUsage();
+        return VGOR_EXIT_WRONG;
+    }
+
+    for (i = 0; i < VGOR_COMMAND_COUNT; i++)
+    {
+        if (Dc_streq(argv[1], s_commands[i].name))
+            return s_commands[i].run(argc - 2, argv + 2);
+    }
+
+    vgorUsage();
+    return VGOR_EXIT_WRONG;
+}

@@ -328,3 +328,4 @@ deconz_target_rules(deconz)
 
 enable_testing()
 add_subdirectory(test)
+add_subdirectory(tools/vgor)
