@@ -23,6 +23,8 @@ docs/
   concepts/  flows/        ideas and paths that cross modules
   api/                     the REST API, a page per resource
   formats/                 the file formats p4 defines, each its specification
+  tools/                   the tree's tools for a user, a page each: vgor's reference
+  guides/                  a task done end to end: a user's own floor plan
   internal/                plans, status, rules, the parity notes: the project's own
   diagrams/                each figure's script and brief, figure.py, phoscon.css
   images/                  each figure as PNG and SVG, committed
@@ -123,6 +125,11 @@ build by `audit.site`. The README was written again and reviewed. The owner's wo
 "we might need to document more or some details different": `modules/zcl.md` and `concepts/aps.md` were written and reviewed the same day.
 
 ## 5. Open
+
+- suckless-docs has no guide for a tool's reference or for a how-to. `tools/vgor.md` takes
+  `api.md`'s shape, a command as a call, and `guides/floor-plan.md` is written as steps
+  each with how to see it worked; both were written, reviewed and tried by agents as its
+  workflow asks (2026-12-03). The two kinds are to be told to that project.
 
 - Whether `api/devices.md` marks the answers p4 adds (the commands listing, a request, the
   handled event) as provisional until the owner confirms them; proposed: yes.

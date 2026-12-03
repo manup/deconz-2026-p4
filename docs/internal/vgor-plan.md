@@ -210,7 +210,10 @@ black body, and `Pl_Hypot` for lengths measured as JavaScript measures them.
 3. **The picture** (built 2026-12-03). `library`, `pose`, `raster`, `font`, `paint` and
    `png`, then `render`, held to the conformance poses and Chrome's pictures, made first.
    `spec.mjs` renders the stills with vgor, and `grph.mjs` goes.
-4. **The documents.** The reference and the guide, tried by an agent that has only them.
+4. **The documents** (written 2026-12-03, for the owner's read). `docs/tools/vgor.md`, the
+   reference, and `docs/guides/floor-plan.md`, the guide, each written and revised by fresh
+   agents, then tried by an agent that had only them: it made an L-shaped flat's plan, and
+   what it had to guess was written in, render's two silent cases among it.
 
 ## 11. The font
 
