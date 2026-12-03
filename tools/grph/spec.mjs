@@ -16,21 +16,20 @@
    `<!-- grph:<part> -->` and `<!-- /grph:<part> -->`: each chunk's record, the
    enumerations, the flags, the properties, and a small file laid out octet by octet;
    --check writes nothing and fails when the page is not what it would write. stills
-   renders each figure the settings of the format's page and of docs/api/graphics.md name,
+   renders with vgor each figure the settings of the format's page and of docs/api/graphics.md name,
    its graphic at the inputs they give, as the PNG the page shows where no script runs, or
    only the figures named; a
    file a graphic names is the format page's own under example/, else the library's. A
    figure that is a grid is rendered as one drawing that places each of its graphics in a
    cell of its own at its first step, its name under it. */
 
-import {spawnSync} from 'node:child_process';
 import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {CHUNKS, ENUMS, FLAGS, PROPERTIES, read, recordSize, write} from '../../webapp/js/grph.js';
 import {cellShare, figureBox, stepInputs, symbolOf} from '../../webapp/js/grph-figures.js';
-import {compileText} from './vgor.mjs';
+import {compileText, renderPicture} from './vgor.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tree = resolve(here, '..', '..');
@@ -318,16 +317,19 @@ function still(name, figure, dir) {
         size = drawing.size;
     }
 
-    const args = [join(here, 'grph.mjs'), 'render', file, join(dir, name + '.png'),
-                  '--size', size.join('x'), '--time', String(figure.time || 0), '--root', OWN, '--root', LIBRARY];
+    const args = [file, join(dir, name + '.png'), '--size', size.join('x'), '--time', String(figure.time || 0),
+                  '--root', OWN, '--root', LIBRARY];
     if (figure.symbol && !figure.grid)
         args.push('--symbol', figure.symbol);
     for (const [input, value] of inputs)
         args.push('--input', `${input}=${asArgument(value)}`);
-    const result = spawnSync(process.execPath, args, {encoding: 'utf8'});
-    rmSync(scratch, {recursive: true, force: true});
-    if (result.status !== 0)
-        throw new Error(`${name}: ${result.stderr}`);
+    try {
+        renderPicture(args);
+    } catch (error) {
+        throw new Error(`${name}: ${error.message}`);
+    } finally {
+        rmSync(scratch, {recursive: true, force: true});
+    }
 }
 
 function stills(names) {

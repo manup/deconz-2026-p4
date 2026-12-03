@@ -18,6 +18,15 @@ const tree = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 export const VGOR = process.env.VGOR || join(tree, 'build/tools/vgor/vgor');
 
+/* A still picture of a file, vgor render given args after the command; an Error with
+   vgor's words when it refuses. */
+export function renderPicture(args) {
+    const result = spawnSync(VGOR, ['render', ...args], {encoding: 'utf8'});
+
+    if (result.status !== 0)
+        throw new Error(`vgor render: ${result.stderr || result.error}`);
+}
+
 /* The octets a text form compiles to; an Error with vgor's words when it refuses. */
 export function compileText(text) {
     const scratch = mkdtempSync(join(tmpdir(), 'vgor-'));
