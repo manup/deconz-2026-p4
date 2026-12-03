@@ -62,7 +62,7 @@ The door and the window, `opening/door` and `opening/window`, have the symbols `
 
 Use these marks, not the library's larger device pictures such as `light/bulb-e27`. The web app draws marks at a fixed size and lets the user drag them. A device linked to any other picture counts as not on the plan.
 
-Give every instance its own `id`, and never change it. Step 8 links each device to its instance by this id. The ids are the plan's own: instance 21 has nothing to do with the gateway's `/sensors/21`, so keep the two apart in step 8.
+Give every instance its own `id`, and never change it. Step 8 links each device to its instance by this id. The ids are the plan's own and have nothing to do with the gateway's numbers for lights and sensors.
 
 The example flat in full:
 
@@ -251,28 +251,29 @@ Make one such link for each floor. With two or more, the Plan page lets the user
 
 ## 8. Link each device
 
-Find the user's devices on the gateway. Lights and sensors are listed separately:
+Find the user's devices on the gateway. The first call lists every device by its MAC address, its `uniqueid`; the second gives one device's name:
 
 ```sh
-curl http://<gateway>/api/<apikey>/lights
-curl http://<gateway>/api/<apikey>/sensors
+curl http://<gateway>/api/<apikey>/devices
+curl http://<gateway>/api/<apikey>/devices/00:0b:57:ff:fe:00:00:08
 ```
 
-Each answer is an object keyed by the resource's number. Match each device by the name the user gave in step 1, and ask the user when a name is unclear. If the user gave the numbers instead, use them. Shortened, for the example:
-
-```
-{"8": {"name": "Living room lamp", "type": "Extended color light", "state": {"on": false, ...}, ...}}
-{"5": {"name": "Bedroom window", "state": {"open": false, ...}, ...}}
+```json
+["00:0b:57:ff:fe:00:00:08", "00:15:8d:00:01:00:00:05"]
 ```
 
-So the lamp is `/lights/8` and the contact sensor is `/sensors/5`.
+```
+{"name": "Living room lamp", "manufacturername": "IKEA of Sweden", "subdevices": [...], ...}
+```
 
-![Three columns. On the left, the plan's instances: door 10, lamp 20, window 11, contact 21. On the right, the user's devices: /lights/8, the lamp, and /sensors/5, the contact sensor. In the middle, highlighted, one resource link per bound instance, each starting with the instance's address and then naming the device: /graphics/home/ground/20 then /lights/8, /graphics/home/ground/11 then /sensors/5, /graphics/home/ground/21 then /sensors/5. Arrows run from each link to its instance and to its device. The door has no link: it is only a picture.](../images/floor-plan-binding.png)
+Match each device by the name the user gave in step 1, and ask the user when a name is unclear. In the example, the lamp is `00:0b:57:ff:fe:00:00:08` and the contact sensor, "Bedroom window", is `00:15:8d:00:01:00:00:05`.
 
-The plan file doesn't say which device is which; a resource link does. Its `links` list starts with the instance's address, the file's followed by the instance's id, `/graphics/home/ground/<id>`, then the device's resources. The link for the lamp:
+![Three columns. On the left, the plan's instances: door 10, lamp 20, window 11, contact 21. On the right, the user's devices: the lamp and the contact sensor, each by its /devices address. In the middle, highlighted, one resource link per bound instance, each starting with the instance's address and then naming the device: /graphics/home/ground/20 then the lamp, /graphics/home/ground/11 then the contact sensor, /graphics/home/ground/21 then the contact sensor. Arrows run from each link to its instance and to its device. The door has no link: it is only a picture.](../images/floor-plan-binding.png)
+
+The plan file doesn't say which device is which; a resource link does. Its `links` list starts with the instance's address, the file's followed by the instance's id, `/graphics/home/ground/<id>`, then the device's, `/devices/<uniqueid>`. The link for the lamp:
 
 ```sh
-curl -X POST -d '{"name": "home/ground 20", "classid": 15001, "links": ["/graphics/home/ground/20", "/lights/8"]}' \
+curl -X POST -d '{"name": "home/ground 20", "classid": 15001, "links": ["/graphics/home/ground/20", "/devices/00:0b:57:ff:fe:00:00:08"]}' \
     http://<gateway>/api/<apikey>/resourcelinks
 ```
 
@@ -282,7 +283,7 @@ The answer gives the link's number:
 [{"success":{"id":"2"}}]
 ```
 
-Make one link for each device's mark. The example needs two more: the contact sensor's mark, 21, to `/sensors/5`, and the window, 11, to `/sensors/5` too, so the window on the plan opens when the real one does. Some devices have several resources, such as a motion sensor that also measures temperature. List all of them in the one link, after the instance's address. A device's resources share the start of their `uniqueid`, up to its first `-`.
+Make one link for each device's mark. The example needs two more: the contact sensor's mark, 21, to `/devices/00:15:8d:00:01:00:00:05`, and the window, 11, to the same device, so the window on the plan opens when the real one does. A device with several parts, such as a motion sensor that also measures temperature, is one device: its mark shows all of them.
 
 **Done when** `curl http://<gateway>/api/<apikey>/resourcelinks` lists a link for every device.
 

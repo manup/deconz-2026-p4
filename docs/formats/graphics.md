@@ -775,7 +775,7 @@ The conformance cases are files that show each rule, each named: [`refused.txt`]
 
 - **Names.** A file is named `<kind>/<name>`: two parts of lower-case letters, digits and `-`, joined by one `/`, 64 characters at most: `light/bulb-e27`, `plan/ground`.
 - **The library.** The files p4 comes with, under `--graphics-root`; a file uploaded of the same name is served in place of one shipped ([`/graphics`](../api/graphics.md)).
-- **Bindings.** A resource link binds an instance to the resources it follows: its links the instance's address first, `/graphics/plan/ground/17`, then the resources, `/lights/8`; each input follows the item of its name.
+- **Bindings.** A resource link binds an instance to the devices it follows: its links the instance's address first, `/graphics/plan/ground/17`, then the device's, `/devices/00:0b:57:ff:fe:00:00:08`; each input follows the item of its name, of any of the device's lights and sensors.
 - **Plans.** A resource link of the same class that names a file alone, `/graphics/home/upstairs`, makes that file a plan of the web app, the link's name its title. With none, the web app shows `plan/ground`.
 - **A device's own.** A DDF bundle may carry one graphic, an `EXTF` chunk of type `GRPH` whose body is the file's octets.
 - **The text form.** vgor, the graphic tools (`tools/vgor`), compiles a file from JSON, in millimetres, degrees and fractions, and back, checks one, and renders one to a PNG. A file is uploaded through [`/graphics`](../api/graphics.md), with `curl` or any HTTP client.

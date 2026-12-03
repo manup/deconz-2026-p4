@@ -45,9 +45,9 @@ def build():
 
     # the links, one per bound instance
     f.text(XM + MW / 2.0, rows[0] + BH / 2.0 + 4, 'no link: only a picture', 'f-sub', 'middle')
-    links = [(rows[1], '/graphics/home/ground/20', 'then /lights/8'),
-             (rows[2], '/graphics/home/ground/11', 'then /sensors/5'),
-             (rows[3], '/graphics/home/ground/21', 'then /sensors/5')]
+    links = [(rows[1], '/graphics/home/ground/20', 'then /devices/00:0b:57:ff:fe:00:00:08'),
+             (rows[2], '/graphics/home/ground/11', 'then /devices/00:15:8d:00:01:00:00:05'),
+             (rows[3], '/graphics/home/ground/21', 'then /devices/00:15:8d:00:01:00:00:05')]
     for y, first, then in links:
         f.block(XM, y, MW, BH, first, then, 'amb')
         ym = y + BH / 2.0
@@ -55,11 +55,11 @@ def build():
         f.arrow([(XM + MW + 1, ym), (XR - 2, ym)])
 
     # the user's devices, as the REST API names them
-    f.block(XR, rows[1], RW, BH, '/lights/8', 'the lamp', 'brd')
-    f.block(XR, rows[2], RW, rows[3] + BH - rows[2], '/sensors/5', 'the window\'s contact sensor', 'brd')
+    f.block(XR, rows[1], RW, BH, 'the lamp', '/devices/00:0b:57:ff:fe:00:00:08', 'brd')
+    f.block(XR, rows[2], RW, rows[3] + BH - rows[2], 'the contact sensor', '/devices/00:15:8d:00:01:00:00:05', 'brd')
 
     ly = f.legend(bottom + 34, [('amb', 'a resource link'), ('blk', 'an instance in the plan'),
-                                ('brd', 'a device\'s resource')])
+                                ('brd', 'a device')])
     f.h = ly + S4
     return f
 

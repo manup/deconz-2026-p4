@@ -22,29 +22,29 @@
 <text class="f-sub" x="547" y="138" text-anchor="middle">no link: only a picture</text>
 <rect class="f-amb" x="382" y="180" width="330" height="52" rx="2"/>
 <text class="f-aid" x="394" y="203">/graphics/home/ground/20</text>
-<text class="f-asub" x="394" y="219">then /lights/8</text>
+<text class="f-asub" x="394" y="219">then /devices/00:0b:57:ff:fe:00:00:08</text>
 <path class="f-out" d="M381 206 L288 206" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M713 206 L806 206" marker-end="url(#a-ink)"/>
 <rect class="f-amb" x="382" y="252" width="330" height="52" rx="2"/>
 <text class="f-aid" x="394" y="275">/graphics/home/ground/11</text>
-<text class="f-asub" x="394" y="291">then /sensors/5</text>
+<text class="f-asub" x="394" y="291">then /devices/00:15:8d:00:01:00:00:05</text>
 <path class="f-out" d="M381 278 L288 278" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M713 278 L806 278" marker-end="url(#a-ink)"/>
 <rect class="f-amb" x="382" y="324" width="330" height="52" rx="2"/>
 <text class="f-aid" x="394" y="347">/graphics/home/ground/21</text>
-<text class="f-asub" x="394" y="363">then /sensors/5</text>
+<text class="f-asub" x="394" y="363">then /devices/00:15:8d:00:01:00:00:05</text>
 <path class="f-out" d="M381 350 L288 350" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M713 350 L806 350" marker-end="url(#a-ink)"/>
 <rect class="f-brd" x="808" y="180" width="250" height="52" rx="2"/>
-<text class="f-bid" x="820" y="203">/lights/8</text>
-<text class="f-bsub" x="820" y="219">the lamp</text>
+<text class="f-bid" x="820" y="203">the lamp</text>
+<text class="f-bsub" x="820" y="219">/devices/00:0b:57:ff:fe:00:00:08</text>
 <rect class="f-brd" x="808" y="252" width="250" height="124" rx="2"/>
-<text class="f-bid" x="820" y="311">/sensors/5</text>
-<text class="f-bsub" x="820" y="327">the window's contact sensor</text>
+<text class="f-bid" x="820" y="311">the contact sensor</text>
+<text class="f-bsub" x="820" y="327">/devices/00:15:8d:00:01:00:00:05</text>
 <rect class="f-amb" x="24" y="413" width="18" height="12" rx="1"/>
 <text class="f-sub" x="50" y="422">a resource link</text>
 <rect class="f-blk" x="153.2" y="413" width="18" height="12" rx="1"/>
 <text class="f-sub" x="179.2" y="422">an instance in the plan</text>
 <rect class="f-brd" x="324.64" y="413" width="18" height="12" rx="1"/>
-<text class="f-sub" x="350.64" y="422">a device's resource</text>
+<text class="f-sub" x="350.64" y="422">a device</text>
 </svg>
