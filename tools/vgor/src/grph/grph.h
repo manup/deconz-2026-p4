@@ -150,6 +150,27 @@ typedef struct GrphProperty
     GrphUnit unit;
 } GrphProperty;
 
+/* Each property's code. */
+enum
+{
+    GRPH_PROPERTY_X = 1,
+    GRPH_PROPERTY_Y = 2,
+    GRPH_PROPERTY_Z = 3,
+    GRPH_PROPERTY_ROTATION = 16,
+    GRPH_PROPERTY_SCALE_X = 17,
+    GRPH_PROPERTY_SCALE_Y = 18,
+    GRPH_PROPERTY_OPACITY = 19,
+    GRPH_PROPERTY_TRIM_START = 32,
+    GRPH_PROPERTY_TRIM_END = 33,
+    GRPH_PROPERTY_STYLE = 34,
+    GRPH_PROPERTY_TEXT_STYLE = 48,
+    GRPH_PROPERTY_VISIBLE = 64,
+    GRPH_PROPERTY_STROKE = 80,
+    GRPH_PROPERTY_FILL = 81,
+    GRPH_PROPERTY_WIDTH = 82,
+    GRPH_PROPERTY_PLACE = 83
+};
+
 const GrphEnum *Grph_Enums(uint32_t *count);
 const GrphFlag *Grph_Flags(uint32_t *count);
 const GrphProperty *Grph_Properties(uint32_t *count);
