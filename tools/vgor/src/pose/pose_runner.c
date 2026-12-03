@@ -276,7 +276,7 @@ DcStatus PoseRunner_Init(PoseRunner *runner, const GrphDoc *doc, const GrphSymbo
     return DC_OK;
 }
 
-void PoseRunner_SetInput(PoseRunner *runner, DcStr name, PoseValue value, double at)
+int PoseRunner_SetInput(PoseRunner *runner, DcStr name, PoseValue value, double at)
 {
     const GrphInput *input = 0;
     const GrphTransition *transitions;
@@ -295,12 +295,12 @@ void PoseRunner_SetInput(PoseRunner *runner, DcStr name, PoseValue value, double
     }
 
     if (!input)
-        return;
+        return 0;
 
     poseSetValue(runner, input->id, value);
 
     if (input->kind == GRPH_INPUT_COLOUR)
-        return;
+        return 1;
 
     number = PoseValue_Number(value);
 
@@ -323,6 +323,8 @@ void PoseRunner_SetInput(PoseRunner *runner, DcStr name, PoseValue value, double
         if (taken)
             poseEnter(&runner->machines[m], poseState(runner, machine->machine, taken->to), at);
     }
+
+    return 1;
 }
 
 void PoseRunner_Tick(PoseRunner *runner, double at)

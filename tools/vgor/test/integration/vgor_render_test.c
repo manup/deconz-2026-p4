@@ -120,6 +120,9 @@ static void testDrawn(void)
     CHECK(testPicture(64, 48, pixel), "of the size asked");
     CHECK(pixel[0] == 0xf2 && pixel[1] == 0xf1 && pixel[2] == 0xed, "on the light page");
 
+    CHECK(testRun(TEST_TREE "graphics/light/bulb-e27.grph", TEST_PICTURE, "--input", "state/nothing=1", 0, 0) ==
+              VGOR_EXIT_DONE,
+          "an input that sets nothing said, the picture drawn");
     CHECK(testRun(TEST_TREE "graphics/light/bulb-e27.grph", TEST_PICTURE, "--dark", "--size", "40x40", 0) ==
               VGOR_EXIT_DONE,
           "a picture written over the last");

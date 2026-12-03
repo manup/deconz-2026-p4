@@ -161,7 +161,8 @@ typedef struct PoseOp
 } PoseOp;
 
 /* tooDeep when something nested past POSE_NESTING_MAX was left out, tooMany when the walk
-   ended at POSE_WALKED_MAX members. */
+   ended at POSE_WALKED_MAX members; the first instance's symbol its file has none of, and
+   that file, when one was left out so. */
 typedef struct PoseOps
 {
     PoseOp *ops;
@@ -169,9 +170,12 @@ typedef struct PoseOps
     uint32_t cap;
     int tooDeep;
     int tooMany;
+    DcStr missingSymbol;
+    DcStr missingFile;
 } PoseOps;
 
-/* doc drawn as symbol, its drawing for 0; library the files its instances name. */
+/* doc drawn as symbol, its drawing for 0; library the files its instances name. used, when
+   not 0, of givenCount, each set 1 when its given set an input of a symbol drawn. */
 typedef struct PoseRequest
 {
     const GrphDoc *doc;
@@ -179,6 +183,7 @@ typedef struct PoseRequest
     const Library *library;
     const PoseGiven *given;
     uint32_t givenCount;
+    uint8_t *used;
     double time;
 } PoseRequest;
 

@@ -33,6 +33,8 @@ typedef struct VgorRendering
     const char *out;
     DcStr symbol;
     PoseGiven given[VGOR_GIVEN_MAX];
+    const char *givenText[VGOR_GIVEN_MAX];
+    uint8_t used[VGOR_GIVEN_MAX];
     uint32_t givenCount;
     const char *roots[VGOR_ROOTS_MAX];
     uint32_t rootCount;
@@ -127,6 +129,7 @@ static DcStatus vgorOptions(VgorRendering *r, int argc, const char *const *argv)
                 return DC_ERR_INVALID;
             }
 
+            r->givenText[r->givenCount] = argv[a + 1];
             r->givenCount++;
         }
         else if (Dc_streq(argv[a], "--time"))
@@ -378,6 +381,31 @@ static DcStatus vgorWrite(VgorRendering *r, const RasterCanvas *canvas)
     return status;
 }
 
+/* Each input given that set no input of a symbol drawn, and an instance's symbol its file
+   has none of: neither changes the picture, which a reader would not see. */
+static void vgorSayLeftOut(const VgorRendering *r, const PoseOps *ops)
+{
+    VgorLine line;
+    uint32_t i;
+
+    for (i = 0; i < r->givenCount; i++)
+    {
+        if (!r->used[i])
+            vgorSayAbout("vgor: an input given set no input of a symbol drawn: ", r->givenText[i]);
+    }
+
+    if (ops->missingSymbol.length == 0)
+        return;
+
+    VgorSay_Begin(&line);
+    U_sstream_put_str(&line.ss, "vgor: ");
+    U_sstream_put_strn(&line.ss, ops->missingFile.text, ops->missingFile.length);
+    U_sstream_put_str(&line.ss, " has no symbol named ");
+    U_sstream_put_strn(&line.ss, ops->missingSymbol.text, ops->missingSymbol.length);
+    U_sstream_put_str(&line.ss, "; its instances not drawn");
+    VgorSay_End(&line);
+}
+
 static int vgorPaint(VgorRendering *r, const GrphDoc *doc, const GrphSymbol *symbol)
 {
     const PaintTheme *theme = Paint_Theme(r->dark);
@@ -395,6 +423,7 @@ static int vgorPaint(VgorRendering *r, const GrphDoc *doc, const GrphSymbol *sym
     request.library = &r->library;
     request.given = r->given;
     request.givenCount = r->givenCount;
+    request.used = r->used;
     request.time = r->time;
 
     if (Raster_CanvasInit(&canvas, r->width, r->height, VgorRun_Arena()) != DC_OK ||
@@ -409,6 +438,8 @@ static int vgorPaint(VgorRendering *r, const GrphDoc *doc, const GrphSymbol *sym
 
     if (ops.tooMany)
         VgorSay_Text("vgor: the drawing walked a million members; the rest are not drawn");
+
+    vgorSayLeftOut(r, &ops);
 
     Paint_Ground(theme, ground);
     Raster_Clear(&canvas, ground);

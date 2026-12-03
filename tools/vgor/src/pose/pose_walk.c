@@ -657,8 +657,9 @@ static PoseRunner *poseRunnerFor(PoseWalk *walk, const GrphDoc *doc, const GrphS
 
     for (i = 0; i < request->givenCount; i++)
     {
-        if (!request->given[i].chained || DcStr_Equal(request->given[i].chain, chain))
-            PoseRunner_SetInput(runner, request->given[i].name, request->given[i].value, 0.0);
+        if ((!request->given[i].chained || DcStr_Equal(request->given[i].chain, chain)) &&
+            PoseRunner_SetInput(runner, request->given[i].name, request->given[i].value, 0.0) && request->used)
+            request->used[i] = 1;
     }
 
     PoseRunner_Tick(runner, request->time);
@@ -812,6 +813,11 @@ static void poseInstance(PoseWalk *walk, const PoseIndex *index, const GrphInsta
         {
             runner = poseRunnerFor(walk, target, symbol);
             poseSymbol(walk, target, symbol, runner, &child);
+        }
+        else if (file.length > 0 && walk->ops->missingSymbol.length == 0)
+        {
+            walk->ops->missingSymbol = symbolName;
+            walk->ops->missingFile = file;
         }
     }
 

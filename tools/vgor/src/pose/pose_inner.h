@@ -117,7 +117,8 @@ typedef struct PoseValues
 } PoseValues;
 
 DcStatus PoseRunner_Init(PoseRunner *runner, const GrphDoc *doc, const GrphSymbol *symbol, double now, Arena *arena);
-void PoseRunner_SetInput(PoseRunner *runner, DcStr name, PoseValue value, double at);
+/* 1 when the runner has an input of name, given value. */
+int PoseRunner_SetInput(PoseRunner *runner, DcStr name, PoseValue value, double at);
 void PoseRunner_Tick(PoseRunner *runner, double at);
 /* 1 and the input's value when the runner has an input of id. */
 int PoseRunner_Input(const PoseRunner *runner, uint32_t id, PoseValue *value);

@@ -314,6 +314,87 @@ static void testWalkedMax(void)
           "a file placed whole in many walked no further than the most, and said so");
 }
 
+/* A drawing placing another file's symbol by name, and one its file has none of. */
+static void testUsedAndMissing(void)
+{
+    static DcStr texts[4];
+    static DcStr markTexts[3];
+    static GrphInstance instances[2];
+    static GrphInput input;
+    static GrphGroup root;
+    static GrphSymbol symbol;
+    static GrphDoc doc;
+    static GrphDoc mark;
+    static Library library;
+    PoseGiven given[3];
+    uint8_t used[3] = { 0, 0, 0 };
+    PoseRequest request;
+    PoseOps ops;
+
+    Dc_memset(&doc, 0, sizeof(doc));
+    Dc_memset(&mark, 0, sizeof(mark));
+    Dc_memset(instances, 0, sizeof(instances));
+    texts[0] = DC_STR("");
+    texts[1] = DC_STR("mark/light");
+    texts[2] = DC_STR("light");
+    texts[3] = DC_STR("lamp");
+    markTexts[0] = DC_STR("");
+    markTexts[1] = DC_STR("light");
+    markTexts[2] = DC_STR("state/on");
+    instances[0].id = 20;
+    instances[0].file = 1;
+    instances[0].symbolName = 2;
+    instances[0].scaleX = 1000;
+    instances[0].scaleY = 1000;
+    instances[1] = instances[0];
+    instances[1].id = 21;
+    instances[1].symbolName = 3;
+    doc.texts = texts;
+    doc.textCount = 4;
+    doc.chunks[GRPH_INST].records = instances;
+    doc.chunks[GRPH_INST].count = 2;
+    root.id = 2;
+    root.flags = GRPH_GROUP_SYMBOL;
+    root.scaleX = 1000;
+    root.scaleY = 1000;
+    root.opacity = 1000;
+    symbol.id = 1;
+    symbol.name = 1;
+    symbol.root = 2;
+    symbol.first = 0;
+    symbol.count = 1;
+    input.id = 3;
+    input.name = 2;
+    input.kind = GRPH_INPUT_BOOL;
+    input.max = 1;
+    mark.texts = markTexts;
+    mark.textCount = 3;
+    mark.chunks[GRPH_GRUP].records = &root;
+    mark.chunks[GRPH_GRUP].count = 1;
+    mark.chunks[GRPH_SYMB].records = &symbol;
+    mark.chunks[GRPH_SYMB].count = 1;
+    mark.chunks[GRPH_INPT].records = &input;
+    mark.chunks[GRPH_INPT].count = 1;
+    Library_Init(&library);
+    CHECK(Library_Add(&library, DC_STR("mark/light"), &mark) == DC_OK, "the mark held");
+    CHECK(Pose_ParseGiven(DC_STR("20:state/on=1"), &given[0]) == DC_OK &&
+              Pose_ParseGiven(DC_STR("state/presence=1"), &given[1]) == DC_OK &&
+              Pose_ParseGiven(DC_STR("99:state/on=1"), &given[2]) == DC_OK,
+          "inputs given");
+    Dc_memset(&request, 0, sizeof(request));
+    request.doc = &doc;
+    request.library = &library;
+    request.given = given;
+    request.givenCount = 3;
+    request.used = used;
+    Arena_Reset(&s_arena);
+    CHECK(Pose_Make(&request, &s_arena, &ops) == DC_OK, "posed");
+    CHECK(used[0] == 1 && used[1] == 0 && used[2] == 0,
+          "an input set marked, one of no such input and one of no such instance not");
+    CHECK(DcStr_EqualText(ops.missingSymbol, "lamp") && DcStr_EqualText(ops.missingFile, "mark/light"),
+          "a symbol its file has none of told");
+}
+
 int main(void)
 {
     CHECK(Arena_Init(&s_arena, s_storage, TEST_ARENA_SIZE) == DC_OK, "the arena");
@@ -326,5 +407,6 @@ int main(void)
     testNesting(TEST_NEST, 0, 1);
     testPlacesItself();
     testWalkedMax();
+    testUsedAndMissing();
     return Check_Finish("vgor.pose");
 }
