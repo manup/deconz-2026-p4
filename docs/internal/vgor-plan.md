@@ -88,7 +88,7 @@ what it uses. Each limit is one named constant:
 | Limit | Size |
 | --- | --- |
 | A file | 1 MiB, the gateway's limit |
-| A document read from a file | 4 MiB of records and texts |
+| The documents of a command and their scratch | 16 MiB together |
 | The documents one render loads, the drawing and the files its instances name | 32 |
 | A picture | 2048 pixels a side; its canvas 16 MiB |
 | The whole program | 64 MiB at most, of which a render takes most |
@@ -165,7 +165,7 @@ These go in `src/platform/`, the one part p4 and vgor share, each with its suite
 
 ## 10. Steps
 
-1. **The format and `check`.** `tools/vgor/` is built by the tree, with its harness and its
+1. **The format and `check`** (built 2026-12-03). `tools/vgor/` is built by the tree, with its harness and its
    audit. `grph` gets the spec table, the document, the reader, the writer and the check, and
    `vgor check` comes with them. The suites for them cover every fault refused, every
    library file read, checked and written back to its octets, the specification's tables
