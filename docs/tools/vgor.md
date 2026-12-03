@@ -153,6 +153,15 @@ vgor render house.grph house.png --root graphics --root docs/formats/graphics --
 
 ![Two copies of the same study side by side, the second turned by 90 degrees, each with walls, a door, a window, a thermometer and two lights. Only the ceiling light of the first copy is lit, in amber; the second copy's lights are dark. Under the rooms are the captions instance 1 and instance 2, turned 90°.](vgor/vgor-house.png)
 
+A whole flat, the format page's `example/flat`: four rooms and a stairwell, the kitchen's and the bath's fittings, furniture from `example/furniture`, and the library's doors, windows and marks. The front door is open, three lights are on and the hall's motion sensor sees someone:
+
+```sh
+vgor render docs/formats/graphics/example/flat.grph flat.png --root graphics --root docs/formats/graphics --size 960x840 \
+    --input 23:state/open=1 --input 41:state/on=1 --input 42:state/on=1 --input 44:state/on=1 --input 50:state/presence=1
+```
+
+![An L-shaped flat from above: a bedroom with a double bed and a wardrobe; a living room with a kitchen counter along one wall, a dining table with six chairs, two armchairs and a sofa; a bath with a toilet, a basin and a tub; a hall; and a stairwell with its stairs. The front door into the hall is open, the dining table's light, the living room's light and the hall's light are lit in amber, and the motion mark in the hall shows waves.](vgor/vgor-flat.png)
+
 **Prints** nothing when everything is drawn. When vgor has to leave something out, it prints a line and still writes the picture. Without the roots, no file `example/room` is found:
 
 ```sh
