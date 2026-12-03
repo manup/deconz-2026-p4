@@ -8,8 +8,6 @@
 
 /* The graphic files' CLI.
 
-     node tools/grph/grph.mjs compile <text.json> <file.grph>
-     node tools/grph/grph.mjs decompile <file.grph> <text.json>
      node tools/grph/grph.mjs check <file.grph>...
      node tools/grph/grph.mjs render <file.grph> <out.png> [--symbol <name>] [--input [<chain>:]<name>=<value>]...
                                      [--time <ms>] [--size <w>x<h>] [--dark] [--root <dir>]...
@@ -33,9 +31,8 @@ import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {isKey} from '../../webapp/js/api.js';
-import {FLAGS, checkReferences, read, write} from '../../webapp/js/grph.js';
+import {FLAGS, checkReferences, read} from '../../webapp/js/grph.js';
 import {createRunner, pose} from '../../webapp/js/grph-pose.js';
-import {compile, decompile} from './text.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tree = resolve(here, '..', '..');
@@ -246,12 +243,6 @@ async function main(argv) {
 
     try {
         switch (command) {
-        case 'compile':
-            writeFileSync(b, write(compile(readFileSync(a, 'utf8'))));
-            break;
-        case 'decompile':
-            writeFileSync(b, JSON.stringify(decompile(readFile(a)), null, 2) + '\n');
-            break;
         case 'check': {
             let bad = 0;
             for (const path of opts.rest) {
@@ -272,7 +263,7 @@ async function main(argv) {
             await transfer(command, opts);
             break;
         default:
-            fail('compile, decompile, check, render, put or get');
+            fail('check, render, put or get; compile and decompile are vgor\'s');
         }
     } catch (error) {
         fail(error.message);

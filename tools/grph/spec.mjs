@@ -30,7 +30,7 @@ import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {CHUNKS, ENUMS, FLAGS, PROPERTIES, read, recordSize, write} from '../../webapp/js/grph.js';
 import {cellShare, figureBox, stepInputs, symbolOf} from '../../webapp/js/grph-figures.js';
-import {compile} from './text.mjs';
+import {compileText} from './vgor.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tree = resolve(here, '..', '..');
@@ -313,7 +313,7 @@ function still(name, figure, dir) {
 
     if (figure.grid) {
         const drawing = gridDrawing(figure);
-        writeFileSync(file, write(compile(JSON.stringify(drawing.text))));
+        writeFileSync(file, compileText(JSON.stringify(drawing.text)));
         inputs.splice(0, inputs.length, ...drawing.inputs.map(([chain, input, value]) => [`${chain}:${input}`, value]));
         size = drawing.size;
     }

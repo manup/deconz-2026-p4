@@ -13,7 +13,7 @@ import {checkReferences, checkStructure, read, write} from '../../../webapp/js/g
 import {COLOURS, stepInputs, symbolOf} from '../../../webapp/js/grph-figures.js';
 import {cycleAt} from '../../../webapp/js/grph-play.js';
 import {symbolAt} from '../../../webapp/js/grph-pose.js';
-import {compile} from '../text.mjs';
+import {compileText} from '../vgor.mjs';
 import {API_PAGE, PAGE, figures, fileOf, gridDrawing, smallDoc, written} from '../spec.mjs';
 
 const OWN = new URL('../../../docs/formats/graphics/', import.meta.url).pathname;
@@ -36,7 +36,7 @@ test('each of the page\'s own texts compiles to its file, octet for octet, and i
 
     for (const f of own) {
         const path = join(OWN, 'example', f.slice(0, -5));
-        const bytes = write(compile(readFileSync(path + '.json', 'utf8')));
+        const bytes = compileText(readFileSync(path + '.json', 'utf8'));
         assert.deepEqual(bytes, new Uint8Array(readFileSync(path + '.grph')), `${path}.grph is its text's`);
         assert.deepEqual(checkReferences(read(bytes)), [], path);
     }
@@ -157,8 +157,8 @@ test('no two of a grid\'s graphics step within 200 ms of each other for ten minu
 test('a grid\'s still is one drawing that places each of its graphics, its references resolved', () => {
     for (const figure of Object.values(figures(apiPage)).filter((f) => f.grid)) {
         const {text, inputs} = gridDrawing(figure);
-        const doc = compile(JSON.stringify(text));
-        assert.deepEqual(checkReferences(read(write(doc))), []);
+        const doc = read(compileText(JSON.stringify(text)));
+        assert.deepEqual(checkReferences(doc), []);
         assert.deepEqual(doc.instances.map((i) => i.file), figure.grid.map((item) => item.file));
         assert.ok(inputs.length >= figure.grid.length);
     }
