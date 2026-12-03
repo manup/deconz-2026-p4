@@ -418,6 +418,65 @@ static void testEdges(void)
     CHECK(testNear(testPolyline(&stroke, pair, 2, 0), 40.0, 0.5), "dashes too many to walk stroked solid");
 }
 
+static void testDashEdges(void)
+{
+    static const double line[4] = { 10, 32, 50, 32 };
+    static const double pattern[2] = { 4.0, 4.0 };
+    static const double zeros[2] = { 0.0, 0.0 };
+    double nan[2];
+    RasterStroke stroke = testStroke(2.0, RASTER_CAP_BUTT, RASTER_JOIN_MITER);
+    double forward;
+    uint8_t first;
+
+    nan[0] = testNaN();
+    nan[1] = 4.0;
+    stroke.dashes = pattern;
+    stroke.dashCount = 2;
+    stroke.dashOffset = 6.0;
+    forward = testPolyline(&stroke, line, 2, 0);
+    first = testAlpha(11, 32);
+    stroke.dashOffset = -2.0;
+    CHECK(testNear(testPolyline(&stroke, line, 2, 0), forward, 0.5) && testAlpha(11, 32) == first,
+          "an offset before the pattern's start as its place in the period");
+    stroke.dashOffset = 8000006.0;
+    CHECK(testNear(testPolyline(&stroke, line, 2, 0), forward, 0.5), "an offset of many periods the same");
+    stroke.dashOffset = 0.0;
+    stroke.dashes = zeros;
+    CHECK(testNear(testPolyline(&stroke, line, 2, 0), 80.0, 0.5), "dashes all 0 a solid line");
+    stroke.dashes = nan;
+    CHECK(testNear(testPolyline(&stroke, line, 2, 0), 80.0, 0.5), "a dash of no number a solid line");
+
+    stroke = testStroke(6.0, RASTER_CAP_SQUARE, RASTER_JOIN_MITER);
+    CHECK(testNear(testPolyline(&stroke, line, 1, 0), 0.0, 0.5), "a lone point no line");
+}
+
+static void testThreeStops(void)
+{
+    RasterSource source;
+    RasterLine line;
+
+    testCanvas(TEST_SIZE, TEST_SIZE);
+    Raster_LineInit(&line, &s_arena, 0.01);
+    testRect(&line, 0, 0, 64, 64, 0);
+    Dc_memset(&source, 0, sizeof(source));
+    source.kind = RASTER_SOURCE_RADIAL;
+    source.inverse[0] = 1.0;
+    source.inverse[3] = 1.0;
+    source.cx = 32.0;
+    source.cy = 32.0;
+    source.radius = 20.0;
+    source.stopCount = 3;
+    source.stops[0].rgba[3] = 1.0;
+    source.stops[1].offset = 0.55;
+    source.stops[1].rgba[3] = 170.0 / 255.0;
+    source.stops[2].offset = 1.0;
+    CHECK(Raster_Fill(&s_canvas, &line, 0, 0, &source, 1.0, &s_scratch) == DC_OK, "a glow's gradient filled");
+    CHECK(testNear(testAlpha(42, 32), 255.0 - 85.0 * 0.525 / 0.55, 2.0) &&
+              testNear(testAlpha(37, 32), 255.0 - 85.0 * 0.275 / 0.55, 2.0) &&
+              testNear(testAlpha(48, 32), 170.0 - 170.0 * (0.825 - 0.55) / 0.45, 2.0),
+          "its middle stop at 0.55, mixed toward it");
+}
+
 static void testCurves(void)
 {
     RasterLine line;
@@ -489,6 +548,8 @@ int main(void)
     testSources();
     testTransformsAndArcs();
     testEdges();
+    testDashEdges();
+    testThreeStops();
     testCurves();
     testRoom();
     return Check_Finish("vgor.raster");
