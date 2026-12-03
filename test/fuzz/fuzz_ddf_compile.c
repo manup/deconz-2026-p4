@@ -16,7 +16,7 @@
    every function's attributes within DDF_AT_MAX, and no report kept outside its
    binding's count. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "fuzz.h"
 #include "ddf_compile.h"
 
@@ -61,12 +61,12 @@ static uint32_t fuzzText(const uint8_t *data, size_t size, char *text)
         if (length > FUZZ_COMPILE_MAX)
             length = FUZZ_COMPILE_MAX;
 
-        memcpy(text, data, length);
+        Dc_memcpy(text, data, length);
         return length;
     }
 
     length = (uint32_t)(sizeof(s_template) - 1);
-    memcpy(text, s_template, length);
+    Dc_memcpy(text, s_template, length);
     edits = 1 + Fuzz_Byte(&in) % 4;
 
     for (i = 0; i < edits; i++)

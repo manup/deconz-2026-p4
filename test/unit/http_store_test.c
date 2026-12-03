@@ -14,7 +14,6 @@
    octets and ids the same; the top let down when the last are freed; a write too long,
    or with no entry free, refused. */
 
-#include <string.h>
 #include "harness.h"
 #include "http_store.h"
 

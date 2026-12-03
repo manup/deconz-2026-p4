@@ -10,7 +10,7 @@
 
 /* src/net/net_flow: order, tags, deadlines, the full table and every way out. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "harness.h"
 #include "net_flow.h"
 
@@ -20,7 +20,7 @@ static NetDataRequest testRequest(uint16_t tag)
 {
     NetDataRequest request;
 
-    memset(&request, 0, sizeof(request));
+    Dc_memset(&request, 0, sizeof(request));
     request.tag = tag;
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = 0x1234;

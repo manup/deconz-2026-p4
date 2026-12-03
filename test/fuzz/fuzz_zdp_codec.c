@@ -17,7 +17,7 @@
    short of either only when one was malformed. A simple descriptor alone, as zll.db
    keeps it, is written back octet for octet but for its version's reserved bits. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "fuzz.h"
 #include "zdp_codec.h"
 
@@ -34,7 +34,7 @@ static void fuzzSimpleBody(const uint8_t *body, uint32_t length)
 
     written = ZdpCodec_PutSimpleBody(&desc, out, sizeof(out));
     FUZZ_REQUIRE(written == length && out[0] == body[0] && (out[5] & 0x0f) == (body[5] & 0x0f));
-    FUZZ_REQUIRE(memcmp(out + 1, body + 1, 4) == 0 && memcmp(out + 6, body + 6, length - 6) == 0);
+    FUZZ_REQUIRE(Dc_memcmp(out + 1, body + 1, 4) == 0 && Dc_memcmp(out + 6, body + 6, length - 6) == 0);
 }
 
 /* A Mgmt_Lqi_rsp: refused only without a status; never more records than a page holds,
@@ -121,7 +121,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     if (length > FUZZ_ZDP_MAX)
         length = FUZZ_ZDP_MAX;
 
-    memcpy(asdu, data, length);
+    Dc_memcpy(asdu, data, length);
     fuzzBindTable(asdu, length);
     fuzzLqiTable(asdu, length);
     fuzzSimpleBody(asdu, length);
@@ -130,14 +130,14 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         FUZZ_REQUIRE(length >= 4);
 
     if (ZdpCodec_ParseNodeDesc(asdu, length, node) == DC_OK)
-        FUZZ_REQUIRE(length >= 4 + ZDP_CODEC_NODE_DESC_LEN && memcmp(node, asdu + 4, ZDP_CODEC_NODE_DESC_LEN) == 0);
+        FUZZ_REQUIRE(length >= 4 + ZDP_CODEC_NODE_DESC_LEN && Dc_memcmp(node, asdu + 4, ZDP_CODEC_NODE_DESC_LEN) == 0);
 
     if (ZdpCodec_ParseActiveEp(asdu, length, endpoints, &count) == DC_OK)
         FUZZ_REQUIRE(count <= ZDP_CODEC_ENDPOINT_MAX && 5 + count <= length);
     else
         FUZZ_REQUIRE(count == 0xffffffffu);
 
-    memset(&desc, 0xa5, sizeof(desc));
+    Dc_memset(&desc, 0xa5, sizeof(desc));
     before = desc;
 
     if (ZdpCodec_ParseSimpleDesc(asdu, length, &desc) == DC_OK)
@@ -148,7 +148,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     }
     else
     {
-        FUZZ_REQUIRE(memcmp(&desc, &before, sizeof(desc)) == 0);
+        FUZZ_REQUIRE(Dc_memcmp(&desc, &before, sizeof(desc)) == 0);
     }
 
     return 0;

@@ -8,7 +8,7 @@
  *
  */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "dev_heimgard_lock.h"
 
 #define DEV_LOCK_DEVICE_ID 0x000a       /* the Home Automation door lock */
@@ -59,7 +59,7 @@ void Dev_HeimgardLock(DevProfile *profile)
     Af_SimpleDescriptor *endpoint = &profile->endpoints[0];
     DevCluster *cluster;
 
-    memset(profile, 0, sizeof(*profile));
+    Dc_memset(profile, 0, sizeof(*profile));
     profile->name = "Heimgard HC-SLM-1";
     profile->role = ZB_STACK_ROUTER;
     profile->command = devLockCommand;
@@ -69,7 +69,7 @@ void Dev_HeimgardLock(DevProfile *profile)
     endpoint->deviceId = DEV_LOCK_DEVICE_ID;
     endpoint->deviceVersion = 1;
     endpoint->inputClusterCount = (uint8_t)(sizeof(s_inputClusters) / sizeof(s_inputClusters[0]));
-    memcpy(endpoint->inputClusters, s_inputClusters, sizeof(s_inputClusters));
+    Dc_memcpy(endpoint->inputClusters, s_inputClusters, sizeof(s_inputClusters));
 
     cluster = devLockCluster(profile, 0x0000);
     cluster->attributeCount = 2;

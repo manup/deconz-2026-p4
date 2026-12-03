@@ -16,7 +16,7 @@
    answers are the suite's; the network's counter is one network key's, which a capture
    reads. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "harness.h"
 #include "net_save.h"
 #include "net_keeper.h"
@@ -56,7 +56,7 @@ static const NetKeeperCalls s_calls = { 0, testSubmit, testCapture };
 
 static void testInit(void)
 {
-    memset(&s_test, 0, sizeof(s_test));
+    Dc_memset(&s_test, 0, sizeof(s_test));
     s_test.submitStatus = DC_OK;
     s_test.captureStatus = DC_OK;
     s_test.nowMs = 1000;

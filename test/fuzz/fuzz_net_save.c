@@ -16,7 +16,7 @@
    so a restore, which moves them forward by the bank, never lands behind what was
    sent; and a change of identity is never left unwritten. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "fuzz.h"
 #include "net_save.h"
 
@@ -88,8 +88,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     uint8_t op;
 
     Fuzz_Begin(&in, data, size);
-    memset(&s_now, 0, sizeof(s_now));
-    memset(&s_written, 0, sizeof(s_written));
+    Dc_memset(&s_now, 0, sizeof(s_now));
+    Dc_memset(&s_written, 0, sizeof(s_written));
     s_now.channel = 15;
     s_now.state.version = ZB_STATE_VERSION;
     s_now.state.keyCount = FUZZ_KEYS;

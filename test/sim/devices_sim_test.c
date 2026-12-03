@@ -13,7 +13,7 @@
    side writes is spelled out here as octets, so the suite checks the device against the
    Cluster Library and not against itself. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "harness.h"
 #include "net.h"
 #include "sim.h"
@@ -133,7 +133,7 @@ static uint32_t testSend(uint16_t tag, uint16_t profileId, uint8_t endpoint, uin
     NetDataRequest request;
     uint32_t from = s_test.eventCount;
 
-    memset(&request, 0, sizeof(request));
+    Dc_memset(&request, 0, sizeof(request));
     request.tag = tag;
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = s_test.plugAddress;
@@ -141,7 +141,7 @@ static uint32_t testSend(uint16_t tag, uint16_t profileId, uint8_t endpoint, uin
     request.srcEndpoint = endpoint;
     request.profileId = profileId;
     request.clusterId = clusterId;
-    memcpy(request.asdu, asdu, length);
+    Dc_memcpy(request.asdu, asdu, length);
     request.asduLength = length;
 
     if (Net_Request(&s_test.net, &request) == DC_OK)
@@ -160,7 +160,7 @@ static int testAsduIs(const NetEvent *event, const uint8_t *expected, uint32_t l
     if (!event || event->indication.asduLength != length)
         return 0;
 
-    return memcmp(event->indication.asdu, expected, length) == 0;
+    return Dc_memcmp(event->indication.asdu, expected, length) == 0;
 }
 
 static void testPutIeee(uint8_t *out, uint64_t ieee)
@@ -178,7 +178,7 @@ static int testSetUpDevice(const DevProfile *profile, uint64_t ieee, int keepJoi
     DevStart start;
     const NetEvent *joined;
 
-    memset(&s_test, 0, sizeof(s_test));
+    Dc_memset(&s_test, 0, sizeof(s_test));
     Sim_InitAir(&s_test.air);
     Sim_InitNode(&s_test.coordinator, TEST_COORDINATOR_IEEE);
     Sim_AddNode(&s_test.air, &s_test.coordinator);
@@ -188,7 +188,7 @@ static int testSetUpDevice(const DevProfile *profile, uint64_t ieee, int keepJoi
     s_test.config.channel = TEST_CHANNEL;
     s_test.config.panId = TEST_PAN_ID;
     s_test.config.entropy = Sim_Entropy;
-    memset(s_test.config.linkKeySeed, 0x5E, NET_KEY_OCTETS);
+    Dc_memset(s_test.config.linkKeySeed, 0x5E, NET_KEY_OCTETS);
     s_test.config.endpointCount = 1;
     s_test.config.endpoints[0].endpoint = TEST_ENDPOINT;
     s_test.config.endpoints[0].profileId = 0x0104;
@@ -205,7 +205,7 @@ static int testSetUpDevice(const DevProfile *profile, uint64_t ieee, int keepJoi
 
     Sim_InitNode(&s_test.plugNode, ieee);
     Sim_AddNode(&s_test.air, &s_test.plugNode);
-    memset(&start, 0, sizeof(start));
+    Dc_memset(&start, 0, sizeof(start));
     start.radio = LoopbackRadio_Seam(&s_test.plugNode.radio);
     start.channelMask = (uint32_t)1 << TEST_CHANNEL;
     start.entropy = testEntropy;
@@ -276,7 +276,7 @@ static void testAnswersDescriptors(void)
     from = testSend(12, ZDP_PROFILE, 0x00, ZDP_SIMPLE_DESC_REQ, request, 4);
     got = testAwait(from, NET_EVENT_INDICATION, ZDP_SIMPLE_DESC_RSP, TEST_ANSWER_WITHIN_MS);
     CHECK(got && got->indication.asduLength == 5 + sizeof(simple) && got->indication.asdu[1] == 0x00 &&
-          got->indication.asdu[4] == sizeof(simple) && memcmp(got->indication.asdu + 5, simple, sizeof(simple)) == 0,
+          got->indication.asdu[4] == sizeof(simple) && Dc_memcmp(got->indication.asdu + 5, simple, sizeof(simple)) == 0,
           "and endpoint 1's simple descriptor is the real plug's, octet for octet");
 }
 
@@ -398,7 +398,7 @@ static void testBindsAndReports(void)
 
     CHECK(isQuiet, "a Toggle that asks for no Default Response gets none");
     CHECK(got && got->indication.asduLength == 7 && got->indication.asdu[2] == 0x0a &&
-          memcmp(got->indication.asdu + 3, reportOn, sizeof(reportOn)) == 0,
+          Dc_memcmp(got->indication.asdu + 3, reportOn, sizeof(reportOn)) == 0,
           "and the plug reports that it is on again");
     CHECK(s_test.plug.stats.sendsRefused == 0, "the stack took every frame the plug sent");
 }
@@ -430,7 +430,7 @@ static void testComesBack(void)
 
     Dev_LedvancePlug(&profile);
     Sim_InitNode(&s_test.plugNode, TEST_PLUG_IEEE);
-    memset(&start, 0, sizeof(start));
+    Dc_memset(&start, 0, sizeof(start));
     start.radio = LoopbackRadio_Seam(&s_test.plugNode.radio);
     start.channelMask = (uint32_t)1 << TEST_CHANNEL;
     start.entropy = testEntropy;

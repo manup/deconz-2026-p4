@@ -8,7 +8,7 @@
  *
  */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "dev_ledvance_plug.h"
 
 #define DEV_PLUG_DEVICE_ID 0x010a      /* the Home Automation smart plug */
@@ -129,9 +129,9 @@ static void devPlugEndpoints(DevProfile *profile)
     plug->deviceId = DEV_PLUG_DEVICE_ID;
     plug->deviceVersion = 1;
     plug->inputClusterCount = (uint8_t)(sizeof(s_inputClusters) / sizeof(s_inputClusters[0]));
-    memcpy(plug->inputClusters, s_inputClusters, sizeof(s_inputClusters));
+    Dc_memcpy(plug->inputClusters, s_inputClusters, sizeof(s_inputClusters));
     plug->outputClusterCount = (uint8_t)(sizeof(s_outputClusters) / sizeof(s_outputClusters[0]));
-    memcpy(plug->outputClusters, s_outputClusters, sizeof(s_outputClusters));
+    Dc_memcpy(plug->outputClusters, s_outputClusters, sizeof(s_outputClusters));
 
     greenPower->endpoint = DEV_GP_ENDPOINT;
     greenPower->profileId = DEV_GP_PROFILE;
@@ -145,7 +145,7 @@ void Dev_LedvancePlug(DevProfile *profile)
     DevCluster *cluster;
     uint8_t summation[6] = { 0xd2, 0x04, 0, 0, 0, 0 };
 
-    memset(profile, 0, sizeof(*profile));
+    Dc_memset(profile, 0, sizeof(*profile));
     profile->name = "LEDVANCE PLUG EU EM T";
     profile->role = ZB_STACK_ROUTER;
     profile->manufacturerCode = DEV_PLUG_MANUFACTURER_CODE;

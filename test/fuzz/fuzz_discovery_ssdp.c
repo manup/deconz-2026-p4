@@ -14,7 +14,7 @@
    datagram that begins as an M-SEARCH names any. The answer to each target it names, for an
    identity and an address drawn from the input, fits a datagram and ends its head. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "fuzz.h"
 #include "discovery_ssdp.h"
 
@@ -35,8 +35,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         size = FUZZ_DATAGRAM_MAX;
 
     Fuzz_Begin(&in, data, size);
-    memset(&identity, 0, sizeof(identity));
-    memset(&address, 0, sizeof(address));
+    Dc_memset(&identity, 0, sizeof(identity));
+    Dc_memset(&address, 0, sizeof(address));
 
     for (i = 0; i < 8; i++)
         identity.bridgeId = identity.bridgeId << 8 | Fuzz_Byte(&in);
@@ -47,18 +47,18 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     address.family = PL_AF_IPV4;
     identity.httpPort = (uint16_t)(Fuzz_Byte(&in) << 8 | Fuzz_Byte(&in));
     DiscoverySsdp_UuidOf(identity.bridgeId, identity.uuid);
-    memcpy(identity.name, "Phoscon-GW", 11);
+    Dc_memcpy(identity.name, "Phoscon-GW", 11);
 
     wanted = DiscoverySsdp_Targets(DcStr_Make((const char *)data, (uint32_t)size),
                                    DcStr_Bounded(identity.uuid, sizeof(identity.uuid)));
     FUZZ_REQUIRE(wanted == 0 || wanted == DISCOVERY_SSDP_ALL || wanted == DISCOVERY_SSDP_ROOT ||
                  wanted == DISCOVERY_SSDP_UUID || wanted == DISCOVERY_SSDP_BASIC);
-    FUZZ_REQUIRE(wanted == 0 || (size >= 10 && memcmp(data, "M-SEARCH *", 10) == 0));
+    FUZZ_REQUIRE(wanted == 0 || (size >= 10 && Dc_memcmp(data, "M-SEARCH *", 10) == 0));
 
     for (i = 0; i < sizeof(targets); i++)
     {
         length = DiscoverySsdp_Answer(&identity, &address, targets[i], out, sizeof(out));
-        FUZZ_REQUIRE(length > 4 && length < sizeof(out) && memcmp(out + length - 4, "\r\n\r\n", 4) == 0);
+        FUZZ_REQUIRE(length > 4 && length < sizeof(out) && Dc_memcmp(out + length - 4, "\r\n\r\n", 4) == 0);
     }
 
     return 0;

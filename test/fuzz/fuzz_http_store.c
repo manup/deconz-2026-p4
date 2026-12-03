@@ -15,7 +15,7 @@
    octets it was written with, however often the store moved it; an id let go reads
    nothing; a write the store keeps is one that fit its room and found an entry. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "fuzz.h"
 #include "http_store.h"
 
@@ -139,7 +139,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 
     Fuzz_Begin(&in, data, size);
     HttpStore_Init(&s_store, s_memory, sizeof(s_memory));
-    memset(s_objects, 0, sizeof(s_objects));
+    Dc_memset(s_objects, 0, sizeof(s_objects));
     s_count = 0;
 
     while (!Fuzz_AtEnd(&in))

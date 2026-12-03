@@ -17,7 +17,7 @@
    ends: from any point, deadlines alone bring it to its end within three for each of
    its items. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "fuzz.h"
 #include "item_read.h"
 
@@ -80,7 +80,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
             continue;
         }
 
-        memset(&event, 0, sizeof(event));
+        Dc_memset(&event, 0, sizeof(event));
         event.type = (ItemReadEventType)(1 + (choice & 7) % 5);
         event.nowMs = nowMs;
         event.step = read.step - ((choice >> 3) & 1);
@@ -96,7 +96,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     /* deadlines alone end the visit */
     for (i = 0; ItemRead_IsRunning(&read) && i < 3 * ITEM_READ_QUEUE_MAX + 1; i++)
     {
-        memset(&event, 0, sizeof(event));
+        Dc_memset(&event, 0, sizeof(event));
         event.type = ITEM_READ_EV_DEADLINE;
         nowMs += ITEM_READ_CONFIRM_WITHIN_MS;
         event.nowMs = nowMs;

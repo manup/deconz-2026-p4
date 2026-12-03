@@ -15,7 +15,7 @@
    reserved one nor another sent request's; the count is what was taken less what
    left, and never above the capacity. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "fuzz.h"
 #include "net_flow.h"
 
@@ -72,7 +72,7 @@ static void fuzzTake(uint32_t nowMs)
     if (s_fuzz.taken == FUZZ_TAKEN_MAX)
         return;
 
-    memset(&request, 0, sizeof(request));
+    Dc_memset(&request, 0, sizeof(request));
     request.tag = (uint16_t)s_fuzz.taken;
 
     if (NetFlow_Take(&s_fuzz.flow, &request, nowMs) == DC_OK)
@@ -163,7 +163,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     uint8_t arg;
 
     Fuzz_Begin(&in, data, size);
-    memset(&s_fuzz, 0, sizeof(s_fuzz));
+    Dc_memset(&s_fuzz, 0, sizeof(s_fuzz));
     NetFlow_Init(&s_fuzz.flow);
     nowMs = 0xFFFF0000u + Fuzz_Byte(&in);
 

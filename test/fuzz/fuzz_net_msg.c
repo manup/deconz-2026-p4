@@ -17,7 +17,7 @@
    ASDU no longer than NET_ASDU_MAX, enums among their values); and what it accepts
    writes back and reads again to the same record. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "actor/message_rw.h"
 #include "fuzz.h"
 #include "net_msg.h"
@@ -217,11 +217,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     else
     {
         len = (uint32_t)size - 1;
-        memcpy(s_in, data + 1, len);
+        Dc_memcpy(s_in, data + 1, len);
     }
 
     AM_MessageInit(&msg, len, s_in);
-    memset(&first, 0, sizeof(first));
+    Dc_memset(&first, 0, sizeof(first));
 
     if (fuzzRead(kind, &msg, &first) != DC_OK)
         return 0;
@@ -238,8 +238,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     fuzzWrite(kind, &msg, &first);
     FUZZ_REQUIRE(msg.status == AM_MSG_STATUS_OK);
     AM_MessageInit(&msg, msg.pos, s_out);
-    memset(&second, 0, sizeof(second));
+    Dc_memset(&second, 0, sizeof(second));
     FUZZ_REQUIRE(fuzzRead(kind, &msg, &second) == DC_OK);
-    FUZZ_REQUIRE(memcmp(&first, &second, sizeof(first)) == 0);
+    FUZZ_REQUIRE(Dc_memcmp(&first, &second, sizeof(first)) == 0);
     return 0;
 }

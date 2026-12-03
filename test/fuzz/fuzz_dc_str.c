@@ -18,7 +18,7 @@
    a separator is its fields, one more than its separators, joined by it again. Its
    UTF-8 sequences tile it, and a whole one is the shortest form of a scalar value. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "fuzz.h"
 #include "dc_str.h"
 
@@ -49,12 +49,12 @@ static void fuzzSet(uint8_t *field, uint32_t size, DcStr value)
     DcStatus status;
     DcStr got;
 
-    memcpy(before, field, size);
+    Dc_memcpy(before, field, size);
     status = DcText_Set(field, size, value);
 
     if (fuzzPrefix(value.length) + value.length + 1 > size)
     {
-        FUZZ_REQUIRE(status == DC_ERR_NO_SPACE && memcmp(before, field, size) == 0);
+        FUZZ_REQUIRE(status == DC_ERR_NO_SPACE && Dc_memcmp(before, field, size) == 0);
         return;
     }
 
@@ -79,7 +79,7 @@ static void fuzzCompare(DcStr a, DcStr b)
         isFolded = fuzzFold(a.text[i]) == fuzzFold(b.text[i]);
 
     FUZZ_REQUIRE(DcStr_EqualCaseless(a, b) == isFolded && DcStr_EqualCaseless(b, a) == isFolded);
-    FUZZ_REQUIRE(DcStr_Equal(a, b) == (a.length == b.length && memcmp(a.text, b.text, a.length) == 0));
+    FUZZ_REQUIRE(DcStr_Equal(a, b) == (a.length == b.length && Dc_memcmp(a.text, b.text, a.length) == 0));
     FUZZ_REQUIRE(DcStr_StartsWith(a, DcStr_Make(a.text, a.length / 2)));
 }
 
@@ -106,12 +106,12 @@ static void fuzzSplit(DcStr text, char separator)
             length++;
         }
 
-        memcpy(joined + length, field.text, field.length);
+        Dc_memcpy(joined + length, field.text, field.length);
         length += field.length;
         fields++;
     }
 
-    FUZZ_REQUIRE(fields == separators + 1 && length == text.length && memcmp(joined, text.text, length) == 0);
+    FUZZ_REQUIRE(fields == separators + 1 && length == text.length && Dc_memcmp(joined, text.text, length) == 0);
 }
 
 static void fuzzUtf8(DcStr text)

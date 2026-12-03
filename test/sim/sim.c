@@ -8,7 +8,7 @@
  *
  */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "sim.h"
 
 #define SIM_RSSI_DBM -60
@@ -25,7 +25,7 @@ void Sim_InitNode(SimNode *node, uint64_t ieee)
     uint32_t i;
 
     /* what both measured RCPs report */
-    memset(&caps, 0, sizeof(caps));
+    Dc_memset(&caps, 0, sizeof(caps));
     caps.hasTransmit = 1;
     caps.psduIncludesFcs = 1;
     caps.handlesAckTimeout = 1;
@@ -70,7 +70,7 @@ static uint32_t simCollect(SimNode *from, Loopback_Sent *sent, Loopback_FrameSpe
         if (sent[i].handle == RADIO_HANDLE_NONE || sent[i].handle <= from->seen)
             continue;
 
-        memset(&spec[count], 0, sizeof(spec[count]));
+        Dc_memset(&spec[count], 0, sizeof(spec[count]));
         spec[count].len = sent[i].len;
         spec[count].bytes = sent[i].bytes;
         spec[count].rssiDbm = SIM_RSSI_DBM;
@@ -147,7 +147,7 @@ DcStatus Sim_StartRouter(SimDevice *device, SimAir *air, uint64_t ieee, uint32_t
 {
     Zb_StackConfig cfg;
 
-    memset(device, 0, sizeof(*device));
+    Dc_memset(device, 0, sizeof(*device));
     Sim_InitNode(&device->node, ieee);
     Sim_AddNode(air, &device->node);
 

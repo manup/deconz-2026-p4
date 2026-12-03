@@ -12,7 +12,7 @@
    talk, and every request the network takes ends in exactly one confirm, whatever
    becomes of it. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "harness.h"
 #include "net.h"
 #include "net_save.h"
@@ -77,7 +77,7 @@ static void testSink(void *context, const NetEvent *event)
 
 static void testSetUp(int withRouter)
 {
-    memset(&s_test, 0, sizeof(s_test));
+    Dc_memset(&s_test, 0, sizeof(s_test));
     Sim_InitAir(&s_test.air);
     Sim_InitNode(&s_test.coordinator, TEST_COORDINATOR_IEEE);
     Sim_AddNode(&s_test.air, &s_test.coordinator);
@@ -87,7 +87,7 @@ static void testSetUp(int withRouter)
     s_test.config.channel = TEST_CHANNEL;
     s_test.config.panId = TEST_PAN_ID;
     s_test.config.entropy = Sim_Entropy;
-    memset(s_test.config.linkKeySeed, 0x5E, NET_KEY_OCTETS);
+    Dc_memset(s_test.config.linkKeySeed, 0x5E, NET_KEY_OCTETS);
     s_test.config.endpointCount = 1;
     s_test.config.endpoints[0].endpoint = 0x01;
     s_test.config.endpoints[0].profileId = 0x0104;
@@ -159,7 +159,7 @@ static NetDataRequest testNodeDescRequest(uint16_t tag, uint16_t nwk, uint8_t se
 {
     NetDataRequest request;
 
-    memset(&request, 0, sizeof(request));
+    Dc_memset(&request, 0, sizeof(request));
     request.tag = tag;
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = nwk;
@@ -210,10 +210,10 @@ static void testComesUp(void)
     NetDataRequest request;
 
     testSetUp(0);
-    memset(s_test.config.linkKeySeed, 0, NET_KEY_OCTETS);
+    Dc_memset(s_test.config.linkKeySeed, 0, NET_KEY_OCTETS);
     CHECK(Net_Start(&s_test.net, &s_test.config, s_test.nowMs) == DC_ERR_INVALID,
           "a new network is refused without a link-key seed the caller keeps");
-    memset(s_test.config.linkKeySeed, 0x5E, NET_KEY_OCTETS);
+    Dc_memset(s_test.config.linkKeySeed, 0x5E, NET_KEY_OCTETS);
     CHECK(Net_Start(&s_test.net, &s_test.config, s_test.nowMs) == DC_OK, "the coordinator starts on a simulated radio");
     CHECK(Net_State(&s_test.net) == NET_STATE_STARTING, "and says it is starting");
     CHECK(Net_Start(&s_test.net, &s_test.config, s_test.nowMs) == DC_ERR_STATE, "a second start is refused");

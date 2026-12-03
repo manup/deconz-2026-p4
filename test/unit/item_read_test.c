@@ -13,7 +13,7 @@
    confirm and the answer waited for, three attempts, a request the network did not
    take, an answer ahead of its confirm, and an attribute the device has not. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "harness.h"
 #include "item_read.h"
 
@@ -25,7 +25,7 @@ static void testEvent(ItemReadEventType type, uint32_t step)
 {
     ItemReadEvent event;
 
-    memset(&event, 0, sizeof(event));
+    Dc_memset(&event, 0, sizeof(event));
     event.type = type;
     event.nowMs = s_nowMs;
     event.step = step;
@@ -36,7 +36,7 @@ static void testAnswer(int isUnsupported)
 {
     ItemReadEvent event;
 
-    memset(&event, 0, sizeof(event));
+    Dc_memset(&event, 0, sizeof(event));
     event.type = ITEM_READ_EV_ANSWERED;
     event.nowMs = s_nowMs;
     event.step = s_read.step;
@@ -50,9 +50,9 @@ static void testDue(void)
     DeviceItem beside;
     ModelItem item;
 
-    memset(&ddf, 0, sizeof(ddf));
-    memset(&item, 0, sizeof(item));
-    memset(&beside, 0, sizeof(beside));
+    Dc_memset(&ddf, 0, sizeof(ddf));
+    Dc_memset(&item, 0, sizeof(item));
+    Dc_memset(&beside, 0, sizeof(beside));
     beside.ddf = &ddf;
     ddf.refreshInterval = -1;
     CHECK(!ItemRead_IsDue(&item, &beside, 1000), "no read function: never");

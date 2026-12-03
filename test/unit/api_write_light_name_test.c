@@ -13,7 +13,6 @@
    echoed as the body wrote it; its errors at the light's address, of HTTP 200 but a light not
    known and a body of no name. */
 
-#include <string.h>
 #include "harness.h"
 #include "harness_atoms.h"
 #include "harness_rest.h"

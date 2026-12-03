@@ -12,7 +12,7 @@
    Python's hashlib.scrypt of the same salt text, and checked by its parameters as deCONZ v2 reads
    them. The codes and salts are made up. Without an OpenSSL, nothing is hashed or checked. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "harness.h"
 #include "tls.h"
 #include "core_alarm.h"
@@ -28,7 +28,7 @@ static void testHashed(void)
     uint32_t length;
 
     length = CoreAlarm_HashWith(DC_STR("1234"), DC_STR("c2FsdHNhbHRzYWx0c2FsdA"), 1024, 8, 16, out, sizeof(out));
-    CHECK(length == sizeof(s_deconz) - 1 && memcmp(out, s_deconz, length) == 0,
+    CHECK(length == sizeof(s_deconz) - 1 && Dc_memcmp(out, s_deconz, length) == 0,
           "a code of deCONZ v2's parameters: the whole text as deCONZ v2 writes it");
     CHECK(CoreAlarm_HashWith(DC_STR("1234"), DC_STR("c2FsdHNhbHRzYWx0c2FsdA"), 1024, 8, 16, out, 100) == 0,
           "no room: none");
@@ -42,7 +42,7 @@ static void testHashed(void)
           "no p, an empty salt, no $scrypt, an empty code: no");
 
     length = CoreAlarm_Hash(0, DC_STR("0000"), out, sizeof(out));
-    CHECK(length == sizeof(s_deconz) - 1 && memcmp(out, "$scrypt$N=1024$r=8$p=16$", 24) == 0 && out[46] == '$' &&
+    CHECK(length == sizeof(s_deconz) - 1 && Dc_memcmp(out, "$scrypt$N=1024$r=8$p=16$", 24) == 0 && out[46] == '$' &&
               CoreAlarm_Verify(0, DcStr_Make(out, length), DC_STR("0000")),
           "a code of a drawn salt: 22 characters of it, and it checks");
 }

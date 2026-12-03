@@ -17,7 +17,7 @@
    an id or room in the pool left; a find answers what the list does; the counters
    agree with the list. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "fuzz.h"
 #include "dc_atom.h"
 
@@ -45,7 +45,7 @@ static FuzzAtom *fuzzListed(const char *text, uint32_t length, uint32_t count)
 
     for (i = 0; i < count; i++)
     {
-        if (s_list[i].length == length && memcmp(s_list[i].text, text, length) == 0)
+        if (s_list[i].length == length && Dc_memcmp(s_list[i].text, text, length) == 0)
             return &s_list[i];
     }
 
@@ -75,7 +75,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     Fuzz_Begin(&in, data + 1, size - 1);
     poolSize = 2 + (uint32_t)Fuzz_Byte(&in) * 2;
     FUZZ_REQUIRE(DcAtoms_Init(&atoms, s_pool, poolSize, s_offsets, s_slots, slotCount, 0) == DC_OK);
-    memset(s_long, 'z', sizeof(s_long));
+    Dc_memset(s_long, 'z', sizeof(s_long));
 
     for (op = 0; op < FUZZ_ATOM_OPS && !Fuzz_AtEnd(&in); op++)
     {
@@ -124,7 +124,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         else
         {
             FUZZ_REQUIRE(status == DC_OK && id == count + 1);
-            memcpy(s_list[count].text, text, length);
+            Dc_memcpy(s_list[count].text, text, length);
             s_list[count].length = length;
             s_list[count].id = id;
             count++;

@@ -12,7 +12,7 @@
    the state last written comes back to, keys matched by sequence number; a start's
    jump, and its refusal near the last counter. The keys are made up. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "harness.h"
 #include "net_save.h"
 
@@ -24,8 +24,8 @@ static Zb_State s_now;
 /* Two network keys and a link key written; now as written. */
 static void testSetUp(void)
 {
-    memset(&s_written, 0, sizeof(s_written));
-    memset(&s_now, 0, sizeof(s_now));
+    Dc_memset(&s_written, 0, sizeof(s_written));
+    Dc_memset(&s_now, 0, sizeof(s_now));
     s_written.keyCount = 2;
     s_written.keys[0].keySeqNumber = 0;
     s_written.keys[0].outgoingFrameCounter = 1000;

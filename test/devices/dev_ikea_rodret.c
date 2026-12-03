@@ -8,7 +8,7 @@
  *
  */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "dev_ikea_rodret.h"
 
 #define DEV_RODRET_DEVICE_ID 0x0820     /* the Home Automation non-colour controller */
@@ -34,7 +34,7 @@ void Dev_IkeaRodret(DevProfile *profile)
     DevCluster *cluster;
     uint8_t octet;
 
-    memset(profile, 0, sizeof(*profile));
+    Dc_memset(profile, 0, sizeof(*profile));
     profile->name = "IKEA RODRET Dimmer";
     profile->role = ZB_STACK_END_DEVICE;
     profile->manufacturerCode = DEV_RODRET_MANUFACTURER_CODE;
@@ -44,9 +44,9 @@ void Dev_IkeaRodret(DevProfile *profile)
     endpoint->deviceId = DEV_RODRET_DEVICE_ID;
     endpoint->deviceVersion = 1;
     endpoint->inputClusterCount = (uint8_t)(sizeof(s_inputClusters) / sizeof(s_inputClusters[0]));
-    memcpy(endpoint->inputClusters, s_inputClusters, sizeof(s_inputClusters));
+    Dc_memcpy(endpoint->inputClusters, s_inputClusters, sizeof(s_inputClusters));
     endpoint->outputClusterCount = (uint8_t)(sizeof(s_outputClusters) / sizeof(s_outputClusters[0]));
-    memcpy(endpoint->outputClusters, s_outputClusters, sizeof(s_outputClusters));
+    Dc_memcpy(endpoint->outputClusters, s_outputClusters, sizeof(s_outputClusters));
 
     cluster = devRodretCluster(profile, 0x0000);
     cluster->attributeCount = 3;

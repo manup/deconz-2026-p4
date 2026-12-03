@@ -15,7 +15,7 @@
    Held: a refused read leaves the state empty; an accepted one is within the stack's
    bounds, and writes back and reads again to the same bytes. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "fuzz.h"
 #include "net_state_db.h"
 
@@ -142,7 +142,7 @@ static void fuzzRequireEmpty(const NetSaved *saved)
 {
     static const NetSaved empty;
 
-    FUZZ_REQUIRE(memcmp(saved, &empty, sizeof(empty)) == 0);
+    FUZZ_REQUIRE(Dc_memcmp(saved, &empty, sizeof(empty)) == 0);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
@@ -154,7 +154,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     if (!s_db)
     {
         FUZZ_REQUIRE(Sql_Init() == DC_OK && Sql_Open(":memory:", &s_db) == DC_OK);
-        memset(&written, 0, sizeof(written));
+        Dc_memset(&written, 0, sizeof(written));
         FUZZ_REQUIRE(NetStateDb_Write(s_db, FUZZ_NET, &written) == DC_OK);
     }
 
@@ -182,6 +182,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 
     FUZZ_REQUIRE(NetStateDb_Write(s_db, FUZZ_NET_AGAIN, &s_first) == DC_OK);
     FUZZ_REQUIRE(NetStateDb_Read(s_db, FUZZ_NET_AGAIN, &s_second) == DC_OK);
-    FUZZ_REQUIRE(memcmp(&s_first, &s_second, sizeof(s_first)) == 0);
+    FUZZ_REQUIRE(Dc_memcmp(&s_first, &s_second, sizeof(s_first)) == 0);
     return 0;
 }

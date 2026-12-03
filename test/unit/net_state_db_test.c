@@ -11,7 +11,7 @@
 /* src/net/net_state_db: a full state comes back byte for byte, networks keep apart,
    and rows that are not a state are refused whole. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "harness.h"
 #include "net_state_db.h"
 
@@ -24,7 +24,7 @@ static void testFill(NetSaved *saved)
     Zb_State *s = &saved->state;
     uint32_t i;
 
-    memset(saved, 0, sizeof(*saved));
+    Dc_memset(saved, 0, sizeof(*saved));
     saved->channel = 12;
 
     for (i = 0; i < NET_KEY_OCTETS; i++)
@@ -56,7 +56,7 @@ static void testFill(NetSaved *saved)
         s->keys[i].keySeqNumber = (uint8_t)i;
         s->keys[i].outgoingFrameCounter = 0xFFFF0000u + i;
         s->keys[i].keyPresent = 1;
-        memset(s->keys[i].key, (int)(0xA0 + i), NET_KEY_OCTETS);
+        Dc_memset(s->keys[i].key, (uint8_t)(0xA0 + i), NET_KEY_OCTETS);
     }
 
     for (i = 0; i < s->windowCount; i++)
@@ -76,7 +76,7 @@ static void testFill(NetSaved *saved)
         s->pairs[i].outgoingFrameCounter = 50 + i;
         s->pairs[i].featuresCapabilities = 0x0F;
         s->pairs[i].keyPresent = 1;
-        memset(s->pairs[i].linkKey, (int)i, NET_KEY_OCTETS);
+        Dc_memset(s->pairs[i].linkKey, (uint8_t)i, NET_KEY_OCTETS);
     }
 
     for (i = 0; i < s->childCount; i++)
@@ -94,7 +94,7 @@ static void testRoundTrip(SqlDb *db)
     CHECK(NetStateDb_Read(db, 0, &s_read) == DC_ERR_NOT_FOUND, "an empty database holds no network");
     CHECK(NetStateDb_Write(db, 0, &s_saved) == DC_OK, "a state with every table full is written");
     CHECK(NetStateDb_Read(db, 0, &s_read) == DC_OK, "and read");
-    CHECK(memcmp(&s_saved, &s_read, sizeof(s_saved)) == 0, "byte for byte, keys, counters and all");
+    CHECK(Dc_memcmp(&s_saved, &s_read, sizeof(s_saved)) == 0, "byte for byte, keys, counters and all");
 
     s_saved.state.pairCount = 3;
     s_saved.state.panId = 0x1111;

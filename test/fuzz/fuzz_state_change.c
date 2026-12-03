@@ -17,7 +17,7 @@
    its own end; and a change ends: from any point, deadlines alone end it by its
    timeout. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "fuzz.h"
 #include "state_change.h"
 
@@ -71,7 +71,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     uint8_t choice;
 
     Fuzz_Begin(&in, data, size);
-    memset(&spec, 0, sizeof(spec));
+    Dc_memset(&spec, 0, sizeof(spec));
     nowMs = (uint32_t)Fuzz_Byte(&in) << 24;
     count = Fuzz_Byte(&in) % (STATE_CHANGE_TARGET_MAX + 1);
     spec.targetCount = count;
@@ -107,12 +107,12 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
             if (!StateChange_IsSentOnce(&change))
                 StateChange_DropTargets(&change);
 
-            memset(&action, 0, sizeof(action));
+            Dc_memset(&action, 0, sizeof(action));
             fuzzCheck(&change, &action, before, STATE_CHANGE_EV_TURN);
             continue;
         }
 
-        memset(&event, 0, sizeof(event));
+        Dc_memset(&event, 0, sizeof(event));
         event.type = (StateChangeEventType)(1 + choice % 8);
         event.nowMs = nowMs;
         event.target = (choice >> 3) % (STATE_CHANGE_TARGET_MAX + 1);
@@ -130,7 +130,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         uint32_t atMs;
 
         FUZZ_REQUIRE(StateChange_Deadline(&change, &atMs));
-        memset(&event, 0, sizeof(event));
+        Dc_memset(&event, 0, sizeof(event));
         event.type = STATE_CHANGE_EV_DEADLINE;
         event.nowMs = change.endMs;
         before = change.result;

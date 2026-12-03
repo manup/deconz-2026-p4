@@ -13,7 +13,7 @@
    Held: the digest does not depend on how the octets are split between updates, and
    an update of none changes nothing. The digest's value against FIPS 180 is unit.base's. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "fuzz.h"
 #include "dc_digest.h"
 
@@ -62,6 +62,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 
     DcSha1_Update(&sha, octets, 0);
     DcSha1_Final(&sha, parts);
-    FUZZ_REQUIRE(memcmp(whole, parts, DC_SHA1_SIZE) == 0);
+    FUZZ_REQUIRE(Dc_memcmp(whole, parts, DC_SHA1_SIZE) == 0);
     return 0;
 }

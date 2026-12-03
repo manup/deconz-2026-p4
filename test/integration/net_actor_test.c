@@ -13,7 +13,7 @@
    starts it, takes the client's requests, confirms a malformed one at once, and
    stops when the supervisor stops it. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "u_threads.h"
 #include "harness.h"
 #include "dc_log.h"
@@ -63,7 +63,7 @@ static void testSendRequests(void)
     NetDataRequest request;
     NetPermitJoin permit;
 
-    memset(&request, 0, sizeof(request));
+    Dc_memset(&request, 0, sizeof(request));
     request.tag = TEST_TAG_BROADCAST;
     request.dstAddrMode = NET_ADDR_MODE_NWK;
     request.dstAddress = 0xFFFC;
@@ -183,7 +183,7 @@ static int testStart(void)
     struct am_message_queue *core;
     struct am_message_queue *client;
 
-    memset(&config, 0, sizeof(config));
+    Dc_memset(&config, 0, sizeof(config));
     Sim_InitNode(&s_test.radio, 0x00212EFFFF112233u);
     config.client = TEST_CLIENT;
     config.net.radio = LoopbackRadio_Seam(&s_test.radio.radio);

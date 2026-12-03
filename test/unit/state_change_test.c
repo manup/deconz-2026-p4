@@ -15,7 +15,7 @@
    verify, a change that verifies first, a move's long wait, targets given up, and one
    ended from outside. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "harness.h"
 #include "state_change.h"
 
@@ -27,7 +27,7 @@ static void testEvent(StateChangeEventType type)
 {
     StateChangeEvent event;
 
-    memset(&event, 0, sizeof(event));
+    Dc_memset(&event, 0, sizeof(event));
     event.type = type;
     event.nowMs = s_nowMs;
     StateChange_Handle(&s_change, &event, &s_action);
@@ -37,7 +37,7 @@ static void testHeard(uint32_t target, int isSynced)
 {
     StateChangeEvent event;
 
-    memset(&event, 0, sizeof(event));
+    Dc_memset(&event, 0, sizeof(event));
     event.type = STATE_CHANGE_EV_HEARD;
     event.nowMs = s_nowMs;
     event.target = target;
@@ -49,7 +49,7 @@ static void testWritten(uint32_t target, uint8_t status)
 {
     StateChangeEvent event;
 
-    memset(&event, 0, sizeof(event));
+    Dc_memset(&event, 0, sizeof(event));
     event.type = STATE_CHANGE_EV_WRITTEN;
     event.nowMs = s_nowMs;
     event.target = target;
@@ -62,7 +62,7 @@ static void testStartAs(uint32_t count, int isReadable, int isVerifyFirst, uint3
     StateChangeSpec spec;
     uint32_t i;
 
-    memset(&spec, 0, sizeof(spec));
+    Dc_memset(&spec, 0, sizeof(spec));
     spec.targetCount = count;
     spec.isVerifyFirst = isVerifyFirst;
     spec.stateTimeoutMs = stateTimeoutMs;
@@ -227,7 +227,7 @@ static void testSends(void)
     StateChangeSpec spec;
     StateChangeEvent event;
 
-    memset(&spec, 0, sizeof(spec));
+    Dc_memset(&spec, 0, sizeof(spec));
     spec.targetCount = 1;
     spec.isReadable[0] = 1;
     spec.isBySend[0] = 1;
@@ -270,7 +270,7 @@ static void testSends(void)
 
     StateChange_Start(&s_change, &spec, s_nowMs);
     testEvent(STATE_CHANGE_EV_TURN);
-    memset(&event, 0, sizeof(event));
+    Dc_memset(&event, 0, sizeof(event));
     event.type = STATE_CHANGE_EV_SEND_STATUS;
     event.target = 0;
     event.status = 0x81;
@@ -285,7 +285,7 @@ static void testMove(void)
 {
     StateChangeSpec spec;
 
-    memset(&spec, 0, sizeof(spec));
+    Dc_memset(&spec, 0, sizeof(spec));
     spec.targetCount = 1;
     spec.isReadable[0] = 1;
     spec.isBySend[0] = 1;
@@ -322,7 +322,7 @@ static void testDropTargets(void)
 {
     StateChangeSpec spec;
 
-    memset(&spec, 0, sizeof(spec));
+    Dc_memset(&spec, 0, sizeof(spec));
     spec.targetCount = 2;
     spec.isBySend[0] = 1;
     spec.isBySend[1] = 1;
@@ -340,7 +340,7 @@ static void testDropTargets(void)
     CHECK(s_change.result == STATE_CHANGE_FINISHED && StateChange_IsSentOnce(&s_change),
           "both out: finished, nothing to verify");
 
-    memset(&spec, 0, sizeof(spec));
+    Dc_memset(&spec, 0, sizeof(spec));
     spec.targetCount = 1;
     StateChange_Start(&s_change, &spec, s_nowMs);
     StateChange_DropTargets(&s_change);
@@ -353,7 +353,7 @@ static void testEnd(void)
 
     testStart(1, 0);
     testEvent(STATE_CHANGE_EV_TURN);
-    memset(&event, 0, sizeof(event));
+    Dc_memset(&event, 0, sizeof(event));
     event.type = STATE_CHANGE_EV_END;
     event.result = STATE_CHANGE_CANCELLED;
     StateChange_Handle(&s_change, &event, &s_action);

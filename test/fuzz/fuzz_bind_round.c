@@ -21,7 +21,7 @@
    and to another group; a running round always has a deadline;
    and a round ends: from any point, deadlines alone bring it back to READY within two. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "fuzz.h"
 #include "bind_round.h"
 
@@ -39,9 +39,9 @@ static void fuzzDdf(void)
 {
     uint32_t i;
 
-    memset(s_reports, 0, sizeof(s_reports));
-    memset(s_bindings, 0, sizeof(s_bindings));
-    memset(&s_ddf, 0, sizeof(s_ddf));
+    Dc_memset(s_reports, 0, sizeof(s_reports));
+    Dc_memset(s_bindings, 0, sizeof(s_bindings));
+    Dc_memset(&s_ddf, 0, sizeof(s_ddf));
 
     for (i = 0; i < 10; i++)
     {
@@ -108,7 +108,7 @@ static void fuzzTable(FuzzInput *in, ZdpCodecBindTable *table)
     uint8_t byte;
     uint32_t i;
 
-    memset(table, 0, sizeof(*table));
+    Dc_memset(table, 0, sizeof(*table));
     byte = Fuzz_Byte(in);
     table->status = 0;
 
@@ -155,7 +155,7 @@ static uint32_t fuzzConfig(FuzzInput *in, const BindRound *bind, ZclCodecReporti
 
     for (i = 0; i < count; i++)
     {
-        memset(&records[i], 0, sizeof(records[i]));
+        Dc_memset(&records[i], 0, sizeof(records[i]));
         byte = Fuzz_Byte(in);
         records[i].attributeId = (uint16_t)(0x0500 + byte % 12);
 
@@ -288,7 +288,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 
     for (i = 0; i < FUZZ_BIND_EVENTS && !Fuzz_AtEnd(&in); i++)
     {
-        memset(&event, 0, sizeof(event));
+        Dc_memset(&event, 0, sizeof(event));
         byte = Fuzz_Byte(&in);
         event.type = (BindRoundEventType)(1 + byte % 10);
 
@@ -334,7 +334,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     /* deadlines alone end a running round */
     for (i = 0; i < 2 && BindRound_IsRunning(&bind); i++)
     {
-        memset(&event, 0, sizeof(event));
+        Dc_memset(&event, 0, sizeof(event));
         event.type = BIND_ROUND_EV_DEADLINE;
         nowMs += BIND_ROUND_CONFIRM_WITHIN_MS;
         event.nowMs = nowMs;

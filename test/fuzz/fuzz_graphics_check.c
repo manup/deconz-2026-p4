@@ -13,7 +13,7 @@
    Held: the verdict and the SHA-1 are the same whatever the pieces, the first input octet
    choosing their size; nothing is read past what is fed; a verdict once given stays. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "fuzz.h"
 #include "graphics_check.h"
 
@@ -54,7 +54,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         at += n;
     }
 
-    FUZZ_REQUIRE(GraphicsCheck_Finish(&whole, a) == GraphicsCheck_Finish(&pieces, b) && memcmp(a, b, sizeof(a)) == 0);
+    FUZZ_REQUIRE(GraphicsCheck_Finish(&whole, a) == GraphicsCheck_Finish(&pieces, b) && Dc_memcmp(a, b, sizeof(a)) == 0);
 
     return 0;
 }

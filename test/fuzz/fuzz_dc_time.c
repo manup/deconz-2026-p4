@@ -15,7 +15,6 @@
    with any milliseconds and a Z, reads back as itself; one read back to the second, as
    written, without its milliseconds. */
 
-#include <string.h>
 #include "fuzz.h"
 #include "dc_time.h"
 

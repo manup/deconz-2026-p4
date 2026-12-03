@@ -17,7 +17,7 @@
    start; and the interview ends: from any point, deadlines alone fail it within a
    bounded number of steps. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "fuzz.h"
 #include "interview.h"
 
@@ -71,7 +71,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 
     for (i = 0; i < FUZZ_INTERVIEW_EVENTS && !Fuzz_AtEnd(&in); i++)
     {
-        memset(&event, 0, sizeof(event));
+        Dc_memset(&event, 0, sizeof(event));
         byte = Fuzz_Byte(&in);
         event.type = (InterviewEventType)(1 + byte % 6);
         nowMs += Fuzz_Byte(&in) * 100u;
@@ -93,7 +93,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 
     for (i = 0; i < FUZZ_INTERVIEW_ENDS_WITHIN && !fuzzIsFinished(&interview); i++)
     {
-        memset(&event, 0, sizeof(event));
+        Dc_memset(&event, 0, sizeof(event));
         event.type = INTERVIEW_EV_DEADLINE;
         nowMs += INTERVIEW_CONFIRM_WITHIN_MS;
         event.nowMs = nowMs;
