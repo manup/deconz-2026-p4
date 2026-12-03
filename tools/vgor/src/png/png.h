@@ -66,8 +66,8 @@ typedef struct PngWriter
 uint32_t Png_ArenaSize(uint32_t width, int hasAlpha);
 
 /* Writes the signature and IHDR. DC_ERR_INVALID for a width or height of 0 or above
-   PNG_SIDE_MAX, or a width whose memory does not fit a uint32_t; DC_ERR_NO_SPACE when the
-   arena cannot give Png_ArenaSize. */
+   PNG_SIDE_MAX, a width whose memory does not fit a uint32_t, or no sink; DC_ERR_NO_SPACE
+   when the arena cannot give Png_ArenaSize. */
 DcStatus Png_Begin(PngWriter *writer, uint32_t width, uint32_t height, int hasAlpha, Arena *arena,
                    PngSink sink, void *context);
 /* row is width * 3 octets, or 4 with alpha, top row first. DC_ERR_STATE when every row has

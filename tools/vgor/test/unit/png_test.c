@@ -103,16 +103,15 @@ static void testFillRow(const TestImage *image, uint32_t y)
     }
 }
 
-static int testWrite(const TestImage *image)
+static int testWrite(const TestImage *image, Arena *arena)
 {
     PngWriter writer;
     uint32_t y;
 
-    Arena_Reset(&s_writerArena);
+    Arena_Reset(arena);
     s_file.length = 0;
 
-    if (Png_Begin(&writer, image->width, image->height, image->hasAlpha, &s_writerArena, PngDecode_Gather,
-                  &s_file) != DC_OK)
+    if (Png_Begin(&writer, image->width, image->height, image->hasAlpha, arena, PngDecode_Gather, &s_file) != DC_OK)
         return 0;
 
     for (y = 0; y < image->height; y++)
@@ -123,11 +122,12 @@ static int testWrite(const TestImage *image)
             return 0;
     }
 
-    return Png_End(&writer) == DC_OK && s_writerArena.used == Png_ArenaSize(image->width, image->hasAlpha);
+    return Png_End(&writer) == DC_OK && arena->used == Png_ArenaSize(image->width, image->hasAlpha);
 }
 
-/* The image written, read back and held to the pixels given. */
-static int testRoundTrip(const TestImage *image, PngDecoded *decoded)
+/* The image written with memory from arena, read back and held to the pixels given, in
+   IDAT chunks all full but the last. */
+static int testRoundTripIn(const TestImage *image, Arena *arena, PngDecoded *decoded)
 {
     uint32_t rowLength = image->width * 3;
     const char *fault;
@@ -136,7 +136,7 @@ static int testRoundTrip(const TestImage *image, PngDecoded *decoded)
     if (image->hasAlpha)
         rowLength = image->width * 4;
 
-    if (!testWrite(image))
+    if (!testWrite(image, arena))
     {
         CHECK(0, image->what);
         return 0;
@@ -154,6 +154,8 @@ static int testRoundTrip(const TestImage *image, PngDecoded *decoded)
 
     CHECK(decoded->width == image->width && decoded->height == image->height, image->what);
     CHECK(decoded->hasAlpha == image->hasAlpha, image->what);
+    CHECK(decoded->idatLongest <= PNG_IDAT_SIZE, image->what);
+    CHECK(decoded->idatLength == (decoded->idatCount - 1) * PNG_IDAT_SIZE + decoded->idatLast, image->what);
 
     for (y = 0; y < image->height; y++)
     {
@@ -167,6 +169,11 @@ static int testRoundTrip(const TestImage *image, PngDecoded *decoded)
     }
 
     return 1;
+}
+
+static int testRoundTrip(const TestImage *image, PngDecoded *decoded)
+{
+    return testRoundTripIn(image, &s_writerArena, decoded);
 }
 
 static void testImages(void)
@@ -188,17 +195,24 @@ static void testImages(void)
         { "a tall narrow one", 3, 2000, 1, TEST_NOISE },
         { "tiles that repeat far back", 1000, 40, 0, TEST_TILES }
     };
+    uint32_t filters[PNG_DECODE_FILTER_TYPES] = { 0 };
     PngDecoded decoded;
     uint32_t i;
+    uint32_t filter;
     int isRead = 1;
 
     for (i = 0; i < sizeof(images) / sizeof(images[0]); i++)
     {
         if (!testRoundTrip(&images[i], &decoded))
             isRead = 0;
+
+        for (filter = 0; filter < PNG_DECODE_FILTER_TYPES; filter++)
+            filters[filter] += decoded.filters[filter];
     }
 
     CHECK(isRead, "every image read back as given");
+    CHECK(filters[0] > 0 && filters[1] > 0 && filters[2] > 0, "rows filtered by None, Sub and Up");
+    CHECK(filters[3] > 0 && filters[4] > 0, "and by Average and Paeth");
 }
 
 static void testWide(void)
@@ -224,7 +238,7 @@ static void testCompression(void)
     CHECK(decoded.idatLength <= raw / 8 * 9 + 16, "noise grown by no more than a ninth bit");
 }
 
-static DcStatus testCount(void *context, const uint8_t *octets, uint32_t length)
+static DcStatus testCountingSink(void *context, const uint8_t *octets, uint32_t length)
 {
     TestSink *sink = context;
 
@@ -238,36 +252,16 @@ static DcStatus testCount(void *context, const uint8_t *octets, uint32_t length)
     return DC_OK;
 }
 
-static int testTall(Arena *arena, uint32_t height)
-{
-    static const TestImage image = { "tall", 64, 0, 0, TEST_NOISE };
-    TestSink sink = { 0, 0, 0 };
-    PngWriter writer;
-    uint32_t y;
-
-    Arena_Reset(arena);
-
-    if (Png_Begin(&writer, image.width, height, image.hasAlpha, arena, testCount, &sink) != DC_OK)
-        return 0;
-
-    for (y = 0; y < height; y++)
-    {
-        testFillRow(&image, y);
-
-        if (Png_Row(&writer, s_row) != DC_OK)
-            return 0;
-    }
-
-    return Png_End(&writer) == DC_OK && arena->used == Png_ArenaSize(image.width, image.hasAlpha);
-}
-
 static void testMemory(void)
 {
+    static const TestImage shortImage = { "10 rows in an arena of just the size", 64, 10, 0, TEST_NOISE };
+    static const TestImage tallImage = { "5000 rows in the same", 64, 5000, 0, TEST_NOISE };
+    PngDecoded decoded;
     Arena arena;
 
     CHECK(Arena_Init(&arena, s_writerStorage, Png_ArenaSize(64, 0)) == DC_OK, "an arena of just the size");
-    CHECK(testTall(&arena, 10), "10 rows written in it");
-    CHECK(testTall(&arena, 5000), "and 5000, the window slid many times");
+    CHECK(testRoundTripIn(&shortImage, &arena, &decoded), "10 rows written in it");
+    CHECK(testRoundTripIn(&tallImage, &arena, &decoded), "and 5000, the window slid many times");
     CHECK(Png_ArenaSize(2048, 1) < 300u * 1024u, "a picture 2048 wide in less than 300 KiB");
 }
 
@@ -278,20 +272,20 @@ static void testRefusals(void)
     Arena small;
 
     Arena_Reset(&s_writerArena);
-    CHECK(Png_Begin(&writer, 0, 1, 0, &s_writerArena, testCount, &sink) == DC_ERR_INVALID, "no width");
-    CHECK(Png_Begin(&writer, 1, 0, 0, &s_writerArena, testCount, &sink) == DC_ERR_INVALID, "no height");
-    CHECK(Png_Begin(&writer, PNG_SIDE_MAX + 1, 1, 0, &s_writerArena, testCount, &sink) == DC_ERR_INVALID,
+    CHECK(Png_Begin(&writer, 0, 1, 0, &s_writerArena, testCountingSink, &sink) == DC_ERR_INVALID, "no width");
+    CHECK(Png_Begin(&writer, 1, 0, 0, &s_writerArena, testCountingSink, &sink) == DC_ERR_INVALID, "no height");
+    CHECK(Png_Begin(&writer, PNG_SIDE_MAX + 1, 1, 0, &s_writerArena, testCountingSink, &sink) == DC_ERR_INVALID,
           "a width past PNG's");
-    CHECK(Png_Begin(&writer, 1, PNG_SIDE_MAX + 1, 0, &s_writerArena, testCount, &sink) == DC_ERR_INVALID,
+    CHECK(Png_Begin(&writer, 1, PNG_SIDE_MAX + 1, 0, &s_writerArena, testCountingSink, &sink) == DC_ERR_INVALID,
           "a height past PNG's");
-    CHECK(Png_Begin(&writer, PNG_SIDE_MAX, 1, 1, &s_writerArena, testCount, &sink) == DC_ERR_INVALID,
+    CHECK(Png_Begin(&writer, PNG_SIDE_MAX, 1, 1, &s_writerArena, testCountingSink, &sink) == DC_ERR_INVALID,
           "a row whose memory overflows");
     CHECK(Png_ArenaSize(0x40000000u, 0) == 0, "nor that of a row of 3 GiB");
     CHECK(Png_Begin(&writer, 1, 1, 0, &s_writerArena, 0, &sink) == DC_ERR_INVALID, "no sink");
     CHECK(sink.calls == 0 && s_writerArena.used == 0, "none of them wrote or took memory");
 
     CHECK(Arena_Init(&small, s_writerStorage, Png_ArenaSize(64, 1) - 1) == DC_OK, "an arena an octet short");
-    CHECK(Png_Begin(&writer, 64, 1, 1, &small, testCount, &sink) == DC_ERR_NO_SPACE, "is refused");
+    CHECK(Png_Begin(&writer, 64, 1, 1, &small, testCountingSink, &sink) == DC_ERR_NO_SPACE, "is refused");
     CHECK(sink.calls == 0, "before anything is written");
 }
 
@@ -302,7 +296,7 @@ static void testRows(void)
 
     Arena_Reset(&s_writerArena);
     Dc_memset(s_row, 0x55, 8 * 3);
-    CHECK(Png_Begin(&writer, 8, 2, 0, &s_writerArena, testCount, &sink) == DC_OK, "a writer of two rows");
+    CHECK(Png_Begin(&writer, 8, 2, 0, &s_writerArena, testCountingSink, &sink) == DC_OK, "a writer of two rows");
     CHECK(Png_Row(&writer, s_row) == DC_OK && Png_Row(&writer, s_row) == DC_OK, "takes two");
     CHECK(Png_Row(&writer, s_row) == DC_ERR_STATE, "but not a third");
     CHECK(Png_End(&writer) == DC_OK, "and ends");
@@ -310,7 +304,7 @@ static void testRows(void)
     CHECK(Png_Row(&writer, s_row) == DC_ERR_STATE, "and takes no row after");
 
     Arena_Reset(&s_writerArena);
-    CHECK(Png_Begin(&writer, 8, 2, 0, &s_writerArena, testCount, &sink) == DC_OK, "another");
+    CHECK(Png_Begin(&writer, 8, 2, 0, &s_writerArena, testCountingSink, &sink) == DC_OK, "another");
     CHECK(Png_Row(&writer, s_row) == DC_OK, "given one row");
     CHECK(Png_End(&writer) == DC_ERR_INVALID, "is not ended with a row missing");
     CHECK(Png_Row(&writer, s_row) == DC_ERR_STATE, "and is closed");
@@ -320,22 +314,25 @@ static void testRows(void)
    sent to the sink. */
 static void testSinkFails(uint32_t width, uint32_t failAt, const char *what)
 {
-    static const TestImage image = { "", 0, 3, 1, TEST_NOISE };
     TestSink sink = { 0, 0, 0 };
-    TestImage wide = image;
+    TestImage image;
     PngWriter writer;
     DcStatus status;
     uint32_t calls;
     uint32_t y;
 
-    wide.width = width;
+    image.what = what;
+    image.width = width;
+    image.height = 3;
+    image.hasAlpha = 1;
+    image.picture = TEST_NOISE;
     sink.failAt = failAt;
     Arena_Reset(&s_writerArena);
-    status = Png_Begin(&writer, wide.width, wide.height, wide.hasAlpha, &s_writerArena, testCount, &sink);
+    status = Png_Begin(&writer, image.width, image.height, image.hasAlpha, &s_writerArena, testCountingSink, &sink);
 
-    for (y = 0; y < wide.height && status == DC_OK; y++)
+    for (y = 0; y < image.height && status == DC_OK; y++)
     {
-        testFillRow(&wide, y);
+        testFillRow(&image, y);
         status = Png_Row(&writer, s_row);
     }
 

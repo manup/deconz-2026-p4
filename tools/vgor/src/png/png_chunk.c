@@ -29,7 +29,7 @@ void PngChunk_CrcTable(uint32_t *table)
     uint32_t k;
     uint32_t crc;
 
-    for (n = 0; n < 256; n++)
+    for (n = 0; n < PNG_CRC_TABLE_ENTRIES; n++)
     {
         crc = n;
 
@@ -64,13 +64,12 @@ static void pngChunkSeal(const uint32_t *table, uint8_t *out, const char *type, 
     PngChunk_PutUint32(out + 8 + length, crc ^ 0xFFFFFFFFu);
 }
 
-uint32_t PngChunk_Put(const uint32_t *table, uint8_t *out, const char *type, const uint8_t *data, uint32_t length)
+void PngChunk_Put(const uint32_t *table, uint8_t *out, const char *type, const uint8_t *data, uint32_t length)
 {
     if (length > 0)
         Dc_memcpy(out + 8, data, length);
 
     pngChunkSeal(table, out, type, length);
-    return length + PNG_CHUNK_OVERHEAD;
 }
 
 DcStatus PngChunk_IdatFlush(PngWriter *writer)

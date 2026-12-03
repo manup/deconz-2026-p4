@@ -20,6 +20,10 @@
 #include "arena.h"
 #include "dc_status.h"
 
+#define PNG_DECODE_FILTER_TYPES 5
+#define PNG_DECODE_LENGTH_CODES 29
+#define PNG_DECODE_DISTANCE_CODES 30
+
 typedef struct PngDecoded
 {
     uint32_t width;
@@ -27,7 +31,12 @@ typedef struct PngDecoded
     int hasAlpha;
     uint32_t idatCount;
     uint32_t idatLength;        /* the zlib stream's octets, over every IDAT */
+    uint32_t idatLongest;
+    uint32_t idatLast;          /* the last IDAT's length */
     uint8_t *pixels;            /* width * height pixels of 3 or 4 octets, top row first */
+    uint32_t filters[PNG_DECODE_FILTER_TYPES];              /* rows, by filter type */
+    uint32_t lengthCodes[PNG_DECODE_LENGTH_CODES];          /* matches, by length code less 257 */
+    uint32_t distanceCodes[PNG_DECODE_DISTANCE_CODES];
 } PngDecoded;
 
 /* A file gathered from a writer's sink. */

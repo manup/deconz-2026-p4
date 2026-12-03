@@ -13,8 +13,23 @@
 
 #define DECODE_CODE_BITS_MAX 15
 #define DECODE_LITERALS 288
-#define DECODE_DISTANCES 30
-#define DECODE_LENGTH_CODES 29
+#define DECODE_END_OF_BLOCK 256
+#define DECODE_FIRST_LENGTH 257
+#define DECODE_LENGTH_MAX 258
+#define DECODE_DISTANCE_MAX 32768u
+#define DECODE_BTYPE_FIXED 1
+#define DECODE_ADLER_MODULUS 65521u
+#define DECODE_COLOUR_TYPE_RGB 2
+#define DECODE_COLOUR_TYPE_RGBA 6
+
+typedef enum DecodeFilter
+{
+    DECODE_FILTER_NONE,
+    DECODE_FILTER_SUB,
+    DECODE_FILTER_UP,
+    DECODE_FILTER_AVERAGE,
+    DECODE_FILTER_PAETH
+} DecodeFilter;
 
 typedef struct DecodeBits
 {
@@ -37,6 +52,7 @@ typedef struct DecodeOut
     uint8_t *octets;
     uint32_t length;
     uint32_t cap;
+    PngDecoded *decoded;        /* where the codes read are counted */
 } DecodeOut;
 
 static uint32_t decodeUint32(const uint8_t *octets)
@@ -74,8 +90,8 @@ static uint32_t decodeAdler(const uint8_t *octets, uint32_t length)
 
     for (i = 0; i < length; i++)
     {
-        a = (a + octets[i]) % 65521u;
-        b = (b + a) % 65521u;
+        a = (a + octets[i]) % DECODE_ADLER_MODULUS;
+        b = (b + a) % DECODE_ADLER_MODULUS;
     }
 
     return (b << 16) | a;
@@ -161,10 +177,10 @@ static int decodeSymbol(DecodeBits *bits, const DecodeHuffman *huffman)
 static const char *decodeCodes(DecodeBits *bits, DecodeOut *out, const DecodeHuffman *literals,
                                const DecodeHuffman *distances)
 {
-    uint32_t lengthBase[DECODE_LENGTH_CODES];
-    uint32_t lengthExtra[DECODE_LENGTH_CODES];
-    uint32_t distanceBase[DECODE_DISTANCES];
-    uint32_t distanceExtra[DECODE_DISTANCES];
+    uint32_t lengthBase[PNG_DECODE_LENGTH_CODES];
+    uint32_t lengthExtra[PNG_DECODE_LENGTH_CODES];
+    uint32_t distanceBase[PNG_DECODE_DISTANCE_CODES];
+    uint32_t distanceExtra[PNG_DECODE_DISTANCE_CODES];
     uint32_t i;
     uint32_t length;
     uint32_t distance;
@@ -172,21 +188,21 @@ static const char *decodeCodes(DecodeBits *bits, DecodeOut *out, const DecodeHuf
 
     lengthBase[0] = 3;
 
-    for (i = 0; i < DECODE_LENGTH_CODES; i++)
+    for (i = 0; i < PNG_DECODE_LENGTH_CODES; i++)
     {
         lengthExtra[i] = 0;
 
-        if (i >= 8 && i < DECODE_LENGTH_CODES - 1)
+        if (i >= 8 && i < PNG_DECODE_LENGTH_CODES - 1)
             lengthExtra[i] = (i - 4) / 4;
 
         if (i > 0)
             lengthBase[i] = lengthBase[i - 1] + (1u << lengthExtra[i - 1]);
     }
 
-    lengthBase[DECODE_LENGTH_CODES - 1] = 258;
+    lengthBase[PNG_DECODE_LENGTH_CODES - 1] = DECODE_LENGTH_MAX;
     distanceBase[0] = 1;
 
-    for (i = 0; i < DECODE_DISTANCES; i++)
+    for (i = 0; i < PNG_DECODE_DISTANCE_CODES; i++)
     {
         distanceExtra[i] = 0;
 
@@ -204,10 +220,10 @@ static const char *decodeCodes(DecodeBits *bits, DecodeOut *out, const DecodeHuf
         if (symbol < 0 || bits->isShort)
             return "a literal or length code that is none";
 
-        if (symbol == 256)
+        if (symbol == DECODE_END_OF_BLOCK)
             return 0;
 
-        if (symbol < 256)
+        if (symbol < DECODE_END_OF_BLOCK)
         {
             if (out->length == out->cap)
                 return "more octets than the scanlines";
@@ -217,20 +233,26 @@ static const char *decodeCodes(DecodeBits *bits, DecodeOut *out, const DecodeHuf
             continue;
         }
 
-        symbol -= 257;
+        symbol -= DECODE_FIRST_LENGTH;
 
-        if (symbol >= DECODE_LENGTH_CODES)
+        if (symbol >= PNG_DECODE_LENGTH_CODES)
             return "a length code past 285";
 
         length = lengthBase[symbol] + decodeBits(bits, lengthExtra[symbol]);
+
+        if (length == DECODE_LENGTH_MAX && symbol != PNG_DECODE_LENGTH_CODES - 1)
+            return "a length of 258 not coded as 285";
+
+        out->decoded->lengthCodes[symbol]++;
         symbol = decodeSymbol(bits, distances);
 
-        if (symbol < 0 || symbol >= DECODE_DISTANCES || bits->isShort)
+        if (symbol < 0 || symbol >= PNG_DECODE_DISTANCE_CODES || bits->isShort)
             return "a distance code that is none";
 
         distance = distanceBase[symbol] + decodeBits(bits, distanceExtra[symbol]);
+        out->decoded->distanceCodes[symbol]++;
 
-        if (distance > out->length || distance > 32768)
+        if (distance > out->length || distance > DECODE_DISTANCE_MAX)
             return "a distance back past the start";
 
         if (length > out->cap - out->length)
@@ -254,18 +276,18 @@ static const char *decodeFixed(DecodeBits *bits, DecodeOut *out)
     {
         lengths[i] = 8;
 
-        if (i >= 144 && i < 256)
+        if (i >= 144 && i < DECODE_END_OF_BLOCK)
             lengths[i] = 9;
-        else if (i >= 256 && i < 280)
+        else if (i >= DECODE_END_OF_BLOCK && i < 280)
             lengths[i] = 7;
     }
 
     decodeBuild(&literals, lengths, DECODE_LITERALS);
 
-    for (i = 0; i < DECODE_DISTANCES; i++)
+    for (i = 0; i < PNG_DECODE_DISTANCE_CODES; i++)
         lengths[i] = 5;
 
-    decodeBuild(&distances, lengths, DECODE_DISTANCES);
+    decodeBuild(&distances, lengths, PNG_DECODE_DISTANCE_CODES);
     return decodeCodes(bits, out, &literals, &distances);
 }
 
@@ -301,7 +323,7 @@ static const char *decodeZlib(const uint8_t *stream, uint32_t length, DecodeOut 
         if (bits.isShort)
             return "a deflate stream cut short";
 
-        if (type == 1)
+        if (type == DECODE_BTYPE_FIXED)
             fault = decodeFixed(&bits, out);
         else
             fault = "a block the writer does not write";
@@ -374,8 +396,10 @@ static const char *decodeUnfilter(const uint8_t *scanlines, PngDecoded *decoded)
         if (y > 0)
             above = row - rowLength;
 
-        if (line[0] > 4)
+        if (line[0] > DECODE_FILTER_PAETH)
             return "a filter type past Paeth";
+
+        decoded->filters[line[0]]++;
 
         for (i = 0; i < rowLength; i++)
         {
@@ -394,16 +418,16 @@ static const char *decodeUnfilter(const uint8_t *scanlines, PngDecoded *decoded)
 
             switch (line[0])
             {
-            case 1:
+            case DECODE_FILTER_SUB:
                 row[i] = (uint8_t)(line[1 + i] + a);
                 break;
-            case 2:
+            case DECODE_FILTER_UP:
                 row[i] = (uint8_t)(line[1 + i] + b);
                 break;
-            case 3:
+            case DECODE_FILTER_AVERAGE:
                 row[i] = (uint8_t)(line[1 + i] + (a + b) / 2);
                 break;
-            case 4:
+            case DECODE_FILTER_PAETH:
                 row[i] = (uint8_t)(line[1 + i] + decodePaeth(a, b, c));
                 break;
             default:
@@ -427,13 +451,13 @@ static const char *decodeHeader(const uint8_t *data, uint32_t length, PngDecoded
     if (decoded->width == 0 || decoded->height == 0)
         return "a side of 0";
 
-    if (data[8] != 8 || (data[9] != 2 && data[9] != 6))
+    if (data[8] != 8 || (data[9] != DECODE_COLOUR_TYPE_RGB && data[9] != DECODE_COLOUR_TYPE_RGBA))
         return "not 8-bit RGB or RGBA";
 
     if (data[10] != 0 || data[11] != 0 || data[12] != 0)
         return "another compression, filter method or interlace";
 
-    decoded->hasAlpha = data[9] == 6;
+    decoded->hasAlpha = data[9] == DECODE_COLOUR_TYPE_RGBA;
     return 0;
 }
 
@@ -500,6 +524,10 @@ const char *PngDecode_Read(const uint8_t *file, uint32_t length, Arena *arena, P
             Dc_memcpy(stream + decoded->idatLength, type + 4, chunkLength);
             decoded->idatLength += chunkLength;
             decoded->idatCount++;
+            decoded->idatLast = chunkLength;
+
+            if (chunkLength > decoded->idatLongest)
+                decoded->idatLongest = chunkLength;
         }
         else if (Dc_memcmp(type, "IEND", 4) == 0)
         {
@@ -529,6 +557,7 @@ const char *PngDecode_Read(const uint8_t *file, uint32_t length, Arena *arena, P
 
     out.cap = (uint32_t)scanlineLength;
     out.length = 0;
+    out.decoded = decoded;
     out.octets = Arena_Alloc(arena, out.cap, 1);
     decoded->pixels = Arena_Alloc(arena, out.cap - decoded->height, 1);
 

@@ -9,10 +9,10 @@
  */
 
 /* The PNG writer fed images of random sizes, RGB and RGBA, from a fixed seed: spans of
-   noise, of one octet repeated, and of octets copied from near and far back, so that every
-   length and distance code turns up; some rounds wide enough to slide the window. It
-   holds: each image is written whole, takes from the arena just what Png_ArenaSize says,
-   and reads back through the suites' own reader to the octets given. */
+   noise, of one octet repeated, and of octets copied from near and far back; some rounds
+   wide enough to slide the window. It holds: each image is written whole, takes from the
+   arena just what Png_ArenaSize says, and reads back through the suites' own reader to the
+   octets given; and over the rounds every length and distance code is written. */
 
 #include "check.h"
 #include "dc_mem.h"
@@ -34,6 +34,8 @@ static uint8_t s_fileOctets[TEST_FILE_SIZE];
 static Arena s_writerArena;
 static Arena s_decoderArena;
 static uint32_t s_seed = 20261203;
+static uint32_t s_lengthCodes[PNG_DECODE_LENGTH_CODES];
+static uint32_t s_distanceCodes[PNG_DECODE_DISTANCE_CODES];
 
 static uint32_t testRandom(uint32_t below)
 {
@@ -77,13 +79,16 @@ static void testImage(uint32_t length)
     }
 }
 
-static int testRound(uint32_t width, uint32_t height, int hasAlpha)
+/* 0 when the round was written and read back as given, else what went wrong. */
+static const char *testRound(uint32_t width, uint32_t height, int hasAlpha)
 {
     PngDecodeFile file = { s_fileOctets, TEST_FILE_SIZE, 0 };
     uint32_t rowLength = width * 3;
     PngDecoded decoded;
     PngWriter writer;
+    const char *fault;
     uint32_t y;
+    uint32_t code;
 
     if (hasAlpha)
         rowLength = width * 4;
@@ -92,46 +97,78 @@ static int testRound(uint32_t width, uint32_t height, int hasAlpha)
     Arena_Reset(&s_writerArena);
 
     if (Png_Begin(&writer, width, height, hasAlpha, &s_writerArena, PngDecode_Gather, &file) != DC_OK)
-        return 0;
+        return "a writer not begun";
 
     for (y = 0; y < height; y++)
     {
         if (Png_Row(&writer, s_image + y * rowLength) != DC_OK)
+            return "a row refused";
+    }
+
+    if (Png_End(&writer) != DC_OK)
+        return "a writer not ended";
+
+    if (s_writerArena.used != Png_ArenaSize(width, hasAlpha))
+        return "memory other than Png_ArenaSize";
+
+    Arena_Reset(&s_decoderArena);
+    fault = PngDecode_Read(file.octets, file.length, &s_decoderArena, &decoded);
+
+    if (fault)
+        return fault;
+
+    if (decoded.width != width || decoded.height != height || decoded.hasAlpha != hasAlpha)
+        return "another size or colour type";
+
+    if (Dc_memcmp(decoded.pixels, s_image, rowLength * height) != 0)
+        return "other pixels";
+
+    for (code = 0; code < PNG_DECODE_LENGTH_CODES; code++)
+        s_lengthCodes[code] += decoded.lengthCodes[code];
+
+    for (code = 0; code < PNG_DECODE_DISTANCE_CODES; code++)
+        s_distanceCodes[code] += decoded.distanceCodes[code];
+
+    return 0;
+}
+
+static int testEveryCode(const uint32_t *counts, uint32_t count)
+{
+    uint32_t code;
+
+    for (code = 0; code < count; code++)
+    {
+        if (counts[code] == 0)
             return 0;
     }
 
-    if (Png_End(&writer) != DC_OK || s_writerArena.used != Png_ArenaSize(width, hasAlpha))
-        return 0;
-
-    Arena_Reset(&s_decoderArena);
-
-    if (PngDecode_Read(file.octets, file.length, &s_decoderArena, &decoded) != 0)
-        return 0;
-
-    return decoded.width == width && decoded.height == height && decoded.hasAlpha == hasAlpha &&
-           Dc_memcmp(decoded.pixels, s_image, rowLength * height) == 0;
+    return 1;
 }
 
 int main(void)
 {
+    const char *fault = 0;
     uint32_t round;
-    uint32_t failed = 0;
     uint32_t widthMax;
 
     Arena_Init(&s_writerArena, s_writerStorage, TEST_WRITER_SIZE);
     Arena_Init(&s_decoderArena, s_decoderStorage, TEST_DECODER_SIZE);
 
-    for (round = 0; round < TEST_ROUNDS; round++)
+    for (round = 0; round < TEST_ROUNDS && !fault; round++)
     {
         widthMax = 200;
 
         if (round % TEST_WIDE_EVERY == 0)
             widthMax = 4000;
 
-        if (!testRound(1 + testRandom(widthMax), 1 + testRandom(40), (int)testRandom(2)))
-            failed++;
+        fault = testRound(1 + testRandom(widthMax), 1 + testRandom(40), (int)testRandom(2));
     }
 
-    CHECK(failed == 0, "every round written and read back as given");
+    if (fault)
+        CHECK(0, fault);
+
+    CHECK(!fault, "every round written and read back as given");
+    CHECK(testEveryCode(s_lengthCodes, PNG_DECODE_LENGTH_CODES), "every length code written");
+    CHECK(testEveryCode(s_distanceCodes, PNG_DECODE_DISTANCE_CODES), "every distance code written");
     return Check_Finish("vgor.png_fuzz");
 }

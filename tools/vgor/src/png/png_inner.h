@@ -16,13 +16,15 @@
 
 #include "png.h"
 
-#define PNG_WINDOW_SIZE 32768u      /* deflate's window, the farthest a match reaches back */
-#define PNG_HASH_SIZE 32768u
+#define PNG_WINDOW_SIZE 32768u      /* deflate's window, of the octets a match may repeat */
+#define PNG_HASH_BITS 15
+#define PNG_HASH_SIZE (1u << PNG_HASH_BITS)
 #define PNG_CHUNK_OVERHEAD 12u      /* length, type and CRC */
+#define PNG_CRC_TABLE_ENTRIES 256u
 
 void PngChunk_CrcTable(uint32_t *table);
 /* A chunk of type and data into out, which takes length + PNG_CHUNK_OVERHEAD octets. */
-uint32_t PngChunk_Put(const uint32_t *table, uint8_t *out, const char *type, const uint8_t *data, uint32_t length);
+void PngChunk_Put(const uint32_t *table, uint8_t *out, const char *type, const uint8_t *data, uint32_t length);
 void PngChunk_PutUint32(uint8_t *out, uint32_t value);
 /* An octet of the zlib stream into the IDAT chunk, which goes to the sink once full. */
 DcStatus PngChunk_IdatOctet(PngWriter *writer, uint8_t octet);

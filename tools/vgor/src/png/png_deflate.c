@@ -15,7 +15,6 @@
 #define PNG_MATCH_MAX 258
 #define PNG_DISTANCE_MAX (PNG_WINDOW_SIZE - 1)
 #define PNG_CHAIN_MAX 64            /* candidates tried for a match, so that a run stays fast */
-#define PNG_HASH_BITS 15
 #define PNG_ADLER_MODULUS 65521u
 #define PNG_ADLER_RUN 5552u         /* octets summed before adlerB could overflow */
 #define PNG_ZLIB_CMF 0x78u          /* deflate with a 32 KiB window */
@@ -170,15 +169,15 @@ static void pngDeflateInsert(PngDeflate *deflate, uint32_t position, uint32_t ha
 static uint32_t pngDeflateLongest(const PngDeflate *deflate, uint32_t hash, uint32_t limit, uint32_t *distance)
 {
     const uint8_t *here = deflate->window + deflate->position;
+    const uint8_t *there;
     uint32_t candidate = deflate->head[hash];
     uint32_t tries = PNG_CHAIN_MAX;
     uint32_t best = 0;
-    uint32_t next;
     uint32_t n;
 
     while (candidate != 0 && tries > 0 && deflate->position - candidate <= PNG_DISTANCE_MAX)
     {
-        const uint8_t *there = deflate->window + candidate;
+        there = deflate->window + candidate;
 
         if (there[best] == here[best])
         {
@@ -197,12 +196,7 @@ static uint32_t pngDeflateLongest(const PngDeflate *deflate, uint32_t hash, uint
                 break;
         }
 
-        next = deflate->chain[candidate & (PNG_WINDOW_SIZE - 1)];
-
-        if (next >= candidate)
-            break;
-
-        candidate = next;
+        candidate = deflate->chain[candidate & (PNG_WINDOW_SIZE - 1)];
         tries--;
     }
 
@@ -216,6 +210,8 @@ static DcStatus pngDeflateEncode(PngWriter *writer, uint32_t keep)
     uint32_t available;
     uint32_t length;
     uint32_t distance = 0;
+    uint32_t hash;
+    uint32_t limit;
     uint32_t end;
     DcStatus status;
 
@@ -226,8 +222,8 @@ static DcStatus pngDeflateEncode(PngWriter *writer, uint32_t keep)
 
         if (available >= PNG_MATCH_MIN)
         {
-            uint32_t hash = pngDeflateHash(deflate->window + deflate->position);
-            uint32_t limit = available;
+            hash = pngDeflateHash(deflate->window + deflate->position);
+            limit = available;
 
             if (limit > PNG_MATCH_MAX)
                 limit = PNG_MATCH_MAX;

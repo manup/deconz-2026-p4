@@ -16,7 +16,7 @@
 #define PNG_BIT_DEPTH 8
 #define PNG_COLOUR_TYPE_RGB 2
 #define PNG_COLOUR_TYPE_RGBA 6
-#define PNG_CRC_TABLE_SIZE (256u * 4u)
+#define PNG_CRC_TABLE_SIZE (PNG_CRC_TABLE_ENTRIES * (uint32_t)sizeof(uint32_t))
 
 /* PNG's filter types, by the number each has in a scanline. */
 typedef enum PngFilter
@@ -179,7 +179,7 @@ static uint8_t pngFiltered(PngFilter filter, uint8_t x, uint8_t a, uint8_t b, ui
     }
 }
 
-/* A filtered octet's size, taken as signed. */
+/* A filtered octet's magnitude, taken as signed. */
 static uint32_t pngWeight(uint8_t octet)
 {
     if (octet < 128)
