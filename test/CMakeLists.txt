@@ -5,7 +5,7 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 add_library(deconz_harness STATIC harness/harness.c harness/harness_atoms.c)
 target_include_directories(deconz_harness PUBLIC harness)
-target_link_libraries(deconz_harness PUBLIC deconz_base)
+target_link_libraries(deconz_harness PUBLIC deconz_base deconz_platform)
 deconz_target_rules(deconz_harness)
 
 add_library(deconz_harness_rest STATIC harness/harness_rest.c)
