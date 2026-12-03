@@ -52,6 +52,7 @@ typedef struct SimDevice
 
 /* A radio with ieee as its factory address, as the RCPs report one, and an energy scan. */
 void Sim_InitNode(SimNode *node, uint64_t ieee);
+/* An empty air, and the suite's entropy from its start, so a case runs the same whatever ran before. */
 void Sim_InitAir(SimAir *air);
 void Sim_AddNode(SimAir *air, SimNode *node);
 /* Every frame a node sent since the last call arrives in front of every other node. */

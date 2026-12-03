@@ -14,7 +14,9 @@
 #define SIM_RSSI_DBM -60
 #define SIM_LQI 200
 
-static uint32_t s_entropy = 0x51D0C0DEu;
+#define SIM_ENTROPY_SEED 0x51D0C0DEu
+
+static uint32_t s_entropy = SIM_ENTROPY_SEED;
 
 void Sim_InitNode(SimNode *node, uint64_t ieee)
 {
@@ -41,6 +43,7 @@ void Sim_InitAir(SimAir *air)
 {
     air->count = 0;
     air->carried = 0;
+    s_entropy = SIM_ENTROPY_SEED;
 }
 
 void Sim_AddNode(SimAir *air, SimNode *node)
