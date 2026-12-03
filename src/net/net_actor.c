@@ -407,6 +407,13 @@ static void netActorOnEvent(void *context, const NetEvent *event)
         if (msg)
             NetMsg_PutPolled(msg, &event->polled);
     }
+    else if (event->type == NET_EVENT_JOINING)
+    {
+        msg = netActorNewMessage(NET_M_JOINING);
+
+        if (msg)
+            NetMsg_PutJoining(msg, &event->joining);
+    }
     else if (event->type == NET_EVENT_PERMIT)
     {
         netActorLogPermit(&event->permit);

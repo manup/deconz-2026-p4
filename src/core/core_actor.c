@@ -130,8 +130,7 @@ typedef struct CoreActor
     void *apsWatchContext;
     int isApsWanted;
     CoreApsRequests apsRequests;   /* the APS requests sent while wanted, their confirms awaited */
-    uint8_t permitOnUp;             /* --permit-join's seconds, opened by the network as it comes up */
-    int isPermitting;               /* joining open, until permitUntilMs */
+    int isPermitting;               /* joining open, as network 0 last told, until permitUntilMs */
     uint32_t permitUntilMs;
 } CoreActor;
 
@@ -1076,6 +1075,7 @@ static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
     NetAddressChange address;
     NetPolled polled;
     NetJoined joined;
+    NetJoining joining;
     NetLeft left;
     NetInfo info;
     uint64_t coordinator;
@@ -1153,13 +1153,15 @@ static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
 
         if (status == DC_OK && s_coreActor.model.coordinator != coordinator)
             CoreLog_Coordinator(&s_coreActor.model);
+    }
+    else if (msg->id == NET_M_JOINING)
+    {
+        status = NetMsg_GetJoining(msg, &joining);
 
-        /* the network opens joining for --permit-join's seconds as it comes up */
-        if (status == DC_OK && info.state == NET_STATE_UP && s_coreActor.permitOnUp != 0)
+        if (status == DC_OK)
         {
-            s_coreActor.isPermitting = 1;
-            s_coreActor.permitUntilMs = nowMs + (uint32_t)s_coreActor.permitOnUp * 1000u;
-            s_coreActor.permitOnUp = 0;
+            s_coreActor.isPermitting = joining.seconds != 0;
+            s_coreActor.permitUntilMs = nowMs + (uint32_t)joining.seconds * 1000u;
         }
     }
     else
@@ -2211,14 +2213,8 @@ void CoreActor_SetQuirks(const DdfQuirks *quirks)
     ZclServer_SetQuirks(&s_coreActor.zclServer, quirks);
 }
 
-void CoreActor_SetPermitOnUp(uint8_t seconds)
-{
-    s_coreActor.permitOnUp = seconds;
-}
-
 DcStatus CoreActor_PermitJoin(uint8_t seconds)
 {
-    uint32_t nowMs = coreActorNowMs();
     struct am_message *msg;
     NetPermitJoin permit;
 
@@ -2237,8 +2233,6 @@ DcStatus CoreActor_PermitJoin(uint8_t seconds)
     if (Rt_Send(msg) != DC_OK)
         return DC_ERR_NO_SPACE;
 
-    s_coreActor.isPermitting = seconds != 0;
-    s_coreActor.permitUntilMs = nowMs + (uint32_t)seconds * 1000u;
     CoreLog_PermitJoin(seconds);
     return DC_OK;
 }

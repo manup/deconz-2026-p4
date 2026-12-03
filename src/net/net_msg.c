@@ -280,3 +280,19 @@ DcStatus NetMsg_GetPolled(struct am_message *msg, NetPolled *polled)
 
     return netMsgEnd(msg);
 }
+
+void NetMsg_PutJoining(struct am_message *msg, const NetJoining *joining)
+{
+    AM_MessagePutU16(msg, joining->seconds);
+}
+
+DcStatus NetMsg_GetJoining(struct am_message *msg, NetJoining *joining)
+{
+    uint16_t seconds = AM_MessageGetU16(msg);
+
+    if (seconds > 0xFF)
+        return DC_ERR_INVALID;
+
+    joining->seconds = (uint8_t)seconds;
+    return netMsgEnd(msg);
+}

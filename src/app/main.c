@@ -407,7 +407,6 @@ static DcStatus mainStartRuntime(void)
 
     if (status == DC_OK)
     {
-        CoreActor_SetPermitOnUp(s_setup.net.net.permitSeconds);
         CoreActor_SetIdentity(DcStr_Bounded(s_setup.radioName, sizeof(s_setup.radioName)), DC_STR(DECONZ_VERSION));
         CoreActor_SetQuirks(&s_ddfQuirks);
     }

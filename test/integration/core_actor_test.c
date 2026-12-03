@@ -44,6 +44,10 @@
 #define TEST_QUIET_ADDRESS 0x1234
 #define TEST_COORDINATOR_IEEE 0x00212EFFFF0E212Eu
 #define TEST_PINNER RT_ACTOR_TEST_FIRST   /* on the core queue: puts the coordinator on the map */
+#define TEST_JOINER (RT_ACTOR_TEST_FIRST + 1)   /* on the core queue: opens joining, reads what is left */
+#define TEST_JOIN_ASK 1
+#define TEST_JOIN_READ_OPEN 2
+#define TEST_JOIN_READ_CLOSED 3
 #define TEST_PIN_X 300
 #define TEST_PIN_Y (-150)
 
@@ -51,6 +55,7 @@ typedef struct Test
 {
     struct am_actor net;
     struct am_actor pinner;
+    struct am_actor joiner;
     U_Semaphore started;
     U_Semaphore answered;
     U_Semaphore done;
@@ -61,7 +66,14 @@ typedef struct Test
     int hasPosted;
     int hasFailed;
     DcStatus pinned;                /* CoreActor_Pin's answer on the core queue */
+    uint32_t permitAsked;           /* NET_M_PERMIT_JOIN heard, never answered */
+    DcStatus joinAsked;             /* CoreActor_PermitJoin's answer */
+    uint32_t leftAsked;             /* CoreActor_PermitLeft: once asked, before the network told */
+    uint32_t leftOpen;              /* once told open for TEST_JOIN_SECONDS */
+    uint32_t leftClosed;            /* once told closed */
 } Test;
+
+#define TEST_JOIN_SECONDS 60
 
 static Test s_test;
 
@@ -180,6 +192,13 @@ static int testOnMessage(struct am_message *msg)
         return AM_CB_STATUS_OK;
     }
 
+    /* as a network whose stack refuses: joining stays as it was, and nothing is told */
+    if (msg->src == RT_ACTOR_MODEL && msg->id == NET_M_PERMIT_JOIN)
+    {
+        s_test.permitAsked++;
+        return AM_CB_STATUS_OK;
+    }
+
     if (msg->src != RT_ACTOR_MODEL || msg->id != NET_M_DATA_REQUEST)
         return AM_CB_STATUS_UNSUPPORTED;
 
@@ -254,6 +273,53 @@ static void testPin(void)
     testSendToModel(msg);
 }
 
+/* On the core queue, as the REST API's actor: joining asked for, and what is left read. */
+static int testOnJoiner(struct am_message *msg)
+{
+    if (msg->id == TEST_JOIN_ASK)
+    {
+        s_test.joinAsked = CoreActor_PermitJoin(30);
+        s_test.leftAsked = CoreActor_PermitLeft();
+    }
+    else if (msg->id == TEST_JOIN_READ_OPEN)
+    {
+        s_test.leftOpen = CoreActor_PermitLeft();
+    }
+    else
+    {
+        s_test.leftClosed = CoreActor_PermitLeft();
+    }
+
+    return AM_CB_STATUS_OK;
+}
+
+static void testJoiner(am_msg_id id)
+{
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_NET0, TEST_JOINER, id);
+
+    if (msg)
+    {
+        Rt_Api()->msg_put_u16(msg, 0);
+        Rt_Api()->msg_put_u8(msg, 0);
+    }
+
+    testSendToModel(msg);
+}
+
+/* How long joining stays open, as the net actor tells its client. */
+static void testJoining(uint8_t seconds)
+{
+    NetJoining joining;
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_NET0, RT_ACTOR_MODEL, NET_M_JOINING);
+
+    joining.seconds = seconds;
+
+    if (msg)
+        NetMsg_PutJoining(msg, &joining);
+
+    testSendToModel(msg);
+}
+
 /* The network up, as the net actor tells its client: the model learns the coordinator from it. */
 static void testState(void)
 {
@@ -287,9 +353,10 @@ static int testStart(const char *path)
 
     AM_INIT_ACTOR(&s_test.net, RT_ACTOR_NET0, testOnMessage);
     AM_INIT_ACTOR(&s_test.pinner, TEST_PINNER, testOnPin);
+    AM_INIT_ACTOR(&s_test.joiner, TEST_JOINER, testOnJoiner);
 
     if (Rt_RegisterActor(&s_test.net, TEST_NET_QUEUE) != DC_OK || Rt_RegisterActor(&s_test.pinner, RT_QUEUE_CORE) != DC_OK ||
-        Supervisor_Init(s_components, 3, testOnDone) != DC_OK)
+        Rt_RegisterActor(&s_test.joiner, RT_QUEUE_CORE) != DC_OK || Supervisor_Init(s_components, 3, testOnDone) != DC_OK)
         return 0;
 
     if (Rt_StartQueueThread("core", core) != DC_OK || Rt_StartQueueThread("net", net) != DC_OK)
@@ -356,6 +423,13 @@ int main(int argc, char **argv)
     if (!isSecond)
         testPin();
 
+    /* all on the core queue, after the state: handled in this order */
+    testJoiner(TEST_JOIN_ASK);
+    testJoining(TEST_JOIN_SECONDS);
+    testJoiner(TEST_JOIN_READ_OPEN);
+    testJoining(0);
+    testJoiner(TEST_JOIN_READ_CLOSED);
+
     testAnnounce(TEST_PLUG_IEEE, TEST_PLUG_ADDRESS);
     testAnnounce(TEST_QUIET_IEEE, TEST_QUIET_ADDRESS);
     U_thread_semaphore_wait(&s_test.answered);
@@ -386,6 +460,11 @@ int main(int argc, char **argv)
     CHECK(model->coordinator == TEST_COORDINATOR_IEEE,
           "the network's state message gives the model the coordinator's address, which every binding names");
     CHECK(stats.sendsFailed == 0 && stats.messagesRefused == 0, "and no message was lost on the way");
+    CHECK(s_test.joinAsked == DC_OK && s_test.permitAsked == 1 && s_test.leftAsked == 0,
+          "joining asked of the network, and not open before the network tells it so");
+    CHECK(s_test.leftOpen > TEST_JOIN_SECONDS - 5 && s_test.leftOpen <= TEST_JOIN_SECONDS,
+          "open for the seconds the network told, not the 30 asked");
+    CHECK(s_test.leftClosed == 0, "and closed when the network tells it closed");
 
     if (isSecond)
         CHECK(model->pinnedCoordinator == TEST_COORDINATOR_IEEE && model->coordinatorPinX == TEST_PIN_X &&

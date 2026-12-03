@@ -1,8 +1,8 @@
-<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="992" viewBox="-24 0 1120 992"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
-<path class="f-life" d="M130 128 V946"/>
-<path class="f-life" d="M400 128 V946"/>
-<path class="f-life" d="M680 128 V946"/>
-<path class="f-life" d="M950 128 V946"/>
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="1038" viewBox="-24 0 1120 1038"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<path class="f-life" d="M130 128 V992"/>
+<path class="f-life" d="M400 128 V992"/>
+<path class="f-life" d="M680 128 V992"/>
+<path class="f-life" d="M950 128 V992"/>
 <text class="f-title" x="24" y="34">START AND STOP</text>
 <text class="f-lead" x="24" y="54">the core actor reports started after the load, stopped after the last save</text>
 <rect class="f-hd" x="45" y="86" width="170" height="40" rx="2"/>
@@ -37,43 +37,46 @@
 <text class="f-sub" x="142" y="401">REST and http start in between</text>
 <text class="f-msg" x="938" y="426" text-anchor="end">state: up</text>
 <path class="f-back" d="M948 432 L402 432" marker-end="url(#a-line)"/>
-<text class="f-sub" x="938" y="447" text-anchor="end">coordinator known; with --permit-join, its window noted</text>
-<text class="f-msg" x="412" y="498">save job</text>
-<path class="f-out" d="M402 504 L678 504" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="412" y="519">one device due: its rows, its items</text>
-<text class="f-msg" x="668" y="544" text-anchor="end">job done</text>
-<path class="f-back" d="M678 550 L402 550" marker-end="url(#a-line)"/>
-<text class="f-sub" x="668" y="565" text-anchor="end">then the next device due</text>
-<rect class="f-alt" x="250" y="464" width="580" height="118" rx="2"/>
-<text class="f-cap" x="258" y="478">WHILE RUNNING</text>
-<text class="f-msg" x="142" y="606">STOP</text>
-<path class="f-out" d="M132 612 L948 612" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="142" y="627">network 0 stops first</text>
-<text class="f-msg" x="938" y="652" text-anchor="end">STOPPED</text>
-<path class="f-back" d="M948 658 L132 658" marker-end="url(#a-line)"/>
-<text class="f-msg" x="142" y="686">STOP</text>
-<path class="f-out" d="M132 692 L398 692" marker-end="url(#a-ink)"/>
-<path class="f-out" d="M402 720 L428 720 L428 734 L402 734" marker-end="url(#a-ink)"/>
-<text class="f-msg" x="436" y="731">every item due</text>
-<text class="f-sub" x="436" y="745">a state item's delay waived</text>
-<text class="f-msg" x="412" y="770">save job</text>
-<path class="f-out" d="M402 776 L678 776" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="412" y="791">one device at a time, until none is due</text>
-<text class="f-msg" x="668" y="816" text-anchor="end">job done</text>
-<path class="f-back" d="M678 822 L402 822" marker-end="url(#a-line)"/>
-<text class="f-msg" x="388" y="850" text-anchor="end">STOPPED</text>
-<path class="f-back" d="M398 856 L132 856" marker-end="url(#a-line)"/>
-<rect class="f-now" x="156" y="849" width="8" height="14" rx="1"/>
-<text class="f-sub" x="388" y="871" text-anchor="end">only once the last save answered</text>
-<text class="f-msg" x="142" y="896">STOP</text>
-<path class="f-out" d="M132 902 L678 902" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="142" y="917">the store stops last</text>
-<path class="f-out" d="M24 973 L42 973"/>
-<text class="f-sub" x="50" y="976">a command or a request</text>
-<path class="f-back" d="M190.16 973 L208.16 973"/>
-<text class="f-sub" x="216.16" y="976">an answer or a report</text>
-<rect class="f-now" x="354.04" y="967" width="12" height="12" rx="2"/>
-<text class="f-sub" x="377.04" y="976">what the supervisor waits for</text>
-<rect class="f-alt" x="554.16" y="967" width="18" height="12" rx="1"/>
-<text class="f-sub" x="580.16" y="976">repeated while running</text>
+<text class="f-sub" x="938" y="447" text-anchor="end">the coordinator known</text>
+<text class="f-msg" x="938" y="472" text-anchor="end">joining</text>
+<path class="f-back" d="M948 478 L402 478" marker-end="url(#a-line)"/>
+<text class="f-sub" x="938" y="493" text-anchor="end">how long it stays open: --permit-join's seconds, or 0</text>
+<text class="f-msg" x="412" y="544">save job</text>
+<path class="f-out" d="M402 550 L678 550" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="412" y="565">one device due: its rows, its items</text>
+<text class="f-msg" x="668" y="590" text-anchor="end">job done</text>
+<path class="f-back" d="M678 596 L402 596" marker-end="url(#a-line)"/>
+<text class="f-sub" x="668" y="611" text-anchor="end">then the next device due</text>
+<rect class="f-alt" x="250" y="510" width="580" height="118" rx="2"/>
+<text class="f-cap" x="258" y="524">WHILE RUNNING</text>
+<text class="f-msg" x="142" y="652">STOP</text>
+<path class="f-out" d="M132 658 L948 658" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="142" y="673">network 0 stops first</text>
+<text class="f-msg" x="938" y="698" text-anchor="end">STOPPED</text>
+<path class="f-back" d="M948 704 L132 704" marker-end="url(#a-line)"/>
+<text class="f-msg" x="142" y="732">STOP</text>
+<path class="f-out" d="M132 738 L398 738" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M402 766 L428 766 L428 780 L402 780" marker-end="url(#a-ink)"/>
+<text class="f-msg" x="436" y="777">every item due</text>
+<text class="f-sub" x="436" y="791">a state item's delay waived</text>
+<text class="f-msg" x="412" y="816">save job</text>
+<path class="f-out" d="M402 822 L678 822" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="412" y="837">one device at a time, until none is due</text>
+<text class="f-msg" x="668" y="862" text-anchor="end">job done</text>
+<path class="f-back" d="M678 868 L402 868" marker-end="url(#a-line)"/>
+<text class="f-msg" x="388" y="896" text-anchor="end">STOPPED</text>
+<path class="f-back" d="M398 902 L132 902" marker-end="url(#a-line)"/>
+<rect class="f-now" x="156" y="895" width="8" height="14" rx="1"/>
+<text class="f-sub" x="388" y="917" text-anchor="end">only once the last save answered</text>
+<text class="f-msg" x="142" y="942">STOP</text>
+<path class="f-out" d="M132 948 L678 948" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="142" y="963">the store stops last</text>
+<path class="f-out" d="M24 1019 L42 1019"/>
+<text class="f-sub" x="50" y="1022">a command or a request</text>
+<path class="f-back" d="M190.16 1019 L208.16 1019"/>
+<text class="f-sub" x="216.16" y="1022">an answer or a report</text>
+<rect class="f-now" x="354.04" y="1013" width="12" height="12" rx="2"/>
+<text class="f-sub" x="377.04" y="1022">what the supervisor waits for</text>
+<rect class="f-alt" x="554.16" y="1013" width="18" height="12" rx="1"/>
+<text class="f-sub" x="580.16" y="1022">repeated while running</text>
 </svg>

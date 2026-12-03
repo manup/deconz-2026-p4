@@ -132,6 +132,15 @@ static void netStartChosen(Net *net)
     netFlush(net, NET_CONFIRM_NOT_UP);
 }
 
+static void netEmitJoining(Net *net, uint8_t seconds)
+{
+    NetEvent event;
+
+    event.type = NET_EVENT_JOINING;
+    event.joining.seconds = seconds;
+    net->sink(net->sinkContext, &event);
+}
+
 static void netOnUp(Net *net, const Zb_StackNetwork *network)
 {
     uint8_t version[RCP_RADIO_VERSION_MAX];
@@ -158,6 +167,7 @@ static void netOnUp(Net *net, const Zb_StackNetwork *network)
     /* the stack permits joining on the coordinator already: only the routers are left */
     NetPermit_Set(&net->permit, net->permitOnUpS, net->nowMs);
     netEmitState(net, NET_STATE_UP);
+    netEmitJoining(net, net->permitOnUpS);
 }
 
 static void netEmitPermit(Net *net, NetPermitOutcome outcome, uint8_t seconds, ZbStatus status, uint8_t apsStatus)
@@ -723,6 +733,7 @@ DcStatus Net_PermitJoin(Net *net, uint8_t seconds)
         return DC_ERR_IO;
 
     NetPermit_Set(&net->permit, seconds, net->nowMs);
+    netEmitJoining(net, seconds);
     netSendPermit(net);
     return DC_OK;
 }

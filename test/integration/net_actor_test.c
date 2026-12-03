@@ -28,6 +28,7 @@
 #define TEST_CLIENT RT_ACTOR_TEST_FIRST
 #define TEST_CLIENT_QUEUE RT_QUEUE_TEST_FIRST
 #define TEST_STATE_MAX 16
+#define TEST_JOINING_MAX 4
 #define TEST_TAG_BROADCAST 1
 #define TEST_TAG_MALFORMED 2
 
@@ -45,6 +46,8 @@ typedef struct Test
     uint32_t confirmCount;
     NetDataConfirm broadcast;
     NetDataConfirm malformed;
+    uint32_t joiningCount;
+    uint8_t joiningSeconds[TEST_JOINING_MAX];
     uint32_t badMessages;
 } Test;
 
@@ -133,6 +136,22 @@ static void testOnConfirm(struct am_message *msg)
         U_thread_semaphore_post(&s_test.confirmed);
 }
 
+static void testOnJoining(struct am_message *msg)
+{
+    NetJoining joining;
+
+    if (NetMsg_GetJoining(msg, &joining) != DC_OK)
+    {
+        s_test.badMessages++;
+        return;
+    }
+
+    if (s_test.joiningCount < TEST_JOINING_MAX)
+        s_test.joiningSeconds[s_test.joiningCount] = joining.seconds;
+
+    s_test.joiningCount++;
+}
+
 static int testOnMessage(struct am_message *msg)
 {
     if (msg->src != RT_ACTOR_NET0)
@@ -142,6 +161,8 @@ static int testOnMessage(struct am_message *msg)
         testOnState(msg);
     else if (msg->id == NET_M_DATA_CONFIRM)
         testOnConfirm(msg);
+    else if (msg->id == NET_M_JOINING)
+        testOnJoining(msg);
 
     return AM_CB_STATUS_OK;
 }
@@ -230,6 +251,8 @@ int main(void)
     CHECK(s_test.malformed.tag == TEST_TAG_MALFORMED && s_test.malformed.status == NET_CONFIRM_INVALID,
           "a request that does not decode is confirmed at once, under its tag, as invalid");
     CHECK(s_test.confirmCount == 2, "one confirm per request");
+    CHECK(s_test.joiningCount == 2 && s_test.joiningSeconds[0] == 0 && s_test.joiningSeconds[1] == 60,
+          "the client is told joining closed as the network comes up, then open for the 60 s it asked");
     CHECK(s_test.badMessages == 0, "every message from the network decodes");
     CHECK(!s_test.hasFailed, "the supervisor ends without a failure");
     CHECK(stats.memoryRefused == 0 && stats.messagesRefused == 0 && stats.sendsFailed == 0,

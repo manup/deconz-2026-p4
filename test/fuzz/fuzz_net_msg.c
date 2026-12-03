@@ -23,7 +23,7 @@
 #include "net_msg.h"
 
 #define FUZZ_MSG_MAX 512
-#define FUZZ_KINDS 9
+#define FUZZ_KINDS 10
 
 typedef union FuzzRecord
 {
@@ -36,6 +36,7 @@ typedef union FuzzRecord
     NetAddressChange address;
     NetPolled polled;
     NetPermitJoin permit;
+    NetJoining joining;
 } FuzzRecord;
 
 static uint8_t s_in[FUZZ_MSG_MAX];
@@ -69,8 +70,11 @@ static DcStatus fuzzRead(uint8_t kind, struct am_message *msg, FuzzRecord *recor
     case 7:
         return NetMsg_GetPolled(msg, &record->polled);
 
-    default:
+    case 8:
         return NetMsg_GetPermitJoin(msg, &record->permit);
+
+    default:
+        return NetMsg_GetJoining(msg, &record->joining);
     }
 }
 
@@ -110,8 +114,12 @@ static void fuzzWrite(uint8_t kind, struct am_message *msg, const FuzzRecord *re
         NetMsg_PutPolled(msg, &record->polled);
         break;
 
-    default:
+    case 8:
         NetMsg_PutPermitJoin(msg, &record->permit);
+        break;
+
+    default:
+        NetMsg_PutJoining(msg, &record->joining);
         break;
     }
 }

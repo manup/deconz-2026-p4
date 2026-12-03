@@ -13,7 +13,8 @@
 
 /* One Zigbee network: phoscon_zbstack's Zb_Stack, its lifecycle, the requests it
    holds for its clients, and joining, which it opens on the coordinator and tells every
-   router of (net_permit.h). It owns the stack and the RCP and never sees devices.
+   router of (net_permit.h); how long joining stays open, it alone tells its caller. It
+   owns the stack and the RCP and never sees devices.
 
    It knows no actor, thread or clock: the caller turns it with the time, hands it
    commands, and receives what happens through the sink, as this tree's own types
@@ -54,7 +55,8 @@ typedef enum NetEventType
     NET_EVENT_ADDRESS = 6,
     NET_EVENT_SCAN = 7,         /* the levels measured and the channel chosen */
     NET_EVENT_POLLED = 8,
-    NET_EVENT_PERMIT = 9        /* a broadcast telling the routers to permit joining: sent, refused or failed */
+    NET_EVENT_PERMIT = 9,       /* a broadcast telling the routers to permit joining: sent, refused or failed */
+    NET_EVENT_JOINING = 10      /* how long joining now stays open */
 } NetEventType;
 
 #define NET_SCAN_DURATION 4         /* ScanDuration (R23.1 Table 3-19): 15.36 ms x 17 per channel */
@@ -94,6 +96,7 @@ typedef struct NetEvent
     NetScan scan;
     NetPolled polled;
     NetPermitBroadcast permit;
+    NetJoining joining;
 } NetEvent;
 
 /* A network as it is kept between runs (net_state_db.h): the stack's state and the
@@ -193,8 +196,9 @@ int Net_WaitsOnRcp(const Net *net);
    then nothing follows. */
 DcStatus Net_Request(Net *net, const NetDataRequest *request);
 /* Joining open for seconds on the coordinator and every router, 0 closing it
-   (net_permit.h); DC_ERR_INVALID past NET_PERMIT_SECONDS_MAX, DC_ERR_STATE while the
-   network is not up. */
+   (net_permit.h), and a NET_EVENT_JOINING told; DC_ERR_INVALID past NET_PERMIT_SECONDS_MAX,
+   DC_ERR_STATE while the network is not up, DC_ERR_IO when the stack refuses: then joining
+   is as it was, and nothing is told. */
 DcStatus Net_PermitJoin(Net *net, uint8_t seconds);
 /* The device's own link key forgotten at the trust centre, so that it joins again with the
    global key once it is reset (Zb_CoreForgetLinkKey); DC_ERR_NOT_FOUND for a device that

@@ -169,14 +169,10 @@ void CoreActor_SetIdentity(DcStr modelId, DcStr swBuild);
    outliving the actor; set before the runtime runs. */
 void CoreActor_SetQuirks(const DdfQuirks *quirks);
 
-/* Joining as --permit-join opens it once the network is up, for the seconds left it tells;
-   set before the runtime runs. */
-void CoreActor_SetPermitOnUp(uint8_t seconds);
-
 /* On the core queue, for the REST API's actor: joining opened for seconds (Mgmt_Permit_Joining_req's,
    254 at most), or closed by 0, by network 0, logged; DC_ERR_STATE while the network is not up. */
 DcStatus CoreActor_PermitJoin(uint8_t seconds);
-/* The seconds joining stays open, as p4 opened it; 0: closed. */
+/* The seconds joining stays open, as network 0 last told it; 0: closed. */
 uint32_t CoreActor_PermitLeft(void);
 
 /* The device layer's every event, told to watch as the layer tells it, on the core

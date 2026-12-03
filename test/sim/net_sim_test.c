@@ -528,6 +528,8 @@ static void testFullAndStopped(void)
 static void testRoutersPermitJoining(void)
 {
     const Nwk_Nwk *routerNwk = Zb_CoreNwk(Zb_StackCore(&s_test.router.stack));
+    const NetEvent *joining;
+    uint32_t joiningTold;
     uint32_t windowMs;
 
     testSetUp(1);
@@ -539,6 +541,8 @@ static void testRoutersPermitJoining(void)
     }
 
     CHECK(Net_PermitJoin(&s_test.net, 200) == DC_OK, "joining opened for 200 s");
+    joining = testLast(NET_EVENT_JOINING);
+    CHECK(joining && joining->joining.seconds == 200, "and its window told, its full 200 s");
     testRunFor(1000);
     CHECK(Zb_StackPermitJoining(&s_test.router.stack, 0) == ZB_OK &&
               !Nwk_PermitJoiningActive(routerNwk), "a router that missed the broadcast does not permit");
@@ -547,6 +551,8 @@ static void testRoutersPermitJoining(void)
     CHECK(Nwk_PermitJoiningActive(routerNwk), "the minute's broadcast opens it");
     CHECK(windowMs > 60000 && windowMs <= 65000, "for 65 s, not the 140 left");
     CHECK(Net_PermitJoin(&s_test.net, 0) == DC_OK, "joining closed early");
+    joining = testLast(NET_EVENT_JOINING);
+    CHECK(joining && joining->joining.seconds == 0, "and told closed");
     testRunFor(1000);
     CHECK(!Nwk_PermitJoiningActive(routerNwk), "the router closes with it");
     CHECK(Net_PermitJoin(&s_test.net, 30) == DC_OK, "joining opened for 30 s");
@@ -554,16 +560,20 @@ static void testRoutersPermitJoining(void)
     CHECK(Nwk_PermitJoiningActive(routerNwk), "the router opens at once");
     testRunFor(30000);
     CHECK(!Nwk_PermitJoiningActive(routerNwk), "and closes as joining runs out");
+    joiningTold = testCount(NET_EVENT_JOINING);
     CHECK(Net_PermitJoin(&s_test.net, 255) == DC_ERR_INVALID, "255, a permit with no end, refused");
+    CHECK(testCount(NET_EVENT_JOINING) == joiningTold, "and no window told for it");
     CHECK(Net_Stats(&s_test.net)->permitsRefused == 0 && Net_Stats(&s_test.net)->permitsFailed == 0,
           "no broadcast refused or failed");
 }
 
-/* --permit-join: the stack opens the coordinator as the network comes up, and the routers
-   are told at once. */
+/* --permit-join: the stack opens the coordinator as the network comes up, the routers are
+   told at once, and so is the caller, after the state up. */
 static void testPermitOnUp(void)
 {
     const NetEvent *told;
+    const NetEvent *joining;
+    const NetEvent *up;
 
     testSetUp(0);
     s_test.config.permitSeconds = 30;
@@ -574,6 +584,11 @@ static void testPermitOnUp(void)
     CHECK(told && told->permit.outcome == NET_PERMIT_OUTCOME_SENT && told->permit.seconds == 30,
           "the routers told for the configured 30 s as the network is up");
     CHECK(Net_Stats(&s_test.net)->permitsSent == 1, "once");
+    joining = testLast(NET_EVENT_JOINING);
+    up = testLast(NET_EVENT_STATE);
+    CHECK(joining && joining->joining.seconds == 30 && testCount(NET_EVENT_JOINING) == 1 && up &&
+              up->info.state == NET_STATE_UP && joining > up,
+          "the caller told the 30 s window once, after it heard the network up");
 }
 
 int main(void)

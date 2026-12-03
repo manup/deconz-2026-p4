@@ -24,7 +24,7 @@ The REST and stats actors share the core thread, so they call in directly, witho
 
 **time**: the core actor reads the clock once per message and passes that time into every call it makes. The layers never read a clock, so the tests can run them on any time they like.
 
-**joining**: the REST API opens and closes joining through the core actor. It passes the request to network 0 and remembers when the window ends, so the web app can show the seconds left.
+**joining**: the REST API opens and closes joining through the core actor. It passes the request to network 0, which tells it how long joining then stays open, so the web app can show the seconds left. A request the network can't carry out leaves joining as it was.
 
 **deleting**: the REST API deletes a device through the core actor. The device layer asks it to leave and lets it go, the store deletes its rows, and network 0 forgets its own link key.
 
@@ -86,7 +86,7 @@ One save writes a limited number of items. A device with more items due stays du
 
 The supervisor starts its components in order, store first and network 0 last, and stops them in reverse.
 
-![A sequence diagram with four lifelines: supervisor, core actor, store and network 0. The supervisor starts the core actor. The core actor sends the store a load job and, once it is done, restores every kept device before it reports started, which is highlighted. Only then does the supervisor start network 0, whose state "up" tells the core actor the coordinator. While running, save jobs go to the store one device at a time. At the stop, network 0 stops first. The core actor then saves every item due, one device at a time, and reports stopped, which is highlighted, only after the last save is answered. The store stops last.](../images/core-lifecycle.png)
+![A sequence diagram with four lifelines: supervisor, core actor, store and network 0. The supervisor starts the core actor. The core actor sends the store a load job and, once it is done, restores every kept device before it reports started, which is highlighted. Only then does the supervisor start network 0, whose state "up" tells the core actor the coordinator, followed by how long joining stays open. While running, save jobs go to the store one device at a time. At the stop, network 0 stops first. The core actor then saves every item due, one device at a time, and reports stopped, which is highlighted, only after the last save is answered. The store stops last.](../images/core-lifecycle.png)
 
 Because the core actor reports started only after the load, every kept device is known before network 0 starts, and none is taken for a new one. Because it reports stopped only after the last save, the store is still running when the final items are written.
 

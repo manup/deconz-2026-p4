@@ -22,7 +22,7 @@ net has no thread or clock of its own, so a simulation can run it on one thread 
 
 ## Interface
 
-The **model** hands in requests and gets exactly one confirm for each. It can also open joining on the coordinator and every router, and have a deleted device's own link key forgotten, so that the device joins again with the global key once it is reset. It hears the network's state, incoming frames, devices that join or leave or change address, and sleeping children that poll.
+The **model** hands in requests and gets exactly one confirm for each. It can also open joining on the coordinator and every router, and have a deleted device's own link key forgotten, so that the device joins again with the global key once it is reset. It hears the network's state, how long joining stays open, incoming frames, devices that join or leave or change address, and sleeping children that poll.
 
 The overview shows the supervisor, the store and app setup. Besides them:
 
@@ -67,6 +67,8 @@ Zigbee 15, 20 and 25 lie in the gaps beside Wi-Fi channels 1, 6 and 11, while 11
 ### Joining
 
 When joining opens, the coordinator permits it, and net broadcasts a ZDP Mgmt_Permit_Joining_req to every router (0xFFFC). While joining stays open, net broadcasts again every minute, each time for the seconds left but never more than 65, and broadcasts 0 when joining is closed early. A router that missed a broadcast, or joined since, opens at the next one. One that missed the close shuts when its last broadcast runs out, within 65 seconds. Joining that runs out is not broadcast: every router's own timer ends with it. deCONZ v2 tells its routers the same way.
+
+net tells the model how long joining stays open as the network comes up and each time joining opens or closes. The model keeps no window of its own, so a request the stack refuses never shows as open.
 
 ### When the network is written
 

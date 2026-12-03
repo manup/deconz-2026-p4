@@ -141,6 +141,13 @@ typedef struct NetPermitJoin
     uint8_t seconds;            /* 0 closes */
 } NetPermitJoin;
 
+/* How long joining stays open from when the network tells it: on each change it makes,
+   and as the network comes up. */
+typedef struct NetJoining
+{
+    uint8_t seconds;            /* 0: closed */
+} NetJoining;
+
 /* A device the trust centre is to forget: its own link key, so that it joins again with
    the global key once it is reset (Zb_CoreForgetLinkKey). */
 typedef struct NetForget

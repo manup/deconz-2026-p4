@@ -35,7 +35,8 @@ def build():
     seq.self_msg('core', 'restore', 'every kept device known')
     seq.msg('core', 'sup', 'STARTED', 'only once the load answered', back=True, amber=True)
     seq.msg('sup', 'net', 'START', 'REST and http start in between')
-    seq.msg('net', 'core', 'state: up', 'coordinator known; with --permit-join, its window noted', back=True)
+    seq.msg('net', 'core', 'state: up', 'the coordinator known', back=True)
+    seq.msg('net', 'core', 'joining', "how long it stays open: --permit-join's seconds, or 0", back=True)
 
     y0 = seq.y
     seq.skip(26)

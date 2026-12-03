@@ -66,7 +66,7 @@ The radio is a ConBee I, II or III on USB, or a RaspBee on a UART.
 
 ## Seams
 
-- **net_msg.h**, core and net0: data requests and permit-join go down; network state, confirms, incoming frames, joins and leaves come up. No Zigbee stack type crosses.
+- **net_msg.h**, core and net0: data requests and permit-join go down; network state, how long joining stays open, confirms, incoming frames, joins and leaves come up. No Zigbee stack type crosses.
 - **http_msg.h**, http and the handlers rest, stats and discovery: requests go to the handler and answers come back; WebSocket events go from the handler to http.
 - **discovery_msg.h**, discovery and rest: discovery asks for the gateway's identity, and rest tells it.
 - **store.h**, core, net0 and rest to store: work on the database goes in, and the answer comes back once it is saved.

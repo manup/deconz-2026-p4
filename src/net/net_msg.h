@@ -50,6 +50,9 @@
 #define NET_M_ADDRESS           AM_MESSAGE_ID_SPECIFIC_NOTIFY(15)
 /* network to client: u16 networkAddress, u64 ieee, u8 framePending */
 #define NET_M_POLLED            AM_MESSAGE_ID_SPECIFIC_NOTIFY(16)
+/* network to client: u16 seconds joining now stays open, 0 closed; a u16, as the service
+   takes no message shorter than one */
+#define NET_M_JOINING           AM_MESSAGE_ID_SPECIFIC_NOTIFY(17)
 
 void NetMsg_PutDataRequest(struct am_message *msg, const NetDataRequest *request);
 DcStatus NetMsg_GetDataRequest(struct am_message *msg, NetDataRequest *request);
@@ -71,5 +74,7 @@ void NetMsg_PutAddress(struct am_message *msg, const NetAddressChange *address);
 DcStatus NetMsg_GetAddress(struct am_message *msg, NetAddressChange *address);
 void NetMsg_PutPolled(struct am_message *msg, const NetPolled *polled);
 DcStatus NetMsg_GetPolled(struct am_message *msg, NetPolled *polled);
+void NetMsg_PutJoining(struct am_message *msg, const NetJoining *joining);
+DcStatus NetMsg_GetJoining(struct am_message *msg, NetJoining *joining);
 
 #endif /* NET_MSG_H */
