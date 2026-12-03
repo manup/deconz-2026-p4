@@ -76,6 +76,10 @@
   "w1rb": [
    10.6,
    5.2
+  ],
+  "pz": [
+   0,
+   0
   ]
  },
  "styles": {
@@ -105,10 +109,14 @@
   "mark": {
    "symbol": true
   },
-  "rays": {
+  "pulse": {
    "parent": "mark",
    "origin": "wc",
    "order": 5
+  },
+  "rays": {
+   "parent": "pulse",
+   "origin": "pz"
   }
  },
  "paths": {
@@ -277,6 +285,107 @@
        ]
       ]
      ]
+    },
+    "pulse": {
+     "length": 1800,
+     "tracks": [
+      [
+       "pulse",
+       "scaleX",
+       [
+        [
+         0,
+         1,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         900,
+         1.12,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         1800,
+         1
+        ]
+       ]
+      ],
+      [
+       "pulse",
+       "scaleY",
+       [
+        [
+         0,
+         1,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         900,
+         1.12,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         1800,
+         1
+        ]
+       ]
+      ],
+      [
+       "pulse",
+       "opacity",
+       [
+        [
+         0,
+         1,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         900,
+         0.55,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         1800,
+         1
+        ]
+       ]
+      ]
+     ]
     }
    },
    "machines": {
@@ -286,6 +395,16 @@
       "s": {
        "timeline": "power",
        "mode": "scrub",
+       "input": "state/presence"
+      }
+     }
+    },
+    "pulse": {
+     "initial": "p",
+     "states": {
+      "p": {
+       "timeline": "pulse",
+       "mode": "loop",
        "input": "state/presence"
       }
      }

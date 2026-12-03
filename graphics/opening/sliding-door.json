@@ -1,0 +1,208 @@
+{
+ "grph": 0,
+ "points": {
+  "f1": [
+   0,
+   0
+  ],
+  "f2": [
+   2000,
+   0
+  ],
+  "o1": [
+   0,
+   -100
+  ],
+  "o2": [
+   2000,
+   -100
+  ],
+  "p1": [
+   1000,
+   -72
+  ],
+  "p2": [
+   2000,
+   -72
+  ],
+  "p3": [
+   2000,
+   -58
+  ],
+  "p4": [
+   1000,
+   -58
+  ],
+  "slide": [
+   0,
+   0
+  ],
+  "q1": [
+   0,
+   -42
+  ],
+  "q2": [
+   1000,
+   -42
+  ],
+  "q3": [
+   1000,
+   -28
+  ],
+  "q4": [
+   0,
+   -28
+  ]
+ },
+ "styles": {
+  "frame": {
+   "width": 0,
+   "stroke": 1
+  },
+  "fixed": {
+   "width": 0,
+   "stroke": 2,
+   "fill": 4,
+   "fillKind": "solid"
+  },
+  "panel": {
+   "width": 0,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid"
+  }
+ },
+ "groups": {
+  "sliding-door": {
+   "symbol": true
+  },
+  "panel-g": {
+   "parent": "sliding-door",
+   "origin": "slide",
+   "order": 3
+  }
+ },
+ "paths": {
+  "frame": {
+   "group": "sliding-door",
+   "style": "frame",
+   "closed": true,
+   "start": "f1",
+   "segments": [
+    [
+     "line",
+     "f2"
+    ],
+    [
+     "line",
+     "o2"
+    ],
+    [
+     "line",
+     "o1"
+    ]
+   ]
+  },
+  "fixed": {
+   "group": "sliding-door",
+   "style": "fixed",
+   "order": 1,
+   "closed": true,
+   "start": "p1",
+   "segments": [
+    [
+     "line",
+     "p2"
+    ],
+    [
+     "line",
+     "p3"
+    ],
+    [
+     "line",
+     "p4"
+    ]
+   ]
+  },
+  "panel": {
+   "group": "panel-g",
+   "style": "panel",
+   "closed": true,
+   "start": "q1",
+   "segments": [
+    [
+     "line",
+     "q2"
+    ],
+    [
+     "line",
+     "q3"
+    ],
+    [
+     "line",
+     "q4"
+    ]
+   ]
+  }
+ },
+ "symbols": {
+  "sliding-door": {
+   "root": "sliding-door",
+   "inputs": {
+    "state/open": {
+     "kind": "bool",
+     "min": 0,
+     "max": 1,
+     "initial": 0
+    }
+   },
+   "timelines": {
+    "slide": {
+     "length": 1000,
+     "tracks": [
+      [
+       "slide",
+       "x",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1000,
+         950
+        ]
+       ]
+      ],
+      [
+       "panel",
+       "stroke",
+       [
+        [
+         0,
+         1
+        ],
+        [
+         1,
+         7
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "sliding-door": {
+     "initial": "s",
+     "states": {
+      "s": {
+       "timeline": "slide",
+       "mode": "scrub",
+       "input": "state/open"
+      }
+     }
+    }
+   }
+  }
+ }
+}
