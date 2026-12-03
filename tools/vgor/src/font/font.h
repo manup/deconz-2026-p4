@@ -58,7 +58,9 @@ typedef struct FontFace
     const FontKern *kerns;
     uint32_t kernCount;
     const uint8_t *ops;
+    uint32_t opCount;
     const int16_t *points;
+    uint32_t pointCount;        /* coordinates, two a point */
 } FontFace;
 
 /* Every face carried, lightest first. */
@@ -71,8 +73,14 @@ const FontFace *Font_ForWeight(double weight);
 uint32_t Font_Glyph(const FontFace *face, uint32_t codepoint);
 /* What right moves along after left, in the font's units. */
 int32_t Font_Kern(const FontFace *face, uint32_t left, uint32_t right);
-/* The next character of UTF-8 text from *at, *at past it; U+FFFD for a broken sequence. */
+/* The next character of UTF-8 text from *at, *at past it; U+FFFD for a broken sequence's
+   maximal subpart, as a decoder replaces it. */
 uint32_t Font_Next(DcStr text, uint32_t *at);
+/* A character as a canvas draws and measures it: ASCII whitespace a space. */
+uint32_t Font_Canvas(uint32_t codepoint);
+/* text's width in the font's units, its kerning in it, and its first and last glyphs, as a
+   canvas lays it; 0 and no glyphs, first and last 0, for no text. */
+int32_t Font_Units(const FontFace *face, DcStr text, uint32_t *first, uint32_t *last);
 /* text's width at size, as measureText gives it. */
 double Font_Width(const FontFace *face, DcStr text, double size);
 /* How far below a label's top its baseline lies at size: the typographic ascent of an em

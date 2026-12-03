@@ -9,8 +9,9 @@
  */
 
 /* The font: a text's width as Chrome measured it with Inter at 100 px, kerning in it; the
-   face a weight picks; a character found or the glyph of none; UTF-8 read, a broken
-   sequence as U+FFFD; and every glyph's outline inside the face's data. */
+   face a weight picks; a character found or the glyph of none; ASCII whitespace laid as a
+   space; UTF-8 read strictly, a broken sequence's maximal subpart as U+FFFD; and every
+   glyph's outline inside the face's data. */
 
 #include "check.h"
 #include "font.h"
@@ -48,12 +49,34 @@ static void testFaces(void)
           "the baseline where Chrome's top baseline puts it");
 }
 
+/* A glyph's points as its ops take them: two coordinates a move or a line, four a quad. */
+static uint32_t testPointsOf(const FontFace *face, const FontGlyph *glyph)
+{
+    uint32_t count = 0;
+    uint32_t o;
+
+    for (o = 0; o < glyph->opCount; o++)
+    {
+        count += 2u;
+
+        if (face->ops[glyph->firstOp + o] == FONT_OP_QUAD)
+            count += 2u;
+    }
+
+    return count;
+}
+
 static void testGlyphs(void)
 {
+    uint32_t faceCount;
+    const FontFace *faces = FontData_Faces(&faceCount);
     const FontFace *face = Font_ForWeight(400);
+    const FontGlyph *glyph;
+    uint32_t points;
+    uint32_t ops;
+    uint32_t f;
     uint32_t g;
-    uint32_t points = 0;
-    uint32_t ops = 0;
+    int inside;
 
     CHECK(face->glyphs[Font_Glyph(face, 'A')].codepoint == 'A' && Font_Glyph(face, 0x20AC) != 0 &&
               Font_Glyph(face, 0xFF) != 0 && Font_Glyph(face, 0x2212) != 0,
@@ -64,15 +87,45 @@ static void testGlyphs(void)
               face->kernCount < face->glyphCount * face->glyphCount / 4u,
           "a pair's kerning, none for most");
 
-    for (g = 0; g < face->glyphCount; g++)
+    for (f = 0; f < faceCount; f++)
     {
-        CHECK(face->glyphs[g].advance > 0 || face->glyphs[g].codepoint >= 0x300, "an advance");
-        CHECK(g == 0 || face->glyphs[g].codepoint > face->glyphs[g - 1].codepoint, "by character");
-        ops += face->glyphs[g].opCount;
-        points = face->glyphs[g].firstPoint;
-    }
+        points = 0;
+        ops = 0;
+        inside = 1;
 
-    CHECK(ops > 0 && points > 0, "outlines");
+        for (g = 0; g < faces[f].glyphCount; g++)
+        {
+            glyph = &faces[f].glyphs[g];
+            inside = inside && glyph->firstOp == ops && glyph->firstPoint == points &&
+                     (g == 0 || glyph->codepoint > faces[f].glyphs[g - 1u].codepoint) &&
+                     (glyph->advance > 0 || glyph->codepoint == 0);
+            ops += glyph->opCount;
+            points += testPointsOf(&faces[f], glyph);
+            inside = inside && ops <= faces[f].opCount && points <= faces[f].pointCount;
+        }
+
+        CHECK(inside && ops == faces[f].opCount && points == faces[f].pointCount && ops > 0,
+              "every glyph's outline in its turn inside the face's data, by character");
+    }
+}
+
+static void testCanvasText(void)
+{
+    const FontFace *face = Font_ForWeight(400);
+    uint32_t first;
+    uint32_t last;
+
+    CHECK(testWidth(400, "a\tb", 3, Font_Width(face, DC_STR("a b"), 100.0)) &&
+              testWidth(400, "a\rb", 3, Font_Width(face, DC_STR("a b"), 100.0)) &&
+              testWidth(400, "a\fb", 3, Font_Width(face, DC_STR("a b"), 100.0)),
+          "a tab, a return and a form feed laid as a space");
+    CHECK(Font_Units(face, DC_STR("AV"), &first, &last) == Font_Units(face, DC_STR("A"), &first, &last) +
+                                                                   Font_Kern(face, Font_Glyph(face, 'A'), Font_Glyph(face, 'V')) +
+                                                                   face->glyphs[Font_Glyph(face, 'V')].advance,
+          "a text's units, its kerning in them");
+    CHECK(Font_Units(face, DC_STR("\xE4\xB8\x80" "b"), &first, &last) > 0 && first == 0 && last == Font_Glyph(face, 'b'),
+          "its first and last glyphs, the glyph of none among them");
+    CHECK(Font_Units(face, DC_STR(""), &first, &last) == 0 && first == 0 && last == 0, "no text, no units");
 }
 
 static void testUtf8(void)
@@ -87,6 +140,10 @@ static void testUtf8(void)
     CHECK(Font_Next(all, &at) == 0xFFFD && at == all.length, "a sequence cut short");
     at = 0;
     CHECK(Font_Next(DC_STR("\x80" "b"), &at) == 0xFFFD && at == 1, "a continuation alone");
+    at = 0;
+    CHECK(Font_Next(DC_STR("\xC0\xAF"), &at) == 0xFFFD && at == 1, "an overlong form, an octet at a time");
+    at = 0;
+    CHECK(Font_Next(DC_STR("\xED\xA0\x80"), &at) == 0xFFFD && at == 1, "nor a surrogate");
 }
 
 int main(void)
@@ -94,6 +151,7 @@ int main(void)
     testWidths();
     testFaces();
     testGlyphs();
+    testCanvasText();
     testUtf8();
     return Check_Finish("vgor.font");
 }

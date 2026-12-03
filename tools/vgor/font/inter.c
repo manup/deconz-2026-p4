@@ -9070,9 +9070,9 @@ static const FontKern s_kerns600[] = {
 };
 
 static const FontFace s_faces[] = {
-    { 400, 2048, 1984, -494, s_glyphs400, 225, s_kerns400, 5255, s_ops400, s_points400 },
-    { 500, 2048, 1984, -494, s_glyphs500, 225, s_kerns500, 5722, s_ops500, s_points500 },
-    { 600, 2048, 1984, -494, s_glyphs600, 225, s_kerns600, 5722, s_ops600, s_points600 }
+    { 400, 2048, 1984, -494, s_glyphs400, 225, s_kerns400, 5255, s_ops400, 5499, s_points400, 17214 },
+    { 500, 2048, 1984, -494, s_glyphs500, 225, s_kerns500, 5722, s_ops500, 5410, s_points500, 16858 },
+    { 600, 2048, 1984, -494, s_glyphs600, 225, s_kerns600, 5722, s_ops600, 5311, s_points600, 16462 }
 };
 
 const FontFace *FontData_Faces(uint32_t *count)

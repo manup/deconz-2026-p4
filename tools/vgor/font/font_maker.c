@@ -394,8 +394,12 @@ static void makerWrite(U_SStream *ss, uint32_t faceCount)
         U_sstream_put_longlong(ss, face->kernCount);
         U_sstream_put_str(ss, ", s_ops");
         U_sstream_put_longlong(ss, face->weight);
+        U_sstream_put_str(ss, ", ");
+        U_sstream_put_longlong(ss, face->opCount);
         U_sstream_put_str(ss, ", s_points");
         U_sstream_put_longlong(ss, face->weight);
+        U_sstream_put_str(ss, ", ");
+        U_sstream_put_longlong(ss, face->pointCount);
         U_sstream_put_str(ss, " }");
     }
 
@@ -425,9 +429,10 @@ int main(int argc, char **argv)
 
         s_faces[faceCount].weight = (uint32_t)U_strtol(argv[a], equals, &end, &error);
 
-        if (argv[a][equals] != '=' || error != 0 || !makerFace(&s_faces[faceCount], argv[a] + equals + 1))
+        if (argv[a][equals] != '=' || error != 0 ||
+            (faceCount > 0 && s_faces[faceCount].weight <= s_faces[faceCount - 1u].weight) || !makerFace(&s_faces[faceCount], argv[a] + equals + 1))
         {
-            makerSay("vgor_font_maker: a face is not made: ");
+            makerSay("vgor_font_maker: a face is not made, or not heavier than the last: ");
             makerSay(argv[a]);
             makerSay("\n");
             return 1;

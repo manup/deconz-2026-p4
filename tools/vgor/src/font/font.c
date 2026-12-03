@@ -74,87 +74,74 @@ int32_t Font_Kern(const FontFace *face, uint32_t left, uint32_t right)
     return 0;
 }
 
-/* The continuation octets of a sequence its first octet begins, and the bits it gives. */
-static uint32_t fontSequence(uint8_t first, uint32_t *bits)
-{
-    if (first < 0x80u)
-    {
-        *bits = first;
-        return 0;
-    }
-
-    if ((first & 0xE0u) == 0xC0u)
-    {
-        *bits = first & 0x1Fu;
-        return 1;
-    }
-
-    if ((first & 0xF0u) == 0xE0u)
-    {
-        *bits = first & 0x0Fu;
-        return 2;
-    }
-
-    if ((first & 0xF8u) == 0xF0u)
-    {
-        *bits = first & 0x07u;
-        return 3;
-    }
-
-    *bits = 0;
-    return 4;
-}
-
 uint32_t Font_Next(DcStr text, uint32_t *at)
 {
+    int isWhole;
+    uint32_t length = DcStr_Utf8Sequence(text, *at, &isWhole);
     uint32_t codepoint;
-    uint32_t more = fontSequence((uint8_t)text.text[*at], &codepoint);
     uint32_t i;
-    uint8_t octet;
 
-    *at += 1;
+    codepoint = (uint8_t)text.text[*at];
 
-    if (more == 4)
+    if (length == 2)
+        codepoint &= 0x1Fu;
+    else if (length == 3)
+        codepoint &= 0x0Fu;
+    else if (length == 4)
+        codepoint &= 0x07u;
+
+    for (i = 1; i < length; i++)
+        codepoint = (codepoint << 6) | ((uint8_t)text.text[*at + i] & 0x3Fu);
+
+    *at += length;
+
+    if (!isWhole)
         return FONT_REPLACEMENT;
-
-    for (i = 0; i < more; i++)
-    {
-        if (*at >= text.length)
-            return FONT_REPLACEMENT;
-
-        octet = (uint8_t)text.text[*at];
-
-        if ((octet & 0xC0u) != 0x80u)
-            return FONT_REPLACEMENT;
-
-        codepoint = (codepoint << 6) | (octet & 0x3Fu);
-        *at += 1;
-    }
 
     return codepoint;
 }
 
-double Font_Width(const FontFace *face, DcStr text, double size)
+uint32_t Font_Canvas(uint32_t codepoint)
+{
+    if (codepoint == 0x09u || codepoint == 0x0Au || codepoint == 0x0Cu || codepoint == 0x0Du)
+        return 0x20u;
+
+    return codepoint;
+}
+
+int32_t Font_Units(const FontFace *face, DcStr text, uint32_t *first, uint32_t *last)
 {
     uint32_t at = 0;
     uint32_t glyph;
-    uint32_t previous = 0;
     int32_t units = 0;
     int started = 0;
 
+    *first = 0;
+    *last = 0;
+
     while (at < text.length)
     {
-        glyph = Font_Glyph(face, Font_Next(text, &at));
+        glyph = Font_Glyph(face, Font_Canvas(Font_Next(text, &at)));
 
         if (started)
-            units += Font_Kern(face, previous, glyph);
+            units += Font_Kern(face, *last, glyph);
+        else
+            *first = glyph;
 
         units += face->glyphs[glyph].advance;
-        previous = glyph;
+        *last = glyph;
         started = 1;
     }
 
-    return units * size / face->unitsPerEm;
+    return units;
+}
+
+double Font_Width(const FontFace *face, DcStr text, double size)
+{
+    uint32_t first;
+    uint32_t last;
+
+    return Font_Units(face, text, &first, &last) * size / face->unitsPerEm;
 }
 
 double Font_TopToBaseline(const FontFace *face, double size)
