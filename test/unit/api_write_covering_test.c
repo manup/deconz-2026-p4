@@ -14,7 +14,6 @@
    and open, then tilt and alert, every fault listed and nothing sent; a siren's alert and ontime as
    one Start Warning. */
 
-#include <string.h>
 #include "harness.h"
 #include "harness_atoms.h"
 #include "harness_rest.h"
@@ -177,7 +176,7 @@ static void testModel(void)
 static int testPut(const char *path, const char *body, uint16_t status, const char *expected, const char *sent)
 {
     s_sent[0] = '\0';
-    return HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, path, body, status, expected) && strcmp(s_sent, sent) == 0;
+    return HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, path, body, status, expected) && Dc_streq(s_sent, sent);
 }
 
 static void testCovering(void)
@@ -272,7 +271,7 @@ static void testSiren(void)
         &s_alertWrite;
     CHECK(testPut("/lights/4/state", "{\"alert\": \"select\"}", 200, "[{\"success\":{\"/lights/4/state/alert\":\"select\"}}]",
                   "") &&
-              strcmp(s_item, "state/alert=select") == 0 &&
+              Dc_streq(s_item, "state/alert=select") &&
               testPut("/lights/4/state", "{\"alert\": \"lselect\"}", 200, 0, "warning=23,300"),
           "a siren whose DDF writes state/alert: select through its write, as deCONZ v2's state change; lselect a "
           "Start Warning still");

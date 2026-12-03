@@ -11,7 +11,7 @@
 /* src/app/args: every option, its defaults, legacy deCONZ's options, and what is
    refused. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "harness.h"
 #include "args.h"
 
@@ -41,11 +41,11 @@ static void testOptions(void)
     static const char *const none[] = { "deconz", "--dev=none" };
 
     CHECK(testParse(6, argv) == DC_OK, "the options are taken");
-    CHECK(strcmp(s_args.appdata, "/tmp/d") == 0, "--appdata names the data directory");
-    CHECK(strcmp(s_args.dev, "usb-serial:DE1948474") == 0 && !s_args.hasNoNetwork, "--dev the RCP, as zbstack names one");
+    CHECK(Dc_streq(s_args.appdata, "/tmp/d"), "--appdata names the data directory");
+    CHECK(Dc_streq(s_args.dev, "usb-serial:DE1948474") && !s_args.hasNoNetwork, "--dev the RCP, as zbstack names one");
     CHECK(s_args.channel == 25, "--channel a new network's channel");
-    CHECK(strcmp(s_args.ddfRoot, "/opt/ddf") == 0, "--ddf-root the DDFs that come with the program, as legacy names it");
-    CHECK(strcmp(s_args.graphicsRoot, "/opt/graphics") == 0, "--graphics-root the graphic files that come with it");
+    CHECK(Dc_streq(s_args.ddfRoot, "/opt/ddf"), "--ddf-root the DDFs that come with the program, as legacy names it");
+    CHECK(Dc_streq(s_args.graphicsRoot, "/opt/graphics"), "--graphics-root the graphic files that come with it");
     CHECK(testParse(2, none) == DC_OK && s_args.hasNoNetwork, "--dev=none runs without a network");
 }
 
@@ -113,7 +113,7 @@ static void testHttp(void)
     uint32_t i;
     int isRefused = 1;
 
-    CHECK(testParse(3, argv) == DC_OK && s_args.httpPort == 8088 && strcmp(s_args.httpListen, "192.168.1.5") == 0,
+    CHECK(testParse(3, argv) == DC_OK && s_args.httpPort == 8088 && Dc_streq(s_args.httpListen, "192.168.1.5"),
           "--http-port and --http-listen are taken");
     CHECK(testParse(2, off) == DC_OK && s_args.httpPort == 0, "--http-port=0: no port");
 

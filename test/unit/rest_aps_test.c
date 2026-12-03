@@ -12,7 +12,6 @@
    stale one dropped, staleness counted from when it was kept; each one's event in
    legacy's key order, its time since the start; a socket's command. */
 
-#include <string.h>
 #include "harness.h"
 #include "dc_mem.h"
 #include "rest_aps.h"
@@ -91,8 +90,8 @@ static void testEvents(void)
     aps.clusterId = 0x0006;
     aps.profileId = 0x0104;
     aps.lqi = 200;
-    CHECK(strcmp(testEvent(&aps), "{\"at\":12345,\"cluster\":\"0x0006\",\"dst\":\"0x0000\",\"e\":\"aps_ind\","
-                                    "\"lqi\":200,\"profile\":\"0x0104\",\"src\":\"0x3b31\",\"t\":\"event\"}") == 0,
+    CHECK(Dc_streq(testEvent(&aps), "{\"at\":12345,\"cluster\":\"0x0006\",\"dst\":\"0x0000\",\"e\":\"aps_ind\","
+                                    "\"lqi\":200,\"profile\":\"0x0104\",\"src\":\"0x3b31\",\"t\":\"event\"}"),
           "an indication: its LQI, its time since the start");
 
     aps.isRequest = 1;
@@ -102,8 +101,8 @@ static void testEvents(void)
     aps.isOk = 0;
     aps.clusterId = 0x0031;
     aps.profileId = 0x0000;
-    CHECK(strcmp(testEvent(&aps), "{\"at\":12345,\"cluster\":\"0x0031\",\"dst\":\"0x0001\",\"e\":\"aps_req\","
-                                    "\"group\":true,\"ok\":false,\"profile\":\"0x0000\",\"src\":\"0x0000\",\"t\":\"event\"}") == 0,
+    CHECK(Dc_streq(testEvent(&aps), "{\"at\":12345,\"cluster\":\"0x0031\",\"dst\":\"0x0001\",\"e\":\"aps_req\","
+                                    "\"group\":true,\"ok\":false,\"profile\":\"0x0000\",\"src\":\"0x0000\",\"t\":\"event\"}"),
           "one sent to a group, not delivered");
 }
 

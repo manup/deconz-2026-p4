@@ -11,7 +11,7 @@
 /* src/api_path: legacy's paths split, and the route of each path's shape for each method: what it
    names, its ids and whether the method is the path's. A row a path, a method and what it is told. */
 
-#include <string.h>
+#include "dc_mem.h"
 
 #include "harness.h"
 #include "u_sstream_ex.h"
@@ -657,7 +657,7 @@ int main(void)
     for (i = 0; i < sizeof(s_rows) / sizeof(s_rows[0]); i++)
     {
         testRouted(s_rows[i].path, s_rows[i].method, routed, sizeof(routed));
-        CHECK(strcmp(routed, s_rows[i].routed) == 0, s_rows[i].path);
+        CHECK(Dc_streq(routed, s_rows[i].routed), s_rows[i].path);
     }
 
     return Harness_Finish("unit.api_path");

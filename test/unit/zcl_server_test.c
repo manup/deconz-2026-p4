@@ -17,7 +17,6 @@
    Default Response sent to a device the model knows, counted by its status, its first
    told, and none to a sender it does not know. */
 
-#include <string.h>
 #include "harness.h"
 #include "harness_atoms.h"
 #include "dc_mem.h"
@@ -227,7 +226,7 @@ static int testSentIs(const NetDataRequest *sent, uint16_t cluster, const uint8_
 {
     return sent && sent->clusterId == cluster && sent->dstAddress == TEST_ADDRESS && sent->dstEndpoint == 0x01 &&
            sent->srcEndpoint == ZCL_SERVER_ENDPOINT && sent->profileId == 0x0104 && sent->asduLength == length &&
-           memcmp(sent->asdu, asdu, length) == 0;
+           Dc_memcmp(sent->asdu, asdu, length) == 0;
 }
 
 static void testEndpoint(void)
@@ -238,8 +237,8 @@ static void testEndpoint(void)
 
     ZclServer_Endpoint(&endpoint);
     CHECK(endpoint.endpoint == 0x01 && endpoint.profileId == 0x0104 && endpoint.deviceId == 0x0005 &&
-              endpoint.inputClusterCount == 5 && memcmp(endpoint.inputClusters, servers, sizeof(servers)) == 0 &&
-              endpoint.outputClusterCount == 4 && memcmp(endpoint.outputClusters, clients, sizeof(clients)) == 0,
+              endpoint.inputClusterCount == 5 && Dc_memcmp(endpoint.inputClusters, servers, sizeof(servers)) == 0 &&
+              endpoint.outputClusterCount == 4 && Dc_memcmp(endpoint.outputClusters, clients, sizeof(clients)) == 0,
           "legacy's endpoint: the server of Basic, On/Off, Time, OTA and IAS ACE, the client of Power Configuration, "
           "Poll Control, IAS Zone and IAS WD");
     CHECK(ZclServer_IsServer(0x000a) && ZclServer_IsServer(0x0501) && !ZclServer_IsServer(0x0500) &&
@@ -578,7 +577,7 @@ static uint8_t testAceArm(void *context, const ModelDevice *device, uint8_t endp
     if (isWhole && code.length < sizeof(s_aceCode))
         Dc_memcpy(s_aceCode, code.text, code.length);
 
-    if (!isWhole || strcmp(s_aceCode, "1234") != 0)
+    if (!isWhole || !Dc_streq(s_aceCode, "1234"))
         return ZCL_IAS_ACE_ARM_NOTIFICATION_INVALID_ARM_DISARM_CODE;
 
     return mode;
@@ -629,7 +628,7 @@ static void testAceSystem(void)
     }
 
     CHECK(testFrame(TEST_ADDRESS, 0x0501, arm, sizeof(arm), ZCL_CODEC_NOT_TAKEN, &sent) &&
-              testSentIs(sent, 0x0501, armed, sizeof(armed)) && s_aceMode == 3 && strcmp(s_aceCode, "1234") == 0,
+              testSentIs(sent, 0x0501, armed, sizeof(armed)) && s_aceMode == 3 && Dc_streq(s_aceCode, "1234"),
           "an Arm away of its code: the system's answer, all zones armed");
     CHECK(testFrame(TEST_ADDRESS, 0x0501, wrong, sizeof(wrong), ZCL_CODEC_NOT_TAKEN, &sent) &&
               testSentIs(sent, 0x0501, invalidCode, sizeof(invalidCode)),
@@ -684,7 +683,7 @@ static int testIsZoneRead(const NetDataRequest *sent)
     static const uint8_t attributes[] = { 0x00, 0x00, 0x01, 0x00, 0x10, 0x00 };
 
     return sent && sent->clusterId == 0x0500 && sent->dstEndpoint == 0x01 && sent->asduLength == 9 &&
-           sent->asdu[0] == 0x10 && sent->asdu[2] == 0x00 && memcmp(sent->asdu + 3, attributes, 6) == 0;
+           sent->asdu[0] == 0x10 && sent->asdu[2] == 0x00 && Dc_memcmp(sent->asdu + 3, attributes, 6) == 0;
 }
 
 static int testIsEnrollResponse(const NetDataRequest *sent, uint8_t sequence)

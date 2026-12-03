@@ -12,7 +12,7 @@
    three scripted components on a queue of their own. One scenario per run, named
    by the first argument, since the runtime is one per process. */
 
-#include <string.h>
+#include "dc_mem.h"
 #include "u_threads.h"
 #include "harness.h"
 #include "dc_log.h"
@@ -223,11 +223,11 @@ int main(int argc, char **argv)
     if (argc != 2)
         return 2;
 
-    if (strcmp(argv[1], "ordered") == 0)
+    if (Dc_streq(argv[1], "ordered"))
         testOrdered();
-    else if (strcmp(argv[1], "silent") == 0)
+    else if (Dc_streq(argv[1], "silent"))
         testSilent();
-    else if (strcmp(argv[1], "failed") == 0)
+    else if (Dc_streq(argv[1], "failed"))
         testFailed();
     else
         return 2;
