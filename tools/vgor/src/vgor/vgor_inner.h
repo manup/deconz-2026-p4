@@ -55,5 +55,6 @@ int VgorCheck_Run(int argc, const char *const *argv);
 void VgorCheck_SayFault(const char *path, const GrphFaultAt *fault);
 int VgorText_Compile(int argc, const char *const *argv);
 int VgorText_Decompile(int argc, const char *const *argv);
+int VgorRender_Run(int argc, const char *const *argv);
 
 #endif /* VGOR_INNER_H */
