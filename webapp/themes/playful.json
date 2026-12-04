@@ -7,7 +7,8 @@
       "amber": "#ffb938", "amber-edge": "#9a5800", "ochre": "#9a5800", "ok": "#1f8a4c", "err": "#d0263f",
       "info": "#3b82f6", "cool": "#3b8bf0", "warm": "#ff6b3d", "water": "#22a3e0",
       "category-1": "#4f9df7", "category-2": "#ff8c42", "category-3": "#3cc46a", "category-4": "#ff6fa8",
-      "category-5": "#9b6cf7", "category-6": "#1fc2c2", "category-7": "#f2c230", "category-8": "#b08060"
+      "category-5": "#9b6cf7", "category-6": "#1fc2c2", "category-7": "#a8d63a", "category-8": "#b08060",
+      "textile-shade": "#d6cbfb"
     },
     "dark": {
       "page": "#1d1a2b", "well": "#2a2640", "hair": "#312c48", "hair-strong": "#433c5e", "line": "#433c5e",
@@ -15,7 +16,8 @@
       "amber": "#ffc04d", "amber-edge": "#ffc04d", "ochre": "#ffc04d", "ok": "#52d68a", "err": "#ff6b81",
       "info": "#6aa8ff", "cool": "#6aa8ff", "warm": "#ff8a5c", "water": "#4cc0f0",
       "category-1": "#3f7fc8", "category-2": "#d0702f", "category-3": "#2f9e55", "category-4": "#d05588",
-      "category-5": "#7c56c8", "category-6": "#199c9c", "category-7": "#c49c22", "category-8": "#8d664c"
+      "category-5": "#7c56c8", "category-6": "#199c9c", "category-7": "#c49c22", "category-8": "#8d664c",
+      "textile-shade": "#3b3266"
     }
   },
   "ramps": {

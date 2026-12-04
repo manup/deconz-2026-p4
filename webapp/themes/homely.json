@@ -6,16 +6,16 @@
       "rule": "#2b241e", "ink": "#2b241e", "muted": "#5a4f44", "faint": "#6e6256", "fill": "#6e6256",
       "amber": "#f3b63f", "amber-edge": "#8a5a00", "ochre": "#8a5a00", "ok": "#2e7a45", "err": "#b3261e",
       "info": "#3f6f9e", "cool": "#4a78a8", "warm": "#c8643a", "water": "#3f7fa8",
-      "category-1": "#7c9cbf", "category-2": "#d39a5e", "category-3": "#8fae7a", "category-4": "#c98e8e",
-      "category-5": "#9d8fbf", "category-6": "#6faaa3", "category-7": "#c4ad62", "category-8": "#a89580"
+      "category-1": "#6f93bf", "category-2": "#d9905a", "category-3": "#86ad6e", "category-4": "#c97f8a",
+      "category-5": "#a083bd", "category-6": "#5fa9a8", "category-7": "#c9b04a", "category-8": "#9a8a7a"
     },
     "dark": {
       "page": "#1c1915", "well": "#2a251f", "hair": "#332d26", "hair-strong": "#443c33", "line": "#443c33",
       "rule": "#968a7c", "ink": "#f3ede4", "muted": "#b3a796", "faint": "#968a7c", "fill": "#b3a796",
       "amber": "#f3b63f", "amber-edge": "#f3b63f", "ochre": "#f3b63f", "ok": "#5cc483", "err": "#ff6b6b",
       "info": "#78a4d0", "cool": "#7aa0cc", "warm": "#e8875a", "water": "#6aa6cc",
-      "category-1": "#5f7b99", "category-2": "#a87a49", "category-3": "#6f8a5e", "category-4": "#9f6f6f",
-      "category-5": "#7b6f99", "category-6": "#558780", "category-7": "#9a874c", "category-8": "#857563"
+      "category-1": "#557aa5", "category-2": "#b8703c", "category-3": "#648c4e", "category-4": "#a85d6a",
+      "category-5": "#7f62a0", "category-6": "#3f8a89", "category-7": "#a89030", "category-8": "#7a6c5e"
     }
   },
   "ramps": {
