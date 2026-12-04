@@ -45,7 +45,12 @@
    coordinator's the gateway mark's.
 
    The files are read in the drawing style the colour theme names, and read again when it
-   names another: a style's own file stands in for the library's of its name.
+   names another, the files alone: a style's own file stands in for the library's of its
+   name, and the bindings, the state heard and the pins hold. Each file is asked once in the
+   page's life by its name and style and kept, so a style seen again asks nothing; one put or
+   removed is asked again, and another key asks them all again. The files, the gateway's
+   config and the state heard are asked at once. While the files are read the plan stays as
+   it was, a quiet line along its edge when that takes a while.
 
    A mark chosen on the plan shows its device's panel over the plan's edge, the map's
    (device-panel.js): its state, its controls, its name to change; with none chosen there is
@@ -55,7 +60,7 @@
 import * as view from '../views/plan.js';
 import {read} from '../grph.js';
 import {ChangeStream, DEFAULT_PLAN, bindingsOf, callsOf, devicesBound, devicesBoundElsewhere, planShown, plansOf, withDevices, createMissed, heardOf, inputsFor, isDrawnOn, isLit, isSwitchable, isUnreachable,
-        planFiles, summaryOf, withChange} from '../plan.js';
+        createGraphicFiles, planFiles, summaryOf, withChange} from '../plan.js';
 import {DEVICE_MARK, MARK_FILES, deviceResources, markDevices, marksOf, withMarks} from '../places.js';
 import {createPlanPlaces} from '../plan-places.js';
 import {ApsStream} from '../aps.js';
@@ -146,7 +151,10 @@ export const page = {
         let addedSignature = null;      /* the marks added, device and file, as the plan was last made */
         let rowsSignature = '';         /* the devices not on the plan, as last shown */
         let style = graphicStyle();     /* the drawing style the files were read in */
+        let isRestyleDue = false;       /* another style named while the page was hidden */
+        let filesFor = -1;              /* the key's version the kept files were read with */
         const loader = createLoader(api);
+        const graphicFiles = createGraphicFiles((name, inStyle) => api.graphic(name, inStyle).then(read));
 
         const places = createPlanPlaces({
             api,
@@ -436,6 +444,7 @@ export const page = {
             clearTimeout: (id) => clearTimeout(id),
             onReopen: refresh,
             onGraphic(name) {
+                graphicFiles.forget(name);
                 if (names.has(name))
                     load();
             },
@@ -469,7 +478,7 @@ export const page = {
 
         /* The plan and every file it names, and every mark a device may be drawn with. */
         async function files() {
-            const found = await planFiles((name) => api.graphic(name, style).then(read), planName, MARK_FILES);
+            const found = await planFiles((name) => graphicFiles.get(name, style), planName, MARK_FILES);
             names = found.names;
             return found;
         }
@@ -479,31 +488,74 @@ export const page = {
             if (graphicStyle() === style)
                 return;
             style = graphicStyle();
-            if (shown)
+            if (shown && isLoaded)
+                restyle();
+            else if (shown)
                 load();
+            else if (isLoaded)
+                isRestyleDue = true;
             else
                 loadedFor = -1;
         }).observe(document.documentElement, {attributes: true, attributeFilter: ['data-graphic-style']});
 
+        /* The plan drawn in another style: its files alone read again, the old picture shown
+           until they are, the bindings, the state heard and the pins kept. */
+        async function restyle() {
+            const mine = ++loading;
+            isRestyleDue = false;
+            drawing.setLoading(true);
+
+            try {
+                const {plan, resolve} = await files();
+                if (mine !== loading)
+                    return;
+
+                fileDoc = plan;
+                resolveFile = resolve;
+                gateway = (marksOf(plan).find((m) => m.item.file === 'mark/gateway') || {}).chain || null;
+                drawing.load(plan, resolve);
+                addedSignature = '';
+                arrange();
+            } catch (error) {
+                if (mine === loading)
+                    drawing.say('The plan could not be read: ' + error.message);
+            } finally {
+                if (mine === loading)
+                    drawing.setLoading(false);
+            }
+        }
+
         async function load() {
             const mine = ++loading;
+            if (filesFor !== api.version())
+                graphicFiles.clear();
+            filesFor = api.version();
             loadedFor = api.version();
             isLoaded = false;
+            isRestyleDue = false;
 
             if (!api.hasKey()) {
+                drawing.setLoading(false);
                 drawing.say('The plan is read with the REST API’s key.');
                 return;
             }
 
+            drawing.setLoading(true);
+
             try {
-                const links = await api.resourceLinks();
-                const plans = plansOf(links);
-                planName = planShown(plans, planStored());
-                drawing.setPlans(plans, planName);
-                const {plan, resolve} = await files();
-                /* without /config the plan is drawn all the same, its gateway mark not moved */
-                const config = await api.config().catch(() => null);
-                await hear();
+                /* the files once the links name the plan; the config and the state heard
+                   meanwhile, which need neither; without /config the plan is drawn all the
+                   same, its gateway mark not moved */
+                const [[links, {plan, resolve}], config] = await Promise.all([
+                    api.resourceLinks().then(async (links) => {
+                        const plans = plansOf(links);
+                        planName = planShown(plans, planStored());
+                        drawing.setPlans(plans, planName);
+                        return [links, await files()];
+                    }),
+                    api.config().catch(() => null),
+                    hear(),
+                ]);
 
                 if (mine !== loading)
                     return;
@@ -532,6 +584,9 @@ export const page = {
                 if (mine === loading)
                     drawing.say(error.status === 404 ? 'This gateway keeps no plan yet.' :
                         'The plan could not be read: ' + error.message);
+            } finally {
+                if (mine === loading)
+                    drawing.setLoading(false);
             }
         }
 
@@ -558,10 +613,13 @@ export const page = {
                 drawing.show();
                 stream.start();
                 streamAps();
-                if (loadedFor !== api.version())
+                if (loadedFor !== api.version()) {
                     load();
-                else
-                    refresh();
+                    return;
+                }
+                if (isRestyleDue)
+                    restyle();
+                refresh();
             },
             hide() {
                 shown = false;

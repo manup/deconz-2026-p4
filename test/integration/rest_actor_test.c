@@ -1273,13 +1273,29 @@ static void testGraphics(uint16_t port)
     CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && strstr(s_reply, "Content-Length: 36\r\n") &&
               strstr(s_reply, "Content-Type: application/octet-stream") && at && memcmp(body, "RIFF", 4) == 0,
           "read back, sent from its file, its hash the etag");
+    CHECK(strstr(s_reply, "Cache-Control: no-cache\r\n") != 0, "a browser keeps it and asks again by its etag");
     if (at)
     {
         snprintf(etag, sizeof(etag), "%.42s", at + 6);
         snprintf(conditional, sizeof(conditional),
                  "GET /api/" TEST_KEY "/graphics/plan/test HTTP/1.1\r\nHost: localhost\r\nIf-None-Match: %s\r\n\r\n", etag);
         (void)testAsk("127.0.0.1", port, conditional);
-        CHECK(strncmp(s_reply, "HTTP/1.1 304", 12) == 0, "304 to a client that has it");
+        CHECK(strncmp(s_reply, "HTTP/1.1 304", 12) == 0 && strstr(s_reply, etag) &&
+                  strstr(s_reply, "Cache-Control: no-cache\r\n"),
+              "304 to a client that has it, its etag and Cache-Control again");
+        snprintf(request, sizeof(request),
+                 "GET /api/" TEST_KEY "/graphics/plan/test?style=cute HTTP/1.1\r\nHost: localhost\r\n"
+                 "If-None-Match: %s\r\n\r\n", etag);
+        (void)testAsk("127.0.0.1", port, request);
+        CHECK(strncmp(s_reply, "HTTP/1.1 304", 12) == 0, "a drawing style p4 keeps no file of: the library's, its etag");
+
+        n = testGraphicPut(request, TEST_KEY, "plan/test", 36);
+        request[n - 36 + 22] = 1;       /* HEAD's flags: another file of the name */
+        (void)testAskOctets("127.0.0.1", port, request, n);
+        CHECK(strncmp(s_reply, "HTTP/1.1 200", 12) == 0, "uploaded again, changed");
+        (void)testAsk("127.0.0.1", port, conditional);
+        CHECK(strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && strstr(s_reply, "ETag: \"") && !strstr(s_reply, etag),
+              "the old etag answered with the new file, its own etag");
     }
 
     n = testGraphicPut(request, "NOTAKEY0001", "plan/test", 36);

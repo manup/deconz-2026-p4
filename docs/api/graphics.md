@@ -42,7 +42,7 @@ Every file by its name, in their names' order.
 
 `GET /api/<apikey>/graphics/<kind>/<name>`
 
-The file, `application/octet-stream`, its `ETag` its SHA-1 in quotes. A request whose `If-None-Match` names that tag is answered 304, with no body.
+The file, `application/octet-stream`, its `ETag` its SHA-1 in quotes, with `Cache-Control: no-cache`: a browser keeps the file and asks again with its tag. A request whose `If-None-Match` names that tag is answered 304, with no body. An upload or a deletion of the name changes the tag.
 
 | Status | Error | When |
 | --- | --- | --- |
