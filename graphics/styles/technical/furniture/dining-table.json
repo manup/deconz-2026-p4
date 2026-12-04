@@ -1,0 +1,857 @@
+{
+ "grph": 0,
+ "styles": {
+  "body": {
+   "width": 0,
+   "stroke": 2,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "miter"
+  },
+  "edge": {
+   "width": 0,
+   "stroke": 2,
+   "cap": "butt",
+   "join": "miter"
+  },
+  "hidden": {
+   "width": 0,
+   "stroke": 3,
+   "line": "dashed",
+   "cap": "butt",
+   "join": "miter"
+  }
+ },
+ "groups": {
+  "dining-table": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "chair-1-seat": {
+   "group": "dining-table",
+   "style": "body",
+   "start": [
+    -230.0,
+    -180.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -670.0,
+      -180.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -670.0,
+      -600.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -230.0,
+      -600.0
+     ]
+    ]
+   ],
+   "order": 1,
+   "closed": true
+  },
+  "chair-1-back": {
+   "group": "dining-table",
+   "style": "edge",
+   "start": [
+    -230.0,
+    -590.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -670.0,
+      -590.0
+     ]
+    ],
+    [
+     "move",
+     [
+      -230.0,
+      -640.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -670.0,
+      -640.0
+     ]
+    ]
+   ],
+   "order": 2
+  },
+  "chair-2-seat": {
+   "group": "dining-table",
+   "style": "body",
+   "start": [
+    670.0,
+    -180.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      230.0,
+      -180.0
+     ]
+    ],
+    [
+     "line",
+     [
+      230.0,
+      -600.0
+     ]
+    ],
+    [
+     "line",
+     [
+      670.0,
+      -600.0
+     ]
+    ]
+   ],
+   "order": 3,
+   "closed": true
+  },
+  "chair-2-back": {
+   "group": "dining-table",
+   "style": "edge",
+   "start": [
+    670.0,
+    -590.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      230.0,
+      -590.0
+     ]
+    ],
+    [
+     "move",
+     [
+      670.0,
+      -640.0
+     ]
+    ],
+    [
+     "line",
+     [
+      230.0,
+      -640.0
+     ]
+    ]
+   ],
+   "order": 4
+  },
+  "chair-3-seat": {
+   "group": "dining-table",
+   "style": "body",
+   "start": [
+    -670.0,
+    180.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -230.0,
+      180.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -230.0,
+      600.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -670.0,
+      600.0
+     ]
+    ]
+   ],
+   "order": 5,
+   "closed": true
+  },
+  "chair-3-back": {
+   "group": "dining-table",
+   "style": "edge",
+   "start": [
+    -670.0,
+    590.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -230.0,
+      590.0
+     ]
+    ],
+    [
+     "move",
+     [
+      -670.0,
+      640.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -230.0,
+      640.0
+     ]
+    ]
+   ],
+   "order": 6
+  },
+  "chair-4-seat": {
+   "group": "dining-table",
+   "style": "body",
+   "start": [
+    230.0,
+    180.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      670.0,
+      180.0
+     ]
+    ],
+    [
+     "line",
+     [
+      670.0,
+      600.0
+     ]
+    ],
+    [
+     "line",
+     [
+      230.0,
+      600.0
+     ]
+    ]
+   ],
+   "order": 7,
+   "closed": true
+  },
+  "chair-4-back": {
+   "group": "dining-table",
+   "style": "edge",
+   "start": [
+    230.0,
+    590.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      670.0,
+      590.0
+     ]
+    ],
+    [
+     "move",
+     [
+      230.0,
+      640.0
+     ]
+    ],
+    [
+     "line",
+     [
+      670.0,
+      640.0
+     ]
+    ]
+   ],
+   "order": 8
+  },
+  "chair-5-seat": {
+   "group": "dining-table",
+   "style": "body",
+   "start": [
+    -630.0,
+    -220.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -630.0,
+      220.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -1050.0,
+      220.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -1050.0,
+      -220.0
+     ]
+    ]
+   ],
+   "order": 9,
+   "closed": true
+  },
+  "chair-5-back": {
+   "group": "dining-table",
+   "style": "edge",
+   "start": [
+    -1040.0,
+    -220.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -1040.0,
+      220.0
+     ]
+    ],
+    [
+     "move",
+     [
+      -1090.0,
+      -220.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -1090.0,
+      220.0
+     ]
+    ]
+   ],
+   "order": 10
+  },
+  "chair-6-seat": {
+   "group": "dining-table",
+   "style": "body",
+   "start": [
+    630.0,
+    220.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      630.0,
+      -220.0
+     ]
+    ],
+    [
+     "line",
+     [
+      1050.0,
+      -220.0
+     ]
+    ],
+    [
+     "line",
+     [
+      1050.0,
+      220.0
+     ]
+    ]
+   ],
+   "order": 11,
+   "closed": true
+  },
+  "chair-6-back": {
+   "group": "dining-table",
+   "style": "edge",
+   "start": [
+    1040.0,
+    220.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      1040.0,
+      -220.0
+     ]
+    ],
+    [
+     "move",
+     [
+      1090.0,
+      220.0
+     ]
+    ],
+    [
+     "line",
+     [
+      1090.0,
+      -220.0
+     ]
+    ]
+   ],
+   "order": 12
+  },
+  "table": {
+   "group": "dining-table",
+   "style": "body",
+   "start": [
+    -900.0,
+    -450.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      900.0,
+      -450.0
+     ]
+    ],
+    [
+     "line",
+     [
+      900.0,
+      450.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -900.0,
+      450.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -900.0,
+      -450.0
+     ]
+    ]
+   ],
+   "order": 13,
+   "closed": true
+  },
+  "under-1-seat": {
+   "group": "dining-table",
+   "style": "hidden",
+   "start": [
+    -230.0,
+    -180.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -670.0,
+      -180.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -670.0,
+      -600.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -230.0,
+      -600.0
+     ]
+    ]
+   ],
+   "order": 14,
+   "closed": true
+  },
+  "under-1-back": {
+   "group": "dining-table",
+   "style": "hidden",
+   "start": [
+    -230.0,
+    -590.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -670.0,
+      -590.0
+     ]
+    ],
+    [
+     "move",
+     [
+      -230.0,
+      -640.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -670.0,
+      -640.0
+     ]
+    ]
+   ],
+   "order": 15
+  },
+  "under-2-seat": {
+   "group": "dining-table",
+   "style": "hidden",
+   "start": [
+    670.0,
+    -180.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      230.0,
+      -180.0
+     ]
+    ],
+    [
+     "line",
+     [
+      230.0,
+      -600.0
+     ]
+    ],
+    [
+     "line",
+     [
+      670.0,
+      -600.0
+     ]
+    ]
+   ],
+   "order": 16,
+   "closed": true
+  },
+  "under-2-back": {
+   "group": "dining-table",
+   "style": "hidden",
+   "start": [
+    670.0,
+    -590.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      230.0,
+      -590.0
+     ]
+    ],
+    [
+     "move",
+     [
+      670.0,
+      -640.0
+     ]
+    ],
+    [
+     "line",
+     [
+      230.0,
+      -640.0
+     ]
+    ]
+   ],
+   "order": 17
+  },
+  "under-3-seat": {
+   "group": "dining-table",
+   "style": "hidden",
+   "start": [
+    -670.0,
+    180.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -230.0,
+      180.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -230.0,
+      600.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -670.0,
+      600.0
+     ]
+    ]
+   ],
+   "order": 18,
+   "closed": true
+  },
+  "under-3-back": {
+   "group": "dining-table",
+   "style": "hidden",
+   "start": [
+    -670.0,
+    590.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -230.0,
+      590.0
+     ]
+    ],
+    [
+     "move",
+     [
+      -670.0,
+      640.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -230.0,
+      640.0
+     ]
+    ]
+   ],
+   "order": 19
+  },
+  "under-4-seat": {
+   "group": "dining-table",
+   "style": "hidden",
+   "start": [
+    230.0,
+    180.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      670.0,
+      180.0
+     ]
+    ],
+    [
+     "line",
+     [
+      670.0,
+      600.0
+     ]
+    ],
+    [
+     "line",
+     [
+      230.0,
+      600.0
+     ]
+    ]
+   ],
+   "order": 20,
+   "closed": true
+  },
+  "under-4-back": {
+   "group": "dining-table",
+   "style": "hidden",
+   "start": [
+    230.0,
+    590.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      670.0,
+      590.0
+     ]
+    ],
+    [
+     "move",
+     [
+      230.0,
+      640.0
+     ]
+    ],
+    [
+     "line",
+     [
+      670.0,
+      640.0
+     ]
+    ]
+   ],
+   "order": 21
+  },
+  "under-5-seat": {
+   "group": "dining-table",
+   "style": "hidden",
+   "start": [
+    -630.0,
+    -220.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -630.0,
+      220.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -1050.0,
+      220.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -1050.0,
+      -220.0
+     ]
+    ]
+   ],
+   "order": 22,
+   "closed": true
+  },
+  "under-5-back": {
+   "group": "dining-table",
+   "style": "hidden",
+   "start": [
+    -1040.0,
+    -220.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -1040.0,
+      220.0
+     ]
+    ],
+    [
+     "move",
+     [
+      -1090.0,
+      -220.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -1090.0,
+      220.0
+     ]
+    ]
+   ],
+   "order": 23
+  },
+  "under-6-seat": {
+   "group": "dining-table",
+   "style": "hidden",
+   "start": [
+    630.0,
+    220.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      630.0,
+      -220.0
+     ]
+    ],
+    [
+     "line",
+     [
+      1050.0,
+      -220.0
+     ]
+    ],
+    [
+     "line",
+     [
+      1050.0,
+      220.0
+     ]
+    ]
+   ],
+   "order": 24,
+   "closed": true
+  },
+  "under-6-back": {
+   "group": "dining-table",
+   "style": "hidden",
+   "start": [
+    1040.0,
+    220.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      1040.0,
+      -220.0
+     ]
+    ],
+    [
+     "move",
+     [
+      1090.0,
+      220.0
+     ]
+    ],
+    [
+     "line",
+     [
+      1090.0,
+      -220.0
+     ]
+    ]
+   ],
+   "order": 25
+  }
+ },
+ "symbols": {
+  "dining-table": {
+   "root": "dining-table"
+  }
+ }
+}

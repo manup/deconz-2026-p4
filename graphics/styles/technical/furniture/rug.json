@@ -1,0 +1,64 @@
+{
+ "grph": 0,
+ "styles": {
+  "hidden": {
+   "width": 0,
+   "stroke": 3,
+   "line": "dashed",
+   "cap": "butt",
+   "join": "miter"
+  }
+ },
+ "groups": {
+  "rug": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "rug": {
+   "group": "rug",
+   "style": "hidden",
+   "start": [
+    -1200.0,
+    -800.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      1200.0,
+      -800.0
+     ]
+    ],
+    [
+     "line",
+     [
+      1200.0,
+      800.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -1200.0,
+      800.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -1200.0,
+      -800.0
+     ]
+    ]
+   ],
+   "order": 1,
+   "closed": true
+  }
+ },
+ "symbols": {
+  "rug": {
+   "root": "rug"
+  }
+ }
+}

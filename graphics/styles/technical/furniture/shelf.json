@@ -1,0 +1,176 @@
+{
+ "grph": 0,
+ "styles": {
+  "body": {
+   "width": 0,
+   "stroke": 2,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "miter"
+  },
+  "detail": {
+   "width": 0,
+   "stroke": 3,
+   "cap": "butt",
+   "join": "miter"
+  }
+ },
+ "groups": {
+  "shelf": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "body": {
+   "group": "shelf",
+   "style": "body",
+   "start": [
+    -800.0,
+    -180.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      800.0,
+      -180.0
+     ]
+    ],
+    [
+     "line",
+     [
+      800.0,
+      180.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -800.0,
+      180.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -800.0,
+      -180.0
+     ]
+    ]
+   ],
+   "order": 1,
+   "closed": true
+  },
+  "sides": {
+   "group": "shelf",
+   "style": "detail",
+   "start": [
+    -400.0,
+    -180.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -400.0,
+      180.0
+     ]
+    ],
+    [
+     "move",
+     [
+      0.0,
+      -180.0
+     ]
+    ],
+    [
+     "line",
+     [
+      0.0,
+      180.0
+     ]
+    ],
+    [
+     "move",
+     [
+      400.0,
+      -180.0
+     ]
+    ],
+    [
+     "line",
+     [
+      400.0,
+      180.0
+     ]
+    ]
+   ],
+   "order": 2
+  },
+  "shelves": {
+   "group": "shelf",
+   "style": "detail",
+   "start": [
+    -800.0,
+    180.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -400.0,
+      -180.0
+     ]
+    ],
+    [
+     "move",
+     [
+      -400.0,
+      180.0
+     ]
+    ],
+    [
+     "line",
+     [
+      0.0,
+      -180.0
+     ]
+    ],
+    [
+     "move",
+     [
+      0.0,
+      180.0
+     ]
+    ],
+    [
+     "line",
+     [
+      400.0,
+      -180.0
+     ]
+    ],
+    [
+     "move",
+     [
+      400.0,
+      180.0
+     ]
+    ],
+    [
+     "line",
+     [
+      800.0,
+      -180.0
+     ]
+    ]
+   ],
+   "order": 3
+  }
+ },
+ "symbols": {
+  "shelf": {
+   "root": "shelf"
+  }
+ }
+}

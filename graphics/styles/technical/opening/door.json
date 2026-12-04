@@ -1,0 +1,224 @@
+{
+ "grph": 0,
+ "points": {
+  "o": [
+   0,
+   0
+  ],
+  "hinge": [
+   880,
+   0
+  ],
+  "shut": [
+   0,
+   0
+  ],
+  "wide": [
+   880,
+   880
+  ],
+  "j1": [
+   0,
+   0
+  ],
+  "j1b": [
+   0,
+   -100
+  ],
+  "j2": [
+   880,
+   0
+  ],
+  "j2b": [
+   880,
+   -100
+  ],
+  "l1": [
+   0,
+   0
+  ],
+  "l2": [
+   -880,
+   0
+  ],
+  "l3": [
+   -880,
+   40
+  ],
+  "l4": [
+   0,
+   40
+  ]
+ },
+ "styles": {
+  "jamb": {
+   "width": 0,
+   "stroke": 1
+  },
+  "leaf": {
+   "width": 0,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid"
+  },
+  "swing": {
+   "width": 0,
+   "stroke": 2,
+   "line": "dashed"
+  }
+ },
+ "groups": {
+  "door": {
+   "symbol": true
+  },
+  "leaf": {
+   "parent": "door",
+   "origin": "hinge",
+   "order": 4
+  }
+ },
+ "paths": {
+  "jambs": {
+   "group": "door",
+   "style": "jamb",
+   "order": 1,
+   "start": "j1",
+   "segments": [
+    [
+     "line",
+     "j1b"
+    ],
+    [
+     "move",
+     "j2"
+    ],
+    [
+     "line",
+     "j2b"
+    ]
+   ]
+  },
+  "swing": {
+   "group": "door",
+   "style": "swing",
+   "order": 3,
+   "start": "shut",
+   "segments": [
+    [
+     "arc",
+     "wide",
+     "hinge",
+     "ccw"
+    ]
+   ]
+  },
+  "leaf": {
+   "group": "leaf",
+   "style": "leaf",
+   "closed": true,
+   "start": "l1",
+   "segments": [
+    [
+     "line",
+     "l2"
+    ],
+    [
+     "line",
+     "l3"
+    ],
+    [
+     "line",
+     "l4"
+    ]
+   ]
+  }
+ },
+ "symbols": {
+  "door": {
+   "root": "door",
+   "inputs": {
+    "state/open": {
+     "kind": "bool",
+     "min": 0,
+     "max": 1,
+     "initial": 0
+    }
+   },
+   "timelines": {
+    "swing": {
+     "length": 1000,
+     "tracks": [
+      [
+       "leaf",
+       "rotation",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1000,
+         -90
+        ]
+       ]
+      ],
+      [
+       "leaf",
+       "stroke",
+       [
+        [
+         0,
+         1
+        ],
+        [
+         1,
+         7
+        ]
+       ]
+      ],
+      [
+       "swing",
+       "stroke",
+       [
+        [
+         0,
+         2
+        ],
+        [
+         1,
+         7
+        ]
+       ]
+      ],
+      [
+       "swing",
+       "trimEnd",
+       [
+        [
+         0,
+         1
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "door": {
+     "initial": "s",
+     "states": {
+      "s": {
+       "timeline": "swing",
+       "mode": "scrub",
+       "input": "state/open"
+      }
+     }
+    }
+   }
+  }
+ }
+}

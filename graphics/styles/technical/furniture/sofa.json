@@ -1,0 +1,198 @@
+{
+ "grph": 0,
+ "styles": {
+  "body": {
+   "width": 0,
+   "stroke": 2,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "miter"
+  },
+  "edge": {
+   "width": 0,
+   "stroke": 2,
+   "cap": "butt",
+   "join": "miter"
+  },
+  "detail": {
+   "width": 0,
+   "stroke": 3,
+   "cap": "butt",
+   "join": "miter"
+  }
+ },
+ "groups": {
+  "sofa": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "outline": {
+   "group": "sofa",
+   "style": "body",
+   "start": [
+    -1080,
+    -450
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      1080,
+      -450
+     ]
+    ],
+    [
+     "arc",
+     [
+      1100,
+      -430
+     ],
+     [
+      1080,
+      -430
+     ]
+    ],
+    [
+     "line",
+     [
+      1100,
+      430
+     ]
+    ],
+    [
+     "arc",
+     [
+      1080,
+      450
+     ],
+     [
+      1080,
+      430
+     ]
+    ],
+    [
+     "line",
+     [
+      -1080,
+      450
+     ]
+    ],
+    [
+     "arc",
+     [
+      -1100,
+      430
+     ],
+     [
+      -1080,
+      430
+     ]
+    ],
+    [
+     "line",
+     [
+      -1100,
+      -430
+     ]
+    ],
+    [
+     "arc",
+     [
+      -1080,
+      -450
+     ],
+     [
+      -1080,
+      -430
+     ]
+    ]
+   ],
+   "order": 1,
+   "closed": true
+  },
+  "back-and-arms": {
+   "group": "sofa",
+   "style": "edge",
+   "start": [
+    -910,
+    -450
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -910,
+      220
+     ]
+    ],
+    [
+     "move",
+     [
+      910,
+      -450
+     ]
+    ],
+    [
+     "line",
+     [
+      910,
+      220
+     ]
+    ],
+    [
+     "move",
+     [
+      -910,
+      220
+     ]
+    ],
+    [
+     "line",
+     [
+      910,
+      220
+     ]
+    ]
+   ],
+   "order": 2
+  },
+  "cushions": {
+   "group": "sofa",
+   "style": "detail",
+   "start": [
+    -303.3,
+    -450
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -303.3,
+      220
+     ]
+    ],
+    [
+     "move",
+     [
+      303.3,
+      -450
+     ]
+    ],
+    [
+     "line",
+     [
+      303.3,
+      220
+     ]
+    ]
+   ],
+   "order": 3
+  }
+ },
+ "symbols": {
+  "sofa": {
+   "root": "sofa"
+  }
+ }
+}

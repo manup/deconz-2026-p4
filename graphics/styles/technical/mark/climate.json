@@ -1,0 +1,341 @@
+{
+ "grph": 0,
+ "points": {
+  "o": [
+   0,
+   0
+  ],
+  "q1": [
+   -6,
+   -6
+  ],
+  "q2": [
+   6,
+   -6
+  ],
+  "q3": [
+   6,
+   6
+  ],
+  "q4": [
+   -6,
+   6
+  ],
+  "te": [
+   -0.4,
+   0
+  ],
+  "tc": [
+   -2.4,
+   0
+  ],
+  "tb1": [
+   -4.4,
+   0
+  ],
+  "tb2": [
+   -0.4,
+   0
+  ],
+  "g1": [
+   2.6,
+   -4
+  ],
+  "g2": [
+   4.2,
+   -4
+  ],
+  "g3": [
+   4.2,
+   4
+  ],
+  "g4": [
+   2.6,
+   4
+  ],
+  "foot": [
+   3.4,
+   4
+  ],
+  "m1": [
+   -0.8,
+   -8
+  ],
+  "m2": [
+   0.8,
+   -8
+  ],
+  "m3": [
+   0.8,
+   0
+  ],
+  "m4": [
+   -0.8,
+   0
+  ]
+ },
+ "styles": {
+  "face": {
+   "width": 2.6,
+   "stroke": 4,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "box": {
+   "width": 1.0,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "miter"
+  },
+  "theta": {
+   "width": 1.0,
+   "stroke": 1,
+   "fillKind": "none",
+   "cap": "butt"
+  },
+  "gauge": {
+   "width": 0.6,
+   "stroke": 1,
+   "fillKind": "none",
+   "join": "miter"
+  },
+  "mercury": {
+   "fill": 1,
+   "fillKind": "ramp",
+   "line": "none"
+  }
+ },
+ "groups": {
+  "mark": {
+   "symbol": true
+  },
+  "level": {
+   "parent": "mark",
+   "origin": "foot",
+   "order": 2
+  }
+ },
+ "paths": {
+  "face": {
+   "group": "mark",
+   "style": "face",
+   "order": 0,
+   "closed": true,
+   "start": "q1",
+   "segments": [
+    [
+     "line",
+     "q2"
+    ],
+    [
+     "line",
+     "q3"
+    ],
+    [
+     "line",
+     "q4"
+    ]
+   ]
+  },
+  "box": {
+   "group": "mark",
+   "style": "box",
+   "order": 1,
+   "closed": true,
+   "start": "q1",
+   "segments": [
+    [
+     "line",
+     "q2"
+    ],
+    [
+     "line",
+     "q3"
+    ],
+    [
+     "line",
+     "q4"
+    ]
+   ]
+  },
+  "theta": {
+   "group": "mark",
+   "style": "theta",
+   "order": 3,
+   "start": "te",
+   "segments": [
+    [
+     "cubic",
+     [
+      -0.4,
+      2.6
+     ],
+     [
+      -1.3,
+      3.8
+     ],
+     [
+      -2.4,
+      3.8
+     ]
+    ],
+    [
+     "cubic",
+     [
+      -3.5,
+      3.8
+     ],
+     [
+      -4.4,
+      2.6
+     ],
+     [
+      -4.4,
+      0
+     ]
+    ],
+    [
+     "cubic",
+     [
+      -4.4,
+      -2.6
+     ],
+     [
+      -3.5,
+      -3.8
+     ],
+     [
+      -2.4,
+      -3.8
+     ]
+    ],
+    [
+     "cubic",
+     [
+      -1.3,
+      -3.8
+     ],
+     [
+      -0.4,
+      -2.6
+     ],
+     [
+      -0.4,
+      0
+     ]
+    ],
+    [
+     "move",
+     "tb1"
+    ],
+    [
+     "line",
+     "tb2"
+    ]
+   ]
+  },
+  "column": {
+   "group": "level",
+   "style": "mercury",
+   "closed": true,
+   "start": "m1",
+   "segments": [
+    [
+     "line",
+     "m2"
+    ],
+    [
+     "line",
+     "m3"
+    ],
+    [
+     "line",
+     "m4"
+    ]
+   ]
+  },
+  "gauge": {
+   "group": "mark",
+   "style": "gauge",
+   "order": 4,
+   "closed": true,
+   "start": "g1",
+   "segments": [
+    [
+     "line",
+     "g2"
+    ],
+    [
+     "line",
+     "g3"
+    ],
+    [
+     "line",
+     "g4"
+    ]
+   ]
+  }
+ },
+ "symbols": {
+  "climate": {
+   "root": "mark",
+   "inputs": {
+    "state/temperature": {
+     "kind": "number",
+     "min": 1000,
+     "max": 3000,
+     "initial": 2000
+    }
+   },
+   "timelines": {
+    "level": {
+     "length": 1000,
+     "tracks": [
+      [
+       "level",
+       "scaleY",
+       [
+        [
+         0,
+         0.1
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ],
+      [
+       "mercury",
+       "place",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "climate": {
+     "initial": "s",
+     "states": {
+      "s": {
+       "timeline": "level",
+       "mode": "scrub",
+       "input": "state/temperature"
+      }
+     }
+    }
+   }
+  }
+ }
+}

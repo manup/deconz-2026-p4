@@ -1,0 +1,95 @@
+{
+ "grph": 0,
+ "styles": {
+  "body": {
+   "width": 0,
+   "stroke": 2,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "miter"
+  },
+  "detail": {
+   "width": 0,
+   "stroke": 3,
+   "cap": "butt",
+   "join": "miter"
+  }
+ },
+ "groups": {
+  "potted": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "crown": {
+   "group": "potted",
+   "style": "body",
+   "start": [
+    150,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ],
+   "order": 1,
+   "closed": true
+  },
+  "axes": {
+   "group": "potted",
+   "style": "detail",
+   "start": [
+    -108.0,
+    -108.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      108.0,
+      108.0
+     ]
+    ],
+    [
+     "move",
+     [
+      -108.0,
+      108.0
+     ]
+    ],
+    [
+     "line",
+     [
+      108.0,
+      -108.0
+     ]
+    ],
+    [
+     "move",
+     [
+      -150,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      150,
+      0
+     ]
+    ]
+   ],
+   "order": 2
+  }
+ },
+ "symbols": {
+  "potted": {
+   "root": "potted"
+  }
+ }
+}

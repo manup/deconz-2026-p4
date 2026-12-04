@@ -1,0 +1,338 @@
+{
+ "grph": 0,
+ "styles": {
+  "body": {
+   "width": 0,
+   "stroke": 2,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "miter"
+  },
+  "edge": {
+   "width": 0,
+   "stroke": 2,
+   "cap": "butt",
+   "join": "miter"
+  },
+  "detail": {
+   "width": 0,
+   "stroke": 3,
+   "cap": "butt",
+   "join": "miter"
+  }
+ },
+ "groups": {
+  "bed": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "frame": {
+   "group": "bed",
+   "style": "body",
+   "start": [
+    -850,
+    -1060
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      850,
+      -1060
+     ]
+    ],
+    [
+     "line",
+     [
+      850,
+      1060
+     ]
+    ],
+    [
+     "line",
+     [
+      -850,
+      1060
+     ]
+    ],
+    [
+     "line",
+     [
+      -850,
+      -1060
+     ]
+    ]
+   ],
+   "order": 1,
+   "closed": true
+  },
+  "headboard": {
+   "group": "bed",
+   "style": "edge",
+   "start": [
+    -850,
+    980
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      850,
+      980
+     ]
+    ]
+   ],
+   "order": 2
+  },
+  "mattress": {
+   "group": "bed",
+   "style": "detail",
+   "start": [
+    -800,
+    -1010
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      800,
+      -1010
+     ]
+    ],
+    [
+     "line",
+     [
+      800,
+      950
+     ]
+    ],
+    [
+     "line",
+     [
+      -800,
+      950
+     ]
+    ],
+    [
+     "line",
+     [
+      -800,
+      -1010
+     ]
+    ]
+   ],
+   "order": 3,
+   "closed": true
+  },
+  "pillow-1": {
+   "group": "bed",
+   "style": "edge",
+   "start": [
+    -700,
+    540
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -80,
+      540
+     ]
+    ],
+    [
+     "arc",
+     [
+      -40,
+      580
+     ],
+     [
+      -80,
+      580
+     ]
+    ],
+    [
+     "line",
+     [
+      -40,
+      860
+     ]
+    ],
+    [
+     "arc",
+     [
+      -80,
+      900
+     ],
+     [
+      -80,
+      860
+     ]
+    ],
+    [
+     "line",
+     [
+      -700,
+      900
+     ]
+    ],
+    [
+     "arc",
+     [
+      -740,
+      860
+     ],
+     [
+      -700,
+      860
+     ]
+    ],
+    [
+     "line",
+     [
+      -740,
+      580
+     ]
+    ],
+    [
+     "arc",
+     [
+      -700,
+      540
+     ],
+     [
+      -700,
+      580
+     ]
+    ]
+   ],
+   "order": 4,
+   "closed": true
+  },
+  "pillow-2": {
+   "group": "bed",
+   "style": "edge",
+   "start": [
+    80,
+    540
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      700,
+      540
+     ]
+    ],
+    [
+     "arc",
+     [
+      740,
+      580
+     ],
+     [
+      700,
+      580
+     ]
+    ],
+    [
+     "line",
+     [
+      740,
+      860
+     ]
+    ],
+    [
+     "arc",
+     [
+      700,
+      900
+     ],
+     [
+      700,
+      860
+     ]
+    ],
+    [
+     "line",
+     [
+      80,
+      900
+     ]
+    ],
+    [
+     "arc",
+     [
+      40,
+      860
+     ],
+     [
+      80,
+      860
+     ]
+    ],
+    [
+     "line",
+     [
+      40,
+      580
+     ]
+    ],
+    [
+     "arc",
+     [
+      80,
+      540
+     ],
+     [
+      80,
+      580
+     ]
+    ]
+   ],
+   "order": 5,
+   "closed": true
+  },
+  "fold": {
+   "group": "bed",
+   "style": "edge",
+   "start": [
+    -800,
+    460
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      800,
+      460
+     ]
+    ]
+   ],
+   "order": 6
+  },
+  "corner": {
+   "group": "bed",
+   "style": "detail",
+   "start": [
+    800,
+    40
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      380,
+      460
+     ]
+    ]
+   ],
+   "order": 7
+  }
+ },
+ "symbols": {
+  "bed": {
+   "root": "bed"
+  }
+ }
+}

@@ -1,0 +1,376 @@
+{
+ "grph": 0,
+ "points": {
+  "o": [
+   0,
+   0
+  ],
+  "b1": [
+   -6,
+   -6
+  ],
+  "b2": [
+   6,
+   -6
+  ],
+  "b3": [
+   6,
+   2
+  ],
+  "b4": [
+   -6,
+   2
+  ],
+  "l1": [
+   4,
+   2
+  ],
+  "l2": [
+   -4,
+   2
+  ],
+  "lc": [
+   0,
+   2
+  ],
+  "wc": [
+   0,
+   2
+  ],
+  "pz": [
+   0,
+   0
+  ],
+  "w0a": [
+   -5.2,
+   6.2
+  ],
+  "w0b": [
+   5.2,
+   6.2
+  ],
+  "w1a": [
+   -7.6,
+   8.6
+  ],
+  "w1b": [
+   7.6,
+   8.6
+  ]
+ },
+ "styles": {
+  "face": {
+   "width": 2.6,
+   "stroke": 4,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "glyph": {
+   "width": 1.0,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid",
+   "cap": "butt",
+   "join": "miter"
+  },
+  "ray": {
+   "width": 1.0,
+   "stroke": 7,
+   "fillKind": "none",
+   "cap": "butt"
+  }
+ },
+ "groups": {
+  "mark": {
+   "symbol": true
+  },
+  "pulse": {
+   "parent": "mark",
+   "origin": "wc",
+   "order": 5
+  },
+  "rays": {
+   "parent": "pulse",
+   "origin": "pz"
+  }
+ },
+ "paths": {
+  "face": {
+   "group": "mark",
+   "style": "face",
+   "order": 0,
+   "closed": true,
+   "start": "b1",
+   "segments": [
+    [
+     "line",
+     "b2"
+    ],
+    [
+     "line",
+     "b3"
+    ],
+    [
+     "line",
+     "l1"
+    ],
+    [
+     "arc",
+     "l2",
+     "lc"
+    ],
+    [
+     "line",
+     "b4"
+    ]
+   ]
+  },
+  "body": {
+   "group": "mark",
+   "style": "glyph",
+   "order": 1,
+   "closed": true,
+   "start": "b1",
+   "segments": [
+    [
+     "line",
+     "b2"
+    ],
+    [
+     "line",
+     "b3"
+    ],
+    [
+     "line",
+     "b4"
+    ]
+   ]
+  },
+  "lens": {
+   "group": "mark",
+   "style": "glyph",
+   "order": 2,
+   "closed": true,
+   "start": "l1",
+   "segments": [
+    [
+     "arc",
+     "l2",
+     "lc"
+    ],
+    [
+     "line",
+     "l1"
+    ]
+   ]
+  },
+  "ray-ticks": {
+   "group": "rays",
+   "style": "ray",
+   "start": "w0b",
+   "segments": [
+    [
+     "arc",
+     "w0a",
+     "o"
+    ],
+    [
+     "move",
+     "w1b"
+    ],
+    [
+     "arc",
+     "w1a",
+     "o"
+    ]
+   ]
+  }
+ },
+ "symbols": {
+  "motion": {
+   "root": "mark",
+   "inputs": {
+    "state/presence": {
+     "kind": "bool",
+     "min": 0,
+     "max": 1,
+     "initial": 0
+    }
+   },
+   "drives": [],
+   "timelines": {
+    "power": {
+     "length": 1000,
+     "tracks": [
+      [
+       "rays",
+       "opacity",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ],
+      [
+       "rays",
+       "scaleX",
+       [
+        [
+         0,
+         0.6
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ],
+      [
+       "rays",
+       "scaleY",
+       [
+        [
+         0,
+         0.6
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ]
+     ]
+    },
+    "pulse": {
+     "length": 1800,
+     "tracks": [
+      [
+       "pulse",
+       "scaleX",
+       [
+        [
+         0,
+         1,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         900,
+         1.12,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         1800,
+         1
+        ]
+       ]
+      ],
+      [
+       "pulse",
+       "scaleY",
+       [
+        [
+         0,
+         1,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         900,
+         1.12,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         1800,
+         1
+        ]
+       ]
+      ],
+      [
+       "pulse",
+       "opacity",
+       [
+        [
+         0,
+         1,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         900,
+         0.55,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         1800,
+         1
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "presence": {
+     "initial": "s",
+     "states": {
+      "s": {
+       "timeline": "power",
+       "mode": "scrub",
+       "input": "state/presence"
+      }
+     }
+    },
+    "pulse": {
+     "initial": "p",
+     "states": {
+      "p": {
+       "timeline": "pulse",
+       "mode": "loop",
+       "input": "state/presence"
+      }
+     }
+    }
+   }
+  }
+ }
+}

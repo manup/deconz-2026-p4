@@ -1,0 +1,120 @@
+{
+ "grph": 0,
+ "styles": {
+  "body": {
+   "width": 0,
+   "stroke": 2,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "miter"
+  },
+  "edge": {
+   "width": 0,
+   "stroke": 2,
+   "cap": "butt",
+   "join": "miter"
+  },
+  "detail": {
+   "width": 0,
+   "stroke": 3,
+   "cap": "butt",
+   "join": "miter"
+  }
+ },
+ "groups": {
+  "tree": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "crown": {
+   "group": "tree",
+   "style": "body",
+   "start": [
+    560,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ],
+   "order": 1,
+   "closed": true
+  },
+  "axes": {
+   "group": "tree",
+   "style": "detail",
+   "start": [
+    -403.2,
+    -403.2
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      403.2,
+      403.2
+     ]
+    ],
+    [
+     "move",
+     [
+      -403.2,
+      403.2
+     ]
+    ],
+    [
+     "line",
+     [
+      403.2,
+      -403.2
+     ]
+    ],
+    [
+     "move",
+     [
+      -560,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      560,
+      0
+     ]
+    ]
+   ],
+   "order": 2
+  },
+  "pot": {
+   "group": "tree",
+   "style": "edge",
+   "start": [
+    60,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ],
+   "order": 3,
+   "closed": true
+  }
+ },
+ "symbols": {
+  "tree": {
+   "root": "tree"
+  }
+ }
+}

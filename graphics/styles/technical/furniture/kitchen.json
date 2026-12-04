@@ -1,0 +1,691 @@
+{
+ "grph": 0,
+ "styles": {
+  "body": {
+   "width": 0,
+   "stroke": 2,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "miter"
+  },
+  "edge": {
+   "width": 0,
+   "stroke": 2,
+   "cap": "butt",
+   "join": "miter"
+  },
+  "detail": {
+   "width": 0,
+   "stroke": 3,
+   "cap": "butt",
+   "join": "miter"
+  },
+  "hidden": {
+   "width": 0,
+   "stroke": 3,
+   "line": "dashed",
+   "cap": "butt",
+   "join": "miter"
+  }
+ },
+ "groups": {
+  "kitchen": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "worktop": {
+   "group": "kitchen",
+   "style": "body",
+   "start": [
+    -1350.0,
+    -310.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      1350.0,
+      -310.0
+     ]
+    ],
+    [
+     "line",
+     [
+      1350.0,
+      310.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -1350.0,
+      310.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -1350.0,
+      -310.0
+     ]
+    ]
+   ],
+   "order": 1,
+   "closed": true
+  },
+  "fronts": {
+   "group": "kitchen",
+   "style": "detail",
+   "start": [
+    -1350.0,
+    -290.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      1350.0,
+      -290.0
+     ]
+    ]
+   ],
+   "order": 2
+  },
+  "units": {
+   "group": "kitchen",
+   "style": "detail",
+   "start": [
+    -750.0,
+    -290.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -750.0,
+      310.0
+     ]
+    ],
+    [
+     "move",
+     [
+      -150.0,
+      -290.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -150.0,
+      310.0
+     ]
+    ],
+    [
+     "move",
+     [
+      450.0,
+      -290.0
+     ]
+    ],
+    [
+     "line",
+     [
+      450.0,
+      310.0
+     ]
+    ],
+    [
+     "move",
+     [
+      1050.0,
+      -290.0
+     ]
+    ],
+    [
+     "line",
+     [
+      1050.0,
+      310.0
+     ]
+    ]
+   ],
+   "order": 3
+  },
+  "wall-units": {
+   "group": "kitchen",
+   "style": "hidden",
+   "start": [
+    -1350.0,
+    -40.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      1350.0,
+      -40.0
+     ]
+    ]
+   ],
+   "order": 4
+  },
+  "sink": {
+   "group": "kitchen",
+   "style": "edge",
+   "start": [
+    -1020.0,
+    -230
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -180.0,
+      -230
+     ]
+    ],
+    [
+     "line",
+     [
+      -180.0,
+      230
+     ]
+    ],
+    [
+     "line",
+     [
+      -1020.0,
+      230
+     ]
+    ],
+    [
+     "line",
+     [
+      -1020.0,
+      -230
+     ]
+    ]
+   ],
+   "order": 5,
+   "closed": true
+  },
+  "bowl": {
+   "group": "kitchen",
+   "style": "edge",
+   "start": [
+    -940.0,
+    -190
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -600.0,
+      -190
+     ]
+    ],
+    [
+     "arc",
+     [
+      -560.0,
+      -150
+     ],
+     [
+      -600.0,
+      -150
+     ]
+    ],
+    [
+     "line",
+     [
+      -560.0,
+      150
+     ]
+    ],
+    [
+     "arc",
+     [
+      -600.0,
+      190
+     ],
+     [
+      -600.0,
+      150
+     ]
+    ],
+    [
+     "line",
+     [
+      -940.0,
+      190
+     ]
+    ],
+    [
+     "arc",
+     [
+      -980.0,
+      150
+     ],
+     [
+      -940.0,
+      150
+     ]
+    ],
+    [
+     "line",
+     [
+      -980.0,
+      -150
+     ]
+    ],
+    [
+     "arc",
+     [
+      -940.0,
+      -190
+     ],
+     [
+      -940.0,
+      -150
+     ]
+    ]
+   ],
+   "order": 6,
+   "closed": true
+  },
+  "drain": {
+   "group": "kitchen",
+   "style": "detail",
+   "start": [
+    -740.0,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      -770.0,
+      0
+     ]
+    ]
+   ],
+   "order": 7,
+   "closed": true
+  },
+  "drain-axes": {
+   "group": "kitchen",
+   "style": "detail",
+   "start": [
+    -825.0,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -715.0,
+      0
+     ]
+    ],
+    [
+     "move",
+     [
+      -770.0,
+      -55
+     ]
+    ],
+    [
+     "line",
+     [
+      -770.0,
+      55
+     ]
+    ]
+   ],
+   "order": 8
+  },
+  "drainer": {
+   "group": "kitchen",
+   "style": "detail",
+   "start": [
+    -500.0,
+    -120
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -240.0,
+      -120
+     ]
+    ],
+    [
+     "move",
+     [
+      -500.0,
+      -60
+     ]
+    ],
+    [
+     "line",
+     [
+      -240.0,
+      -60
+     ]
+    ],
+    [
+     "move",
+     [
+      -500.0,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      -240.0,
+      0
+     ]
+    ],
+    [
+     "move",
+     [
+      -500.0,
+      60
+     ]
+    ],
+    [
+     "line",
+     [
+      -240.0,
+      60
+     ]
+    ],
+    [
+     "move",
+     [
+      -500.0,
+      120
+     ]
+    ],
+    [
+     "line",
+     [
+      -240.0,
+      120
+     ]
+    ]
+   ],
+   "order": 9
+  },
+  "tap": {
+   "group": "kitchen",
+   "style": "edge",
+   "start": [
+    -742.0,
+    205
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      -770.0,
+      205
+     ]
+    ]
+   ],
+   "order": 10,
+   "closed": true
+  },
+  "hob": {
+   "group": "kitchen",
+   "style": "edge",
+   "start": [
+    400.0,
+    -260
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      1000.0,
+      -260
+     ]
+    ],
+    [
+     "line",
+     [
+      1000.0,
+      260
+     ]
+    ],
+    [
+     "line",
+     [
+      400.0,
+      260
+     ]
+    ],
+    [
+     "line",
+     [
+      400.0,
+      -260
+     ]
+    ]
+   ],
+   "order": 11,
+   "closed": true
+  },
+  "ring-1": {
+   "group": "kitchen",
+   "style": "edge",
+   "start": [
+    665.0,
+    110
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      560.0,
+      110
+     ]
+    ]
+   ],
+   "order": 12,
+   "closed": true
+  },
+  "ring-axes-1": {
+   "group": "kitchen",
+   "style": "detail",
+   "start": [
+    430.0,
+    110
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      690.0,
+      110
+     ]
+    ],
+    [
+     "move",
+     [
+      560.0,
+      -20
+     ]
+    ],
+    [
+     "line",
+     [
+      560.0,
+      240
+     ]
+    ]
+   ],
+   "order": 13
+  },
+  "ring-2": {
+   "group": "kitchen",
+   "style": "edge",
+   "start": [
+    930.0,
+    110
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      850.0,
+      110
+     ]
+    ]
+   ],
+   "order": 14,
+   "closed": true
+  },
+  "ring-axes-2": {
+   "group": "kitchen",
+   "style": "detail",
+   "start": [
+    745.0,
+    110
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      955.0,
+      110
+     ]
+    ],
+    [
+     "move",
+     [
+      850.0,
+      5
+     ]
+    ],
+    [
+     "line",
+     [
+      850.0,
+      215
+     ]
+    ]
+   ],
+   "order": 15
+  },
+  "ring-3": {
+   "group": "kitchen",
+   "style": "edge",
+   "start": [
+    640.0,
+    -120
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      560.0,
+      -120
+     ]
+    ]
+   ],
+   "order": 16,
+   "closed": true
+  },
+  "ring-axes-3": {
+   "group": "kitchen",
+   "style": "detail",
+   "start": [
+    455.0,
+    -120
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      665.0,
+      -120
+     ]
+    ],
+    [
+     "move",
+     [
+      560.0,
+      -225
+     ]
+    ],
+    [
+     "line",
+     [
+      560.0,
+      -15
+     ]
+    ]
+   ],
+   "order": 17
+  },
+  "ring-4": {
+   "group": "kitchen",
+   "style": "edge",
+   "start": [
+    955.0,
+    -120
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      850.0,
+      -120
+     ]
+    ]
+   ],
+   "order": 18,
+   "closed": true
+  },
+  "ring-axes-4": {
+   "group": "kitchen",
+   "style": "detail",
+   "start": [
+    720.0,
+    -120
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      980.0,
+      -120
+     ]
+    ],
+    [
+     "move",
+     [
+      850.0,
+      -250
+     ]
+    ],
+    [
+     "line",
+     [
+      850.0,
+      10
+     ]
+    ]
+   ],
+   "order": 19
+  }
+ },
+ "symbols": {
+  "kitchen": {
+   "root": "kitchen"
+  }
+ }
+}

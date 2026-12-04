@@ -1,0 +1,211 @@
+{
+ "grph": 0,
+ "styles": {
+  "body": {
+   "width": 0,
+   "stroke": 2,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "miter"
+  },
+  "edge": {
+   "width": 0,
+   "stroke": 2,
+   "cap": "butt",
+   "join": "miter"
+  },
+  "detail": {
+   "width": 0,
+   "stroke": 3,
+   "cap": "butt",
+   "join": "miter"
+  }
+ },
+ "groups": {
+  "bathtub": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "tub": {
+   "group": "bathtub",
+   "style": "body",
+   "start": [
+    -850,
+    -375
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      850,
+      -375
+     ]
+    ],
+    [
+     "line",
+     [
+      850,
+      375
+     ]
+    ],
+    [
+     "line",
+     [
+      -850,
+      375
+     ]
+    ],
+    [
+     "line",
+     [
+      -850,
+      -375
+     ]
+    ]
+   ],
+   "order": 1,
+   "closed": true
+  },
+  "basin": {
+   "group": "bathtub",
+   "style": "edge",
+   "start": [
+    -550,
+    -305
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      680,
+      -305
+     ]
+    ],
+    [
+     "arc",
+     [
+      780,
+      -205
+     ],
+     [
+      680,
+      -205
+     ]
+    ],
+    [
+     "line",
+     [
+      780,
+      205
+     ]
+    ],
+    [
+     "arc",
+     [
+      680,
+      305
+     ],
+     [
+      680,
+      205
+     ]
+    ],
+    [
+     "line",
+     [
+      -550,
+      305
+     ]
+    ],
+    [
+     "arc",
+     [
+      -780,
+      75
+     ],
+     [
+      -550,
+      75
+     ]
+    ],
+    [
+     "line",
+     [
+      -780,
+      -75
+     ]
+    ],
+    [
+     "arc",
+     [
+      -550,
+      -305
+     ],
+     [
+      -550,
+      -75
+     ]
+    ]
+   ],
+   "order": 2,
+   "closed": true
+  },
+  "drain": {
+   "group": "bathtub",
+   "style": "detail",
+   "start": [
+    688,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      660,
+      0
+     ]
+    ]
+   ],
+   "order": 3,
+   "closed": true
+  },
+  "drain-axes": {
+   "group": "bathtub",
+   "style": "detail",
+   "start": [
+    605,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      715,
+      0
+     ]
+    ],
+    [
+     "move",
+     [
+      660,
+      -55
+     ]
+    ],
+    [
+     "line",
+     [
+      660,
+      55
+     ]
+    ]
+   ],
+   "order": 4
+  }
+ },
+ "symbols": {
+  "bathtub": {
+   "root": "bathtub"
+  }
+ }
+}

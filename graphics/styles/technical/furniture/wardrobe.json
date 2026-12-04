@@ -1,0 +1,154 @@
+{
+ "grph": 0,
+ "styles": {
+  "body": {
+   "width": 0,
+   "stroke": 2,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "miter"
+  },
+  "edge": {
+   "width": 0,
+   "stroke": 2,
+   "cap": "butt",
+   "join": "miter"
+  },
+  "detail": {
+   "width": 0,
+   "stroke": 3,
+   "cap": "butt",
+   "join": "miter"
+  }
+ },
+ "groups": {
+  "wardrobe": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "body": {
+   "group": "wardrobe",
+   "style": "body",
+   "start": [
+    -900.0,
+    -300.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      900.0,
+      -300.0
+     ]
+    ],
+    [
+     "line",
+     [
+      900.0,
+      300.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -900.0,
+      300.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -900.0,
+      -300.0
+     ]
+    ]
+   ],
+   "order": 1,
+   "closed": true
+  },
+  "cross": {
+   "group": "wardrobe",
+   "style": "detail",
+   "start": [
+    -900.0,
+    -300.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      900.0,
+      300.0
+     ]
+    ],
+    [
+     "move",
+     [
+      -900.0,
+      300.0
+     ]
+    ],
+    [
+     "line",
+     [
+      900.0,
+      -300.0
+     ]
+    ]
+   ],
+   "order": 2
+  },
+  "doors": {
+   "group": "wardrobe",
+   "style": "edge",
+   "start": [
+    -300.0,
+    -300.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -300.0,
+      -260.0
+     ]
+    ],
+    [
+     "move",
+     [
+      300.0,
+      -300.0
+     ]
+    ],
+    [
+     "line",
+     [
+      300.0,
+      -260.0
+     ]
+    ],
+    [
+     "move",
+     [
+      -900.0,
+      -260.0
+     ]
+    ],
+    [
+     "line",
+     [
+      900.0,
+      -260.0
+     ]
+    ]
+   ],
+   "order": 3
+  }
+ },
+ "symbols": {
+  "wardrobe": {
+   "root": "wardrobe"
+  }
+ }
+}

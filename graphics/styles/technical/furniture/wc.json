@@ -1,0 +1,168 @@
+{
+ "grph": 0,
+ "styles": {
+  "body": {
+   "width": 0,
+   "stroke": 2,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "miter"
+  },
+  "detail": {
+   "width": 0,
+   "stroke": 3,
+   "cap": "butt",
+   "join": "miter"
+  }
+ },
+ "groups": {
+  "wc": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "cistern": {
+   "group": "wc",
+   "style": "body",
+   "start": [
+    -190,
+    170
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      190,
+      170
+     ]
+    ],
+    [
+     "line",
+     [
+      190,
+      360
+     ]
+    ],
+    [
+     "line",
+     [
+      -190,
+      360
+     ]
+    ],
+    [
+     "line",
+     [
+      -190,
+      170
+     ]
+    ]
+   ],
+   "order": 1,
+   "closed": true
+  },
+  "bowl": {
+   "group": "wc",
+   "style": "body",
+   "start": [
+    -185,
+    170
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      185,
+      170
+     ]
+    ],
+    [
+     "cubic",
+     [
+      195,
+      0
+     ],
+     [
+      138.8,
+      -350
+     ],
+     [
+      0,
+      -350
+     ]
+    ],
+    [
+     "cubic",
+     [
+      -138.8,
+      -350
+     ],
+     [
+      -195,
+      0
+     ],
+     [
+      -185,
+      170
+     ]
+    ]
+   ],
+   "order": 2,
+   "closed": true
+  },
+  "seat": {
+   "group": "wc",
+   "style": "detail",
+   "start": [
+    -130,
+    110
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      130,
+      110
+     ]
+    ],
+    [
+     "cubic",
+     [
+      138,
+      -20
+     ],
+     [
+      93.6,
+      -280
+     ],
+     [
+      0,
+      -280
+     ]
+    ],
+    [
+     "cubic",
+     [
+      -93.6,
+      -280
+     ],
+     [
+      -138,
+      -20
+     ],
+     [
+      -130,
+      110
+     ]
+    ]
+   ],
+   "order": 3,
+   "closed": true
+  }
+ },
+ "symbols": {
+  "wc": {
+   "root": "wc"
+  }
+ }
+}

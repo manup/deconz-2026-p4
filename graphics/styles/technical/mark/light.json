@@ -1,0 +1,737 @@
+{
+ "grph": 0,
+ "points": {
+  "o": [
+   0,
+   0
+  ],
+  "reach": [
+   11,
+   0
+  ],
+  "rim": [
+   5.4,
+   0
+  ],
+  "ring": [
+   7.6,
+   0
+  ],
+  "x1": [
+   -3.81834,
+   -3.81834
+  ],
+  "x2": [
+   3.81834,
+   3.81834
+  ],
+  "x3": [
+   -3.81834,
+   3.81834
+  ],
+  "x4": [
+   3.81834,
+   -3.81834
+  ]
+ },
+ "styles": {
+  "none": {
+   "fillKind": "none",
+   "line": "none"
+  },
+  "face": {
+   "width": 2.6,
+   "stroke": 4,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "off": {
+   "width": 1.0,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid"
+  },
+  "lit": {
+   "width": 1.0,
+   "stroke": 1,
+   "fill": 5,
+   "fillKind": "solid"
+  },
+  "cross": {
+   "width": 1.0,
+   "stroke": 1,
+   "cap": "butt"
+  },
+  "ray": {
+   "width": 0.8,
+   "stroke": 7,
+   "line": "dashed",
+   "fillKind": "none"
+  }
+ },
+ "groups": {
+  "mark": {
+   "symbol": true
+  },
+  "dark": {
+   "parent": "mark",
+   "order": 1
+  },
+  "lamp": {
+   "parent": "mark",
+   "order": 2,
+   "scale": 0.3,
+   "opacity": 0
+  },
+  "rays": {
+   "parent": "lamp",
+   "order": 2,
+   "scale": 0.8,
+   "opacity": 0
+  }
+ },
+ "paths": {
+  "reach": {
+   "group": "mark",
+   "style": "none",
+   "start": "reach",
+   "segments": [
+    [
+     "circle",
+     "o"
+    ]
+   ]
+  },
+  "off-face": {
+   "group": "dark",
+   "style": "face",
+   "closed": true,
+   "start": "rim",
+   "segments": [
+    [
+     "circle",
+     "o"
+    ]
+   ]
+  },
+  "off": {
+   "group": "dark",
+   "style": "off",
+   "order": 1,
+   "closed": true,
+   "start": "rim",
+   "segments": [
+    [
+     "circle",
+     "o"
+    ]
+   ]
+  },
+  "off-cross": {
+   "group": "dark",
+   "style": "cross",
+   "order": 2,
+   "start": "x1",
+   "segments": [
+    [
+     "line",
+     "x2"
+    ],
+    [
+     "move",
+     "x3"
+    ],
+    [
+     "line",
+     "x4"
+    ]
+   ]
+  },
+  "face": {
+   "group": "lamp",
+   "style": "face",
+   "closed": true,
+   "start": "rim",
+   "segments": [
+    [
+     "circle",
+     "o"
+    ]
+   ]
+  },
+  "disc": {
+   "group": "lamp",
+   "style": "lit",
+   "order": 1,
+   "closed": true,
+   "start": "rim",
+   "segments": [
+    [
+     "circle",
+     "o"
+    ]
+   ]
+  },
+  "cross": {
+   "group": "lamp",
+   "style": "cross",
+   "order": 3,
+   "start": "x1",
+   "segments": [
+    [
+     "line",
+     "x2"
+    ],
+    [
+     "move",
+     "x3"
+    ],
+    [
+     "line",
+     "x4"
+    ]
+   ]
+  },
+  "rays": {
+   "group": "rays",
+   "style": "ray",
+   "start": "ring",
+   "segments": [
+    [
+     "circle",
+     "o"
+    ]
+   ]
+  }
+ },
+ "symbols": {
+  "light": {
+   "root": "mark",
+   "inputs": {
+    "state/on": {
+     "kind": "bool",
+     "min": 0,
+     "max": 1,
+     "initial": -1
+    },
+    "state/bri": {
+     "kind": "number",
+     "min": 1,
+     "max": 254,
+     "initial": 254
+    },
+    "state/colormode": {
+     "kind": "colour"
+    },
+    "pressed": {
+     "kind": "trigger"
+    }
+   },
+   "hits": [
+    [
+     "mark",
+     "click",
+     "pressed"
+    ]
+   ],
+   "drives": [
+    [
+     "state/colormode",
+     "lit",
+     "fill"
+    ]
+   ],
+   "timelines": {
+    "level": {
+     "length": 1000,
+     "tracks": [
+      [
+       "ring",
+       "x",
+       [
+        [
+         0,
+         7.2
+        ],
+        [
+         1000,
+         10.4
+        ]
+       ]
+      ]
+     ]
+    },
+    "lit": {
+     "length": 0,
+     "tracks": [
+      [
+       "dark",
+       "opacity",
+       [
+        [
+         0,
+         0
+        ]
+       ]
+      ],
+      [
+       "lamp",
+       "scaleX",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ],
+      [
+       "lamp",
+       "scaleY",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ],
+      [
+       "lamp",
+       "opacity",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ],
+      [
+       "rays",
+       "scaleX",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ],
+      [
+       "rays",
+       "scaleY",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ],
+      [
+       "rays",
+       "opacity",
+       [
+        [
+         0,
+         1
+        ]
+       ]
+      ]
+     ]
+    },
+    "rise": {
+     "length": 420,
+     "tracks": [
+      [
+       "dark",
+       "opacity",
+       [
+        [
+         40,
+         1,
+         "cubic",
+         [
+          0.22,
+          1,
+          0.36,
+          1
+         ]
+        ],
+        [
+         220,
+         0
+        ]
+       ]
+      ],
+      [
+       "lamp",
+       "scaleX",
+       [
+        [
+         40,
+         0.3,
+         "cubic",
+         [
+          0.25,
+          1.4,
+          0.5,
+          1
+         ]
+        ],
+        [
+         420,
+         1
+        ]
+       ]
+      ],
+      [
+       "lamp",
+       "scaleY",
+       [
+        [
+         40,
+         0.3,
+         "cubic",
+         [
+          0.25,
+          1.4,
+          0.5,
+          1
+         ]
+        ],
+        [
+         420,
+         1
+        ]
+       ]
+      ],
+      [
+       "lamp",
+       "opacity",
+       [
+        [
+         0,
+         0,
+         "cubic",
+         [
+          0.22,
+          1,
+          0.36,
+          1
+         ]
+        ],
+        [
+         40,
+         1
+        ]
+       ]
+      ],
+      [
+       "rays",
+       "scaleX",
+       [
+        [
+         120,
+         0.8,
+         "cubic",
+         [
+          0.22,
+          1,
+          0.36,
+          1
+         ]
+        ],
+        [
+         420,
+         1
+        ]
+       ]
+      ],
+      [
+       "rays",
+       "scaleY",
+       [
+        [
+         120,
+         0.8,
+         "cubic",
+         [
+          0.22,
+          1,
+          0.36,
+          1
+         ]
+        ],
+        [
+         420,
+         1
+        ]
+       ]
+      ],
+      [
+       "rays",
+       "opacity",
+       [
+        [
+         120,
+         0,
+         "cubic",
+         [
+          0.22,
+          1,
+          0.36,
+          1
+         ]
+        ],
+        [
+         280,
+         1
+        ]
+       ]
+      ]
+     ]
+    },
+    "fall": {
+     "length": 300,
+     "tracks": [
+      [
+       "dark",
+       "opacity",
+       [
+        [
+         150,
+         0,
+         "cubic",
+         [
+          0.22,
+          1,
+          0.36,
+          1
+         ]
+        ],
+        [
+         300,
+         1
+        ]
+       ]
+      ],
+      [
+       "lamp",
+       "scaleX",
+       [
+        [
+         0,
+         1,
+         "cubic",
+         [
+          0.6,
+          0,
+          0.4,
+          1
+         ]
+        ],
+        [
+         300,
+         0.3
+        ]
+       ]
+      ],
+      [
+       "lamp",
+       "scaleY",
+       [
+        [
+         0,
+         1,
+         "cubic",
+         [
+          0.6,
+          0,
+          0.4,
+          1
+         ]
+        ],
+        [
+         300,
+         0.3
+        ]
+       ]
+      ],
+      [
+       "lamp",
+       "opacity",
+       [
+        [
+         216,
+         1,
+         "cubic",
+         [
+          0.5,
+          0,
+          0.75,
+          0
+         ]
+        ],
+        [
+         300,
+         0
+        ]
+       ]
+      ],
+      [
+       "rays",
+       "scaleX",
+       [
+        [
+         0,
+         1,
+         "cubic",
+         [
+          0.5,
+          0,
+          0.75,
+          0
+         ]
+        ],
+        [
+         140,
+         0.8
+        ]
+       ]
+      ],
+      [
+       "rays",
+       "scaleY",
+       [
+        [
+         0,
+         1,
+         "cubic",
+         [
+          0.5,
+          0,
+          0.75,
+          0
+         ]
+        ],
+        [
+         140,
+         0.8
+        ]
+       ]
+      ],
+      [
+       "rays",
+       "opacity",
+       [
+        [
+         0,
+         1,
+         "cubic",
+         [
+          0.22,
+          1,
+          0.36,
+          1
+         ]
+        ],
+        [
+         140,
+         0
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "level": {
+     "initial": "level",
+     "states": {
+      "level": {
+       "timeline": "level",
+       "mode": "scrub",
+       "input": "state/bri"
+      }
+     }
+    },
+    "power": {
+     "initial": "unknown",
+     "states": {
+      "unknown": {},
+      "dark": {},
+      "lit": {
+       "timeline": "lit"
+      },
+      "rise": {
+       "timeline": "rise"
+      },
+      "fall": {
+       "timeline": "fall"
+      }
+     },
+     "transitions": [
+      {
+       "from": "unknown",
+       "to": "lit",
+       "input": "state/on",
+       "test": "equal",
+       "a": 1
+      },
+      {
+       "from": "unknown",
+       "to": "dark",
+       "input": "state/on",
+       "test": "equal",
+       "a": 0
+      },
+      {
+       "from": "dark",
+       "to": "rise",
+       "input": "state/on",
+       "test": "equal",
+       "a": 1
+      },
+      {
+       "from": "fall",
+       "to": "rise",
+       "input": "state/on",
+       "test": "equal",
+       "a": 1
+      },
+      {
+       "from": "lit",
+       "to": "fall",
+       "input": "state/on",
+       "test": "equal",
+       "a": 0
+      },
+      {
+       "from": "rise",
+       "to": "fall",
+       "input": "state/on",
+       "test": "equal",
+       "a": 0
+      }
+     ]
+    },
+    "touch": {
+     "initial": "idle",
+     "states": {
+      "idle": {}
+     },
+     "transitions": [
+      {
+       "from": "*",
+       "to": "idle",
+       "input": "pressed",
+       "test": "any",
+       "event": [
+        "toggle",
+        0
+       ]
+      }
+     ]
+    }
+   }
+  }
+ }
+}
