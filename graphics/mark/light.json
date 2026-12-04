@@ -1,448 +1,128 @@
 {
- "grph": 0,
- "points": {
-  "o": [
-   0,
-   0
-  ],
-  "g": [
-   0,
-   -2.7
-  ],
-  "gl": [
-   -3.7,
-   1.4
-  ],
-  "gr": [
-   3.7,
-   1.4
-  ],
-  "nl": [
-   -2.3,
-   3.9
-  ],
-  "nr": [
-   2.3,
-   3.9
-  ],
-  "b1l": [
-   -2.4,
-   6.1
-  ],
-  "b1r": [
-   2.4,
-   6.1
-  ],
-  "b2l": [
-   -1.3,
-   8.3
-  ],
-  "b2r": [
-   1.3,
-   8.3
-  ],
-  "k0a": [
-   -8,
-   0
-  ],
-  "k0b": [
-   -10.4,
-   0
-  ],
-  "k1a": [
-   -5.7,
-   -5.7
-  ],
-  "k1b": [
-   -7.4,
-   -7.4
-  ],
-  "k2a": [
-   0,
-   -8
-  ],
-  "k2b": [
-   0,
-   -10.4
-  ],
-  "k3a": [
-   5.7,
-   -5.7
-  ],
-  "k3b": [
-   7.4,
-   -7.4
-  ],
-  "k4a": [
-   8,
-   0
-  ],
-  "k4b": [
-   10.4,
-   0
-  ]
- },
- "styles": {
-  "face": {
-   "width": 4,
-   "stroke": 4,
-   "fill": 4,
-   "fillKind": "solid",
-   "cap": "round",
-   "join": "round"
+  "grph": 0,
+  "points": {
+    "o": [0, 0], "reach": [10.5, 0], "off": [4.6, 0], "ds": [4, 0],
+    "r0a": [0, -5.3], "r0b": [0, -6.2], "r1a": [3.75, -3.75], "r1b": [4.38, -4.38],
+    "r2a": [5.3, 0], "r2b": [6.2, 0], "r3a": [3.75, 3.75], "r3b": [4.38, 4.38],
+    "r4a": [0, 5.3], "r4b": [0, 6.2], "r5a": [-3.75, 3.75], "r5b": [-4.38, 4.38],
+    "r6a": [-5.3, 0], "r6b": [-6.2, 0], "r7a": [-3.75, -3.75], "r7b": [-4.38, -4.38]
   },
-  "glyph": {
-   "width": 1.4,
-   "stroke": 1,
-   "fillKind": "none",
-   "cap": "round",
-   "join": "round"
+  "styles": {
+    "none": {"fillKind": "none", "line": "none"},
+    "face": {"width": 2.6, "stroke": 4, "fill": 4, "fillKind": "solid"},
+    "off": {"width": 1.4, "stroke": 2, "fill": 9, "fillKind": "solid"},
+    "lit": {"width": 1.2, "stroke": 2, "fill": 5, "fillKind": "solid"},
+    "ray": {"width": 1.3, "stroke": 2, "fillKind": "none", "cap": "round"}
   },
-  "ray": {
-   "width": 1.4,
-   "stroke": 7,
-   "fillKind": "none",
-   "cap": "round"
+  "groups": {
+    "mark": {"symbol": true},
+    "dark": {"parent": "mark", "order": 1},
+    "lamp": {"parent": "mark", "order": 2, "scale": 0.3, "opacity": 0},
+    "rays": {"parent": "lamp", "order": 2, "scale": 0.8, "opacity": 0}
   },
-  "lit": {
-   "fill": 5,
-   "fillKind": "solid",
-   "line": "none"
-  }
- },
- "groups": {
-  "mark": {
-   "symbol": true
+  "paths": {
+    "reach": {"group": "mark", "style": "none", "start": "reach", "segments": [["circle", "o"]]},
+    "off-face": {"group": "dark", "style": "face", "closed": true, "start": "off", "segments": [["circle", "o"]]},
+    "off": {"group": "dark", "style": "off", "order": 1, "closed": true, "start": "off", "segments": [["circle", "o"]]},
+    "face": {"group": "lamp", "style": "face", "closed": true, "start": "ds", "segments": [["circle", "o"]]},
+    "disc": {"group": "lamp", "style": "lit", "order": 1, "closed": true, "start": "ds", "segments": [["circle", "o"]]},
+    "rays": {"group": "rays", "style": "ray", "start": "r0a", "segments": [
+      ["line", "r0b"], ["move", "r1a"], ["line", "r1b"], ["move", "r2a"], ["line", "r2b"], ["move", "r3a"], ["line", "r3b"],
+      ["move", "r4a"], ["line", "r4b"], ["move", "r5a"], ["line", "r5b"], ["move", "r6a"], ["line", "r6b"], ["move", "r7a"], ["line", "r7b"]
+    ]}
   },
-  "lit-g": {
-   "parent": "mark",
-   "order": 1
-  },
-  "reach": {
-   "parent": "mark",
-   "origin": "g",
-   "order": 5
-  },
-  "rays": {
-   "parent": "reach",
-   "origin": "o"
-  }
- },
- "paths": {
-  "face": {
-   "group": "mark",
-   "style": "face",
-   "order": 0,
-   "closed": true,
-   "start": "nl",
-   "segments": [
-    [
-     "line",
-     "gl"
-    ],
-    [
-     "arc",
-     "gr",
-     "g",
-     "cw"
-    ],
-    [
-     "line",
-     "nr"
-    ],
-    [
-     "move",
-     "b1l"
-    ],
-    [
-     "line",
-     "b1r"
-    ],
-    [
-     "move",
-     "b2l"
-    ],
-    [
-     "line",
-     "b2r"
-    ]
-   ]
-  },
-  "lit": {
-   "group": "lit-g",
-   "style": "lit",
-   "closed": true,
-   "start": "nl",
-   "segments": [
-    [
-     "line",
-     "gl"
-    ],
-    [
-     "arc",
-     "gr",
-     "g",
-     "cw"
-    ],
-    [
-     "line",
-     "nr"
-    ]
-   ]
-  },
-  "glass": {
-   "group": "mark",
-   "style": "glyph",
-   "order": 2,
-   "start": "nl",
-   "segments": [
-    [
-     "line",
-     "gl"
-    ],
-    [
-     "arc",
-     "gr",
-     "g",
-     "cw"
-    ],
-    [
-     "line",
-     "nr"
-    ]
-   ]
-  },
-  "base": {
-   "group": "mark",
-   "style": "glyph",
-   "order": 3,
-   "start": "b1l",
-   "segments": [
-    [
-     "line",
-     "b1r"
-    ],
-    [
-     "move",
-     "b2l"
-    ],
-    [
-     "line",
-     "b2r"
-    ]
-   ]
-  },
-  "ray-ticks": {
-   "group": "rays",
-   "style": "ray",
-   "start": "k0a",
-   "segments": [
-    [
-     "line",
-     "k0b"
-    ],
-    [
-     "move",
-     "k1a"
-    ],
-    [
-     "line",
-     "k1b"
-    ],
-    [
-     "move",
-     "k2a"
-    ],
-    [
-     "line",
-     "k2b"
-    ],
-    [
-     "move",
-     "k3a"
-    ],
-    [
-     "line",
-     "k3b"
-    ],
-    [
-     "move",
-     "k4a"
-    ],
-    [
-     "line",
-     "k4b"
-    ]
-   ]
-  }
- },
- "symbols": {
-  "light": {
-   "root": "mark",
-   "inputs": {
-    "state/on": {
-     "kind": "bool",
-     "min": 0,
-     "max": 1,
-     "initial": 0
-    },
-    "state/bri": {
-     "kind": "number",
-     "min": 1,
-     "max": 254,
-     "initial": 254
-    },
-    "state/colormode": {
-     "kind": "colour"
-    },
-    "pressed": {
-     "kind": "trigger"
-    }
-   },
-   "drives": [
-    [
-     "state/colormode",
-     "lit",
-     "fill"
-    ]
-   ],
-   "timelines": {
-    "bright": {
-     "length": 1000,
-     "tracks": [
-      [
-       "reach",
-       "scaleX",
-       [
-        [
-         0,
-         0.86
-        ],
-        [
-         1000,
-         1.1
-        ]
-       ]
-      ],
-      [
-       "reach",
-       "scaleY",
-       [
-        [
-         0,
-         0.86
-        ],
-        [
-         1000,
-         1.1
-        ]
-       ]
-      ]
-     ]
-    },
-    "power": {
-     "length": 1000,
-     "tracks": [
-      [
-       "rays",
-       "opacity",
-       [
-        [
-         0,
-         0
-        ],
-        [
-         1000,
-         1
-        ]
-       ]
-      ],
-      [
-       "rays",
-       "scaleX",
-       [
-        [
-         0,
-         0.6
-        ],
-        [
-         1000,
-         1
-        ]
-       ]
-      ],
-      [
-       "rays",
-       "scaleY",
-       [
-        [
-         0,
-         0.6
-        ],
-        [
-         1000,
-         1
-        ]
-       ]
-      ],
-      [
-       "lit-g",
-       "opacity",
-       [
-        [
-         0,
-         0
-        ],
-        [
-         1000,
-         1
-        ]
-       ]
-      ]
-     ]
-    }
-   },
-   "machines": {
+  "symbols": {
     "light": {
-     "initial": "shine",
-     "states": {
-      "shine": {
-       "timeline": "bright",
-       "mode": "scrub",
-       "input": "state/bri"
+      "root": "mark",
+      "inputs": {
+        "state/on": {"kind": "bool", "min": 0, "max": 1, "initial": -1},
+        "state/bri": {"kind": "number", "min": 1, "max": 254, "initial": 254},
+        "state/colormode": {"kind": "colour"},
+        "pressed": {"kind": "trigger"}
+      },
+      "hits": [["mark", "click", "pressed"]],
+      "drives": [["state/colormode", "lit", "fill"]],
+      "timelines": {
+        "level": {"length": 1000, "tracks": [
+          ["ds", "x", [[0, 4], [1000, 7]]],
+          ["r0a", "y", [[0, -5.3], [1000, -8.3]]],
+          ["r0b", "y", [[0, -6.2], [1000, -10.2]]],
+          ["r1a", "x", [[0, 3.75], [1000, 5.87]]],
+          ["r1a", "y", [[0, -3.75], [1000, -5.87]]],
+          ["r1b", "x", [[0, 4.38], [1000, 7.21]]],
+          ["r1b", "y", [[0, -4.38], [1000, -7.21]]],
+          ["r2a", "x", [[0, 5.3], [1000, 8.3]]],
+          ["r2b", "x", [[0, 6.2], [1000, 10.2]]],
+          ["r3a", "x", [[0, 3.75], [1000, 5.87]]],
+          ["r3a", "y", [[0, 3.75], [1000, 5.87]]],
+          ["r3b", "x", [[0, 4.38], [1000, 7.21]]],
+          ["r3b", "y", [[0, 4.38], [1000, 7.21]]],
+          ["r4a", "y", [[0, 5.3], [1000, 8.3]]],
+          ["r4b", "y", [[0, 6.2], [1000, 10.2]]],
+          ["r5a", "x", [[0, -3.75], [1000, -5.87]]],
+          ["r5a", "y", [[0, 3.75], [1000, 5.87]]],
+          ["r5b", "x", [[0, -4.38], [1000, -7.21]]],
+          ["r5b", "y", [[0, 4.38], [1000, 7.21]]],
+          ["r6a", "x", [[0, -5.3], [1000, -8.3]]],
+          ["r6b", "x", [[0, -6.2], [1000, -10.2]]],
+          ["r7a", "x", [[0, -3.75], [1000, -5.87]]],
+          ["r7a", "y", [[0, -3.75], [1000, -5.87]]],
+          ["r7b", "x", [[0, -4.38], [1000, -7.21]]],
+          ["r7b", "y", [[0, -4.38], [1000, -7.21]]]
+        ]},
+        "lit": {"length": 0, "tracks": [
+          ["dark", "opacity", [[0, 0]]],
+          ["lamp", "scaleX", [[0, 1]]],
+          ["lamp", "scaleY", [[0, 1]]],
+          ["lamp", "opacity", [[0, 1]]],
+          ["rays", "scaleX", [[0, 1]]],
+          ["rays", "scaleY", [[0, 1]]],
+          ["rays", "opacity", [[0, 1]]]
+        ]},
+        "rise": {"length": 420, "tracks": [
+          ["dark", "opacity", [[40, 1, "cubic", [0.22, 1, 0.36, 1]], [220, 0]]],
+          ["lamp", "scaleX", [[40, 0.3, "cubic", [0.25, 1.4, 0.5, 1]], [420, 1]]],
+          ["lamp", "scaleY", [[40, 0.3, "cubic", [0.25, 1.4, 0.5, 1]], [420, 1]]],
+          ["lamp", "opacity", [[0, 0, "cubic", [0.22, 1, 0.36, 1]], [40, 1]]],
+          ["rays", "scaleX", [[120, 0.8, "cubic", [0.22, 1, 0.36, 1]], [420, 1]]],
+          ["rays", "scaleY", [[120, 0.8, "cubic", [0.22, 1, 0.36, 1]], [420, 1]]],
+          ["rays", "opacity", [[120, 0, "cubic", [0.22, 1, 0.36, 1]], [280, 1]]]
+        ]},
+        "fall": {"length": 300, "tracks": [
+          ["dark", "opacity", [[150, 0, "cubic", [0.22, 1, 0.36, 1]], [300, 1]]],
+          ["lamp", "scaleX", [[0, 1, "cubic", [0.6, 0, 0.4, 1]], [300, 0.3]]],
+          ["lamp", "scaleY", [[0, 1, "cubic", [0.6, 0, 0.4, 1]], [300, 0.3]]],
+          ["lamp", "opacity", [[216, 1, "cubic", [0.5, 0, 0.75, 0]], [300, 0]]],
+          ["rays", "scaleX", [[0, 1, "cubic", [0.5, 0, 0.75, 0]], [140, 0.8]]],
+          ["rays", "scaleY", [[0, 1, "cubic", [0.5, 0, 0.75, 0]], [140, 0.8]]],
+          ["rays", "opacity", [[0, 1, "cubic", [0.22, 1, 0.36, 1]], [140, 0]]]
+        ]}
+      },
+      "machines": {
+        "level": {
+          "initial": "level",
+          "states": {"level": {"timeline": "level", "mode": "scrub", "input": "state/bri"}}
+        },
+        "power": {
+          "initial": "unknown",
+          "states": {"unknown": {}, "dark": {}, "lit": {"timeline": "lit"}, "rise": {"timeline": "rise"}, "fall": {"timeline": "fall"}},
+          "transitions": [
+            {"from": "unknown", "to": "lit", "input": "state/on", "test": "equal", "a": 1},
+            {"from": "unknown", "to": "dark", "input": "state/on", "test": "equal", "a": 0},
+            {"from": "dark", "to": "rise", "input": "state/on", "test": "equal", "a": 1},
+            {"from": "fall", "to": "rise", "input": "state/on", "test": "equal", "a": 1},
+            {"from": "lit", "to": "fall", "input": "state/on", "test": "equal", "a": 0},
+            {"from": "rise", "to": "fall", "input": "state/on", "test": "equal", "a": 0}
+          ]
+        },
+        "touch": {
+          "initial": "idle",
+          "states": {"idle": {}},
+          "transitions": [
+            {"from": "*", "to": "idle", "input": "pressed", "test": "any", "event": ["toggle", 0]}
+          ]
+        }
       }
-     },
-     "transitions": [
-      {
-       "from": "*",
-       "to": "shine",
-       "input": "pressed",
-       "test": "any",
-       "event": [
-        "toggle",
-        0
-       ]
-      }
-     ]
-    },
-    "power": {
-     "initial": "s",
-     "states": {
-      "s": {
-       "timeline": "power",
-       "mode": "scrub",
-       "input": "state/on"
-      }
-     }
     }
-   },
-   "hits": [
-    [
-     "mark",
-     "click",
-     "pressed"
-    ]
-   ]
   }
- }
 }

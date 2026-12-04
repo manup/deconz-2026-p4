@@ -22,8 +22,8 @@
   },
   "paths": {
     "reach": {"group": "light", "style": "none", "start": "reach", "segments": [["circle", "o"]]},
-    "off": {"group": "light", "style": "off", "order": 1, "start": "off", "segments": [["circle", "o"]]},
-    "disc": {"group": "lamp", "style": "lit", "order": 1, "start": "ds", "segments": [["circle", "o"]]},
+    "off": {"group": "light", "style": "off", "order": 1, "closed": true, "start": "off", "segments": [["circle", "o"]]},
+    "disc": {"group": "lamp", "style": "lit", "order": 1, "closed": true, "start": "ds", "segments": [["circle", "o"]]},
     "rays": {"group": "rays", "style": "ray", "start": "r0a", "segments": [
       ["line", "r0b"], ["move", "r1a"], ["line", "r1b"], ["move", "r2a"], ["line", "r2b"], ["move", "r3a"], ["line", "r3b"],
       ["move", "r4a"], ["line", "r4b"], ["move", "r5a"], ["line", "r5b"], ["move", "r6a"], ["line", "r6b"], ["move", "r7a"], ["line", "r7b"],
