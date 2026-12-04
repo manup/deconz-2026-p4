@@ -66,7 +66,6 @@
   "ray": {
    "width": 0.8,
    "stroke": 7,
-   "line": "dashed",
    "fillKind": "none"
   }
  },
@@ -170,26 +169,6 @@
     [
      "circle",
      "o"
-    ]
-   ]
-  },
-  "cross": {
-   "group": "lamp",
-   "style": "cross",
-   "order": 3,
-   "start": "x1",
-   "segments": [
-    [
-     "line",
-     "x2"
-    ],
-    [
-     "move",
-     "x3"
-    ],
-    [
-     "line",
-     "x4"
     ]
    ]
   },
