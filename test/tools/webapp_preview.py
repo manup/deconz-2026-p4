@@ -29,7 +29,8 @@ a colour temperature in steps over three seconds.
 
 The Plan page's calls: GET /api/<key>/graphics/<kind>/<name>, the tree's graphics/ files and
 the format page's examples, with ?style=<style> a drawing style's own file of graphics/styles/
-before them; two plans, the ground floor and the furnished flat of the
+before them, each with its SHA-1 as its ETag and 304 to a client that has it, as p4 answers,
+and the page's own files so too; two plans, the ground floor and the furnished flat of the
 colour themes' trial, by links; GET /lights, /sensors and /resourcelinks of made-up
 devices like the bench's, each bound to its instance of plan/ground, or of the flat, whose
 lights, plug, motion and climate are devices of the network of their own, by a link of
@@ -633,10 +634,12 @@ def ws_read(conn):
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
+    # kept alive, every answer of its length: Chrome keeps no HTTP/1.0 answer to ask again by its ETag
+    protocol_version = "HTTP/1.1"
+
     def websocket(self):
         accept = base64.b64encode(hashlib.sha1((self.headers["Sec-WebSocket-Key"] +
                                                  "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()).decode()
-        self.protocol_version = "HTTP/1.1"     # a browser takes a 101 of HTTP/1.1 alone
         self.send_response(101)
         self.send_header("Upgrade", "websocket")
         self.send_header("Connection", "Upgrade")
@@ -694,14 +697,27 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_DELETE(self):
         self.api("DELETE")
 
-    def answer(self, status, body, kind):
+    def answer(self, status, body, kind, etag=None):
         self.send_response(status)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-cache")
+        if etag:
+            self.send_header("ETag", etag)
         self.send_header("Content-Security-Policy", "default-src 'self'; connect-src 'self'; img-src 'self' data:")
         self.end_headers()
         self.wfile.write(body)
+
+    def answer_file(self, body, kind):
+        """A file as p4 sends one: its SHA-1 the ETag, 304 to a client that names it."""
+        etag = '"' + hashlib.sha1(body).hexdigest() + '"'
+        if etag in [t.strip() for t in self.headers.get("If-None-Match", "").split(",")]:
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            return
+        self.answer(200, body, kind, etag)
 
     def do_GET(self):
         path, _, query = self.path.partition("?")
@@ -713,7 +729,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             roots = ([GRAPHICS / "styles" / style] if STYLE_NAME.fullmatch(style) else []) + [GRAPHICS, EXAMPLES]
             file = next((r / (name + ".grph") for r in roots if (r / (name + ".grph")).is_file()), GRAPHICS / "-")
             if GRAPHIC_NAME.fullmatch(name) and file.is_file():
-                self.answer(200, file.read_bytes(), "application/octet-stream")
+                self.answer_file(file.read_bytes(), "application/octet-stream")
             else:
                 self.answer(404, b"", "application/json")
             return
@@ -739,7 +755,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.answer(404, b"", "text/plain")
             return
 
-        self.answer(200, file.read_bytes(), TYPES[file.suffix])
+        self.answer_file(file.read_bytes(), TYPES[file.suffix])
 
     def log_message(self, *args):
         pass
