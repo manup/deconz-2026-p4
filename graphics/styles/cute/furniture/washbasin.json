@@ -1,0 +1,355 @@
+{
+ "grph": 0,
+ "styles": {
+  "ground": {
+   "width": 70,
+   "stroke": 54,
+   "fill": 54,
+   "fillKind": "solid",
+   "join": "round",
+   "cap": "round"
+  },
+  "ceramic": {
+   "width": 16,
+   "stroke": 74,
+   "fill": 73,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "ceramic-shade": {
+   "width": 16,
+   "stroke": 74,
+   "fill": 75,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "metal": {
+   "width": 16,
+   "stroke": 68,
+   "fill": 67,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "metal-edge": {
+   "width": 16,
+   "stroke": 68,
+   "fill": 68,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "metal-line": {
+   "width": 12,
+   "stroke": 68,
+   "cap": "round",
+   "join": "round"
+  }
+ },
+ "groups": {
+  "washbasin": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "ground-1": {
+   "group": "washbasin",
+   "style": "ground",
+   "start": [
+    -130.0,
+    -230.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      130.0,
+      -230.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      300.0,
+      -60.0
+     ],
+     [
+      130.0,
+      -60.0
+     ]
+    ],
+    [
+     "line",
+     [
+      300.0,
+      190.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      260.0,
+      230.0
+     ],
+     [
+      260.0,
+      190.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -260.0,
+      230.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      -300.0,
+      190.0
+     ],
+     [
+      -260.0,
+      190.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -300.0,
+      -60.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      -130.0,
+      -230.0
+     ],
+     [
+      -130.0,
+      -60.0
+     ]
+    ]
+   ],
+   "order": 1,
+   "closed": true
+  },
+  "basin": {
+   "group": "washbasin",
+   "style": "ceramic",
+   "start": [
+    -130.0,
+    -230.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      130.0,
+      -230.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      300.0,
+      -60.0
+     ],
+     [
+      130.0,
+      -60.0
+     ]
+    ],
+    [
+     "line",
+     [
+      300.0,
+      190.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      260.0,
+      230.0
+     ],
+     [
+      260.0,
+      190.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -260.0,
+      230.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      -300.0,
+      190.0
+     ],
+     [
+      -260.0,
+      190.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -300.0,
+      -60.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      -130.0,
+      -230.0
+     ],
+     [
+      -130.0,
+      -60.0
+     ]
+    ]
+   ],
+   "order": 2,
+   "closed": true
+  },
+  "bowl": {
+   "group": "washbasin",
+   "style": "ceramic-shade",
+   "start": [
+    200,
+    -30
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      200,
+      47.32
+     ],
+     [
+      110.46,
+      110
+     ],
+     [
+      0,
+      110
+     ]
+    ],
+    [
+     "cubic",
+     [
+      -110.46,
+      110
+     ],
+     [
+      -200,
+      47.32
+     ],
+     [
+      -200,
+      -30
+     ]
+    ],
+    [
+     "cubic",
+     [
+      -200,
+      -107.32
+     ],
+     [
+      -110.46,
+      -170
+     ],
+     [
+      0,
+      -170
+     ]
+    ],
+    [
+     "cubic",
+     [
+      110.46,
+      -170
+     ],
+     [
+      200,
+      -107.32
+     ],
+     [
+      200,
+      -30
+     ]
+    ]
+   ],
+   "order": 3,
+   "closed": true
+  },
+  "drain": {
+   "group": "washbasin",
+   "style": "metal-edge",
+   "start": [
+    20,
+    -30
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      -30
+     ]
+    ]
+   ],
+   "order": 4,
+   "closed": true
+  },
+  "spout": {
+   "group": "washbasin",
+   "style": "metal-line",
+   "start": [
+    0,
+    170
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      0,
+      90
+     ]
+    ]
+   ],
+   "order": 5
+  },
+  "mixer": {
+   "group": "washbasin",
+   "style": "metal",
+   "start": [
+    42,
+    175
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      175
+     ]
+    ]
+   ],
+   "order": 6,
+   "closed": true
+  }
+ },
+ "symbols": {
+  "washbasin": {
+   "root": "washbasin"
+  }
+ }
+}

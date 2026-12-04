@@ -1,0 +1,732 @@
+{
+ "grph": 0,
+ "points": {
+  "o": [
+   0,
+   0
+  ],
+  "wc": [
+   0,
+   -1.2
+  ],
+  "pz": [
+   0,
+   0
+  ],
+  "w0la": [
+   -7.6,
+   4.0
+  ],
+  "w0lb": [
+   -7.6,
+   -4.0
+  ],
+  "w0ra": [
+   7.6,
+   -4.0
+  ],
+  "w0rb": [
+   7.6,
+   4.0
+  ],
+  "w1la": [
+   -10.0,
+   4.6
+  ],
+  "w1lb": [
+   -10.0,
+   -4.6
+  ],
+  "w1ra": [
+   10.0,
+   -4.6
+  ],
+  "w1rb": [
+   10.0,
+   4.6
+  ],
+  "sh": [
+   0.55,
+   0.75
+  ]
+ },
+ "styles": {
+  "none": {
+   "fillKind": "none",
+   "line": "none"
+  },
+  "shadow": {
+   "width": 3.2,
+   "stroke": 3,
+   "fill": 3,
+   "fillKind": "solid",
+   "cap": "round",
+   "join": "round"
+  },
+  "face": {
+   "width": 3.2,
+   "stroke": 4,
+   "fill": 4,
+   "fillKind": "solid",
+   "cap": "round",
+   "join": "round"
+  },
+  "halo": {
+   "width": 3.2,
+   "stroke": 4,
+   "fillKind": "none",
+   "cap": "round",
+   "join": "round"
+  },
+  "figure": {
+   "width": 1.5,
+   "stroke": 1,
+   "fill": 9,
+   "fillKind": "solid",
+   "cap": "round",
+   "join": "round"
+  },
+  "wave": {
+   "width": 2.0,
+   "stroke": 5,
+   "fillKind": "none",
+   "cap": "round"
+  },
+  "wave-halo": {
+   "width": 5.2,
+   "stroke": 4,
+   "fillKind": "none",
+   "cap": "round"
+  }
+ },
+ "groups": {
+  "mark": {
+   "symbol": true
+  },
+  "pulse": {
+   "parent": "mark",
+   "origin": "wc",
+   "order": -3
+  },
+  "rays": {
+   "parent": "pulse",
+   "origin": "pz"
+  },
+  "mark-shadow": {
+   "parent": "mark",
+   "origin": "sh",
+   "order": -2
+  }
+ },
+ "paths": {
+  "body": {
+   "group": "mark",
+   "style": "figure",
+   "order": 2,
+   "start": [
+    -5.7,
+    6.3
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      -5.7,
+      2.9
+     ],
+     [
+      -3.4,
+      1.3
+     ],
+     [
+      0,
+      1.3
+     ]
+    ],
+    [
+     "cubic",
+     [
+      3.4,
+      1.3
+     ],
+     [
+      5.7,
+      2.9
+     ],
+     [
+      5.7,
+      6.3
+     ]
+    ],
+    [
+     "cubic",
+     [
+      5.7,
+      7.3
+     ],
+     [
+      5.1,
+      7.9
+     ],
+     [
+      4.1,
+      7.9
+     ]
+    ],
+    [
+     "line",
+     [
+      -4.1,
+      7.9
+     ]
+    ],
+    [
+     "cubic",
+     [
+      -5.1,
+      7.9
+     ],
+     [
+      -5.7,
+      7.3
+     ],
+     [
+      -5.7,
+      6.3
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "head": {
+   "group": "mark",
+   "style": "figure",
+   "order": 3,
+   "start": [
+    2.8,
+    -4.5
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      -4.5
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "wave-halo": {
+   "group": "rays",
+   "style": "wave-halo",
+   "start": "w0la",
+   "segments": [
+    [
+     "arc",
+     "w0lb",
+     "o"
+    ],
+    [
+     "move",
+     "w0ra"
+    ],
+    [
+     "arc",
+     "w0rb",
+     "o"
+    ],
+    [
+     "move",
+     "w1la"
+    ],
+    [
+     "arc",
+     "w1lb",
+     "o"
+    ],
+    [
+     "move",
+     "w1ra"
+    ],
+    [
+     "arc",
+     "w1rb",
+     "o"
+    ]
+   ]
+  },
+  "waves": {
+   "group": "rays",
+   "style": "wave",
+   "order": 1,
+   "start": "w0la",
+   "segments": [
+    [
+     "arc",
+     "w0lb",
+     "o"
+    ],
+    [
+     "move",
+     "w0ra"
+    ],
+    [
+     "arc",
+     "w0rb",
+     "o"
+    ],
+    [
+     "move",
+     "w1la"
+    ],
+    [
+     "arc",
+     "w1lb",
+     "o"
+    ],
+    [
+     "move",
+     "w1ra"
+    ],
+    [
+     "arc",
+     "w1rb",
+     "o"
+    ]
+   ]
+  },
+  "shadow-0": {
+   "group": "mark-shadow",
+   "style": "shadow",
+   "order": 0,
+   "start": [
+    -5.7,
+    6.3
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      -5.7,
+      2.9
+     ],
+     [
+      -3.4,
+      1.3
+     ],
+     [
+      0,
+      1.3
+     ]
+    ],
+    [
+     "cubic",
+     [
+      3.4,
+      1.3
+     ],
+     [
+      5.7,
+      2.9
+     ],
+     [
+      5.7,
+      6.3
+     ]
+    ],
+    [
+     "cubic",
+     [
+      5.7,
+      7.3
+     ],
+     [
+      5.1,
+      7.9
+     ],
+     [
+      4.1,
+      7.9
+     ]
+    ],
+    [
+     "line",
+     [
+      -4.1,
+      7.9
+     ]
+    ],
+    [
+     "cubic",
+     [
+      -5.1,
+      7.9
+     ],
+     [
+      -5.7,
+      7.3
+     ],
+     [
+      -5.7,
+      6.3
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "face-0": {
+   "group": "mark",
+   "style": "face",
+   "order": -1,
+   "start": [
+    -5.7,
+    6.3
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      -5.7,
+      2.9
+     ],
+     [
+      -3.4,
+      1.3
+     ],
+     [
+      0,
+      1.3
+     ]
+    ],
+    [
+     "cubic",
+     [
+      3.4,
+      1.3
+     ],
+     [
+      5.7,
+      2.9
+     ],
+     [
+      5.7,
+      6.3
+     ]
+    ],
+    [
+     "cubic",
+     [
+      5.7,
+      7.3
+     ],
+     [
+      5.1,
+      7.9
+     ],
+     [
+      4.1,
+      7.9
+     ]
+    ],
+    [
+     "line",
+     [
+      -4.1,
+      7.9
+     ]
+    ],
+    [
+     "cubic",
+     [
+      -5.1,
+      7.9
+     ],
+     [
+      -5.7,
+      7.3
+     ],
+     [
+      -5.7,
+      6.3
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "shadow-1": {
+   "group": "mark-shadow",
+   "style": "shadow",
+   "order": 1,
+   "start": [
+    2.8,
+    -4.5
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      -4.5
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "face-1": {
+   "group": "mark",
+   "style": "face",
+   "order": -1,
+   "start": [
+    2.8,
+    -4.5
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      -4.5
+     ]
+    ]
+   ],
+   "closed": true
+  }
+ },
+ "symbols": {
+  "motion": {
+   "root": "mark",
+   "inputs": {
+    "state/presence": {
+     "kind": "bool",
+     "min": 0,
+     "max": 1,
+     "initial": 0
+    }
+   },
+   "drives": [],
+   "timelines": {
+    "power": {
+     "length": 1000,
+     "tracks": [
+      [
+       "rays",
+       "opacity",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         550,
+         1
+        ]
+       ]
+      ],
+      [
+       "rays",
+       "scaleX",
+       [
+        [
+         0,
+         0.55,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         780,
+         1.12,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ],
+      [
+       "rays",
+       "scaleY",
+       [
+        [
+         0,
+         0.55,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         780,
+         1.12,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ],
+      [
+       "figure",
+       "fill",
+       [
+        [
+         0,
+         9
+        ],
+        [
+         500,
+         5
+        ]
+       ]
+      ]
+     ]
+    },
+    "pulse": {
+     "length": 1800,
+     "tracks": [
+      [
+       "pulse",
+       "scaleX",
+       [
+        [
+         0,
+         1,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         900,
+         1.1,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         1800,
+         1
+        ]
+       ]
+      ],
+      [
+       "pulse",
+       "scaleY",
+       [
+        [
+         0,
+         1,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         900,
+         1.1,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         1800,
+         1
+        ]
+       ]
+      ],
+      [
+       "pulse",
+       "opacity",
+       [
+        [
+         0,
+         1,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         900,
+         0.6,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         1800,
+         1
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "presence": {
+     "initial": "s",
+     "states": {
+      "s": {
+       "timeline": "power",
+       "mode": "scrub",
+       "input": "state/presence"
+      }
+     }
+    },
+    "pulse": {
+     "initial": "p",
+     "states": {
+      "p": {
+       "timeline": "pulse",
+       "mode": "loop",
+       "input": "state/presence"
+      }
+     }
+    }
+   }
+  }
+ }
+}

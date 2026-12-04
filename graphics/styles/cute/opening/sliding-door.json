@@ -1,0 +1,409 @@
+{
+ "grph": 0,
+ "points": {
+  "slide": [
+   0,
+   0
+  ]
+ },
+ "styles": {
+  "frame": {
+   "width": 12,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "fixed": {
+   "width": 10,
+   "stroke": 2,
+   "fill": 11,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "panel": {
+   "width": 10,
+   "stroke": 1,
+   "fill": 11,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "handle": {
+   "width": 14,
+   "stroke": 1,
+   "cap": "round"
+  }
+ },
+ "groups": {
+  "sliding-door": {
+   "symbol": true
+  },
+  "panel-g": {
+   "parent": "sliding-door",
+   "origin": "slide",
+   "order": 3
+  }
+ },
+ "paths": {
+  "frame": {
+   "group": "sliding-door",
+   "style": "frame",
+   "closed": true,
+   "start": [
+    36,
+    -100
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      1964,
+      -100
+     ]
+    ],
+    [
+     "arc",
+     [
+      2000,
+      -64
+     ],
+     [
+      1964,
+      -64
+     ]
+    ],
+    [
+     "line",
+     [
+      2000,
+      -36
+     ]
+    ],
+    [
+     "arc",
+     [
+      1964,
+      0
+     ],
+     [
+      1964,
+      -36
+     ]
+    ],
+    [
+     "line",
+     [
+      36,
+      0
+     ]
+    ],
+    [
+     "arc",
+     [
+      0,
+      -36
+     ],
+     [
+      36,
+      -36
+     ]
+    ],
+    [
+     "line",
+     [
+      0,
+      -64
+     ]
+    ],
+    [
+     "arc",
+     [
+      36,
+      -100
+     ],
+     [
+      36,
+      -64
+     ]
+    ]
+   ]
+  },
+  "fixed": {
+   "group": "sliding-door",
+   "style": "fixed",
+   "order": 1,
+   "closed": true,
+   "start": [
+    1016.0,
+    -82
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      1984.0,
+      -82
+     ]
+    ],
+    [
+     "arc",
+     [
+      2000,
+      -66.0
+     ],
+     [
+      1984.0,
+      -66.0
+     ]
+    ],
+    [
+     "line",
+     [
+      2000,
+      -66.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      1984.0,
+      -50
+     ],
+     [
+      1984.0,
+      -66.0
+     ]
+    ],
+    [
+     "line",
+     [
+      1016.0,
+      -50
+     ]
+    ],
+    [
+     "arc",
+     [
+      1000,
+      -66.0
+     ],
+     [
+      1016.0,
+      -66.0
+     ]
+    ],
+    [
+     "line",
+     [
+      1000,
+      -66.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      1016.0,
+      -82
+     ],
+     [
+      1016.0,
+      -66.0
+     ]
+    ]
+   ]
+  },
+  "panel": {
+   "group": "panel-g",
+   "style": "panel",
+   "closed": true,
+   "start": [
+    16.0,
+    -50
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      984.0,
+      -50
+     ]
+    ],
+    [
+     "arc",
+     [
+      1000,
+      -34.0
+     ],
+     [
+      984.0,
+      -34.0
+     ]
+    ],
+    [
+     "line",
+     [
+      1000,
+      -34.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      984.0,
+      -18
+     ],
+     [
+      984.0,
+      -34.0
+     ]
+    ],
+    [
+     "line",
+     [
+      16.0,
+      -18
+     ]
+    ],
+    [
+     "arc",
+     [
+      0,
+      -34.0
+     ],
+     [
+      16.0,
+      -34.0
+     ]
+    ],
+    [
+     "line",
+     [
+      0,
+      -34.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      16.0,
+      -50
+     ],
+     [
+      16.0,
+      -34.0
+     ]
+    ]
+   ]
+  },
+  "handle": {
+   "group": "panel-g",
+   "style": "handle",
+   "order": 1,
+   "start": [
+    70,
+    -10
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      150,
+      -10
+     ]
+    ]
+   ]
+  }
+ },
+ "symbols": {
+  "sliding-door": {
+   "root": "sliding-door",
+   "inputs": {
+    "state/open": {
+     "kind": "bool",
+     "min": 0,
+     "max": 1,
+     "initial": 0
+    }
+   },
+   "timelines": {
+    "slide": {
+     "length": 1000,
+     "tracks": [
+      [
+       "slide",
+       "x",
+       [
+        [
+         0,
+         0,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         820,
+         975,
+         "cubic",
+         [
+          0.3,
+          0,
+          0.3,
+          1
+         ]
+        ],
+        [
+         1000,
+         950
+        ]
+       ]
+      ],
+      [
+       "panel",
+       "stroke",
+       [
+        [
+         0,
+         1
+        ],
+        [
+         1,
+         7
+        ]
+       ]
+      ],
+      [
+       "handle",
+       "stroke",
+       [
+        [
+         0,
+         1
+        ],
+        [
+         1,
+         7
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "sliding-door": {
+     "initial": "s",
+     "states": {
+      "s": {
+       "timeline": "slide",
+       "mode": "scrub",
+       "input": "state/open"
+      }
+     }
+    }
+   }
+  }
+ }
+}
