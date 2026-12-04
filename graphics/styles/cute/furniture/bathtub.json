@@ -1,0 +1,574 @@
+{
+ "grph": 0,
+ "styles": {
+  "ground": {
+   "width": 70,
+   "stroke": 54,
+   "fill": 54,
+   "fillKind": "solid",
+   "join": "round",
+   "cap": "round"
+  },
+  "ceramic": {
+   "width": 16,
+   "stroke": 74,
+   "fill": 73,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "ceramic-thin": {
+   "width": 9,
+   "stroke": 74,
+   "cap": "round",
+   "join": "round"
+  },
+  "metal": {
+   "width": 16,
+   "stroke": 68,
+   "fill": 67,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "metal-edge": {
+   "width": 16,
+   "stroke": 68,
+   "fill": 68,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "tile": {
+   "width": 16,
+   "stroke": 53,
+   "fill": 52,
+   "fillKind": "solid",
+   "join": "round"
+  }
+ },
+ "groups": {
+  "bathtub": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "ground-1": {
+   "group": "bathtub",
+   "style": "ground",
+   "start": [
+    -590.0,
+    -375.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      590.0,
+      -375.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      850.0,
+      -115.0
+     ],
+     [
+      590.0,
+      -115.0
+     ]
+    ],
+    [
+     "line",
+     [
+      850.0,
+      115.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      590.0,
+      375.0
+     ],
+     [
+      590.0,
+      115.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -590.0,
+      375.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      -850.0,
+      115.0
+     ],
+     [
+      -590.0,
+      115.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -850.0,
+      -115.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      -590.0,
+      -375.0
+     ],
+     [
+      -590.0,
+      -115.0
+     ]
+    ]
+   ],
+   "order": 1,
+   "closed": true
+  },
+  "tub": {
+   "group": "bathtub",
+   "style": "ceramic",
+   "start": [
+    -590.0,
+    -375.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      590.0,
+      -375.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      850.0,
+      -115.0
+     ],
+     [
+      590.0,
+      -115.0
+     ]
+    ],
+    [
+     "line",
+     [
+      850.0,
+      115.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      590.0,
+      375.0
+     ],
+     [
+      590.0,
+      115.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -590.0,
+      375.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      -850.0,
+      115.0
+     ],
+     [
+      -590.0,
+      115.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -850.0,
+      -115.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      -590.0,
+      -375.0
+     ],
+     [
+      -590.0,
+      -115.0
+     ]
+    ]
+   ],
+   "order": 2,
+   "closed": true
+  },
+  "water": {
+   "group": "bathtub",
+   "style": "tile",
+   "start": [
+    -480.0,
+    -295.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      570.0,
+      -295.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      770.0,
+      -95.0
+     ],
+     [
+      570.0,
+      -95.0
+     ]
+    ],
+    [
+     "line",
+     [
+      770.0,
+      95.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      570.0,
+      295.0
+     ],
+     [
+      570.0,
+      95.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -480.0,
+      295.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      -770.0,
+      5.0
+     ],
+     [
+      -480.0,
+      5.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -770.0,
+      -5.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      -480.0,
+      -295.0
+     ],
+     [
+      -480.0,
+      -5.0
+     ]
+    ]
+   ],
+   "order": 3,
+   "closed": true
+  },
+  "drain": {
+   "group": "bathtub",
+   "style": "metal-edge",
+   "start": [
+    670.0,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      640.0,
+      0
+     ]
+    ]
+   ],
+   "order": 4,
+   "closed": true
+  },
+  "tap": {
+   "group": "bathtub",
+   "style": "metal",
+   "start": [
+    812.0,
+    -60
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      812.0,
+      -60
+     ]
+    ],
+    [
+     "arc",
+     [
+      836.0,
+      -36.0
+     ],
+     [
+      812.0,
+      -36.0
+     ]
+    ],
+    [
+     "line",
+     [
+      836.0,
+      36.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      812.0,
+      60
+     ],
+     [
+      812.0,
+      36.0
+     ]
+    ],
+    [
+     "line",
+     [
+      812.0,
+      60
+     ]
+    ],
+    [
+     "arc",
+     [
+      788.0,
+      36.0
+     ],
+     [
+      812.0,
+      36.0
+     ]
+    ],
+    [
+     "line",
+     [
+      788.0,
+      -36.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      812.0,
+      -60
+     ],
+     [
+      812.0,
+      -36.0
+     ]
+    ]
+   ],
+   "order": 5,
+   "closed": true
+  },
+  "bubble-1": {
+   "group": "bathtub",
+   "style": "ceramic",
+   "start": [
+    -425,
+    -130
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      -520,
+      -130
+     ]
+    ]
+   ],
+   "order": 6,
+   "closed": true
+  },
+  "bubble-2": {
+   "group": "bathtub",
+   "style": "ceramic",
+   "start": [
+    -330,
+    60
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      -400,
+      60
+     ]
+    ]
+   ],
+   "order": 7,
+   "closed": true
+  },
+  "bubble-3": {
+   "group": "bathtub",
+   "style": "ceramic",
+   "start": [
+    -505,
+    150
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      -560,
+      150
+     ]
+    ]
+   ],
+   "order": 8,
+   "closed": true
+  },
+  "bubble-4": {
+   "group": "bathtub",
+   "style": "ceramic",
+   "start": [
+    -250,
+    -150
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      -300,
+      -150
+     ]
+    ]
+   ],
+   "order": 9,
+   "closed": true
+  },
+  "bubble-5": {
+   "group": "bathtub",
+   "style": "ceramic",
+   "start": [
+    -210,
+    120
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      -250,
+      120
+     ]
+    ]
+   ],
+   "order": 10,
+   "closed": true
+  },
+  "bubble-6": {
+   "group": "bathtub",
+   "style": "ceramic",
+   "start": [
+    -605,
+    -10
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      -650,
+      -10
+     ]
+    ]
+   ],
+   "order": 11,
+   "closed": true
+  },
+  "shine": {
+   "group": "bathtub",
+   "style": "ceramic-thin",
+   "start": [
+    -562.75,
+    -149.0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -539.0,
+      -172.75
+     ]
+    ],
+    [
+     "move",
+     [
+      -431.5,
+      46.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -414.0,
+      28.5
+     ]
+    ],
+    [
+     "move",
+     [
+      -584.75,
+      139.0
+     ]
+    ],
+    [
+     "line",
+     [
+      -571.0,
+      125.25
+     ]
+    ]
+   ],
+   "order": 12
+  }
+ },
+ "symbols": {
+  "bathtub": {
+   "root": "bathtub"
+  }
+ }
+}

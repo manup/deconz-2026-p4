@@ -1,0 +1,248 @@
+{
+ "grph": 0,
+ "styles": {
+  "ground": {
+   "width": 70,
+   "stroke": 51,
+   "fill": 51,
+   "fillKind": "solid",
+   "join": "round",
+   "cap": "round"
+  },
+  "foliage": {
+   "width": 16,
+   "stroke": 62,
+   "fill": 61,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "foliage-shade": {
+   "width": 16,
+   "stroke": 62,
+   "fill": 63,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "foliage-thin": {
+   "width": 9,
+   "stroke": 62,
+   "cap": "round",
+   "join": "round"
+  },
+  "pot": {
+   "width": 16,
+   "stroke": 65,
+   "fill": 64,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "pot-shade": {
+   "width": 16,
+   "stroke": 65,
+   "fill": 66,
+   "fillKind": "solid",
+   "join": "round"
+  }
+ },
+ "groups": {
+  "potted": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "ground-1": {
+   "group": "potted",
+   "style": "ground",
+   "start": [
+    160,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ],
+   "order": 1,
+   "closed": true
+  },
+  "pot": {
+   "group": "potted",
+   "style": "pot",
+   "start": [
+    160,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ],
+   "order": 2,
+   "closed": true
+  },
+  "soil": {
+   "group": "potted",
+   "style": "pot-shade",
+   "start": [
+    122,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ],
+   "order": 3,
+   "closed": true
+  },
+  "ball-1": {
+   "group": "potted",
+   "style": "foliage-shade",
+   "start": [
+    -20.45,
+    -31.47
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      -86.45,
+      -31.47
+     ]
+    ]
+   ],
+   "order": 4,
+   "closed": true
+  },
+  "ball-2": {
+   "group": "potted",
+   "style": "foliage",
+   "start": [
+    62.0,
+    -96.0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      -0.0,
+      -96.0
+     ]
+    ]
+   ],
+   "order": 5,
+   "closed": true
+  },
+  "ball-3": {
+   "group": "potted",
+   "style": "foliage-shade",
+   "start": [
+    150.57,
+    -30.78
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      84.57,
+      -30.78
+     ]
+    ]
+   ],
+   "order": 6,
+   "closed": true
+  },
+  "ball-4": {
+   "group": "potted",
+   "style": "foliage",
+   "start": [
+    124.42,
+    72.01
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      60.42,
+      72.01
+     ]
+    ]
+   ],
+   "order": 7,
+   "closed": true
+  },
+  "ball-5": {
+   "group": "potted",
+   "style": "foliage-shade",
+   "start": [
+    13.23,
+    75.36
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      -52.77,
+      75.36
+     ]
+    ]
+   ],
+   "order": 8,
+   "closed": true
+  },
+  "ball-top": {
+   "group": "potted",
+   "style": "foliage",
+   "start": [
+    70,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ],
+   "order": 9,
+   "closed": true
+  },
+  "shine": {
+   "group": "potted",
+   "style": "foliage-thin",
+   "start": [
+    -30,
+    -20
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      -12,
+      -38
+     ]
+    ]
+   ],
+   "order": 10
+  }
+ },
+ "symbols": {
+  "potted": {
+   "root": "potted"
+  }
+ }
+}
