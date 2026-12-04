@@ -303,29 +303,76 @@ test('a transition is taken on each value given, a second press of one button to
 
 test('a scrub follows its input, a loop turns at the input\'s rate, a drive sets its property', () => {
     const files = Object.fromEntries(libraryFiles().map((f) => [f.slice(GRAPHICS.length, -5), read(new Uint8Array(readFileSync(f)))]));
-    const e27 = files['light/bulb-e27'];
-    const bulb = createRunner(e27, e27.symbols[0], 0);
-    const lit = e27.groups.find((g) => g.order === 2).id;
+    const light = files['light/light'];
+    const root = light.symbols[0].root;
+    const lamp = light.groups.find((g) => g.parent === root).id;
+    const edge = light.points.find((p) => p.x === 80 && p.y === 0).id;
+    const shown = createRunner(light, light.symbols[0], 0);
 
-    bulb.setInput('state/bri', 254, 0);
-    assert.equal(bulb.values(0).get(`${lit}:19`), 900, 'full brightness: the glass at 0.9');
-    bulb.setInput('state/bri', 1, 0);
-    assert.equal(bulb.values(0).get(`${lit}:19`), 300);
-    bulb.setInput('state/on', true, 0);
-    assert.equal(bulb.values(0).get(`${lit}:64`), 1, 'state/on drives the glass visible');
-    bulb.setInput('state/colormode', {ct: 370}, 0);
-    assert.ok([...bulb.values(0).values()].some((v) => v && v.ct === 370));
+    shown.setInput('state/bri', 254, 0);
+    assert.equal(shown.values(0).get(`${edge}:1`), 195, 'full brightness: the disc at its widest');
+    shown.setInput('state/bri', 1, 0);
+    assert.equal(shown.values(0).get(`${edge}:1`), 80);
+    shown.setInput('state/on', true, 0);
+    assert.equal(shown.values(0).get(`${lamp}:17`), 1000, 'the first value is shown at once');
+    assert.ok(!shown.isMoving());
+    shown.setInput('state/colormode', {ct: 370}, 0);
+    assert.ok([...shown.values(0).values()].some((v) => v && v.ct === 370), 'the colour drives the disc\'s fill');
+
+    const switched = createRunner(light, light.symbols[0], 0);
+    switched.setInput('state/on', false, 0);
+    switched.setInput('state/on', true, 0);
+    assert.ok(switched.isMoving(), 'a value after the first is eased to');
+    assert.equal(switched.values(40).get(`${lamp}:17`), 200, 'from the small ring');
+    assert.equal(switched.values(420).get(`${lamp}:17`), 1000);
 
     const plug = files['plug/eu-meter'];
     const meter = createRunner(plug, plug.symbols[0], 0);
-    const rotor = plug.groups.find((g) => g.origin).id;
+    const dashes = plug.paths.find((p) => plug.styles.find((s) => s.id === p.style).line === 1).id;
     meter.tick(1000);
-    assert.equal(meter.values(1000).get(`${rotor}:16`), 0, 'no power, no turn');
+    assert.equal(meter.values(1000).get(`${dashes}:32`), 0, 'no power, the current stands');
     assert.ok(!meter.isMoving());
-    meter.setInput('state/power', 150, 1000);
-    meter.tick(1500);
-    assert.equal(meter.values(1500).get(`${rotor}:16`), 90000, 'half of 300 W at twice the speed: 500 ms is a quarter turn');
+    meter.setInput('state/power', 1150, 1000);
+    meter.tick(1100);
+    assert.equal(meter.values(1100).get(`${dashes}:32`), 34,
+                 'half of 2300 W at seven times the pace: in 100 ms the dashes move 0.35 of their period, 0.097 of the cable');
     assert.ok(meter.isMoving());
+});
+
+test('the remade devices: the plug lights eased, the valve lifts, the air quality follows the reading it has', () => {
+    const files = Object.fromEntries(libraryFiles().map((f) => [f.slice(GRAPHICS.length, -5), read(new Uint8Array(readFileSync(f)))]));
+    const tracksOf = (doc) => doc.timelines.flatMap((t) => t.tracks);
+
+    const plug = files['plug/eu-meter'];
+    const lit = tracksOf(plug).find((t) => t.property === 19).object;
+    const meter = createRunner(plug, plug.symbols[0], 0, 450);
+    meter.setInput('state/on', true, 0);
+    const lighting = meter.values(225).get(`${lit}:19`);
+    assert.ok(lighting > 0 && lighting < 1000, 'on: the ring lights eased, a scrub of state/on');
+    assert.equal(meter.values(500).get(`${lit}:19`), 1000);
+    meter.setInput('state/on', false, 500);
+    const fading = meter.values(725).get(`${lit}:19`);
+    assert.ok(fading > 0 && fading < 1000, 'off: it fades');
+    assert.equal(meter.values(1000).get(`${lit}:19`), 0);
+
+    const trv = files['thermostat/radiator-valve'];
+    const lift = tracksOf(trv).find((t) => t.property === 2 && t.keys.at(-1).value === -40).object;
+    const valve = createRunner(trv, trv.symbols[0], 0);
+    valve.setInput('state/valve', 50, 0);
+    assert.equal(valve.values(0).get(`${lift}:2`), -20, 'half open: the plug lifted 2 mm off its seat');
+
+    const air = files['sensor/air-quality'];
+    const roll = tracksOf(air).find((t) => t.property === 2 && t.keys.at(-1).value === -260).object;
+    const voc = createRunner(air, air.symbols[0], 0);
+    voc.setInput('state/airqualityppb', 660, 0);
+    assert.equal(voc.values(0).get(`${roll}:2`), -130, '660 ppb is still moderate, as deCONZ v2 says');
+    voc.setInput('state/airqualityppb', 661, 0);
+    assert.equal(voc.values(0).get(`${roll}:2`), -195, 'past it, poor');
+    const pm = createRunner(air, air.symbols[0], 0);
+    pm.setInput('state/pm2_5', 38, 0);
+    assert.equal(pm.values(0).get(`${roll}:2`), -195, 'PM2.5 alone: its own levels, 38 µg/m³ poor');
+    pm.setInput('state/airqualityppb', 150, 0);
+    assert.equal(pm.values(0).get(`${roll}:2`), -65, 'a tVOC above 0 leads: 150 ppb good');
 });
 
 test('a key eases as it says; a colour never', () => {

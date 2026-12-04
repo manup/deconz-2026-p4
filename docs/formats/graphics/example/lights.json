@@ -1,0 +1,13 @@
+{
+ "grph": 0,
+ "points": {
+  "first": [0, 0],
+  "second": [72, 0],
+  "third": [144, 0]
+ },
+ "instances": {
+  "first": {"id": 1, "file": "light/light", "symbol": "light", "at": "first"},
+  "second": {"id": 2, "file": "light/light", "symbol": "light", "at": "second"},
+  "third": {"id": 3, "file": "light/light", "symbol": "light", "at": "third"}
+ }
+}

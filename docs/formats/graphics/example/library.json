@@ -1,17 +1,9 @@
 {
  "grph": 0,
  "points": {
-  "bulb-e27": [
-   0,
-   0
-  ],
-  "bulb-e14": [
+  "light": [
    92,
-   0
-  ],
-  "bulb-gu10": [
-   184,
-   0
+   32
   ],
   "eu-meter": [
    0,
@@ -54,29 +46,13 @@
   }
  },
  "texts": {
-  "bulb-e27": {
-   "style": "caption",
-   "at": [
-    0,
-    70
-   ],
-   "text": "light/bulb-e27"
-  },
-  "bulb-e14": {
+  "light": {
    "style": "caption",
    "at": [
     92,
     70
    ],
-   "text": "light/bulb-e14"
-  },
-  "bulb-gu10": {
-   "style": "caption",
-   "at": [
-    184,
-    70
-   ],
-   "text": "light/bulb-gu10"
+   "text": "light/light"
   },
   "eu-meter": {
    "style": "caption",
@@ -144,23 +120,11 @@
   }
  },
  "instances": {
-  "bulb-e27": {
+  "light": {
    "id": 1,
-   "file": "light/bulb-e27",
-   "symbol": "bulb-e27",
-   "at": "bulb-e27"
-  },
-  "bulb-e14": {
-   "id": 2,
-   "file": "light/bulb-e14",
-   "symbol": "bulb-e14",
-   "at": "bulb-e14"
-  },
-  "bulb-gu10": {
-   "id": 3,
-   "file": "light/bulb-gu10",
-   "symbol": "bulb-gu10",
-   "at": "bulb-gu10"
+   "file": "light/light",
+   "symbol": "light",
+   "at": "light"
   },
   "eu-meter": {
    "id": 4,

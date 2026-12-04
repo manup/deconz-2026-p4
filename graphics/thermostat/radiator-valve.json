@@ -1,131 +1,237 @@
 {
   "grph": 0,
   "points": {
-    "pipe.a": [-35.2, 34.5], "pipe.b": [35.2, 34.5], "pipe.bc": [35.2, 35.3], "pipe.c": [36, 35.3],
-    "pipe.d": [36, 38.7], "pipe.dc": [35.2, 38.7], "pipe.e": [35.2, 39.5], "pipe.f": [-35.2, 39.5],
-    "pipe.fc": [-35.2, 38.7], "pipe.g": [-36, 38.7], "pipe.h": [-36, 35.3], "pipe.hc": [-35.2, 35.3],
-    "valve-body.a": [-19.8, 31], "valve-body.b": [19.8, 31], "valve-body.bc": [19.8, 33.2],
-    "valve-body.c": [22, 33.2], "valve-body.d": [22, 40.8], "valve-body.dc": [19.8, 40.8],
-    "valve-body.e": [19.8, 43], "valve-body.f": [-19.8, 43], "valve-body.fc": [-19.8, 40.8],
-    "valve-body.g": [-22, 40.8], "valve-body.h": [-22, 33.2], "valve-body.hc": [-19.8, 33.2], "nut.a": [-11, 23],
-    "nut.b": [11, 23], "nut.bc": [11, 24], "nut.c": [12, 24], "nut.d": [12, 30.5], "nut.dc": [11, 30.5],
-    "nut.e": [11, 31.5], "nut.f": [-11, 31.5], "nut.fc": [-11, 30.5], "nut.g": [-12, 30.5], "nut.h": [-12, 24],
-    "nut.hc": [-11, 24], "nut-0a": [-6, 24.5], "nut-0b": [-6, 30], "nut-1a": [0, 24.5], "nut-1b": [0, 30],
-    "nut-2a": [6, 24.5], "nut-2b": [6, 30], "head.a": [-9.5, -52], "head.b": [9.5, -52], "head.bc": [9.5, -44.5],
-    "head.c": [17, -44.5], "head.d": [17, 16.5], "head.dc": [9.5, 16.5], "head.e": [9.5, 24], "head.f": [-9.5, 24],
-    "head.fc": [-9.5, 16.5], "head.g": [-17, 16.5], "head.h": [-17, -44.5], "head.hc": [-9.5, -44.5],
-    "rib--4a": [-14.75, 6], "rib--4b": [-14.75, 20], "rib--3a": [-12.75, 6], "rib--3b": [-12.75, 20],
-    "rib--2a": [-9.36, 6], "rib--2b": [-9.36, 20], "rib--1a": [-4.95, 6], "rib--1b": [-4.95, 20], "rib-0a": [0, 6],
-    "rib-0b": [0, 20], "rib-1a": [4.95, 6], "rib-1b": [4.95, 20], "rib-2a": [9.36, 6], "rib-2b": [9.36, 20],
-    "rib-3a": [12.75, 6], "rib-3b": [12.75, 20], "rib-4a": [14.75, 6], "rib-4b": [14.75, 20],
-    "waist.0": [-16.4, 2.5], "waist.1": [16.4, 2.5], "screen.a": [-9.3, -45], "screen.b": [9.3, -45],
-    "screen.bc": [9.3, -41.8], "screen.c": [12.5, -41.8], "screen.d": [12.5, -15.2], "screen.dc": [9.3, -15.2],
-    "screen.e": [9.3, -12], "screen.f": [-9.3, -12], "screen.fc": [-9.3, -15.2], "screen.g": [-12.5, -15.2],
-    "screen.h": [-12.5, -41.8], "screen.hc": [-9.3, -41.8], "t-set": [0, -41.5], "t-room": [0, -29.5],
-    "track.0": [-7.5, -18], "track.1": [7.5, -18], "open.0": [-7.5, -18], "open.1": [7.5, -18], "label": [0, 49]
+    "heat.o": [-45, -10], "lift": [0, 0], "header-t.a": [-82.5, -5], "header-t.b": [-7.5, -5],
+    "header-t.bc": [-7.5, -3.5], "header-t.c": [-6, -3.5], "header-t.d": [-6, -0.5], "header-t.dc": [-7.5, -0.5],
+    "header-t.e": [-7.5, 1], "header-t.f": [-82.5, 1], "header-t.fc": [-82.5, -0.5], "header-t.g": [-84, -0.5],
+    "header-t.h": [-84, -3.5], "header-t.hc": [-82.5, -3.5], "header-b.a": [-82.5, 31], "header-b.b": [-7.5, 31],
+    "header-b.bc": [-7.5, 32.5], "header-b.c": [-6, 32.5], "header-b.d": [-6, 35.5], "header-b.dc": [-7.5, 35.5],
+    "header-b.e": [-7.5, 37], "header-b.f": [-82.5, 37], "header-b.fc": [-82.5, 35.5], "header-b.g": [-84, 35.5],
+    "header-b.h": [-84, 32.5], "header-b.hc": [-82.5, 32.5], "col-0.a": [-81, -9], "col-0.b": [-81, -9],
+    "col-0.bc": [-81, -4], "col-0.c": [-76, -4], "col-0.d": [-76, 36], "col-0.dc": [-81, 36],
+    "col-0.e": [-81, 41], "col-0.f": [-81, 41], "col-0.fc": [-81, 36], "col-0.g": [-86, 36],
+    "col-0.h": [-86, -4], "col-0.hc": [-81, -4], "col-1.a": [-69, -9], "col-1.b": [-69, -9],
+    "col-1.bc": [-69, -4], "col-1.c": [-64, -4], "col-1.d": [-64, 36], "col-1.dc": [-69, 36],
+    "col-1.e": [-69, 41], "col-1.f": [-69, 41], "col-1.fc": [-69, 36], "col-1.g": [-74, 36],
+    "col-1.h": [-74, -4], "col-1.hc": [-69, -4], "col-2.a": [-57, -9], "col-2.b": [-57, -9],
+    "col-2.bc": [-57, -4], "col-2.c": [-52, -4], "col-2.d": [-52, 36], "col-2.dc": [-57, 36],
+    "col-2.e": [-57, 41], "col-2.f": [-57, 41], "col-2.fc": [-57, 36], "col-2.g": [-62, 36],
+    "col-2.h": [-62, -4], "col-2.hc": [-57, -4], "col-3.a": [-45, -9], "col-3.b": [-45, -9],
+    "col-3.bc": [-45, -4], "col-3.c": [-40, -4], "col-3.d": [-40, 36], "col-3.dc": [-45, 36],
+    "col-3.e": [-45, 41], "col-3.f": [-45, 41], "col-3.fc": [-45, 36], "col-3.g": [-50, 36],
+    "col-3.h": [-50, -4], "col-3.hc": [-45, -4], "col-4.a": [-33, -9], "col-4.b": [-33, -9],
+    "col-4.bc": [-33, -4], "col-4.c": [-28, -4], "col-4.d": [-28, 36], "col-4.dc": [-33, 36],
+    "col-4.e": [-33, 41], "col-4.f": [-33, 41], "col-4.fc": [-33, 36], "col-4.g": [-38, 36],
+    "col-4.h": [-38, -4], "col-4.hc": [-33, -4], "col-5.a": [-21, -9], "col-5.b": [-21, -9],
+    "col-5.bc": [-21, -4], "col-5.c": [-16, -4], "col-5.d": [-16, 36], "col-5.dc": [-21, 36],
+    "col-5.e": [-21, 41], "col-5.f": [-21, 41], "col-5.fc": [-21, 36], "col-5.g": [-26, 36],
+    "col-5.h": [-26, -4], "col-5.hc": [-21, -4], "col-6.a": [-9, -9], "col-6.b": [-9, -9], "col-6.bc": [-9, -4],
+    "col-6.c": [-4, -4], "col-6.d": [-4, 36], "col-6.dc": [-9, 36], "col-6.e": [-9, 41], "col-6.f": [-9, 41],
+    "col-6.fc": [-9, 36], "col-6.g": [-14, 36], "col-6.h": [-14, -4], "col-6.hc": [-9, -4],
+    "foot-0.a": [-70.8, 39], "foot-0.b": [-67.2, 39], "foot-0.bc": [-67.2, 40.2], "foot-0.c": [-66, 40.2],
+    "foot-0.d": [-66, 44.8], "foot-0.dc": [-67.2, 44.8], "foot-0.e": [-67.2, 46], "foot-0.f": [-70.8, 46],
+    "foot-0.fc": [-70.8, 44.8], "foot-0.g": [-72, 44.8], "foot-0.h": [-72, 40.2], "foot-0.hc": [-70.8, 40.2],
+    "foot-1.a": [-22.8, 39], "foot-1.b": [-19.2, 39], "foot-1.bc": [-19.2, 40.2], "foot-1.c": [-18, 40.2],
+    "foot-1.d": [-18, 44.8], "foot-1.dc": [-19.2, 44.8], "foot-1.e": [-19.2, 46], "foot-1.f": [-22.8, 46],
+    "foot-1.fc": [-22.8, 44.8], "foot-1.g": [-24, 44.8], "foot-1.h": [-24, 40.2], "foot-1.hc": [-22.8, 40.2],
+    "gleam-0.0": [-83.2, -3], "gleam-0.1": [-83.2, 35], "gleam-1.0": [-71.2, -3], "gleam-1.1": [-71.2, 35],
+    "gleam-2.0": [-59.2, -3], "gleam-2.1": [-59.2, 35], "gleam-3.0": [-47.2, -3], "gleam-3.1": [-47.2, 35],
+    "gleam-4.0": [-35.2, -3], "gleam-4.1": [-35.2, 35], "gleam-5.0": [-23.2, -3], "gleam-5.1": [-23.2, 35],
+    "gleam-6.0": [-11.2, -3], "gleam-6.1": [-11.2, 35], "pipe.a": [-5.8, -4.2], "pipe.b": [39.8, -4.2],
+    "pipe.bc": [39.8, -2], "pipe.c": [42, -2], "pipe.d": [42, -2], "pipe.dc": [39.8, -2], "pipe.e": [39.8, 0.2],
+    "pipe.f": [-5.8, 0.2], "pipe.fc": [-5.8, -2], "pipe.g": [-8, -2], "pipe.h": [-8, -2], "pipe.hc": [-5.8, -2],
+    "body.a": [7, -9], "body.b": [27, -9], "body.bc": [27, -6], "body.c": [30, -6], "body.d": [30, 2],
+    "body.dc": [27, 2], "body.e": [27, 5], "body.f": [7, 5], "body.fc": [7, 2], "body.g": [4, 2],
+    "body.h": [4, -6], "body.hc": [7, -6], "window.a": [11, -7], "window.b": [23, -7], "window.bc": [23, -5.5],
+    "window.c": [24.5, -5.5], "window.d": [24.5, 1.5], "window.dc": [23, 1.5], "window.e": [23, 3],
+    "window.f": [11, 3], "window.fc": [11, 1.5], "window.g": [9.5, 1.5], "window.h": [9.5, -5.5],
+    "window.hc": [11, -5.5], "seat-l.a": [9.9, 0.6], "seat-l.b": [14.2, 0.6], "seat-l.bc": [14.2, 1],
+    "seat-l.c": [14.6, 1], "seat-l.d": [14.6, 1.4], "seat-l.dc": [14.2, 1.4], "seat-l.e": [14.2, 1.8],
+    "seat-l.f": [9.9, 1.8], "seat-l.fc": [9.9, 1.4], "seat-l.g": [9.5, 1.4], "seat-l.h": [9.5, 1],
+    "seat-l.hc": [9.9, 1], "seat-r.a": [19.8, 0.6], "seat-r.b": [24.1, 0.6], "seat-r.bc": [24.1, 1],
+    "seat-r.c": [24.5, 1], "seat-r.d": [24.5, 1.4], "seat-r.dc": [24.1, 1.4], "seat-r.e": [24.1, 1.8],
+    "seat-r.f": [19.8, 1.8], "seat-r.fc": [19.8, 1.4], "seat-r.g": [19.4, 1.4], "seat-r.h": [19.4, 1],
+    "seat-r.hc": [19.8, 1], "plug.a": [13.6, -1.2], "plug.b": [20.4, -1.2], "plug.bc": [20.4, -0.6],
+    "plug.c": [21, -0.6], "plug.d": [21, 0], "plug.dc": [20.4, 0], "plug.e": [20.4, 0.6], "plug.f": [13.6, 0.6],
+    "plug.fc": [13.6, 0], "plug.g": [13, 0], "plug.h": [13, -0.6], "plug.hc": [13.6, -0.6],
+    "stem.a": [16.5, -12], "stem.b": [17.5, -12], "stem.bc": [17.5, -11.7], "stem.c": [17.8, -11.7],
+    "stem.d": [17.8, -1.5], "stem.dc": [17.5, -1.5], "stem.e": [17.5, -1.2], "stem.f": [16.5, -1.2],
+    "stem.fc": [16.5, -1.5], "stem.g": [16.2, -1.5], "stem.h": [16.2, -11.7], "stem.hc": [16.5, -11.7],
+    "nut.a": [11.5, -15.5], "nut.b": [22.5, -15.5], "nut.bc": [22.5, -14.5], "nut.c": [23.5, -14.5],
+    "nut.d": [23.5, -9.5], "nut.dc": [22.5, -9.5], "nut.e": [22.5, -8.5], "nut.f": [11.5, -8.5],
+    "nut.fc": [11.5, -9.5], "nut.g": [10.5, -9.5], "nut.h": [10.5, -14.5], "nut.hc": [11.5, -14.5],
+    "nut-0.0": [13.8, -14.8], "nut-0.1": [13.8, -9.2], "nut-1.0": [17, -14.8], "nut-1.1": [17, -9.2],
+    "nut-2.0": [20.2, -14.8], "nut-2.1": [20.2, -9.2], "head.a": [7, -81], "head.b": [27, -81],
+    "head.bc": [27, -74], "head.c": [34, -74], "head.d": [34, -22], "head.dc": [27, -22], "head.e": [27, -15],
+    "head.f": [7, -15], "head.fc": [7, -22], "head.g": [0, -22], "head.h": [0, -74], "head.hc": [7, -74],
+    "rib-0.0": [2.4, -31], "rib-0.1": [2.4, -18.5], "rib-1.0": [4.6, -31], "rib-1.1": [4.6, -18.5],
+    "rib-2.0": [7.8, -31], "rib-2.1": [7.8, -18.5], "rib-3.0": [12.1, -31], "rib-3.1": [12.1, -18.5],
+    "rib-4.0": [17, -31], "rib-4.1": [17, -18.5], "rib-5.0": [21.9, -31], "rib-5.1": [21.9, -18.5],
+    "rib-6.0": [26.2, -31], "rib-6.1": [26.2, -18.5], "rib-7.0": [29.4, -31], "rib-7.1": [29.4, -18.5],
+    "rib-8.0": [31.6, -31], "rib-8.1": [31.6, -18.5], "waist.0": [0.6, -33.5], "waist.1": [33.4, -33.5],
+    "screen.a": [7.5, -76], "screen.b": [26.5, -76], "screen.bc": [26.5, -72.5], "screen.c": [30, -72.5],
+    "screen.d": [30, -41.5], "screen.dc": [26.5, -41.5], "screen.e": [26.5, -38], "screen.f": [7.5, -38],
+    "screen.fc": [7.5, -41.5], "screen.g": [4, -41.5], "screen.h": [4, -72.5], "screen.hc": [7.5, -72.5],
+    "ring.c": [17, -60], "ring.0": [10.28, -53.28], "ring.1": [23.72, -53.28], "room.c": [9.5, 0],
+    "room.s": [11, 0], "t-set": [17, -63.2], "t-room": [17, -46.5], "label": [17, 8.5], "wisp-0.o": [-35, -3],
+    "wisp-0.0": [0, 0], "wisp-0.a1": [4.6, -6.7], "wisp-0.a2": [-2.5, -13.3], "wisp-0.1": [0, -20],
+    "wisp-0.b1": [-4.6, -13.3], "wisp-0.b2": [2.5, -6.7], "wisp-1.o": [-24, -3], "wisp-1.0": [0, 0],
+    "wisp-1.a1": [4.6, -6.7], "wisp-1.a2": [-2.5, -13.3], "wisp-1.1": [0, -20], "wisp-1.b1": [-4.6, -13.3],
+    "wisp-1.b2": [2.5, -6.7], "wisp-2.o": [-13, -3], "wisp-2.0": [0, 0], "wisp-2.a1": [4.6, -6.7],
+    "wisp-2.a2": [-2.5, -13.3], "wisp-2.1": [0, -20], "wisp-2.b1": [-4.6, -13.3], "wisp-2.b2": [2.5, -6.7],
+    "wisp-3.o": [-1, -3], "wisp-3.0": [0, 0], "wisp-3.a1": [4.6, -6.7], "wisp-3.a2": [-2.5, -13.3],
+    "wisp-3.1": [0, -20], "wisp-3.b1": [-4.6, -13.3], "wisp-3.b2": [2.5, -6.7], "wisp-4.o": [11, -3],
+    "wisp-4.0": [0, 0], "wisp-4.a1": [4.6, -6.7], "wisp-4.a2": [-2.5, -13.3], "wisp-4.1": [0, -20],
+    "wisp-4.b1": [-4.6, -13.3], "wisp-4.b2": [2.5, -6.7], "wisp-5.o": [23, -3], "wisp-5.0": [0, 0],
+    "wisp-5.a1": [4.6, -6.7], "wisp-5.a2": [-2.5, -13.3], "wisp-5.1": [0, -20], "wisp-5.b1": [-4.6, -13.3],
+    "wisp-5.b2": [2.5, -6.7], "wisp-6.o": [35, -3], "wisp-6.0": [0, 0], "wisp-6.a1": [4.6, -6.7],
+    "wisp-6.a2": [-2.5, -13.3], "wisp-6.1": [0, -20], "wisp-6.b1": [-4.6, -13.3], "wisp-6.b2": [2.5, -6.7]
   },
   "styles": {
     "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
     "detail": {"width": 0.6, "stroke": 2, "cap": "round", "join": "round"},
     "detail-fill": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
     "fine": {"width": 0.45, "stroke": 3, "cap": "round", "join": "round"},
-    "none": {"fillKind": "none", "line": "none"},
-    "track": {"width": 1.8, "stroke": 3, "cap": "round"},
-    "open": {"width": 1.8, "stroke": 7, "cap": "round"}
+    "recess": {"width": 0.6, "stroke": 2, "fill": 9, "fillKind": "solid", "join": "round"},
+    "seat": {"width": 0.5, "stroke": 2, "fill": 3, "fillKind": "solid", "join": "round"},
+    "pin": {"width": 0.5, "stroke": 1, "fill": 2, "fillKind": "solid", "join": "round"},
+    "radiator": {"width": 0.9, "stroke": 1, "fill": 1, "fillKind": "ramp", "cap": "round", "join": "round"},
+    "warmth": {"fill": 1, "fillKind": "ramp", "line": "none"},
+    "track": {"width": 1.5, "stroke": 3, "cap": "round"},
+    "set-arc": {"width": 1.5, "stroke": 5, "cap": "round"},
+    "room-mark": {"width": 0.6, "stroke": 4, "fill": 1, "fillKind": "solid"}
   },
   "textStyles": {
-    "value": {"size": 5.2, "colour": 2, "weight": 500, "align": "centre"},
-    "big": {"size": 8.4, "colour": 1, "weight": 600, "align": "centre"},
-    "small": {"size": 4.4, "colour": 2, "weight": 500, "align": "centre"}
+    "big": {"size": 5.0, "colour": 1, "weight": 600, "align": "centre"},
+    "room": {"size": 3.2, "colour": 2, "weight": 500, "align": "centre"},
+    "value": {"size": 3.6, "colour": 2, "weight": 500, "align": "centre"}
   },
   "groups": {
-    "valve": {"symbol": true}
+    "valve": {"symbol": true},
+    "heat": {"parent": "valve", "origin": "heat.o", "order": 1, "opacity": 0},
+    "heat-more": {"parent": "heat", "opacity": 0},
+    "pin": {"parent": "valve", "origin": "lift", "clip": "window", "order": 22},
+    "room-g": {"parent": "valve", "origin": "ring.c", "order": 33},
+    "wisp-0": {"parent": "heat", "origin": "wisp-0.o", "opacity": 0},
+    "wisp-1": {"parent": "heat-more", "origin": "wisp-1.o", "opacity": 0},
+    "wisp-2": {"parent": "heat", "origin": "wisp-2.o", "opacity": 0},
+    "wisp-3": {"parent": "heat-more", "origin": "wisp-3.o", "opacity": 0},
+    "wisp-4": {"parent": "heat", "origin": "wisp-4.o", "opacity": 0},
+    "wisp-5": {"parent": "heat-more", "origin": "wisp-5.o", "opacity": 0},
+    "wisp-6": {"parent": "heat", "origin": "wisp-6.o", "opacity": 0}
   },
   "paths": {
-    "pipe": {"group": "valve", "style": "detail-fill", "closed": true, "start": "pipe.a", "segments": [["line", "pipe.b"], ["arc", "pipe.c", "pipe.bc"], ["line", "pipe.d"], ["arc", "pipe.e", "pipe.dc"], ["line", "pipe.f"], ["arc", "pipe.g", "pipe.fc"], ["line", "pipe.h"], ["arc", "pipe.a", "pipe.hc"]]},
-    "valve-body": {"group": "valve", "style": "body", "closed": true, "order": 1, "start": "valve-body.a", "segments": [["line", "valve-body.b"], ["arc", "valve-body.c", "valve-body.bc"], ["line", "valve-body.d"], ["arc", "valve-body.e", "valve-body.dc"], ["line", "valve-body.f"], ["arc", "valve-body.g", "valve-body.fc"], ["line", "valve-body.h"], ["arc", "valve-body.a", "valve-body.hc"]]},
-    "nut": {"group": "valve", "style": "detail-fill", "closed": true, "order": 2, "start": "nut.a", "segments": [["line", "nut.b"], ["arc", "nut.c", "nut.bc"], ["line", "nut.d"], ["arc", "nut.e", "nut.dc"], ["line", "nut.f"], ["arc", "nut.g", "nut.fc"], ["line", "nut.h"], ["arc", "nut.a", "nut.hc"]]},
-    "nut-ridges": {"group": "valve", "style": "fine", "order": 3, "start": "nut-0a", "segments": [["line", "nut-0b"], ["move", "nut-1a"], ["line", "nut-1b"], ["move", "nut-2a"], ["line", "nut-2b"]]},
-    "head": {"group": "valve", "style": "body", "closed": true, "order": 4, "start": "head.a", "segments": [["line", "head.b"], ["arc", "head.c", "head.bc"], ["line", "head.d"], ["arc", "head.e", "head.dc"], ["line", "head.f"], ["arc", "head.g", "head.fc"], ["line", "head.h"], ["arc", "head.a", "head.hc"]]},
-    "ribs": {"group": "valve", "style": "fine", "order": 5, "start": "rib--4a", "segments": [["line", "rib--4b"], ["move", "rib--3a"], ["line", "rib--3b"], ["move", "rib--2a"], ["line", "rib--2b"], ["move", "rib--1a"], ["line", "rib--1b"], ["move", "rib-0a"], ["line", "rib-0b"], ["move", "rib-1a"], ["line", "rib-1b"], ["move", "rib-2a"], ["line", "rib-2b"], ["move", "rib-3a"], ["line", "rib-3b"], ["move", "rib-4a"], ["line", "rib-4b"]]},
-    "waist": {"group": "valve", "style": "detail", "order": 5, "start": "waist.0", "segments": [["line", "waist.1"]]},
-    "screen": {"group": "valve", "style": "detail-fill", "closed": true, "order": 6, "start": "screen.a", "segments": [["line", "screen.b"], ["arc", "screen.c", "screen.bc"], ["line", "screen.d"], ["arc", "screen.e", "screen.dc"], ["line", "screen.f"], ["arc", "screen.g", "screen.fc"], ["line", "screen.h"], ["arc", "screen.a", "screen.hc"]]},
-    "track": {"group": "valve", "style": "track", "order": 7, "start": "track.0", "segments": [["line", "track.1"]]},
-    "open": {"group": "valve", "style": "open", "order": 8, "start": "open.0", "segments": [["line", "open.1"]]}
+    "header-t": {"group": "valve", "style": "radiator", "closed": true, "order": 2, "start": "header-t.a", "segments": [["line", "header-t.b"], ["arc", "header-t.c", "header-t.bc"], ["line", "header-t.d"], ["arc", "header-t.e", "header-t.dc"], ["line", "header-t.f"], ["arc", "header-t.g", "header-t.fc"], ["line", "header-t.h"], ["arc", "header-t.a", "header-t.hc"]]},
+    "header-b": {"group": "valve", "style": "radiator", "closed": true, "order": 2, "start": "header-b.a", "segments": [["line", "header-b.b"], ["arc", "header-b.c", "header-b.bc"], ["line", "header-b.d"], ["arc", "header-b.e", "header-b.dc"], ["line", "header-b.f"], ["arc", "header-b.g", "header-b.fc"], ["line", "header-b.h"], ["arc", "header-b.a", "header-b.hc"]]},
+    "col-0": {"group": "valve", "style": "radiator", "closed": true, "order": 3, "start": "col-0.a", "segments": [["line", "col-0.b"], ["arc", "col-0.c", "col-0.bc"], ["line", "col-0.d"], ["arc", "col-0.e", "col-0.dc"], ["line", "col-0.f"], ["arc", "col-0.g", "col-0.fc"], ["line", "col-0.h"], ["arc", "col-0.a", "col-0.hc"]]},
+    "col-1": {"group": "valve", "style": "radiator", "closed": true, "order": 3, "start": "col-1.a", "segments": [["line", "col-1.b"], ["arc", "col-1.c", "col-1.bc"], ["line", "col-1.d"], ["arc", "col-1.e", "col-1.dc"], ["line", "col-1.f"], ["arc", "col-1.g", "col-1.fc"], ["line", "col-1.h"], ["arc", "col-1.a", "col-1.hc"]]},
+    "col-2": {"group": "valve", "style": "radiator", "closed": true, "order": 3, "start": "col-2.a", "segments": [["line", "col-2.b"], ["arc", "col-2.c", "col-2.bc"], ["line", "col-2.d"], ["arc", "col-2.e", "col-2.dc"], ["line", "col-2.f"], ["arc", "col-2.g", "col-2.fc"], ["line", "col-2.h"], ["arc", "col-2.a", "col-2.hc"]]},
+    "col-3": {"group": "valve", "style": "radiator", "closed": true, "order": 3, "start": "col-3.a", "segments": [["line", "col-3.b"], ["arc", "col-3.c", "col-3.bc"], ["line", "col-3.d"], ["arc", "col-3.e", "col-3.dc"], ["line", "col-3.f"], ["arc", "col-3.g", "col-3.fc"], ["line", "col-3.h"], ["arc", "col-3.a", "col-3.hc"]]},
+    "col-4": {"group": "valve", "style": "radiator", "closed": true, "order": 3, "start": "col-4.a", "segments": [["line", "col-4.b"], ["arc", "col-4.c", "col-4.bc"], ["line", "col-4.d"], ["arc", "col-4.e", "col-4.dc"], ["line", "col-4.f"], ["arc", "col-4.g", "col-4.fc"], ["line", "col-4.h"], ["arc", "col-4.a", "col-4.hc"]]},
+    "col-5": {"group": "valve", "style": "radiator", "closed": true, "order": 3, "start": "col-5.a", "segments": [["line", "col-5.b"], ["arc", "col-5.c", "col-5.bc"], ["line", "col-5.d"], ["arc", "col-5.e", "col-5.dc"], ["line", "col-5.f"], ["arc", "col-5.g", "col-5.fc"], ["line", "col-5.h"], ["arc", "col-5.a", "col-5.hc"]]},
+    "col-6": {"group": "valve", "style": "radiator", "closed": true, "order": 3, "start": "col-6.a", "segments": [["line", "col-6.b"], ["arc", "col-6.c", "col-6.bc"], ["line", "col-6.d"], ["arc", "col-6.e", "col-6.dc"], ["line", "col-6.f"], ["arc", "col-6.g", "col-6.fc"], ["line", "col-6.h"], ["arc", "col-6.a", "col-6.hc"]]},
+    "foot-0": {"group": "valve", "style": "body", "closed": true, "order": 1, "start": "foot-0.a", "segments": [["line", "foot-0.b"], ["arc", "foot-0.c", "foot-0.bc"], ["line", "foot-0.d"], ["arc", "foot-0.e", "foot-0.dc"], ["line", "foot-0.f"], ["arc", "foot-0.g", "foot-0.fc"], ["line", "foot-0.h"], ["arc", "foot-0.a", "foot-0.hc"]]},
+    "foot-1": {"group": "valve", "style": "body", "closed": true, "order": 1, "start": "foot-1.a", "segments": [["line", "foot-1.b"], ["arc", "foot-1.c", "foot-1.bc"], ["line", "foot-1.d"], ["arc", "foot-1.e", "foot-1.dc"], ["line", "foot-1.f"], ["arc", "foot-1.g", "foot-1.fc"], ["line", "foot-1.h"], ["arc", "foot-1.a", "foot-1.hc"]]},
+    "gleams": {"group": "valve", "style": "fine", "order": 4, "start": "gleam-0.0", "segments": [["line", "gleam-0.1"], ["move", "gleam-1.0"], ["line", "gleam-1.1"], ["move", "gleam-2.0"], ["line", "gleam-2.1"], ["move", "gleam-3.0"], ["line", "gleam-3.1"], ["move", "gleam-4.0"], ["line", "gleam-4.1"], ["move", "gleam-5.0"], ["line", "gleam-5.1"], ["move", "gleam-6.0"], ["line", "gleam-6.1"]]},
+    "pipe": {"group": "valve", "style": "detail-fill", "closed": true, "order": 5, "start": "pipe.a", "segments": [["line", "pipe.b"], ["arc", "pipe.c", "pipe.bc"], ["line", "pipe.d"], ["arc", "pipe.e", "pipe.dc"], ["line", "pipe.f"], ["arc", "pipe.g", "pipe.fc"], ["line", "pipe.h"], ["arc", "pipe.a", "pipe.hc"]]},
+    "body": {"group": "valve", "style": "body", "closed": true, "order": 20, "start": "body.a", "segments": [["line", "body.b"], ["arc", "body.c", "body.bc"], ["line", "body.d"], ["arc", "body.e", "body.dc"], ["line", "body.f"], ["arc", "body.g", "body.fc"], ["line", "body.h"], ["arc", "body.a", "body.hc"]]},
+    "window": {"group": "valve", "style": "recess", "closed": true, "order": 21, "start": "window.a", "segments": [["line", "window.b"], ["arc", "window.c", "window.bc"], ["line", "window.d"], ["arc", "window.e", "window.dc"], ["line", "window.f"], ["arc", "window.g", "window.fc"], ["line", "window.h"], ["arc", "window.a", "window.hc"]]},
+    "seat-l": {"group": "valve", "style": "seat", "closed": true, "order": 23, "start": "seat-l.a", "segments": [["line", "seat-l.b"], ["arc", "seat-l.c", "seat-l.bc"], ["line", "seat-l.d"], ["arc", "seat-l.e", "seat-l.dc"], ["line", "seat-l.f"], ["arc", "seat-l.g", "seat-l.fc"], ["line", "seat-l.h"], ["arc", "seat-l.a", "seat-l.hc"]]},
+    "seat-r": {"group": "valve", "style": "seat", "closed": true, "order": 23, "start": "seat-r.a", "segments": [["line", "seat-r.b"], ["arc", "seat-r.c", "seat-r.bc"], ["line", "seat-r.d"], ["arc", "seat-r.e", "seat-r.dc"], ["line", "seat-r.f"], ["arc", "seat-r.g", "seat-r.fc"], ["line", "seat-r.h"], ["arc", "seat-r.a", "seat-r.hc"]]},
+    "plug": {"group": "pin", "style": "pin", "closed": true, "start": "plug.a", "segments": [["line", "plug.b"], ["arc", "plug.c", "plug.bc"], ["line", "plug.d"], ["arc", "plug.e", "plug.dc"], ["line", "plug.f"], ["arc", "plug.g", "plug.fc"], ["line", "plug.h"], ["arc", "plug.a", "plug.hc"]]},
+    "stem": {"group": "pin", "style": "pin", "closed": true, "start": "stem.a", "segments": [["line", "stem.b"], ["arc", "stem.c", "stem.bc"], ["line", "stem.d"], ["arc", "stem.e", "stem.dc"], ["line", "stem.f"], ["arc", "stem.g", "stem.fc"], ["line", "stem.h"], ["arc", "stem.a", "stem.hc"]]},
+    "nut": {"group": "valve", "style": "detail-fill", "closed": true, "order": 24, "start": "nut.a", "segments": [["line", "nut.b"], ["arc", "nut.c", "nut.bc"], ["line", "nut.d"], ["arc", "nut.e", "nut.dc"], ["line", "nut.f"], ["arc", "nut.g", "nut.fc"], ["line", "nut.h"], ["arc", "nut.a", "nut.hc"]]},
+    "nut-ridges": {"group": "valve", "style": "fine", "order": 25, "start": "nut-0.0", "segments": [["line", "nut-0.1"], ["move", "nut-1.0"], ["line", "nut-1.1"], ["move", "nut-2.0"], ["line", "nut-2.1"]]},
+    "head": {"group": "valve", "style": "body", "closed": true, "order": 26, "start": "head.a", "segments": [["line", "head.b"], ["arc", "head.c", "head.bc"], ["line", "head.d"], ["arc", "head.e", "head.dc"], ["line", "head.f"], ["arc", "head.g", "head.fc"], ["line", "head.h"], ["arc", "head.a", "head.hc"]]},
+    "ribs": {"group": "valve", "style": "fine", "order": 27, "start": "rib-0.0", "segments": [["line", "rib-0.1"], ["move", "rib-1.0"], ["line", "rib-1.1"], ["move", "rib-2.0"], ["line", "rib-2.1"], ["move", "rib-3.0"], ["line", "rib-3.1"], ["move", "rib-4.0"], ["line", "rib-4.1"], ["move", "rib-5.0"], ["line", "rib-5.1"], ["move", "rib-6.0"], ["line", "rib-6.1"], ["move", "rib-7.0"], ["line", "rib-7.1"], ["move", "rib-8.0"], ["line", "rib-8.1"]]},
+    "waist": {"group": "valve", "style": "detail", "order": 27, "start": "waist.0", "segments": [["line", "waist.1"]]},
+    "screen": {"group": "valve", "style": "detail-fill", "closed": true, "order": 28, "start": "screen.a", "segments": [["line", "screen.b"], ["arc", "screen.c", "screen.bc"], ["line", "screen.d"], ["arc", "screen.e", "screen.dc"], ["line", "screen.f"], ["arc", "screen.g", "screen.fc"], ["line", "screen.h"], ["arc", "screen.a", "screen.hc"]]},
+    "track": {"group": "valve", "style": "track", "order": 30, "start": "ring.0", "segments": [["arc", "ring.1", "ring.c"]]},
+    "set": {"group": "valve", "style": "set-arc", "order": 31, "start": "ring.0", "segments": [["arc", "ring.1", "ring.c"]]},
+    "room-dot": {"group": "room-g", "style": "room-mark", "start": "room.s", "segments": [["circle", "room.c"]]},
+    "wisp-0": {"group": "wisp-0", "style": "warmth", "closed": true, "start": "wisp-0.0", "segments": [["cubic", "wisp-0.a1", "wisp-0.a2", "wisp-0.1"], ["cubic", "wisp-0.b1", "wisp-0.b2", "wisp-0.0"]]},
+    "wisp-1": {"group": "wisp-1", "style": "warmth", "closed": true, "start": "wisp-1.0", "segments": [["cubic", "wisp-1.a1", "wisp-1.a2", "wisp-1.1"], ["cubic", "wisp-1.b1", "wisp-1.b2", "wisp-1.0"]]},
+    "wisp-2": {"group": "wisp-2", "style": "warmth", "closed": true, "start": "wisp-2.0", "segments": [["cubic", "wisp-2.a1", "wisp-2.a2", "wisp-2.1"], ["cubic", "wisp-2.b1", "wisp-2.b2", "wisp-2.0"]]},
+    "wisp-3": {"group": "wisp-3", "style": "warmth", "closed": true, "start": "wisp-3.0", "segments": [["cubic", "wisp-3.a1", "wisp-3.a2", "wisp-3.1"], ["cubic", "wisp-3.b1", "wisp-3.b2", "wisp-3.0"]]},
+    "wisp-4": {"group": "wisp-4", "style": "warmth", "closed": true, "start": "wisp-4.0", "segments": [["cubic", "wisp-4.a1", "wisp-4.a2", "wisp-4.1"], ["cubic", "wisp-4.b1", "wisp-4.b2", "wisp-4.0"]]},
+    "wisp-5": {"group": "wisp-5", "style": "warmth", "closed": true, "start": "wisp-5.0", "segments": [["cubic", "wisp-5.a1", "wisp-5.a2", "wisp-5.1"], ["cubic", "wisp-5.b1", "wisp-5.b2", "wisp-5.0"]]},
+    "wisp-6": {"group": "wisp-6", "style": "warmth", "closed": true, "start": "wisp-6.0", "segments": [["cubic", "wisp-6.a1", "wisp-6.a2", "wisp-6.1"], ["cubic", "wisp-6.b1", "wisp-6.b2", "wisp-6.0"]]}
   },
   "texts": {
-    "setpoint": {"group": "valve", "style": "big", "at": "t-set", "text": "{}°", "input": "config/heatsetpoint", "divisor": 100, "decimals": 1, "order": 7},
-    "room": {"group": "valve", "style": "small", "at": "t-room", "text": "room {}°", "input": "state/temperature", "divisor": 100, "decimals": 1, "order": 7},
-    "valve": {"group": "valve", "style": "value", "at": "label", "text": "valve {} %", "input": "state/valve", "divisor": 1, "decimals": 0}
+    "setpoint": {"group": "valve", "style": "big", "at": "t-set", "text": "{}°", "input": "config/heatsetpoint", "divisor": 100, "decimals": 1, "order": 32},
+    "room": {"group": "valve", "style": "room", "at": "t-room", "text": "room {}°", "input": "state/temperature", "divisor": 100, "decimals": 1, "order": 32},
+    "valve": {"group": "valve", "style": "value", "at": "label", "text": "valve {} %", "input": "state/valve", "divisor": 1, "decimals": 0, "order": 32}
   },
   "symbols": {
     "radiator-valve": {
       "root": "valve",
       "inputs": {
-        "config/heatsetpoint": {
-          "kind": "number",
-          "min": 500,
-          "max": 3200,
-          "initial": 2100
-        },
-        "state/temperature": {
-          "kind": "number",
-          "min": -1000,
-          "max": 4000,
-          "initial": 2000
-        },
-        "state/valve": {
-          "kind": "number",
-          "min": 0,
-          "max": 100,
-          "initial": 0
-        }
+        "config/heatsetpoint": {"kind": "number", "min": 500, "max": 3000, "initial": 2100},
+        "state/temperature": {"kind": "number", "min": 500, "max": 3000, "initial": 2000},
+        "state/valve": {"kind": "number", "min": 0, "max": 100, "initial": 0}
       },
       "timelines": {
-        "valve": {
-          "length": 1000,
-          "tracks": [
-            [
-              "open",
-              "trimEnd",
-              [
-                [
-                  0,
-                  0
-                ],
-                [
-                  1000,
-                  1
-                ]
-              ]
-            ],
-            [
-              "open",
-              "visible",
-              [
-                [
-                  0,
-                  0
-                ],
-                [
-                  5,
-                  1
-                ]
-              ]
-            ]
-          ]
-        }
+        "setpoint": {"length": 1000, "tracks": [
+          ["set", "trimEnd", [[0, 0], [1000, 1]]]
+        ]},
+        "room": {"length": 1000, "tracks": [
+          ["room-g", "rotation", [[0, 135], [1000, 405]]]
+        ]},
+        "valve": {"length": 1000, "tracks": [
+          ["lift", "y", [[0, 0], [1000, -4]]],
+          ["radiator", "place", [[0, 0.04, "cubic", [0.3, 0.8, 0.5, 1]], [100, 0.6, "cubic", [0.42, 0, 0.58, 1]], [450, 0.76], [1000, 0.95]]],
+          ["heat-more", "opacity", [[0, 0], [300, 0, "cubic", [0.42, 0, 0.58, 1]], [800, 1]]],
+          ["warmth", "place", [[0, 0.62], [1000, 0.97]]],
+          ["heat", "opacity", [[0, 0, "cubic", [0.2, 0.6, 0.4, 1]], [150, 0.55], [1000, 1]]],
+          ["heat", "scaleY", [[0, 0.5, "cubic", [0.2, 0.6, 0.4, 1]], [1000, 1.15]]]
+        ]},
+        "rise": {"length": 3600, "tracks": [
+          ["wisp-0.o", "y", [[0, -3], [3600, -30]]],
+          ["wisp-0.o", "x", [[0, -35, "cubic", [0.42, 0, 0.58, 1]], [1800, -33.4, "cubic", [0.42, 0, 0.58, 1]], [3600, -35]]],
+          ["wisp-0", "opacity", [[0, 0, "cubic", [0.42, 0, 0.58, 1]], [1260, 1, "cubic", [0.42, 0, 0.58, 1]], [3600, 0]]],
+          ["wisp-0", "scaleY", [[0, 0.7], [3600, 1.2]]],
+          ["wisp-1.o", "y", [[0, -15.15], [1980, -30, "step"], [1981, -3], [3600, -15.15]]],
+          ["wisp-1.o", "x", [[0, -22.43], [180, -22.4, "cubic", [0.42, 0, 0.58, 1]], [1980, -24, "cubic", [0.42, 0, 0.58, 1]], [3600, -22.43]]],
+          ["wisp-1", "opacity", [[0, 0.95], [1980, 0, "cubic", [0.42, 0, 0.58, 1]], [3240, 1, "cubic", [0.42, 0, 0.58, 1]], [3600, 0.95]]],
+          ["wisp-1", "scaleY", [[0, 0.92], [1980, 1.2, "step"], [1981, 0.7], [3600, 0.92]]],
+          ["wisp-2.o", "y", [[0, -21.9], [1080, -30, "step"], [1081, -3], [3600, -21.9]]],
+          ["wisp-2.o", "x", [[0, -11.93], [1080, -13, "cubic", [0.42, 0, 0.58, 1]], [2880, -11.4, "cubic", [0.42, 0, 0.58, 1]], [3600, -11.93]]],
+          ["wisp-2", "opacity", [[0, 0.43], [1080, 0, "cubic", [0.42, 0, 0.58, 1]], [2340, 1, "cubic", [0.42, 0, 0.58, 1]], [3600, 0.43]]],
+          ["wisp-2", "scaleY", [[0, 1.05], [1080, 1.2, "step"], [1081, 0.7], [3600, 1.05]]],
+          ["wisp-3.o", "y", [[0, -7.86], [2952, -30, "step"], [2953, -3], [3600, -7.86]]],
+          ["wisp-3.o", "x", [[0, -0.57], [1152, 0.6000000000000001, "cubic", [0.42, 0, 0.58, 1]], [2952, -1, "cubic", [0.42, 0, 0.58, 1]], [3600, -0.57]]],
+          ["wisp-3", "opacity", [[0, 0.52], [612, 1, "cubic", [0.42, 0, 0.58, 1]], [2952, 0, "cubic", [0.42, 0, 0.58, 1]], [3600, 0.52]]],
+          ["wisp-3", "scaleY", [[0, 0.79], [2952, 1.2, "step"], [2953, 0.7], [3600, 0.79]]],
+          ["wisp-4.o", "y", [[0, -26.76], [432, -30, "step"], [433, -3], [3600, -26.76]]],
+          ["wisp-4.o", "x", [[0, 11.19], [432, 11, "cubic", [0.42, 0, 0.58, 1]], [2232, 12.6, "cubic", [0.42, 0, 0.58, 1]], [3600, 11.19]]],
+          ["wisp-4", "opacity", [[0, 0.07], [432, 0, "cubic", [0.42, 0, 0.58, 1]], [1692, 1, "cubic", [0.42, 0, 0.58, 1]], [3600, 0.07]]],
+          ["wisp-4", "scaleY", [[0, 1.14], [432, 1.2, "step"], [433, 0.7], [3600, 1.14]]],
+          ["wisp-5.o", "y", [[0, -11.64], [2448, -30, "step"], [2449, -3], [3600, -11.64]]],
+          ["wisp-5.o", "x", [[0, 24.17], [648, 24.6, "cubic", [0.42, 0, 0.58, 1]], [2448, 23, "cubic", [0.42, 0, 0.58, 1]], [3600, 24.17]]],
+          ["wisp-5", "opacity", [[0, 0.99], [108, 1, "cubic", [0.42, 0, 0.58, 1]], [2448, 0, "cubic", [0.42, 0, 0.58, 1]], [3600, 0.99]]],
+          ["wisp-5", "scaleY", [[0, 0.86], [2448, 1.2, "step"], [2449, 0.7], [3600, 0.86]]],
+          ["wisp-6.o", "y", [[0, -18.66], [1512, -30, "step"], [1513, -3], [3600, -18.66]]],
+          ["wisp-6.o", "x", [[0, 36.52], [1512, 35, "cubic", [0.42, 0, 0.58, 1]], [3312, 36.6, "cubic", [0.42, 0, 0.58, 1]], [3600, 36.52]]],
+          ["wisp-6", "opacity", [[0, 0.74], [1512, 0, "cubic", [0.42, 0, 0.58, 1]], [2772, 1, "cubic", [0.42, 0, 0.58, 1]], [3600, 0.74]]],
+          ["wisp-6", "scaleY", [[0, 0.99], [1512, 1.2, "step"], [1513, 0.7], [3600, 0.99]]]
+        ]}
       },
       "machines": {
+        "setpoint": {
+          "initial": "s",
+          "states": {"s": {"timeline": "setpoint", "mode": "scrub", "input": "config/heatsetpoint"}}
+        },
+        "room": {
+          "initial": "s",
+          "states": {"s": {"timeline": "room", "mode": "scrub", "input": "state/temperature"}}
+        },
         "valve": {
           "initial": "s",
-          "states": {
-            "s": {
-              "timeline": "valve",
-              "mode": "scrub",
-              "input": "state/valve"
-            }
-          }
+          "states": {"s": {"timeline": "valve", "mode": "scrub", "input": "state/valve"}}
+        },
+        "rise": {
+          "initial": "run",
+          "states": {"run": {"timeline": "rise", "mode": "loop", "input": "state/valve", "speed": 1}}
         }
       }
     }

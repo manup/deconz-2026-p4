@@ -127,7 +127,7 @@ int main(void)
     uint32_t i;
 
     CHECK(Arena_Init(&s_arena, s_storage, TEST_ARENA_SIZE) == DC_OK, "the arena");
-    testSource("graphics/light/bulb-e27.grph");
+    testSource("graphics/light/light.grph");
     testSource("graphics/switch/dimmer.grph");
     testSource("graphics/plug/power-strip.grph");
     testSource("graphics/thermostat/radiator-valve.grph");

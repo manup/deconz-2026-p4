@@ -45,7 +45,7 @@ static int testWrite(const char *root, const char *relative, const uint8_t *data
 
 static void testNames(void)
 {
-    CHECK(GraphicsFiles_IsName(DC_STR("light/bulb-e27")) && GraphicsFiles_IsName(DC_STR("a/b")), "names of the form");
+    CHECK(GraphicsFiles_IsName(DC_STR("light/light")) && GraphicsFiles_IsName(DC_STR("a/b")), "names of the form");
     CHECK(!GraphicsFiles_IsName(DC_STR("light")) && !GraphicsFiles_IsName(DC_STR("/x")) &&
               !GraphicsFiles_IsName(DC_STR("x/")) && !GraphicsFiles_IsName(DC_STR("a/b/c")) &&
               !GraphicsFiles_IsName(DC_STR("../etc")) && !GraphicsFiles_IsName(DC_STR("Light/x")) &&

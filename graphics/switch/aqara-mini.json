@@ -1,0 +1,332 @@
+{
+  "grph": 0,
+  "points": {
+    "shadow-at": [0, 0.9],
+    "lift-at": [0, 0],
+    "badge-at": [25.5, -25],
+    "reach.a": [-38, -38],
+    "reach.b": [38, 45],
+    "shadow.c": [0, 0],
+    "shadow.s": [0, -24],
+    "ripple-1.c": [0, 0],
+    "ripple-1.s": [0, -24],
+    "ripple-2.c": [0, 0],
+    "ripple-2.s": [0, -24],
+    "ripple-3.c": [0, 0],
+    "ripple-3.s": [0, -24],
+    "ripple-4.c": [0, 0],
+    "ripple-4.s": [0, -24],
+    "case.c": [0, 0],
+    "case.s": [0, -24],
+    "face.c": [0, 0],
+    "face.s": [0, -20.2],
+    "lit.c": [0, 0],
+    "lit.s": [0, -20.2],
+    "sheen.s": [-14.57, -5.3],
+    "sheen.e": [-6.55, -14.05],
+    "sheen.c": [0, 0],
+    "track.c": [0, 0],
+    "track.s": [0, -28.6],
+    "ring.c": [0, 0],
+    "ring.s": [0, -28.6],
+    "badge-2.a": [-2, -3.6],
+    "badge-2.b": [2, -3.6],
+    "badge-2.bc": [2, 0],
+    "badge-2.c": [5.6, 0],
+    "badge-2.d": [5.6, 0],
+    "badge-2.dc": [2, 0],
+    "badge-2.e": [2, 3.6],
+    "badge-2.f": [-2, 3.6],
+    "badge-2.fc": [-2, 0],
+    "badge-2.g": [-5.6, 0],
+    "badge-2.h": [-5.6, 0],
+    "badge-2.hc": [-2, 0],
+    "badge-2.t": [0, -2.15],
+    "badge-3.a": [-2, -3.6],
+    "badge-3.b": [2, -3.6],
+    "badge-3.bc": [2, 0],
+    "badge-3.c": [5.6, 0],
+    "badge-3.d": [5.6, 0],
+    "badge-3.dc": [2, 0],
+    "badge-3.e": [2, 3.6],
+    "badge-3.f": [-2, 3.6],
+    "badge-3.fc": [-2, 0],
+    "badge-3.g": [-5.6, 0],
+    "badge-3.h": [-5.6, 0],
+    "badge-3.hc": [-2, 0],
+    "badge-3.t": [0, -2.15],
+    "badge-4.a": [-2, -3.6],
+    "badge-4.b": [2, -3.6],
+    "badge-4.bc": [2, 0],
+    "badge-4.c": [5.6, 0],
+    "badge-4.d": [5.6, 0],
+    "badge-4.dc": [2, 0],
+    "badge-4.e": [2, 3.6],
+    "badge-4.f": [-2, 3.6],
+    "badge-4.fc": [-2, 0],
+    "badge-4.g": [-5.6, 0],
+    "badge-4.h": [-5.6, 0],
+    "badge-4.hc": [-2, 0],
+    "badge-4.t": [0, -2.15],
+    "word": [0, 37]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "detail": {"width": 0.6, "stroke": 2, "cap": "round", "join": "round"},
+    "detail-fill": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "fine": {"width": 0.45, "stroke": 3, "cap": "round", "join": "round"},
+    "none": {"fillKind": "none", "line": "none"},
+    "shadow": {"fill": 3, "fillKind": "solid", "line": "none"},
+    "face": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid"},
+    "lit": {"fill": 5, "fillKind": "solid", "line": "none"},
+    "ripple": {"width": 1.2, "stroke": 5, "cap": "round"},
+    "track": {"width": 0.45, "stroke": 3},
+    "ring": {"width": 2.2, "stroke": 5, "cap": "round"},
+    "badge": {"fill": 5, "fillKind": "solid", "line": "none"}
+  },
+  "textStyles": {
+    "gesture": {"size": 5.2, "colour": 1, "weight": 600, "align": "centre"},
+    "badge": {"size": 4.2, "colour": 4, "weight": 700, "align": "centre"}
+  },
+  "groups": {
+    "aqara-mini": {"symbol": true},
+    "shadow-g": {"parent": "aqara-mini", "origin": "shadow-at", "order": 1},
+    "ripples": {"parent": "aqara-mini", "order": 2},
+    "lift-g": {"parent": "aqara-mini", "origin": "lift-at", "order": 3},
+    "button": {"parent": "lift-g", "order": 1},
+    "face-g": {"parent": "button", "order": 2},
+    "lit": {"parent": "face-g", "order": 1, "opacity": 0},
+    "ring-g": {"parent": "lift-g", "order": 3, "opacity": 0},
+    "badges": {"parent": "aqara-mini", "origin": "badge-at", "order": 4},
+    "words": {"parent": "aqara-mini", "order": 5},
+    "ripple-1": {"parent": "ripples", "opacity": 0},
+    "ripple-2": {"parent": "ripples", "opacity": 0},
+    "ripple-3": {"parent": "ripples", "opacity": 0},
+    "ripple-4": {"parent": "ripples", "opacity": 0},
+    "badge-2": {"parent": "badges", "opacity": 0},
+    "badge-3": {"parent": "badges", "opacity": 0},
+    "badge-4": {"parent": "badges", "opacity": 0},
+    "word-press": {"parent": "words", "opacity": 0},
+    "word-single": {"parent": "words", "opacity": 0},
+    "word-double": {"parent": "words", "opacity": 0},
+    "word-triple": {"parent": "words", "opacity": 0},
+    "word-quadruple": {"parent": "words", "opacity": 0},
+    "word-hold": {"parent": "words", "opacity": 0},
+    "word-long": {"parent": "words", "opacity": 0},
+    "word-release": {"parent": "words", "opacity": 0}
+  },
+  "paths": {
+    "reach": {"group": "aqara-mini", "style": "none", "start": "reach.a", "segments": [["line", "reach.b"]]},
+    "shadow": {"group": "shadow-g", "style": "shadow", "order": 0, "start": "shadow.s", "segments": [["circle", "shadow.c"]]},
+    "ripple-1": {"group": "ripple-1", "style": "ripple", "order": 0, "start": "ripple-1.s", "segments": [["circle", "ripple-1.c"]]},
+    "ripple-2": {"group": "ripple-2", "style": "ripple", "order": 0, "start": "ripple-2.s", "segments": [["circle", "ripple-2.c"]]},
+    "ripple-3": {"group": "ripple-3", "style": "ripple", "order": 0, "start": "ripple-3.s", "segments": [["circle", "ripple-3.c"]]},
+    "ripple-4": {"group": "ripple-4", "style": "ripple", "order": 0, "start": "ripple-4.s", "segments": [["circle", "ripple-4.c"]]},
+    "case": {"group": "button", "style": "body", "order": 0, "start": "case.s", "segments": [["circle", "case.c"]], "closed": true},
+    "face": {"group": "face-g", "style": "face", "order": 0, "start": "face.s", "segments": [["circle", "face.c"]]},
+    "lit": {"group": "lit", "style": "lit", "order": 0, "start": "lit.s", "segments": [["circle", "lit.c"]]},
+    "sheen": {"group": "face-g", "style": "fine", "order": 2, "start": "sheen.s", "segments": [["arc", "sheen.e", "sheen.c"]]},
+    "track": {"group": "ring-g", "style": "track", "order": 0, "start": "track.s", "segments": [["circle", "track.c"]]},
+    "ring": {"group": "ring-g", "style": "ring", "order": 1, "start": "ring.s", "segments": [["circle", "ring.c"]]},
+    "badge-2": {"group": "badge-2", "style": "badge", "closed": true, "order": 0, "start": "badge-2.a", "segments": [["line", "badge-2.b"], ["arc", "badge-2.c", "badge-2.bc"], ["line", "badge-2.d"], ["arc", "badge-2.e", "badge-2.dc"], ["line", "badge-2.f"], ["arc", "badge-2.g", "badge-2.fc"], ["line", "badge-2.h"], ["arc", "badge-2.a", "badge-2.hc"]]},
+    "badge-3": {"group": "badge-3", "style": "badge", "closed": true, "order": 0, "start": "badge-3.a", "segments": [["line", "badge-3.b"], ["arc", "badge-3.c", "badge-3.bc"], ["line", "badge-3.d"], ["arc", "badge-3.e", "badge-3.dc"], ["line", "badge-3.f"], ["arc", "badge-3.g", "badge-3.fc"], ["line", "badge-3.h"], ["arc", "badge-3.a", "badge-3.hc"]]},
+    "badge-4": {"group": "badge-4", "style": "badge", "closed": true, "order": 0, "start": "badge-4.a", "segments": [["line", "badge-4.b"], ["arc", "badge-4.c", "badge-4.bc"], ["line", "badge-4.d"], ["arc", "badge-4.e", "badge-4.dc"], ["line", "badge-4.f"], ["arc", "badge-4.g", "badge-4.fc"], ["line", "badge-4.h"], ["arc", "badge-4.a", "badge-4.hc"]]}
+  },
+  "texts": {
+    "badge-2": {"group": "badge-2", "style": "badge", "at": "badge-2.t", "text": "×2"},
+    "badge-3": {"group": "badge-3", "style": "badge", "at": "badge-3.t", "text": "×3"},
+    "badge-4": {"group": "badge-4", "style": "badge", "at": "badge-4.t", "text": "×4"},
+    "word-press": {"group": "word-press", "style": "gesture", "at": "word", "text": "press"},
+    "word-single": {"group": "word-single", "style": "gesture", "at": "word", "text": "single press"},
+    "word-double": {"group": "word-double", "style": "gesture", "at": "word", "text": "double press"},
+    "word-triple": {"group": "word-triple", "style": "gesture", "at": "word", "text": "triple press"},
+    "word-quadruple": {"group": "word-quadruple", "style": "gesture", "at": "word", "text": "quadruple press"},
+    "word-hold": {"group": "word-hold", "style": "gesture", "at": "word", "text": "hold"},
+    "word-long": {"group": "word-long", "style": "gesture", "at": "word", "text": "long press"},
+    "word-release": {"group": "word-release", "style": "gesture", "at": "word", "text": "long release"}
+  },
+  "tags": [
+    ["button", "button", "1"]
+  ],
+  "symbols": {
+    "aqara-mini": {
+      "root": "aqara-mini",
+      "inputs": {
+        "state/buttonevent": {"kind": "number", "min": 0, "max": 9999, "initial": 0},
+        "enter": {"kind": "trigger"},
+        "leave": {"kind": "trigger"},
+        "press": {"kind": "trigger"},
+        "release": {"kind": "trigger"}
+      },
+      "hits": [
+        ["button", "enter", "enter"],
+        ["button", "leave", "leave"],
+        ["button", "press", "press"],
+        ["button", "release", "release"]
+      ],
+      "timelines": {
+        "sinking": {"length": 110, "tracks": [
+          ["face-g", "scaleX", [[0, 1, "cubic", [0.2, 0, 0.2, 1]], [110, 0.94]]],
+          ["face-g", "scaleY", [[0, 1, "cubic", [0.2, 0, 0.2, 1]], [110, 0.94]]],
+          ["lit", "opacity", [[0, 0], [110, 0.35]]],
+          ["word-press", "opacity", [[0, 0], [110, 1]]]
+        ]},
+        "sunk": {"length": 0, "tracks": [
+          ["face-g", "scaleX", [[0, 0.94]]],
+          ["face-g", "scaleY", [[0, 0.94]]],
+          ["lit", "opacity", [[0, 0.35]]],
+          ["word-press", "opacity", [[0, 1]]]
+        ]},
+        "unsinking": {"length": 260, "tracks": [
+          ["face-g", "scaleX", [[0, 0.94, "cubic", [0.2, 0, 0.2, 1]], [260, 1]]],
+          ["face-g", "scaleY", [[0, 0.94, "cubic", [0.2, 0, 0.2, 1]], [260, 1]]],
+          ["lit", "opacity", [[0, 0.35], [200, 0]]],
+          ["word-press", "opacity", [[0, 1], [200, 0]]]
+        ]},
+        "single": {"length": 1300, "tracks": [
+          ["face-g", "scaleX", [[0, 0.94], [60, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [300, 1.02, "cubic", [0.42, 0, 0.58, 1]], [440, 1.0]]],
+          ["face-g", "scaleY", [[0, 0.94], [60, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [300, 1.02, "cubic", [0.42, 0, 0.58, 1]], [440, 1.0]]],
+          ["lit", "opacity", [[0, 0.65], [60, 0.65], [560, 0]]],
+          ["ripple-1", "opacity", [[0, 0, "step"], [60, 0.9, "cubic", [0.2, 0, 0.2, 1]], [780, 0]]],
+          ["ripple-1", "scaleX", [[60, 1, "cubic", [0.2, 0, 0.2, 1]], [780, 1.42]]],
+          ["ripple-1", "scaleY", [[60, 1, "cubic", [0.2, 0, 0.2, 1]], [780, 1.42]]],
+          ["word-single", "opacity", [[0, 1], [1000, 1], [1300, 0]]]
+        ]},
+        "double": {"length": 1530, "tracks": [
+          ["face-g", "scaleX", [[0, 0.94], [60, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [210, 1.0, "cubic", [0.5, 0, 1, 1]], [230, 0.94], [290, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [530, 1.02, "cubic", [0.42, 0, 0.58, 1]], [670, 1.0]]],
+          ["face-g", "scaleY", [[0, 0.94], [60, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [210, 1.0, "cubic", [0.5, 0, 1, 1]], [230, 0.94], [290, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [530, 1.02, "cubic", [0.42, 0, 0.58, 1]], [670, 1.0]]],
+          ["lit", "opacity", [[0, 0.65], [60, 0.65], [210, 0.25], [230, 0.65], [290, 0.65], [790, 0]]],
+          ["ripple-1", "opacity", [[0, 0, "step"], [60, 0.9, "cubic", [0.2, 0, 0.2, 1]], [780, 0]]],
+          ["ripple-1", "scaleX", [[60, 1, "cubic", [0.2, 0, 0.2, 1]], [780, 1.42]]],
+          ["ripple-1", "scaleY", [[60, 1, "cubic", [0.2, 0, 0.2, 1]], [780, 1.42]]],
+          ["ripple-2", "opacity", [[0, 0, "step"], [290, 0.9, "cubic", [0.2, 0, 0.2, 1]], [1010, 0]]],
+          ["ripple-2", "scaleX", [[290, 1, "cubic", [0.2, 0, 0.2, 1]], [1010, 1.42]]],
+          ["ripple-2", "scaleY", [[290, 1, "cubic", [0.2, 0, 0.2, 1]], [1010, 1.42]]],
+          ["word-double", "opacity", [[0, 1], [1230, 1], [1530, 0]]],
+          ["badge-2", "opacity", [[0, 0], [290, 0, "cubic", [0.2, 0, 0.2, 1]], [410, 1], [1230, 1], [1530, 0]]],
+          ["badges", "scaleX", [[290, 0.4, "cubic", [0.3, 0, 0.3, 1.5]], [550, 1]]],
+          ["badges", "scaleY", [[290, 0.4, "cubic", [0.3, 0, 0.3, 1.5]], [550, 1]]]
+        ]},
+        "triple": {"length": 1720, "tracks": [
+          ["face-g", "scaleX", [[0, 0.94], [60, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [190, 1.0, "cubic", [0.5, 0, 1, 1]], [210, 0.94], [270, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [400, 1.0, "cubic", [0.5, 0, 1, 1]], [420, 0.94], [480, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [720, 1.02, "cubic", [0.42, 0, 0.58, 1]], [860, 1.0]]],
+          ["face-g", "scaleY", [[0, 0.94], [60, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [190, 1.0, "cubic", [0.5, 0, 1, 1]], [210, 0.94], [270, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [400, 1.0, "cubic", [0.5, 0, 1, 1]], [420, 0.94], [480, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [720, 1.02, "cubic", [0.42, 0, 0.58, 1]], [860, 1.0]]],
+          ["lit", "opacity", [[0, 0.65], [60, 0.65], [190, 0.25], [210, 0.65], [270, 0.65], [400, 0.25], [420, 0.65], [480, 0.65], [980, 0]]],
+          ["ripple-1", "opacity", [[0, 0, "step"], [60, 0.9, "cubic", [0.2, 0, 0.2, 1]], [780, 0]]],
+          ["ripple-1", "scaleX", [[60, 1, "cubic", [0.2, 0, 0.2, 1]], [780, 1.42]]],
+          ["ripple-1", "scaleY", [[60, 1, "cubic", [0.2, 0, 0.2, 1]], [780, 1.42]]],
+          ["ripple-2", "opacity", [[0, 0, "step"], [270, 0.9, "cubic", [0.2, 0, 0.2, 1]], [990, 0]]],
+          ["ripple-2", "scaleX", [[270, 1, "cubic", [0.2, 0, 0.2, 1]], [990, 1.42]]],
+          ["ripple-2", "scaleY", [[270, 1, "cubic", [0.2, 0, 0.2, 1]], [990, 1.42]]],
+          ["ripple-3", "opacity", [[0, 0, "step"], [480, 0.9, "cubic", [0.2, 0, 0.2, 1]], [1200, 0]]],
+          ["ripple-3", "scaleX", [[480, 1, "cubic", [0.2, 0, 0.2, 1]], [1200, 1.42]]],
+          ["ripple-3", "scaleY", [[480, 1, "cubic", [0.2, 0, 0.2, 1]], [1200, 1.42]]],
+          ["word-triple", "opacity", [[0, 1], [1420, 1], [1720, 0]]],
+          ["badge-3", "opacity", [[0, 0], [480, 0, "cubic", [0.2, 0, 0.2, 1]], [600, 1], [1420, 1], [1720, 0]]],
+          ["badges", "scaleX", [[480, 0.4, "cubic", [0.3, 0, 0.3, 1.5]], [740, 1]]],
+          ["badges", "scaleY", [[480, 0.4, "cubic", [0.3, 0, 0.3, 1.5]], [740, 1]]]
+        ]},
+        "quadruple": {"length": 1870, "tracks": [
+          ["face-g", "scaleX", [[0, 0.94], [60, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [170, 1.0, "cubic", [0.5, 0, 1, 1]], [190, 0.94], [250, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [360, 1.0, "cubic", [0.5, 0, 1, 1]], [380, 0.94], [440, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [550, 1.0, "cubic", [0.5, 0, 1, 1]], [570, 0.94], [630, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [870, 1.02, "cubic", [0.42, 0, 0.58, 1]], [1010, 1.0]]],
+          ["face-g", "scaleY", [[0, 0.94], [60, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [170, 1.0, "cubic", [0.5, 0, 1, 1]], [190, 0.94], [250, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [360, 1.0, "cubic", [0.5, 0, 1, 1]], [380, 0.94], [440, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [550, 1.0, "cubic", [0.5, 0, 1, 1]], [570, 0.94], [630, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [870, 1.02, "cubic", [0.42, 0, 0.58, 1]], [1010, 1.0]]],
+          ["lit", "opacity", [[0, 0.65], [60, 0.65], [170, 0.25], [190, 0.65], [250, 0.65], [360, 0.25], [380, 0.65], [440, 0.65], [550, 0.25], [570, 0.65], [630, 0.65], [1130, 0]]],
+          ["ripple-1", "opacity", [[0, 0, "step"], [60, 0.9, "cubic", [0.2, 0, 0.2, 1]], [780, 0]]],
+          ["ripple-1", "scaleX", [[60, 1, "cubic", [0.2, 0, 0.2, 1]], [780, 1.42]]],
+          ["ripple-1", "scaleY", [[60, 1, "cubic", [0.2, 0, 0.2, 1]], [780, 1.42]]],
+          ["ripple-2", "opacity", [[0, 0, "step"], [250, 0.9, "cubic", [0.2, 0, 0.2, 1]], [970, 0]]],
+          ["ripple-2", "scaleX", [[250, 1, "cubic", [0.2, 0, 0.2, 1]], [970, 1.42]]],
+          ["ripple-2", "scaleY", [[250, 1, "cubic", [0.2, 0, 0.2, 1]], [970, 1.42]]],
+          ["ripple-3", "opacity", [[0, 0, "step"], [440, 0.9, "cubic", [0.2, 0, 0.2, 1]], [1160, 0]]],
+          ["ripple-3", "scaleX", [[440, 1, "cubic", [0.2, 0, 0.2, 1]], [1160, 1.42]]],
+          ["ripple-3", "scaleY", [[440, 1, "cubic", [0.2, 0, 0.2, 1]], [1160, 1.42]]],
+          ["ripple-4", "opacity", [[0, 0, "step"], [630, 0.9, "cubic", [0.2, 0, 0.2, 1]], [1350, 0]]],
+          ["ripple-4", "scaleX", [[630, 1, "cubic", [0.2, 0, 0.2, 1]], [1350, 1.42]]],
+          ["ripple-4", "scaleY", [[630, 1, "cubic", [0.2, 0, 0.2, 1]], [1350, 1.42]]],
+          ["word-quadruple", "opacity", [[0, 1], [1570, 1], [1870, 0]]],
+          ["badge-4", "opacity", [[0, 0], [630, 0, "cubic", [0.2, 0, 0.2, 1]], [750, 1], [1570, 1], [1870, 0]]],
+          ["badges", "scaleX", [[630, 0.4, "cubic", [0.3, 0, 0.3, 1.5]], [890, 1]]],
+          ["badges", "scaleY", [[630, 0.4, "cubic", [0.3, 0, 0.3, 1.5]], [890, 1]]]
+        ]},
+        "holding": {"length": 1100, "tracks": [
+          ["face-g", "scaleX", [[0, 0.94]]],
+          ["face-g", "scaleY", [[0, 0.94]]],
+          ["lit", "opacity", [[0, 0.35]]],
+          ["ring-g", "opacity", [[0, 0], [120, 1]]],
+          ["ring", "trimEnd", [[0, 0, "cubic", [0.35, 0, 0.35, 1]], [1100, 1]]],
+          ["word-hold", "opacity", [[0, 1], [1100, 1], [1100, 0]]]
+        ]},
+        "long": {"length": 1800, "tracks": [
+          ["face-g", "scaleX", [[0, 0.94]]],
+          ["face-g", "scaleY", [[0, 0.94]]],
+          ["lit", "opacity", [[0, 0.35, "cubic", [0.42, 0, 0.58, 1]], [900, 0.6, "cubic", [0.42, 0, 0.58, 1]], [1800, 0.35]]],
+          ["ring-g", "opacity", [[0, 1]]],
+          ["ring", "width", [[0, 2.2, "cubic", [0.42, 0, 0.58, 1]], [900, 3.0, "cubic", [0.42, 0, 0.58, 1]], [1800, 2.2]]],
+          ["word-long", "opacity", [[0, 1]]]
+        ]},
+        "draining": {"length": 1100, "tracks": [
+          ["face-g", "scaleX", [[0, 0.94], [120, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [420, 1.02, "cubic", [0.42, 0, 0.58, 1]], [560, 1]]],
+          ["face-g", "scaleY", [[0, 0.94], [120, 0.94, "cubic", [0.3, 0, 0.3, 1.6]], [420, 1.02, "cubic", [0.42, 0, 0.58, 1]], [560, 1]]],
+          ["lit", "opacity", [[0, 0.35], [500, 0]]],
+          ["ring-g", "opacity", [[0, 1], [700, 1], [800, 0]]],
+          ["ring", "trimEnd", [[0, 1, "cubic", [0.45, 0, 0.25, 1]], [700, 0]]],
+          ["word-release", "opacity", [[0, 1], [800, 1], [1100, 0]]]
+        ]},
+        "lifting": {"length": 180, "tracks": [
+          ["lift-at", "y", [[0, 0, "cubic", [0.2, 0, 0.2, 1]], [180, -0.9]]],
+          ["shadow-at", "y", [[0, 0.9, "cubic", [0.2, 0, 0.2, 1]], [180, 2.2]]],
+          ["lift-g", "scaleX", [[0, 1, "cubic", [0.2, 0, 0.2, 1]], [180, 1.02]]],
+          ["lift-g", "scaleY", [[0, 1, "cubic", [0.2, 0, 0.2, 1]], [180, 1.02]]]
+        ]},
+        "lowering": {"length": 240, "tracks": [
+          ["lift-at", "y", [[0, -0.9, "cubic", [0.2, 0, 0.2, 1]], [240, 0]]],
+          ["shadow-at", "y", [[0, 2.2, "cubic", [0.2, 0, 0.2, 1]], [240, 0.9]]],
+          ["lift-g", "scaleX", [[0, 1.02, "cubic", [0.2, 0, 0.2, 1]], [240, 1]]],
+          ["lift-g", "scaleY", [[0, 1.02, "cubic", [0.2, 0, 0.2, 1]], [240, 1]]]
+        ]}
+      },
+      "machines": {
+        "hover": {
+          "initial": "down",
+          "states": {
+            "down": {},
+            "lifting": {"timeline": "lifting", "mode": "once"},
+            "lowering": {"timeline": "lowering", "mode": "once", "next": "down"}
+          },
+          "transitions": [
+            {"from": "*", "to": "lifting", "input": "enter", "test": "any"},
+            {"from": "*", "to": "lowering", "input": "leave", "test": "any"}
+          ]
+        },
+        "action": {
+          "initial": "rest",
+          "states": {
+            "rest": {},
+            "sinking": {"timeline": "sinking", "mode": "once", "next": "sunk"},
+            "sunk": {"timeline": "sunk", "mode": "once"},
+            "unsinking": {"timeline": "unsinking", "mode": "once", "next": "rest"},
+            "single": {"timeline": "single", "mode": "once", "next": "rest"},
+            "double": {"timeline": "double", "mode": "once", "next": "rest"},
+            "triple": {"timeline": "triple", "mode": "once", "next": "rest"},
+            "quadruple": {"timeline": "quadruple", "mode": "once", "next": "rest"},
+            "holding": {"timeline": "holding", "mode": "once", "next": "long"},
+            "long": {"timeline": "long", "mode": "loop"},
+            "draining": {"timeline": "draining", "mode": "once", "next": "rest"}
+          },
+          "transitions": [
+            {"from": "sinking", "to": "single", "input": "release", "test": "any", "event": ["button", 1002]},
+            {"from": "sunk", "to": "single", "input": "release", "test": "any", "event": ["button", 1002]},
+            {"from": "sinking", "to": "unsinking", "input": "leave", "test": "any"},
+            {"from": "sunk", "to": "unsinking", "input": "leave", "test": "any"},
+            {"from": "*", "to": "sinking", "input": "press", "test": "any"},
+            {"from": "*", "to": "sinking", "input": "state/buttonevent", "test": "equal", "a": 1000},
+            {"from": "*", "to": "single", "input": "state/buttonevent", "test": "equal", "a": 1002},
+            {"from": "*", "to": "double", "input": "state/buttonevent", "test": "equal", "a": 1004},
+            {"from": "*", "to": "triple", "input": "state/buttonevent", "test": "equal", "a": 1005},
+            {"from": "*", "to": "quadruple", "input": "state/buttonevent", "test": "equal", "a": 1006},
+            {"from": "*", "to": "holding", "input": "state/buttonevent", "test": "equal", "a": 1001},
+            {"from": "*", "to": "draining", "input": "state/buttonevent", "test": "equal", "a": 1003}
+          ]
+        }
+      }
+    }
+  }
+}

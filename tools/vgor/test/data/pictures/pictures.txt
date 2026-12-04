@@ -3,9 +3,7 @@ cover-curtain	graphics/cover/curtain.grph	320x320	0	light	-
 cover-roller-shutter	graphics/cover/roller-shutter.grph	320x320	0	light	-
 cover-venetian-blind	graphics/cover/venetian-blind.grph	320x320	0	light	-
 fan-ceiling	graphics/fan/ceiling.grph	320x320	0	light	-
-light-bulb-e14	graphics/light/bulb-e14.grph	320x320	0	light	-
-light-bulb-e27	graphics/light/bulb-e27.grph	320x320	0	light	-
-light-bulb-gu10	graphics/light/bulb-gu10.grph	320x320	0	light	-
+light-light	graphics/light/light.grph	320x320	0	light	-
 lock-door	graphics/lock/door.grph	320x320	0	light	-
 mark-climate	graphics/mark/climate.grph	320x320	0	light	-
 mark-device	graphics/mark/device.grph	320x320	0	light	-
@@ -35,9 +33,11 @@ switch-button	graphics/switch/button.grph	320x320	0	light	-
 switch-dimmer	graphics/switch/dimmer.grph	320x320	0	light	-
 thermostat-radiator-valve	graphics/thermostat/radiator-valve.grph	320x320	0	light	-
 thermostat-wall	graphics/thermostat/wall.grph	320x320	0	light	-
-light-bulb-e27-on-hs	graphics/light/bulb-e27.grph	320x320	0	light	state/on=1 state/bri=220 state/colormode=hs:49000,200
-light-bulb-gu10-on-ct	graphics/light/bulb-gu10.grph	320x320	0	light	state/on=1 state/bri=254 state/colormode=ct:175
-light-bulb-e14-on-xy	graphics/light/bulb-e14.grph	320x320	0	light	state/on=1 state/bri=128 state/colormode=xy:0.458,0.41
+light-light-on-xy	graphics/light/light.grph	320x320	0	light	state/on=1 state/bri=128 state/colormode=xy:0.458,0.41
+light-light-on-ct	graphics/light/light.grph	320x320	0	light	state/on=1 state/bri=254 state/colormode=ct:175
+light-light-on-hs	graphics/light/light.grph	320x320	0	light	state/on=1 state/bri=220 state/colormode=hs:49000,200
+light-light-rising	graphics/light/light.grph	320x320	150	light	state/bri=200 state/on=0 state/on=1
+light-light-falling	graphics/light/light.grph	320x320	220	light	state/bri=200 state/on=1 state/on=0
 sensor-motion-seen	graphics/sensor/motion.grph	320x320	0	light	state/presence=1 state/temperature=2150
 cover-venetian-blind-half	graphics/cover/venetian-blind.grph	320x320	0	light	state/lift=80 state/tilt=45
 plug-eu-meter-on	graphics/plug/eu-meter.grph	320x320	0	light	state/on=1 state/power=260

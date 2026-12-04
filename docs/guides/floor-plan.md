@@ -113,7 +113,7 @@ An instance of the library names its file and, in `"symbol"`, the symbol in it. 
 
 The door, the window and the sliding door, `opening/door`, `opening/window` and `opening/sliding-door`, have the symbols `door`, `window` and `sliding-door`, and the one input `state/open`. A contact sensor shows its state through the door or window it is linked to, in step 8.
 
-Use these marks, not the library's larger device pictures such as `light/bulb-e27`. The web app draws marks at a fixed size and lets the user drag them. A device linked to any other picture counts as not on the plan.
+Use these marks, not the library's larger device pictures such as `light/light`. The web app draws marks at a fixed size and lets the user drag them. A device linked to any other picture counts as not on the plan.
 
 Give every door, window and mark its own `id`, and never change it. Step 8 links each device to its instance by this id. The ids are the plan's own and have nothing to do with the gateway's numbers for lights and sensors. Furniture needs no id.
 

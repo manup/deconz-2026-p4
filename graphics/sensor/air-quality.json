@@ -1,247 +1,290 @@
 {
   "grph": 0,
   "points": {
-    "case.a": [-20, -36], "case.b": [20, -36], "case.bc": [20, -29], "case.c": [27, -29], "case.d": [27, 29],
-    "case.dc": [20, 29], "case.e": [20, 36], "case.f": [-20, 36], "case.fc": [-20, 29], "case.g": [-27, 29],
-    "case.h": [-27, -29], "case.hc": [-20, -29], "grille-0a": [-14, -31], "grille-0b": [14, -31],
-    "grille-1a": [-12.4, -28.8], "grille-1b": [12.4, -28.8], "grille-2a": [-14, -26.6], "grille-2b": [14, -26.6],
-    "grille-3a": [-12.4, -24.4], "grille-3b": [12.4, -24.4], "grille-4a": [-14, -22.2], "grille-4b": [14, -22.2],
-    "screen.a": [-17.6, -18.5], "screen.b": [17.6, -18.5], "screen.bc": [17.6, -15.1], "screen.c": [21, -15.1],
-    "screen.d": [21, 26.6], "screen.dc": [17.6, 26.6], "screen.e": [17.6, 30], "screen.f": [-17.6, 30],
-    "screen.fc": [-17.6, 26.6], "screen.g": [-21, 26.6], "screen.h": [-21, -15.1], "screen.hc": [-17.6, -15.1],
-    "t-name": [0, -15.2], "t-pm": [0, -10], "t-unit": [0, 4.5], "rule.0": [-16, 12], "rule.1": [16, 12],
-    "band.c": [-12.5, 20.8], "band.s": [-10.4, 20.8], "t-word": [-8.2, 18], "label": [0, 42]
+    "roll.o": [0, 0], "haze.o": [0, -31], "case.a": [-21, -30], "case.b": [21, -30], "case.bc": [21, -21],
+    "case.c": [30, -21], "case.d": [30, 21], "case.dc": [21, 21], "case.e": [21, 30], "case.f": [-21, 30],
+    "case.fc": [-21, 21], "case.g": [-30, 21], "case.h": [-30, -21], "case.hc": [-21, -21],
+    "screen.a": [-20.5, -25], "screen.b": [20.5, -25], "screen.bc": [20.5, -20.5], "screen.c": [25, -20.5],
+    "screen.d": [25, 16.5], "screen.dc": [20.5, 16.5], "screen.e": [20.5, 21], "screen.f": [-20.5, 21],
+    "screen.fc": [-20.5, 16.5], "screen.g": [-25, 16.5], "screen.h": [-25, -20.5], "screen.hc": [-20.5, -20.5],
+    "ring-excellent.c": [-11, -10], "ring-excellent.s": [1.3, -10], "ring-good-base.c": [-11, -10],
+    "ring-good-base.s": [1.3, -10], "ring-good.c": [-11, -10], "ring-good.s": [1.3, -10],
+    "ring-moderate.c": [-11, -10], "ring-moderate.s": [1.3, -10], "ring-poor-base.c": [-11, -10],
+    "ring-poor-base.s": [1.3, -10], "ring-poor.c": [-11, -10], "ring-poor.s": [1.3, -10],
+    "ring-unhealthy.c": [-11, -10], "ring-unhealthy.s": [1.3, -10], "face.c": [-11, -10], "face.s": [-1.5, -10],
+    "eye-l.c": [-14.3, -12.4], "eye-l.s": [-13.15, -12.4], "eye-r.c": [-7.7, -12.4], "eye-r.s": [-6.55, -12.4],
+    "brow-l.o": [-16.3, -15.2], "brow-l.i": [-12.9, -15.2], "brow-r.i": [-9.1, -15.2], "brow-r.o": [-5.7, -15.2],
+    "mouth.l": [-15.6, -7.3], "mouth.r": [-6.4, -7.3], "mouth.c1": [-13.07, -2.7], "mouth.c2": [-8.93, -2.7],
+    "t-ppb": [14, -18], "t-unit": [14, -9], "label": [0, 34], "t-excellent": [0, 5.2], "t-good": [0, 11.7],
+    "t-moderate": [0, 18.2], "t-poor": [0, 24.7], "t-unhealthy": [0, 31.2], "word-clip.a": [-23, 4.3],
+    "word-clip.b": [23, 4.3], "word-clip.bc": [23, 5.3], "word-clip.c": [24, 5.3], "word-clip.d": [24, 9.9],
+    "word-clip.dc": [23, 9.9], "word-clip.e": [23, 10.9], "word-clip.f": [-23, 10.9], "word-clip.fc": [-23, 9.9],
+    "word-clip.g": [-24, 9.9], "word-clip.h": [-24, 5.3], "word-clip.hc": [-23, 5.3],
+    "seg-excellent.a": [-21.5, 13.3], "seg-excellent.b": [-15.3, 13.3], "seg-excellent.bc": [-15.3, 14.3],
+    "seg-excellent.c": [-14.3, 14.3], "seg-excellent.d": [-14.3, 14.9], "seg-excellent.dc": [-15.3, 14.9],
+    "seg-excellent.e": [-15.3, 15.9], "seg-excellent.f": [-21.5, 15.9], "seg-excellent.fc": [-21.5, 14.9],
+    "seg-excellent.g": [-22.5, 14.9], "seg-excellent.h": [-22.5, 14.3], "seg-excellent.hc": [-21.5, 14.3],
+    "seg-excellent-edge.a": [-21.5, 13.3], "seg-excellent-edge.b": [-15.3, 13.3],
+    "seg-excellent-edge.bc": [-15.3, 14.3], "seg-excellent-edge.c": [-14.3, 14.3],
+    "seg-excellent-edge.d": [-14.3, 14.9], "seg-excellent-edge.dc": [-15.3, 14.9],
+    "seg-excellent-edge.e": [-15.3, 15.9], "seg-excellent-edge.f": [-21.5, 15.9],
+    "seg-excellent-edge.fc": [-21.5, 14.9], "seg-excellent-edge.g": [-22.5, 14.9],
+    "seg-excellent-edge.h": [-22.5, 14.3], "seg-excellent-edge.hc": [-21.5, 14.3],
+    "seg-good-base.a": [-12.3, 13.3], "seg-good-base.b": [-6.1, 13.3], "seg-good-base.bc": [-6.1, 14.3],
+    "seg-good-base.c": [-5.1, 14.3], "seg-good-base.d": [-5.1, 14.9], "seg-good-base.dc": [-6.1, 14.9],
+    "seg-good-base.e": [-6.1, 15.9], "seg-good-base.f": [-12.3, 15.9], "seg-good-base.fc": [-12.3, 14.9],
+    "seg-good-base.g": [-13.3, 14.9], "seg-good-base.h": [-13.3, 14.3], "seg-good-base.hc": [-12.3, 14.3],
+    "seg-good.a": [-12.3, 13.3], "seg-good.b": [-6.1, 13.3], "seg-good.bc": [-6.1, 14.3],
+    "seg-good.c": [-5.1, 14.3], "seg-good.d": [-5.1, 14.9], "seg-good.dc": [-6.1, 14.9],
+    "seg-good.e": [-6.1, 15.9], "seg-good.f": [-12.3, 15.9], "seg-good.fc": [-12.3, 14.9],
+    "seg-good.g": [-13.3, 14.9], "seg-good.h": [-13.3, 14.3], "seg-good.hc": [-12.3, 14.3],
+    "seg-good-edge.a": [-12.3, 13.3], "seg-good-edge.b": [-6.1, 13.3], "seg-good-edge.bc": [-6.1, 14.3],
+    "seg-good-edge.c": [-5.1, 14.3], "seg-good-edge.d": [-5.1, 14.9], "seg-good-edge.dc": [-6.1, 14.9],
+    "seg-good-edge.e": [-6.1, 15.9], "seg-good-edge.f": [-12.3, 15.9], "seg-good-edge.fc": [-12.3, 14.9],
+    "seg-good-edge.g": [-13.3, 14.9], "seg-good-edge.h": [-13.3, 14.3], "seg-good-edge.hc": [-12.3, 14.3],
+    "seg-moderate.a": [-3.1, 13.3], "seg-moderate.b": [3.1, 13.3], "seg-moderate.bc": [3.1, 14.3],
+    "seg-moderate.c": [4.1, 14.3], "seg-moderate.d": [4.1, 14.9], "seg-moderate.dc": [3.1, 14.9],
+    "seg-moderate.e": [3.1, 15.9], "seg-moderate.f": [-3.1, 15.9], "seg-moderate.fc": [-3.1, 14.9],
+    "seg-moderate.g": [-4.1, 14.9], "seg-moderate.h": [-4.1, 14.3], "seg-moderate.hc": [-3.1, 14.3],
+    "seg-moderate-edge.a": [-3.1, 13.3], "seg-moderate-edge.b": [3.1, 13.3], "seg-moderate-edge.bc": [3.1, 14.3],
+    "seg-moderate-edge.c": [4.1, 14.3], "seg-moderate-edge.d": [4.1, 14.9], "seg-moderate-edge.dc": [3.1, 14.9],
+    "seg-moderate-edge.e": [3.1, 15.9], "seg-moderate-edge.f": [-3.1, 15.9],
+    "seg-moderate-edge.fc": [-3.1, 14.9], "seg-moderate-edge.g": [-4.1, 14.9],
+    "seg-moderate-edge.h": [-4.1, 14.3], "seg-moderate-edge.hc": [-3.1, 14.3], "seg-poor-base.a": [6.1, 13.3],
+    "seg-poor-base.b": [12.3, 13.3], "seg-poor-base.bc": [12.3, 14.3], "seg-poor-base.c": [13.3, 14.3],
+    "seg-poor-base.d": [13.3, 14.9], "seg-poor-base.dc": [12.3, 14.9], "seg-poor-base.e": [12.3, 15.9],
+    "seg-poor-base.f": [6.1, 15.9], "seg-poor-base.fc": [6.1, 14.9], "seg-poor-base.g": [5.1, 14.9],
+    "seg-poor-base.h": [5.1, 14.3], "seg-poor-base.hc": [6.1, 14.3], "seg-poor.a": [6.1, 13.3],
+    "seg-poor.b": [12.3, 13.3], "seg-poor.bc": [12.3, 14.3], "seg-poor.c": [13.3, 14.3],
+    "seg-poor.d": [13.3, 14.9], "seg-poor.dc": [12.3, 14.9], "seg-poor.e": [12.3, 15.9],
+    "seg-poor.f": [6.1, 15.9], "seg-poor.fc": [6.1, 14.9], "seg-poor.g": [5.1, 14.9], "seg-poor.h": [5.1, 14.3],
+    "seg-poor.hc": [6.1, 14.3], "seg-poor-edge.a": [6.1, 13.3], "seg-poor-edge.b": [12.3, 13.3],
+    "seg-poor-edge.bc": [12.3, 14.3], "seg-poor-edge.c": [13.3, 14.3], "seg-poor-edge.d": [13.3, 14.9],
+    "seg-poor-edge.dc": [12.3, 14.9], "seg-poor-edge.e": [12.3, 15.9], "seg-poor-edge.f": [6.1, 15.9],
+    "seg-poor-edge.fc": [6.1, 14.9], "seg-poor-edge.g": [5.1, 14.9], "seg-poor-edge.h": [5.1, 14.3],
+    "seg-poor-edge.hc": [6.1, 14.3], "seg-unhealthy.a": [15.3, 13.3], "seg-unhealthy.b": [21.5, 13.3],
+    "seg-unhealthy.bc": [21.5, 14.3], "seg-unhealthy.c": [22.5, 14.3], "seg-unhealthy.d": [22.5, 14.9],
+    "seg-unhealthy.dc": [21.5, 14.9], "seg-unhealthy.e": [21.5, 15.9], "seg-unhealthy.f": [15.3, 15.9],
+    "seg-unhealthy.fc": [15.3, 14.9], "seg-unhealthy.g": [14.3, 14.9], "seg-unhealthy.h": [14.3, 14.3],
+    "seg-unhealthy.hc": [15.3, 14.3], "seg-unhealthy-edge.a": [15.3, 13.3], "seg-unhealthy-edge.b": [21.5, 13.3],
+    "seg-unhealthy-edge.bc": [21.5, 14.3], "seg-unhealthy-edge.c": [22.5, 14.3],
+    "seg-unhealthy-edge.d": [22.5, 14.9], "seg-unhealthy-edge.dc": [21.5, 14.9],
+    "seg-unhealthy-edge.e": [21.5, 15.9], "seg-unhealthy-edge.f": [15.3, 15.9],
+    "seg-unhealthy-edge.fc": [15.3, 14.9], "seg-unhealthy-edge.g": [14.3, 14.9],
+    "seg-unhealthy-edge.h": [14.3, 14.3], "seg-unhealthy-edge.hc": [15.3, 14.3], "knob.c": [-21.3, 14.6],
+    "knob.s": [-19.3, 14.6], "speck-0.o": [-21, 0], "speck-0.c": [0, 0], "speck-0.s": [1.1, 0],
+    "speck-1.o": [-13, 0], "speck-1.c": [0, 0], "speck-1.s": [0.7, 0], "speck-2.o": [-6, 0], "speck-2.c": [0, 0],
+    "speck-2.s": [1.4, 0], "speck-3.o": [2, 0], "speck-3.c": [0, 0], "speck-3.s": [0.9, 0], "speck-4.o": [9, 0],
+    "speck-4.c": [0, 0], "speck-4.s": [1.2, 0], "speck-5.o": [16, 0], "speck-5.c": [0, 0],
+    "speck-5.s": [0.75, 0], "speck-6.o": [22, 0], "speck-6.c": [0, 0], "speck-6.s": [1, 0]
   },
   "styles": {
     "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "screen": {"width": 0.6, "stroke": 2, "fill": 9, "fillKind": "solid", "cap": "round", "join": "round"},
     "detail": {"width": 0.6, "stroke": 2, "cap": "round", "join": "round"},
-    "detail-fill": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
-    "fine": {"width": 0.45, "stroke": 3, "cap": "round", "join": "round"},
     "none": {"fillKind": "none", "line": "none"},
-    "band-good": {"width": 0.5, "stroke": 6, "fill": 6, "fillKind": "solid"},
-    "band-moderate": {"width": 0.5, "stroke": 7, "fill": 7, "fillKind": "solid"},
-    "band-poor": {"width": 0.5, "stroke": 8, "fill": 8, "fillKind": "solid"}
+    "page": {"fill": 4, "fillKind": "solid", "line": "none"},
+    "excellent": {"fill": 6, "fillKind": "solid", "line": "none"},
+    "good": {"fill": 6, "fillKind": "hatched", "line": "none"},
+    "moderate": {"fill": 5, "fillKind": "solid", "line": "none"},
+    "poor": {"fill": 8, "fillKind": "hatched", "line": "none"},
+    "unhealthy": {"fill": 8, "fillKind": "solid", "line": "none"},
+    "face": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid"},
+    "feature": {"width": 1.1, "stroke": 1, "cap": "round", "join": "round"},
+    "eye": {"fill": 1, "fillKind": "solid", "line": "none"},
+    "segment": {"width": 0.4, "stroke": 2, "cap": "round", "join": "round"},
+    "knob": {"width": 0.7, "stroke": 1, "fill": 4, "fillKind": "solid"},
+    "speck": {"width": 0.5, "stroke": 2, "cap": "round"}
   },
   "textStyles": {
-    "value": {"size": 5.2, "colour": 2, "weight": 500, "align": "centre"},
-    "big": {"size": 12, "colour": 1, "weight": 600, "align": "centre"},
-    "unit": {"size": 3.9, "colour": 2, "weight": 500, "align": "centre"},
-    "word": {"size": 4.4, "colour": 1, "weight": 600, "align": "left"}
+    "big": {"size": 7, "colour": 1, "weight": 600, "align": "centre"},
+    "unit": {"size": 3.2, "colour": 2, "weight": 500, "align": "centre"},
+    "word": {"size": 4.4, "colour": 1, "weight": 600, "align": "centre"},
+    "value": {"size": 5.2, "colour": 2, "weight": 500, "align": "centre"}
   },
   "groups": {
-    "sensor": {"symbol": true}
+    "sensor": {"symbol": true},
+    "aura-excellent": {"parent": "sensor", "order": 10, "opacity": 1},
+    "aura-good": {"parent": "sensor", "order": 11, "opacity": 0},
+    "aura-moderate": {"parent": "sensor", "order": 12, "opacity": 0},
+    "aura-poor": {"parent": "sensor", "order": 13, "opacity": 0},
+    "aura-unhealthy": {"parent": "sensor", "order": 14, "opacity": 0},
+    "words": {"parent": "sensor", "clip": "word-clip", "order": 30},
+    "roll": {"parent": "words", "origin": "roll.o"},
+    "brows-g": {"parent": "sensor", "order": 22, "opacity": 0},
+    "haze": {"parent": "sensor", "origin": "haze.o", "order": 40, "opacity": 0},
+    "voc-reading": {"parent": "sensor", "order": 25},
+    "pm-reading": {"parent": "sensor", "order": 25, "opacity": 0},
+    "pm-line": {"parent": "sensor", "order": 41, "opacity": 0},
+    "pm-line-g": {"parent": "pm-line"},
+    "speck-0": {"parent": "haze", "origin": "speck-0.o", "opacity": 0},
+    "speck-1": {"parent": "haze", "origin": "speck-1.o", "opacity": 0},
+    "speck-2": {"parent": "haze", "origin": "speck-2.o", "opacity": 0},
+    "speck-3": {"parent": "haze", "origin": "speck-3.o", "opacity": 0},
+    "speck-4": {"parent": "haze", "origin": "speck-4.o", "opacity": 0},
+    "speck-5": {"parent": "haze", "origin": "speck-5.o", "opacity": 0},
+    "speck-6": {"parent": "haze", "origin": "speck-6.o", "opacity": 0}
   },
   "paths": {
     "case": {"group": "sensor", "style": "body", "closed": true, "start": "case.a", "segments": [["line", "case.b"], ["arc", "case.c", "case.bc"], ["line", "case.d"], ["arc", "case.e", "case.dc"], ["line", "case.f"], ["arc", "case.g", "case.fc"], ["line", "case.h"], ["arc", "case.a", "case.hc"]]},
-    "grille": {"group": "sensor", "style": "detail", "order": 1, "start": "grille-0a", "segments": [["line", "grille-0b"], ["move", "grille-1a"], ["line", "grille-1b"], ["move", "grille-2a"], ["line", "grille-2b"], ["move", "grille-3a"], ["line", "grille-3b"], ["move", "grille-4a"], ["line", "grille-4b"]]},
-    "screen": {"group": "sensor", "style": "detail-fill", "closed": true, "order": 2, "start": "screen.a", "segments": [["line", "screen.b"], ["arc", "screen.c", "screen.bc"], ["line", "screen.d"], ["arc", "screen.e", "screen.dc"], ["line", "screen.f"], ["arc", "screen.g", "screen.fc"], ["line", "screen.h"], ["arc", "screen.a", "screen.hc"]]},
-    "rule": {"group": "sensor", "style": "fine", "order": 3, "start": "rule.0", "segments": [["line", "rule.1"]]},
-    "band": {"group": "sensor", "style": "band-good", "order": 3, "start": "band.s", "segments": [["circle", "band.c"]]}
+    "screen": {"group": "sensor", "style": "screen", "closed": true, "order": 1, "start": "screen.a", "segments": [["line", "screen.b"], ["arc", "screen.c", "screen.bc"], ["line", "screen.d"], ["arc", "screen.e", "screen.dc"], ["line", "screen.f"], ["arc", "screen.g", "screen.fc"], ["line", "screen.h"], ["arc", "screen.a", "screen.hc"]]},
+    "ring-excellent": {"group": "aura-excellent", "style": "excellent", "order": 1, "start": "ring-excellent.s", "segments": [["circle", "ring-excellent.c"]]},
+    "ring-good-base": {"group": "aura-good", "style": "page", "start": "ring-good-base.s", "segments": [["circle", "ring-good-base.c"]]},
+    "ring-good": {"group": "aura-good", "style": "good", "order": 1, "start": "ring-good.s", "segments": [["circle", "ring-good.c"]]},
+    "ring-moderate": {"group": "aura-moderate", "style": "moderate", "order": 1, "start": "ring-moderate.s", "segments": [["circle", "ring-moderate.c"]]},
+    "ring-poor-base": {"group": "aura-poor", "style": "page", "start": "ring-poor-base.s", "segments": [["circle", "ring-poor-base.c"]]},
+    "ring-poor": {"group": "aura-poor", "style": "poor", "order": 1, "start": "ring-poor.s", "segments": [["circle", "ring-poor.c"]]},
+    "ring-unhealthy": {"group": "aura-unhealthy", "style": "unhealthy", "order": 1, "start": "ring-unhealthy.s", "segments": [["circle", "ring-unhealthy.c"]]},
+    "face": {"group": "sensor", "style": "face", "order": 20, "start": "face.s", "segments": [["circle", "face.c"]]},
+    "eye-l": {"group": "sensor", "style": "eye", "order": 21, "start": "eye-l.s", "segments": [["circle", "eye-l.c"]]},
+    "eye-r": {"group": "sensor", "style": "eye", "order": 21, "start": "eye-r.s", "segments": [["circle", "eye-r.c"]]},
+    "brows": {"group": "brows-g", "style": "feature", "start": "brow-l.o", "segments": [["line", "brow-l.i"], ["move", "brow-r.i"], ["line", "brow-r.o"]]},
+    "mouth": {"group": "sensor", "style": "feature", "order": 21, "start": "mouth.l", "segments": [["cubic", "mouth.c1", "mouth.c2", "mouth.r"]]},
+    "word-clip": {"group": "sensor", "style": "none", "closed": true, "order": 29, "start": "word-clip.a", "segments": [["line", "word-clip.b"], ["arc", "word-clip.c", "word-clip.bc"], ["line", "word-clip.d"], ["arc", "word-clip.e", "word-clip.dc"], ["line", "word-clip.f"], ["arc", "word-clip.g", "word-clip.fc"], ["line", "word-clip.h"], ["arc", "word-clip.a", "word-clip.hc"]]},
+    "seg-excellent": {"group": "sensor", "style": "excellent", "closed": true, "order": 27, "start": "seg-excellent.a", "segments": [["line", "seg-excellent.b"], ["arc", "seg-excellent.c", "seg-excellent.bc"], ["line", "seg-excellent.d"], ["arc", "seg-excellent.e", "seg-excellent.dc"], ["line", "seg-excellent.f"], ["arc", "seg-excellent.g", "seg-excellent.fc"], ["line", "seg-excellent.h"], ["arc", "seg-excellent.a", "seg-excellent.hc"]]},
+    "seg-excellent-edge": {"group": "sensor", "style": "segment", "closed": true, "order": 28, "start": "seg-excellent-edge.a", "segments": [["line", "seg-excellent-edge.b"], ["arc", "seg-excellent-edge.c", "seg-excellent-edge.bc"], ["line", "seg-excellent-edge.d"], ["arc", "seg-excellent-edge.e", "seg-excellent-edge.dc"], ["line", "seg-excellent-edge.f"], ["arc", "seg-excellent-edge.g", "seg-excellent-edge.fc"], ["line", "seg-excellent-edge.h"], ["arc", "seg-excellent-edge.a", "seg-excellent-edge.hc"]]},
+    "seg-good-base": {"group": "sensor", "style": "page", "closed": true, "order": 26, "start": "seg-good-base.a", "segments": [["line", "seg-good-base.b"], ["arc", "seg-good-base.c", "seg-good-base.bc"], ["line", "seg-good-base.d"], ["arc", "seg-good-base.e", "seg-good-base.dc"], ["line", "seg-good-base.f"], ["arc", "seg-good-base.g", "seg-good-base.fc"], ["line", "seg-good-base.h"], ["arc", "seg-good-base.a", "seg-good-base.hc"]]},
+    "seg-good": {"group": "sensor", "style": "good", "closed": true, "order": 27, "start": "seg-good.a", "segments": [["line", "seg-good.b"], ["arc", "seg-good.c", "seg-good.bc"], ["line", "seg-good.d"], ["arc", "seg-good.e", "seg-good.dc"], ["line", "seg-good.f"], ["arc", "seg-good.g", "seg-good.fc"], ["line", "seg-good.h"], ["arc", "seg-good.a", "seg-good.hc"]]},
+    "seg-good-edge": {"group": "sensor", "style": "segment", "closed": true, "order": 28, "start": "seg-good-edge.a", "segments": [["line", "seg-good-edge.b"], ["arc", "seg-good-edge.c", "seg-good-edge.bc"], ["line", "seg-good-edge.d"], ["arc", "seg-good-edge.e", "seg-good-edge.dc"], ["line", "seg-good-edge.f"], ["arc", "seg-good-edge.g", "seg-good-edge.fc"], ["line", "seg-good-edge.h"], ["arc", "seg-good-edge.a", "seg-good-edge.hc"]]},
+    "seg-moderate": {"group": "sensor", "style": "moderate", "closed": true, "order": 27, "start": "seg-moderate.a", "segments": [["line", "seg-moderate.b"], ["arc", "seg-moderate.c", "seg-moderate.bc"], ["line", "seg-moderate.d"], ["arc", "seg-moderate.e", "seg-moderate.dc"], ["line", "seg-moderate.f"], ["arc", "seg-moderate.g", "seg-moderate.fc"], ["line", "seg-moderate.h"], ["arc", "seg-moderate.a", "seg-moderate.hc"]]},
+    "seg-moderate-edge": {"group": "sensor", "style": "segment", "closed": true, "order": 28, "start": "seg-moderate-edge.a", "segments": [["line", "seg-moderate-edge.b"], ["arc", "seg-moderate-edge.c", "seg-moderate-edge.bc"], ["line", "seg-moderate-edge.d"], ["arc", "seg-moderate-edge.e", "seg-moderate-edge.dc"], ["line", "seg-moderate-edge.f"], ["arc", "seg-moderate-edge.g", "seg-moderate-edge.fc"], ["line", "seg-moderate-edge.h"], ["arc", "seg-moderate-edge.a", "seg-moderate-edge.hc"]]},
+    "seg-poor-base": {"group": "sensor", "style": "page", "closed": true, "order": 26, "start": "seg-poor-base.a", "segments": [["line", "seg-poor-base.b"], ["arc", "seg-poor-base.c", "seg-poor-base.bc"], ["line", "seg-poor-base.d"], ["arc", "seg-poor-base.e", "seg-poor-base.dc"], ["line", "seg-poor-base.f"], ["arc", "seg-poor-base.g", "seg-poor-base.fc"], ["line", "seg-poor-base.h"], ["arc", "seg-poor-base.a", "seg-poor-base.hc"]]},
+    "seg-poor": {"group": "sensor", "style": "poor", "closed": true, "order": 27, "start": "seg-poor.a", "segments": [["line", "seg-poor.b"], ["arc", "seg-poor.c", "seg-poor.bc"], ["line", "seg-poor.d"], ["arc", "seg-poor.e", "seg-poor.dc"], ["line", "seg-poor.f"], ["arc", "seg-poor.g", "seg-poor.fc"], ["line", "seg-poor.h"], ["arc", "seg-poor.a", "seg-poor.hc"]]},
+    "seg-poor-edge": {"group": "sensor", "style": "segment", "closed": true, "order": 28, "start": "seg-poor-edge.a", "segments": [["line", "seg-poor-edge.b"], ["arc", "seg-poor-edge.c", "seg-poor-edge.bc"], ["line", "seg-poor-edge.d"], ["arc", "seg-poor-edge.e", "seg-poor-edge.dc"], ["line", "seg-poor-edge.f"], ["arc", "seg-poor-edge.g", "seg-poor-edge.fc"], ["line", "seg-poor-edge.h"], ["arc", "seg-poor-edge.a", "seg-poor-edge.hc"]]},
+    "seg-unhealthy": {"group": "sensor", "style": "unhealthy", "closed": true, "order": 27, "start": "seg-unhealthy.a", "segments": [["line", "seg-unhealthy.b"], ["arc", "seg-unhealthy.c", "seg-unhealthy.bc"], ["line", "seg-unhealthy.d"], ["arc", "seg-unhealthy.e", "seg-unhealthy.dc"], ["line", "seg-unhealthy.f"], ["arc", "seg-unhealthy.g", "seg-unhealthy.fc"], ["line", "seg-unhealthy.h"], ["arc", "seg-unhealthy.a", "seg-unhealthy.hc"]]},
+    "seg-unhealthy-edge": {"group": "sensor", "style": "segment", "closed": true, "order": 28, "start": "seg-unhealthy-edge.a", "segments": [["line", "seg-unhealthy-edge.b"], ["arc", "seg-unhealthy-edge.c", "seg-unhealthy-edge.bc"], ["line", "seg-unhealthy-edge.d"], ["arc", "seg-unhealthy-edge.e", "seg-unhealthy-edge.dc"], ["line", "seg-unhealthy-edge.f"], ["arc", "seg-unhealthy-edge.g", "seg-unhealthy-edge.fc"], ["line", "seg-unhealthy-edge.h"], ["arc", "seg-unhealthy-edge.a", "seg-unhealthy-edge.hc"]]},
+    "knob": {"group": "sensor", "style": "knob", "order": 31, "start": "knob.s", "segments": [["circle", "knob.c"]]},
+    "dot-0": {"group": "speck-0", "style": "speck", "start": "speck-0.s", "segments": [["circle", "speck-0.c"]]},
+    "dot-1": {"group": "speck-1", "style": "speck", "start": "speck-1.s", "segments": [["circle", "speck-1.c"]]},
+    "dot-2": {"group": "speck-2", "style": "speck", "start": "speck-2.s", "segments": [["circle", "speck-2.c"]]},
+    "dot-3": {"group": "speck-3", "style": "speck", "start": "speck-3.s", "segments": [["circle", "speck-3.c"]]},
+    "dot-4": {"group": "speck-4", "style": "speck", "start": "speck-4.s", "segments": [["circle", "speck-4.c"]]},
+    "dot-5": {"group": "speck-5", "style": "speck", "start": "speck-5.s", "segments": [["circle", "speck-5.c"]]},
+    "dot-6": {"group": "speck-6", "style": "speck", "start": "speck-6.s", "segments": [["circle", "speck-6.c"]]}
   },
   "texts": {
-    "name": {"group": "sensor", "style": "unit", "at": "t-name", "text": "PM2.5", "order": 3},
-    "pm": {"group": "sensor", "style": "big", "at": "t-pm", "text": "{}", "input": "state/pm2_5", "divisor": 1, "decimals": 0, "order": 3},
-    "unit": {"group": "sensor", "style": "unit", "at": "t-unit", "text": "µg/m³", "order": 3},
-    "good": {"group": "sensor", "style": "word", "at": "t-word", "text": "good", "order": 3},
-    "moderate": {"group": "sensor", "style": "word", "at": "t-word", "text": "moderate", "order": 3},
-    "poor": {"group": "sensor", "style": "word", "at": "t-word", "text": "poor", "order": 3},
-    "voc": {"group": "sensor", "style": "value", "at": "label", "text": "tVOC {} ppb", "input": "state/airqualityppb", "divisor": 1, "decimals": 0}
+    "ppb": {"group": "voc-reading", "style": "big", "at": "t-ppb", "text": "{}", "input": "state/airqualityppb", "divisor": 1, "decimals": 0},
+    "ppb-unit": {"group": "voc-reading", "style": "unit", "at": "t-unit", "text": "ppb tVOC"},
+    "pm-big": {"group": "pm-reading", "style": "big", "at": "t-ppb", "text": "{}", "input": "state/pm2_5", "divisor": 1, "decimals": 0},
+    "pm-unit": {"group": "pm-reading", "style": "unit", "at": "t-unit", "text": "µg/m³ PM2.5"},
+    "word-excellent": {"group": "roll", "style": "word", "at": "t-excellent", "text": "excellent"},
+    "word-good": {"group": "roll", "style": "word", "at": "t-good", "text": "good"},
+    "word-moderate": {"group": "roll", "style": "word", "at": "t-moderate", "text": "moderate"},
+    "word-poor": {"group": "roll", "style": "word", "at": "t-poor", "text": "poor"},
+    "word-unhealthy": {"group": "roll", "style": "word", "at": "t-unhealthy", "text": "unhealthy"},
+    "pm": {"group": "pm-line-g", "style": "value", "at": "label", "text": "PM2.5 {} µg/m³", "input": "state/pm2_5", "divisor": 1, "decimals": 0}
   },
   "symbols": {
     "air-quality": {
       "root": "sensor",
       "inputs": {
-        "state/pm2_5": {
-          "kind": "number",
-          "min": 0,
-          "max": 500,
-          "initial": 0
-        },
-        "state/airqualityppb": {
-          "kind": "number",
-          "min": 0,
-          "max": 5000,
-          "initial": 0
-        }
+        "state/pm2_5": {"kind": "number", "min": 0, "max": 500, "initial": 0},
+        "state/airqualityppb": {"kind": "number", "min": 0, "max": 5000, "initial": 0}
       },
       "timelines": {
-        "good": {
-          "length": 1,
-          "tracks": [
-            [
-              "band",
-              "style",
-              [
-                [
-                  0,
-                  "band-good"
-                ]
-              ]
-            ],
-            [
-              "good",
-              "visible",
-              [
-                [
-                  0,
-                  1
-                ]
-              ]
-            ],
-            [
-              "moderate",
-              "visible",
-              [
-                [
-                  0,
-                  0
-                ]
-              ]
-            ],
-            [
-              "poor",
-              "visible",
-              [
-                [
-                  0,
-                  0
-                ]
-              ]
-            ]
-          ]
-        },
-        "moderate": {
-          "length": 1,
-          "tracks": [
-            [
-              "band",
-              "style",
-              [
-                [
-                  0,
-                  "band-moderate"
-                ]
-              ]
-            ],
-            [
-              "good",
-              "visible",
-              [
-                [
-                  0,
-                  0
-                ]
-              ]
-            ],
-            [
-              "moderate",
-              "visible",
-              [
-                [
-                  0,
-                  1
-                ]
-              ]
-            ],
-            [
-              "poor",
-              "visible",
-              [
-                [
-                  0,
-                  0
-                ]
-              ]
-            ]
-          ]
-        },
-        "poor": {
-          "length": 1,
-          "tracks": [
-            [
-              "band",
-              "style",
-              [
-                [
-                  0,
-                  "band-poor"
-                ]
-              ]
-            ],
-            [
-              "good",
-              "visible",
-              [
-                [
-                  0,
-                  0
-                ]
-              ]
-            ],
-            [
-              "moderate",
-              "visible",
-              [
-                [
-                  0,
-                  0
-                ]
-              ]
-            ],
-            [
-              "poor",
-              "visible",
-              [
-                [
-                  0,
-                  1
-                ]
-              ]
-            ]
-          ]
-        }
+        "level": {"length": 5000, "tracks": [
+          ["aura-good", "opacity", [[0, 0], [65, 0, "cubic", [0.42, 0, 0.58, 1]], [78, 1]]],
+          ["aura-moderate", "opacity", [[0, 0], [220, 0, "cubic", [0.42, 0, 0.58, 1]], [264, 1]]],
+          ["aura-poor", "opacity", [[0, 0], [660, 0, "cubic", [0.42, 0, 0.58, 1]], [792, 1]]],
+          ["aura-unhealthy", "opacity", [[0, 0], [2200, 0, "cubic", [0.42, 0, 0.58, 1]], [2640, 1]]],
+          ["mouth.l", "x", [[0, -15.6], [65, -15.6, "cubic", [0.42, 0, 0.58, 1]], [78, -15.2], [220, -15.2, "cubic", [0.42, 0, 0.58, 1]], [264, -14.8], [660, -14.8, "cubic", [0.42, 0, 0.58, 1]], [792, -14.6], [2200, -14.6, "cubic", [0.42, 0, 0.58, 1]], [2640, -14.4], [5000, -14.4]]],
+          ["mouth.r", "x", [[0, -6.4], [65, -6.4, "cubic", [0.42, 0, 0.58, 1]], [78, -6.8], [220, -6.8, "cubic", [0.42, 0, 0.58, 1]], [264, -7.2], [660, -7.2, "cubic", [0.42, 0, 0.58, 1]], [792, -7.4], [2200, -7.4, "cubic", [0.42, 0, 0.58, 1]], [2640, -7.6], [5000, -7.6]]],
+          ["mouth.l", "y", [[0, -7.3], [65, -7.3, "cubic", [0.42, 0, 0.58, 1]], [78, -6.6], [220, -6.6, "cubic", [0.42, 0, 0.58, 1]], [264, -6.2], [660, -6.2, "cubic", [0.42, 0, 0.58, 1]], [792, -5.4], [2200, -5.4, "cubic", [0.42, 0, 0.58, 1]], [2640, -4.8], [5000, -4.8]]],
+          ["mouth.r", "y", [[0, -7.3], [65, -7.3, "cubic", [0.42, 0, 0.58, 1]], [78, -6.6], [220, -6.6, "cubic", [0.42, 0, 0.58, 1]], [264, -6.2], [660, -6.2, "cubic", [0.42, 0, 0.58, 1]], [792, -5.4], [2200, -5.4, "cubic", [0.42, 0, 0.58, 1]], [2640, -4.8], [5000, -4.8]]],
+          ["mouth.c1", "x", [[0, -13.07], [65, -13.07, "cubic", [0.42, 0, 0.58, 1]], [78, -12.89], [220, -12.89, "cubic", [0.42, 0, 0.58, 1]], [264, -12.71], [660, -12.71, "cubic", [0.42, 0, 0.58, 1]], [792, -12.62], [2200, -12.62, "cubic", [0.42, 0, 0.58, 1]], [2640, -12.53], [5000, -12.53]]],
+          ["mouth.c2", "x", [[0, -8.93], [65, -8.93, "cubic", [0.42, 0, 0.58, 1]], [78, -9.11], [220, -9.11, "cubic", [0.42, 0, 0.58, 1]], [264, -9.29], [660, -9.29, "cubic", [0.42, 0, 0.58, 1]], [792, -9.38], [2200, -9.38, "cubic", [0.42, 0, 0.58, 1]], [2640, -9.47], [5000, -9.47]]],
+          ["mouth.c1", "y", [[0, -2.7], [65, -2.7, "cubic", [0.42, 0, 0.58, 1]], [78, -4], [220, -4, "cubic", [0.42, 0, 0.58, 1]], [264, -6.2], [660, -6.2, "cubic", [0.42, 0, 0.58, 1]], [792, -7.4], [2200, -7.4, "cubic", [0.42, 0, 0.58, 1]], [2640, -8.4], [5000, -8.4]]],
+          ["mouth.c2", "y", [[0, -2.7], [65, -2.7, "cubic", [0.42, 0, 0.58, 1]], [78, -4], [220, -4, "cubic", [0.42, 0, 0.58, 1]], [264, -6.2], [660, -6.2, "cubic", [0.42, 0, 0.58, 1]], [792, -7.4], [2200, -7.4, "cubic", [0.42, 0, 0.58, 1]], [2640, -8.4], [5000, -8.4]]],
+          ["brows-g", "opacity", [[0, 0], [65, 0, "cubic", [0.42, 0, 0.58, 1]], [78, 0], [220, 0, "cubic", [0.42, 0, 0.58, 1]], [264, 0], [660, 0, "cubic", [0.42, 0, 0.58, 1]], [792, 1], [2200, 1, "cubic", [0.42, 0, 0.58, 1]], [2640, 1], [5000, 1]]],
+          ["brow-l.i", "y", [[0, -15.2], [65, -15.2, "cubic", [0.42, 0, 0.58, 1]], [78, -15.2], [220, -15.2, "cubic", [0.42, 0, 0.58, 1]], [264, -15.2], [660, -15.2, "cubic", [0.42, 0, 0.58, 1]], [792, -16], [2200, -16, "cubic", [0.42, 0, 0.58, 1]], [2640, -16.6], [5000, -16.6]]],
+          ["brow-r.i", "y", [[0, -15.2], [65, -15.2, "cubic", [0.42, 0, 0.58, 1]], [78, -15.2], [220, -15.2, "cubic", [0.42, 0, 0.58, 1]], [264, -15.2], [660, -15.2, "cubic", [0.42, 0, 0.58, 1]], [792, -16], [2200, -16, "cubic", [0.42, 0, 0.58, 1]], [2640, -16.6], [5000, -16.6]]],
+          ["brow-l.o", "y", [[0, -15.2], [65, -15.2, "cubic", [0.42, 0, 0.58, 1]], [78, -15.2], [220, -15.2, "cubic", [0.42, 0, 0.58, 1]], [264, -15.2], [660, -15.2, "cubic", [0.42, 0, 0.58, 1]], [792, -14.8], [2200, -14.8, "cubic", [0.42, 0, 0.58, 1]], [2640, -14.4], [5000, -14.4]]],
+          ["brow-r.o", "y", [[0, -15.2], [65, -15.2, "cubic", [0.42, 0, 0.58, 1]], [78, -15.2], [220, -15.2, "cubic", [0.42, 0, 0.58, 1]], [264, -15.2], [660, -15.2, "cubic", [0.42, 0, 0.58, 1]], [792, -14.8], [2200, -14.8, "cubic", [0.42, 0, 0.58, 1]], [2640, -14.4], [5000, -14.4]]],
+          ["roll.o", "y", [[0, 0], [65, 0, "cubic", [0.42, 0, 0.58, 1]], [66, -6.5], [220, -6.5, "cubic", [0.42, 0, 0.58, 1]], [221, -13], [660, -13, "cubic", [0.42, 0, 0.58, 1]], [661, -19.5], [2200, -19.5, "cubic", [0.42, 0, 0.58, 1]], [2201, -26], [5000, -26]]],
+          ["haze", "opacity", [[0, 0], [660, 0, "cubic", [0.42, 0, 0.58, 1]], [792, 0.6, "cubic", [0.42, 0, 0.58, 1]], [2640, 1]]],
+          ["knob.c", "x", [[0, -21.3], [65, -13.8], [220, -4.6], [660, 4.6], [2200, 13.8], [5000, 21.3]]],
+          ["knob.s", "x", [[0, -19.3], [65, -11.8], [220, -2.6], [660, 6.6], [2200, 15.8], [5000, 23.3]]]
+        ]},
+        "pm-level": {"length": 500, "tracks": [
+          ["aura-good", "opacity", [[0, 0], [10, 0, "cubic", [0.42, 0, 0.58, 1]], [12, 1]]],
+          ["aura-moderate", "opacity", [[0, 0], [20, 0, "cubic", [0.42, 0, 0.58, 1]], [24, 1]]],
+          ["aura-poor", "opacity", [[0, 0], [25, 0, "cubic", [0.42, 0, 0.58, 1]], [30, 1]]],
+          ["aura-unhealthy", "opacity", [[0, 0], [50, 0, "cubic", [0.42, 0, 0.58, 1]], [60, 1]]],
+          ["mouth.l", "x", [[0, -15.6], [10, -15.6, "cubic", [0.42, 0, 0.58, 1]], [12, -15.2], [20, -15.2, "cubic", [0.42, 0, 0.58, 1]], [24, -14.8], [25, -14.8, "cubic", [0.42, 0, 0.58, 1]], [30, -14.6], [50, -14.6, "cubic", [0.42, 0, 0.58, 1]], [60, -14.4], [500, -14.4]]],
+          ["mouth.r", "x", [[0, -6.4], [10, -6.4, "cubic", [0.42, 0, 0.58, 1]], [12, -6.8], [20, -6.8, "cubic", [0.42, 0, 0.58, 1]], [24, -7.2], [25, -7.2, "cubic", [0.42, 0, 0.58, 1]], [30, -7.4], [50, -7.4, "cubic", [0.42, 0, 0.58, 1]], [60, -7.6], [500, -7.6]]],
+          ["mouth.l", "y", [[0, -7.3], [10, -7.3, "cubic", [0.42, 0, 0.58, 1]], [12, -6.6], [20, -6.6, "cubic", [0.42, 0, 0.58, 1]], [24, -6.2], [25, -6.2, "cubic", [0.42, 0, 0.58, 1]], [30, -5.4], [50, -5.4, "cubic", [0.42, 0, 0.58, 1]], [60, -4.8], [500, -4.8]]],
+          ["mouth.r", "y", [[0, -7.3], [10, -7.3, "cubic", [0.42, 0, 0.58, 1]], [12, -6.6], [20, -6.6, "cubic", [0.42, 0, 0.58, 1]], [24, -6.2], [25, -6.2, "cubic", [0.42, 0, 0.58, 1]], [30, -5.4], [50, -5.4, "cubic", [0.42, 0, 0.58, 1]], [60, -4.8], [500, -4.8]]],
+          ["mouth.c1", "x", [[0, -13.07], [10, -13.07, "cubic", [0.42, 0, 0.58, 1]], [12, -12.89], [20, -12.89, "cubic", [0.42, 0, 0.58, 1]], [24, -12.71], [25, -12.71, "cubic", [0.42, 0, 0.58, 1]], [30, -12.62], [50, -12.62, "cubic", [0.42, 0, 0.58, 1]], [60, -12.53], [500, -12.53]]],
+          ["mouth.c2", "x", [[0, -8.93], [10, -8.93, "cubic", [0.42, 0, 0.58, 1]], [12, -9.11], [20, -9.11, "cubic", [0.42, 0, 0.58, 1]], [24, -9.29], [25, -9.29, "cubic", [0.42, 0, 0.58, 1]], [30, -9.38], [50, -9.38, "cubic", [0.42, 0, 0.58, 1]], [60, -9.47], [500, -9.47]]],
+          ["mouth.c1", "y", [[0, -2.7], [10, -2.7, "cubic", [0.42, 0, 0.58, 1]], [12, -4], [20, -4, "cubic", [0.42, 0, 0.58, 1]], [24, -6.2], [25, -6.2, "cubic", [0.42, 0, 0.58, 1]], [30, -7.4], [50, -7.4, "cubic", [0.42, 0, 0.58, 1]], [60, -8.4], [500, -8.4]]],
+          ["mouth.c2", "y", [[0, -2.7], [10, -2.7, "cubic", [0.42, 0, 0.58, 1]], [12, -4], [20, -4, "cubic", [0.42, 0, 0.58, 1]], [24, -6.2], [25, -6.2, "cubic", [0.42, 0, 0.58, 1]], [30, -7.4], [50, -7.4, "cubic", [0.42, 0, 0.58, 1]], [60, -8.4], [500, -8.4]]],
+          ["brows-g", "opacity", [[0, 0], [10, 0, "cubic", [0.42, 0, 0.58, 1]], [12, 0], [20, 0, "cubic", [0.42, 0, 0.58, 1]], [24, 0], [25, 0, "cubic", [0.42, 0, 0.58, 1]], [30, 1], [50, 1, "cubic", [0.42, 0, 0.58, 1]], [60, 1], [500, 1]]],
+          ["brow-l.i", "y", [[0, -15.2], [10, -15.2, "cubic", [0.42, 0, 0.58, 1]], [12, -15.2], [20, -15.2, "cubic", [0.42, 0, 0.58, 1]], [24, -15.2], [25, -15.2, "cubic", [0.42, 0, 0.58, 1]], [30, -16], [50, -16, "cubic", [0.42, 0, 0.58, 1]], [60, -16.6], [500, -16.6]]],
+          ["brow-r.i", "y", [[0, -15.2], [10, -15.2, "cubic", [0.42, 0, 0.58, 1]], [12, -15.2], [20, -15.2, "cubic", [0.42, 0, 0.58, 1]], [24, -15.2], [25, -15.2, "cubic", [0.42, 0, 0.58, 1]], [30, -16], [50, -16, "cubic", [0.42, 0, 0.58, 1]], [60, -16.6], [500, -16.6]]],
+          ["brow-l.o", "y", [[0, -15.2], [10, -15.2, "cubic", [0.42, 0, 0.58, 1]], [12, -15.2], [20, -15.2, "cubic", [0.42, 0, 0.58, 1]], [24, -15.2], [25, -15.2, "cubic", [0.42, 0, 0.58, 1]], [30, -14.8], [50, -14.8, "cubic", [0.42, 0, 0.58, 1]], [60, -14.4], [500, -14.4]]],
+          ["brow-r.o", "y", [[0, -15.2], [10, -15.2, "cubic", [0.42, 0, 0.58, 1]], [12, -15.2], [20, -15.2, "cubic", [0.42, 0, 0.58, 1]], [24, -15.2], [25, -15.2, "cubic", [0.42, 0, 0.58, 1]], [30, -14.8], [50, -14.8, "cubic", [0.42, 0, 0.58, 1]], [60, -14.4], [500, -14.4]]],
+          ["roll.o", "y", [[0, 0], [10, 0, "cubic", [0.42, 0, 0.58, 1]], [11, -6.5], [20, -6.5, "cubic", [0.42, 0, 0.58, 1]], [21, -13], [25, -13, "cubic", [0.42, 0, 0.58, 1]], [26, -19.5], [50, -19.5, "cubic", [0.42, 0, 0.58, 1]], [51, -26], [500, -26]]],
+          ["haze", "opacity", [[0, 0], [25, 0, "cubic", [0.42, 0, 0.58, 1]], [30, 0.6, "cubic", [0.42, 0, 0.58, 1]], [60, 1]]],
+          ["knob.c", "x", [[0, -21.3], [10, -13.8], [20, -4.6], [25, 4.6], [50, 13.8], [100, 21.3]]],
+          ["knob.s", "x", [[0, -19.3], [10, -11.8], [20, -2.6], [25, 6.6], [50, 15.8], [100, 23.3]]],
+          ["voc-reading", "opacity", [[0, 0]]],
+          ["pm-reading", "opacity", [[0, 1]]],
+          ["pm-line-g", "visible", [[0, false]]]
+        ]},
+        "pm-line": {"length": 500, "tracks": [
+          ["pm-line", "opacity", [[0, 0, "cubic", [0.42, 0, 0.58, 1]], [1, 1]]]
+        ]},
+        "haze": {"length": 4200, "tracks": [
+          ["speck-0.o", "y", [[0, 1], [4200, -15]]],
+          ["speck-0.o", "x", [[0, -21, "cubic", [0.42, 0, 0.58, 1]], [2100, -22.8, "cubic", [0.42, 0, 0.58, 1]], [4200, -21]]],
+          ["speck-0", "opacity", [[0, 0, "cubic", [0.42, 0, 0.58, 1]], [1680, 1, "cubic", [0.42, 0, 0.58, 1]], [4200, 0]]],
+          ["speck-1.o", "y", [[0, -6.2], [2310, -15, "step"], [2311, 1], [4200, -6.2]]],
+          ["speck-1.o", "x", [[0, -11.24], [210, -11.2, "cubic", [0.42, 0, 0.58, 1]], [2310, -13, "cubic", [0.42, 0, 0.58, 1]], [4200, -11.24]]],
+          ["speck-1", "opacity", [[0, 0.99], [2310, 0, "cubic", [0.42, 0, 0.58, 1]], [3990, 1, "cubic", [0.42, 0, 0.58, 1]], [4200, 0.99]]],
+          ["speck-2.o", "y", [[0, -11], [1050, -15, "step"], [1051, 1], [4200, -11]]],
+          ["speck-2.o", "x", [[0, -6.9], [1050, -6, "cubic", [0.42, 0, 0.58, 1]], [3150, -7.8, "cubic", [0.42, 0, 0.58, 1]], [4200, -6.9]]],
+          ["speck-2", "opacity", [[0, 0.36], [1050, 0, "cubic", [0.42, 0, 0.58, 1]], [2730, 1, "cubic", [0.42, 0, 0.58, 1]], [4200, 0.36]]],
+          ["speck-3.o", "y", [[0, -2.52], [3276, -15, "step"], [3277, 1], [4200, -2.52]]],
+          ["speck-3.o", "x", [[0, 2.72], [1176, 3.8, "cubic", [0.42, 0, 0.58, 1]], [3276, 2, "cubic", [0.42, 0, 0.58, 1]], [4200, 2.72]]],
+          ["speck-3", "opacity", [[0, 0.59], [756, 1, "cubic", [0.42, 0, 0.58, 1]], [3276, 0, "cubic", [0.42, 0, 0.58, 1]], [4200, 0.59]]],
+          ["speck-4.o", "y", [[0, -8.6], [1680, -15, "step"], [1681, 1], [4200, -8.6]]],
+          ["speck-4.o", "x", [[0, 7.35], [1680, 9, "cubic", [0.42, 0, 0.58, 1]], [3780, 7.2, "cubic", [0.42, 0, 0.58, 1]], [4200, 7.35]]],
+          ["speck-4", "opacity", [[0, 0.77], [1680, 0, "cubic", [0.42, 0, 0.58, 1]], [3360, 1, "cubic", [0.42, 0, 0.58, 1]], [4200, 0.77]]],
+          ["speck-5.o", "y", [[0, -13.08], [504, -15, "step"], [505, 1], [4200, -13.08]]],
+          ["speck-5.o", "x", [[0, 16.21], [504, 16, "cubic", [0.42, 0, 0.58, 1]], [2604, 17.8, "cubic", [0.42, 0, 0.58, 1]], [4200, 16.21]]],
+          ["speck-5", "opacity", [[0, 0.08], [504, 0, "cubic", [0.42, 0, 0.58, 1]], [2184, 1, "cubic", [0.42, 0, 0.58, 1]], [4200, 0.08]]],
+          ["speck-6.o", "y", [[0, -4.44], [2772, -15, "step"], [2773, 1], [4200, -4.44]]],
+          ["speck-6.o", "x", [[0, 20.58], [672, 20.2, "cubic", [0.42, 0, 0.58, 1]], [2772, 22, "cubic", [0.42, 0, 0.58, 1]], [4200, 20.58]]],
+          ["speck-6", "opacity", [[0, 0.95], [252, 1, "cubic", [0.42, 0, 0.58, 1]], [2772, 0, "cubic", [0.42, 0, 0.58, 1]], [4200, 0.95]]]
+        ]}
       },
       "machines": {
-        "band": {
-          "initial": "good",
-          "states": {
-            "good": {
-              "timeline": "good",
-              "mode": "once"
-            },
-            "moderate": {
-              "timeline": "moderate",
-              "mode": "once"
-            },
-            "poor": {
-              "timeline": "poor",
-              "mode": "once"
-            }
-          },
+        "level": {
+          "initial": "s",
+          "states": {"s": {"timeline": "level", "mode": "scrub", "input": "state/airqualityppb"}}
+        },
+        "haze": {
+          "initial": "run",
+          "states": {"run": {"timeline": "haze", "mode": "loop", "input": "state/airqualityppb", "speed": 2}}
+        },
+        "pm-line": {
+          "initial": "s",
+          "states": {"s": {"timeline": "pm-line", "mode": "scrub", "input": "state/pm2_5"}}
+        },
+        "pm-level": {
+          "initial": "none",
+          "states": {"none": {}, "voc": {}, "pm": {"timeline": "pm-level", "mode": "scrub", "input": "state/pm2_5"}},
           "transitions": [
-            {
-              "from": "*",
-              "to": "good",
-              "input": "state/airqualityppb",
-              "test": "within",
-              "a": 0,
-              "b": 220
-            },
-            {
-              "from": "*",
-              "to": "moderate",
-              "input": "state/airqualityppb",
-              "test": "within",
-              "a": 221,
-              "b": 660
-            },
-            {
-              "from": "*",
-              "to": "poor",
-              "input": "state/airqualityppb",
-              "test": "above",
-              "a": 660
-            }
+            {"from": "*", "to": "voc", "input": "state/airqualityppb", "test": "above", "a": 0},
+            {"from": "none", "to": "pm", "input": "state/pm2_5", "test": "above", "a": 0}
+          ]
+        },
+        "pm-haze": {
+          "initial": "none",
+          "states": {"none": {}, "off": {}, "run": {"timeline": "haze", "mode": "loop", "input": "state/pm2_5", "speed": 6}},
+          "transitions": [
+            {"from": "*", "to": "off", "input": "state/airqualityppb", "test": "above", "a": 0},
+            {"from": "none", "to": "run", "input": "state/pm2_5", "test": "above", "a": 0}
           ]
         }
       }

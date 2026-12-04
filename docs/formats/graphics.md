@@ -713,13 +713,13 @@ Moving a point moves every segment that names it. A path's trim draws its stroke
 
 [`opening/door`](../../graphics/opening/door.json): the leaf is a group that turns about its hinge, and the swing is a dashed arc whose trim grows as the door opens. One timeline, scrubbed by `state/open`, moves both. Tracks of their styles' `stroke` turn both to the warning colour once the door opens. Drag Open.
 
-![A bulb, lit in a warm white](graphics/light.png)
+![A light, on in a warm white, its disc and rays at most of their size](graphics/light.png)
 
-[`light/bulb-e27`](../../graphics/light/bulb-e27.json): drives of the colour input fill the glow and the lit glass with the light's colour. Drives of `state/on` show them through their groups' `visible`, and `state/bri` scrubs the groups' opacity. Change the colour or the brightness, or click the bulb: a click sends `toggle`.
+[`light/light`](../../graphics/light/light.json): a disc that `state/bri` scrubs from small to large, its rays growing with it, filled by a drive of the colour input. `state/on` leads to once states that grow the disc out of a small ring and shrink it back. The input starts at −1, so the first value given is shown at once and only a change after it is played. Change the colour or the brightness, switch it, or click it: a click sends `toggle`.
 
-![The library's three bulbs, each lit in a colour given in another mode](graphics/bulbs.png)
+![Three lights, each lit in a colour given in another mode](graphics/lights.png)
 
-[`example/bulbs`](graphics/example/bulbs.json): [`light/bulb-e27`](../../graphics/light/bulb-e27.json), [`light/bulb-e14`](../../graphics/light/bulb-e14.json) and [`light/bulb-gu10`](../../graphics/light/bulb-gu10.json), each given its colour input in another mode: a warm white as `ct` 454, a green as `xy`, and a violet as hue and saturation. Choose any colour for any bulb: a file draws a colour in whichever mode it is given.
+[`example/lights`](graphics/example/lights.json): [`light/light`](../../graphics/light/light.json) three times, each given its colour input in another mode: a warm white as `ct` 454, a green as `xy`, and a violet as hue and saturation. Choose any colour for any light: a file draws a colour in whichever mode it is given.
 
 ## State machines
 
@@ -729,9 +729,9 @@ A machine starts in its initial state, which sends nothing, as nothing entered i
 
 [`sensor/motion`](../../graphics/sensor/motion.json): presence enters a once state, a pulse, which goes on to a loop that breathes until presence ends. A second machine scrubs a ramp's place by the temperature, and a label shows the temperature. Untick Presence and tick it again, or drag the temperature.
 
-![A meter, its disc turning](graphics/meter.png)
+![A metering plug, current flowing along its cable](graphics/meter.png)
 
-[`plug/eu-meter`](../../graphics/plug/eu-meter.json): a loop state turns the disc at twice its timeline's pace, times the place of `state/power` between 0 and 300 W, so the disc stands still at 0 W. A drive of `state/on` shows the LED. Drag the power, or click the plug: a click sends `toggle`.
+[`plug/eu-meter`](../../graphics/plug/eu-meter.json): a loop state moves the dashes along the cable by a track of the dashed path's `trimStart`, one dash period a cycle, at seven times its timeline's pace times the place of `state/power` between 0 and 2300 W, so the current stands still at 0 W. A scrub of `state/on` lights the ring and the button and shows the current, eased when it changes. Drag the power, or click the plug: a click sends `toggle`.
 
 ![A round thermometer at 21.5 °C](graphics/thermometer.png)
 
@@ -773,7 +773,7 @@ The conformance cases are files that show each rule, each named: [`refused.txt`]
 
 ## Where graphics live
 
-- **Names.** A file is named `<kind>/<name>`: two parts of lower-case letters, digits and `-`, joined by one `/`, 64 characters at most: `light/bulb-e27`, `plan/ground`.
+- **Names.** A file is named `<kind>/<name>`: two parts of lower-case letters, digits and `-`, joined by one `/`, 64 characters at most: `light/light`, `plan/ground`.
 - **The library.** The files p4 comes with, under `--graphics-root`; a file uploaded of the same name is served in place of one shipped ([`/graphics`](../api/graphics.md)).
 - **Bindings.** A resource link binds an instance to the devices it follows: its links the instance's address first, `/graphics/plan/ground/17`, then the device's, `/devices/00:0b:57:ff:fe:00:00:08`; each input follows the item of its name, of any of the device's lights and sensors.
 - **Plans.** A resource link of the same class that names a file alone, `/graphics/home/upstairs`, makes that file a plan of the web app, the link's name its title. With none, the web app shows `plan/ground`.
@@ -782,7 +782,7 @@ The conformance cases are files that show each rule, each named: [`refused.txt`]
 
 ![Every device picture of the library](graphics/library.png)
 
-[`example/library`](graphics/example/library.json): the library's three bulbs, its meter plug, four of its sensors, its repeater, its door and its window, each an instance by its symbol's name, among them [`sensor/climate-square`](../../graphics/sensor/climate-square.json), [`sensor/light-level`](../../graphics/sensor/light-level.json) and [`router/repeater`](../../graphics/router/repeater.json). A click on a bulb or on the meter switches it, and the controls play the window, the square thermometer and the light sensor. Each of the light sensor's buttons gives both its items, `state/lightlevel`, which fills the dome, and `state/lux`, which its label shows, as the device reports them together.
+[`example/library`](graphics/example/library.json): the library's light, its meter plug, four of its sensors, its repeater, its door and its window, each an instance by its symbol's name, among them [`sensor/climate-square`](../../graphics/sensor/climate-square.json), [`sensor/light-level`](../../graphics/sensor/light-level.json) and [`router/repeater`](../../graphics/router/repeater.json). A click on the light or on the meter switches it, and the controls play the window, the square thermometer and the light sensor. Each of the light sensor's buttons gives both its items, `state/lightlevel`, which fills the dome, and `state/lux`, which its label shows, as the device reports them together.
 
 ![The marks a plan places on its devices](graphics/marks.png)
 
@@ -816,9 +816,9 @@ Each picture below is a file of the library, shipped with p4, which the web app 
 
 [`fan/ceiling`](../../graphics/fan/ceiling.json): drag Speed. A loop state turns the blades at a pace set by `state/speed`, so they stand still at 0. The four pips and the dashed sweep come from a second machine, which scrubs the same input.
 
-![A radiator valve set to 21 °C, its valve half open](graphics/device-radiator-valve.png)
+![A radiator valve set to 21 °C, its valve half open and the radiator warm](graphics/device-radiator-valve.png)
 
-[`thermostat/radiator-valve`](../../graphics/thermostat/radiator-valve.json): the display shows `config/heatsetpoint` and the room's `state/temperature`. Drag Valve: the bar under them is trimmed to `state/valve`, the share the valve is open.
+[`thermostat/radiator-valve`](../../graphics/thermostat/radiator-valve.json): the ring's arc is trimmed to `config/heatsetpoint` from 5 to 30 °C, and a dot on it turns to the room's `state/temperature`. Drag Valve, which is `state/valve`: the plug in the cut-open valve lifts off its seat, the radiator's ramp fill warms from blue to red, and the heat that rises off it, a loop at a pace set by the same input, grows stronger and fuller.
 
 ![A wall thermostat heating, set to 21.5 °C](graphics/device-thermostat.png)
 
@@ -846,7 +846,7 @@ Each picture below is a file of the library, shipped with p4, which the web app 
 
 ![An air quality sensor, its air moderate](graphics/device-air-quality.png)
 
-[`sensor/air-quality`](../../graphics/sensor/air-quality.json): the display shows `state/pm2_5`. Drag tVOC, which is `state/airqualityppb`: three `within` and `above` tests choose the band, good up to 220 ppb, moderate up to 660 ppb and poor above.
+[`sensor/air-quality`](../../graphics/sensor/air-quality.json): drag tVOC, which is `state/airqualityppb`. One timeline scrubbed by it holds deCONZ v2's five levels, excellent up to 65 ppb, good up to 220, moderate up to 660, poor up to 2200 and unhealthy above: the face's mouth bends from a grin to a frown, its ring takes each level's colour, the word rolls on and the knob slides along the scale, and from poor on specks drift up. `state/pm2_5` is shown under the sensor once it is above 0. A device that gives PM2.5 alone, its tVOC 0, has a transition put a second scrub in charge, along PM2.5's levels of 10, 20, 25 and 50 µg/m³.
 
 ![A dimmer switch, its brighter key held](graphics/device-dimmer.png)
 
@@ -859,6 +859,30 @@ Each picture below is a file of the library, shipped with p4, which the web app 
 ![A power strip of three outlets, two on](graphics/device-power-strip.png)
 
 [`plug/power-strip`](../../graphics/plug/power-strip.json): each outlet is a resource of its own, so the strip places one symbol three times and each instance keeps its own `state/on`. Click an outlet to switch it, or tick it below.
+
+![A mini switch, pressed twice](graphics/device-aqara-mini.png)
+
+[`switch/aqara-mini`](../../graphics/switch/aqara-mini.json): give 1002, 1004 or 1005, a single, a double or a triple press, and the key sinks and a ring spreads from it, a badge counting a double or a triple press; 1001 holds it and 1003 lets it go. The key rises as the pointer comes over it, and a click sends `button` 1002.
+
+![A tilt and turn window, tilted](graphics/device-tilt-turn.png)
+
+[`window/tilt-turn`](../../graphics/window/tilt-turn.json): for a contact that also tells its orientation. Tick Open with the sash Upright and it turns open on its side hinges; choose Tilted, `state/orientation_z` past ±59, and it tips in from its foot. Its machine goes through the handle's way between the two, as a real sash is closed and locked before it turns the other way.
+
+![A multipurpose sensor on a tilted sash](graphics/device-multipurpose.png)
+
+[`sensor/multipurpose`](../../graphics/sensor/multipurpose.json): the same window in section, the sensor on its sash and the magnet on the frame, for the same inputs, and `state/temperature` under it. Tick Vibration to shake it; a vibration while it lies flat, `state/orientation_y` near 0, shows it fallen.
+
+![A presence radar, someone at 3.5 m](graphics/device-presence-radar.png)
+
+[`sensor/presence-radar`](../../graphics/sensor/presence-radar.json): a loop sweeps the field while `config/on`. Tick Presence: a figure arrives at the distance `state/targetdistance` scrubs, and an arc marks it.
+
+![A washing machine washing](graphics/device-washing-machine.png)
+
+[`appliance/washing-machine`](../../graphics/appliance/washing-machine.json): for the plug that meters it and a vibration sensor on its lid. Drag Power above 10 W: the drum fills, then washes; a vibration strength above 40 spins it, and power below 5 W rests it.
+
+![A garage door on its way up](graphics/device-garage-door.png)
+
+[`cover/garage-door`](../../graphics/cover/garage-door.json): a sectional door opened by a relay, its place told by a tilt sensor. Drag Tilt angle, which is `state/tiltangle` from 0, closed, to 90, open: the door slides up under the ceiling. Tick Moving or Relay to show it on its way.
 
 ## What version 0 keeps but does not run
 
@@ -878,14 +902,14 @@ Each picture below is a file of the library, shipped with p4, which the web app 
               "controls": [{"input": "pressed", "label": "Draw again"}]},
  "door": {"file": "opening/door", "size": [360, 300], "inputs": {"state/open": 1},
           "controls": [{"input": "state/open", "label": "Open"}]},
- "light": {"file": "light/bulb-e27", "size": [360, 300], "actions": true,
+ "light": {"file": "light/light", "size": [360, 300], "actions": true,
            "inputs": {"state/on": 1, "state/bri": 220, "state/colormode": {"ct": 454}},
            "controls": [{"input": "state/on", "label": "On"}, {"input": "state/bri", "label": "Brightness"},
                         {"input": "state/colormode", "label": "Colour"}]},
  "presence": {"file": "sensor/motion", "size": [360, 300], "time": 300, "inputs": {"state/presence": 1, "state/temperature": 2150},
               "controls": [{"input": "state/presence", "label": "Presence"},
                            {"input": "state/temperature", "label": "Temperature", "divisor": 100, "unit": "°C"}]},
- "meter": {"file": "plug/eu-meter", "size": [360, 300], "time": 400, "actions": true, "inputs": {"state/on": 1, "state/power": 120},
+ "meter": {"file": "plug/eu-meter", "size": [360, 300], "time": 400, "actions": true, "inputs": {"state/on": 1, "state/power": 1200},
            "controls": [{"input": "state/on", "label": "On"}, {"input": "state/power", "label": "Power", "unit": "W"}]},
  "thermometer": {"file": "sensor/climate-round", "size": [360, 300], "inputs": {"state/temperature": 2150, "state/humidity": 4800},
                  "controls": [{"input": "state/temperature", "label": "Temperature", "divisor": 100, "unit": "°C"},
@@ -902,11 +926,11 @@ Each picture below is a file of the library, shipped with p4, which the web app 
  "house": {"file": "example/house", "size": [640, 380], "actions": true, "instances": {"1/20": {"state/on": 1, "state/bri": 220}, "1/21": {"state/on": 0, "state/bri": 140}, "1/22": {"state/temperature": 2150}, "2/20": {"state/on": 0, "state/bri": 220}, "2/21": {"state/on": 1, "state/bri": 160}, "2/22": {"state/temperature": 1900}, "2/10": {"state/open": 1}}, "controls": [{"instance": "1/20", "input": "state/on", "label": "Ceiling light 1/20"}, {"instance": "2/20", "input": "state/on", "label": "Ceiling light 2/20"}, {"instance": "2/10", "input": "state/open", "label": "Door 2/10 open"}]},
  "drives": {"file": "example/drives", "size": [640, 160], "inputs": {"level": 650, "colour": 5, "muted": 0}, "controls": [{"input": "level", "label": "Level", "divisor": 10, "unit": "%"}, {"input": "colour", "label": "Colour number"}, {"input": "muted", "label": "Muted"}]},
  "easing": {"file": "example/easing", "size": [640, 280], "time": 700, "controls": [{"input": "again", "label": "Play again"}, {"input": "time", "label": "Time", "unit": "ms"}]},
- "bulbs": {"file": "example/bulbs", "size": [640, 300], "actions": true, "instances": {"1": {"state/on": 1, "state/bri": 254, "state/colormode": {"ct": 454}}, "2": {"state/on": 1, "state/bri": 254, "state/colormode": {"xy": [0.17, 0.7]}}, "3": {"state/on": 1, "state/bri": 254, "state/colormode": {"hs": [49000, 200]}}}, "controls": [{"instance": "1", "input": "state/on", "label": "E27 on"}, {"instance": "1", "input": "state/colormode", "label": "E27 colour"}, {"instance": "2", "input": "state/on", "label": "E14 on"}, {"instance": "2", "input": "state/colormode", "label": "E14 colour"}, {"instance": "3", "input": "state/on", "label": "GU10 on"}, {"instance": "3", "input": "state/colormode", "label": "GU10 colour"}]},
+ "lights": {"file": "example/lights", "size": [640, 300], "actions": true, "instances": {"1": {"state/on": 1, "state/bri": 254, "state/colormode": {"ct": 454}}, "2": {"state/on": 1, "state/bri": 180, "state/colormode": {"xy": [0.17, 0.7]}}, "3": {"state/on": 1, "state/bri": 110, "state/colormode": {"hs": [49000, 200]}}}, "controls": [{"instance": "1", "input": "state/on", "label": "First on"}, {"instance": "1", "input": "state/colormode", "label": "First colour"}, {"instance": "2", "input": "state/on", "label": "Second on"}, {"instance": "2", "input": "state/colormode", "label": "Second colour"}, {"instance": "3", "input": "state/on", "label": "Third on"}, {"instance": "3", "input": "state/colormode", "label": "Third colour"}]},
  "traffic": {"file": "example/traffic", "size": [480, 180], "time": 2400, "controls": [{"input": "out", "label": "Out of order"}]},
  "tests": {"file": "example/tests", "size": [640, 200], "inputs": {"value": 50}, "controls": [{"input": "value", "label": "Value"}]},
  "gestures": {"file": "example/gestures", "size": [360, 160], "controls": [{"input": "click", "label": "Click, as a gesture would"}]},
- "library": {"file": "example/library", "size": [640, 900], "time": 300, "actions": true, "instances": {"1": {"state/on": 1, "state/bri": 220, "state/colormode": {"ct": 454}}, "2": {"state/on": 1, "state/bri": 254, "state/colormode": {"ct": 300}}, "3": {"state/on": 0, "state/bri": 254, "state/colormode": {"ct": 454}}, "4": {"state/on": 1, "state/power": 120}, "5": {"state/presence": 1, "state/temperature": 2150}, "6": {"state/temperature": 2150, "state/humidity": 4800}, "7": {"state/temperature": 1850, "state/humidity": 5500, "state/pressure": 1008}, "8": {"state/lightlevel": 22042, "state/lux": 160}, "10": {"state/open": 1}, "11": {"state/open": 1}}, "controls": [{"instance": "11", "input": "state/open", "label": "Window open"}, {"instance": "7", "input": "state/temperature", "label": "Square thermometer", "divisor": 100, "unit": "°C"}, {"instance": "8", "input": "state/lightlevel", "label": "Light", "values": [{"label": "Dusk, 5 lx", "inputs": {"state/lightlevel": 6991, "state/lux": 5}}, {"label": "Room, 160 lx", "inputs": {"state/lightlevel": 22042, "state/lux": 160}}, {"label": "Overcast, 2000 lx", "inputs": {"state/lightlevel": 33011, "state/lux": 2000}}, {"label": "Daylight, 8000 lx", "inputs": {"state/lightlevel": 39032, "state/lux": 8000}}]}]},
+ "library": {"file": "example/library", "size": [640, 900], "time": 300, "actions": true, "instances": {"1": {"state/on": 1, "state/bri": 220, "state/colormode": {"ct": 454}}, "4": {"state/on": 1, "state/power": 120}, "5": {"state/presence": 1, "state/temperature": 2150}, "6": {"state/temperature": 2150, "state/humidity": 4800}, "7": {"state/temperature": 1850, "state/humidity": 5500, "state/pressure": 1008}, "8": {"state/lightlevel": 22042, "state/lux": 160}, "10": {"state/open": 1}, "11": {"state/open": 1}}, "controls": [{"instance": "11", "input": "state/open", "label": "Window open"}, {"instance": "7", "input": "state/temperature", "label": "Square thermometer", "divisor": 100, "unit": "°C"}, {"instance": "8", "input": "state/lightlevel", "label": "Light", "values": [{"label": "Dusk, 5 lx", "inputs": {"state/lightlevel": 6991, "state/lux": 5}}, {"label": "Room, 160 lx", "inputs": {"state/lightlevel": 22042, "state/lux": 160}}, {"label": "Overcast, 2000 lx", "inputs": {"state/lightlevel": 33011, "state/lux": 2000}}, {"label": "Daylight, 8000 lx", "inputs": {"state/lightlevel": 39032, "state/lux": 8000}}]}]},
  "marks": {"file": "example/marks", "size": [640, 300], "actions": true, "instances": {"1": {"state/on": 1, "state/bri": 220, "state/colormode": {"ct": 454}}, "2": {"state/on": 1}, "3": {"state/presence": 1}, "4": {"state/temperature": 2300}}, "controls": [{"instance": "1", "input": "state/on", "label": "Light on"}, {"instance": "2", "input": "state/on", "label": "Plug on"}, {"instance": "3", "input": "state/presence", "label": "Presence"}, {"instance": "4", "input": "state/temperature", "label": "Temperature", "divisor": 100, "unit": "°C"}]},
  "colours": {"file": "example/colours", "size": [640, 140]},
  "ramps": {"file": "example/ramps", "size": [640, 200], "inputs": {"place": 650}, "controls": [{"input": "place", "label": "Place, in thousandths"}]},
@@ -916,17 +940,23 @@ Each picture below is a file of the library, shipped with p4, which the web app 
  "device-casement": {"file": "opening/casement", "size": [360, 400], "inputs": {"state/open": 1}, "controls": [{"input": "state/open", "label": "Open"}]},
  "device-casement-shutter": {"file": "example/casement-shutter", "size": [360, 400], "instances": {"1": {"state/open": 0}, "2": {"state/lift": 40}}, "controls": [{"instance": "1", "input": "state/open", "label": "Window open"}, {"instance": "2", "input": "state/lift", "label": "Shutter lift", "unit": "%"}]},
  "device-fan": {"file": "fan/ceiling", "size": [360, 400], "time": 300, "inputs": {"state/speed": 2}, "controls": [{"input": "state/speed", "label": "Speed"}]},
- "device-radiator-valve": {"file": "thermostat/radiator-valve", "size": [360, 400], "inputs": {"config/heatsetpoint": 2100, "state/temperature": 1950, "state/valve": 45}, "controls": [{"input": "config/heatsetpoint", "label": "Setpoint", "divisor": 100, "unit": "°C"}, {"input": "state/temperature", "label": "Room", "divisor": 100, "unit": "°C"}, {"input": "state/valve", "label": "Valve", "unit": "%"}]},
+ "device-radiator-valve": {"file": "thermostat/radiator-valve", "size": [400, 380], "time": 2000, "inputs": {"config/heatsetpoint": 2100, "state/temperature": 1950, "state/valve": 60}, "controls": [{"input": "config/heatsetpoint", "label": "Setpoint", "divisor": 100, "unit": "°C"}, {"input": "state/temperature", "label": "Room", "divisor": 100, "unit": "°C"}, {"input": "state/valve", "label": "Valve", "unit": "%"}]},
  "device-thermostat": {"file": "thermostat/wall", "size": [360, 300], "inputs": {"config/heatsetpoint": 2150, "state/temperature": 1980, "state/humidity": 4600, "state/on": 1}, "controls": [{"input": "config/heatsetpoint", "label": "Setpoint", "divisor": 100, "unit": "°C"}, {"input": "state/temperature", "label": "Temperature", "divisor": 100, "unit": "°C"}, {"input": "state/on", "label": "Heating"}]},
  "device-lock": {"file": "lock/door", "size": [360, 400], "inputs": {"config/lock": 0}, "controls": [{"input": "config/lock", "label": "Locked"}]},
  "device-contact": {"file": "sensor/contact", "size": [360, 300], "inputs": {"state/open": 1}, "controls": [{"input": "state/open", "label": "Open"}]},
  "device-water-leak": {"file": "sensor/water-leak", "size": [360, 300], "time": 1500, "inputs": {"state/water": 1}, "controls": [{"input": "state/water", "label": "Water"}]},
  "device-smoke": {"file": "sensor/smoke", "size": [360, 260], "time": 300, "inputs": {"state/fire": 1}, "controls": [{"input": "state/fire", "label": "Fire"}]},
  "device-vibration": {"file": "sensor/vibration", "size": [360, 240], "time": 45, "inputs": {"state/vibration": 1}, "controls": [{"input": "state/vibration", "label": "Vibration"}]},
- "device-air-quality": {"file": "sensor/air-quality", "size": [360, 300], "inputs": {"state/pm2_5": 38, "state/airqualityppb": 480}, "controls": [{"input": "state/pm2_5", "label": "PM2.5", "unit": "µg/m³"}, {"input": "state/airqualityppb", "label": "tVOC", "unit": "ppb"}]},
+ "device-air-quality": {"file": "sensor/air-quality", "size": [360, 320], "time": 1500, "inputs": {"state/airqualityppb": 480, "state/pm2_5": 12}, "controls": [{"input": "state/airqualityppb", "label": "tVOC", "unit": "ppb"}, {"input": "state/pm2_5", "label": "PM2.5", "unit": "µg/m³"}]},
  "device-dimmer": {"file": "switch/dimmer", "size": [360, 300], "time": 100, "inputs": {"state/buttonevent": 2001}, "controls": [{"input": "state/buttonevent", "label": "Button event", "values": [1002, 2001, 2003, 3002, 4002]}]},
  "device-button": {"file": "switch/button", "size": [360, 300], "time": 150, "inputs": {"state/buttonevent": 1002}, "controls": [{"input": "state/buttonevent", "label": "Button event", "values": [1002, 1004, 1001, 1003]}]},
  "device-power-strip": {"file": "plug/power-strip", "size": [640, 240], "actions": true, "instances": {"1": {"state/on": 1}, "2": {"state/on": 0}, "3": {"state/on": 1}}, "controls": [{"instance": "1", "input": "state/on", "label": "Outlet 1"}, {"instance": "2", "input": "state/on", "label": "Outlet 2"}, {"instance": "3", "input": "state/on", "label": "Outlet 3"}]},
+ "device-aqara-mini": {"file": "switch/aqara-mini", "size": [360, 300], "time": 500, "inputs": {"state/buttonevent": 1004}, "controls": [{"input": "state/buttonevent", "label": "Button event", "values": [1002, 1004, 1005, 1001, 1003]}]},
+ "device-tilt-turn": {"file": "window/tilt-turn", "size": [360, 360], "time": 3000, "inputs": {"state/orientation_z": 150, "state/open": 1}, "controls": [{"input": "state/open", "label": "Open"}, {"input": "state/orientation_z", "label": "Sash", "values": [{"label": "Upright", "inputs": {"state/orientation_z": 0}}, {"label": "Tilted", "inputs": {"state/orientation_z": 150}}]}]},
+ "device-multipurpose": {"file": "sensor/multipurpose", "size": [360, 360], "time": 3000, "inputs": {"state/orientation_z": 150, "state/open": 1, "state/temperature": 2100}, "controls": [{"input": "state/open", "label": "Open"}, {"input": "state/orientation_z", "label": "Sash", "values": [{"label": "Upright", "inputs": {"state/orientation_z": 0}}, {"label": "Tilted", "inputs": {"state/orientation_z": 150}}]}, {"input": "state/vibration", "label": "Vibration"}]},
+ "device-presence-radar": {"file": "sensor/presence-radar", "size": [360, 300], "time": 1500, "inputs": {"state/presence": 1, "state/targetdistance": 350, "config/on": 1}, "controls": [{"input": "state/presence", "label": "Presence"}, {"input": "state/targetdistance", "label": "Distance", "divisor": 100, "unit": "m"}, {"input": "config/on", "label": "On"}]},
+ "device-washing-machine": {"file": "appliance/washing-machine", "size": [360, 360], "time": 3000, "inputs": {"state/power": 2000, "state/vibration": 1, "state/vibrationstrength": 30}, "controls": [{"input": "state/power", "label": "Power", "unit": "W"}, {"input": "state/vibration", "label": "Vibration"}, {"input": "state/vibrationstrength", "label": "Vibration strength"}]},
+ "device-garage-door": {"file": "cover/garage-door", "size": [360, 300], "time": 300, "inputs": {"state/tiltangle": 30, "state/vibration": 1}, "controls": [{"input": "state/tiltangle", "label": "Tilt angle", "unit": "°"}, {"input": "state/vibration", "label": "Moving"}, {"input": "state/on", "label": "Relay"}]},
  "order": {"file": "example/order", "size": [640, 240], "inputs": {"x": 450}, "controls": [{"input": "x", "label": "Disc's x", "divisor": 10, "unit": "mm"}]},
  "cubic": {"file": "example/cubic", "size": [640, 300], "inputs": {"y1": 80, "y2": 640}, "controls": [{"input": "y1", "label": "p1's y", "divisor": 10, "unit": "mm"}, {"input": "y2", "label": "p2's y", "divisor": 10, "unit": "mm"}]},
  "frost": {"file": "example/frost", "size": [640, 320], "inputs": {"state/temperature": -650}, "controls": [{"input": "state/temperature", "label": "Temperature", "divisor": 100, "unit": "°C"}]},
@@ -946,7 +976,7 @@ Each picture below is a file of the library, shipped with p4, which the web app 
 <link rel="preload" as="fetch" crossorigin href="../../graphics/opening/window.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/mark/light.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/mark/climate.grph">
-<link rel="preload" as="fetch" crossorigin href="../../graphics/light/bulb-e27.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/light/light.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/motion.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/plug/eu-meter.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/climate-round.grph">
@@ -960,7 +990,7 @@ Each picture below is a file of the library, shipped with p4, which the web app 
 <link rel="preload" as="fetch" crossorigin href="graphics/example/house.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/drives.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/easing.grph">
-<link rel="preload" as="fetch" crossorigin href="graphics/example/bulbs.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/lights.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/traffic.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/tests.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/gestures.grph">
@@ -968,8 +998,6 @@ Each picture below is a file of the library, shipped with p4, which the web app 
 <link rel="preload" as="fetch" crossorigin href="graphics/example/marks.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/colours.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/ramps.grph">
-<link rel="preload" as="fetch" crossorigin href="../../graphics/light/bulb-e14.grph">
-<link rel="preload" as="fetch" crossorigin href="../../graphics/light/bulb-gu10.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/climate-square.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/light-level.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/router/repeater.grph">
@@ -996,6 +1024,12 @@ Each picture below is a file of the library, shipped with p4, which the web app 
 <link rel="preload" as="fetch" crossorigin href="../../graphics/switch/dimmer.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/switch/button.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/plug/power-strip.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/switch/aqara-mini.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/window/tilt-turn.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/multipurpose.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/sensor/presence-radar.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/appliance/washing-machine.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/cover/garage-door.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/order.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/cubic.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/frost.grph">

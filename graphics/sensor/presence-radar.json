@@ -1,0 +1,134 @@
+{
+  "grph": 0,
+  "points": {
+    "apex": [0, 30], "field.l": [-58.89, -4], "field.r": [58.89, -4], "reach.a": [-20, -51], "reach.b": [20, -51],
+    "ring-0.l": [-14.72, 21.5], "ring-0.r": [14.72, 21.5], "ring-1.l": [-29.44, 13], "ring-1.r": [29.44, 13],
+    "ring-2.l": [-44.17, 4.5], "ring-2.r": [44.17, 4.5], "scale-5": [31.04, 9.6], "scale-10": [60.49, -7.4],
+    "beam.l": [-8.77, -71.46], "beam.r": [8.77, -71.46], "beam.o": [0, 0], "beam-edge.1": [0, -72],
+    "tarc.l": [0, 30], "tarc.r": [0, 30], "person-at": [0, 30], "head.c": [0, -8.6], "head.s": [2.5, -8.6],
+    "sh.0": [-5, -0.6], "sh.1": [-5, -4.6], "sh.2": [-3, -5.8], "sh.3": [0, -5.8], "sh.4": [3, -5.8],
+    "sh.5": [5, -4.6], "sh.6": [5, -0.6], "case.a": [-7.6, 30], "case.b": [7.6, 30], "case.bc": [7.6, 32.4],
+    "case.c": [10, 32.4], "case.d": [10, 35.6], "case.dc": [7.6, 35.6], "case.e": [7.6, 38], "case.f": [-7.6, 38],
+    "case.fc": [-7.6, 35.6], "case.g": [-10, 35.6], "case.h": [-10, 32.4], "case.hc": [-7.6, 32.4],
+    "lens.c": [0, 34], "lens.s": [2.2, 34], "seam.0": [-8.6, 36.4], "seam.1": [8.6, 36.4], "label": [0, 43]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "detail": {"width": 0.6, "stroke": 2, "cap": "round", "join": "round"},
+    "detail-fill": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "fine": {"width": 0.45, "stroke": 3, "cap": "round", "join": "round"},
+    "none": {"fillKind": "none", "line": "none"},
+    "field": {"width": 0.6, "stroke": 3, "fill": 9, "fillKind": "solid", "join": "round"},
+    "ring": {"width": 0.45, "stroke": 3, "line": "dashed"},
+    "beam": {"fill": 3, "fillKind": "solid", "line": "none"},
+    "beam-edge": {"width": 0.45, "stroke": 2, "cap": "round"},
+    "target": {"width": 1.2, "stroke": 5, "cap": "round"},
+    "person": {"width": 0.8, "stroke": 4, "fill": 5, "fillKind": "solid", "join": "round"},
+    "lens": {"width": 0.6, "stroke": 2, "fill": 9, "fillKind": "solid"}
+  },
+  "textStyles": {
+    "value": {"size": 5.2, "colour": 2, "weight": 500, "align": "centre"},
+    "scale": {"size": 3.4, "colour": 2, "weight": 400, "align": "left"},
+    "near": {"size": 5.2, "colour": 5, "weight": 600, "align": "centre"}
+  },
+  "groups": {
+    "radar": {"symbol": true},
+    "rings": {"parent": "radar", "order": 1},
+    "sweep-clip": {"parent": "radar", "clip": "field", "order": 2},
+    "beam": {"parent": "sweep-clip", "origin": "apex"},
+    "beam-g": {"parent": "beam", "opacity": 0.55},
+    "target": {"parent": "radar", "order": 3, "opacity": 0},
+    "target-arc": {"parent": "target"},
+    "person": {"parent": "target", "origin": "person-at", "order": 1, "scale": 1.2},
+    "device": {"parent": "radar", "order": 4}
+  },
+  "paths": {
+    "field": {"group": "radar", "style": "field", "closed": true, "start": "apex", "segments": [["line", "field.l"], ["arc", "field.r", "apex"]]},
+    "reach": {"group": "radar", "style": "none", "order": -1, "start": "reach.a", "segments": [["line", "reach.b"]]},
+    "ring-0": {"group": "rings", "style": "ring", "start": "ring-0.l", "segments": [["arc", "ring-0.r", "apex"]]},
+    "ring-1": {"group": "rings", "style": "ring", "start": "ring-1.l", "segments": [["arc", "ring-1.r", "apex"]]},
+    "ring-2": {"group": "rings", "style": "ring", "start": "ring-2.l", "segments": [["arc", "ring-2.r", "apex"]]},
+    "beam": {"group": "beam-g", "style": "beam", "closed": true, "start": "beam.o", "segments": [["line", "beam.l"], ["arc", "beam.r", "beam.o"]]},
+    "beam-edge": {"group": "beam", "style": "beam-edge", "order": 1, "start": "beam.o", "segments": [["line", "beam-edge.1"]]},
+    "tarc": {"group": "target-arc", "style": "target", "start": "tarc.l", "segments": [["arc", "tarc.r", "apex"]]},
+    "person": {"group": "person", "style": "person", "closed": true, "start": "head.s", "segments": [["circle", "head.c"], ["move", "sh.0"], ["cubic", "sh.1", "sh.2", "sh.3"], ["cubic", "sh.4", "sh.5", "sh.6"]]},
+    "case": {"group": "device", "style": "body", "closed": true, "start": "case.a", "segments": [["line", "case.b"], ["arc", "case.c", "case.bc"], ["line", "case.d"], ["arc", "case.e", "case.dc"], ["line", "case.f"], ["arc", "case.g", "case.fc"], ["line", "case.h"], ["arc", "case.a", "case.hc"]]},
+    "lens": {"group": "device", "style": "lens", "order": 1, "start": "lens.s", "segments": [["circle", "lens.c"]]},
+    "seam": {"group": "device", "style": "fine", "order": 1, "start": "seam.0", "segments": [["line", "seam.1"]]}
+  },
+  "texts": {
+    "scale-5": {"group": "rings", "style": "scale", "at": "scale-5", "text": "5 m"},
+    "scale-10": {"group": "rings", "style": "scale", "at": "scale-10", "text": "10 m"},
+    "clear": {"group": "radar", "style": "value", "at": "label", "text": "no one"},
+    "distance": {"group": "radar", "style": "near", "at": "label", "text": "{} m", "input": "state/targetdistance", "divisor": 100, "decimals": 1}
+  },
+  "symbols": {
+    "presence-radar": {
+      "root": "radar",
+      "inputs": {
+        "state/presence": {"kind": "bool", "min": 0, "max": 1, "initial": 0},
+        "state/targetdistance": {"kind": "number", "min": 0, "max": 1000, "initial": 0},
+        "config/on": {"kind": "bool", "min": 0, "max": 1, "initial": 1}
+      },
+      "drives": [["state/presence", "distance", "visible"], ["config/on", "sweep-clip", "visible"]],
+      "timelines": {
+        "sweep": {
+          "length": 7200,
+          "tracks": [
+            ["beam", "rotation", [[0, -56, "cubic", [0.42, 0, 0.58, 1]], [3600, 56, "cubic", [0.42, 0, 0.58, 1]], [7200, -56]]]
+          ]
+        },
+        "distance": {
+          "length": 1000,
+          "tracks": [
+            ["tarc.l", "x", [[0, 0], [1000, -57.03]]],
+            ["tarc.l", "y", [[0, 30], [1000, -7.04]]],
+            ["tarc.r", "x", [[0, 0], [1000, 57.03]]],
+            ["tarc.r", "y", [[0, 30], [1000, -7.04]]],
+            ["person-at", "y", [[0, 30], [1000, -38]]]
+          ]
+        },
+        "arrive": {
+          "length": 600,
+          "tracks": [
+            ["clear", "visible", [[0, false]]],
+            ["target", "opacity", [[0, 0, "cubic", [0.2, 0, 0.2, 1]], [600, 1]]],
+            ["person", "scaleX", [[0, 0.6, "cubic", [0.2, 0, 0.2, 1]], [600, 1.2]]],
+            ["person", "scaleY", [[0, 0.6, "cubic", [0.2, 0, 0.2, 1]], [600, 1.2]]]
+          ]
+        },
+        "present": {
+          "length": 2400,
+          "tracks": [
+            ["clear", "visible", [[0, false]]],
+            ["target", "opacity", [[0, 1]]],
+            ["target-arc", "opacity", [[0, 1, "cubic", [0.42, 0, 0.58, 1]], [1200, 0.45, "cubic", [0.42, 0, 0.58, 1]], [2400, 1]]]
+          ]
+        },
+        "leave": {"length": 600, "tracks": [["target", "opacity", [[0, 1, "cubic", [0.42, 0, 0.58, 1]], [600, 0]]]]}
+      },
+      "machines": {
+        "sweep": {"initial": "watch", "states": {"watch": {"timeline": "sweep", "mode": "loop", "input": "config/on"}}},
+        "distance": {
+          "initial": "s",
+          "states": {"s": {"timeline": "distance", "mode": "scrub", "input": "state/targetdistance"}}
+        },
+        "presence": {
+          "initial": "clear",
+          "states": {
+            "clear": {},
+            "arrive": {"timeline": "arrive", "mode": "once", "next": "present"},
+            "present": {"timeline": "present", "mode": "loop"},
+            "leave": {"timeline": "leave", "mode": "once", "next": "clear"}
+          },
+          "transitions": [
+            {"from": "clear", "to": "arrive", "input": "state/presence", "test": "equal", "a": 1},
+            {"from": "leave", "to": "arrive", "input": "state/presence", "test": "equal", "a": 1},
+            {"from": "arrive", "to": "leave", "input": "state/presence", "test": "equal", "a": 0},
+            {"from": "present", "to": "leave", "input": "state/presence", "test": "equal", "a": 0}
+          ]
+        }
+      }
+    }
+  }
+}

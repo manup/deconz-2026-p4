@@ -20,7 +20,7 @@ SYMBOLS = ['GraphicsFiles_Where', 'GraphicsFiles_Remove', 'GRAPHICS_FILES_SHIPPE
 
 # (name, has upload, has shipped, what DELETE does)
 COLS = [
-    ('light/bulb-e27', False, True, ('403', 'only shipped: it stays')),
+    ('light/light', False, True, ('403', 'only shipped: it stays')),
     ('plan/upstairs', True, False, ('deleted', 'the name gone: 404')),
     ('plan/ground', True, True, ('changed', 'the shipped one again')),
 ]

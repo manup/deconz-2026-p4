@@ -4,19 +4,19 @@
 
 These are the graphics the gateway ships, its library, which it serves by the calls on this page. Each one plays here on its own, stepping through states that a device of its kind reports. The [format's specification](../formats/graphics.md#devices-from-the-library) says how a file draws and moves, and lets you play each device by hand.
 
-![The library's twenty device pictures in a grid, each named under it: a curtain, a roller shutter and a venetian blind, a ceiling fan, two bulbs, a door lock, a casement window, a door seen from above, a metering plug and a power strip, six sensors for air quality, climate, light, motion, smoke and water, a dimmer switch, a radiator valve and a wall thermostat.](graphics/showcase.png)
+![The library's nineteen device pictures in a grid, each named under it: a curtain, a roller shutter and a venetian blind, a ceiling fan, a light, a door lock, a casement window, a door seen from above, a metering plug and a power strip, six sensors for air quality, climate, light, motion, smoke and water, a dimmer switch, a radiator valve and a wall thermostat.](graphics/showcase.png)
 
 ## Overview
 
 A graphic is a picture that moves with the devices' state: a floor plan, a door that opens with its contact, a lamp that shows its light's colour when it is on. Each is a file of p4's own format ([its specification](../formats/graphics.md)), made with vgor, the graphic tools (`tools/vgor`). The gateway keeps the files, checks each one as it comes, and serves them to the web app and any other client. It never draws one and never reads what one shows.
 
-These calls are new, a draft open for comment ([coverage](../rest-api.md)). A file is named `<kind>/<name>`, such as `light/bulb-e27` or `plan/ground`. Each of the two parts is made of lower-case letters, digits and `-`, and the name is 64 octets at most. These are the paths, each with its methods:
+These calls are new, a draft open for comment ([coverage](../rest-api.md)). A file is named `<kind>/<name>`, such as `light/light` or `plan/ground`. Each of the two parts is made of lower-case letters, digits and `-`, and the name is 64 octets at most. These are the paths, each with its methods:
 
 ![A tree of two paths rooted at /api/<apikey>/graphics, both new. GET on /graphics returns every file by its name. On /graphics/<kind>/<name>, GET returns the file, PUT uploads it and DELETE removes the upload.](../images/api-graphics-paths.png)
 
 The files that come with the program are its library. A file uploaded with the same name is served in place of the library's, and deleting the upload shows the library's file again. A file of the library itself can't be deleted:
 
-![Three names side by side, each with an uploads row over a library row, and under them what a DELETE gives. light/bulb-e27 has no upload, so GET serves the shipped file, and DELETE answers 403, as the file stays. plan/upstairs has only an upload, which GET serves. DELETE removes it, with a deleted event, and the name then answers 404. plan/ground has both. GET serves the upload, and the shipped file is hidden behind it. DELETE removes the upload, with a changed event, and the shipped file is served again.](../images/api-graphics-lookup.png)
+![Three names side by side, each with an uploads row over a library row, and under them what a DELETE gives. light/light has no upload, so GET serves the shipped file, and DELETE answers 403, as the file stays. plan/upstairs has only an upload, which GET serves. DELETE removes it, with a deleted event, and the name then answers 404. plan/ground has both. GET serves the upload, and the shipped file is hidden behind it. DELETE removes the upload, with a changed event, and the shipped file is served again.](../images/api-graphics-lookup.png)
 
 ## Calls
 
@@ -27,7 +27,7 @@ The files that come with the program are its library. A file uploaded with the s
 Every file by its name, in their names' order.
 
 ```json
-{"light/bulb-e27": {"hash": "2c0f…", "shipped": true, "size": 2058, "uploaded": false},
+{"light/light": {"hash": "2c0f…", "shipped": true, "size": 5422, "uploaded": false},
  "plan/ground": {"hash": "91ab…", "shipped": true, "size": 3078, "uploaded": true}}
 ```
 
@@ -123,12 +123,9 @@ A socket on the event stream that sends `{"graphics": true}` gets an event each 
   {"file": "fan/ceiling", "label": "A ceiling fan speeding up and slowing down",
    "cycle": {"every": [7000, 6000, 7000, 5000, 5000, 6000], "offset": 850,
              "steps": [{"state/speed": 2}, {"state/speed": 3}, {"state/speed": 4}, {"state/speed": 2}, {"state/speed": 1}, {"state/speed": 0}]}},
-  {"file": "light/bulb-e27", "label": "A bulb dimmed, switched off, and lit again in another colour",
+  {"file": "light/light", "label": "A light dimmed, switched off, and lit again in another colour",
    "cycle": {"every": [8000, 7000, 3000, 8000, 7000, 3000], "offset": 350,
              "steps": [{"state/on": 1, "state/bri": 254, "state/colormode": {"ct": 454}}, {"state/on": 1, "state/bri": 90, "state/colormode": {"ct": 454}}, {"state/on": 0, "state/bri": 90, "state/colormode": {"ct": 454}}, {"state/on": 1, "state/bri": 220, "state/colormode": {"hs": [49000, 200]}}, {"state/on": 1, "state/bri": 80, "state/colormode": {"hs": [49000, 200]}}, {"state/on": 0, "state/bri": 80, "state/colormode": {"hs": [49000, 200]}}]}},
-  {"file": "light/bulb-gu10", "label": "A spot dimmed, switched off, and lit again a cooler white",
-   "cycle": {"every": [9000, 8000, 3000, 12000, 4000], "offset": 1700,
-             "steps": [{"state/on": 1, "state/bri": 230, "state/colormode": {"ct": 300}}, {"state/on": 1, "state/bri": 60, "state/colormode": {"ct": 300}}, {"state/on": 0, "state/bri": 60, "state/colormode": {"ct": 300}}, {"state/on": 1, "state/bri": 254, "state/colormode": {"ct": 175}}, {"state/on": 0, "state/bri": 254, "state/colormode": {"ct": 175}}]}},
   {"file": "lock/door", "label": "A door lock locking and unlocking",
    "cycle": {"every": [18000, 18000], "offset": 1350,
              "steps": [{"config/lock": 1}, {"config/lock": 0}]}},
@@ -176,8 +173,7 @@ A socket on the event stream that sends `{"graphics": true}` gets an event each 
 <link rel="preload" as="fetch" crossorigin href="../../graphics/cover/roller-shutter.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/cover/venetian-blind.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/fan/ceiling.grph">
-<link rel="preload" as="fetch" crossorigin href="../../graphics/light/bulb-e27.grph">
-<link rel="preload" as="fetch" crossorigin href="../../graphics/light/bulb-gu10.grph">
+<link rel="preload" as="fetch" crossorigin href="../../graphics/light/light.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/lock/door.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/opening/casement.grph">
 <link rel="preload" as="fetch" crossorigin href="../../graphics/opening/door.grph">

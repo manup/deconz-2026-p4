@@ -17,7 +17,7 @@
 
 static void testNames(void)
 {
-    CHECK(Library_IsName(DC_STR("light/bulb-e27")), "two parts");
+    CHECK(Library_IsName(DC_STR("light/light")), "two parts");
     CHECK(Library_IsName(DC_STR("a/b")), "of one octet each");
     CHECK(!Library_IsName(DC_STR("light")), "not one part");
     CHECK(!Library_IsName(DC_STR("a/b/c")), "nor three");

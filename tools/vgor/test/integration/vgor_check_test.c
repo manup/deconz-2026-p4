@@ -43,7 +43,7 @@ int main(void)
     const char *bare[1] = { "vgor" };
 
     CHECK(Pl_PathJoin(good, sizeof(good), VGOR_TREE_ROOT, "graphics/plan/ground.grph") == DC_OK &&
-              Pl_PathJoin(other, sizeof(other), VGOR_TREE_ROOT, "graphics/light/bulb-e27.grph") == DC_OK,
+              Pl_PathJoin(other, sizeof(other), VGOR_TREE_ROOT, "graphics/light/light.grph") == DC_OK,
           "two library files named");
     CHECK(testCaseFile("refused.txt", "vgor_check_refused.grph") && testCaseFile("problems.txt", "vgor_check_problem.grph"),
           "a refused file and a file with a problem written");

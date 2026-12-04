@@ -1,0 +1,314 @@
+{
+  "grph": 0,
+  "points": {
+    "shake-at": [0, 0], "door-c": [0, 6], "cabinet.a": [-28.8, -44], "cabinet.b": [28.8, -44],
+    "cabinet.bc": [28.8, -40.8], "cabinet.c": [32, -40.8], "cabinet.d": [32, 36.8], "cabinet.dc": [28.8, 36.8],
+    "cabinet.e": [28.8, 40], "cabinet.f": [-28.8, 40], "cabinet.fc": [-28.8, 36.8], "cabinet.g": [-32, 36.8],
+    "cabinet.h": [-32, -40.8], "cabinet.hc": [-28.8, -40.8], "foot-l.a": [-27, 40], "foot-l.b": [-21, 40],
+    "foot-l.c": [-21, 42.6], "foot-l.d": [-27, 42.6], "foot-r.a": [21, 40], "foot-r.b": [27, 40],
+    "foot-r.c": [27, 42.6], "foot-r.d": [21, 42.6], "panel.0": [-31.4, -31], "panel.1": [31.4, -31],
+    "drawer.a": [-26.8, -40.6], "drawer.b": [-11.2, -40.6], "drawer.bc": [-11.2, -39.4], "drawer.c": [-10, -39.4],
+    "drawer.d": [-10, -35.6], "drawer.dc": [-11.2, -35.6], "drawer.e": [-11.2, -34.4], "drawer.f": [-26.8, -34.4],
+    "drawer.fc": [-26.8, -35.6], "drawer.g": [-28, -35.6], "drawer.h": [-28, -39.4], "drawer.hc": [-26.8, -39.4],
+    "drawer-grip.0": [-24, -36.4], "drawer-grip.1": [-14, -36.4], "knob.c": [22, -37.5], "knob.s": [25.8, -37.5],
+    "knob-tick.0": [22, -40.4], "knob-tick.1": [22, -38.4], "kick.0": [-31.4, 34], "kick.1": [31.4, 34],
+    "bezel.c": [0, 6], "bezel.s": [23, 6], "door-ring.c": [0, 6], "door-ring.s": [20.6, 6], "glass.c": [0, 6],
+    "glass.s": [16.6, 6], "handle.a": [19, 1], "handle.b": [19.8, 1], "handle.bc": [19.8, 2.4],
+    "handle.c": [21.2, 2.4], "handle.d": [21.2, 9.6], "handle.dc": [19.8, 9.6], "handle.e": [19.8, 11],
+    "handle.f": [19, 11], "handle.fc": [19, 9.6], "handle.g": [17.6, 9.6], "handle.h": [17.6, 2.4],
+    "handle.hc": [19, 2.4], "rim.c": [0, 6], "rim.s": [16.6, 6], "glint.c": [0, 6], "glint.s": [-12.01, -0.38],
+    "glint.e": [-6.38, -6.01], "wt.0": [-18, 7.6], "wt.1": [-12, 6.2], "wt.2": [-6, 6.2], "wt.3": [0, 7.6],
+    "wt.4": [6, 9], "wt.5": [12, 9], "wt.6": [18, 7.6], "wt.7": [18, 20], "wt.8": [-18, 20],
+    "hole-0.c": [3.52, -13.14], "hole-0.s": [4.07, -13.14], "hole-1.c": [9.62, -9.62], "hole-1.s": [10.17, -9.62],
+    "hole-2.c": [13.14, -3.52], "hole-2.s": [13.69, -3.52], "hole-3.c": [13.14, 3.52], "hole-3.s": [13.69, 3.52],
+    "hole-4.c": [9.62, 9.62], "hole-4.s": [10.17, 9.62], "hole-5.c": [3.52, 13.14], "hole-5.s": [4.07, 13.14],
+    "hole-6.c": [-3.52, 13.14], "hole-6.s": [-2.97, 13.14], "hole-7.c": [-9.62, 9.62], "hole-7.s": [-9.07, 9.62],
+    "hole-8.c": [-13.14, 3.52], "hole-8.s": [-12.59, 3.52], "hole-9.c": [-13.14, -3.52],
+    "hole-9.s": [-12.59, -3.52], "hole-10.c": [-9.62, -9.62], "hole-10.s": [-9.07, -9.62],
+    "hole-11.c": [-3.52, -13.14], "hole-11.s": [-2.97, -13.14], "lifter-0.a": [-3.78, -16.37],
+    "lifter-0.b": [-0.84, -11.97], "lifter-0.c": [0.84, -11.97], "lifter-0.d": [3.78, -16.37],
+    "lifter-0.o": [0, 0], "trail-0.s": [-9.19, -1.95], "trail-0.e": [-2.59, -9.04], "trail-0b.s": [-5.72, -3.3],
+    "trail-0b.e": [-2.47, -6.12], "lifter-1.a": [16.07, 4.91], "lifter-1.b": [10.79, 5.26],
+    "lifter-1.c": [9.95, 6.71], "lifter-1.d": [12.29, 11.46], "lifter-1.o": [0, 0], "trail-1.s": [6.29, -6.99],
+    "trail-1.e": [9.12, 2.27], "trail-1b.s": [5.72, -3.3], "trail-1b.e": [6.54, 0.92],
+    "lifter-2.a": [-12.29, 11.46], "lifter-2.b": [-9.95, 6.71], "lifter-2.c": [-10.79, 5.26],
+    "lifter-2.d": [-16.07, 4.91], "lifter-2.o": [0, 0], "trail-2.s": [2.9, 8.94], "trail-2.e": [-6.53, 6.76],
+    "trail-2b.s": [0, 6.6], "trail-2b.e": [-4.06, 5.2], "ring.o": [0, 0], "ring.s": [15.8, 0],
+    "ri-0.c1": [2.29, -10.76], "ri-0.c2": [5.45, -10.24], "ri-0.e": [8.23, -9.81], "ri-1.c1": [9.14, -7.14],
+    "ri-1.c2": [11.31, -4.57], "ri-1.e": [12.61, -2.22], "ri-2.c1": [12.19, 0.43], "ri-2.c2": [10.46, 3.4],
+    "ri-2.e": [11.09, 6.4], "ri-3.c1": [8.17, 7.36], "ri-3.c2": [6.15, 9.84], "ri-3.e": [4.38, 12.03],
+    "ri-4.c1": [1.61, 11.49], "ri-4.c2": [-1.7, 12.08], "ri-4.e": [-4.38, 12.03], "ri-5.c1": [-6.47, 10.35],
+    "ri-5.c2": [-8.17, 7.36], "ri-5.e": [-11.09, 6.4], "ri-6.c1": [-10.46, 3.4], "ri-6.c2": [-11.59, 0.4],
+    "ri-6.e": [-12.61, -2.22], "ri-7.c1": [-10.76, -4.35], "ri-7.c2": [-9.61, -7.51], "ri-7.e": [-8.23, -9.81],
+    "ri-8.c1": [-5.73, -10.77], "ri-8.c2": [-2.29, -10.76], "ri-8.e": [0, -12.8], "ri.start": [0, -12.8],
+    "heap.l": [-12.77, 8.61], "heap.r": [12.77, 8.61], "heap.o": [0, 0], "hp.1": [-12, 3.8], "hp.2": [-9.6, 1.6],
+    "hp.3": [-6.4, 3], "hp.4": [-4.6, 0.2], "hp.5": [-0.4, 0.6], "hp.6": [1.2, 2.6], "hp.7": [3.4, 0.4],
+    "hp.8": [8, 0.8], "hp.9": [8.4, 3.4], "hp.10": [10.6, 3], "hp.11": [12.6, 5.6], "badge-at": [6, -37.5],
+    "badge.c": [0, 0], "badge.s": [3.4, 0], "tick.0": [-1.6, 0.1], "tick.1": [-0.4, 1.3], "tick.2": [1.7, -1.1],
+    "sensor.a": [11.6, -49.4], "sensor.b": [22.4, -49.4], "sensor.bc": [22.4, -47.8], "sensor.c": [24, -47.8],
+    "sensor.d": [24, -45.6], "sensor.dc": [22.4, -45.6], "sensor.e": [22.4, -44], "sensor.f": [11.6, -44],
+    "sensor.fc": [11.6, -45.6], "sensor.g": [10, -45.6], "sensor.h": [10, -47.8], "sensor.hc": [11.6, -47.8],
+    "sensor-seam.0": [10.6, -45.6], "sensor-seam.1": [23.4, -45.6], "mk-0l.c": [17, -40],
+    "mk-0l.s": [13.91, -49.51], "mk-0l.e": [10.31, -47.43], "mk-0r.c": [17, -40], "mk-0r.s": [20.09, -49.51],
+    "mk-0r.e": [23.69, -47.43], "mk-1l.c": [17, -40], "mk-1l.s": [12.98, -52.36], "mk-1l.e": [8.3, -49.66],
+    "mk-1r.c": [17, -40], "mk-1r.s": [21.02, -52.36], "mk-1r.e": [25.7, -49.66], "floor.0": [-46, 42.6],
+    "floor.1": [46, 42.6], "reach.a": [-46, -56], "reach.b": [46, -56], "label-l": [-15, 50], "label-r": [15, 50]
+  },
+  "styles": {
+    "body": {"width": 0.9, "stroke": 1, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "detail": {"width": 0.6, "stroke": 2, "cap": "round", "join": "round"},
+    "detail-fill": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "cap": "round", "join": "round"},
+    "fine": {"width": 0.45, "stroke": 3, "cap": "round", "join": "round"},
+    "none": {"fillKind": "none", "line": "none"},
+    "glass": {"width": 0.6, "stroke": 2, "fill": 9, "fillKind": "solid"},
+    "rim": {"width": 0.9, "stroke": 1, "cap": "round"},
+    "hole": {"fill": 3, "fillKind": "solid", "line": "none"},
+    "lifter": {"width": 0.6, "stroke": 2, "fill": 4, "fillKind": "solid", "join": "round"},
+    "cloth": {"width": 0.6, "stroke": 2, "fill": 2, "fillKind": "hatched", "join": "round"},
+    "water-fill": {"fill": 2, "fillKind": "ramp", "line": "none"},
+    "trail": {"width": 0.7, "stroke": 2, "cap": "round"},
+    "shake": {"width": 0.8, "stroke": 7, "cap": "round"},
+    "done": {"width": 0.8, "stroke": 6, "fill": 4, "fillKind": "solid"},
+    "tick": {"width": 1, "stroke": 6, "cap": "round", "join": "round"},
+    "floor": {"width": 0.6, "stroke": 2, "cap": "round"}
+  },
+  "textStyles": {
+    "value": {"size": 5.2, "colour": 2, "weight": 500, "align": "centre"},
+    "busy": {"size": 5.2, "colour": 1, "weight": 600, "align": "centre"},
+    "finished": {"size": 5.2, "colour": 6, "weight": 600, "align": "centre"}
+  },
+  "groups": {
+    "washer": {"symbol": true},
+    "machine": {"parent": "washer", "origin": "shake-at", "order": 1},
+    "drum-clip": {"parent": "machine", "order": 4, "clip": "glass"},
+    "water-g": {"parent": "drum-clip", "origin": "door-c", "opacity": 0},
+    "water-sway": {"parent": "water-g"},
+    "drum": {"parent": "drum-clip", "origin": "door-c", "order": 1},
+    "trails": {"parent": "drum", "order": 0, "opacity": 0},
+    "ring-g": {"parent": "drum", "order": 3, "opacity": 0},
+    "heap-g": {"parent": "drum-clip", "origin": "door-c", "order": 2},
+    "badge": {"parent": "machine", "origin": "badge-at", "order": 8, "opacity": 0},
+    "sensor": {"parent": "machine", "order": 9},
+    "marks": {"parent": "sensor", "order": 1},
+    "w-idle": {"parent": "washer", "order": 5},
+    "w-washing": {"parent": "washer", "order": 5, "opacity": 0},
+    "w-spinning": {"parent": "washer", "order": 5, "opacity": 0},
+    "w-done": {"parent": "washer", "order": 5, "opacity": 0}
+  },
+  "paths": {
+    "cabinet": {"group": "machine", "style": "body", "closed": true, "start": "cabinet.a", "segments": [["line", "cabinet.b"], ["arc", "cabinet.c", "cabinet.bc"], ["line", "cabinet.d"], ["arc", "cabinet.e", "cabinet.dc"], ["line", "cabinet.f"], ["arc", "cabinet.g", "cabinet.fc"], ["line", "cabinet.h"], ["arc", "cabinet.a", "cabinet.hc"]]},
+    "foot-l": {"group": "machine", "style": "detail-fill", "closed": true, "order": -1, "start": "foot-l.a", "segments": [["line", "foot-l.b"], ["line", "foot-l.c"], ["line", "foot-l.d"]]},
+    "foot-r": {"group": "machine", "style": "detail-fill", "closed": true, "order": -1, "start": "foot-r.a", "segments": [["line", "foot-r.b"], ["line", "foot-r.c"], ["line", "foot-r.d"]]},
+    "panel": {"group": "machine", "style": "fine", "order": 1, "start": "panel.0", "segments": [["line", "panel.1"]]},
+    "drawer": {"group": "machine", "style": "detail-fill", "closed": true, "order": 1, "start": "drawer.a", "segments": [["line", "drawer.b"], ["arc", "drawer.c", "drawer.bc"], ["line", "drawer.d"], ["arc", "drawer.e", "drawer.dc"], ["line", "drawer.f"], ["arc", "drawer.g", "drawer.fc"], ["line", "drawer.h"], ["arc", "drawer.a", "drawer.hc"]]},
+    "drawer-grip": {"group": "machine", "style": "fine", "order": 2, "start": "drawer-grip.0", "segments": [["line", "drawer-grip.1"]]},
+    "knob": {"group": "machine", "style": "detail-fill", "order": 1, "start": "knob.s", "segments": [["circle", "knob.c"]]},
+    "knob-tick": {"group": "machine", "style": "detail", "order": 2, "start": "knob-tick.0", "segments": [["line", "knob-tick.1"]]},
+    "kick": {"group": "machine", "style": "fine", "order": 1, "start": "kick.0", "segments": [["line", "kick.1"]]},
+    "bezel": {"group": "machine", "style": "detail-fill", "order": 2, "start": "bezel.s", "segments": [["circle", "bezel.c"]]},
+    "door-ring": {"group": "machine", "style": "body", "order": 3, "start": "door-ring.s", "segments": [["circle", "door-ring.c"]]},
+    "glass": {"group": "machine", "style": "glass", "order": 3, "start": "glass.s", "segments": [["circle", "glass.c"]]},
+    "handle": {"group": "machine", "style": "detail-fill", "closed": true, "order": 3, "start": "handle.a", "segments": [["line", "handle.b"], ["arc", "handle.c", "handle.bc"], ["line", "handle.d"], ["arc", "handle.e", "handle.dc"], ["line", "handle.f"], ["arc", "handle.g", "handle.fc"], ["line", "handle.h"], ["arc", "handle.a", "handle.hc"]]},
+    "rim": {"group": "machine", "style": "rim", "order": 6, "start": "rim.s", "segments": [["circle", "rim.c"]]},
+    "glint": {"group": "machine", "style": "fine", "order": 6, "start": "glint.s", "segments": [["arc", "glint.e", "glint.c"]]},
+    "water": {"group": "water-sway", "style": "water-fill", "closed": true, "start": "wt.0", "segments": [["cubic", "wt.1", "wt.2", "wt.3"], ["cubic", "wt.4", "wt.5", "wt.6"], ["line", "wt.7"], ["line", "wt.8"]]},
+    "hole-0": {"group": "drum", "style": "hole", "order": 1, "start": "hole-0.s", "segments": [["circle", "hole-0.c"]]},
+    "hole-1": {"group": "drum", "style": "hole", "order": 1, "start": "hole-1.s", "segments": [["circle", "hole-1.c"]]},
+    "hole-2": {"group": "drum", "style": "hole", "order": 1, "start": "hole-2.s", "segments": [["circle", "hole-2.c"]]},
+    "hole-3": {"group": "drum", "style": "hole", "order": 1, "start": "hole-3.s", "segments": [["circle", "hole-3.c"]]},
+    "hole-4": {"group": "drum", "style": "hole", "order": 1, "start": "hole-4.s", "segments": [["circle", "hole-4.c"]]},
+    "hole-5": {"group": "drum", "style": "hole", "order": 1, "start": "hole-5.s", "segments": [["circle", "hole-5.c"]]},
+    "hole-6": {"group": "drum", "style": "hole", "order": 1, "start": "hole-6.s", "segments": [["circle", "hole-6.c"]]},
+    "hole-7": {"group": "drum", "style": "hole", "order": 1, "start": "hole-7.s", "segments": [["circle", "hole-7.c"]]},
+    "hole-8": {"group": "drum", "style": "hole", "order": 1, "start": "hole-8.s", "segments": [["circle", "hole-8.c"]]},
+    "hole-9": {"group": "drum", "style": "hole", "order": 1, "start": "hole-9.s", "segments": [["circle", "hole-9.c"]]},
+    "hole-10": {"group": "drum", "style": "hole", "order": 1, "start": "hole-10.s", "segments": [["circle", "hole-10.c"]]},
+    "hole-11": {"group": "drum", "style": "hole", "order": 1, "start": "hole-11.s", "segments": [["circle", "hole-11.c"]]},
+    "lifter-0": {"group": "drum", "style": "lifter", "closed": true, "order": 4, "start": "lifter-0.a", "segments": [["line", "lifter-0.b"], ["line", "lifter-0.c"], ["line", "lifter-0.d"]]},
+    "trail-0": {"group": "trails", "style": "trail", "start": "trail-0.s", "segments": [["arc", "trail-0.e", "lifter-0.o"]]},
+    "trail-0b": {"group": "trails", "style": "trail", "start": "trail-0b.s", "segments": [["arc", "trail-0b.e", "lifter-0.o"]]},
+    "lifter-1": {"group": "drum", "style": "lifter", "closed": true, "order": 4, "start": "lifter-1.a", "segments": [["line", "lifter-1.b"], ["line", "lifter-1.c"], ["line", "lifter-1.d"]]},
+    "trail-1": {"group": "trails", "style": "trail", "start": "trail-1.s", "segments": [["arc", "trail-1.e", "lifter-1.o"]]},
+    "trail-1b": {"group": "trails", "style": "trail", "start": "trail-1b.s", "segments": [["arc", "trail-1b.e", "lifter-1.o"]]},
+    "lifter-2": {"group": "drum", "style": "lifter", "closed": true, "order": 4, "start": "lifter-2.a", "segments": [["line", "lifter-2.b"], ["line", "lifter-2.c"], ["line", "lifter-2.d"]]},
+    "trail-2": {"group": "trails", "style": "trail", "start": "trail-2.s", "segments": [["arc", "trail-2.e", "lifter-2.o"]]},
+    "trail-2b": {"group": "trails", "style": "trail", "start": "trail-2b.s", "segments": [["arc", "trail-2b.e", "lifter-2.o"]]},
+    "ring": {"group": "ring-g", "style": "cloth", "closed": true, "start": "ring.s", "segments": [["circle", "ring.o", "ccw"], ["move", "ri.start"], ["cubic", "ri-0.c1", "ri-0.c2", "ri-0.e"], ["cubic", "ri-1.c1", "ri-1.c2", "ri-1.e"], ["cubic", "ri-2.c1", "ri-2.c2", "ri-2.e"], ["cubic", "ri-3.c1", "ri-3.c2", "ri-3.e"], ["cubic", "ri-4.c1", "ri-4.c2", "ri-4.e"], ["cubic", "ri-5.c1", "ri-5.c2", "ri-5.e"], ["cubic", "ri-6.c1", "ri-6.c2", "ri-6.e"], ["cubic", "ri-7.c1", "ri-7.c2", "ri-7.e"], ["cubic", "ri-8.c1", "ri-8.c2", "ri-8.e"]]},
+    "heap": {"group": "heap-g", "style": "cloth", "closed": true, "start": "heap.l", "segments": [["cubic", "hp.1", "hp.2", "hp.3"], ["cubic", "hp.4", "hp.5", "hp.6"], ["cubic", "hp.7", "hp.8", "hp.9"], ["cubic", "hp.10", "hp.11", "heap.r"], ["arc", "heap.l", "heap.o"]]},
+    "badge": {"group": "badge", "style": "done", "start": "badge.s", "segments": [["circle", "badge.c"]]},
+    "tick": {"group": "badge", "style": "tick", "order": 1, "start": "tick.0", "segments": [["line", "tick.1"], ["line", "tick.2"]]},
+    "sensor": {"group": "sensor", "style": "body", "closed": true, "start": "sensor.a", "segments": [["line", "sensor.b"], ["arc", "sensor.c", "sensor.bc"], ["line", "sensor.d"], ["arc", "sensor.e", "sensor.dc"], ["line", "sensor.f"], ["arc", "sensor.g", "sensor.fc"], ["line", "sensor.h"], ["arc", "sensor.a", "sensor.hc"]]},
+    "sensor-seam": {"group": "sensor", "style": "fine", "order": 1, "start": "sensor-seam.0", "segments": [["line", "sensor-seam.1"]]},
+    "mk-0l": {"group": "marks", "style": "shake", "start": "mk-0l.s", "segments": [["arc", "mk-0l.e", "mk-0l.c", "ccw"]]},
+    "mk-0r": {"group": "marks", "style": "shake", "start": "mk-0r.s", "segments": [["arc", "mk-0r.e", "mk-0r.c"]]},
+    "mk-1l": {"group": "marks", "style": "shake", "start": "mk-1l.s", "segments": [["arc", "mk-1l.e", "mk-1l.c", "ccw"]]},
+    "mk-1r": {"group": "marks", "style": "shake", "start": "mk-1r.s", "segments": [["arc", "mk-1r.e", "mk-1r.c"]]},
+    "floor": {"group": "washer", "style": "floor", "start": "floor.0", "segments": [["line", "floor.1"]]},
+    "reach": {"group": "washer", "style": "none", "order": -1, "start": "reach.a", "segments": [["line", "reach.b"]]}
+  },
+  "texts": {
+    "w-idle": {"group": "w-idle", "style": "value", "at": "label-l", "text": "idle"},
+    "w-washing": {"group": "w-washing", "style": "busy", "at": "label-l", "text": "washing"},
+    "w-spinning": {"group": "w-spinning", "style": "busy", "at": "label-l", "text": "spinning"},
+    "w-done": {"group": "w-done", "style": "finished", "at": "label-l", "text": "done"},
+    "power": {"group": "washer", "style": "value", "at": "label-r", "text": "{} W", "input": "state/power"}
+  },
+  "symbols": {
+    "washing-machine": {
+      "root": "washer",
+      "inputs": {
+        "state/power": {"kind": "number", "min": 0, "max": 3000, "initial": 0},
+        "state/vibration": {"kind": "bool", "min": 0, "max": 1, "initial": 0},
+        "state/vibrationstrength": {"kind": "number", "min": 0, "max": 300, "initial": 0}
+      },
+      "drives": [["state/vibration", "marks", "visible"]],
+      "timelines": {
+        "shake": {
+          "length": 360,
+          "tracks": [
+            ["shake-at", "x", [[0, 0], [90, 0.3], [270, -0.3], [360, 0]]],
+            ["marks", "opacity", [[0, 1], [180, 0.45], [360, 1]]]
+          ]
+        },
+        "fill": {
+          "length": 900,
+          "tracks": [
+            ["w-idle", "opacity", [[0, 0]]],
+            ["w-washing", "opacity", [[0, 1]]],
+            ["w-spinning", "opacity", [[0, 0]]],
+            ["w-done", "opacity", [[0, 0]]],
+            ["water-fill", "place", [[0, 0.82]]],
+            ["water-g", "opacity", [[0, 0, "cubic", [0.2, 0, 0.2, 1]], [900, 0.75]]],
+            ["water-sway", "rotation", [[0, 0]]]
+          ]
+        },
+        "wash": {
+          "length": 8000,
+          "tracks": [
+            ["w-idle", "opacity", [[0, 0]]],
+            ["w-washing", "opacity", [[0, 1]]],
+            ["w-spinning", "opacity", [[0, 0]]],
+            ["w-done", "opacity", [[0, 0]]],
+            ["water-fill", "place", [[0, 0.82]]],
+            ["water-g", "opacity", [[0, 0.75]]],
+            ["drum", "rotation", [[0, 0, "cubic", [0.42, 0, 0.58, 1]], [3000, 240], [4000, 240, "cubic", [0.42, 0, 0.58, 1]], [7000, 0], [8000, 0]]],
+            ["heap-g", "rotation", [[0, 0, "cubic", [0.42, 0, 0.58, 1]], [900, 34], [2400, 28, "cubic", [0.42, 0, 0.58, 1]], [3200, 0], [4000, 0, "cubic", [0.42, 0, 0.58, 1]], [4900, -34], [6400, -28, "cubic", [0.42, 0, 0.58, 1]], [7200, 0]]],
+            ["water-sway", "rotation", [[0, 0, "cubic", [0.42, 0, 0.58, 1]], [1000, 5], [2600, 3, "cubic", [0.42, 0, 0.58, 1]], [3600, -1.5], [4000, 0, "cubic", [0.42, 0, 0.58, 1]], [5000, -5], [6600, -3, "cubic", [0.42, 0, 0.58, 1]], [7600, 1.5], [8000, 0]]]
+          ]
+        },
+        "spin-up": {
+          "length": 1400,
+          "tracks": [
+            ["w-idle", "opacity", [[0, 0]]],
+            ["w-washing", "opacity", [[0, 0]]],
+            ["w-spinning", "opacity", [[0, 1]]],
+            ["w-done", "opacity", [[0, 0]]],
+            ["water-fill", "place", [[0, 0.82]]],
+            ["water-g", "opacity", [[0, 0.75, "cubic", [0.42, 0, 0.58, 1]], [700, 0]]],
+            ["drum", "rotation", [[0, 0, "cubic", [0.5, 0, 0.75, 0.5]], [1400, 360]]],
+            ["heap-g", "rotation", [[0, 0, "cubic", [0.5, 0, 0.75, 0.5]], [1400, 360]]],
+            ["heap-g", "scaleX", [[0, 1, "cubic", [0.42, 0, 0.58, 1]], [1100, 1.12]]],
+            ["heap-g", "scaleY", [[0, 1, "cubic", [0.42, 0, 0.58, 1]], [1100, 1.12]]],
+            ["heap-g", "visible", [[0, true, "step"], [1100, false, "step"]]],
+            ["ring-g", "opacity", [[0, 0], [700, 0, "cubic", [0.42, 0, 0.58, 1]], [1100, 1]]],
+            ["trails", "opacity", [[0, 0], [600, 0, "cubic", [0.42, 0, 0.58, 1]], [1400, 1]]],
+            ["shake-at", "x", [[0, 0], [600, 0], [700, 0.3], [800, -0.3], [900, 0.4], [1000, -0.4], [1100, 0.5], [1200, -0.5], [1300, 0.5], [1400, 0]]]
+          ]
+        },
+        "spin": {
+          "length": 640,
+          "tracks": [
+            ["w-idle", "opacity", [[0, 0]]],
+            ["w-washing", "opacity", [[0, 0]]],
+            ["w-spinning", "opacity", [[0, 1]]],
+            ["w-done", "opacity", [[0, 0]]],
+            ["water-fill", "place", [[0, 0.82]]],
+            ["drum", "rotation", [[0, 0], [640, 360]]],
+            ["heap-g", "visible", [[0, false]]],
+            ["ring-g", "opacity", [[0, 1]]],
+            ["trails", "opacity", [[0, 1]]],
+            ["shake-at", "x", [[0, 0], [80, 0.55], [240, -0.55], [400, 0.55], [560, -0.55], [640, 0]]],
+            ["shake-at", "y", [[0, 0], [160, -0.25], [320, 0], [480, -0.25], [640, 0]]]
+          ]
+        },
+        "rest": {
+          "length": 30000,
+          "tracks": [
+            ["w-idle", "opacity", [[0, 0]]],
+            ["w-washing", "opacity", [[0, 1]]],
+            ["w-spinning", "opacity", [[0, 0]]],
+            ["w-done", "opacity", [[0, 0]]],
+            ["water-fill", "place", [[0, 0.82]]],
+            ["water-g", "opacity", [[0, 0.75]]]
+          ]
+        },
+        "settle": {
+          "length": 30000,
+          "tracks": [
+            ["w-idle", "opacity", [[0, 0]]],
+            ["w-washing", "opacity", [[0, 1]]],
+            ["w-spinning", "opacity", [[0, 0]]],
+            ["w-done", "opacity", [[0, 0]]],
+            ["water-fill", "place", [[0, 0.82]]],
+            ["ring-g", "opacity", [[0, 1, "cubic", [0.42, 0, 0.58, 1]], [900, 0]]],
+            ["heap-g", "visible", [[0, false, "step"], [500, true, "step"]]],
+            ["heap-g", "scaleX", [[500, 1.12, "cubic", [0.2, 0, 0.2, 1]], [1200, 1]]],
+            ["heap-g", "scaleY", [[500, 1.12, "cubic", [0.2, 0, 0.2, 1]], [1200, 1]]]
+          ]
+        },
+        "done": {
+          "length": 800,
+          "tracks": [
+            ["w-idle", "opacity", [[0, 0]]],
+            ["w-washing", "opacity", [[0, 0]]],
+            ["w-spinning", "opacity", [[0, 0]]],
+            ["w-done", "opacity", [[0, 1]]],
+            ["water-fill", "place", [[0, 0.82]]],
+            ["badge", "opacity", [[0, 0, "cubic", [0.2, 0, 0.2, 1]], [800, 1]]],
+            ["badge", "scaleX", [[0, 0.5, "cubic", [0.2, 0, 0.2, 1]], [800, 1]]],
+            ["badge", "scaleY", [[0, 0.5, "cubic", [0.2, 0, 0.2, 1]], [800, 1]]]
+          ]
+        }
+      },
+      "machines": {
+        "shake": {
+          "initial": "still",
+          "states": {"still": {}, "shake": {"timeline": "shake", "mode": "loop"}},
+          "transitions": [
+            {"from": "*", "to": "shake", "input": "state/vibration", "test": "equal", "a": 1},
+            {"from": "*", "to": "still", "input": "state/vibration", "test": "equal", "a": 0}
+          ]
+        },
+        "cycle": {
+          "initial": "idle",
+          "states": {
+            "idle": {},
+            "fill": {"timeline": "fill", "mode": "once", "next": "wash"},
+            "wash": {"timeline": "wash", "mode": "loop"},
+            "spin-up": {"timeline": "spin-up", "mode": "once", "next": "spin"},
+            "spin": {"timeline": "spin", "mode": "loop"},
+            "rest": {"timeline": "rest", "mode": "once", "next": "done"},
+            "settle": {"timeline": "settle", "mode": "once", "next": "done"},
+            "done": {"timeline": "done", "mode": "once"}
+          },
+          "transitions": [
+            {"from": "idle", "to": "fill", "input": "state/power", "test": "above", "a": 10},
+            {"from": "done", "to": "fill", "input": "state/power", "test": "above", "a": 10},
+            {"from": "settle", "to": "fill", "input": "state/power", "test": "above", "a": 10},
+            {"from": "rest", "to": "wash", "input": "state/power", "test": "above", "a": 10},
+            {"from": "fill", "to": "rest", "input": "state/power", "test": "below", "a": 5},
+            {"from": "wash", "to": "rest", "input": "state/power", "test": "below", "a": 5},
+            {"from": "spin-up", "to": "settle", "input": "state/power", "test": "below", "a": 5},
+            {"from": "spin", "to": "settle", "input": "state/power", "test": "below", "a": 5},
+            {"from": "done", "to": "idle", "input": "state/power", "test": "below", "a": 1},
+            {"from": "wash", "to": "spin-up", "input": "state/vibrationstrength", "test": "above", "a": 40},
+            {"from": "spin-up", "to": "fill", "input": "state/vibrationstrength", "test": "below", "a": 15},
+            {"from": "spin", "to": "fill", "input": "state/vibrationstrength", "test": "below", "a": 15},
+            {"from": "spin-up", "to": "fill", "input": "state/vibration", "test": "equal", "a": 0},
+            {"from": "spin", "to": "fill", "input": "state/vibration", "test": "equal", "a": 0}
+          ]
+        }
+      }
+    }
+  }
+}
