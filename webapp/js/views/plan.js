@@ -59,7 +59,9 @@
    The instances are played as grph-play.js plays a graphic: a frame while something
    moves, nothing eased or turning with reduced motion asked for, the page's own colours;
    the theme changed, the rooms drawn small are drawn again at once, as they are when the
-   page is shown.
+   page is shown. While the page reads a plan's files (setLoading), the picture stays as it
+   was and, once that takes longer than LOADING_MS, a thin line runs along the plan's top
+   edge, a quick read showing none.
    A press, a release, a click, the pointer entering or leaving what an instance painted
    is given to the instance's symbol as its HITS say; the events it sends are handed to
    onEvent with the instance's chain, and whether a gesture sent them. What the canvas
@@ -106,6 +108,7 @@ const DOT_PX = 3;                       /* a packet, as the map's */
 const NAMES_MS = 220;                   /* the names going or coming, the state moving with them */
 const NAME_PX = 15;                     /* the state's line below the name's */
 const LINE_PX = 14;                     /* a label's last line */
+const LOADING_MS = 150;                 /* a read of the files shorter than this shows no sign */
 
 export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, onPlan, reducedMotion}) {
     const canvas = h('canvas', {class: 'plan-canvas', role: 'img', tabindex: '0',
@@ -127,7 +130,8 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, onPlan
                        h('div', {class: 'plan-control-group'}, control('Show all rooms', 'fit', () => fitAll()), namesButton),
                        h('div', {class: 'plan-control-group'}, control('Zoom out', 'out', () => zoomBy(1 / ZOOM_STEP)),
                          control('Zoom in', 'in', () => zoomBy(ZOOM_STEP))));
-    const frameBox = h('div', {class: 'plan-frame'}, canvas, controls);
+    const loadingLine = h('div', {class: 'plan-loading', 'aria-hidden': 'true', hidden: true});
+    const frameBox = h('div', {class: 'plan-frame'}, canvas, controls, loadingLine);
     const says = h('ul', {class: 'plan-says', 'aria-label': 'On the plan'});
     const note = h('p', {class: 'plan-note', role: 'status', hidden: true});
     const rail = roomList.create({
@@ -196,6 +200,7 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, onPlan
     let rings = [];                     /* {key, at, isOk}: landings flashing */
     let playTimer = 0;
     let ratio = window.devicePixelRatio || 1;   /* the backing store's, as size() made it */
+    let loadingTimer = 0;
 
     const player = createPlayer({canvas, themeRoot: root, hairline: () => ratio, reducedMotion, draw: frame, onEvent,
                                  onTheme: railNow});
@@ -1332,6 +1337,22 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, onPlan
         say(text) {
             setText(note, text);
             note.hidden = !text;
+        },
+
+        /* Whether the plan's files are being read: the line shown once it has taken
+           LOADING_MS, gone when done. */
+        setLoading(isLoading) {
+            clearTimeout(loadingTimer);
+            loadingTimer = 0;
+            frameBox.setAttribute('aria-busy', String(isLoading));
+
+            if (!isLoading)
+                loadingLine.hidden = true;
+            else if (loadingLine.hidden)
+                loadingTimer = setTimeout(() => {
+                    loadingTimer = 0;
+                    loadingLine.hidden = false;
+                }, LOADING_MS);
         },
 
         show() {

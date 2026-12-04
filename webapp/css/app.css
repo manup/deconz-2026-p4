@@ -1304,6 +1304,59 @@ dd {
     overflow: hidden;
 }
 
+/* the plan's files being read, after a moment: a short faint stroke along its top edge,
+   the picture left as it was beneath; pulsing in place with reduced motion asked for */
+.plan-loading {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    overflow: hidden;
+    pointer-events: none;
+    animation: plan-loading-in 200ms ease-out;
+}
+
+.plan-loading::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 30%;
+    background: var(--faint);
+    animation: plan-loading-run 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes plan-loading-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes plan-loading-run {
+    from {
+        transform: translateX(-100%);
+    }
+
+    to {
+        transform: translateX(340%);
+    }
+}
+
+@keyframes plan-loading-pulse {
+    50% {
+        opacity: 0.35;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .plan-loading::before {
+        width: 100%;
+        animation: plan-loading-pulse 2s ease-in-out infinite;
+    }
+}
+
 .plan-canvas {
     display: block;
     touch-action: none;

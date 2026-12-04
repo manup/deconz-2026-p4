@@ -50,7 +50,7 @@
    page's life by its name and style and kept, so a style seen again asks nothing; one put or
    removed is asked again, and another key asks them all again. The files, the gateway's
    config and the state heard are asked at once. While the files are read the plan stays as
-   it was.
+   it was, a quiet line along its edge when that takes a while.
 
    A mark chosen on the plan shows its device's panel over the plan's edge, the map's
    (device-panel.js): its state, its controls, its name to change; with none chosen there is
@@ -496,6 +496,7 @@ export const page = {
            until they are, the bindings, the state heard and the pins kept. */
         async function restyle() {
             const mine = ++loading;
+            drawing.setLoading(true);
 
             try {
                 const {plan, resolve} = await files();
@@ -511,6 +512,9 @@ export const page = {
             } catch (error) {
                 if (mine === loading)
                     drawing.say('The plan could not be read: ' + error.message);
+            } finally {
+                if (mine === loading)
+                    drawing.setLoading(false);
             }
         }
 
@@ -522,9 +526,12 @@ export const page = {
             isLoaded = false;
 
             if (!api.hasKey()) {
+                drawing.setLoading(false);
                 drawing.say('The plan is read with the REST API’s key.');
                 return;
             }
+
+            drawing.setLoading(true);
 
             try {
                 /* the files once the links name the plan; the config and the state heard
@@ -568,6 +575,9 @@ export const page = {
                 if (mine === loading)
                     drawing.say(error.status === 404 ? 'This gateway keeps no plan yet.' :
                         'The plan could not be read: ' + error.message);
+            } finally {
+                if (mine === loading)
+                    drawing.setLoading(false);
             }
         }
 
