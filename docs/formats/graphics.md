@@ -372,9 +372,9 @@ Each instance runs its symbol on its own: its inputs, its states, its timelines'
 
 [`example/instances`](graphics/example/instances.json): one symbol of the file, a desk lamp, placed as drawn, scaled, mirrored and turned. Each instance keeps its own `state/on`, and a click on a lamp switches that lamp alone.
 
-![The study placed whole twice, the second turned](graphics/house.png)
+![The same furnished flat on two storeys, one above the other](graphics/storeys.png)
 
-[`example/house`](graphics/example/house.json): the file [`example/room`](graphics/example/room.json) placed whole twice, the second instance turned by 90°. The ceiling light of each is addressed by the ids down to it, `1/20` and `2/20`, so each has a control of its own.
+[`example/storeys`](graphics/example/storeys.json): two storeys of one building, the flat [`example/flat`](graphics/example/flat.json) placed whole on each, as a block of flats repeats its plan floor by floor. Each copy's objects are addressed by the ids down to them, so the hall light is `1/44` on the ground floor and `2/44` on the first, and each has a control of its own.
 
 ![A living room whose east wall is round, three small windows in it](graphics/round-room.png)
 
@@ -923,7 +923,7 @@ Each picture below is a file of the library, shipped with p4, which the web app 
  "arm": {"file": "example/arm", "size": [360, 420], "inputs": {"shoulder": -40000, "elbow": 70000}, "controls": [{"input": "shoulder", "label": "Shoulder", "divisor": 1000, "unit": "°"}, {"input": "elbow", "label": "Elbow", "divisor": 1000, "unit": "°"}]},
  "clip": {"file": "example/clip", "size": [640, 330], "inputs": {"x": 260}, "controls": [{"input": "x", "label": "Lamp's x", "divisor": 10, "unit": "mm"}]},
  "instances": {"file": "example/instances", "size": [640, 240], "actions": true, "instances": {"1": {"state/on": 1}, "2": {"state/on": 0}, "3": {"state/on": 1}, "4": {"state/on": 1}}, "controls": [{"instance": "1", "input": "state/on", "label": "As drawn"}, {"instance": "2", "input": "state/on", "label": "Scaled"}, {"instance": "3", "input": "state/on", "label": "Mirrored"}, {"instance": "4", "input": "state/on", "label": "Turned"}]},
- "house": {"file": "example/house", "size": [640, 380], "actions": true, "instances": {"1/20": {"state/on": 1, "state/bri": 220}, "1/21": {"state/on": 0, "state/bri": 140}, "1/22": {"state/temperature": 2150}, "2/20": {"state/on": 0, "state/bri": 220}, "2/21": {"state/on": 1, "state/bri": 160}, "2/22": {"state/temperature": 1900}, "2/10": {"state/open": 1}}, "controls": [{"instance": "1/20", "input": "state/on", "label": "Ceiling light 1/20"}, {"instance": "2/20", "input": "state/on", "label": "Ceiling light 2/20"}, {"instance": "2/10", "input": "state/open", "label": "Door 2/10 open"}]},
+ "storeys": {"file": "example/storeys", "size": [640, 1090], "actions": true, "instances": {"1/41": {"state/on": 1, "state/bri": 200}, "1/42": {"state/on": 1, "state/bri": 254}, "1/44": {"state/on": 0, "state/bri": 160}, "1/51": {"state/temperature": 2150}, "2/23": {"state/open": 1}, "2/44": {"state/on": 1, "state/bri": 160}, "2/50": {"state/presence": 1}, "2/51": {"state/temperature": 1950}}, "controls": [{"instance": "1/44", "input": "state/on", "label": "Ground floor hall 1/44"}, {"instance": "2/44", "input": "state/on", "label": "First floor hall 2/44"}, {"instance": "1/41", "input": "state/on", "label": "Ground floor living room 1/41"}, {"instance": "2/23", "input": "state/open", "label": "First floor front door 2/23"}]},
  "drives": {"file": "example/drives", "size": [640, 160], "inputs": {"level": 650, "colour": 5, "muted": 0}, "controls": [{"input": "level", "label": "Level", "divisor": 10, "unit": "%"}, {"input": "colour", "label": "Colour number"}, {"input": "muted", "label": "Muted"}]},
  "easing": {"file": "example/easing", "size": [640, 280], "time": 700, "controls": [{"input": "again", "label": "Play again"}, {"input": "time", "label": "Time", "unit": "ms"}]},
  "lights": {"file": "example/lights", "size": [640, 300], "actions": true, "instances": {"1": {"state/on": 1, "state/bri": 254, "state/colormode": {"ct": 454}}, "2": {"state/on": 1, "state/bri": 180, "state/colormode": {"xy": [0.17, 0.7]}}, "3": {"state/on": 1, "state/bri": 110, "state/colormode": {"hs": [49000, 200]}}}, "controls": [{"instance": "1", "input": "state/on", "label": "First on"}, {"instance": "1", "input": "state/colormode", "label": "First colour"}, {"instance": "2", "input": "state/on", "label": "Second on"}, {"instance": "2", "input": "state/colormode", "label": "Second colour"}, {"instance": "3", "input": "state/on", "label": "Third on"}, {"instance": "3", "input": "state/colormode", "label": "Third colour"}]},
@@ -987,7 +987,9 @@ Each picture below is a file of the library, shipped with p4, which the web app 
 <link rel="preload" as="fetch" crossorigin href="graphics/example/arm.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/clip.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/instances.grph">
-<link rel="preload" as="fetch" crossorigin href="graphics/example/house.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/storeys.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/flat.grph">
+<link rel="preload" as="fetch" crossorigin href="graphics/example/furniture.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/drives.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/easing.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/lights.grph">
@@ -1036,8 +1038,6 @@ Each picture below is a file of the library, shipped with p4, which the web app 
 <link rel="preload" as="fetch" crossorigin href="graphics/example/frames.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/opacity.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/round-room.grph">
-<link rel="preload" as="fetch" crossorigin href="graphics/example/furniture.grph">
-<link rel="preload" as="fetch" crossorigin href="graphics/example/flat.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/trims.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/properties.grph">
 <link rel="preload" as="fetch" crossorigin href="graphics/example/eased.grph">

@@ -29,25 +29,25 @@ Compiles a text form into a graphic file, replacing any file at that path.
 
 **Example**
 
-`docs/formats/graphics/example/house.json` places the file `example/room` twice and puts a caption under each. Laid out more compactly, it reads:
+`docs/formats/graphics/example/storeys.json` is two storeys of one building: it places the file `example/flat` twice, the first floor above the ground floor, and names each storey beside its stairwell. Laid out more compactly, it reads:
 
 ```json
 {
   "grph": 0,
   "points": {
     "first": [0, 0],
-    "second": [7700, 0]
+    "ground": [0, 8400]
   },
   "textStyles": {
-    "caption": {"size": 180, "colour": 2, "align": "centre"}
+    "storey": {"size": 200, "colour": 1, "weight": 600, "align": "centre"}
   },
   "texts": {
-    "first": {"style": "caption", "at": [2000, 3500], "text": "instance 1"},
-    "second": {"style": "caption", "at": [6200, 4400], "text": "instance 2, turned 90°"}
+    "first": {"style": "storey", "at": [8200, 5900], "text": "FIRST FLOOR"},
+    "ground": {"style": "storey", "at": [8200, 14300], "text": "GROUND FLOOR"}
   },
   "instances": {
-    "first": {"id": 1, "file": "example/room", "at": "first"},
-    "second": {"id": 2, "file": "example/room", "at": "second", "rotation": 90}
+    "ground": {"id": 1, "file": "example/flat", "at": "ground"},
+    "first": {"id": 2, "file": "example/flat", "at": "first"}
   }
 }
 ```
@@ -55,7 +55,7 @@ Compiles a text form into a graphic file, replacing any file at that path.
 The point, the text and the instance named `first` share a name. That is allowed, because each kind has its own names.
 
 ```sh
-vgor compile docs/formats/graphics/example/house.json house.grph
+vgor compile docs/formats/graphics/example/storeys.json storeys.grph
 ```
 
 **Prints** nothing when the file is written.
@@ -88,12 +88,14 @@ Checks that each file can be read, that every id is unique, that every reference
 
 **Example**
 
+The flat it places is one of the format page's examples, not the library's, so its folder is a root too:
+
 ```sh
-vgor check house.grph
+vgor check storeys.grph --root graphics --root docs/formats/graphics
 ```
 
 ```text
-house.grph: good
+storeys.grph: good
 ```
 
 **Prints** `<file>: good` for each good file. For any other file it prints why: one line when the file cannot be read, or one line for each problem. A problem's line gives the chunk, the record counted from 0, the field and its value, then the problem with its name in brackets.
@@ -102,7 +104,7 @@ house.grph: good
 
 | Status | Line | When |
 | ---: | --- | --- |
-| 0 | `house.grph: good` | the file is good |
+| 0 | `storeys.grph: good` | the file is good |
 | 1 | `bad.grph: not a RIFF of form GRPH, at octet 0 [not-riff]` | the file is not a graphic file ([Faults](#faults)) |
 | 1 | `cycle.grph: GRUP record 0, parent 1: a group whose parents go round [group-cycle]` | the file has a problem ([Problems](#problems)) |
 | 1 | `flat.grph: instance 20: mark/lamp is in no root [library-file]` | an instance names a file or a symbol the library lacks ([Problems](#problems)) |
@@ -145,36 +147,28 @@ Each instance starts its machines in their initial states. The inputs are given 
 
 **Example**
 
-The house compiled above, with the library and the format page's examples as roots, and the ceiling light of the first room switched on. That light is instance 20 of `example/room`, inside instance 1 of the house, so its chain is `1/20`. The second room's light stays off.
+The storeys compiled above, with the library and the format page's examples as roots. Each storey is the whole of `example/flat`: four rooms and a stairwell, the kitchen's and the bath's fittings, furniture from `example/furniture`, and the library's doors, windows and marks. An input reaches one storey's device by its chain, the ids of the instances down to it. The living room's light is instance 41 of `example/flat`, and the ground floor is instance 1 of the storeys, so the ground floor's living room light is `1/41`; the first floor's hall light is `2/44`. Here the ground floor's living room and dining table are lit, and on the first floor the front door is open, the hall's light is on and its motion sensor sees someone:
 
 ```sh
-vgor render house.grph house.png --root graphics --root docs/formats/graphics --input 1/20:state/on=1 --size 960x480
+vgor render storeys.grph storeys.png --root graphics --root docs/formats/graphics --size 960x1646 \
+    --input 1/41:state/on=1 --input 1/42:state/on=1 --input 2/23:state/open=1 --input 2/44:state/on=1 --input 2/50:state/presence=1
 ```
 
-![Two copies of the same study side by side, the second turned by 90 degrees, each with walls, a door, a window, a thermometer and two lights. Only the ceiling light of the first copy is lit, in amber; the second copy's lights are dark. Under the rooms are the captions instance 1 and instance 2, turned 90°.](vgor/vgor-house.png)
+![Two storeys of one building, one above the other, each the same L-shaped flat seen from above: a bedroom with a double bed and a wardrobe; a living room with a kitchen counter along one wall, a dining table with six chairs, two armchairs and a sofa; a bath with a toilet, a basin and a tub; a hall; and a stairwell with its stairs. Beside each stairwell is the storey's name, FIRST FLOOR above and GROUND FLOOR below. On the first floor the front door into the hall is open, the hall's light is lit in amber and the motion mark in the hall shows waves. On the ground floor the dining table's light and the living room's light are lit; its front door is shut and its hall is dark.](vgor/vgor-storeys.png)
 
-A whole flat, the format page's `example/flat`: four rooms and a stairwell, the kitchen's and the bath's fittings, furniture from `example/furniture`, and the library's doors, windows and marks. The front door is open, three lights are on and the hall's motion sensor sees someone:
-
-```sh
-vgor render docs/formats/graphics/example/flat.grph flat.png --root graphics --root docs/formats/graphics --size 960x840 \
-    --input 23:state/open=1 --input 41:state/on=1 --input 42:state/on=1 --input 44:state/on=1 --input 50:state/presence=1
-```
-
-![An L-shaped flat from above: a bedroom with a double bed and a wardrobe; a living room with a kitchen counter along one wall, a dining table with six chairs, two armchairs and a sofa; a bath with a toilet, a basin and a tub; a hall; and a stairwell with its stairs. The front door into the hall is open, the dining table's light, the living room's light and the hall's light are lit in amber, and the motion mark in the hall shows waves.](vgor/vgor-flat.png)
-
-**Prints** nothing when everything is drawn. When vgor has to leave something out, it prints a line and still writes the picture. Without the roots, no file `example/room` is found:
+**Prints** nothing when everything is drawn. When vgor has to leave something out, it prints a line and still writes the picture. Without the roots, no file `example/flat` is found:
 
 ```sh
-vgor render house.grph house.png
+vgor render storeys.grph storeys.png
 ```
 
 ```text
-vgor: example/room is in no root, its instances not drawn
+vgor: example/flat is in no root, its instances not drawn
 ```
 
 | Line | When |
 | --- | --- |
-| `vgor: example/room is in no root, its instances not drawn` | no root holds the file |
+| `vgor: example/flat is in no root, its instances not drawn` | no root holds the file |
 | `vgor: Lamp is no library name, of two parts of a-z, 0-9 and -; its instances not drawn` | an instance's `file` is not a library name |
 | `badroot/mark/light.grph: not a RIFF of form GRPH, at octet 0 [not-riff]` | a root holds the file, but it is not a graphic file |
 | `vgor: a drawing names more than 32 files; the rest are not drawn` | the drawing and the files it names name more than 32 files |
@@ -242,10 +236,10 @@ A file keeps only the names of its symbols and their inputs. `decompile` names e
 **Example**
 
 ```sh
-vgor decompile house.grph house-back.json
+vgor decompile storeys.grph storeys-back.json
 ```
 
-`house-back.json`:
+`storeys-back.json`:
 
 ```json
 {
@@ -261,22 +255,22 @@ vgor decompile house.grph house-back.json
     "p4": {
       "id": 4,
       "at": [
-        7700,
-        0
+        0,
+        8400
       ]
     },
     "p8": {
       "id": 8,
       "at": [
-        2000,
-        3500
+        8200,
+        5900
       ]
     },
     "p9": {
       "id": 9,
       "at": [
-        6200,
-        4400
+        8200,
+        14300
       ]
     }
   },
@@ -284,9 +278,9 @@ vgor decompile house.grph house-back.json
   "textStyles": {
     "ts5": {
       "id": 5,
-      "size": 180,
-      "colour": 2,
-      "weight": 400,
+      "size": 200,
+      "colour": 1,
+      "weight": 600,
       "align": "centre"
     }
   },
@@ -297,26 +291,25 @@ vgor decompile house.grph house-back.json
       "id": 6,
       "style": "ts5",
       "at": "p8",
-      "text": "instance 1"
+      "text": "FIRST FLOOR"
     },
     "t7": {
       "id": 7,
       "style": "ts5",
       "at": "p9",
-      "text": "instance 2, turned 90°"
+      "text": "GROUND FLOOR"
     }
   },
   "instances": {
     "i1": {
       "id": 1,
-      "file": "example/room",
-      "at": "p3"
+      "file": "example/flat",
+      "at": "p4"
     },
     "i2": {
       "id": 2,
-      "file": "example/room",
-      "at": "p4",
-      "rotation": 90
+      "file": "example/flat",
+      "at": "p3"
     }
   },
   "tags": [],
