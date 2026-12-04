@@ -43,7 +43,8 @@
    A mark whose device does not answer, as its label says (setLabels), is drawn in the
    faint ink, its name too, and its state in the error's red.
 
-   A press on a mark's name, or on a mark that takes no gesture of its own, chooses it,
+   A press on a mark's name, on a mark that takes no gesture of its own, or on a picture of
+   a device the page names (setPictures), chooses it,
    onSelect told its chain, and the chosen mark's label is set in ink, its words in the
    page's colour, the mark ringed while it says none; a press beside the marks lets it
    go, onSelect told null, as Escape does. The names are shown or hidden (setNames, or the
@@ -190,6 +191,7 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, onPlan
     let labels = new Map();             /* a mark's chain → {name, state, attention, isLit, isUnreachable} */
     let places = new Map();             /* a mark's chain → its point in place of its file's, as the page says */
     let draggable = new Set();          /* the chains of the marks a drag moves */
+    let pictures = new Set();           /* the chains of the pictures of a device a press chooses */
     let drag = null;                    /* {key, x, y, at, isMoving}: a press on a draggable mark */
     let selected = null;                /* the chosen mark's chain */
     let labelBoxes = new Map();         /* a mark's chain → its label's box on the canvas, [x0, y0, x1, y1] */
@@ -895,7 +897,8 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, onPlan
             hovered = target;
         }
 
-        canvas.style.cursor = labelAt(event) || player.isPressable(target) ? 'pointer' : markAt(event) ? 'grab' : '';
+        canvas.style.cursor = labelAt(event) || player.isPressable(target) || pictureAt(event) ? 'pointer' :
+            markAt(event) ? 'grab' : '';
     });
 
     canvas.addEventListener('pointerleave', () => {
@@ -942,6 +945,18 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, onPlan
         const k = canvas.width / canvas.clientWidth;
         const hit = hitTest(ctx, ops, view, event.offsetX * k, event.offsetY * k, player.theme);
         return hit ? markOf(hit) : null;
+    }
+
+    /* The device's picture under the pointer, by its chain, as its instance in the plan's
+       file; null for none. */
+    function pictureAt(event) {
+        if (!view || canvas.clientWidth === 0)
+            return null;
+
+        const k = canvas.width / canvas.clientWidth;
+        const hit = hitTest(ctx, ops, view, event.offsetX * k, event.offsetY * k, player.theme);
+        const key = hit && hit.instance.length > 0 ? String(hit.instance[0]) : null;
+        return key && pictures.has(key) ? key : null;
     }
 
     function choose(key) {
@@ -1061,7 +1076,7 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, onPlan
         else if (pressed && target && pressed.key === target.key)
             gesture(target, 'click');
         else
-            choose(anyMarkAt(event));
+            choose(anyMarkAt(event) || pictureAt(event));
     }
 
     canvas.addEventListener('pointerup', (event) => {
@@ -1146,7 +1161,7 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, onPlan
 
     /* a double click on the plan's ground goes closer there */
     canvas.addEventListener('dblclick', (event) => {
-        if (camera && !labelAt(event) && !anyMarkAt(event) && !player.isPressable(targetAt(event)))
+        if (camera && !labelAt(event) && !anyMarkAt(event) && !pictureAt(event) && !player.isPressable(targetAt(event)))
             moveTo(zoomAt(camera, 2, event.offsetX, event.offsetY, width, height), true);
     });
 
@@ -1265,6 +1280,12 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, onPlan
         /* The chains of the marks a drag moves. */
         setDraggable(next) {
             draggable = new Set(next);
+        },
+
+        /* The chains of the plan's own pictures of a device, a garage's door or a washing
+           machine drawn as itself: a press on one chooses it as a press on a mark does. */
+        setPictures(next) {
+            pictures = new Set(next);
         },
 
         /* An APS event between marks, by their chains: {at, from, to, isOk}, to null for one

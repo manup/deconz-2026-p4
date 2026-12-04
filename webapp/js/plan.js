@@ -124,6 +124,24 @@ export function devicesBoundElsewhere(links, name, known) {
     return out;
 }
 
+/* Each instance the plan's file places that bindings bind to a device and no mark is of: a
+   garage door, a washing machine or a door drawn as itself, its chain → the key of the first
+   device its lights and sensors are of, as heard (known); marks the marks' chains. */
+export function pictureDevices(bindings, marks, known) {
+    const out = new Map();
+
+    for (const [chain, resources] of bindings) {
+        if (chain.includes('/') || marks.has(chain))
+            continue;
+
+        const key = resources.map((r) => deviceKeyOf(known.get(r))).find(Boolean);
+        if (key)
+            out.set(chain, key);
+    }
+
+    return out;
+}
+
 /* The devices any instance of bindings follows, by the keys of their lights and sensors as
    heard (known): a ceiling fan drawn as a picture, not a mark, has its place too. */
 export function devicesBound(bindings, known) {

@@ -59,7 +59,7 @@
 
 import * as view from '../views/plan.js';
 import {read} from '../grph.js';
-import {ChangeStream, DEFAULT_PLAN, bindingsOf, callsOf, devicesBound, devicesBoundElsewhere, planShown, plansOf, withDevices, createMissed, heardOf, inputsFor, isDrawnOn, isLit, isSwitchable, isUnreachable,
+import {ChangeStream, DEFAULT_PLAN, bindingsOf, pictureDevices, callsOf, devicesBound, devicesBoundElsewhere, planShown, plansOf, withDevices, createMissed, heardOf, inputsFor, isDrawnOn, isLit, isSwitchable, isUnreachable,
         createGraphicFiles, planFiles, summaryOf, withChange} from '../plan.js';
 import {DEVICE_MARK, MARK_FILES, deviceResources, markDevices, marksOf, withMarks} from '../places.js';
 import {createPlanPlaces} from '../plan-places.js';
@@ -139,6 +139,7 @@ export const page = {
         let names = new Set([planName]); /* the plan's and every file's it names; the plan's before it is read */
         let fileDevices = new Map();    /* a file mark's chain → its device's key */
         let devices = new Map();        /* a bound mark's chain → its device's key, an added mark's too */
+        let pictures = new Map();       /* a file's picture of a device, bound but no mark → its first device's key */
         let gateway = null;             /* the gateway mark's chain */
         let coordinator = null;         /* the coordinator's key, as /config names it */
         let snapshot = null;            /* the snapshot's devices, their network addresses */
@@ -285,6 +286,7 @@ export const page = {
         function bindFile() {
             fileBindings = withDevices(fileLinks, known);
             fileDevices = markDevices(fileDoc, fileBindings, known);
+            pictures = pictureDevices(fileBindings, fileDevices, known);
             /* a device bound to any of this plan's pictures, or on another floor's plan, has its
                place, so is not listed as unplaced here */
             const marked = new Set([...fileDevices.values(), ...devicesBound(fileBindings, known),
@@ -330,6 +332,7 @@ export const page = {
             }
             drawing.setPlaces(pinned);
             drawing.setDraggable(placedMarks().keys());
+            drawing.setPictures(pictures.keys());
             feed();
             drawPanel();
         }
@@ -343,7 +346,7 @@ export const page = {
         /* The chosen mark's device's panel, built when another is chosen and drawn again with
            each snapshot; none with none chosen. */
         function drawPanel() {
-            const key = (chosen && devices.get(chosen)) || null;
+            const key = (chosen && (devices.get(chosen) || pictures.get(chosen))) || null;
             const isGateway = chosen !== null && chosen === gateway;
             const device = key ? deviceOf(key) : null;
             const builtFor = [chosen, key, Boolean(device)].join('|');
