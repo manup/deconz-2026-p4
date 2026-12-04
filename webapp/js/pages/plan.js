@@ -151,6 +151,8 @@ export const page = {
         let addedSignature = null;      /* the marks added, device and file, as the plan was last made */
         let rowsSignature = '';         /* the devices not on the plan, as last shown */
         let style = graphicStyle();     /* the drawing style the files were read in */
+        let isRestyleDue = false;       /* another style named while the page was hidden */
+        let filesFor = -1;              /* the key's version the kept files were read with */
         const loader = createLoader(api);
         const graphicFiles = createGraphicFiles((name, inStyle) => api.graphic(name, inStyle).then(read));
 
@@ -488,6 +490,8 @@ export const page = {
                 restyle();
             else if (shown)
                 load();
+            else if (isLoaded)
+                isRestyleDue = true;
             else
                 loadedFor = -1;
         }).observe(document.documentElement, {attributes: true, attributeFilter: ['data-graphic-style']});
@@ -496,6 +500,7 @@ export const page = {
            until they are, the bindings, the state heard and the pins kept. */
         async function restyle() {
             const mine = ++loading;
+            isRestyleDue = false;
             drawing.setLoading(true);
 
             try {
@@ -520,10 +525,12 @@ export const page = {
 
         async function load() {
             const mine = ++loading;
-            if (loadedFor !== api.version())
+            if (filesFor !== api.version())
                 graphicFiles.clear();
+            filesFor = api.version();
             loadedFor = api.version();
             isLoaded = false;
+            isRestyleDue = false;
 
             if (!api.hasKey()) {
                 drawing.setLoading(false);
@@ -604,10 +611,13 @@ export const page = {
                 drawing.show();
                 stream.start();
                 streamAps();
-                if (loadedFor !== api.version())
+                if (loadedFor !== api.version()) {
                     load();
-                else
-                    refresh();
+                    return;
+                }
+                if (isRestyleDue)
+                    restyle();
+                refresh();
             },
             hide() {
                 shown = false;
