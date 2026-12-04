@@ -1,0 +1,675 @@
+{
+ "grph": 0,
+ "points": {
+  "o": [
+   0,
+   0
+  ],
+  "re": [
+   3.5,
+   0
+  ],
+  "p1": [
+   -1.55,
+   0.1
+  ],
+  "p1e": [
+   -0.7,
+   0.1
+  ],
+  "p2": [
+   1.55,
+   0.1
+  ],
+  "p2e": [
+   2.4,
+   0.1
+  ],
+  "k1a": [
+   0,
+   -9.0
+  ],
+  "k1b": [
+   0,
+   -10.6
+  ],
+  "d0a": [
+   -6.9,
+   -6.9
+  ],
+  "d0b": [
+   -8.0,
+   -8.0
+  ],
+  "d1a": [
+   6.9,
+   -6.9
+  ],
+  "d1b": [
+   8.0,
+   -8.0
+  ],
+  "k0a": [
+   -9.0,
+   0
+  ],
+  "k0b": [
+   -10.6,
+   0
+  ],
+  "k2a": [
+   9.0,
+   0
+  ],
+  "k2b": [
+   10.6,
+   0
+  ],
+  "sh": [
+   0.55,
+   0.75
+  ]
+ },
+ "styles": {
+  "none": {
+   "fillKind": "none",
+   "line": "none"
+  },
+  "shadow": {
+   "width": 3.2,
+   "stroke": 3,
+   "fill": 3,
+   "fillKind": "solid",
+   "cap": "round",
+   "join": "round"
+  },
+  "face": {
+   "width": 3.2,
+   "stroke": 4,
+   "fill": 4,
+   "fillKind": "solid",
+   "cap": "round",
+   "join": "round"
+  },
+  "halo": {
+   "width": 3.2,
+   "stroke": 4,
+   "fillKind": "none",
+   "cap": "round",
+   "join": "round"
+  },
+  "body": {
+   "width": 1.5,
+   "stroke": 1,
+   "fill": 9,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "recess": {
+   "width": 1.2,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid"
+  },
+  "ink": {
+   "fill": 1,
+   "fillKind": "solid",
+   "line": "none"
+  },
+  "spark": {
+   "width": 2.1,
+   "stroke": 5,
+   "fillKind": "none",
+   "cap": "round"
+  },
+  "spark-halo": {
+   "width": 5.300000000000001,
+   "stroke": 4,
+   "fillKind": "none",
+   "cap": "round"
+  }
+ },
+ "groups": {
+  "mark": {
+   "symbol": true
+  },
+  "rays": {
+   "parent": "mark",
+   "origin": "o",
+   "order": -3
+  },
+  "mark-shadow": {
+   "parent": "mark",
+   "origin": "sh",
+   "order": -2
+  }
+ },
+ "paths": {
+  "body": {
+   "group": "mark",
+   "style": "body",
+   "order": 1,
+   "start": [
+    -2.7,
+    -6.3
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      2.7,
+      -6.3
+     ]
+    ],
+    [
+     "arc",
+     [
+      6.3,
+      -2.7
+     ],
+     [
+      2.7,
+      -2.7
+     ]
+    ],
+    [
+     "line",
+     [
+      6.3,
+      2.7
+     ]
+    ],
+    [
+     "arc",
+     [
+      2.7,
+      6.3
+     ],
+     [
+      2.7,
+      2.7
+     ]
+    ],
+    [
+     "line",
+     [
+      -2.7,
+      6.3
+     ]
+    ],
+    [
+     "arc",
+     [
+      -6.3,
+      2.7
+     ],
+     [
+      -2.7,
+      2.7
+     ]
+    ],
+    [
+     "line",
+     [
+      -6.3,
+      -2.7
+     ]
+    ],
+    [
+     "arc",
+     [
+      -2.7,
+      -6.3
+     ],
+     [
+      -2.7,
+      -2.7
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "recess": {
+   "group": "mark",
+   "style": "recess",
+   "order": 2,
+   "closed": true,
+   "start": "re",
+   "segments": [
+    [
+     "circle",
+     "o"
+    ]
+   ]
+  },
+  "pins": {
+   "group": "mark",
+   "style": "ink",
+   "order": 3,
+   "closed": true,
+   "start": "p1e",
+   "segments": [
+    [
+     "circle",
+     "p1"
+    ],
+    [
+     "move",
+     "p2e"
+    ],
+    [
+     "circle",
+     "p2"
+    ]
+   ]
+  },
+  "spark-halo": {
+   "group": "rays",
+   "style": "spark-halo",
+   "start": "k1a",
+   "segments": [
+    [
+     "line",
+     "k1b"
+    ],
+    [
+     "move",
+     "d0a"
+    ],
+    [
+     "line",
+     "d0b"
+    ],
+    [
+     "move",
+     "d1a"
+    ],
+    [
+     "line",
+     "d1b"
+    ],
+    [
+     "move",
+     "k0a"
+    ],
+    [
+     "line",
+     "k0b"
+    ],
+    [
+     "move",
+     "k2a"
+    ],
+    [
+     "line",
+     "k2b"
+    ]
+   ]
+  },
+  "sparks": {
+   "group": "rays",
+   "style": "spark",
+   "order": 1,
+   "start": "k1a",
+   "segments": [
+    [
+     "line",
+     "k1b"
+    ],
+    [
+     "move",
+     "d0a"
+    ],
+    [
+     "line",
+     "d0b"
+    ],
+    [
+     "move",
+     "d1a"
+    ],
+    [
+     "line",
+     "d1b"
+    ],
+    [
+     "move",
+     "k0a"
+    ],
+    [
+     "line",
+     "k0b"
+    ],
+    [
+     "move",
+     "k2a"
+    ],
+    [
+     "line",
+     "k2b"
+    ]
+   ]
+  },
+  "shadow-0": {
+   "group": "mark-shadow",
+   "style": "shadow",
+   "order": 0,
+   "start": [
+    -2.7,
+    -6.3
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      2.7,
+      -6.3
+     ]
+    ],
+    [
+     "arc",
+     [
+      6.3,
+      -2.7
+     ],
+     [
+      2.7,
+      -2.7
+     ]
+    ],
+    [
+     "line",
+     [
+      6.3,
+      2.7
+     ]
+    ],
+    [
+     "arc",
+     [
+      2.7,
+      6.3
+     ],
+     [
+      2.7,
+      2.7
+     ]
+    ],
+    [
+     "line",
+     [
+      -2.7,
+      6.3
+     ]
+    ],
+    [
+     "arc",
+     [
+      -6.3,
+      2.7
+     ],
+     [
+      -2.7,
+      2.7
+     ]
+    ],
+    [
+     "line",
+     [
+      -6.3,
+      -2.7
+     ]
+    ],
+    [
+     "arc",
+     [
+      -2.7,
+      -6.3
+     ],
+     [
+      -2.7,
+      -2.7
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "face-0": {
+   "group": "mark",
+   "style": "face",
+   "order": -1,
+   "start": [
+    -2.7,
+    -6.3
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      2.7,
+      -6.3
+     ]
+    ],
+    [
+     "arc",
+     [
+      6.3,
+      -2.7
+     ],
+     [
+      2.7,
+      -2.7
+     ]
+    ],
+    [
+     "line",
+     [
+      6.3,
+      2.7
+     ]
+    ],
+    [
+     "arc",
+     [
+      2.7,
+      6.3
+     ],
+     [
+      2.7,
+      2.7
+     ]
+    ],
+    [
+     "line",
+     [
+      -2.7,
+      6.3
+     ]
+    ],
+    [
+     "arc",
+     [
+      -6.3,
+      2.7
+     ],
+     [
+      -2.7,
+      2.7
+     ]
+    ],
+    [
+     "line",
+     [
+      -6.3,
+      -2.7
+     ]
+    ],
+    [
+     "arc",
+     [
+      -2.7,
+      -6.3
+     ],
+     [
+      -2.7,
+      -2.7
+     ]
+    ]
+   ],
+   "closed": true
+  }
+ },
+ "symbols": {
+  "plug": {
+   "root": "mark",
+   "inputs": {
+    "state/on": {
+     "kind": "bool",
+     "min": 0,
+     "max": 1,
+     "initial": 0
+    },
+    "pressed": {
+     "kind": "trigger"
+    }
+   },
+   "drives": [],
+   "machines": {
+    "switch": {
+     "initial": "idle",
+     "states": {
+      "idle": {}
+     },
+     "transitions": [
+      {
+       "from": "*",
+       "to": "idle",
+       "input": "pressed",
+       "test": "any",
+       "event": [
+        "toggle",
+        0
+       ]
+      }
+     ]
+    },
+    "power": {
+     "initial": "s",
+     "states": {
+      "s": {
+       "timeline": "power",
+       "mode": "scrub",
+       "input": "state/on"
+      }
+     }
+    }
+   },
+   "hits": [
+    [
+     "mark",
+     "click",
+     "pressed"
+    ]
+   ],
+   "timelines": {
+    "power": {
+     "length": 1000,
+     "tracks": [
+      [
+       "rays",
+       "opacity",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         550,
+         1
+        ]
+       ]
+      ],
+      [
+       "rays",
+       "scaleX",
+       [
+        [
+         0,
+         0.5,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         780,
+         1.14,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ],
+      [
+       "rays",
+       "scaleY",
+       [
+        [
+         0,
+         0.5,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         780,
+         1.14,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         1000,
+         1
+        ]
+       ]
+      ],
+      [
+       "body",
+       "fill",
+       [
+        [
+         0,
+         9
+        ],
+        [
+         500,
+         5
+        ]
+       ]
+      ]
+     ]
+    }
+   }
+  }
+ }
+}
