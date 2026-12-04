@@ -28,9 +28,11 @@ values then show as a light's reports would: on and off a second later, a bright
 a colour temperature in steps over three seconds.
 
 The Plan page's calls: GET /api/<key>/graphics/<kind>/<name>, the tree's graphics/ files and
-the format page's examples; two plans, the ground floor and the example house, by links;
-GET /lights, /sensors and /resourcelinks of made-up devices like the bench's, each bound to
-its instance of plan/ground by a link of class 15001, the windows and the door to none. Four
+the format page's examples; three plans, the ground floor, the example house and the
+furnished flat of the colour themes' trial, by links; GET /lights, /sensors and
+/resourcelinks of made-up devices like the bench's, each bound to its instance of
+plan/ground, or of the flat, which has lights, a plug, motion and climate of its own, by
+a link of class 15001, the windows and the door to none. Four
 devices more have no instance: a motion sensor and a blind, pinned, which the plan draws with
 the mark of their type, and a plug and a remote, not on the plan until placed there. PUT
 /lights/<id>/state's on and bri, and, the preview's own, its reachable, so a page can be shown
@@ -171,11 +173,41 @@ PLAN_LINKS = {
         (309, [device_address(0)]), (304, ["/sensors/4", "/sensors/5"]),
         (312, ["/sensors/12"])])
 }
+# the furnished flat's devices, its own: lights, a plug, motion and climate seen over the furniture
+FLAT = {
+    "lights": {
+        "11": ("Bedroom", "Color temperature light", {"on": False, "bri": 90, "ct": 400, "colormode": "ct"}, 40),
+        "12": ("Living room", "Color light", {"on": True, "bri": 220, "xy": [0.46, 0.41], "colormode": "xy"}, 41),
+        "13": ("Dining table", "Color temperature light", {"on": True, "bri": 160, "ct": 420, "colormode": "ct"}, 42),
+        "14": ("Bath", "Dimmable light", {"on": False, "bri": 254}, 43),
+        "15": ("Hall", "Dimmable light", {"on": True, "bri": 120}, 44),
+        "16": ("Stairs", "Dimmable light", {"on": False, "bri": 254}, 45),
+        "17": ("TV plug", "Smart plug", {"on": True}, 52),
+    },
+    "sensors": {
+        "19": ("Flat hall motion", "ZHAPresence", {"presence": True}, 50),
+        "20": ("Living room climate", "ZHATemperature", {"temperature": 2170}, 51),
+        "21": ("Living room humidity", "ZHAHumidity", {"humidity": 4600}, 51),
+        "22": ("Bedroom climate", "ZHATemperature", {"temperature": 1890}, 53),
+        "23": ("Bedroom humidity", "ZHAHumidity", {"humidity": 5300}, 53),
+        "24": ("TV plug power", "ZHAPower", {"power": 64}, 52),
+    },
+}
+for rid, (name, type_name, state, _) in FLAT["lights"].items():
+    PLAN["lights"][rid] = {"name": name, "type": type_name, "state": {**state, "reachable": True}}
+for rid, (name, type_name, state, _) in FLAT["sensors"].items():
+    PLAN["sensors"][rid] = {"name": name, "type": type_name, "state": state}
+for n, inst in enumerate(sorted({v[3] for r in FLAT.values() for v in r.values()})):
+    bound = [f"/{kind}/{rid}" for kind, r in FLAT.items() for rid, v in r.items() if v[3] == inst]
+    PLAN_LINKS[str(30 + n)] = {"classid": 15001, "description": "", "name": f"plan/furnished {inst}", "owner": KEY,
+                               "recycle": False, "type": "Link", "links": [f"/graphics/plan/furnished/{inst}", *bound]}
 # the files shown as plans: a link naming a file alone, its name the plan's title
 PLAN_LINKS["20"] = {"classid": 15001, "description": "", "name": "Ground floor", "owner": KEY, "recycle": False,
                     "type": "Link", "links": ["/graphics/plan/ground"]}
 PLAN_LINKS["21"] = {"classid": 15001, "description": "", "name": "Example house", "owner": KEY, "recycle": False,
                     "type": "Link", "links": ["/graphics/example/house"]}
+PLAN_LINKS["22"] = {"classid": 15001, "description": "", "name": "Furnished flat", "owner": KEY, "recycle": False,
+                    "type": "Link", "links": ["/graphics/plan/furnished"]}
 # each sensor says it answers, as deCONZ v2's do in their config; the daylight, the gateway's
 # own, says nothing of it, as on a real gateway
 for sensor in PLAN["sensors"].values():
