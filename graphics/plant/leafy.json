@@ -1,0 +1,769 @@
+{
+ "grph": 0,
+ "styles": {
+  "foliage": {
+   "width": 0,
+   "stroke": 62,
+   "fill": 61,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "foliage-shade": {
+   "width": 0,
+   "stroke": 62,
+   "fill": 63,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "foliage-line": {
+   "width": 0,
+   "stroke": 62,
+   "cap": "round",
+   "join": "round"
+  },
+  "pot": {
+   "width": 0,
+   "stroke": 65,
+   "fill": 64,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "pot-shade": {
+   "width": 0,
+   "stroke": 65,
+   "fill": 66,
+   "fillKind": "solid",
+   "join": "round"
+  }
+ },
+ "groups": {
+  "leafy": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "pot": {
+   "group": "leafy",
+   "style": "pot",
+   "start": [
+    210,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ],
+   "order": 1,
+   "closed": true
+  },
+  "soil": {
+   "group": "leafy",
+   "style": "pot-shade",
+   "start": [
+    180,
+    0
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      0
+     ]
+    ]
+   ],
+   "order": 2,
+   "closed": true
+  },
+  "under-1": {
+   "group": "leafy",
+   "style": "foliage-shade",
+   "start": [
+    29.0,
+    7.8
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      36.8,
+      196.6
+     ],
+     [
+      217.3,
+      303.7
+     ],
+     [
+      476.9,
+      152.1
+     ]
+    ],
+    [
+     "cubic",
+     [
+      336.4,
+      -140.6
+     ],
+     [
+      130.0,
+      -151.2
+     ],
+     [
+      29.0,
+      7.8
+     ]
+    ]
+   ],
+   "order": 3,
+   "closed": true
+  },
+  "under-rib-1": {
+   "group": "leafy",
+   "style": "foliage-line",
+   "start": [
+    65.3,
+    17.6
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      209.6,
+      60.1
+     ],
+     [
+      343.8,
+      104.0
+     ],
+     [
+      414.9,
+      129.2
+     ]
+    ]
+   ],
+   "order": 4
+  },
+  "under-2": {
+   "group": "leafy",
+   "style": "foliage-shade",
+   "start": [
+    2.6,
+    29.9
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      -163.4,
+      97.4
+     ],
+     [
+      -200.6,
+      290.6
+     ],
+     [
+      19.0,
+      470.1
+     ]
+    ],
+    [
+     "cubic",
+     [
+      234.7,
+      252.5
+     ],
+     [
+      177.3,
+      67.6
+     ],
+     [
+      2.6,
+      29.9
+     ]
+    ]
+   ],
+   "order": 5,
+   "closed": true
+  },
+  "under-rib-2": {
+   "group": "leafy",
+   "style": "foliage-line",
+   "start": [
+    5.5,
+    65.0
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      14.4,
+      205.5
+     ],
+     [
+      18.7,
+      337.7
+     ],
+     [
+      19.4,
+      408.3
+     ]
+    ]
+   ],
+   "order": 6
+  },
+  "under-3": {
+   "group": "leafy",
+   "style": "foliage-shade",
+   "start": [
+    -28.2,
+    10.3
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      -144.0,
+      -139.5
+     ],
+     [
+      -357.4,
+      -122.4
+     ],
+     [
+      -487.5,
+      151.9
+     ]
+    ],
+    [
+     "cubic",
+     [
+      -200.1,
+      309.9
+     ],
+     [
+      -20.9,
+      198.8
+     ],
+     [
+      -28.2,
+      10.3
+     ]
+    ]
+   ],
+   "order": 7,
+   "closed": true
+  },
+  "under-rib-3": {
+   "group": "leafy",
+   "style": "foliage-line",
+   "start": [
+    -64.3,
+    23.2
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      -209.9,
+      72.3
+     ],
+     [
+      -347.9,
+      114.1
+     ],
+     [
+      -422.2,
+      134.8
+     ]
+    ]
+   ],
+   "order": 8
+  },
+  "under-4": {
+   "group": "leafy",
+   "style": "foliage-shade",
+   "start": [
+    -19.3,
+    -23.0
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      77.2,
+      -174.5
+     ],
+     [
+      -5.8,
+      -357.4
+     ],
+     [
+      -291.3,
+      -382.2
+     ]
+    ],
+    [
+     "cubic",
+     [
+      -340.5,
+      -76.5
+     ],
+     [
+      -184.7,
+      45.4
+     ],
+     [
+      -19.3,
+      -23.0
+     ]
+    ]
+   ],
+   "order": 9,
+   "closed": true
+  },
+  "under-rib-4": {
+   "group": "leafy",
+   "style": "foliage-line",
+   "start": [
+    -42.3,
+    -50.7
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      -132.2,
+      -163.2
+     ],
+     [
+      -213.3,
+      -271.4
+     ],
+     [
+      -255.3,
+      -330.1
+     ]
+    ]
+   ],
+   "order": 10
+  },
+  "under-5": {
+   "group": "leafy",
+   "style": "foliage-shade",
+   "start": [
+    15.0,
+    -26.0
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      199.4,
+      15.3
+     ],
+     [
+      349.6,
+      -131.3
+     ],
+     [
+      270.4,
+      -421.3
+     ]
+    ],
+    [
+     "cubic",
+     [
+      -48.8,
+      -361.3
+     ],
+     [
+      -112.4,
+      -164.7
+     ],
+     [
+      15.0,
+      -26.0
+     ]
+    ]
+   ],
+   "order": 11,
+   "closed": true
+  },
+  "under-rib-5": {
+   "group": "leafy",
+   "style": "foliage-line",
+   "start": [
+    33.9,
+    -58.5
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      112.3,
+      -186.9
+     ],
+     [
+      189.5,
+      -305.1
+     ],
+     [
+      232.2,
+      -367.3
+     ]
+    ]
+   ],
+   "order": 12
+  },
+  "over-1": {
+   "group": "leafy",
+   "style": "foliage",
+   "start": [
+    6.4,
+    7.7
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      -77.8,
+      137.8
+     ],
+     [
+      0.7,
+      285.3
+     ],
+     [
+      268.2,
+      284.1
+     ]
+    ],
+    [
+     "cubic",
+     [
+      291.4,
+      41.4
+     ],
+     [
+      149.7,
+      -53.1
+     ],
+     [
+      6.4,
+      7.7
+     ]
+    ]
+   ],
+   "order": 13,
+   "closed": true
+  },
+  "over-rib-1": {
+   "group": "leafy",
+   "style": "foliage-line",
+   "start": [
+    26.1,
+    30.9
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      106.9,
+      121.8
+     ],
+     [
+      186.0,
+      204.2
+     ],
+     [
+      229.4,
+      247.2
+     ]
+    ]
+   ],
+   "order": 14
+  },
+  "over-2": {
+   "group": "leafy",
+   "style": "foliage",
+   "start": [
+    -5.7,
+    8.2
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      -158.3,
+      -40.0
+     ],
+     [
+      -286.1,
+      80.4
+     ],
+     [
+      -215.5,
+      349.6
+     ]
+    ],
+    [
+     "cubic",
+     [
+      34.2,
+      304.7
+     ],
+     [
+      92.3,
+      135.5
+     ],
+     [
+      -5.7,
+      8.2
+     ]
+    ]
+   ],
+   "order": 15,
+   "closed": true
+  },
+  "over-rib-2": {
+   "group": "leafy",
+   "style": "foliage-line",
+   "start": [
+    -24.0,
+    34.5
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      -94.4,
+      141.5
+     ],
+     [
+      -156.7,
+      244.3
+     ],
+     [
+      -188.5,
+      300.2
+     ]
+    ]
+   ],
+   "order": 16
+  },
+  "over-3": {
+   "group": "leafy",
+   "style": "foliage",
+   "start": [
+    -9.4,
+    -3.4
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      -2.0,
+      -153.6
+     ],
+     [
+      -140.0,
+      -239.6
+     ],
+     [
+      -364.7,
+      -109.1
+     ]
+    ],
+    [
+     "cubic",
+     [
+      -265.9,
+      106.2
+     ],
+     [
+      -100.5,
+      117.0
+     ],
+     [
+      -9.4,
+      -3.4
+     ]
+    ]
+   ],
+   "order": 17,
+   "closed": true
+  },
+  "over-rib-3": {
+   "group": "leafy",
+   "style": "foliage-line",
+   "start": [
+    -37.3,
+    -13.4
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      -149.7,
+      -50.7
+     ],
+     [
+      -256.5,
+      -81.8
+     ],
+     [
+      -314.0,
+      -96.8
+     ]
+    ]
+   ],
+   "order": 18
+  },
+  "over-4": {
+   "group": "leafy",
+   "style": "foliage",
+   "start": [
+    -0.0,
+    -10.0
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      148.2,
+      -57.4
+     ],
+     [
+      182.6,
+      -227.3
+     ],
+     [
+      -23.7,
+      -405.0
+     ]
+    ],
+    [
+     "cubic",
+     [
+      -196.9,
+      -227.2
+     ],
+     [
+      -148.8,
+      -57.4
+     ],
+     [
+      -0.0,
+      -10.0
+     ]
+    ]
+   ],
+   "order": 19,
+   "closed": true
+  },
+  "over-rib-4": {
+   "group": "leafy",
+   "style": "foliage-line",
+   "start": [
+    -0.2,
+    -41.6
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      -3.8,
+      -168.0
+     ],
+     [
+      -11.6,
+      -286.5
+     ],
+     [
+      -17.5,
+      -349.7
+     ]
+    ]
+   ],
+   "order": 20
+  },
+  "over-5": {
+   "group": "leafy",
+   "style": "foliage",
+   "start": [
+    9.4,
+    -3.4
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      97.6,
+      112.6
+     ],
+     [
+      254.2,
+      90.2
+     ],
+     [
+      340.3,
+      -146.8
+     ]
+    ],
+    [
+     "cubic",
+     [
+      132.3,
+      -244.8
+     ],
+     [
+      2.2,
+      -149.6
+     ],
+     [
+      9.4,
+      -3.4
+     ]
+    ]
+   ],
+   "order": 21,
+   "closed": true
+  },
+  "over-rib-5": {
+   "group": "leafy",
+   "style": "foliage-line",
+   "start": [
+    36.4,
+    -13.4
+   ],
+   "segments": [
+    [
+     "cubic",
+     [
+      143.5,
+      -55.9
+     ],
+     [
+      242.6,
+      -99.6
+     ],
+     [
+      294.9,
+      -124.3
+     ]
+    ]
+   ],
+   "order": 22
+  }
+ },
+ "symbols": {
+  "leafy": {
+   "root": "leafy"
+  }
+ }
+}
