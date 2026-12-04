@@ -10,7 +10,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createCycles, createPlayer, cycleAt} from '../js/grph-play.js';
+import {createCycles, createPlayer, cycleAt, pageTheme} from '../js/grph-play.js';
 import {stepInputs} from '../js/grph-figures.js';
 
 /* A clock a suite moves by hand, its timers run as it passes them. */
@@ -197,6 +197,25 @@ test('the theme switched, or the system\'s changed, the page is told once each, 
         /* read again as the canvas's ratio changed: the theme is the same, the page not told */
         player.readTheme();
         assert.equal(told.length, 2);
+    } finally {
+        page.restore();
+    }
+});
+
+test('a colour theme\'s numbers and ramps are read off the page\'s tokens, a number it names none for the ink', () => {
+    const page = fakePage();
+
+    try {
+        Object.assign(page.tokens, {'--furniture': '#b8874f', '--foliage-edge': '#37531f',
+                                    '--ramp-temperature': '#000000 #808080  #ffffff'});
+        const theme = pageTheme({}, 1);
+
+        assert.equal(theme.colours[40], '#b8874f');
+        assert.equal(theme.colours[62], '#37531f');
+        assert.equal(theme.colours[9], '#e4e3de', 'the well the painter\'s own while the page names none');
+        assert.equal(theme.colours[43], undefined, 'a material the page names none for: none, painted as the ink');
+        assert.deepEqual(theme.ramps[1], ['#000000', '#808080', '#ffffff']);
+        assert.deepEqual(theme.ramps[2], ['#d8c9a3', '#7fb2c9', '#2f6f9f'], 'a ramp the page names none for the painter\'s');
     } finally {
         page.restore();
     }

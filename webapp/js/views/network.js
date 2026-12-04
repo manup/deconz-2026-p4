@@ -932,7 +932,8 @@ export function create(root, {api, onSelect, onPin, onRenamed, reducedMotion}) {
         }).observe(map);
 
     /* the theme switched by the page, or the system's changed under it: the ground's colours */
-    new MutationObserver(drawGround).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+    new MutationObserver(drawGround).observe(document.documentElement, {attributes: true,
+                                                                        attributeFilter: ['data-theme', 'data-colour-theme']});
     if (window.matchMedia)
         window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawGround);
 

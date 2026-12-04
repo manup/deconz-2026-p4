@@ -18,7 +18,8 @@
    hidden or the canvas is out of sight. An instance opens at its inputs as they are,
    nothing eased. With reduced motion asked for, nothing eases or turns, and a once state
    is played to its end. The colours are the page's own tokens, read again when the theme
-   changes, and the page told, so what else it paints with them is painted again at once.
+   or the colour theme changes, and the page told, so what else it paints with them is
+   painted again at once.
 
    A cycle gives a graphic its inputs over time, with no control: a list of steps, each a
    set of inputs, each held for its time in turn and the first again after the last. The
@@ -27,12 +28,10 @@
 import {ENUMS} from './grph.js';
 import {createRunner} from './grph-pose.js';
 import {THEME_LIGHT, hitTest} from './grph-paint.js';
+import {COLOUR_NUMBERS, RAMPS} from './colour-themes.js';
 
 const EASE_MS = 450;
 const LOOP_MS = 33;              /* a loop alone turns at 30 frames a second */
-
-/* The token each colour number takes: 0, the default, and 1 are both the ink. */
-const TOKENS = ['--ink', '--ink', '--muted', '--hair-strong', '--page', '--amber', '--ok', '--ochre', '--err', '--well'];
 
 const asGiven = (value) => (typeof value === 'boolean' ? Number(value) : value);
 
@@ -40,12 +39,18 @@ const asGiven = (value) => (typeof value === 'boolean' ? Number(value) : value);
 const chainOf = (key) => (key === '' ? [] : key.split('/').map(Number));
 
 /* The page's tokens as a painter's theme, read off el's style, a hairline `hairline` of the
-   canvas's pixels wide. */
+   canvas's pixels wide: each colour number's token, the painter's own for the first ten
+   where the page names none, and none, so the ink, for a number past them; a ramp's stops
+   its token's colours, apart by spaces. */
 export function pageTheme(el, hairline) {
     const style = getComputedStyle(el);
     const token = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
-    return {colours: TOKENS.map((t, i) => token(t, THEME_LIGHT.colours[i])), ramps: THEME_LIGHT.ramps,
-            font: token('--sans', THEME_LIGHT.font), hairline, mono: token('--mono', 'monospace'),
+    const colours = [];
+    for (const [n, name] of COLOUR_NUMBERS)
+        colours[n] = token('--' + name, THEME_LIGHT.colours[n]);
+    const ramps = RAMPS.map((name) => (name ? (token('--ramp-' + name, '').split(/\s+/).filter(Boolean)) : null))
+        .map((stops, n) => (stops && stops.length > 0 ? stops : THEME_LIGHT.ramps[n]));
+    return {colours, ramps, font: token('--sans', THEME_LIGHT.font), hairline, mono: token('--mono', 'monospace'),
             faint: token('--faint', THEME_LIGHT.colours[2])};
 }
 
@@ -127,7 +132,8 @@ export function createPlayer({canvas, themeRoot, hairline, reducedMotion, draw, 
             onTheme();
     };
 
-    new MutationObserver(repaint).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+    new MutationObserver(repaint).observe(document.documentElement, {attributes: true,
+                                                                     attributeFilter: ['data-theme', 'data-colour-theme']});
     if (window.matchMedia)
         window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', repaint);
 
