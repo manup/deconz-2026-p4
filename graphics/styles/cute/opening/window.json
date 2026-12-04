@@ -1,0 +1,385 @@
+{
+ "grph": 0,
+ "points": {
+  "o": [
+   0,
+   0
+  ],
+  "hinge": [
+   0,
+   0
+  ],
+  "shut": [
+   1000,
+   0
+  ],
+  "wide": [
+   342.0,
+   939.7
+  ]
+ },
+ "styles": {
+  "frame": {
+   "width": 12,
+   "stroke": 1,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "glass": {
+   "width": 30,
+   "stroke": 11,
+   "cap": "round"
+  },
+  "sash": {
+   "width": 10,
+   "stroke": 1,
+   "fill": 11,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "swing": {
+   "width": 16,
+   "stroke": 2,
+   "line": "dotted",
+   "cap": "round"
+  }
+ },
+ "groups": {
+  "window": {
+   "symbol": true
+  },
+  "sash-g": {
+   "parent": "window",
+   "origin": "hinge",
+   "order": 3
+  }
+ },
+ "paths": {
+  "frame": {
+   "group": "window",
+   "style": "frame",
+   "closed": true,
+   "start": [
+    36,
+    -100
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      964,
+      -100
+     ]
+    ],
+    [
+     "arc",
+     [
+      1000,
+      -64
+     ],
+     [
+      964,
+      -64
+     ]
+    ],
+    [
+     "line",
+     [
+      1000,
+      -36
+     ]
+    ],
+    [
+     "arc",
+     [
+      964,
+      0
+     ],
+     [
+      964,
+      -36
+     ]
+    ],
+    [
+     "line",
+     [
+      36,
+      0
+     ]
+    ],
+    [
+     "arc",
+     [
+      0,
+      -36
+     ],
+     [
+      36,
+      -36
+     ]
+    ],
+    [
+     "line",
+     [
+      0,
+      -64
+     ]
+    ],
+    [
+     "arc",
+     [
+      36,
+      -100
+     ],
+     [
+      36,
+      -64
+     ]
+    ]
+   ]
+  },
+  "pane": {
+   "group": "window",
+   "style": "glass",
+   "order": 1,
+   "start": [
+    90,
+    -50
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      910,
+      -50
+     ]
+    ]
+   ]
+  },
+  "swing": {
+   "group": "window",
+   "style": "swing",
+   "order": 2,
+   "start": "shut",
+   "segments": [
+    [
+     "arc",
+     "wide",
+     "hinge",
+     "cw"
+    ]
+   ]
+  },
+  "sash": {
+   "group": "sash-g",
+   "style": "sash",
+   "closed": true,
+   "start": [
+    18.0,
+    -18
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      982.0,
+      -18
+     ]
+    ],
+    [
+     "arc",
+     [
+      1000,
+      0.0
+     ],
+     [
+      982.0,
+      0.0
+     ]
+    ],
+    [
+     "line",
+     [
+      1000,
+      0.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      982.0,
+      18
+     ],
+     [
+      982.0,
+      0.0
+     ]
+    ],
+    [
+     "line",
+     [
+      18.0,
+      18
+     ]
+    ],
+    [
+     "arc",
+     [
+      0,
+      0.0
+     ],
+     [
+      18.0,
+      0.0
+     ]
+    ],
+    [
+     "line",
+     [
+      0,
+      0.0
+     ]
+    ],
+    [
+     "arc",
+     [
+      18.0,
+      -18
+     ],
+     [
+      18.0,
+      0.0
+     ]
+    ]
+   ]
+  }
+ },
+ "symbols": {
+  "window": {
+   "root": "window",
+   "inputs": {
+    "state/open": {
+     "kind": "bool",
+     "min": 0,
+     "max": 1,
+     "initial": 0
+    }
+   },
+   "timelines": {
+    "swing": {
+     "length": 1000,
+     "tracks": [
+      [
+       "sash-g",
+       "rotation",
+       [
+        [
+         0,
+         0,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         820,
+         74,
+         "cubic",
+         [
+          0.3,
+          0,
+          0.3,
+          1
+         ]
+        ],
+        [
+         1000,
+         70
+        ]
+       ]
+      ],
+      [
+       "swing",
+       "trimEnd",
+       [
+        [
+         0,
+         0,
+         "cubic",
+         [
+          0.42,
+          0,
+          0.58,
+          1
+         ]
+        ],
+        [
+         820,
+         1
+        ]
+       ]
+      ],
+      [
+       "sash-g",
+       "opacity",
+       [
+        [
+         0,
+         0
+        ],
+        [
+         60,
+         1
+        ]
+       ]
+      ],
+      [
+       "sash",
+       "stroke",
+       [
+        [
+         0,
+         1
+        ],
+        [
+         1,
+         7
+        ]
+       ]
+      ],
+      [
+       "swing",
+       "stroke",
+       [
+        [
+         0,
+         2
+        ],
+        [
+         1,
+         7
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "machines": {
+    "window": {
+     "initial": "s",
+     "states": {
+      "s": {
+       "timeline": "swing",
+       "mode": "scrub",
+       "input": "state/open"
+      }
+     }
+    }
+   }
+  }
+ }
+}
