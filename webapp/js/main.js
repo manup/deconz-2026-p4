@@ -30,6 +30,7 @@ import * as joining from './views/joining.js';
 import * as unlock from './views/unlock.js';
 import * as key from './views/key.js';
 import * as theme from './views/theme.js';
+import * as colourTheme from './views/colour-theme.js';
 
 const byId = (id) => document.getElementById(id);
 const ids = PAGES.map((page) => page.id);
@@ -52,6 +53,11 @@ const api = createApi({
 theme.create(byId('masthead-end'), {
     storage: storage || {setItem() {}},
     matchMedia: window.matchMedia ? (query) => window.matchMedia(query) : null,
+});
+
+colourTheme.create(byId('masthead-end'), {
+    storage: storage || {getItem: () => null, setItem() {}},
+    fetchJson: (path) => fetch(path).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${path}: ${r.status}`)))),
 });
 
 const nav = tabs.create(byId('tabs'), PAGES);

@@ -60,7 +60,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2] / "webapp"
 GRAPHICS = ROOT.parent / "graphics"
 EXAMPLES = ROOT.parent / "docs" / "formats" / "graphics"
 GRAPHIC_NAME = re.compile(r"^[a-z0-9-]+/[a-z0-9-]+$")
-TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8"}
+TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+         ".json": "application/json"}
 START = time.monotonic()
 
 DEVICES = [

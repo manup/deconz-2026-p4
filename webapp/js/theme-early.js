@@ -9,15 +9,27 @@
  */
 
 /* The theme switched to last, set before the page is drawn, so one kept dark is not drawn
-   light first (views/theme.js keeps it). A classic script of its own: the page's policy
-   runs no inline one. */
+   light first (views/theme.js keeps it), and the colour theme chosen last, its stylesheet
+   as views/colour-theme.js kept it. A classic script of its own: the page's policy runs no
+   inline one. */
 (function () {
     try {
         var theme = window.localStorage.getItem('p4.theme');
+        var colourTheme = window.localStorage.getItem('p4.colourTheme');
+        var css = window.localStorage.getItem('p4.colourTheme.css');
+        var sheet;
 
         if (theme === 'light' || theme === 'dark')
             document.documentElement.dataset.theme = theme;
+
+        if (colourTheme && css && document.adoptedStyleSheets) {
+            sheet = new CSSStyleSheet();
+            sheet.replaceSync(css);
+            sheet.isColourTheme = true;
+            document.adoptedStyleSheets = [sheet];
+            document.documentElement.dataset.colourTheme = colourTheme;
+        }
     } catch (e) {
-        /* none kept: the system's */
+        /* none kept: the system's, and Clear */
     }
 })();
