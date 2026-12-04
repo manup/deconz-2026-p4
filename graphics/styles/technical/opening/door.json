@@ -60,11 +60,6 @@
    "stroke": 1,
    "fill": 4,
    "fillKind": "solid"
-  },
-  "swing": {
-   "width": 0,
-   "stroke": 2,
-   "line": "dashed"
   }
  },
  "groups": {
@@ -95,20 +90,6 @@
     [
      "line",
      "j2b"
-    ]
-   ]
-  },
-  "swing": {
-   "group": "door",
-   "style": "swing",
-   "order": 3,
-   "start": "shut",
-   "segments": [
-    [
-     "arc",
-     "wide",
-     "hinge",
-     "ccw"
     ]
    ]
   },
@@ -173,34 +154,6 @@
         [
          1,
          7
-        ]
-       ]
-      ],
-      [
-       "swing",
-       "stroke",
-       [
-        [
-         0,
-         2
-        ],
-        [
-         1,
-         7
-        ]
-       ]
-      ],
-      [
-       "swing",
-       "trimEnd",
-       [
-        [
-         0,
-         1
-        ],
-        [
-         1000,
-         1
         ]
        ]
       ]
