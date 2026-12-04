@@ -175,7 +175,8 @@ function colourOf(state) {
 }
 
 /* The inputs a resource gives by their items' names: 'state/on', 'config/battery'; a
-   light's colour as 'state/colormode'. Numbers and yes or no alone. An instance bound to
+   light's colour as 'state/colormode'; a vibration sensor's orientation, [x, y, z], as
+   'state/orientation_x', '_y' and '_z'. Numbers and yes or no alone. An instance bound to
    several resources takes them in their links' order, a later one's item of a name over
    an earlier's. */
 export function inputsOf(resource) {
@@ -185,6 +186,8 @@ export function inputsOf(resource) {
         for (const [k, v] of Object.entries((resource && resource[part]) || {})) {
             if (typeof v === 'number' || typeof v === 'boolean')
                 out[part + '/' + k] = v;
+            else if (k === 'orientation' && Array.isArray(v) && v.length === 3 && v.every(Number.isFinite))
+                ['x', 'y', 'z'].forEach((axis, i) => { out[part + '/orientation_' + axis] = v[i]; });
         }
     }
 

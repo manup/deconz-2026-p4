@@ -10,7 +10,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BACKOFF_MS, ChangeStream, DEFAULT_PLAN, LINK_CLASSID, bindingsOf, devicesBound, devicesBoundElsewhere, planShown, plansOf, withDevices, callsOf, changeOf, createMissed, graphicOf, heardOf, inputsFor,
+import {BACKOFF_MS, ChangeStream, DEFAULT_PLAN, LINK_CLASSID, inputsOf as inputsOfResource, bindingsOf, devicesBound, devicesBoundElsewhere, planShown, plansOf, withDevices, callsOf, changeOf, createMissed, graphicOf, heardOf, inputsFor,
         inputsOf, isDrawnOn, isGraphicName, isLit, isReachChange, isUnreachable, listingOf, planFiles, reachableOf, summaryOf,
         isSwitchable, unreachableDevices, withChange} from '../js/plan.js';
 
@@ -365,4 +365,13 @@ test('the devices this plan\'s pictures follow, a fan drawn as itself among them
     const known = new Map([['/lights/3', {uniqueid: '00:12:4b:00:00:00:00:03-01'}], ['/sensors/4', {uniqueid: 'nope'}]]);
     const bound = new Map([['30', ['/lights/3']], ['31', ['/sensors/4', '/lights/9']]]);
     assert.deepEqual([...devicesBound(bound, known)], ['00124b0000000003']);
+});
+
+test('a vibration sensor\'s orientation, one array, as three inputs a graphic takes', () => {
+    const inputs = inputsOfResource({state: {orientation: [12, 1003, -4], vibration: false}});
+    assert.equal(inputs['state/orientation_x'], 12);
+    assert.equal(inputs['state/orientation_y'], 1003);
+    assert.equal(inputs['state/orientation_z'], -4);
+    assert.equal(inputs['state/vibration'], false);
+    assert.equal(inputsOfResource({state: {orientation: [1, 2]}})['state/orientation_x'], undefined, 'not of two');
 });
