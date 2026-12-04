@@ -30,20 +30,23 @@ a colour temperature in steps over three seconds.
 The Plan page's calls: GET /api/<key>/graphics/<kind>/<name>, the tree's graphics/ files and
 the format page's examples, with ?style=<style> a drawing style's own file of graphics/styles/
 before them, each with its SHA-1 as its ETag and 304 to a client that has it, as p4 answers,
-and the page's own files so too; two plans, the ground floor and the furnished flat of the
-colour themes' trial, by links; GET /lights, /sensors and /resourcelinks of made-up
-devices like the bench's, each bound to its instance of plan/ground, or of the flat, whose
-lights, plug, motion and climate are devices of the network of their own, by a link of
-class 15001, the windows and the door to none. Four
-devices more have no instance: a motion sensor, pinned in a hall clear of both plans' things,
-which the plan draws with the mark of its type, and a blind, a plug and a remote, not on the
-plan until placed there; one place a device serves every plan, and no spot is clear for the
-blind on both. PUT
+and the page's own files so too; three plans, the ground floor, the furnished flat of the
+colour themes' trial and the home, its garage and its utility corner seen from the front, by
+links; GET /lights, /sensors and /resourcelinks of made-up devices like the bench's, each
+bound to its instance of plan/ground, of the flat or of the home, whose devices are the
+network's own, by a link of class 15001; the ground floor's windows and door to none, the
+home's front door and two windows to their contacts, its garage door to its relay and tilt
+sensor and its washing machine to its metering plug and vibration sensor. Four
+devices more have no instance, a motion sensor, a blind, a plug and a remote: none is on the
+plan until placed there, as one place, a pin, serves every plan and no spot is clear of
+things on all three; one placed is drawn with the mark of its type. PUT
 /lights/<id>/state's on and bri, and, the preview's own, its reachable, so a page can be shown
 a device that answers again. The corner light does not answer, on as last heard; the
 daylight sensor says nothing of it, as on a real gateway. Their
 changes go on the WebSocket on / as deCONZ v2's changed events: temperatures drifting,
-presence coming and going, the plug's power, and a light switched.
+presence coming and going, the plug's power, a light switched, and in the home the washing
+machine through its cycle, the garage door opening and closing at its relay's press and the
+front door opened now and then.
 """
 
 import argparse
@@ -119,8 +122,36 @@ FLAT_DEVICES = [
     ("0x00158d0000000020", "0x2a1a", "LUMI", "lumi.weather", "Bedroom climate", "end device",
      ["ZHATemperature", "ZHAHumidity"]),
 ]
+# the home's, from 19: its lights, the garage door's relay and the washing machine's plug
+# routers, its sensors end devices
+HOME_DEVICES = [
+    ("0x0017880100000021", "0x3b21", "Philips", "LTA001", "Home living room light", "router", ["Color temperature light"]),
+    ("0x0017880100000022", "0x3b22", "Philips", "LTA001", "Home dining light", "router", ["Color temperature light"]),
+    ("0x000b57fffe000023", "0x3b23", "IKEA of Sweden", "TRADFRI bulb E27 W opal 1000lm", "Home bedroom light", "router",
+     ["Dimmable light"]),
+    ("0x000b57fffe000024", "0x3b24", "IKEA of Sweden", "TRADFRI bulb E27 W opal 1000lm", "Home bath light", "router",
+     ["Dimmable light"]),
+    ("0x000b57fffe000025", "0x3b25", "IKEA of Sweden", "TRADFRI bulb E27 W opal 1000lm", "Home hall light", "router",
+     ["Dimmable light"]),
+    ("0x0017880100000026", "0x3b26", "Philips", "SML002", "Home hall motion", "end device", ["ZHAPresence"]),
+    ("0x00158d0000000027", "0x3b27", "LUMI", "lumi.weather", "Home living climate", "end device",
+     ["ZHATemperature", "ZHAHumidity"]),
+    ("0x00158d0000000028", "0x3b28", "LUMI", "lumi.weather", "Home bedroom climate", "end device",
+     ["ZHATemperature", "ZHAHumidity"]),
+    ("0x00158d0000000029", "0x3b29", "LUMI", "lumi.sensor_magnet.aq2", "Front door", "end device", ["ZHAOpenClose"]),
+    ("0x00158d0000000030", "0x3b2a", "LUMI", "lumi.sensor_magnet.aq2", "Living room window", "end device",
+     ["ZHAOpenClose"]),
+    ("0x00158d0000000031", "0x3b2b", "LUMI", "lumi.sensor_magnet.aq2", "Bedroom window", "end device", ["ZHAOpenClose"]),
+    ("0x00158d0000000032", "0x3b2c", "LUMI", "lumi.relay.c2acn01", "Garage door relay", "router", ["On/Off output"]),
+    ("0x00158d0000000033", "0x3b2d", "LUMI", "lumi.vibration.aq1", "Garage door tilt", "end device", ["ZHAVibration"]),
+    ("0x10bda3fffe000034", "0x3b2e", "LEDVANCE", "PLUG EU EM T", "Washing machine plug", "router",
+     ["Smart plug", "ZHAPower"]),
+    ("0x00158d0000000035", "0x3b2f", "LUMI", "lumi.vibration.aq1", "Washing machine vibration", "end device",
+     ["ZHAVibration"]),
+]
 FLAT_FIRST = len(DEVICES)
-for ieee, nwk, maker, model, name, kind, _ in FLAT_DEVICES:
+HOME_FIRST = FLAT_FIRST + len(FLAT_DEVICES)
+for ieee, nwk, maker, model, name, kind, _ in FLAT_DEVICES + HOME_DEVICES:
     KINDS[len(DEVICES)] = kind
     DEVICES.append((ieee, nwk, maker, model, "done", 8))
     NAMES.append(name)
@@ -133,7 +164,15 @@ TABLES.update({
     13: [(12, "sibling", 148), (14, "sibling", 132), (9, "sibling", 112), (16, "child", 160)],
     14: [(13, "sibling", 128)],
     15: [(10, "sibling", 158), (11, "sibling", 137)],
+    19: [(None, "sibling", 176), (20, "sibling", 201), (32, "sibling", 150), (25, "child", 168)],
+    20: [(19, "sibling", 196), (32, "sibling", 133), (26, "child", 120)],
+    21: [(23, "sibling", 142), (22, "sibling", 125), (26, "child", 151), (29, "child", 139)],
+    22: [(21, "sibling", 121), (23, "sibling", 160)],
+    23: [(19, "sibling", 118), (21, "sibling", 140), (22, "sibling", 158), (24, "child", 170), (27, "child", 162)],
+    30: [(32, "sibling", 145), (31, "child", 188)],
+    32: [(19, "sibling", 148), (20, "sibling", 130), (30, "sibling", 141), (33, "child", 177), (28, "child", 99)],
 })
+TABLES[None].append((19, "sibling", 172))
 
 
 KEY = "PREVIEWKEY01"
@@ -141,9 +180,9 @@ LOCK = threading.Lock()
 LIGHTS = {1: {"state/on": True}, 2: {"state/on": True, "state/bri": 203, "state/ct": 370},
           3: {"state/on": False, "state/bri": 1}, 4: {"state/on": True}}
 PERMIT = {"until": 0.0}
-# a device's place on the map, by its index: GET and PUT …/position; the motion sensor pinned
-# on the plan, which has no mark for it, in a hall on both plans
-PINS = {6: {"pinned": True, "x": 245, "y": 615}}
+# a device's place on the map, by its index: GET and PUT …/position; none pinned at the start,
+# as a pin is one place on every plan and no spot is clear of things on all three
+PINS = {}
 DELETED = set()                         # devices deleted by DELETE /devices/<uniqueid>, by their index, while the preview runs
 COMMAND = {"params": {}, "targets": ["state/on"], "from": "generic"}
 LEVEL = {"bri": {"params": {"bri": {"datatype": "UInt8", "range": [1, 254]},
@@ -161,9 +200,10 @@ SUBDEVICES = {0: ["ZHATemperature", "ZHAHumidity", "ZHAPressure"], 1: ["On/Off p
               4: ["Smart plug", "ZHAPower", "ZHAConsumption"], 5: [], 6: ["ZHAPresence", "ZHALightLevel", "ZHATemperature"],
               7: ["Window covering device"], 8: ["ZHASwitch"]}
 LISTINGS = {(1, 0): SWITCH, (2, 0): {**SWITCH, **LEVEL, **COLOUR}, (3, 0): {**SWITCH, **LEVEL}, (4, 0): SWITCH}
-for k, (*_, subs) in enumerate(FLAT_DEVICES, FLAT_FIRST):
+for k, (*_, subs) in enumerate(FLAT_DEVICES + HOME_DEVICES, FLAT_FIRST):
     SUBDEVICES[k] = subs
-    listing = {"Smart plug": SWITCH, "Dimmable light": {**SWITCH, **LEVEL}, "Color temperature light": {**SWITCH, **LEVEL, **COLOUR},
+    listing = {"Smart plug": SWITCH, "On/Off output": SWITCH, "Dimmable light": {**SWITCH, **LEVEL},
+               "Color temperature light": {**SWITCH, **LEVEL, **COLOUR},
                "Color light": {**SWITCH, **LEVEL, **COLOUR}}.get(subs[0])
     if listing:
         LISTINGS[(k, 0)] = listing
@@ -242,22 +282,60 @@ FLAT = {
         "24": ("TV plug power", "ZHAPower", {"power": 64}, 52, 15, 2),
     },
 }
-for kind, resources in FLAT.items():
-    for rid, (name, type_name, state, _, k, sub) in resources.items():
-        uniqueid = ":".join(DEVICES[k][0][2:][i:i + 2] for i in range(0, 16, 2)) + f"-0{sub}"
-        PLAN[kind][rid] = {"name": name, "type": type_name, "state": dict(state), "uniqueid": uniqueid}
-        if kind == "lights":
-            PLAN[kind][rid]["state"]["reachable"] = True
-            LIGHTS[k] = {f"state/{n}": state[n] for n in ("on", "bri", "ct") if n in state}
-for n, (inst, k) in enumerate(sorted({(v[3], v[4]) for r in FLAT.values() for v in r.values()})):
-    PLAN_LINKS[str(30 + n)] = {"classid": 15001, "description": "", "name": f"plan/furnished {inst}", "owner": KEY,
-                               "recycle": False, "type": "Link",
-                               "links": [f"/graphics/plan/furnished/{inst}", device_address(k)]}
+# the home's, the same way, an instance or several each: the garage door follows its relay and
+# its tilt sensor, the washing machine its plug and its vibration sensor, the plug's picture
+# the plug, a door and two windows their contacts
+HOME = {
+    "lights": {
+        "30": ("Living room", "Color temperature light", {"on": True, "bri": 200, "ct": 380, "colormode": "ct"}, (40,), 19,
+               1),
+        "31": ("Dining", "Color temperature light", {"on": True, "bri": 150, "ct": 430, "colormode": "ct"}, (41,), 20, 1),
+        "32": ("Bedroom", "Dimmable light", {"on": False, "bri": 120}, (42,), 21, 1),
+        "33": ("Bath", "Dimmable light", {"on": False, "bri": 254}, (43,), 22, 1),
+        "34": ("Hall", "Dimmable light", {"on": True, "bri": 140}, (44,), 23, 1),
+        "35": ("Garage door", "On/Off output", {"on": False}, (60,), 30, 1),
+        "36": ("Washing machine", "Smart plug", {"on": True}, (61, 62), 32, 1),
+    },
+    "sensors": {
+        "40": ("Hall motion", "ZHAPresence", {"presence": False}, (50,), 24, 1),
+        "41": ("Living room climate", "ZHATemperature", {"temperature": 2140}, (51,), 25, 1),
+        "42": ("Living room humidity", "ZHAHumidity", {"humidity": 4700}, (51,), 25, 2),
+        "43": ("Bedroom climate", "ZHATemperature", {"temperature": 1920}, (52,), 26, 1),
+        "44": ("Bedroom humidity", "ZHAHumidity", {"humidity": 5200}, (52,), 26, 2),
+        "45": ("Front door", "ZHAOpenClose", {"open": False}, (23,), 27, 1),
+        "46": ("Living room window", "ZHAOpenClose", {"open": False}, (31,), 28, 1),
+        "47": ("Bedroom window", "ZHAOpenClose", {"open": True}, (33,), 29, 1),
+        "48": ("Garage door tilt", "ZHAVibration", {"tiltangle": 0, "vibration": False, "vibrationstrength": 0}, (60,), 31,
+               1),
+        "49": ("Washing machine power", "ZHAPower", {"power": 0}, (61, 62), 32, 2),
+        "50": ("Washing machine vibration", "ZHAVibration", {"vibration": False, "vibrationstrength": 0}, (61,), 33, 1),
+    },
+}
+OWN = {"furnished": FLAT, "home": HOME}
+for plan, table in OWN.items():
+    for kind, resources in table.items():
+        for rid, (name, type_name, state, _, k, sub) in resources.items():
+            uniqueid = ":".join(DEVICES[k][0][2:][i:i + 2] for i in range(0, 16, 2)) + f"-0{sub}"
+            PLAN[kind][rid] = {"name": name, "type": type_name, "state": dict(state), "uniqueid": uniqueid}
+            if kind == "lights":
+                PLAN[kind][rid]["state"]["reachable"] = True
+                LIGHTS[k] = {f"state/{n}": state[n] for n in ("on", "bri", "ct") if n in state}
+    places = {}
+    for resources in table.values():
+        for v in resources.values():
+            for inst in (v[3] if isinstance(v[3], tuple) else (v[3],)):
+                places.setdefault(inst, set()).add(v[4])
+    for inst, ks in sorted(places.items()):
+        PLAN_LINKS[str(30 + len([k for k in PLAN_LINKS if int(k) >= 30]))] = {
+            "classid": 15001, "description": "", "name": f"plan/{plan} {inst}", "owner": KEY, "recycle": False,
+            "type": "Link", "links": [f"/graphics/plan/{plan}/{inst}", *[device_address(k) for k in sorted(ks)]]}
 # the files shown as plans: a link naming a file alone, its name the plan's title
 PLAN_LINKS["20"] = {"classid": 15001, "description": "", "name": "Ground floor", "owner": KEY, "recycle": False,
                     "type": "Link", "links": ["/graphics/plan/ground"]}
 PLAN_LINKS["22"] = {"classid": 15001, "description": "", "name": "Furnished flat", "owner": KEY, "recycle": False,
                     "type": "Link", "links": ["/graphics/plan/furnished"]}
+PLAN_LINKS["23"] = {"classid": 15001, "description": "", "name": "Home", "owner": KEY, "recycle": False,
+                    "type": "Link", "links": ["/graphics/plan/home"]}
 # each sensor says it answers, as deCONZ v2's do in their config; the daylight, the gateway's
 # own, says nothing of it, as on a real gateway
 for sensor in PLAN["sensors"].values():
@@ -270,8 +348,7 @@ for kind, rid, index in (("lights", "4", 1), ("lights", "5", 2), ("lights", "6",
                          ("sensors", "10", 0), ("sensors", "11", 0)):
     PLAN[kind][rid]["uniqueid"] = ":".join(DEVICES[index][0][2:][i:i + 2] for i in range(0, 16, 2)) + "-01"
 # and those no instance of the plan is bound to, by their sub-devices' uniqueids as GET /devices
-# lists them: the garden plug, the blind and the remote not on the plan, the motion sensor
-# pinned and drawn with the mark of its type
+# lists them, none on the plan until placed there
 for kind, rid, index, sub in (("lights", "9", 4, 1), ("sensors", "13", 4, 2), ("sensors", "14", 4, 3),
                               ("sensors", "15", 6, 1), ("sensors", "16", 6, 2), ("sensors", "17", 6, 3),
                               ("lights", "10", 7, 1), ("sensors", "18", 8, 1)):
@@ -306,6 +383,42 @@ def plan_weather():
         if tick % 4 == 0:
             level = int(20000 + 4000 * math.sin(tick / 30))
             changed("sensors", "12", {"lightlevel": level, "lux": int(10 ** ((level - 1) / 10000))})
+        home_weather(tick)
+
+
+# the washing machine's cycle, a step a second: (seconds, power in W, vibration strength)
+WASH = [(8, 0, 0), (10, 2000, 0), (12, 350, 40), (6, 560, 160), (4, 0, 0)]
+
+
+def home_weather(tick):
+    """The home's devices moving: presence coming and going, the washing machine through its
+    cycle, the garage door opening at its relay's press and closing at the next, the front
+    door opened now and then."""
+    if tick % 16 == 2:
+        changed("sensors", "40", {"presence": True})
+    if tick % 16 == 10:
+        changed("sensors", "40", {"presence": False})
+    at = tick % sum(w[0] for w in WASH)
+    for seconds, power, strength in WASH:
+        if at < seconds:
+            break
+        at -= seconds
+    if PLAN["sensors"]["49"]["state"]["power"] != power or PLAN["sensors"]["50"]["state"]["vibrationstrength"] != strength:
+        changed("sensors", "49", {"power": power})
+        changed("sensors", "50", {"vibration": strength > 0, "vibrationstrength": strength})
+    door = tick % 30
+    if door in (2, 17):
+        changed("lights", "35", {"on": True})
+    if door in (3, 18):
+        changed("lights", "35", {"on": False})
+    if 3 <= door <= 9:
+        changed("sensors", "48", {"tiltangle": min(90, (door - 2) * 15), "vibration": door < 9})
+    if 18 <= door <= 24:
+        changed("sensors", "48", {"tiltangle": max(0, 90 - (door - 17) * 15), "vibration": door < 24})
+    if tick % 25 == 5:
+        changed("sensors", "45", {"open": True})
+    if tick % 25 == 8:
+        changed("sensors", "45", {"open": False})
 
 
 def plan_rest(method, path, body):
@@ -380,14 +493,14 @@ def values(k, t, wave):
         [[["state/presence", True]], [["state/lightlevel", 14000]], [["state/temperature", 2140]]],
         [[["state/lift", 40]]],
         [[["config/battery", 74]]],
-    ][k] if k < FLAT_FIRST else flat_values(k)
+    ][k] if k < FLAT_FIRST else own_values(k)
 
 
-def flat_values(k):
-    """A device of the flat's sub-devices' values: a light's as it moves, a sensor's as last
-    changed."""
+def own_values(k):
+    """A device of the flat's or the home's, its sub-devices' values: a light's as it moves, a
+    sensor's as last changed."""
     out = []
-    for kind, resources in FLAT.items():
+    for kind, resources in [(kind, r) for table in OWN.values() for kind, r in table.items()]:
         for rid, (_, _, _, _, device, sub) in sorted(resources.items(), key=lambda r: r[1][5]):
             if device != k:
                 continue
