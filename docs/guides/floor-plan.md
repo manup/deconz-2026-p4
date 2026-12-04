@@ -113,7 +113,9 @@ An instance of the library names its file and, in `"symbol"`, the symbol in it. 
 
 The door, the window and the sliding door, `opening/door`, `opening/window` and `opening/sliding-door`, have the symbols `door`, `window` and `sliding-door`, and the one input `state/open`. A contact sensor shows its state through the door or window it is linked to, in step 8.
 
-Use these marks, not the library's larger device pictures such as `light/light`. The web app draws marks at a fixed size and lets the user drag them. A device linked to any other picture counts as not on the plan.
+Use these marks for the rooms seen from above. The web app draws marks at a fixed size, labels them and lets the user drag them.
+
+A room, or a corner of one, may be drawn in the view that shows its devices best: a garage from the front with `cover/garage-door`, a utility corner with `appliance/washing-machine` beside `plug/eu-meter`. Draw such a view as a card in the room's place: a rounded rectangle a little inside the room's floor, style `"width": 0, "stroke": 3, "fill": 9`, and at its top left a caption such as `GARAGE · FRONT VIEW` in the plan's room style at 120, after the marker of a view, a small circle with a filled pointer on top. Inside the card, the library's picture at the scale that makes it as wide as the real thing, its own ground line at the bottom, and around it what the view would show, such as the garage's front wall and roof. Link the device to the picture as to a mark, in step 8: the picture moves with it, and a press on it shows the device's panel. [graphics/plan/home.json](../../graphics/plan/home.json) shows both.
 
 Give every door, window and mark its own `id`, and never change it. Step 8 links each device to its instance by this id. The ids are the plan's own and have nothing to do with the gateway's numbers for lights and sensors. Furniture needs no id.
 

@@ -1,0 +1,2072 @@
+{
+ "grph": 0,
+ "points": {
+  "garage-door": [
+   1560,
+   3300
+  ],
+  "washer": [
+   4150,
+   4900
+  ],
+  "meter": [
+   5080,
+   4500
+  ],
+  "door-front": [
+   7600,
+   6000
+  ],
+  "door-bath": [
+   8300,
+   5180
+  ],
+  "door-utility": [
+   5600,
+   4200
+  ],
+  "door-garage": [
+   3400,
+   5480
+  ],
+  "door-bedroom": [
+   11100,
+   1880
+  ],
+  "window-living-1": [
+   4400,
+   0
+  ],
+  "window-living-2": [
+   7200,
+   0
+  ],
+  "window-bedroom-1": [
+   12200,
+   0
+  ],
+  "window-bedroom-2": [
+   14500,
+   3700
+  ],
+  "window-bath": [
+   9800,
+   6000
+  ],
+  "kitchen": [
+   3710,
+   1600
+  ],
+  "rug-dining": [
+   5800,
+   1650
+  ],
+  "dining": [
+   5800,
+   1650
+  ],
+  "rug-living": [
+   9300,
+   2250
+  ],
+  "sofa": [
+   9300,
+   3050
+  ],
+  "armchair": [
+   10570,
+   1900
+  ],
+  "media": [
+   9300,
+   180
+  ],
+  "tree": [
+   7700,
+   620
+  ],
+  "leafy": [
+   10520,
+   600
+  ],
+  "bed": [
+   13440,
+   2300
+  ],
+  "wardrobe": [
+   12800,
+   5700
+  ],
+  "potted-bedroom": [
+   11400,
+   5700
+  ],
+  "bathtub": [
+   9800,
+   5625
+  ],
+  "toilet": [
+   10650,
+   3960
+  ],
+  "basin": [
+   9700,
+   3830
+  ],
+  "potted-hall": [
+   7950,
+   5750
+  ],
+  "light-living": [
+   9300,
+   1150
+  ],
+  "light-dining": [
+   5800,
+   1500
+  ],
+  "light-bedroom": [
+   12500,
+   4300
+  ],
+  "light-bath": [
+   9900,
+   4650
+  ],
+  "light-hall": [
+   7600,
+   4400
+  ],
+  "motion-hall": [
+   6400,
+   3950
+  ],
+  "climate-living": [
+   7900,
+   1650
+  ],
+  "climate-bedroom": [
+   11700,
+   2800
+  ]
+ },
+ "styles": {
+  "wall": {
+   "width": 20,
+   "stroke": 59,
+   "fill": 58,
+   "fillKind": "solid",
+   "join": "miter"
+  },
+  "space": {
+   "fill": 49,
+   "fillKind": "solid",
+   "line": "none"
+  },
+  "tile": {
+   "fill": 52,
+   "fillKind": "solid",
+   "line": "none"
+  },
+  "joint": {
+   "width": 0,
+   "stroke": 53
+  },
+  "wood": {
+   "width": 0,
+   "stroke": 41,
+   "fill": 40,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "overhead": {
+   "width": 0,
+   "stroke": 2,
+   "line": "dashed"
+  },
+  "card": {
+   "width": 0,
+   "stroke": 3,
+   "fill": 9,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "ground": {
+   "width": 0,
+   "stroke": 2,
+   "fill": 3,
+   "fillKind": "hatched",
+   "join": "miter"
+  },
+  "marker": {
+   "width": 0,
+   "stroke": 2,
+   "fill": 4,
+   "fillKind": "solid"
+  },
+  "pointer": {
+   "fill": 2,
+   "fillKind": "solid",
+   "line": "none"
+  },
+  "front": {
+   "width": 0,
+   "stroke": 2,
+   "fill": 4,
+   "fillKind": "solid",
+   "join": "miter"
+  },
+  "roof": {
+   "width": 0,
+   "stroke": 2,
+   "fill": 3,
+   "fillKind": "hatched",
+   "join": "miter"
+  },
+  "edge": {
+   "width": 0,
+   "stroke": 2
+  }
+ },
+ "textStyles": {
+  "room": {
+   "size": 180,
+   "colour": 2,
+   "weight": 600
+  },
+  "caption": {
+   "size": 120,
+   "colour": 2,
+   "weight": 600
+  }
+ },
+ "groups": {
+  "floors": {
+   "order": -1
+  },
+  "furniture": {
+   "order": 1
+  },
+  "views": {
+   "order": 2
+  },
+  "openings": {
+   "order": 3
+  },
+  "devices": {
+   "order": 4
+  }
+ },
+ "paths": {
+  "floor-garage": {
+   "group": "floors",
+   "style": "space",
+   "closed": true,
+   "start": [
+    0,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      3300,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      3300,
+      6000
+     ]
+    ],
+    [
+     "line",
+     [
+      0,
+      6000
+     ]
+    ]
+   ]
+  },
+  "floor-living": {
+   "group": "floors",
+   "style": "space",
+   "closed": true,
+   "start": [
+    3400,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      11000,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      11000,
+      3500
+     ]
+    ],
+    [
+     "line",
+     [
+      3400,
+      3500
+     ]
+    ]
+   ]
+  },
+  "floor-utility": {
+   "group": "floors",
+   "style": "space",
+   "closed": true,
+   "start": [
+    3400,
+    3600
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      5600,
+      3600
+     ]
+    ],
+    [
+     "line",
+     [
+      5600,
+      6000
+     ]
+    ],
+    [
+     "line",
+     [
+      3400,
+      6000
+     ]
+    ]
+   ]
+  },
+  "floor-hall": {
+   "group": "floors",
+   "style": "space",
+   "closed": true,
+   "start": [
+    5700,
+    3600
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      8200,
+      3600
+     ]
+    ],
+    [
+     "line",
+     [
+      8200,
+      6000
+     ]
+    ],
+    [
+     "line",
+     [
+      5700,
+      6000
+     ]
+    ]
+   ]
+  },
+  "floor-bath": {
+   "group": "floors",
+   "style": "tile",
+   "closed": true,
+   "start": [
+    8300,
+    3600
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      11000,
+      3600
+     ]
+    ],
+    [
+     "line",
+     [
+      11000,
+      6000
+     ]
+    ],
+    [
+     "line",
+     [
+      8300,
+      6000
+     ]
+    ]
+   ]
+  },
+  "floor-bedroom": {
+   "group": "floors",
+   "style": "space",
+   "closed": true,
+   "start": [
+    11100,
+    0
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      14500,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      14500,
+      6000
+     ]
+    ],
+    [
+     "line",
+     [
+      11100,
+      6000
+     ]
+    ]
+   ]
+  },
+  "joints-bath": {
+   "group": "floors",
+   "style": "joint",
+   "order": 1,
+   "start": [
+    8600,
+    3600
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      8600,
+      6000
+     ]
+    ],
+    [
+     "move",
+     [
+      8900,
+      3600
+     ]
+    ],
+    [
+     "line",
+     [
+      8900,
+      6000
+     ]
+    ],
+    [
+     "move",
+     [
+      9200,
+      3600
+     ]
+    ],
+    [
+     "line",
+     [
+      9200,
+      6000
+     ]
+    ],
+    [
+     "move",
+     [
+      9500,
+      3600
+     ]
+    ],
+    [
+     "line",
+     [
+      9500,
+      6000
+     ]
+    ],
+    [
+     "move",
+     [
+      9800,
+      3600
+     ]
+    ],
+    [
+     "line",
+     [
+      9800,
+      6000
+     ]
+    ],
+    [
+     "move",
+     [
+      10100,
+      3600
+     ]
+    ],
+    [
+     "line",
+     [
+      10100,
+      6000
+     ]
+    ],
+    [
+     "move",
+     [
+      10400,
+      3600
+     ]
+    ],
+    [
+     "line",
+     [
+      10400,
+      6000
+     ]
+    ],
+    [
+     "move",
+     [
+      10700,
+      3600
+     ]
+    ],
+    [
+     "line",
+     [
+      10700,
+      6000
+     ]
+    ],
+    [
+     "move",
+     [
+      8300,
+      3900
+     ]
+    ],
+    [
+     "line",
+     [
+      11000,
+      3900
+     ]
+    ],
+    [
+     "move",
+     [
+      8300,
+      4200
+     ]
+    ],
+    [
+     "line",
+     [
+      11000,
+      4200
+     ]
+    ],
+    [
+     "move",
+     [
+      8300,
+      4500
+     ]
+    ],
+    [
+     "line",
+     [
+      11000,
+      4500
+     ]
+    ],
+    [
+     "move",
+     [
+      8300,
+      4800
+     ]
+    ],
+    [
+     "line",
+     [
+      11000,
+      4800
+     ]
+    ],
+    [
+     "move",
+     [
+      8300,
+      5100
+     ]
+    ],
+    [
+     "line",
+     [
+      11000,
+      5100
+     ]
+    ],
+    [
+     "move",
+     [
+      8300,
+      5400
+     ]
+    ],
+    [
+     "line",
+     [
+      11000,
+      5400
+     ]
+    ],
+    [
+     "move",
+     [
+      8300,
+      5700
+     ]
+    ],
+    [
+     "line",
+     [
+      11000,
+      5700
+     ]
+    ]
+   ]
+  },
+  "walls": {
+   "style": "wall",
+   "order": 2,
+   "closed": true,
+   "start": [
+    -200,
+    -200
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      4400,
+      -200
+     ]
+    ],
+    [
+     "line",
+     [
+      4400,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      -200,
+      0
+     ]
+    ],
+    [
+     "move",
+     [
+      5400,
+      -200
+     ]
+    ],
+    [
+     "line",
+     [
+      7200,
+      -200
+     ]
+    ],
+    [
+     "line",
+     [
+      7200,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      5400,
+      0
+     ]
+    ],
+    [
+     "move",
+     [
+      8400,
+      -200
+     ]
+    ],
+    [
+     "line",
+     [
+      12200,
+      -200
+     ]
+    ],
+    [
+     "line",
+     [
+      12200,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      8400,
+      0
+     ]
+    ],
+    [
+     "move",
+     [
+      13400,
+      -200
+     ]
+    ],
+    [
+     "line",
+     [
+      14700,
+      -200
+     ]
+    ],
+    [
+     "line",
+     [
+      14700,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      13400,
+      0
+     ]
+    ],
+    [
+     "move",
+     [
+      -200,
+      6000
+     ]
+    ],
+    [
+     "line",
+     [
+      400,
+      6000
+     ]
+    ],
+    [
+     "line",
+     [
+      400,
+      6200
+     ]
+    ],
+    [
+     "line",
+     [
+      -200,
+      6200
+     ]
+    ],
+    [
+     "move",
+     [
+      2900,
+      6000
+     ]
+    ],
+    [
+     "line",
+     [
+      6600,
+      6000
+     ]
+    ],
+    [
+     "line",
+     [
+      6600,
+      6200
+     ]
+    ],
+    [
+     "line",
+     [
+      2900,
+      6200
+     ]
+    ],
+    [
+     "move",
+     [
+      7600,
+      6000
+     ]
+    ],
+    [
+     "line",
+     [
+      9000,
+      6000
+     ]
+    ],
+    [
+     "line",
+     [
+      9000,
+      6200
+     ]
+    ],
+    [
+     "line",
+     [
+      7600,
+      6200
+     ]
+    ],
+    [
+     "move",
+     [
+      9800,
+      6000
+     ]
+    ],
+    [
+     "line",
+     [
+      14700,
+      6000
+     ]
+    ],
+    [
+     "line",
+     [
+      14700,
+      6200
+     ]
+    ],
+    [
+     "line",
+     [
+      9800,
+      6200
+     ]
+    ],
+    [
+     "move",
+     [
+      -200,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      0,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      0,
+      6000
+     ]
+    ],
+    [
+     "line",
+     [
+      -200,
+      6000
+     ]
+    ],
+    [
+     "move",
+     [
+      14500,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      14700,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      14700,
+      3700
+     ]
+    ],
+    [
+     "line",
+     [
+      14500,
+      3700
+     ]
+    ],
+    [
+     "move",
+     [
+      14500,
+      4900
+     ]
+    ],
+    [
+     "line",
+     [
+      14700,
+      4900
+     ]
+    ],
+    [
+     "line",
+     [
+      14700,
+      6000
+     ]
+    ],
+    [
+     "line",
+     [
+      14500,
+      6000
+     ]
+    ],
+    [
+     "move",
+     [
+      3300,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      3400,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      3400,
+      4600
+     ]
+    ],
+    [
+     "line",
+     [
+      3300,
+      4600
+     ]
+    ],
+    [
+     "move",
+     [
+      3300,
+      5480
+     ]
+    ],
+    [
+     "line",
+     [
+      3400,
+      5480
+     ]
+    ],
+    [
+     "line",
+     [
+      3400,
+      6000
+     ]
+    ],
+    [
+     "line",
+     [
+      3300,
+      6000
+     ]
+    ],
+    [
+     "move",
+     [
+      3400,
+      3500
+     ]
+    ],
+    [
+     "line",
+     [
+      6200,
+      3500
+     ]
+    ],
+    [
+     "line",
+     [
+      6200,
+      3600
+     ]
+    ],
+    [
+     "line",
+     [
+      3400,
+      3600
+     ]
+    ],
+    [
+     "move",
+     [
+      7400,
+      3500
+     ]
+    ],
+    [
+     "line",
+     [
+      11000,
+      3500
+     ]
+    ],
+    [
+     "line",
+     [
+      11000,
+      3600
+     ]
+    ],
+    [
+     "line",
+     [
+      7400,
+      3600
+     ]
+    ],
+    [
+     "move",
+     [
+      5600,
+      3600
+     ]
+    ],
+    [
+     "line",
+     [
+      5700,
+      3600
+     ]
+    ],
+    [
+     "line",
+     [
+      5700,
+      4200
+     ]
+    ],
+    [
+     "line",
+     [
+      5600,
+      4200
+     ]
+    ],
+    [
+     "move",
+     [
+      5600,
+      5080
+     ]
+    ],
+    [
+     "line",
+     [
+      5700,
+      5080
+     ]
+    ],
+    [
+     "line",
+     [
+      5700,
+      6000
+     ]
+    ],
+    [
+     "line",
+     [
+      5600,
+      6000
+     ]
+    ],
+    [
+     "move",
+     [
+      8200,
+      3600
+     ]
+    ],
+    [
+     "line",
+     [
+      8300,
+      3600
+     ]
+    ],
+    [
+     "line",
+     [
+      8300,
+      4300
+     ]
+    ],
+    [
+     "line",
+     [
+      8200,
+      4300
+     ]
+    ],
+    [
+     "move",
+     [
+      8200,
+      5180
+     ]
+    ],
+    [
+     "line",
+     [
+      8300,
+      5180
+     ]
+    ],
+    [
+     "line",
+     [
+      8300,
+      6000
+     ]
+    ],
+    [
+     "line",
+     [
+      8200,
+      6000
+     ]
+    ],
+    [
+     "move",
+     [
+      11000,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      11100,
+      0
+     ]
+    ],
+    [
+     "line",
+     [
+      11100,
+      1000
+     ]
+    ],
+    [
+     "line",
+     [
+      11000,
+      1000
+     ]
+    ],
+    [
+     "move",
+     [
+      11000,
+      1880
+     ]
+    ],
+    [
+     "line",
+     [
+      11100,
+      1880
+     ]
+    ],
+    [
+     "line",
+     [
+      11100,
+      6000
+     ]
+    ],
+    [
+     "line",
+     [
+      11000,
+      6000
+     ]
+    ]
+   ]
+  },
+  "garage-door": {
+   "group": "openings",
+   "style": "overhead",
+   "start": [
+    400,
+    5960
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      2900,
+      5960
+     ]
+    ]
+   ]
+  },
+  "garage-card": {
+   "group": "views",
+   "style": "card",
+   "start": [
+    240,
+    150
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      3060,
+      150
+     ]
+    ],
+    [
+     "arc",
+     [
+      3150,
+      240
+     ],
+     [
+      3060,
+      240
+     ]
+    ],
+    [
+     "line",
+     [
+      3150,
+      5760
+     ]
+    ],
+    [
+     "arc",
+     [
+      3060,
+      5850
+     ],
+     [
+      3060,
+      5760
+     ]
+    ],
+    [
+     "line",
+     [
+      240,
+      5850
+     ]
+    ],
+    [
+     "arc",
+     [
+      150,
+      5760
+     ],
+     [
+      240,
+      5760
+     ]
+    ],
+    [
+     "line",
+     [
+      150,
+      240
+     ]
+    ],
+    [
+     "arc",
+     [
+      240,
+      150
+     ],
+     [
+      240,
+      240
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "garage-marker": {
+   "group": "views",
+   "style": "marker",
+   "order": 4,
+   "closed": true,
+   "start": [
+    390,
+    320
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      320,
+      320
+     ]
+    ]
+   ]
+  },
+  "garage-pointer": {
+   "group": "views",
+   "style": "pointer",
+   "order": 5,
+   "closed": true,
+   "start": [
+    265,
+    290
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      320,
+      205
+     ]
+    ],
+    [
+     "line",
+     [
+      375,
+      290
+     ]
+    ]
+   ]
+  },
+  "garage-front": {
+   "group": "views",
+   "style": "front",
+   "order": 1,
+   "closed": true,
+   "start": [
+    330,
+    3885.9
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      330,
+      1700
+     ]
+    ],
+    [
+     "line",
+     [
+      2970,
+      1700
+     ]
+    ],
+    [
+     "line",
+     [
+      2970,
+      3885.9
+     ]
+    ]
+   ]
+  },
+  "garage-roof": {
+   "group": "views",
+   "style": "roof",
+   "order": 2,
+   "closed": true,
+   "start": [
+    200,
+    1720
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      1650,
+      820
+     ]
+    ],
+    [
+     "line",
+     [
+      3100,
+      1720
+     ]
+    ]
+   ]
+  },
+  "garage-ground": {
+   "group": "views",
+   "style": "edge",
+   "order": 2,
+   "start": [
+    260,
+    3885.9
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      3040,
+      3885.9
+     ]
+    ]
+   ]
+  },
+  "utility-card": {
+   "group": "views",
+   "style": "card",
+   "start": [
+    3610,
+    3720
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      5390,
+      3720
+     ]
+    ],
+    [
+     "arc",
+     [
+      5480,
+      3810
+     ],
+     [
+      5390,
+      3810
+     ]
+    ],
+    [
+     "line",
+     [
+      5480,
+      5790
+     ]
+    ],
+    [
+     "arc",
+     [
+      5390,
+      5880
+     ],
+     [
+      5390,
+      5790
+     ]
+    ],
+    [
+     "line",
+     [
+      3610,
+      5880
+     ]
+    ],
+    [
+     "arc",
+     [
+      3520,
+      5790
+     ],
+     [
+      3610,
+      5790
+     ]
+    ],
+    [
+     "line",
+     [
+      3520,
+      3810
+     ]
+    ],
+    [
+     "arc",
+     [
+      3610,
+      3720
+     ],
+     [
+      3610,
+      3810
+     ]
+    ]
+   ],
+   "closed": true
+  },
+  "utility-marker": {
+   "group": "views",
+   "style": "marker",
+   "order": 4,
+   "closed": true,
+   "start": [
+    3760,
+    3890
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      3690,
+      3890
+     ]
+    ]
+   ]
+  },
+  "utility-pointer": {
+   "group": "views",
+   "style": "pointer",
+   "order": 5,
+   "closed": true,
+   "start": [
+    3635,
+    3860
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      3690,
+      3775
+     ]
+    ],
+    [
+     "line",
+     [
+      3745,
+      3860
+     ]
+    ]
+   ]
+  },
+  "coffee": {
+   "group": "furniture",
+   "style": "wood",
+   "order": 2,
+   "closed": true,
+   "start": [
+    8750,
+    1950
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      9850,
+      1950
+     ]
+    ],
+    [
+     "line",
+     [
+      9850,
+      2400
+     ]
+    ],
+    [
+     "line",
+     [
+      8750,
+      2400
+     ]
+    ]
+   ]
+  }
+ },
+ "texts": {
+  "garage-caption": {
+   "group": "views",
+   "style": "caption",
+   "at": [
+    460,
+    250
+   ],
+   "text": "GARAGE · FRONT VIEW"
+  },
+  "utility-caption": {
+   "group": "views",
+   "style": "caption",
+   "at": [
+    3830,
+    3820
+   ],
+   "text": "UTILITY · FRONT VIEW"
+  },
+  "name-living": {
+   "style": "room",
+   "at": [
+    4300,
+    3080
+   ],
+   "text": "LIVING ROOM",
+   "order": 1
+  },
+  "name-hall": {
+   "style": "room",
+   "at": [
+    5850,
+    5650
+   ],
+   "text": "HALL",
+   "order": 1
+  },
+  "name-bath": {
+   "style": "room",
+   "at": [
+    8450,
+    3750
+   ],
+   "text": "BATH",
+   "order": 1
+  },
+  "name-bedroom": {
+   "style": "room",
+   "at": [
+    11300,
+    250
+   ],
+   "text": "BEDROOM",
+   "order": 1
+  }
+ },
+ "instances": {
+  "garage-door": {
+   "group": "views",
+   "file": "cover/garage-door",
+   "symbol": "garage-door",
+   "at": "garage-door",
+   "order": 3,
+   "id": 60,
+   "scale": 21
+  },
+  "washer": {
+   "group": "views",
+   "file": "appliance/washing-machine",
+   "symbol": "washing-machine",
+   "at": "washer",
+   "order": 3,
+   "id": 61,
+   "scale": 10.5
+  },
+  "meter": {
+   "group": "views",
+   "file": "plug/eu-meter",
+   "symbol": "eu-meter",
+   "at": "meter",
+   "order": 3,
+   "id": 62,
+   "scale": 5.5
+  },
+  "door-front": {
+   "group": "openings",
+   "file": "opening/door",
+   "symbol": "door",
+   "at": "door-front",
+   "order": 0,
+   "id": 23,
+   "rotation": 180,
+   "scale": 1.1363636363636365
+  },
+  "door-bath": {
+   "group": "openings",
+   "file": "opening/door",
+   "symbol": "door",
+   "at": "door-bath",
+   "order": 0,
+   "id": 22,
+   "rotation": -90,
+   "scale": 1
+  },
+  "door-utility": {
+   "group": "openings",
+   "file": "opening/door",
+   "symbol": "door",
+   "at": "door-utility",
+   "order": 0,
+   "id": 21,
+   "rotation": 90,
+   "scale": 1
+  },
+  "door-garage": {
+   "group": "openings",
+   "file": "opening/door",
+   "symbol": "door",
+   "at": "door-garage",
+   "order": 0,
+   "id": 24,
+   "rotation": -90,
+   "scale": 1
+  },
+  "door-bedroom": {
+   "group": "openings",
+   "file": "opening/door",
+   "symbol": "door",
+   "at": "door-bedroom",
+   "order": 0,
+   "id": 20,
+   "rotation": -90,
+   "scale": 1
+  },
+  "window-living-1": {
+   "group": "openings",
+   "file": "opening/window",
+   "symbol": "window",
+   "at": "window-living-1",
+   "order": 0,
+   "id": 30,
+   "scale": [
+    1,
+    1
+   ]
+  },
+  "window-living-2": {
+   "group": "openings",
+   "file": "opening/window",
+   "symbol": "window",
+   "at": "window-living-2",
+   "order": 0,
+   "id": 31,
+   "scale": [
+    1.2,
+    1
+   ]
+  },
+  "window-bedroom-1": {
+   "group": "openings",
+   "file": "opening/window",
+   "symbol": "window",
+   "at": "window-bedroom-1",
+   "order": 0,
+   "id": 32,
+   "scale": [
+    1.2,
+    1
+   ]
+  },
+  "window-bedroom-2": {
+   "group": "openings",
+   "file": "opening/window",
+   "symbol": "window",
+   "at": "window-bedroom-2",
+   "order": 0,
+   "id": 33,
+   "rotation": 90,
+   "scale": [
+    1.2,
+    1
+   ]
+  },
+  "window-bath": {
+   "group": "openings",
+   "file": "opening/window",
+   "symbol": "window",
+   "at": "window-bath",
+   "order": 0,
+   "id": 35,
+   "rotation": 180,
+   "scale": [
+    0.8,
+    1
+   ]
+  },
+  "kitchen": {
+   "group": "furniture",
+   "file": "furniture/kitchen",
+   "symbol": "kitchen",
+   "at": "kitchen",
+   "order": 1,
+   "rotation": 90
+  },
+  "rug-dining": {
+   "group": "furniture",
+   "file": "furniture/rug",
+   "symbol": "rug",
+   "at": "rug-dining",
+   "order": 0,
+   "scale": [
+    1,
+    0.95
+   ]
+  },
+  "dining": {
+   "group": "furniture",
+   "file": "furniture/dining-table",
+   "symbol": "dining-table",
+   "at": "dining",
+   "order": 1
+  },
+  "rug-living": {
+   "group": "furniture",
+   "file": "furniture/rug",
+   "symbol": "rug",
+   "at": "rug-living",
+   "order": 0,
+   "scale": [
+    0.9,
+    0.75
+   ]
+  },
+  "sofa": {
+   "group": "furniture",
+   "file": "furniture/sofa",
+   "symbol": "sofa",
+   "at": "sofa",
+   "order": 1
+  },
+  "armchair": {
+   "group": "furniture",
+   "file": "furniture/armchair",
+   "symbol": "armchair",
+   "at": "armchair",
+   "order": 1,
+   "rotation": -90
+  },
+  "media": {
+   "group": "furniture",
+   "file": "furniture/shelf",
+   "symbol": "shelf",
+   "at": "media",
+   "order": 1,
+   "rotation": 180
+  },
+  "tree": {
+   "group": "furniture",
+   "file": "plant/tree",
+   "symbol": "tree",
+   "at": "tree",
+   "order": 3,
+   "scale": 0.85
+  },
+  "leafy": {
+   "group": "furniture",
+   "file": "plant/leafy",
+   "symbol": "leafy",
+   "at": "leafy",
+   "order": 3,
+   "scale": 0.8
+  },
+  "bed": {
+   "group": "furniture",
+   "file": "furniture/bed",
+   "symbol": "bed",
+   "at": "bed",
+   "order": 1,
+   "rotation": -90
+  },
+  "wardrobe": {
+   "group": "furniture",
+   "file": "furniture/wardrobe",
+   "symbol": "wardrobe",
+   "at": "wardrobe",
+   "order": 1
+  },
+  "potted-bedroom": {
+   "group": "furniture",
+   "file": "plant/potted",
+   "symbol": "potted",
+   "at": "potted-bedroom",
+   "order": 3
+  },
+  "bathtub": {
+   "group": "furniture",
+   "file": "furniture/bathtub",
+   "symbol": "bathtub",
+   "at": "bathtub",
+   "order": 1
+  },
+  "toilet": {
+   "group": "furniture",
+   "file": "furniture/wc",
+   "symbol": "wc",
+   "at": "toilet",
+   "order": 1,
+   "rotation": 180
+  },
+  "basin": {
+   "group": "furniture",
+   "file": "furniture/washbasin",
+   "symbol": "washbasin",
+   "at": "basin",
+   "order": 1,
+   "rotation": 180
+  },
+  "potted-hall": {
+   "group": "furniture",
+   "file": "plant/potted",
+   "symbol": "potted",
+   "at": "potted-hall",
+   "order": 3
+  },
+  "light-living": {
+   "group": "devices",
+   "file": "mark/light",
+   "symbol": "light",
+   "at": "light-living",
+   "order": 0,
+   "id": 40,
+   "scale": 20
+  },
+  "light-dining": {
+   "group": "devices",
+   "file": "mark/light",
+   "symbol": "light",
+   "at": "light-dining",
+   "order": 0,
+   "id": 41,
+   "scale": 20
+  },
+  "light-bedroom": {
+   "group": "devices",
+   "file": "mark/light",
+   "symbol": "light",
+   "at": "light-bedroom",
+   "order": 0,
+   "id": 42,
+   "scale": 20
+  },
+  "light-bath": {
+   "group": "devices",
+   "file": "mark/light",
+   "symbol": "light",
+   "at": "light-bath",
+   "order": 0,
+   "id": 43,
+   "scale": 20
+  },
+  "light-hall": {
+   "group": "devices",
+   "file": "mark/light",
+   "symbol": "light",
+   "at": "light-hall",
+   "order": 0,
+   "id": 44,
+   "scale": 20
+  },
+  "motion-hall": {
+   "group": "devices",
+   "file": "mark/motion",
+   "symbol": "motion",
+   "at": "motion-hall",
+   "order": 0,
+   "id": 50,
+   "scale": 20
+  },
+  "climate-living": {
+   "group": "devices",
+   "file": "mark/climate",
+   "symbol": "climate",
+   "at": "climate-living",
+   "order": 0,
+   "id": 51,
+   "scale": 20
+  },
+  "climate-bedroom": {
+   "group": "devices",
+   "file": "mark/climate",
+   "symbol": "climate",
+   "at": "climate-bedroom",
+   "order": 0,
+   "id": 52,
+   "scale": 20
+  }
+ },
+ "tags": [
+  [
+   "floor-garage",
+   "room",
+   "Garage"
+  ],
+  [
+   "floor-living",
+   "room",
+   "Living room"
+  ],
+  [
+   "floor-utility",
+   "room",
+   "Utility"
+  ],
+  [
+   "floor-hall",
+   "room",
+   "Hall"
+  ],
+  [
+   "floor-bath",
+   "room",
+   "Bath"
+  ],
+  [
+   "floor-bedroom",
+   "room",
+   "Bedroom"
+  ]
+ ]
+}
