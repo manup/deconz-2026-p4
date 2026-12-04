@@ -28,8 +28,8 @@ values then show as a light's reports would: on and off a second later, a bright
 a colour temperature in steps over three seconds.
 
 The Plan page's calls: GET /api/<key>/graphics/<kind>/<name>, the tree's graphics/ files and
-the format page's examples; three plans, the ground floor, the example house and the
-furnished flat of the colour themes' trial, by links; GET /lights, /sensors and /resourcelinks of made-up
+the format page's examples; two plans, the ground floor and the furnished flat of the
+colour themes' trial, by links; GET /lights, /sensors and /resourcelinks of made-up
 devices like the bench's, each bound to its instance of plan/ground, or of the flat, whose
 lights, plug, motion and climate are devices of the network of their own, by a link of
 class 15001, the windows and the door to none. Four
@@ -250,8 +250,6 @@ for n, (inst, k) in enumerate(sorted({(v[3], v[4]) for r in FLAT.values() for v 
 # the files shown as plans: a link naming a file alone, its name the plan's title
 PLAN_LINKS["20"] = {"classid": 15001, "description": "", "name": "Ground floor", "owner": KEY, "recycle": False,
                     "type": "Link", "links": ["/graphics/plan/ground"]}
-PLAN_LINKS["21"] = {"classid": 15001, "description": "", "name": "Example house", "owner": KEY, "recycle": False,
-                    "type": "Link", "links": ["/graphics/example/house"]}
 PLAN_LINKS["22"] = {"classid": 15001, "description": "", "name": "Furnished flat", "owner": KEY, "recycle": False,
                     "type": "Link", "links": ["/graphics/plan/furnished"]}
 # each sensor says it answers, as deCONZ v2's do in their config; the daylight, the gateway's
