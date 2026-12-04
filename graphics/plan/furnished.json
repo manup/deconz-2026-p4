@@ -705,33 +705,19 @@
    1800,
    3350
   ],
-  "light-living": [
-   6300,
-   2900
+  "light-living": [8550, 2150
   ],
-  "light-dining": [
-   6000,
-   1500
+  "light-dining": [6000, 1350
   ],
-  "light-bath": [
-   950,
-   5800
+  "light-bath": [720, 6000
   ],
-  "light-hall": [
-   3500,
-   5750
+  "light-hall": [3600, 5600
   ],
-  "light-stairs": [
-   6550,
-   4660
+  "light-stairs": [6650, 4760
   ],
-  "motion-hall": [
-   4600,
-   4700
+  "motion-hall": [3550, 4720
   ],
-  "climate-living": [
-   8650,
-   600
+  "climate-living": [7900, 1450
   ],
   "label-bedroom": [
    250,
@@ -793,13 +779,9 @@
    4000,
    7050
   ],
-  "plug-living": [
-   5030,
-   3560
+  "plug-living": [4900, 330
   ],
-  "climate-bedroom": [
-   3250,
-   3700
+  "climate-bedroom": [3000, 2780
   ]
  },
  "styles": {
