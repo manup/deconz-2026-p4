@@ -1,0 +1,53 @@
+{
+  "name": "Clear",
+  "tokens": {
+    "light": {
+      "page": "#f2f1ed", "well": "#e4e3de", "hair": "#dcdad4", "hair-strong": "#c4c2bb", "line": "#e0dfda",
+      "rule": "#161719", "ink": "#161719", "muted": "#45474c", "faint": "#5c5e63", "fill": "#5c5e63",
+      "amber": "#f8c448", "amber-edge": "#8a5a00", "ochre": "#8a5a00", "ok": "#1b7340", "err": "#b3261e",
+      "info": "#2f6fb0", "cool": "#3b6fb6", "warm": "#d9572b", "water": "#2f6f9f",
+      "category-1": "#6f9bd1", "category-2": "#de9b52", "category-3": "#7fb87a", "category-4": "#d4849a",
+      "category-5": "#9a88d4", "category-6": "#5fb5b5", "category-7": "#cbb453", "category-8": "#a8977f"
+    },
+    "dark": {
+      "page": "#161719", "well": "#26272b", "hair": "#2c2e33", "hair-strong": "#3a3c42", "line": "#3a3c42",
+      "rule": "#8e9096", "ink": "#f4f4f2", "muted": "#a8aaae", "faint": "#8e9096", "fill": "#a8aaae",
+      "amber": "#f8c448", "amber-edge": "#f8c448", "ochre": "#f8c448", "ok": "#4eca7a", "err": "#ff6b6b",
+      "info": "#6aa6e8", "cool": "#6f9fe0", "warm": "#f08a5d", "water": "#5fa6d6",
+      "category-1": "#5b82b3", "category-2": "#b8834a", "category-3": "#6a9a66", "category-4": "#b06e80",
+      "category-5": "#8070b0", "category-6": "#4f9696", "category-7": "#a89548", "category-8": "#8c7e6a"
+    }
+  },
+  "ramps": {
+    "light": {"temperature": ["#3b6fb6", "#5fb0c9", "#e9c25a", "#d9572b"], "humidity": ["#d8c9a3", "#7fb2c9", "#2f6f9f"],
+              "light": ["#57554f", "#c8b25a", "#ffe36e"]},
+    "dark": {"temperature": ["#3b6fb6", "#5fb0c9", "#e9c25a", "#d9572b"], "humidity": ["#d8c9a3", "#7fb2c9", "#2f6f9f"],
+             "light": ["#57554f", "#c8b25a", "#ffe36e"]}
+  },
+  "materials": {
+    "furniture": {"light": {"surface": "#f2f1ed", "edge": "#45474c", "shade": "#e4e3de"},
+                  "dark": {"surface": "#161719", "edge": "#a8aaae", "shade": "#26272b"}},
+    "furniture-second": {"light": {"surface": "#f2f1ed", "edge": "#45474c", "shade": "#e4e3de"},
+                         "dark": {"surface": "#161719", "edge": "#a8aaae", "shade": "#26272b"}},
+    "textile": {"light": {"surface": "#f2f1ed", "edge": "#45474c", "shade": "#e4e3de"},
+                "dark": {"surface": "#161719", "edge": "#a8aaae", "shade": "#26272b"}},
+    "floor": {"light": {"surface": "#f2f1ed", "edge": "#c4c2bb", "shade": "#e4e3de"},
+              "dark": {"surface": "#161719", "edge": "#3a3c42", "shade": "#26272b"}},
+    "tile": {"light": {"surface": "#f2f1ed", "edge": "#dcdad4", "shade": "#e4e3de"},
+             "dark": {"surface": "#161719", "edge": "#2c2e33", "shade": "#26272b"}},
+    "stone": {"light": {"surface": "#f2f1ed", "edge": "#45474c", "shade": "#e4e3de"},
+              "dark": {"surface": "#161719", "edge": "#a8aaae", "shade": "#26272b"}},
+    "wall": {"light": {"surface": "#161719", "edge": "#161719", "shade": "#45474c"},
+             "dark": {"surface": "#f4f4f2", "edge": "#f4f4f2", "shade": "#a8aaae"}},
+    "foliage": {"light": {"surface": "#f2f1ed", "edge": "#45474c", "shade": "#e4e3de"},
+                "dark": {"surface": "#161719", "edge": "#a8aaae", "shade": "#26272b"}},
+    "pot": {"light": {"surface": "#f2f1ed", "edge": "#45474c", "shade": "#e4e3de"},
+            "dark": {"surface": "#161719", "edge": "#a8aaae", "shade": "#26272b"}},
+    "metal": {"light": {"surface": "#f2f1ed", "edge": "#45474c", "shade": "#e4e3de"},
+              "dark": {"surface": "#161719", "edge": "#a8aaae", "shade": "#26272b"}},
+    "glass": {"light": {"surface": "#f2f1ed", "edge": "#45474c", "shade": "#e4e3de"},
+              "dark": {"surface": "#161719", "edge": "#a8aaae", "shade": "#26272b"}},
+    "ceramic": {"light": {"surface": "#f2f1ed", "edge": "#45474c", "shade": "#e4e3de"},
+                "dark": {"surface": "#161719", "edge": "#a8aaae", "shade": "#26272b"}}
+  }
+}

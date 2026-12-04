@@ -77,7 +77,8 @@ static void testWebappTable(void)
 
         if ((testEndsWith(file, ".js") && strcmp(file->type, "text/javascript; charset=utf-8") == 0) ||
             (testEndsWith(file, ".css") && strcmp(file->type, "text/css; charset=utf-8") == 0) ||
-            (testEndsWith(file, ".html") && strcmp(file->type, "text/html; charset=utf-8") == 0))
+            (testEndsWith(file, ".html") && strcmp(file->type, "text/html; charset=utf-8") == 0) ||
+            (testEndsWith(file, ".json") && strcmp(file->type, "application/json") == 0))
             typed++;
 
         CHECK(strncmp(file->path, "/test/", 6) != 0, "the page's suites are not in it");

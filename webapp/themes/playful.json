@@ -1,0 +1,41 @@
+{
+  "name": "Playful",
+  "tokens": {
+    "light": {
+      "page": "#f7f1fb", "well": "#ece3f5", "hair": "#e3d9ee", "hair-strong": "#cdbfe0", "line": "#e8dff2",
+      "rule": "#2a2340", "ink": "#2a2340", "muted": "#574d73", "faint": "#6c6288", "fill": "#6c6288",
+      "amber": "#ffb938", "amber-edge": "#9a5800", "ochre": "#9a5800", "ok": "#1f8a4c", "err": "#d0263f",
+      "info": "#3b82f6", "cool": "#3b8bf0", "warm": "#ff6b3d", "water": "#22a3e0",
+      "category-1": "#4f9df7", "category-2": "#ff8c42", "category-3": "#3cc46a", "category-4": "#ff6fa8",
+      "category-5": "#9b6cf7", "category-6": "#1fc2c2", "category-7": "#f2c230", "category-8": "#b08060"
+    },
+    "dark": {
+      "page": "#1d1a2b", "well": "#2a2640", "hair": "#312c48", "hair-strong": "#433c5e", "line": "#433c5e",
+      "rule": "#9a91b8", "ink": "#f6f2ff", "muted": "#b9b0d6", "faint": "#9a91b8", "fill": "#b9b0d6",
+      "amber": "#ffc04d", "amber-edge": "#ffc04d", "ochre": "#ffc04d", "ok": "#52d68a", "err": "#ff6b81",
+      "info": "#6aa8ff", "cool": "#6aa8ff", "warm": "#ff8a5c", "water": "#4cc0f0",
+      "category-1": "#3f7fc8", "category-2": "#d0702f", "category-3": "#2f9e55", "category-4": "#d05588",
+      "category-5": "#7c56c8", "category-6": "#199c9c", "category-7": "#c49c22", "category-8": "#8d664c"
+    }
+  },
+  "ramps": {
+    "light": {"temperature": ["#3b8bf0", "#2ec4c4", "#ffd23f", "#ff5a3d"], "humidity": ["#ffe0a8", "#6cc8f0", "#2f6fe0"],
+              "light": ["#5a4f7a", "#ffb938", "#fff07a"]},
+    "dark": {"temperature": ["#4f9bff", "#2ec4c4", "#ffd23f", "#ff6a4d"], "humidity": ["#c8aa78", "#5cb8e0", "#4f8ff0"],
+             "light": ["#4a4068", "#e0a030", "#fff07a"]}
+  },
+  "materials": {
+    "furniture": "#3fb6e8",
+    "furniture-second": "#ff8fb4",
+    "textile": "#9b84f5",
+    "floor": {"light": {"surface": "#e6f6e9", "edge": "#cbe8d1"}, "dark": {"surface": "#1f2a26", "edge": "#2c3a34"}},
+    "tile": {"light": {"surface": "#d3ecf8", "edge": "#acd8ee"}, "dark": {"surface": "#1d2a35", "edge": "#2b3c4a"}},
+    "stone": "#7fd1bd",
+    "wall": {"light": {"surface": "#3d3270", "edge": "#3d3270"}, "dark": {"surface": "#cbbff5", "edge": "#cbbff5"}},
+    "foliage": "#3fbf55",
+    "pot": "#ff7a52",
+    "metal": "#c3c9dd",
+    "glass": "#3a3560",
+    "ceramic": {"light": {"surface": "#ffffff", "edge": "#7d7499", "shade": "#efeaf6"}}
+  }
+}
