@@ -1,0 +1,238 @@
+{
+ "grph": 0,
+ "styles": {
+  "ceramic": {
+   "width": 0,
+   "stroke": 74,
+   "fill": 73,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "ceramic-shade": {
+   "width": 0,
+   "stroke": 74,
+   "fill": 75,
+   "fillKind": "solid",
+   "join": "round"
+  },
+  "ceramic-line": {
+   "width": 0,
+   "stroke": 74,
+   "cap": "round",
+   "join": "round"
+  }
+ },
+ "groups": {
+  "wc": {
+   "symbol": true
+  }
+ },
+ "paths": {
+  "cistern": {
+   "group": "wc",
+   "style": "ceramic",
+   "start": [
+    -170,
+    170
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      170,
+      170
+     ]
+    ],
+    [
+     "arc",
+     [
+      190,
+      190
+     ],
+     [
+      170,
+      190
+     ]
+    ],
+    [
+     "line",
+     [
+      190,
+      320
+     ]
+    ],
+    [
+     "arc",
+     [
+      150,
+      360
+     ],
+     [
+      150,
+      320
+     ]
+    ],
+    [
+     "line",
+     [
+      -150,
+      360
+     ]
+    ],
+    [
+     "arc",
+     [
+      -190,
+      320
+     ],
+     [
+      -150,
+      320
+     ]
+    ],
+    [
+     "line",
+     [
+      -190,
+      190
+     ]
+    ],
+    [
+     "arc",
+     [
+      -170,
+      170
+     ],
+     [
+      -170,
+      190
+     ]
+    ]
+   ],
+   "order": 1,
+   "closed": true
+  },
+  "bowl": {
+   "group": "wc",
+   "style": "ceramic",
+   "start": [
+    -185,
+    170
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      185,
+      170
+     ]
+    ],
+    [
+     "cubic",
+     [
+      195,
+      0
+     ],
+     [
+      138.8,
+      -350
+     ],
+     [
+      0,
+      -350
+     ]
+    ],
+    [
+     "cubic",
+     [
+      -138.8,
+      -350
+     ],
+     [
+      -195,
+      0
+     ],
+     [
+      -185,
+      170
+     ]
+    ]
+   ],
+   "order": 2,
+   "closed": true
+  },
+  "seat": {
+   "group": "wc",
+   "style": "ceramic-shade",
+   "start": [
+    -130,
+    110
+   ],
+   "segments": [
+    [
+     "line",
+     [
+      130,
+      110
+     ]
+    ],
+    [
+     "cubic",
+     [
+      138,
+      -20
+     ],
+     [
+      93.6,
+      -280
+     ],
+     [
+      0,
+      -280
+     ]
+    ],
+    [
+     "cubic",
+     [
+      -93.6,
+      -280
+     ],
+     [
+      -138,
+      -20
+     ],
+     [
+      -130,
+      110
+     ]
+    ]
+   ],
+   "order": 3,
+   "closed": true
+  },
+  "flush": {
+   "group": "wc",
+   "style": "ceramic-line",
+   "start": [
+    22,
+    265
+   ],
+   "segments": [
+    [
+     "circle",
+     [
+      0,
+      265
+     ]
+    ]
+   ],
+   "order": 4,
+   "closed": true
+  }
+ },
+ "symbols": {
+  "wc": {
+   "root": "wc"
+  }
+ }
+}
