@@ -173,8 +173,13 @@ webapp/
   js/camera.js      pure: where the Plan page sees its plan from, what a pinch, a wheel, a
                     drag or a key does to it (graphics-plan.md)
   js/theme.js       pure: the theme shown, the one switched to or the system's
-  js/theme-early.js a classic script in the head: the theme switched to, set before the page
-                    is drawn
+  js/theme-early.js a classic script in the head: the theme switched to and the colour
+                    theme's stylesheet, set before the page is drawn
+  js/colour.js      pure: a colour in OKLab and back, two colours' distance
+  js/colour-themes.js
+                    pure: a colour theme file resolved to each mode's tokens, its materials
+                    made, its stylesheet, the roles too alike (graphics-plan.md)
+  themes/*.json     the colour themes, Clear the page as css/app.css has it
   js/route.js       pure: the address to a page ("#/devices", what follows its own),
                     the digit keys to a page
   js/live.js        the WebSocket, the one source of data: one that closed is opened
@@ -184,8 +189,8 @@ webapp/
   js/state.js       pure: a frame in, the state out; derives what views show
   js/format.js      pure: digits grouped with a space, bytes as KiB and MiB, durations
   js/dom.js         h(tag, attrs, children): elements and textContent, never innerHTML
-  js/views/status.js, joining.js, unlock.js, key.js, theme.js, traffic.js, tabs.js, map.js, memory.js,
-                    counters.js, devices.js, network.js, plan.js, plan-rooms.js
+  js/views/status.js, joining.js, unlock.js, key.js, theme.js, colour-theme.js, traffic.js, tabs.js,
+                    map.js, memory.js, counters.js, devices.js, network.js, plan.js, plan-rooms.js
   js/views/device-controls.js
                     a device's switch and sliders, the Devices table's and the map panel's
   js/views/device-delete.js
@@ -342,6 +347,11 @@ brings its page.
   sliders for brightness and colour temperature where its sub-device is offered those
   commands; opening the network for joining in the status line, on every page, with the
   seconds it stays open (since 2026-11-26 in the tab bar, above). A device's page of every item stays for later.
+- **Colour themes, a trial** (2026-12-04, `graphics-plan.md` §21): a pill beside the light
+  and dark switch lists the themes of `themes/`, Clear until another is chosen, kept in the
+  browser (`p4.colourTheme`, its stylesheet `p4.colourTheme.css`); one chosen is set at once
+  as an adopted stylesheet, which the page's policy allows, and `data-colour-theme` on the
+  root tells the plan and the map to read their colours again.
 - **Light and dark** (the owner, 2026-11-24: "can you also add a dark-/light mode switch
   (with the typical moon/sun symbol)"): the system's setting until the masthead's switch
   is pressed, then the theme switched to, kept in the browser (`p4.theme`); the switch
