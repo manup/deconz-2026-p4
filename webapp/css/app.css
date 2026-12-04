@@ -1305,10 +1305,11 @@ dd {
 }
 
 /* the plan's files being read, after a moment: a short faint stroke along its top edge,
-   the picture left as it was beneath; pulsing in place with reduced motion asked for */
+   set in from the rule above so it reads as the plan's, the picture left as it was beneath;
+   pulsing in place with reduced motion asked for */
 .plan-loading {
     position: absolute;
-    top: 0;
+    top: 4px;
     left: 0;
     right: 0;
     height: 2px;
