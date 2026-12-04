@@ -28,7 +28,8 @@ values then show as a light's reports would: on and off a second later, a bright
 a colour temperature in steps over three seconds.
 
 The Plan page's calls: GET /api/<key>/graphics/<kind>/<name>, the tree's graphics/ files and
-the format page's examples; two plans, the ground floor and the furnished flat of the
+the format page's examples, with ?style=<style> a drawing style's own file of graphics/styles/
+before them; two plans, the ground floor and the furnished flat of the
 colour themes' trial, by links; GET /lights, /sensors and /resourcelinks of made-up
 devices like the bench's, each bound to its instance of plan/ground, or of the flat, whose
 lights, plug, motion and climate are devices of the network of their own, by a link of
@@ -57,11 +58,13 @@ import socket
 import struct
 import threading
 import time
+import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[2] / "webapp"
 GRAPHICS = ROOT.parent / "graphics"
 EXAMPLES = ROOT.parent / "docs" / "formats" / "graphics"
 GRAPHIC_NAME = re.compile(r"^[a-z0-9-]+/[a-z0-9-]+$")
+STYLE_NAME = re.compile(r"^[a-z0-9-]{1,32}$")
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
          ".json": "application/json"}
 START = time.monotonic()
@@ -701,14 +704,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        path = self.path.split("?", 1)[0]
+        path, _, query = self.path.partition("?")
 
         parts = path.strip("/").split("/")
         if len(parts) == 5 and parts[0] == "api" and parts[1] == KEY and parts[2] == "graphics":
             name = parts[3] + "/" + parts[4]
-            file = GRAPHICS / (name + ".grph")
-            if not file.is_file():
-                file = EXAMPLES / (name + ".grph")
+            style = urllib.parse.parse_qs(query).get("style", [""])[0]
+            roots = ([GRAPHICS / "styles" / style] if STYLE_NAME.fullmatch(style) else []) + [GRAPHICS, EXAMPLES]
+            file = next((r / (name + ".grph") for r in roots if (r / (name + ".grph")).is_file()), GRAPHICS / "-")
             if GRAPHIC_NAME.fullmatch(name) and file.is_file():
                 self.answer(200, file.read_bytes(), "application/octet-stream")
             else:

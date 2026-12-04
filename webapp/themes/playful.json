@@ -1,5 +1,6 @@
 {
   "name": "Playful",
+  "style": "cute",
   "tokens": {
     "light": {
       "page": "#f7f1fb", "well": "#ece3f5", "hair": "#e3d9ee", "hair-strong": "#cdbfe0", "line": "#e8dff2",

@@ -10,13 +10,14 @@
 
 /* The theme switched to last, set before the page is drawn, so one kept dark is not drawn
    light first (views/theme.js keeps it), and the colour theme chosen last, its stylesheet
-   as views/colour-theme.js kept it. A classic script of its own: the page's policy runs no
+   and drawing style as views/colour-theme.js kept them. A classic script of its own: the page's policy runs no
    inline one. */
 (function () {
     try {
         var theme = window.localStorage.getItem('p4.theme');
         var colourTheme = window.localStorage.getItem('p4.colourTheme');
         var css = window.localStorage.getItem('p4.colourTheme.css');
+        var style = window.localStorage.getItem('p4.colourTheme.style');
         var sheet;
 
         if (theme === 'light' || theme === 'dark')
@@ -27,6 +28,8 @@
             sheet.replaceSync(css);
             sheet.isColourTheme = true;
             document.adoptedStyleSheets = [sheet];
+            if (style)
+                document.documentElement.dataset.graphicStyle = style;
             document.documentElement.dataset.colourTheme = colourTheme;
         }
     } catch (e) {

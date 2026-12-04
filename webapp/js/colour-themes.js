@@ -14,13 +14,15 @@
    OKLab, and its dark colour by keeping its hue and lowering its lightness, unless the file
    gives them. Any token the file names stands over what is made. Resolved, a theme is the
    tokens of each mode as a stylesheet sets them on the page, and as a graphic's colour
-   numbers name them. Nothing is refused: closePairs says which roles look too alike. */
+   numbers name them. A theme may name a drawing style, the graphics it is drawn with; none
+   is the library's own. Nothing is refused: closePairs says which roles look too alike. */
 
 import {colourOfLch, distance, lchOf} from './colour.js';
 
 export const COLOUR_THEMES = ['clear', 'homely', 'playful'];
 export const COLOUR_THEME_STORAGE = 'p4.colourTheme';
 export const COLOUR_THEME_CSS_STORAGE = 'p4.colourTheme.css';
+export const COLOUR_THEME_STYLE_STORAGE = 'p4.colourTheme.style';
 
 /* The page's own tokens, css/app.css's. */
 export const PAGE_TOKENS = ['page', 'well', 'hair', 'hair-strong', 'line', 'rule', 'ink', 'muted', 'faint', 'fill', 'amber',
@@ -89,10 +91,11 @@ function materialIn(given, mode) {
     return {...materialOf(surface, mode), ...own, surface};
 }
 
-/* A theme file resolved: {name, light, dark}, each mode's tokens by name, a ramp's as its
-   stops; `base`, a resolved theme, gives what the file leaves out. */
+/* A theme file resolved: {name, style, light, dark}, each mode's tokens by name, a ramp's as
+   its stops, `style` its drawing style or ''; `base`, a resolved theme, gives the tokens the
+   file leaves out, never its style. */
 export function resolveTheme(file, base) {
-    const out = {name: file.name || '', light: {}, dark: {}};
+    const out = {name: file.name || '', style: isStyleName(file.style) ? file.style : '', light: {}, dark: {}};
 
     for (const mode of ['light', 'dark']) {
         const tokens = {...(base ? base[mode] : {})};
@@ -111,6 +114,12 @@ export function resolveTheme(file, base) {
     }
 
     return out;
+}
+
+/* Whether a drawing style's name is one a graphic's address may carry: lower-case letters,
+   digits and '-', as a library name's parts. */
+export function isStyleName(name) {
+    return typeof name === 'string' && /^[a-z0-9-]{1,32}$/.test(name);
 }
 
 function declarations(tokens) {

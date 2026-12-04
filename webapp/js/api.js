@@ -140,7 +140,8 @@ export function createApi({fetch, storage, onKey, wait = (ms) => new Promise((do
         commands: (ieee, sub) => call('GET', '/devices/' + macOf(ieee) + '/subdevices/' + sub + '/commands'),
         command: (ieee, sub, name, params) =>
             call('POST', '/devices/' + macOf(ieee) + '/subdevices/' + sub + '/commands', [{command: name, params: params || {}}]),
-        graphic: (name) => octets('/graphics/' + name),
+        /* a graphic's file, a drawing style's own where it has one */
+        graphic: (name, style) => octets('/graphics/' + name + (style ? '?style=' + encodeURIComponent(style) : '')),
         lights: () => call('GET', '/lights'),
         sensors: () => call('GET', '/sensors'),
         resourceLinks: () => call('GET', '/resourcelinks'),

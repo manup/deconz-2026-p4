@@ -44,6 +44,9 @@
    device to its destination's, by their network addresses in the snapshot, the
    coordinator's the gateway mark's.
 
+   The files are read in the drawing style the colour theme names, and read again when it
+   names another: a style's own file stands in for the library's of its name.
+
    A mark chosen on the plan shows its device's panel over the plan's edge, the map's
    (device-panel.js): its state, its controls, its name to change; with none chosen there is
    no panel. The names on the plan are shown or hidden by the view's toggle, the choice kept
@@ -98,6 +101,11 @@ function storePlan(file) {
     }
 }
 
+/* The drawing style the colour theme names, '' for the library's own. */
+function graphicStyle() {
+    return document.documentElement.dataset.graphicStyle || '';
+}
+
 /* The plan the page shows of the resource links: the one chosen last while it is one,
    else the first a link names, else the plan p4 ships. */
 export function shownPlan(links) {
@@ -137,6 +145,7 @@ export const page = {
         let panelFor = '';              /* what the panel was built for: the chain, its device, whether heard */
         let addedSignature = null;      /* the marks added, device and file, as the plan was last made */
         let rowsSignature = '';         /* the devices not on the plan, as last shown */
+        let style = graphicStyle();     /* the drawing style the files were read in */
         const loader = createLoader(api);
 
         const places = createPlanPlaces({
@@ -458,10 +467,21 @@ export const page = {
 
         /* The plan and every file it names, and every mark a device may be drawn with. */
         async function files() {
-            const found = await planFiles((name) => api.graphic(name).then(read), planName, MARK_FILES);
+            const found = await planFiles((name) => api.graphic(name, style).then(read), planName, MARK_FILES);
             names = found.names;
             return found;
         }
+
+        /* another colour theme of another drawing style: the files read again in it */
+        new MutationObserver(() => {
+            if (graphicStyle() === style)
+                return;
+            style = graphicStyle();
+            if (shown)
+                load();
+            else
+                loadedFor = -1;
+        }).observe(document.documentElement, {attributes: true, attributeFilter: ['data-graphic-style']});
 
         async function load() {
             const mine = ++loading;

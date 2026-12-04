@@ -11,13 +11,14 @@
 /* The masthead's choice of colour theme, beside the switch between light and dark: the
    themes of webapp/themes/, Clear until another is chosen, the choice kept in the browser.
    A theme chosen is set on the page at once as a stylesheet of its tokens, light and dark,
-   each over Clear's where it names none; then the root's data-colour-theme names it, which
-   is what the pages' graphics watch to read the tokens again. Its stylesheet is kept too,
-   so js/theme-early.js sets it before the page is drawn. Roles the theme makes too alike
+   each over Clear's where it names none; the root's data-graphic-style names its drawing
+   style, which the Plan page reads its files in, and then data-colour-theme names the theme,
+   which is what the pages' graphics watch to read the tokens again. Its stylesheet and
+   style are kept too, so js/theme-early.js sets them before the page is drawn. Roles the theme makes too alike
    are said on the console, never refused. */
 
 import {h} from '../dom.js';
-import {COLOUR_THEMES, COLOUR_THEME_CSS_STORAGE, COLOUR_THEME_STORAGE, closePairs, cssOf,
+import {COLOUR_THEMES, COLOUR_THEME_CSS_STORAGE, COLOUR_THEME_STORAGE, COLOUR_THEME_STYLE_STORAGE, closePairs, cssOf,
         resolveTheme} from '../colour-themes.js';
 
 const DEFAULT = COLOUR_THEMES[0];
@@ -37,10 +38,11 @@ export function create(masthead, {storage, fetchJson}) {
         }
     };
 
-    function keep(name, css) {
+    function keep(name, css, style) {
         try {
             storage.setItem(COLOUR_THEME_STORAGE, name);
             storage.setItem(COLOUR_THEME_CSS_STORAGE, css);
+            storage.setItem(COLOUR_THEME_STYLE_STORAGE, style);
         } catch {
             /* this page alone */
         }
@@ -60,8 +62,12 @@ export function create(masthead, {storage, fetchJson}) {
             document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
         }
         sheet.replaceSync(css);
+        if (theme.style)
+            root.dataset.graphicStyle = theme.style;
+        else
+            delete root.dataset.graphicStyle;
         root.dataset.colourTheme = name;
-        keep(name, css);
+        keep(name, css, theme.style);
     }
 
     select.addEventListener('change', () => {

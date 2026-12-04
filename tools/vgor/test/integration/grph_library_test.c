@@ -8,8 +8,8 @@
  *
  */
 
-/* The library in graphics/: every file reads, has no problem, and is written back to its
-   own octets, as grph.js wrote it. */
+/* The library in graphics/ and each drawing style's in graphics/styles/: every file reads,
+   has no problem, and is written back to its own octets, as grph.js wrote it. */
 
 #include "check.h"
 #include "dc_mem.h"
@@ -77,25 +77,51 @@ static void testKind(const char *dir)
     Pl_DirClose(&listing);
 }
 
-int main(void)
+/* Each kind of a library's root, the library's own or a drawing style's, but the styles'
+   folder, which is no kind. */
+static void testLibrary(const char *root)
 {
-    char root[PL_PATH_MAX];
     char name[TEST_NAME_MAX];
     char kind[PL_PATH_MAX];
     PlDir listing;
     int isDirectory;
 
-    CHECK(Arena_Init(&s_arena, s_storage, TEST_ARENA_SIZE) == DC_OK, "the arena");
-    CHECK(Pl_PathJoin(root, sizeof(root), VGOR_TREE_ROOT, "graphics") == DC_OK && Pl_DirOpen(&listing, root) == DC_OK,
-          "the library listed");
+    CHECK(Pl_DirOpen(&listing, root) == DC_OK, root);
 
     while (Pl_DirNext(&listing, name, sizeof(name), &isDirectory) != DC_ERR_NOT_FOUND)
     {
-        if (isDirectory && Pl_PathJoin(kind, sizeof(kind), root, name) == DC_OK)
+        if (isDirectory && !Dc_streq(name, "styles") && Pl_PathJoin(kind, sizeof(kind), root, name) == DC_OK)
             testKind(kind);
     }
 
     Pl_DirClose(&listing);
+}
+
+int main(void)
+{
+    char root[PL_PATH_MAX];
+    char name[TEST_NAME_MAX];
+    char kind[PL_PATH_MAX];
+    char styles[PL_PATH_MAX];
+    PlDir listing;
+    int isDirectory;
+
+    CHECK(Arena_Init(&s_arena, s_storage, TEST_ARENA_SIZE) == DC_OK, "the arena");
+    CHECK(Pl_PathJoin(root, sizeof(root), VGOR_TREE_ROOT, "graphics") == DC_OK, "the library");
+
+    testLibrary(root);
+    CHECK(Pl_PathJoin(styles, sizeof(styles), root, "styles") == DC_OK, "the styles' folder");
+
+    if (Pl_DirOpen(&listing, styles) == DC_OK)
+    {
+        while (Pl_DirNext(&listing, name, sizeof(name), &isDirectory) != DC_ERR_NOT_FOUND)
+        {
+            if (isDirectory && Pl_PathJoin(kind, sizeof(kind), styles, name) == DC_OK)
+                testLibrary(kind);
+        }
+
+        Pl_DirClose(&listing);
+    }
     CHECK(s_files >= 30, "the library's files found");
     return Check_Finish("vgor.grph_library");
 }

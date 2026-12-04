@@ -125,3 +125,12 @@ test('roles too alike are warned of, nearest first, and nothing refused', () => 
     assert.ok(close.every((w) => w.mode === 'light' && w.distance < 0.06));
     assert.deepEqual(closePairs(resolveTheme({tokens: {light: {ok: '#1b7340', foliage: '#e0b0ff'}}})), []);
 });
+
+test('a theme names its drawing style, none the library\'s own, never a base\'s', () => {
+    const clear = resolveTheme(fileOf('clear'));
+
+    assert.equal(clear.style, 'technical');
+    assert.equal(resolveTheme(fileOf('playful'), clear).style, 'cute');
+    assert.equal(resolveTheme(fileOf('homely'), clear).style, '');
+    assert.equal(resolveTheme({style: '../x'}).style, '', 'a style no address may carry is none');
+});

@@ -1,5 +1,6 @@
 {
   "name": "Clear",
+  "style": "technical",
   "tokens": {
     "light": {
       "page": "#f2f1ed", "well": "#e4e3de", "hair": "#dcdad4", "hair-strong": "#c4c2bb", "line": "#e0dfda",
