@@ -1,0 +1,51 @@
+{
+ "grph": 0,
+ "points": {
+  "first": [
+   0,
+   0
+  ],
+  "ground": [
+   0,
+   8400
+  ]
+ },
+ "textStyles": {
+  "storey": {
+   "size": 200,
+   "colour": 1,
+   "weight": 600,
+   "align": "centre"
+  }
+ },
+ "texts": {
+  "first": {
+   "style": "storey",
+   "at": [
+    8200,
+    5900
+   ],
+   "text": "FIRST FLOOR"
+  },
+  "ground": {
+   "style": "storey",
+   "at": [
+    8200,
+    14300
+   ],
+   "text": "GROUND FLOOR"
+  }
+ },
+ "instances": {
+  "ground": {
+   "id": 1,
+   "file": "example/flat",
+   "at": "ground"
+  },
+  "first": {
+   "id": 2,
+   "file": "example/flat",
+   "at": "first"
+  }
+ }
+}
