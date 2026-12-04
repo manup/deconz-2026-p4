@@ -195,7 +195,8 @@ export const page = {
         });
 
         /* One row a set of resources: its name, its state in the few words the map uses, and
-           a light's switch; the same name and words under each mark that follows them. */
+           a light's switch; the same name under each mark that follows them, and the words
+           but "on" where the mark shows it and another word remains. */
         function describe() {
             const rows = new Map();
             const labels = new Map();
@@ -207,9 +208,10 @@ export const page = {
                     continue;
 
                 const name = said.name;
+                const under = summaryOf(resources, known, true);
                 for (const [chain, bound] of bindings)
                     if (bound.join(' ') === key)
-                        labels.set(chain, Object.assign({isLit: isLit(resources, known)}, said));
+                        labels.set(chain, Object.assign({isLit: isLit(resources, known)}, under));
                 const light = resources.find((r) => r.startsWith('/lights/') && isSwitchable(known.get(r)));
                 const on = light && isDrawnOn(light, resources, known);
                 const action = light ? (on ? 'Switch off' : 'Switch on') : null;

@@ -70,6 +70,14 @@ test('a device in a few words: two values, a light off only off, the battery onl
     assert.equal(deviceSummary(undefined), null);
 });
 
+test('words under a picture that shows on and off: "on" only alone, "off" always', () => {
+    assert.equal(deviceSummary([[['state/on', true], ['state/bri', 203], ['state/ct', 370]]], true).text, '80 %');
+    assert.equal(deviceSummary([[['state/on', true]], [['state/power', 64], ['state/voltage', 231]]], true).text, '64 W');
+    assert.equal(deviceSummary([[['state/on', true], ['config/battery', 50]]], true).text, 'on');
+    assert.equal(deviceSummary([[['state/on', false], ['state/bri', 203]]], true).text, 'off');
+    assert.equal(deviceSummary([[['state/temperature', 2234]], [['state/humidity', 6120]]], true).text, '22.3 °C · 61 %');
+});
+
 test('a name this module reads, told from one it would show as it came', () => {
     assert.equal(isReading('state/lux'), true);
     assert.equal(isReading('state/dark'), false);

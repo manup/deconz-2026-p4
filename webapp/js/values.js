@@ -124,9 +124,10 @@ export function deviceValues(subDevices) {
 /* A device's state in a few words, under its name on the map: at most two values, in the
    order above, a measure by its value and a yes or no by its word ("22.3 °C · 61 %",
    "on · 80 %", "closed"); a light that is off only "off"; its colour and its battery
-   left out unless nothing else is there. {text, attention}, or null for a device that
-   gives no value. */
-export function deviceSummary(subDevices) {
+   left out unless nothing else is there. With isOnDrawn, for words under a picture that
+   shows on and off, "on" is left out where another of the two remains ("80 %"). {text,
+   attention}, or null for a device that gives no value. */
+export function deviceSummary(subDevices, isOnDrawn = false) {
     const readings = deviceReadings(subDevices);
     const on = readings.find((reading) => reading.name === 'state/on');
     const asWords = (reading) => (reading.text === 'yes' || reading.text === 'no' ? reading.table : reading.text);
@@ -139,6 +140,9 @@ export function deviceSummary(subDevices) {
         shown = readings.slice(0, 1);
 
     shown = shown.slice(0, 2);
+
+    if (isOnDrawn && on && on.text === 'on' && shown.length > 1)
+        shown = shown.filter((reading) => reading !== on);
 
     if (shown.length === 0)
         return null;

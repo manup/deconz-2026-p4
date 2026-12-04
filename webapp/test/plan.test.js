@@ -163,6 +163,26 @@ test('a mark says its device\'s name and state in the map\'s words, the values i
     assert.equal(summaryOf(['/lights/99'], known), null, 'none heard: nothing said');
 });
 
+test('under a mark, whose picture shows on and off, "on" is said only when nothing else is', () => {
+    const known = new Map([
+        ['/lights/5', {name: 'Light 5', state: {on: true, bri: 160, reachable: true}}],
+        ['/lights/6', {name: 'Light 6', state: {on: false, bri: 160, reachable: true}}],
+        ['/lights/7', {name: 'Plug 7', state: {on: true, reachable: true}}],
+        ['/sensors/20', {name: 'Power 20', state: {power: 64, voltage: 231, current: 290}, config: {reachable: true}}],
+        ['/lights/8', {name: 'Lamp 8', state: {on: true, reachable: true}}],
+        ['/lights/9', {name: 'Lamp 9', state: {on: true, bri: 160, reachable: false}}],
+    ]);
+    const under = (resources) => summaryOf(resources, known, true).state;
+
+    assert.equal(under(['/lights/5']), '63 %', 'a dimmable light on: its brightness');
+    assert.equal(under(['/lights/7', '/sensors/20']), '64 W', 'a plug on: its power, the two words of the map less "on"');
+    assert.equal(under(['/lights/8']), 'on', 'on and off alone: "on"');
+    assert.equal(under(['/lights/6']), 'off', '"off" always');
+    assert.equal(under(['/lights/9']), 'unreachable');
+    assert.equal(summaryOf(['/lights/5'], known).state, 'on · 63 %', 'a row beside the plan says "on" as the map does');
+    assert.equal(summaryOf(['/lights/7', '/sensors/20'], known).state, 'on · 64 W');
+});
+
 test('a plan and every file it names, to any depth; one that cannot be read is none, a name not of the form never asked', async () => {
     const file = (...names) => ({instances: names.map((n) => ({file: n}))});
     const docs = {'plan/ground': file('mark/light', 'opening/door', '../etc', ''), 'opening/door': file('mark/light'),

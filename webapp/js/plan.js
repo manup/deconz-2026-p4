@@ -276,11 +276,12 @@ export async function planFiles(docOf, name, also = []) {
     return {plan, resolve: (file) => docs.get(file) || null, names: new Set([name, ...docs.keys()])};
 }
 
-/* What a mark says under it of the resources it follows as last heard, in the map's words:
-   {name, state, attention, isUnreachable}, the name the first heard's; the values values.js
-   reads, not each of a resource's state as it came, or "unreachable" for a device that does
-   not answer, whatever it last said; null when none is heard. */
-export function summaryOf(resources, known) {
+/* What is said of the resources a mark follows as last heard, in the map's words: {name,
+   state, attention, isUnreachable}, the name the first heard's; the values values.js reads,
+   not each of a resource's state as it came, or "unreachable" for a device that does not
+   answer, whatever it last said; null when none is heard. isUnderMark for the words under
+   the mark, whose picture shows on and off: "on" there only when nothing else is said. */
+export function summaryOf(resources, known, isUnderMark = false) {
     const heard = resources.map((r) => known.get(r)).filter(Boolean);
 
     if (heard.length === 0)
@@ -292,7 +293,7 @@ export function summaryOf(resources, known) {
         return {name, state: 'unreachable', attention: false, isUnreachable: true};
 
     const pairs = heard.map((r) => Object.entries(inputsOf(r)).filter(([k, v]) => typeof v !== 'object' && isReading(k)));
-    const summary = deviceSummary(pairs);
+    const summary = deviceSummary(pairs, isUnderMark);
     return {name, state: summary ? summary.text : '', attention: Boolean(summary && summary.attention), isUnreachable: false};
 }
 
