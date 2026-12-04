@@ -100,6 +100,16 @@ storeys.grph: good
 
 **Prints** `<file>: good` for each good file. For any other file it prints why: one line when the file cannot be read, or one line for each problem. A problem's line gives the chunk, the record counted from 0, the field and its value, then the problem with its name in brackets.
 
+**Warns** of a device mark placed where it meets something, in a good file that draws a plan. Each mark, an instance of a `mark/` file, is posed at its reach, every input at its most, so a light is drawn lit with its rays at full brightness and a motion sensor with its waves. A mark is warned of when its box then reaches past the box of its room's floor, a path tagged `room`, which means over a wall, or when it meets the box of another instance the plan places, drawn at rest, unless it lies wholly over that instance, as a light over its table does. Two marks that meet are warned of once. Boxes are square to the plan, and a mark's is taken at the scale its instance gives it. A warning changes nothing of the exit status:
+
+```text
+furnished.grph: warning: mark 52 at its reach meets instance 12 [mark-overlap]
+furnished.grph: warning: mark 43 at its reach meets a wall [mark-wall]
+furnished.grph: good
+```
+
+The check does not see everything the Plan page shows. The page draws a mark at a size of its own and puts its name and state under it; leave room for those words, about three times the mark's reach below it and as wide as the name. A door or a window is taken shut, as the page draws one bound to nothing, so give a door's swing its room yourself. A round piece, such as a plant, is taken as its square box.
+
 **Exit status**: the worst status of any file.
 
 | Status | Line | When |

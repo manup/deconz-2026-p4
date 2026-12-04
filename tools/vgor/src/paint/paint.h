@@ -50,6 +50,10 @@ uint32_t Paint_RampColour(const uint32_t *stops, uint32_t count, double place);
 /* The box of ops in the file's frame, [x0, y0, x1, y1], each op's within its clips, a
    label's width guessed at 0.6 of its size a letter; 0 when they paint nothing. */
 int Paint_Bounds(const PoseOps *ops, double box[4]);
+/* One op's box, as Paint_Bounds takes it: 0 when it paints nothing. */
+int Paint_OpBox(const PoseOp *op, double box[4]);
+/* The box of segments placed by m, widened by pad: 0 for none. */
+int Paint_SegmentsBox(const double m[6], const PoseSegment *segments, uint32_t count, double pad, double box[4]);
 /* The view that fits box into a canvas of width by height pixels, pad pixels its margin. */
 void Paint_Fit(const double box[4], double width, double height, double pad, double view[6]);
 

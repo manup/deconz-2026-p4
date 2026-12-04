@@ -9,6 +9,7 @@
  */
 
 #include "dc_mem.h"
+#include "library.h"
 #include "pl.h"
 #include "u_sstream_ex.h"
 #include "vgor_inner.h"
@@ -74,4 +75,111 @@ const GrphSymbol *VgorLibrary_Symbol(const GrphDoc *doc, DcStr name)
     }
 
     return 0;
+}
+
+/* The file of a library name from the first root that holds it, *doc 0 when none does or
+   it is refused, said so when isSaid. DC_ERR_NO_SPACE when the run's memory cannot hold
+   it. */
+static DcStatus vgorFind(const char *const *roots, uint32_t rootCount, DcStr name, const GrphDoc **doc, int isSaid)
+{
+    char path[PL_PATH_MAX];
+    GrphFaultAt fault;
+    VgorLine line;
+    DcStatus status = VgorLibrary_Find(roots, rootCount, name, doc, path, &fault);
+
+    if (status == DC_ERR_INVALID && isSaid)
+        VgorCheck_SayFault(path, &fault);
+
+    if (status != DC_ERR_NOT_FOUND)
+    {
+        if (status == DC_ERR_INVALID)
+            status = DC_OK;
+
+        return status;
+    }
+
+    *doc = 0;
+
+    if (!isSaid)
+        return DC_OK;
+
+    VgorSay_Begin(&line);
+    U_sstream_put_str(&line.ss, "vgor: ");
+    U_sstream_put_strn(&line.ss, name.text, name.length);
+    U_sstream_put_str(&line.ss, " is in no root, its instances not drawn");
+    VgorSay_End(&line);
+    return DC_OK;
+}
+
+/* Each file an instance of doc names that is no library name, said once: it is not drawn. */
+static void vgorSayNoNames(const GrphDoc *doc)
+{
+    const GrphInstance *instances = doc->chunks[GRPH_INST].records;
+    VgorLine line;
+    DcStr file;
+    uint32_t i;
+    uint32_t j;
+    int said;
+
+    for (i = 0; i < doc->chunks[GRPH_INST].count; i++)
+    {
+        file = doc->texts[instances[i].file];
+        said = 0;
+
+        for (j = 0; j < i && !said; j++)
+            said = DcStr_Equal(doc->texts[instances[j].file], file);
+
+        if (file.length == 0 || Library_IsName(file) || said)
+            continue;
+
+        VgorSay_Begin(&line);
+        U_sstream_put_str(&line.ss, "vgor: ");
+        U_sstream_put_strn(&line.ss, file.text, file.length);
+        U_sstream_put_str(&line.ss, " is no library name, of two parts of a-z, 0-9 and -; its instances not drawn");
+        VgorSay_End(&line);
+    }
+}
+
+DcStatus VgorLibrary_Gather(const char *const *roots, uint32_t rootCount, const GrphDoc *doc, Library *library,
+                            int isSaid)
+{
+    const GrphDoc *found;
+    DcStr name;
+    uint32_t next = 0;
+    DcStatus status = DC_OK;
+    int isFull = 0;
+
+    Library_Init(library);
+
+    while (doc && status == DC_OK)
+    {
+        if (isSaid)
+            vgorSayNoNames(doc);
+
+        while (status == DC_OK && !isFull && Library_Missing(library, doc, &name))
+        {
+            if (library->count == LIBRARY_DOCS_MAX)
+            {
+                if (isSaid)
+                    VgorSay_Text("vgor: a drawing names more than 32 files; the rest are not drawn");
+                isFull = 1;
+                break;
+            }
+
+            status = vgorFind(roots, rootCount, name, &found, isSaid);
+
+            if (status == DC_OK)
+                status = Library_Add(library, name, found);
+        }
+
+        doc = 0;
+
+        while (!doc && next < library->count)
+        {
+            doc = library->entries[next].doc;
+            next++;
+        }
+    }
+
+    return status;
 }

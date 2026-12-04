@@ -81,7 +81,8 @@ VGOR_INCLUDES = {
     "paint": {"pose", "raster", "font", "grph", "library", "base", "platform"},
     "pose": {"grph", "library", "jsjson", "base", "platform"},
     "png": {"base"},
-    "vgor": {"grph", "grph_text", "library", "pose", "raster", "font", "paint", "png", "base", "platform"},
+    "place": {"pose", "paint", "grph", "library", "raster", "font", "base"},
+    "vgor": {"grph", "grph_text", "library", "pose", "raster", "font", "paint", "place", "png", "base", "platform"},
 }
 VGOR_P4_LAYERS = {"base", "platform"}
 

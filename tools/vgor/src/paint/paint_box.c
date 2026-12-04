@@ -204,6 +204,16 @@ static int paintOpBox(const PoseOp *op, double box[4])
     return any && box[0] <= box[2] && box[1] <= box[3];
 }
 
+int Paint_OpBox(const PoseOp *op, double box[4])
+{
+    return paintOpBox(op, box);
+}
+
+int Paint_SegmentsBox(const double m[6], const PoseSegment *segments, uint32_t count, double pad, double box[4])
+{
+    return PaintBox_Of(m, segments, count, pad, box);
+}
+
 int Paint_Bounds(const PoseOps *ops, double box[4])
 {
     double b[4];

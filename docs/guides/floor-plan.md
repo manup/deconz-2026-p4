@@ -78,7 +78,7 @@ A plan has six parts:
 - **Doors and windows.** An instance of `opening/door`, `opening/window` or `opening/sliding-door` from the library, set in its gap as the figure below shows. The door is 880 wide; for a width `w`, set `"scale"` to `w / 880`. The window is 1000 wide; for a width `w`, set `"scale"` to `[w / 1000, 1]`. The sliding door is 2000 wide, a fixed panel and one that slides behind it, and takes `"scale"` as the window does; its `at` is the end the sliding panel starts from, and `"mirror": "x"` slides it the other way.
 - **Furniture and fittings.** Symbols of the plan's own, copied from the format page's [example/furniture](../formats/graphics/example/furniture.json) or from this guide's [flat.json](floor-plan/flat.json), which carries the same set: each symbol you need, its root group, the paths in that group with their points, and the styles `piece` and `detail`. The gateway's library has no `example/furniture`, so a plan that named it would show no furniture in the web app. Place each piece with an instance that names its `symbol` and no `file`. A counter or a table is a path in style `piece`. A piece the set lacks is a symbol of your own, or an existing one scaled: a fridge is a wardrobe scaled to its size.
 - **Room names.** A text in each room. The web app's list of rooms reads the tags; the texts are only drawn.
-- **Devices.** One instance of a mark for each device, from the table below, at the device's place, with `"scale": 12`.
+- **Devices.** One instance of a mark for each device, from the table below, at the device's place, with `"scale": 12`, clear of walls, doors, windows and furniture, with room under it for its name.
 
 A curved wall is one more piece of wall: along its outside with one arc, then back along its inside with another about the same centre. The example's rounded corner:
 
@@ -155,6 +155,15 @@ plan/flat.grph: good
 ```
 plan/flat.grph: instance 20: mark/lamp is in no root [library-file]
 ```
+
+`check` warns, too, of a device mark placed where it meets something: posed lit, with its rays at full brightness or its waves, it reaches over a wall, past its room's floor, or over a piece of furniture, a door or another mark. A light lying wholly over its table is fine. The warning changes nothing of `good`, but move the mark:
+
+```
+plan/flat.grph: warning: mark 43 at its reach meets a wall [mark-wall]
+plan/flat.grph: warning: mark 52 at its reach meets instance 12 [mark-overlap]
+```
+
+Keep a calm margin round each mark where the room has the space, and room under it for its name and state, which the web app writes there and `check` does not see: about three times the mark's reach below it, and as wide as the name. Keep it out of a door's swing too, as `check` takes each door shut.
 
 A mistake in the text stops `compile` with the line and column of the mistake. A misspelt `rotation`, for example:
 

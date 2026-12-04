@@ -11,6 +11,7 @@
 #include "dc_mem.h"
 #include "grph.h"
 #include "library.h"
+#include "place.h"
 #include "pl.h"
 #include "u_sstream_ex.h"
 #include "vgor.h"
@@ -21,6 +22,7 @@ typedef struct VgorChecking
     const char *path;
     const char *roots[VGOR_ROOTS_MAX];
     uint32_t rootCount;
+    Library library;
 } VgorChecking;
 
 static void vgorPutField(U_SStream *ss, const GrphProblem *problem)
@@ -171,6 +173,76 @@ static DcStatus vgorCheckLibrary(const VgorChecking *checking, const GrphDoc *do
     return DC_OK;
 }
 
+static void vgorSayPlace(void *context, const GrphInstance *mark, const GrphInstance *other)
+{
+    const VgorChecking *checking = context;
+    VgorLine line;
+
+    VgorSay_Begin(&line);
+    U_sstream_put_str(&line.ss, checking->path);
+    U_sstream_put_str(&line.ss, ": warning: mark ");
+    U_sstream_put_ulonglong(&line.ss, mark->id);
+    U_sstream_put_str(&line.ss, " at its reach");
+
+    if (other)
+    {
+        U_sstream_put_str(&line.ss, " meets instance ");
+        U_sstream_put_ulonglong(&line.ss, other->id);
+        U_sstream_put_str(&line.ss, " [mark-overlap]");
+    }
+    else
+    {
+        U_sstream_put_str(&line.ss, " meets a wall [mark-wall]");
+    }
+
+    VgorSay_End(&line);
+}
+
+/* A drawing's marks posed at their reach, what each meets said as a warning, which changes
+   nothing of the file's check. DC_ERR_NO_SPACE past the run's memory. */
+static DcStatus vgorCheckPlaces(VgorChecking *checking, const GrphDoc *doc)
+{
+    Arena *arena = VgorRun_Arena();
+    const GrphSymbol *symbol = 0;
+    PoseRequest request;
+    PoseGiven *given;
+    PoseOps ops;
+    uint32_t givenCount;
+    uint32_t said;
+    uint8_t *used;
+    DcStatus status;
+
+    if (Pose_Root(doc, DC_STR(""), &symbol) != DC_OK || symbol)
+        return DC_OK;
+
+    status = VgorLibrary_Gather(checking->roots, checking->rootCount, doc, &checking->library, 0);
+
+    if (status == DC_OK)
+        status = Place_Reach(doc, &checking->library, arena, &given, &givenCount);
+
+    if (status != DC_OK)
+        return status;
+
+    used = Arena_Alloc(arena, givenCount + 1u, 1);
+
+    if (!used)
+        return DC_ERR_NO_SPACE;
+
+    Dc_memset(&request, 0, sizeof(request));
+    request.doc = doc;
+    request.library = &checking->library;
+    request.given = given;
+    request.givenCount = givenCount;
+    request.used = used;
+    request.time = PLACE_TIME;
+    status = Pose_Make(&request, arena, &ops);
+
+    if (status == DC_OK)
+        status = Place_Find(doc, &ops, arena, vgorSayPlace, checking, &said);
+
+    return status;
+}
+
 /* VGOR_EXIT_DONE when the file is good, else why not said. */
 static int vgorCheckFile(VgorChecking *checking, const char *path)
 {
@@ -217,6 +289,12 @@ static int vgorCheckFile(VgorChecking *checking, const char *path)
 
     if (problems > 0 || missing > 0)
         return VGOR_EXIT_REFUSED;
+
+    if (vgorCheckPlaces(checking, &doc) != DC_OK)
+    {
+        vgorSayDone(path, ": too large for vgor's memory");
+        return VGOR_EXIT_REFUSED;
+    }
 
     vgorSayDone(path, ": good");
     return VGOR_EXIT_DONE;

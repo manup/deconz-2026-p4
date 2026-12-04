@@ -19,6 +19,7 @@
 #include "dc_status.h"
 #include "grph.h"
 #include "grph_text.h"
+#include "library.h"
 #include "u_sstream.h"
 
 #define VGOR_ARENA_SIZE (32u * 1024u * 1024u)   /* the documents of a run, a text's tokens, their scratch */
@@ -70,5 +71,10 @@ DcStatus VgorLibrary_Find(const char *const *roots, uint32_t rootCount, DcStr na
                           char *path, GrphFaultAt *fault);
 /* A file's first symbol of name, 0 when it has none. */
 const GrphSymbol *VgorLibrary_Symbol(const GrphDoc *doc, DcStr name);
+/* Every file doc's instances name, and theirs, from the roots, held by name in library; a
+   file not found or refused held as none, and past the library's most the rest left out,
+   each said when isSaid. DC_ERR_NO_SPACE when the run's memory cannot hold them. */
+DcStatus VgorLibrary_Gather(const char *const *roots, uint32_t rootCount, const GrphDoc *doc, Library *library,
+                            int isSaid);
 
 #endif /* VGOR_INNER_H */
