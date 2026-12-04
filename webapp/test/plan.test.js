@@ -11,7 +11,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {BACKOFF_MS, ChangeStream, DEFAULT_PLAN, LINK_CLASSID, inputsOf as inputsOfResource, bindingsOf, devicesBound, devicesBoundElsewhere, planShown, plansOf, withDevices, callsOf, changeOf, createMissed, graphicOf, heardOf, inputsFor,
-        inputsOf, isDrawnOn, isGraphicName, isLit, isReachChange, isUnreachable, listingOf, planFiles, reachableOf, summaryOf,
+        inputsOf, isDrawnOn, isGraphicName, createGraphicFiles, isLit, isReachChange, isUnreachable, listingOf, planFiles, reachableOf, summaryOf,
         isSwitchable, unreachableDevices, withChange} from '../js/plan.js';
 
 test('an instance\'s resources by its chain, of the plan named and the links of its class alone', () => {
@@ -185,6 +185,62 @@ test('a plan and every file it names, to any depth; one that cannot be read is n
     assert.deepEqual([...more.names], ['plan/ground', 'mark/light', 'mark/device', 'opening/door']);
     assert.deepEqual(asked, ['plan/ground', 'mark/light', 'mark/device', 'opening/door'], 'the files asked for besides, each once');
     assert.equal(more.resolve('mark/device'), null, 'one that cannot be read is none');
+});
+
+test('a plan\'s files asked at once: the files besides with the plan, each file\'s own as soon as it is read', async () => {
+    const file = (...names) => ({instances: names.map((n) => ({file: n}))});
+    const docs = {'plan/ground': file('opening/door', 'furniture/bed'), 'opening/door': file('mark/light'),
+                  'furniture/bed': file(), 'mark/light': file(), 'mark/device': file()};
+    const waiting = new Map();
+    const asked = [];
+    const docOf = (name) => {
+        asked.push(name);
+        return new Promise((done) => waiting.set(name, () => done(docs[name])));
+    };
+    const settle = () => new Promise((done) => setTimeout(done, 0));
+    const found = planFiles(docOf, 'plan/ground', ['mark/device']);
+
+    assert.deepEqual(asked, ['plan/ground', 'mark/device'], 'the files besides asked with the plan');
+    waiting.get('plan/ground')();
+    await settle();
+    assert.deepEqual(asked, ['plan/ground', 'mark/device', 'opening/door', 'furniture/bed']);
+    waiting.get('opening/door')();
+    await settle();
+    assert.deepEqual(asked.at(-1), 'mark/light', 'the door\'s own asked while the bed is still on its way');
+    for (const name of ['furniture/bed', 'mark/light', 'mark/device'])
+        waiting.get(name)();
+    assert.equal((await found).resolve('mark/light'), docs['mark/light']);
+});
+
+test('a page\'s graphic files: each asked once by its name and style, kept, forgotten when put or removed', async () => {
+    const asked = [];
+    const docOf = (name, style) => {
+        asked.push(style + ' ' + name);
+        return name === 'plan/none' ? Promise.reject(new Error('404')) : Promise.resolve({name, style});
+    };
+    const files = createGraphicFiles(docOf);
+
+    const [a, b] = [files.get('plan/ground', 'cute'), files.get('plan/ground', 'cute')];
+    assert.equal(a, b, 'asked again while on its way: the same promise');
+    assert.deepEqual(await a, {name: 'plan/ground', style: 'cute'});
+    await files.get('plan/ground', '');
+    await files.get('plan/ground', 'cute');
+    assert.deepEqual(asked, ['cute plan/ground', ' plan/ground'], 'a style seen asks nothing');
+
+    await assert.rejects(files.get('plan/none', ''));
+    await assert.rejects(files.get('plan/none', ''));
+    assert.equal(asked.filter((x) => x === ' plan/none').length, 2, 'one that could not be read is asked again');
+
+    asked.length = 0;
+    files.forget('plan/ground');
+    await files.get('plan/ground', 'cute');
+    await files.get('plan/ground', '');
+    assert.deepEqual(asked, ['cute plan/ground', ' plan/ground'], 'put or removed: forgotten in every style');
+
+    asked.length = 0;
+    files.clear();
+    await files.get('plan/ground', 'cute');
+    assert.deepEqual(asked, ['cute plan/ground'], 'another key: all forgotten');
 });
 
 test('a mark is lit while its light or plug is on or someone is there', () => {
