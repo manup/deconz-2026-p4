@@ -29,10 +29,10 @@ a colour temperature in steps over three seconds.
 
 The Plan page's calls: GET /api/<key>/graphics/<kind>/<name>, the tree's graphics/ files and
 the format page's examples; three plans, the ground floor, the example house and the
-furnished flat of the colour themes' trial, by links; GET /lights, /sensors and
-/resourcelinks of made-up devices like the bench's, each bound to its instance of
-plan/ground, or of the flat, which has lights, a plug, motion and climate of its own, by
-a link of class 15001, the windows and the door to none. Four
+furnished flat of the colour themes' trial, by links; GET /lights, /sensors and /resourcelinks of made-up
+devices like the bench's, each bound to its instance of plan/ground, or of the flat, whose
+lights, plug, motion and climate are devices of the network of their own, by a link of
+class 15001, the windows and the door to none. Four
 devices more have no instance: a motion sensor and a blind, pinned, which the plan draws with
 the mark of their type, and a plug and a remote, not on the plan until placed there. PUT
 /lights/<id>/state's on and bri, and, the preview's own, its reachable, so a page can be shown
@@ -94,6 +94,41 @@ TABLES = {
 KINDS = {None: "coordinator", 0: "end device", 1: "router", 2: "router", 3: "router", 4: "router", 6: "end device",
          7: "end device", 8: "end device"}
 
+# the furnished flat's devices, each with its place in the network as the others: its lights
+# and its plug routers, its sensors end devices; by their index in DEVICES, from 9
+FLAT_DEVICES = [
+    ("0x0017880100000011", "0x2a11", "Philips", "LTA001", "Bedroom light", "router", ["Color temperature light"]),
+    ("0x0017880100000012", "0x2a12", "Philips", "LCA001", "Living room light", "router", ["Color light"]),
+    ("0x0017880100000013", "0x2a13", "Philips", "LTA001", "Dining table light", "router", ["Color temperature light"]),
+    ("0x000b57fffe000014", "0x2a14", "IKEA of Sweden", "TRADFRI bulb E27 W opal 1000lm", "Bath light", "router",
+     ["Dimmable light"]),
+    ("0x000b57fffe000015", "0x2a15", "IKEA of Sweden", "TRADFRI bulb E27 W opal 1000lm", "Hall light", "router",
+     ["Dimmable light"]),
+    ("0x000b57fffe000016", "0x2a16", "IKEA of Sweden", "TRADFRI bulb E27 W opal 1000lm", "Stairs light", "router",
+     ["Dimmable light"]),
+    ("0x10bda3fffe000017", "0x2a17", "LEDVANCE", "PLUG EU EM T", "TV plug", "router", ["Smart plug", "ZHAPower"]),
+    ("0x0017880100000018", "0x2a18", "Philips", "SML002", "Flat hall motion", "end device", ["ZHAPresence"]),
+    ("0x00158d0000000019", "0x2a19", "LUMI", "lumi.weather", "Living room climate", "end device",
+     ["ZHATemperature", "ZHAHumidity"]),
+    ("0x00158d0000000020", "0x2a1a", "LUMI", "lumi.weather", "Bedroom climate", "end device",
+     ["ZHATemperature", "ZHAHumidity"]),
+]
+FLAT_FIRST = len(DEVICES)
+for ieee, nwk, maker, model, name, kind, _ in FLAT_DEVICES:
+    KINDS[len(DEVICES)] = kind
+    DEVICES.append((ieee, nwk, maker, model, "done", 8))
+    NAMES.append(name)
+TABLES[None].append((10, "sibling", 190))
+TABLES.update({
+    9: [(10, "sibling", 165), (13, "sibling", 118), (18, "child", 150)],
+    10: [(None, "sibling", 185), (9, "sibling", 170), (11, "sibling", 205), (15, "sibling", 160), (17, "child", 170)],
+    11: [(10, "sibling", 198), (15, "sibling", 140)],
+    12: [(13, "sibling", 150), (9, "sibling", 90)],
+    13: [(12, "sibling", 148), (14, "sibling", 132), (9, "sibling", 112), (16, "child", 160)],
+    14: [(13, "sibling", 128)],
+    15: [(10, "sibling", 158), (11, "sibling", 137)],
+})
+
 
 KEY = "PREVIEWKEY01"
 LOCK = threading.Lock()
@@ -120,6 +155,12 @@ SUBDEVICES = {0: ["ZHATemperature", "ZHAHumidity", "ZHAPressure"], 1: ["On/Off p
               4: ["Smart plug", "ZHAPower", "ZHAConsumption"], 5: [], 6: ["ZHAPresence", "ZHALightLevel", "ZHATemperature"],
               7: ["Window covering device"], 8: ["ZHASwitch"]}
 LISTINGS = {(1, 0): SWITCH, (2, 0): {**SWITCH, **LEVEL, **COLOUR}, (3, 0): {**SWITCH, **LEVEL}, (4, 0): SWITCH}
+for k, (*_, subs) in enumerate(FLAT_DEVICES, FLAT_FIRST):
+    SUBDEVICES[k] = subs
+    listing = {"Smart plug": SWITCH, "Dimmable light": {**SWITCH, **LEVEL}, "Color temperature light": {**SWITCH, **LEVEL, **COLOUR},
+               "Color light": {**SWITCH, **LEVEL, **COLOUR}}.get(subs[0])
+    if listing:
+        LISTINGS[(k, 0)] = listing
 
 
 # the Plan page's made-up devices, like the bench's; the windows and the door bound to none,
@@ -129,7 +170,7 @@ PLAN = {
         "1": {"name": "Repeater", "type": "Range extender", "state": {"reachable": True}},
         "4": {"name": "Plug", "type": "Smart plug", "state": {"on": True, "reachable": True}},
         "5": {"name": "Reading light", "type": "Color temperature light",
-              "state": {"on": True, "bri": 180, "ct": 370, "colormode": "ct", "reachable": True}},
+              "state": {"on": True, "bri": 203, "ct": 370, "colormode": "ct", "reachable": True}},
         "6": {"name": "Corner light", "type": "Color temperature light",
               "state": {"on": True, "bri": 120, "ct": 454, "colormode": "ct", "reachable": False}},
         "8": {"name": "Ceiling light", "type": "Color light",
@@ -173,34 +214,39 @@ PLAN_LINKS = {
         (309, [device_address(0)]), (304, ["/sensors/4", "/sensors/5"]),
         (312, ["/sensors/12"])])
 }
-# the furnished flat's devices, its own: lights, a plug, motion and climate seen over the furniture
+# the furnished flat's lights and sensors, each a sub-device of its device in DEVICES: its name,
+# type, state, the flat's mark it is bound to, and its device and sub-device
 FLAT = {
     "lights": {
-        "11": ("Bedroom", "Color temperature light", {"on": False, "bri": 90, "ct": 400, "colormode": "ct"}, 40),
-        "12": ("Living room", "Color light", {"on": True, "bri": 220, "xy": [0.46, 0.41], "colormode": "xy"}, 41),
-        "13": ("Dining table", "Color temperature light", {"on": True, "bri": 160, "ct": 420, "colormode": "ct"}, 42),
-        "14": ("Bath", "Dimmable light", {"on": False, "bri": 254}, 43),
-        "15": ("Hall", "Dimmable light", {"on": True, "bri": 120}, 44),
-        "16": ("Stairs", "Dimmable light", {"on": False, "bri": 254}, 45),
-        "17": ("TV plug", "Smart plug", {"on": True}, 52),
+        "11": ("Bedroom", "Color temperature light", {"on": False, "bri": 90, "ct": 400, "colormode": "ct"}, 40, 9, 1),
+        "12": ("Living room", "Color light", {"on": True, "bri": 220, "ct": 370, "colormode": "ct"}, 41, 10, 1),
+        "13": ("Dining table", "Color temperature light", {"on": True, "bri": 160, "ct": 420, "colormode": "ct"}, 42, 11,
+               1),
+        "14": ("Bath", "Dimmable light", {"on": False, "bri": 254}, 43, 12, 1),
+        "15": ("Hall", "Dimmable light", {"on": True, "bri": 120}, 44, 13, 1),
+        "16": ("Stairs", "Dimmable light", {"on": False, "bri": 254}, 45, 14, 1),
+        "17": ("TV plug", "Smart plug", {"on": True}, 52, 15, 1),
     },
     "sensors": {
-        "19": ("Flat hall motion", "ZHAPresence", {"presence": True}, 50),
-        "20": ("Living room climate", "ZHATemperature", {"temperature": 2170}, 51),
-        "21": ("Living room humidity", "ZHAHumidity", {"humidity": 4600}, 51),
-        "22": ("Bedroom climate", "ZHATemperature", {"temperature": 1890}, 53),
-        "23": ("Bedroom humidity", "ZHAHumidity", {"humidity": 5300}, 53),
-        "24": ("TV plug power", "ZHAPower", {"power": 64}, 52),
+        "19": ("Flat hall motion", "ZHAPresence", {"presence": True}, 50, 16, 1),
+        "20": ("Living room climate", "ZHATemperature", {"temperature": 2170}, 51, 17, 1),
+        "21": ("Living room humidity", "ZHAHumidity", {"humidity": 4600}, 51, 17, 2),
+        "22": ("Bedroom climate", "ZHATemperature", {"temperature": 1890}, 53, 18, 1),
+        "23": ("Bedroom humidity", "ZHAHumidity", {"humidity": 5300}, 53, 18, 2),
+        "24": ("TV plug power", "ZHAPower", {"power": 64}, 52, 15, 2),
     },
 }
-for rid, (name, type_name, state, _) in FLAT["lights"].items():
-    PLAN["lights"][rid] = {"name": name, "type": type_name, "state": {**state, "reachable": True}}
-for rid, (name, type_name, state, _) in FLAT["sensors"].items():
-    PLAN["sensors"][rid] = {"name": name, "type": type_name, "state": state}
-for n, inst in enumerate(sorted({v[3] for r in FLAT.values() for v in r.values()})):
-    bound = [f"/{kind}/{rid}" for kind, r in FLAT.items() for rid, v in r.items() if v[3] == inst]
+for kind, resources in FLAT.items():
+    for rid, (name, type_name, state, _, k, sub) in resources.items():
+        uniqueid = ":".join(DEVICES[k][0][2:][i:i + 2] for i in range(0, 16, 2)) + f"-0{sub}"
+        PLAN[kind][rid] = {"name": name, "type": type_name, "state": dict(state), "uniqueid": uniqueid}
+        if kind == "lights":
+            PLAN[kind][rid]["state"]["reachable"] = True
+            LIGHTS[k] = {f"state/{n}": state[n] for n in ("on", "bri", "ct") if n in state}
+for n, (inst, k) in enumerate(sorted({(v[3], v[4]) for r in FLAT.values() for v in r.values()})):
     PLAN_LINKS[str(30 + n)] = {"classid": 15001, "description": "", "name": f"plan/furnished {inst}", "owner": KEY,
-                               "recycle": False, "type": "Link", "links": [f"/graphics/plan/furnished/{inst}", *bound]}
+                               "recycle": False, "type": "Link",
+                               "links": [f"/graphics/plan/furnished/{inst}", device_address(k)]}
 # the files shown as plans: a link naming a file alone, its name the plan's title
 PLAN_LINKS["20"] = {"classid": 15001, "description": "", "name": "Ground floor", "owner": KEY, "recycle": False,
                     "type": "Link", "links": ["/graphics/plan/ground"]}
@@ -273,6 +319,12 @@ def plan_rest(method, path, body):
         if path[1] == "4" and state.get("on") is False:
             changed("sensors", "3", {"power": 0})
         changed("lights", path[1], state)
+        uniqueid = PLAN["lights"][path[1]].get("uniqueid", "")
+        with LOCK:
+            for k in (k for k, d in enumerate(DEVICES) if k in LIGHTS and uniqueid.startswith(mac_of(d[0]) + "-")):
+                for name in ("on", "bri"):
+                    if name in state:
+                        move(k, "state/" + name, state[name])
         return 200, [{"success": {f"/lights/{path[1]}/state/{k}": v}} for k, v in state.items()]
     return None
 
@@ -324,7 +376,25 @@ def values(k, t, wave):
         [[["state/presence", True]], [["state/lightlevel", 14000]], [["state/temperature", 2140]]],
         [[["state/lift", 40]]],
         [[["config/battery", 74]]],
-    ][k]
+    ][k] if k < FLAT_FIRST else flat_values(k)
+
+
+def flat_values(k):
+    """A device of the flat's sub-devices' values: a light's as it moves, a sensor's as last
+    changed."""
+    out = []
+    for kind, resources in FLAT.items():
+        for rid, (_, _, _, _, device, sub) in sorted(resources.items(), key=lambda r: r[1][5]):
+            if device != k:
+                continue
+            if kind == "lights":
+                out.append(light(k))
+            else:
+                with LOCK:
+                    state = PLAN["sensors"][rid]["state"]
+                    out.append([[f"state/{n}", v] for n, v in sorted(state.items())] +
+                               ([["config/battery", 91]] if KINDS[k] == "end device" else []))
+    return out
 
 
 def snapshot():
@@ -467,10 +537,27 @@ def rest(method, parts, body):
                             move(k, "state/on", True)
                     elif name == "ct":
                         move(k, "state/ct", int(params["ct"]))
+                threading.Timer(1.0, reported, (k,)).start()
                 return 200, [{"success": {"id": int(time.monotonic() * 1000) % 100000 + 1}}]
             return error(400, "/" + "/".join(path), 6, "a command it is not offered")
 
     return error(404, "/" + "/".join(path), 3, "resource, /" + "/".join(path) + ", not available")
+
+
+def reported(k):
+    """A device's light as its reports say once a command moved it: a changed event on each
+    light of the plan that is its sub-device, a plug switched off drawing nothing."""
+    mac = mac_of(DEVICES[k][0])
+    with LOCK:
+        state = {name.split("/")[1]: value for name, value in LIGHTS[k].items()}
+        lights = [rid for rid, r in PLAN["lights"].items() if r.get("uniqueid", "").startswith(mac + "-")]
+        powers = [rid for rid, r in PLAN["sensors"].items() if r.get("uniqueid", "").startswith(mac + "-") and
+                  r["type"] == "ZHAPower"]
+    for rid in lights:
+        changed("lights", rid, state)
+    for rid in powers:
+        if state.get("on") is False:
+            changed("sensors", rid, {"power": 0})
 
 
 def neighbors(k):
