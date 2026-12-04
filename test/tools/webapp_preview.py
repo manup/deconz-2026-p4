@@ -35,8 +35,10 @@ colour themes' trial, by links; GET /lights, /sensors and /resourcelinks of made
 devices like the bench's, each bound to its instance of plan/ground, or of the flat, whose
 lights, plug, motion and climate are devices of the network of their own, by a link of
 class 15001, the windows and the door to none. Four
-devices more have no instance: a motion sensor and a blind, pinned, which the plan draws with
-the mark of their type, and a plug and a remote, not on the plan until placed there. PUT
+devices more have no instance: a motion sensor, pinned in a hall clear of both plans' things,
+which the plan draws with the mark of its type, and a blind, a plug and a remote, not on the
+plan until placed there; one place a device serves every plan, and no spot is clear for the
+blind on both. PUT
 /lights/<id>/state's on and bri, and, the preview's own, its reachable, so a page can be shown
 a device that answers again. The corner light does not answer, on as last heard; the
 daylight sensor says nothing of it, as on a real gateway. Their
@@ -139,9 +141,9 @@ LOCK = threading.Lock()
 LIGHTS = {1: {"state/on": True}, 2: {"state/on": True, "state/bri": 203, "state/ct": 370},
           3: {"state/on": False, "state/bri": 1}, 4: {"state/on": True}}
 PERMIT = {"until": 0.0}
-# a device's place on the map, by its index: GET and PUT …/position; the motion sensor and
-# the blind pinned on the plan, which has no mark for them
-PINS = {6: {"pinned": True, "x": 250, "y": 330}, 7: {"pinned": True, "x": 470, "y": 640}}
+# a device's place on the map, by its index: GET and PUT …/position; the motion sensor pinned
+# on the plan, which has no mark for it, in a hall on both plans
+PINS = {6: {"pinned": True, "x": 245, "y": 615}}
 DELETED = set()                         # devices deleted by DELETE /devices/<uniqueid>, by their index, while the preview runs
 COMMAND = {"params": {}, "targets": ["state/on"], "from": "generic"}
 LEVEL = {"bri": {"params": {"bri": {"datatype": "UInt8", "range": [1, 254]},
@@ -268,8 +270,8 @@ for kind, rid, index in (("lights", "4", 1), ("lights", "5", 2), ("lights", "6",
                          ("sensors", "10", 0), ("sensors", "11", 0)):
     PLAN[kind][rid]["uniqueid"] = ":".join(DEVICES[index][0][2:][i:i + 2] for i in range(0, 16, 2)) + "-01"
 # and those no instance of the plan is bound to, by their sub-devices' uniqueids as GET /devices
-# lists them: the garden plug and the remote not on the plan, the motion sensor and the blind
-# pinned and drawn with the mark of their type
+# lists them: the garden plug, the blind and the remote not on the plan, the motion sensor
+# pinned and drawn with the mark of its type
 for kind, rid, index, sub in (("lights", "9", 4, 1), ("sensors", "13", 4, 2), ("sensors", "14", 4, 3),
                               ("sensors", "15", 6, 1), ("sensors", "16", 6, 2), ("sensors", "17", 6, 3),
                               ("lights", "10", 7, 1), ("sensors", "18", 8, 1)):
