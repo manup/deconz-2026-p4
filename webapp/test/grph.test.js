@@ -28,7 +28,7 @@ function conformance(name) {
 
 function libraryFiles() {
     const out = [];
-    for (const kind of readdirSync(GRAPHICS)) {
+    for (const kind of readdirSync(GRAPHICS, {withFileTypes: true}).filter((e) => e.isDirectory()).map((e) => e.name)) {
         for (const f of readdirSync(join(GRAPHICS, kind)).filter((n) => n.endsWith('.grph')))
             out.push(join(GRAPHICS, kind, f));
     }
