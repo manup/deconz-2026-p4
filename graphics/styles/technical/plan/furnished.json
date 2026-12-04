@@ -1841,15 +1841,6 @@
    ],
    "text": "9.00 m²",
    "order": 1
-  },
-  "area-stairwell": {
-   "style": "area",
-   "at": [
-    5300,
-    4660
-   ],
-   "text": "6.30 m²",
-   "order": 1
   }
  },
  "instances": {
