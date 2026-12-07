@@ -782,13 +782,51 @@ static int httpIsUnder(DcStr path, DcStr prefix)
     return path.length == prefix.length || path.text[prefix.length] == '/';
 }
 
+/* 1 when name, a path under a root, is a path a handler takes in any case: a file named so
+   on a file system blind to case, or escaped, would stand in for it. */
+static int httpIsHandlers(DcStr name)
+{
+    const HttpActorSite *site;
+    DcStr own;
+    uint32_t i;
+
+    for (i = 0; i < s_http.config.siteCount; i++)
+    {
+        site = &s_http.config.sites[i];
+
+        if (site->path.length > 1)
+        {
+            own = DcStr_Make(site->path.text + 1, site->path.length - 1);
+
+            if (DcStr_EqualCaseless(name, own))
+                return 1;
+        }
+
+        if (site->prefix.length > 1)
+        {
+            own = DcStr_Make(site->prefix.text + 1, site->prefix.length - 1);
+
+            if (name.length >= own.length && DcStr_EqualCaseless(DcStr_Make(name.text, own.length), own) &&
+                (name.length == own.length || name.text[own.length] == '/'))
+                return 1;
+        }
+    }
+
+    return 0;
+}
+
 /* The file of site's root path names, opened into found: 1, or 0 for none. */
 static int httpFindRootFile(const HttpActorSite *site, DcStr path, HttpRootFile *found)
 {
+    char name[PL_PATH_MAX];
+    uint32_t nameLength;
     DcStatus status;
     DcLogLine line;
 
     if (!site->root || site->root[0] == '\0')
+        return 0;
+
+    if (HttpRoot_Path(path, name, sizeof(name), &nameLength) != DC_OK || httpIsHandlers(DcStr_Make(name, nameLength)))
         return 0;
 
     status = HttpRoot_Open(site->root, path, found);
@@ -1510,13 +1548,13 @@ static void httpOnEvent(struct am_message *msg, uint8_t site)
 }
 
 /* An answer whose body is a file: 304 when the request names its etag, else sent from it
-   in pieces; 500 when it cannot be opened, 503 when it is no longer the size its handler
-   saw, replaced on the way. */
+   in pieces; 500 when it is no regular file that can be opened, 503 when it is no longer
+   the size its handler saw, replaced on the way. */
 static void httpAnswerFromFile(HttpClient *client, const HttpMsgAnswer *answer, uint64_t nowMs)
 {
     char path[PL_PATH_MAX];
     HttpAnswer head;
-    uint64_t size = 0;
+    PlFileInfo info;
 
     s_http.stats.filesSent++;
     HttpAnswer_Init(&head, answer->status, 1);
@@ -1539,13 +1577,13 @@ static void httpAnswerFromFile(HttpClient *client, const HttpMsgAnswer *answer, 
     Dc_memcpy(path, answer->file.text, answer->file.length);
     path[answer->file.length] = '\0';
 
-    if (Pl_FileOpen(&client->file, path) != DC_OK)
+    if (Pl_FileOpenRegular(&client->file, path, &info) != DC_OK)
     {
         httpAnswerEmpty(client, 500, nowMs);
         return;
     }
 
-    if (Pl_FileSize(&client->file, &size) != DC_OK || size != answer->fileLength)
+    if (info.size != answer->fileLength)
     {
         Pl_FileClose(&client->file);
         httpAnswerEmpty(client, 503, nowMs);
