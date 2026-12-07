@@ -16,6 +16,12 @@ p4 uses the same files as deCONZ v2 but splits the work differently. In deCONZ v
 - **Host**: macOS, and Linux on a Raspberry Pi 5 (Debian 13, aarch64).
 - **To build**: CMake 3.16 or newer, a C99 compiler, Python 3.
 
+## Custom web app
+
+The provided web app should be seen as an example.
+
+It shows the main features, like network map, device joining and maintenance, floor plans and programmable animated graphics. The main idea here is that you create your own web app in whatever style and complexity you like. With the help of a coding agent you can make the interface of your dreams in less than 2 hours. Point deCONZ via `--http-root=<path>` to your custom static web app and it will be served by the internal HTTP server.
+
 ## Get started
 
 Flash the stick with [Phoscon RCP](https://github.com/dresden-elektronik/phoscon-rcp) first. Its README says how.

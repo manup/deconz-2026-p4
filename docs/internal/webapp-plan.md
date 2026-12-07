@@ -137,6 +137,11 @@ the source audit learns to refuse those field names in `src/webapp/`.
   complexity you like", served from `--http-root=<path>` by p4's HTTP server. So with
   `--http-root` p4 serves that directory's files in place of the embedded ones; without it,
   the embedded page. Planned, not built: the option is accepted and unused today.
+- **The shipped web app read as a user's is** (the owner, 2026-12-07: "it would also be good
+  then the shipped web app also isn't compiled from files but read same as a custom webapp
+  does"). So the page is not embedded any more: p4 reads the shipped web app from a
+  directory, as it reads `--http-root`'s, that directory the option's default. Planned, it
+  replaces "Embedded at build time" below once built.
 - **Content types** by extension: `.html`, `.css`, `.js` as `text/javascript`
   (modules need it), `.svg`, `.json`. Anything else is not embedded: the script refuses.
 - **The page's own stylesheet**, `webapp/css/app.css`. The Phoscon design language
