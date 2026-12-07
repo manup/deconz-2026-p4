@@ -14,10 +14,10 @@
    what may be taken, a part file put in place or refused, an upload removed and a shipped
    one shown again, the part files a run left removed. */
 
-#include <stdio.h>
 #include <string.h>
 #include "harness.h"
 #include "graphics_files.h"
+#include "u_sstream_ex.h"
 
 #define TEST_FILE_MAX (64u * 1024)
 
@@ -151,6 +151,7 @@ static void testServe(void)
 
 static void testTake(void)
 {
+    U_SStream ss;
     uint32_t i;
 
     CHECK(GraphicsFiles_Take(&s_files, DC_STR(""), DC_STR("plan/ground"), 1000) == GRAPHICS_FILES_OK, "a new upload may come");
@@ -175,7 +176,9 @@ static void testTake(void)
     {
         memset(&s_files.files[i], 0, sizeof(s_files.files[i]));
         memcpy(s_files.files[i].style, "zz", 3);
-        snprintf(s_files.files[i].name, sizeof(s_files.files[i].name), "a/%04u", i);
+        U_sstream_init(&ss, s_files.files[i].name, sizeof(s_files.files[i].name));
+        U_sstream_put_str(&ss, "a/");
+        U_sstream_put_hex_u64(&ss, i, 4, 0);
         s_files.files[i].isShipped = 1;
     }
 
@@ -185,7 +188,7 @@ static void testTake(void)
           "nor a new one when the index is full");
     CHECK(GraphicsFiles_Take(&s_files, DC_STR(""), DC_STR("opening/door"), 1000) == GRAPHICS_FILES_OK,
           "one over a file indexed may, when it is full");
-    CHECK(GraphicsFiles_Find(&s_files, DC_STR("zz"), DC_STR("a/1023")) != 0, "the last of them found");
+    CHECK(GraphicsFiles_Find(&s_files, DC_STR("zz"), DC_STR("a/03ff")) != 0, "the last of them found");
     s_files.count = 3;
 }
 
@@ -266,6 +269,13 @@ static void testPutStyle(void)
                   GRAPHICS_FILES_STYLE &&
               Pl_FileRemove(part) == DC_ERR_NOT_FOUND,
           "one of a bad style's name refused, its part file removed");
+
+    GraphicsFiles_Scan(&s_files);
+    CHECK(s_files.count == 5 && s_files.uploadBytes == 2 * s_windowLength + 2 * s_doorLength &&
+              testServedFrom("cute", "opening/door", "uploads/styles/cute/opening/door.grph") &&
+              GraphicsFiles_Find(&s_files, DC_STR("cute"), DC_STR("opening/door"))->isShipped &&
+              testServedFrom("mine", "plan/ground", "uploads/styles/mine/plan/ground.grph"),
+          "a scan finds the styles' uploads again, one over its shipped file, counted in the total");
 }
 
 static void testRemove(void)

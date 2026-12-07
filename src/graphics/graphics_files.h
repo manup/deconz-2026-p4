@@ -33,7 +33,7 @@
 #include "pl.h"
 #include "graphics_check.h"
 
-#define GRAPHICS_FILES_MAX 1024                       /* the library's and the styles' files, shipped and uploaded */
+#define GRAPHICS_FILES_MAX 1024                         /* the library's and the styles' files, shipped and uploaded */
 #define GRAPHICS_NAME_MAX 64                            /* "<kind>/<name>" */
 #define GRAPHICS_STYLE_MAX 32
 #define GRAPHICS_STYLES "styles"                        /* the styles' folder under a root, never a kind */
