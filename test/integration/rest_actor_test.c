@@ -1288,7 +1288,8 @@ static void testEtagOf(uint16_t port, const char *path, char out[64])
         snprintf(out, 64, "%.42s", at + 6);
 }
 
-/* The shipped root holds mark/light, variant 1, and the style cute's mark/light, variant 2. */
+/* The shipped root holds mark/light, variant 1, the style cute's mark/light, variant 2, and
+   switch/one, variant 3, a kind whose name sorts after styles. */
 static void testGraphicsStyles(uint16_t port)
 {
     char library[64];
@@ -1321,6 +1322,8 @@ static void testGraphicsStyles(uint16_t port)
     body = testCall(port, "GET", "/graphics", "");
     CHECK(body && strstr(body, entry) && strstr(body, styled), "listed: the library's file as before, the style's by its style");
     CHECK(body && strstr(body, entry) && strstr(body, entry) < strstr(body, styled), "the library's first, then the styles'");
+    CHECK(body && strstr(body, styled) && strstr(body, "\"switch/one\":") && strstr(body, styled) < strstr(body, "\"switch/one\":"),
+          "the keys in their order: a kind after styles listed after the styles' files");
 }
 
 /* PUT and DELETE of a style's files, on the shipped root testGraphicsStyles reads, and
@@ -1518,7 +1521,8 @@ int main(int argc, char **argv)
     snprintf(s_reply, sizeof(s_reply), "%s/styles/mine/mark/light.grph", s_uploads);
     (void)Pl_FileRemove(s_reply);
     snprintf(s_shipped, sizeof(s_shipped), "%s.shipped", argv[1]);
-    CHECK(testShip("mark/light.grph", 1) && testShip("styles/cute/mark/light.grph", 2), "a shipped root of a style");
+    CHECK(testShip("mark/light.grph", 1) && testShip("styles/cute/mark/light.grph", 2) && testShip("switch/one.grph", 3),
+          "a shipped root of a style, and a kind after styles");
     RestGraphicsApi_Init(s_shipped, s_uploads);
 
     U_thread_semaphore_init(&s_test.started, 0);

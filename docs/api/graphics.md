@@ -26,7 +26,7 @@ A drawing style draws some of the library's files its own way. A style's name is
 
 `GET /api/<apikey>/graphics`
 
-Every file by its name, the library's in their names' order, then each style's files by style and name. A style's file is listed as `styles/<style>/<kind>/<name>`, which no name of the library is, with its `style`. That key is no address: the file is `/graphics/<kind>/<name>?style=<style>`.
+Every file by its key, in the keys' order. A library file's key is its name; a style's file is listed as `styles/<style>/<kind>/<name>`, which no name of the library is, with its `style`. That key is no address: the file is `/graphics/<kind>/<name>?style=<style>`.
 
 ```json
 {"light/light": {"hash": "2c0f…", "shipped": true, "size": 5422, "uploaded": false},

@@ -135,49 +135,69 @@ static DcStr restGraphicsListKey(const GraphicsFile *file, char *out, uint32_t c
     return DcStr_Make(out, ss.pos);
 }
 
-/* GET /graphics: every file by its key, the library's in their names' order, then each
-   style's, by style and name; a style's file names its style. */
+/* Which share of the list a file is written in: the library's names before the styles' keys,
+   the styles' files, then the library's names after them, so the keys go in their order. */
+static uint32_t restGraphicsListShare(const GraphicsFile *file)
+{
+    if (file->style[0] != '\0')
+        return 1;
+
+    if (DcStr_Compare(DcStr_Bounded(file->name, sizeof(file->name)), DC_STR(GRAPHICS_STYLES "/")) < 0)
+        return 0;
+
+    return 2;
+}
+
+/* GET /graphics: every file by its key, in the keys' order: the library's by name, each
+   style's file under styles/<style>/, by style and name; a style's file names its style. */
 static void restGraphicsList(RestAnswer *answer)
 {
     char key[sizeof(GRAPHICS_STYLES) + GRAPHICS_STYLE_MAX + 1 + GRAPHICS_NAME_MAX + 1];
     char hash[GRAPHICS_HASH_TEXT + 1];
     const GraphicsFile *file;
+    uint32_t share;
     uint32_t i;
 
     answer->status = 200;
     JsonWrite_ObjectBegin(&answer->json);
 
-    for (i = 0; i < s_files.count; i++)
+    for (share = 0; share < 3; share++)
     {
-        file = &s_files.files[i];
-
-        if (file->isUploaded)
-            GraphicsFiles_HashText(file->uploadHash, hash);
-        else
-            GraphicsFiles_HashText(file->shippedHash, hash);
-
-        JsonWrite_Key(&answer->json, restGraphicsListKey(file, key, sizeof(key)));
-        JsonWrite_ObjectBegin(&answer->json);
-        JsonWrite_Key(&answer->json, DC_STR("hash"));
-        JsonWrite_String(&answer->json, DcStr_Bounded(hash, sizeof(hash)));
-        JsonWrite_Key(&answer->json, DC_STR("shipped"));
-        JsonWrite_Bool(&answer->json, file->isShipped);
-        JsonWrite_Key(&answer->json, DC_STR("size"));
-
-        if (file->isUploaded)
-            JsonWrite_UInt(&answer->json, file->uploadSize);
-        else
-            JsonWrite_UInt(&answer->json, file->shippedSize);
-
-        if (file->style[0] != '\0')
+        for (i = 0; i < s_files.count; i++)
         {
-            JsonWrite_Key(&answer->json, DC_STR("style"));
-            JsonWrite_String(&answer->json, DcStr_Bounded(file->style, sizeof(file->style)));
-        }
+            file = &s_files.files[i];
 
-        JsonWrite_Key(&answer->json, DC_STR("uploaded"));
-        JsonWrite_Bool(&answer->json, file->isUploaded);
-        JsonWrite_ObjectEnd(&answer->json);
+            if (restGraphicsListShare(file) != share)
+                continue;
+
+            if (file->isUploaded)
+                GraphicsFiles_HashText(file->uploadHash, hash);
+            else
+                GraphicsFiles_HashText(file->shippedHash, hash);
+
+            JsonWrite_Key(&answer->json, restGraphicsListKey(file, key, sizeof(key)));
+            JsonWrite_ObjectBegin(&answer->json);
+            JsonWrite_Key(&answer->json, DC_STR("hash"));
+            JsonWrite_String(&answer->json, DcStr_Bounded(hash, sizeof(hash)));
+            JsonWrite_Key(&answer->json, DC_STR("shipped"));
+            JsonWrite_Bool(&answer->json, file->isShipped);
+            JsonWrite_Key(&answer->json, DC_STR("size"));
+
+            if (file->isUploaded)
+                JsonWrite_UInt(&answer->json, file->uploadSize);
+            else
+                JsonWrite_UInt(&answer->json, file->shippedSize);
+
+            if (file->style[0] != '\0')
+            {
+                JsonWrite_Key(&answer->json, DC_STR("style"));
+                JsonWrite_String(&answer->json, DcStr_Bounded(file->style, sizeof(file->style)));
+            }
+
+            JsonWrite_Key(&answer->json, DC_STR("uploaded"));
+            JsonWrite_Bool(&answer->json, file->isUploaded);
+            JsonWrite_ObjectEnd(&answer->json);
+        }
     }
 
     JsonWrite_ObjectEnd(&answer->json);
