@@ -222,6 +222,9 @@ Open:
    reads?
 6. **The bench in the tracked tree** (§5). Are the bench's host name, stick serial and PAN
    kept in the public tree, or made generic?
+7. **The tree's history.** Files taken out of the tree stay in its git history: the graphics
+   plan, with the owner's own measures of their home, until 2026-12-07. Is the public tree a
+   fresh history, or a filtered one?
 
 ## 7. Order
 

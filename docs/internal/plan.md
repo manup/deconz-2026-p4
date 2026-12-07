@@ -160,7 +160,7 @@ or dropped over time (2026-11-28). Where to look:
 | homebridge-deconz on p4, the order of its gaps | `docs/internal/homebridge-plan.md` |
 | Home Assistant's deCONZ integration on p4, its gaps and bench steps | `docs/internal/homeassistant-plan.md` |
 | the web app's network map, neighbours, frames | `docs/internal/network-map-plan.md` |
-| graphics: their file, the library, what p4 serves of them | `docs/internal/graphics-plan.md` |
+| graphics: their file, the library, what p4 serves of them | the local graphics plan, untracked (2026-12-07); `AGENTS.local.md` says where |
 | what is asked of phoscon_zbstack and the u_* libraries | `docs/internal/status.md` §3 |
 | the public release, what parity still lacks | `docs/internal/release-plan.md` |
 

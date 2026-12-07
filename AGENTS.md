@@ -34,7 +34,7 @@ never a log of runs.
 | make homebridge-deconz work on p4 | `docs/internal/homebridge-plan.md` |
 | make Home Assistant's deCONZ integration work on p4 | `docs/internal/homeassistant-plan.md` |
 | build the network map | `docs/internal/network-map-plan.md` |
-| build graphics: floor plans, device pictures, their library | `docs/internal/graphics-plan.md` |
+| build graphics: floor plans, device pictures, their library | `docs/formats/graphics.md`, `docs/guides/floor-plan.md`; the owner's plan for them is local, `AGENTS.local.md` says where |
 | build or change vgor, the graphic tools in `tools/vgor/` | `docs/internal/vgor-plan.md` |
 | change the graphic format | `docs/formats/graphics.md`, then `node tools/grph/spec.mjs tables` |
 | build the web app | `docs/internal/webapp-plan.md` |
