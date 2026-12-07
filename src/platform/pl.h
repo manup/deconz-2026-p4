@@ -132,7 +132,7 @@ typedef struct PlFileInfo
 {
     PlFileKind kind;
     uint64_t size;
-    uint64_t modifiedNs;            /* nanoseconds since 1970 */
+    uint64_t changedNs;             /* its last change, of content or status, in nanoseconds since 1970; no one sets it back */
     uint64_t id;                    /* its number on its file system: a file put in its place has another */
 } PlFileInfo;
 
@@ -143,6 +143,10 @@ DcStatus Pl_RealPath(const char *path, char *out, uint32_t cap);
    pipe never waited on: DC_OK with its info; DC_ERR_INVALID, nothing left open, for any
    other kind, info's kind saying which; DC_ERR_NOT_FOUND when nothing can be opened. */
 DcStatus Pl_FileOpenRegular(PlFile *file, const char *path, PlFileInfo *info);
+/* The path an open file has now, absolute, its links resolved, whatever path it was opened
+   by: DC_ERR_NOT_FOUND when the system cannot tell, DC_ERR_NO_SPACE, out empty, when it
+   does not fit cap. */
+DcStatus Pl_FilePath(PlFile *file, char *out, uint32_t cap);
 
 /* Numbers for the DDF JavaScript, the C library's behind this layer
    (pl_math.c, the same on every platform). Decimal text is read and written in the C

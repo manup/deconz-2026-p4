@@ -504,9 +504,9 @@ static void plFileInfo(const struct stat *st, PlFileInfo *info)
     info->size = (uint64_t)st->st_size;
     info->id = (uint64_t)st->st_ino;
 #if defined(__APPLE__)
-    info->modifiedNs = (uint64_t)st->st_mtimespec.tv_sec * 1000000000u + (uint64_t)st->st_mtimespec.tv_nsec;
+    info->changedNs = (uint64_t)st->st_ctimespec.tv_sec * 1000000000u + (uint64_t)st->st_ctimespec.tv_nsec;
 #else
-    info->modifiedNs = (uint64_t)st->st_mtim.tv_sec * 1000000000u + (uint64_t)st->st_mtim.tv_nsec;
+    info->changedNs = (uint64_t)st->st_ctim.tv_sec * 1000000000u + (uint64_t)st->st_ctim.tv_nsec;
 #endif
 }
 
@@ -546,7 +546,7 @@ DcStatus Pl_FileOpenRegular(PlFile *file, const char *path, PlFileInfo *info)
     if (info->kind != PL_FILE_REGULAR)
         return DC_ERR_INVALID;
 
-    fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+    fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_NOCTTY | O_CLOEXEC);
 
     if (fd < 0)
         return DC_ERR_NOT_FOUND;
@@ -567,6 +567,42 @@ DcStatus Pl_FileOpenRegular(PlFile *file, const char *path, PlFileInfo *info)
     }
 
     file->handle = fd;
+    return DC_OK;
+}
+
+DcStatus Pl_FilePath(PlFile *file, char *out, uint32_t cap)
+{
+#if defined(__APPLE__)
+    char real[PATH_MAX];
+#else
+    char link[32];
+    char real[PATH_MAX];
+    ssize_t got;
+#endif
+    size_t len;
+
+    if (cap > 0)
+        out[0] = '\0';
+
+#if defined(__APPLE__)
+    if (fcntl((int)file->handle, F_GETPATH, real) == -1)
+        return DC_ERR_NOT_FOUND;
+#else
+    snprintf(link, sizeof(link), "/proc/self/fd/%d", (int)file->handle);
+    got = readlink(link, real, sizeof(real) - 1);
+
+    if (got < 0)
+        return DC_ERR_NOT_FOUND;
+
+    real[got] = '\0';
+#endif
+
+    len = strlen(real);
+
+    if (len >= cap)
+        return DC_ERR_NO_SPACE;
+
+    memcpy(out, real, len + 1);
     return DC_OK;
 }
 

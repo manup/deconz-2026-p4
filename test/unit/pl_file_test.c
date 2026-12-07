@@ -11,7 +11,8 @@
 /* src/platform's files in pieces: one made new, written, synced, its size told and read
    back; one there already refused; renamed over another, removed,
    and what is not there told so. A path resolved to its real one; a regular file opened
-   with its size, change time and number, a directory refused as one. Its files in the
+   with its size, change time and number, and the real path it has; a directory refused
+   as one. Its files in the
    directory the suite is given, made fresh. */
 
 #include <string.h>
@@ -84,8 +85,12 @@ static void testRealRegular(const char *dir)
 
     CHECK(Pl_WriteFile(s_b, (const uint8_t *)"twelve octet", 12, 0) == DC_OK, "a file to open");
     CHECK(Pl_FileOpenRegular(&file, s_b, &info) == DC_OK && file.handle >= 0 && info.kind == PL_FILE_REGULAR &&
-              info.size == 12 && info.modifiedNs > 0,
+              info.size == 12 && info.changedNs > 0,
           "a regular file opened, its size and change time told");
+    CHECK(Pl_FilePath(&file, again, sizeof(again)) == DC_OK && strncmp(again, real, strlen(real)) == 0 &&
+              strcmp(again + strlen(real), "/b.grph") == 0,
+          "the path it has, its real one");
+    CHECK(Pl_FilePath(&file, again, 4) == DC_ERR_NO_SPACE && again[0] == '\0', "one too long for its room refused");
     Pl_FileClose(&file);
     CHECK(Pl_WriteFile(s_b, (const uint8_t *)"twelve octet", 12, 0) == DC_OK &&
               Pl_FileOpenRegular(&file, s_b, &replaced) == DC_OK && replaced.id != info.id,

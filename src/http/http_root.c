@@ -155,7 +155,7 @@ uint32_t HttpRoot_Etag(const PlFileInfo *info, char *out)
     U_sstream_put_char(&ss, '"');
     U_sstream_put_hex_u64(&ss, info->id, 1, 0);
     U_sstream_put_char(&ss, '-');
-    U_sstream_put_hex_u64(&ss, info->modifiedNs, 1, 0);
+    U_sstream_put_hex_u64(&ss, info->changedNs, 1, 0);
     U_sstream_put_char(&ss, '-');
     U_sstream_put_hex_u64(&ss, info->size, 1, 0);
     U_sstream_put_char(&ss, '"');
@@ -195,12 +195,27 @@ static int httpRootIsUnder(DcStr root, const char *real)
    root; DC_ERR_INVALID with info's kind for a directory or anything else there. */
 static DcStatus httpRootOpenUnder(DcStr root, const char *candidate, char *real, PlFile *file, PlFileInfo *info)
 {
+    DcStatus status;
+
     info->kind = PL_FILE_OTHER;
 
     if (Pl_RealPath(candidate, real, PL_PATH_MAX) != DC_OK || !httpRootIsUnder(root, real))
         return DC_ERR_NOT_FOUND;
 
-    return Pl_FileOpenRegular(file, real, info);
+    status = Pl_FileOpenRegular(file, real, info);
+
+    if (status != DC_OK)
+        return status;
+
+    /* a directory on the way may have become a link since it was resolved: where the open
+       file lies is what counts */
+    if (Pl_FilePath(file, real, PL_PATH_MAX) != DC_OK || !httpRootIsUnder(root, real))
+    {
+        Pl_FileClose(file);
+        return DC_ERR_NOT_FOUND;
+    }
+
+    return DC_OK;
 }
 
 DcStatus HttpRoot_Open(const char *root, DcStr path, HttpRootFile *out)

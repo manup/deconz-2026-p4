@@ -18,9 +18,9 @@
    segments is empty but a last one, starts with a dot, or holds a backslash, a colon or a
    control octet; and when the file's real path, every link resolved, still lies under the
    root's real path, no segment of it there starting with a dot. A directory serves its
-   index.html, never a listing; only a regular file is opened. A file's tag is made of its
-   number, its change time and its size, so it changes with every edit without the file
-   being read. */
+   index.html, never a listing; only a regular file is opened, and served only when the
+   file opened lies there still. A file's tag is made of its number, its change time and
+   its size, so it changes with every edit without the file being read. */
 
 #include <stdint.h>
 #include "dc_str.h"
