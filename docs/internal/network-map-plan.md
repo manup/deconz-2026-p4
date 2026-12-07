@@ -205,6 +205,12 @@ The owner, 2026-11-26:
   node once dragged stays pinned and is moved by a drag. `PUT …/position` with `pinned`
   false stays in the REST API. And: "the rename button should also be a suitable symbol":
   a pencil, as the close is a cross.
+- On the map's places, 2026-12-08: "lets also change our webapp map here the node positions
+  are shared with the ones from plan. let for now have the map only auto position the nodes
+  with no pinning, the plan should still use pinning as before." So the map lays every node
+  out about the coordinator: it reads no pin and no plan's place, and a node is not dragged.
+  The Plan keeps its pins in `device_gui` as before; the records above of one place, map
+  and plan, hold for the plan alone until the owner says otherwise.
 
 So step 4 of §4 becomes: the socket's commands (the http actor reading a client's text
 frames, a socket's event kinds), the frame events on deCONZ v2's stream to the sockets that

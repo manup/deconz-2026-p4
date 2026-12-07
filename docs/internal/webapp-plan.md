@@ -184,7 +184,7 @@ webapp/
                     kept by name and style, a resource's inputs, whether a device answers,
                     an event's calls, deCONZ v2's changes, the lights and sensors added and
                     deleted
-  js/places.js      pure: a device's one place, the map's and the plan's; the mark of a
+  js/places.js      pure: a device's place on the plan, its pin or its mark's; the mark of a
                     device the plan's file has none for, by its type, and the devices not
                     on the plan
   js/plan-places.js the Plan page's pins and the devices its file has no mark for, read and

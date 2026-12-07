@@ -27,8 +27,8 @@
    A node is a button: chosen, the map dims the rest, and the panel shows the device as
    its user sees it, its values and its controls, and folded below them its addresses,
    its neighbours, each side's LQI and the table's age, and its Delete. Escape, or a press on the map
-   beside the nodes, lets it go. A device's node dragged is pinned where it is dropped
-   (onPin), the others laid out around it, and stays pinned. The coordinator is moved as a
+   beside the nodes, lets it go. Given onPin, a device's node dragged is pinned where it
+   is dropped, the others laid out around it, and stays pinned; without it no node is dragged. The coordinator is moved as a
    device is; never moved, it is at the centre, or at a plan's gateway mark.
 
    With a plan (setGround) the plan is the map's ground, in its frame, a map unit a

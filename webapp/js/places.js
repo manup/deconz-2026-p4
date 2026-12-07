@@ -8,7 +8,7 @@
  *
  */
 
-/* One place a device, shared by the map and the plan. Places are in the plan's frame; the
+/* A device's place on the plan. Places are in the plan's frame; the
    map's unit is a centimetre of it, so the map's spacing reads as a room's, and a pin kept
    by …/devices/<uniqueid>/position is in the map's units. A device's place is its pin when
    pinned, else the point of the plan's mark bound to it; a plan's gateway mark is the
