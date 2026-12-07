@@ -16,7 +16,8 @@
 
      GET    /graphics                 every file by its name: its size, its SHA-1, whether
                                       shipped, whether uploaded (an upload before a shipped
-                                      file of its name)
+                                      file of its name); a style's file as
+                                      styles/<style>/<kind>/<name>, with its style
      GET    /graphics/<kind>/<name>   the file, sent from where it lies, its SHA-1 its etag;
                                       with ?style=<style> the style's file, else the
                                       library's, for a style not known too

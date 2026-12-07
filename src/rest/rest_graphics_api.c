@@ -9,6 +9,7 @@
  */
 
 #include "dc_mem.h"
+#include "u_sstream_ex.h"
 #include "rest_graphics_api.h"
 
 /* The library, the core thread's. */
@@ -100,9 +101,28 @@ int RestGraphicsApi_TakeEvent(JsonWrite *out)
     return 1;
 }
 
-/* GET /graphics: every file by its name, in their names' order. */
+/* A file's key in the list: its name for the library's, styles/<style>/<name> for a
+   style's, which no name of the library is. */
+static DcStr restGraphicsListKey(const GraphicsFile *file, char *out, uint32_t cap)
+{
+    U_SStream ss;
+
+    if (file->style[0] == '\0')
+        return DcStr_Bounded(file->name, sizeof(file->name));
+
+    U_sstream_init(&ss, out, cap);
+    U_sstream_put_str(&ss, GRAPHICS_STYLES "/");
+    U_sstream_put_str(&ss, file->style);
+    U_sstream_put_char(&ss, '/');
+    U_sstream_put_str(&ss, file->name);
+    return DcStr_Make(out, ss.pos);
+}
+
+/* GET /graphics: every file by its key, the library's in their names' order, then each
+   style's, by style and name; a style's file names its style. */
 static void restGraphicsList(RestAnswer *answer)
 {
+    char key[sizeof(GRAPHICS_STYLES) + GRAPHICS_STYLE_MAX + 1 + GRAPHICS_NAME_MAX + 1];
     char hash[GRAPHICS_HASH_TEXT + 1];
     const GraphicsFile *file;
     uint32_t i;
@@ -114,15 +134,12 @@ static void restGraphicsList(RestAnswer *answer)
     {
         file = &s_files.files[i];
 
-        if (file->style[0] != '\0')
-            break;
-
         if (file->isUploaded)
             GraphicsFiles_HashText(file->uploadHash, hash);
         else
             GraphicsFiles_HashText(file->shippedHash, hash);
 
-        JsonWrite_Key(&answer->json, DcStr_Bounded(file->name, sizeof(file->name)));
+        JsonWrite_Key(&answer->json, restGraphicsListKey(file, key, sizeof(key)));
         JsonWrite_ObjectBegin(&answer->json);
         JsonWrite_Key(&answer->json, DC_STR("hash"));
         JsonWrite_String(&answer->json, DcStr_Bounded(hash, sizeof(hash)));
@@ -134,6 +151,12 @@ static void restGraphicsList(RestAnswer *answer)
             JsonWrite_UInt(&answer->json, file->uploadSize);
         else
             JsonWrite_UInt(&answer->json, file->shippedSize);
+
+        if (file->style[0] != '\0')
+        {
+            JsonWrite_Key(&answer->json, DC_STR("style"));
+            JsonWrite_String(&answer->json, DcStr_Bounded(file->style, sizeof(file->style)));
+        }
 
         JsonWrite_Key(&answer->json, DC_STR("uploaded"));
         JsonWrite_Bool(&answer->json, file->isUploaded);

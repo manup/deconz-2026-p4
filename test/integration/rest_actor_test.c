@@ -1295,6 +1295,9 @@ static void testGraphicsStyles(uint16_t port)
     char library[64];
     char cute[64];
     char etag[64];
+    char entry[160];
+    char styled[192];
+    const char *body;
 
     testEtagOf(port, "/graphics/mark/light", library);
     testEtagOf(port, "/graphics/mark/light?style=cute", cute);
@@ -1310,6 +1313,15 @@ static void testGraphicsStyles(uint16_t port)
     CHECK(strcmp(etag, library) == 0, "an empty style: the library's file");
     (void)testCall(port, "GET", "/graphics/mark/none?style=cute", "");
     CHECK(strncmp(s_reply, "HTTP/1.1 404", 12) == 0, "a name in neither: 404");
+
+    snprintf(entry, sizeof(entry), "\"mark/light\":{\"hash\":\"%.40s\",\"shipped\":true,\"size\":36,\"uploaded\":false}",
+             library + 1);
+    snprintf(styled, sizeof(styled),
+             "\"styles/cute/mark/light\":{\"hash\":\"%.40s\",\"shipped\":true,\"size\":36,\"style\":\"cute\",\"uploaded\":false}",
+             cute + 1);
+    body = testCall(port, "GET", "/graphics", "");
+    CHECK(body && strstr(body, entry) && strstr(body, styled), "listed: the library's file as before, the style's by its style");
+    CHECK(body && strstr(body, entry) && strstr(body, entry) < strstr(body, styled), "the library's first, then the styles'");
 }
 
 static void testGraphics(uint16_t port)

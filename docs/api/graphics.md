@@ -26,11 +26,12 @@ A drawing style draws some of the library's files its own way. A style's name is
 
 `GET /api/<apikey>/graphics`
 
-Every file by its name, in their names' order.
+Every file by its name, the library's in their names' order, then each style's files by style and name. A style's file is listed as `styles/<style>/<kind>/<name>`, which no name of the library is, with its `style`.
 
 ```json
 {"light/light": {"hash": "2c0f…", "shipped": true, "size": 5422, "uploaded": false},
- "plan/ground": {"hash": "91ab…", "shipped": true, "size": 3078, "uploaded": true}}
+ "plan/ground": {"hash": "91ab…", "shipped": true, "size": 3078, "uploaded": true},
+ "styles/cute/light/light": {"hash": "7d1e…", "shipped": true, "size": 6120, "style": "cute", "uploaded": false}}
 ```
 
 | Field | Meaning |
@@ -38,6 +39,7 @@ Every file by its name, in their names' order.
 | `hash` | The served file's SHA-1, 40 hex digits. |
 | `shipped` | It comes with the program. |
 | `size` | The served file's octets. |
+| `style` | The style of a style's file; a file of the library has none. |
 | `uploaded` | An upload of it is served, in place of the shipped one if there is one. |
 
 ### Get a file
