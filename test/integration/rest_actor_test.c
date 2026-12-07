@@ -1237,12 +1237,11 @@ static void testGraphicFile(uint8_t out[TEST_GRAPHIC_LENGTH], uint8_t variant)
     out[22] = variant;
 }
 
-/* The graphic file of variant into out after a PUT's head of name, a query after it
-   when the caller writes one there. */
-static uint32_t testGraphicPutOf(char *out, const char *key, const char *name, uint32_t length, uint8_t variant)
+/* The graphic file of variant into out after a PUT's head of target, a name and any query. */
+static uint32_t testGraphicPutOf(char *out, const char *key, const char *target, uint32_t length, uint8_t variant)
 {
     int head = snprintf(out, 512, "PUT /api/%s/graphics/%s HTTP/1.1\r\nHost: localhost\r\nContent-Length: %u\r\n\r\n",
-                        key, name, length);
+                        key, target, length);
 
     testGraphicFile((uint8_t *)out + head, variant);
     return (uint32_t)head + TEST_GRAPHIC_LENGTH;

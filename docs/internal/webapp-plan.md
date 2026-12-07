@@ -355,8 +355,7 @@ brings its page.
   root tells the plan and the map to read their colours again. A theme may name a drawing
   style: `graphics/styles/<style>/<kind>/<name>` stands in for the library's file of that
   name, a file it lacks the library's, each keeping what binds and moves
-  (`test/styles.test.js`); the Plan page asks its files with `?style=`, which p4 doesn't
-  serve yet.
+  (`test/styles.test.js`); the Plan page asks its files with `?style=`, which p4 serves.
 - **Light and dark** (the owner, 2026-11-24: "can you also add a dark-/light mode switch
   (with the typical moon/sun symbol)"): the system's setting until the masthead's switch
   is pressed, then the theme switched to, kept in the browser (`p4.theme`); the switch

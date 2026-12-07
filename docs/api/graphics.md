@@ -26,7 +26,7 @@ A drawing style draws some of the library's files its own way. A style's name is
 
 `GET /api/<apikey>/graphics`
 
-Every file by its name, the library's in their names' order, then each style's files by style and name. A style's file is listed as `styles/<style>/<kind>/<name>`, which no name of the library is, with its `style`.
+Every file by its name, the library's in their names' order, then each style's files by style and name. A style's file is listed as `styles/<style>/<kind>/<name>`, which no name of the library is, with its `style`. That key is no address: the file is `/graphics/<kind>/<name>?style=<style>`.
 
 ```json
 {"light/light": {"hash": "2c0f…", "shipped": true, "size": 5422, "uploaded": false},
@@ -87,7 +87,7 @@ Expect: 100-continue
 | 400 | 7 | The name or the style isn't of the form, there is no body, or the file's check refuses it, the description saying why. |
 | 403 | 1 | The API key isn't known: nothing is read. |
 | 413 | 7 | The body is longer than 1 MiB. |
-| 507 | 11 | The uploads would come past 32 MiB together, or the library past 1024 files, its styles' and the shipped ones among them. |
+| 507 | 11 | The uploads would come past 32 MiB together, or the index past 1024 files, the styles' and the shipped ones among them. |
 | 503 | | Two uploads are under way already. |
 
 A refusal closes the connection, as its body is never kept: the gateway reads on for two seconds at most, so that the client sees the status rather than a reset.
@@ -122,7 +122,7 @@ A socket on the event stream that sends `{"graphics": true}` gets an event each 
 {"e": "changed", "hash": "91ab…", "id": "plan/ground", "r": "graphics", "t": "event"}
 ```
 
-`e` is `added` for a name not there before, `changed` for one served anew, a shipped file shown again among them, and `deleted`, with no `hash`, for one gone. An event of a style's file names its `style`, and tells of the name in that style alone: a style's upload of a name the library has but the style doesn't ship is `added`, and its deletion `deleted`, though the name in that style is then served from the library.
+`e` is `added` for a name not there before, `changed` for one served anew, a shipped file shown again among them, and `deleted`, with no `hash`, for one gone. An event of a style's file names its `style`, and tells of the name in that style alone: a style's upload of a name the library has but the style doesn't ship is `added`, and its deletion `deleted`, though the name in that style is then served from the library. An event of a library's file, which has no `style`, changes the name in every style that lacks it too.
 
 ```json
 {"e": "changed", "hash": "7d1e…", "id": "light/light", "r": "graphics", "style": "cute", "t": "event"}

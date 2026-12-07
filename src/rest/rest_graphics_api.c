@@ -119,15 +119,19 @@ int RestGraphicsApi_TakeEvent(JsonWrite *out)
 static DcStr restGraphicsListKey(const GraphicsFile *file, char *out, uint32_t cap)
 {
     U_SStream ss;
+    DcStr style;
+    DcStr name;
 
     if (file->style[0] == '\0')
         return DcStr_Bounded(file->name, sizeof(file->name));
 
     U_sstream_init(&ss, out, cap);
+    style = DcStr_Bounded(file->style, sizeof(file->style));
+    name = DcStr_Bounded(file->name, sizeof(file->name));
     U_sstream_put_str(&ss, GRAPHICS_STYLES "/");
-    U_sstream_put_str(&ss, file->style);
+    U_sstream_put_strn(&ss, style.text, style.length);
     U_sstream_put_char(&ss, '/');
-    U_sstream_put_str(&ss, file->name);
+    U_sstream_put_strn(&ss, name.text, name.length);
     return DcStr_Make(out, ss.pos);
 }
 
@@ -258,7 +262,7 @@ static void restGraphicsRefuse(RestAnswer *answer, const RestRoute *route, Graph
         break;
     case GRAPHICS_FILES_FULL:
         RestApi_Error(answer, 507, REST_ERR_TOO_MANY_ITEMS, route->path.address,
-                      DC_STR("the uploads are 32 MiB at most, the library 1024 files"));
+                      DC_STR("the uploads are 32 MiB at most, the index 1024 files"));
         break;
     case GRAPHICS_FILES_BAD:
         RestApi_Error(answer, 400, REST_ERR_INVALID_VALUE, route->path.address,
@@ -355,7 +359,7 @@ static void restGraphicsDelete(const RestCall *call, DcStr style, DcStr name)
     GraphicsFilesVerdict verdict = GraphicsFiles_Remove(&s_files, style, name);
     const GraphicsFile *shown;
     DcStr address = call->route->path.address;
-    DcStr done;
+    DcStr fileAddress;
 
     if (verdict == GRAPHICS_FILES_NOT_FOUND)
     {
@@ -384,13 +388,13 @@ static void restGraphicsDelete(const RestCall *call, DcStr style, DcStr name)
     else
         restGraphicsEvent("deleted", style, name, 0);
 
-    done = restGraphicsAddress(style, name, text, sizeof(text));
-    Dc_memcpy(text + done.length, suffix, sizeof(suffix));
+    fileAddress = restGraphicsAddress(style, name, text, sizeof(text));
+    Dc_memcpy(text + fileAddress.length, suffix, sizeof(suffix));
     call->answer->status = 200;
     JsonWrite_ArrayBegin(&call->answer->json);
     JsonWrite_ObjectBegin(&call->answer->json);
     JsonWrite_Key(&call->answer->json, DC_STR("success"));
-    JsonWrite_String(&call->answer->json, DcStr_Make(text, done.length + sizeof(suffix) - 1));
+    JsonWrite_String(&call->answer->json, DcStr_Make(text, fileAddress.length + sizeof(suffix) - 1));
     JsonWrite_ObjectEnd(&call->answer->json);
     JsonWrite_ArrayEnd(&call->answer->json);
 }
