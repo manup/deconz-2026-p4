@@ -428,3 +428,27 @@ int Http_ListHas(DcStr list, DcStr token)
 
     return 0;
 }
+
+int Http_QueryValue(DcStr query, DcStr name, DcStr *value)
+{
+    DcStr rest = query;
+    DcStr pair;
+    DcStr key;
+
+    while (DcStr_Split(&rest, '&', &pair))
+    {
+        (void)DcStr_Split(&pair, '=', &key);
+
+        if (!DcStr_Equal(key, name))
+            continue;
+
+        *value = DcStr_Make(key.text + key.length, 0);
+
+        if (pair.text)
+            *value = pair;
+
+        return 1;
+    }
+
+    return 0;
+}

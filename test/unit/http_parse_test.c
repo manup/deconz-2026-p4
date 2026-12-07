@@ -122,6 +122,26 @@ static void testUpgradeAndFields(void)
           "a list's tokens");
 }
 
+static void testQuery(void)
+{
+    DcStr value;
+
+    CHECK(Http_QueryValue(DC_STR("style=cute"), DC_STR("style"), &value) && testIs(value, "cute"), "a query's one parameter");
+    CHECK(Http_QueryValue(DC_STR("a=1&style=cute&style=x"), DC_STR("style"), &value) && testIs(value, "cute"),
+          "the first of its name among others");
+    CHECK(Http_QueryValue(DC_STR("style=a=b"), DC_STR("style"), &value) && testIs(value, "a=b"), "its value up to the next &");
+    CHECK(Http_QueryValue(DC_STR("x&style"), DC_STR("style"), &value) && value.length == 0 && value.text != 0 &&
+              Http_QueryValue(DC_STR("style=&a=1"), DC_STR("style"), &value) && value.length == 0,
+          "a name alone or of no value: found, empty");
+    CHECK(Http_QueryValue(DC_STR("st%79le=cute"), DC_STR("style"), &value) == 0 &&
+              Http_QueryValue(DC_STR("style=%63ute"), DC_STR("style"), &value) && testIs(value, "%63ute"),
+          "as written, nothing decoded");
+    CHECK(!Http_QueryValue(DC_STR("styles=cute&Style=x"), DC_STR("style"), &value) &&
+              !Http_QueryValue(DC_STR(""), DC_STR("style"), &value) &&
+              !Http_QueryValue(DcStr_Make(0, 0), DC_STR("style"), &value),
+          "a longer name, another case, an empty query, none: not found");
+}
+
 static void testLimits(void)
 {
     static char head[HTTP_HEAD_MAX + 64];
@@ -188,6 +208,7 @@ int main(void)
     testRefusals();
     testBody();
     testUpgradeAndFields();
+    testQuery();
     testLimits();
     testAnswer();
     return Harness_Finish("http_parse");

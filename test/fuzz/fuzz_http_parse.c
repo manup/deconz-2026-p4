@@ -13,7 +13,8 @@
    Held: it reads nothing past the octets given (the sanitizers see a copy of exactly
    that size); a head read whole has every view within it and its length within the
    input; any shorter part of that input is a head to wait for, and any longer one the
-   same head: a head that comes in pieces is read as it is whole. Half the inputs are
+   same head: a head that comes in pieces is read as it is whole. A query's parameter
+   found is a value inside the query, of no "&". Half the inputs are
    heads made of real pieces, some of them damaged, so replay reaches a whole head. */
 
 #include <stdlib.h>
@@ -30,7 +31,9 @@ static uint32_t fuzzMake(const uint8_t *data, uint32_t size)
 {
     static const char *const firsts[] = {"GET / HTTP/1.1", "GET /stats?x=1 HTTP/1.1", "HEAD /js/main.js HTTP/1.0",
                                          "POST /api HTTP/1.1", "OPTIONS * HTTP/1.1", "GET http://h:3700/a HTTP/1.1",
-                                         "\r\nGET / HTTP/1.1", "BREW / HTTP/1.1", "GET / HTTP/2.0"};
+                                         "\r\nGET / HTTP/1.1", "BREW / HTTP/1.1", "GET / HTTP/2.0",
+                                         "GET /a/b?style=cute HTTP/1.1", "PUT /a/b?x&style=&style=t HTTP/1.1",
+                                         "GET /a?style HTTP/1.1"};
     static const char *const fields[] = {"Host: p4", "Content-Length: 12", "Content-Length: 13", "Transfer-Encoding: chunked",
                                          "Transfer-Encoding: gzip", "Connection: close", "Connection: keep-alive, Upgrade",
                                          "Upgrade: websocket", "Expect: 100-continue", "X-Forwarded-For: 10.0.0.1"};
@@ -101,6 +104,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     uint32_t cut;
     HttpParse whole;
     HttpParse part;
+    DcStr value;
     uint32_t i;
 
     if (size < 2 || size > HTTP_HEAD_MAX + 16)
@@ -139,6 +143,12 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         }
 
         FUZZ_REQUIRE(!(s_whole.isChunked && s_whole.hasContentLength));
+
+        if (Http_QueryValue(s_whole.query, DC_STR("style"), &value))
+        {
+            FUZZ_REQUIRE(value.text >= s_whole.query.text && value.text + value.length <= s_whole.query.text + s_whole.query.length);
+            FUZZ_REQUIRE(memchr(value.text, '&', value.length) == 0);
+        }
 
         /* a cut in the head: wait for more; a cut past it: the same head */
         cut = (uint32_t)data[0] % s_whole.headLength;
