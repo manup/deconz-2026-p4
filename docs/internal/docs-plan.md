@@ -61,7 +61,7 @@ The owner, 2026-11-25, on contributions: "its a prototype, no contribution but o
 source". The README says so.
 
 A page may run the web app's own script: `formats/graphics.md` plays its figures with
-`webapp/js/grph-figures.js` (`graphics-plan.md` §15), and `api/graphics.md` plays the library's
+`webapp/js/grph-figures.js`, and `api/graphics.md` plays the library's
 devices on their own, as a grid. suckless-docs' build copies what a
 page's raw HTML names by `src` or a `<link>`'s `href`, from outside `docs/` too, into
 `_repo/`, and its workflow publishes on every push to main (2026-12-01).
@@ -82,7 +82,8 @@ graphics were meant for the formats/graphics.html page to better see the capabil
 like many of the new graphics on the other pages, only the wording has suffered a bit which is
 unfortunate also sequence diagram animations are too distracting." So the other pages keep their
 new figures, a sequence is still, and their prose is set right again: plain, whole sentences
-before brevity. The format page's examples are `graphics-plan.md` §15's.
+before brevity. The format page's examples stay as they are: each part of the format a reader
+can play, and the library's devices.
 
 ## 3. Steps
 

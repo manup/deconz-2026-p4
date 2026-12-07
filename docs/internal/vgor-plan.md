@@ -3,8 +3,15 @@
 vgor, a vector graphics object renderer, is the program an agent uses to make a graphic: a
 floor plan or a device's picture, in the format that `docs/formats/graphics.md` specifies.
 It checks a file, compiles the text form to a file and back, and renders a picture of a
-file. It has no networking: an agent uploads a file with `curl` (§1). What the owner
-decided about it, and why, is in `graphics-plan.md` §20.
+file. It has no networking: an agent uploads a file with `curl` (§1).
+
+The owner, 2026-12-03: the tools that needed Node are "build in C using the platform layer
+but as separate tools", with "proper documentation"; in a directory of their own, "to not
+be mixed too much with the other p4 code, except reuse of platform abstraction", with a
+"professionell architecture to be maintainable"; named vgor, "vector graphics object
+renderer", for the tools alone, the format and `grph.js` keeping their names; their copyright
+"dresden elektronik", the parts taken from the owner's `../vg` rewritten to this tree's rules;
+the font Inter ("either Inter or Satoshi is good"), its licence shipped beside it.
 
 **After reading** you know vgor's parts and what each may use, where its memory comes from,
 how it is held to the browser's reader and painter, what its font is, how it is tested, and the order it is
@@ -56,7 +63,9 @@ abstraction files no need for tight coupling".
 - **Vendored, built by vgor itself:** CJ, from `vendor/cj/cj.c` alone. p4's `cj` target also
   compiles `src/json/cj_ex.c`, so vgor doesn't link it.
 - **Not linked:** any other part of `src/`, and `test/harness`. The gateway's
-  `graphics_check` stays separate from vgor's reader (`graphics-plan.md` §20).
+  `graphics_check` stays separate from vgor's reader (the owner, 2026-12-03: "I don't think
+  we need to make it dependend, the only thing that the tool will reuse is some platform
+  abstraction files").
 - **Shared as data:** the library's files in `graphics/`, and the format's conformance
   cases (§5), which the browser's suites read too.
 

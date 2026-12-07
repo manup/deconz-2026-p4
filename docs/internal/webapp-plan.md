@@ -162,7 +162,7 @@ webapp/
   js/plan.js        pure but its stream: a plan's bindings, its files asked at once and
                     kept by name and style, a resource's inputs, whether a device answers,
                     an event's calls, deCONZ v2's changes, the lights and sensors added and
-                    deleted (graphics-plan.md)
+                    deleted
   js/places.js      pure: a device's one place, the map's and the plan's; the mark of a
                     device the plan's file has none for, by its type, and the devices not
                     on the plan
@@ -170,16 +170,16 @@ webapp/
                     put through the REST API it is given
   js/row-drag.js    pure: a row of the devices not on the plan dragged onto it, step by step
   js/grph.js, grph-pose.js, grph-paint.js
-                    a graphic's file, its pose, its painting on a canvas (graphics-plan.md)
+                    a graphic's file, its pose, its painting on a canvas (docs/formats/graphics.md)
   js/camera.js      pure: where the Plan page sees its plan from, what a pinch, a wheel, a
-                    drag or a key does to it (graphics-plan.md)
+                    drag or a key does to it
   js/theme.js       pure: the theme shown, the one switched to or the system's
   js/theme-early.js a classic script in the head: the theme switched to and the colour
                     theme's stylesheet, set before the page is drawn
   js/colour.js      pure: a colour in OKLab and back, two colours' distance
   js/colour-themes.js
                     pure: a colour theme file resolved to each mode's tokens, its materials
-                    made, its stylesheet, the roles too alike (graphics-plan.md)
+                    made, its stylesheet, the roles too alike
   themes/*.json     the colour themes, Clear the page as css/app.css has it
   js/route.js       pure: the address to a page ("#/devices", what follows its own),
                     the digit keys to a page
@@ -259,7 +259,7 @@ it in headless Chrome, light, dark and at 375 px, each page named by its address
   line's minute is kept; back, forward and a bookmark work, and the address leaves
   room for what is a page's own (`#/devices/<ieee>`, a device's). The masthead, the
   tabs and the tools are on every page. Map holds the network map; Plan a floor plan
-  with its devices moving with their state (`graphics-plan.md`); Devices the table,
+  with its devices moving with their state; Devices the table,
   as wide as the page, its heading above it; Stats the status line, the APS line, the
   memory and the counters. The tabs
   are links, the page shown marked `aria-current`, a title and nothing beside it (the
@@ -348,11 +348,15 @@ brings its page.
   sliders for brightness and colour temperature where its sub-device is offered those
   commands; opening the network for joining in the status line, on every page, with the
   seconds it stays open (since 2026-11-26 in the tab bar, above). A device's page of every item stays for later.
-- **Colour themes, a trial** (2026-12-04, `graphics-plan.md` §21): a pill beside the light
+- **Colour themes, a trial** (2026-12-04): a pill beside the light
   and dark switch lists the themes of `themes/`, Clear until another is chosen, kept in the
   browser (`p4.colourTheme`, its stylesheet `p4.colourTheme.css`); one chosen is set at once
   as an adopted stylesheet, which the page's policy allows, and `data-colour-theme` on the
-  root tells the plan and the map to read their colours again.
+  root tells the plan and the map to read their colours again. A theme may name a drawing
+  style: `graphics/styles/<style>/<kind>/<name>` stands in for the library's file of that
+  name, a file it lacks the library's, each keeping what binds and moves
+  (`test/styles.test.js`); the Plan page asks its files with `?style=`, which p4 doesn't
+  serve yet.
 - **Light and dark** (the owner, 2026-11-24: "can you also add a dark-/light mode switch
   (with the typical moon/sun symbol)"): the system's setting until the masthead's switch
   is pressed, then the theme switched to, kept in the browser (`p4.theme`); the switch
