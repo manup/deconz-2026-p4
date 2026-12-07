@@ -145,6 +145,27 @@ DcStatus Pl_FileRemove(const char *path)
     return DC_ERR_UNSUPPORTED;
 }
 
+DcStatus Pl_RealPath(const char *path, char *out, uint32_t cap)
+{
+    (void)path;
+
+    if (cap > 0)
+        out[0] = '\0';
+
+    return DC_ERR_UNSUPPORTED;
+}
+
+DcStatus Pl_FileOpenRegular(PlFile *file, const char *path, PlFileInfo *info)
+{
+    (void)path;
+    file->handle = -1;
+    info->kind = PL_FILE_OTHER;
+    info->size = 0;
+    info->modifiedNs = 0;
+    info->id = 0;
+    return DC_ERR_UNSUPPORTED;
+}
+
 DcStatus Pl_DirOpen(PlDir *dir, const char *path)
 {
     (void)path;

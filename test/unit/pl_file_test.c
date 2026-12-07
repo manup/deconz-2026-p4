@@ -10,8 +10,9 @@
 
 /* src/platform's files in pieces: one made new, written, synced, its size told and read
    back; one there already refused; renamed over another, removed,
-   and what is not there told so. Its files in the directory the suite is given, made
-   fresh. */
+   and what is not there told so. A path resolved to its real one; a regular file opened
+   with its size, change time and number, a directory refused as one. Its files in the
+   directory the suite is given, made fresh. */
 
 #include <string.h>
 #include "harness.h"
@@ -63,6 +64,40 @@ static void testRenameRemove(void)
     CHECK(Pl_FileOpen(&none, s_b) == DC_ERR_NOT_FOUND && none.handle == -1, "a file not there is not opened");
 }
 
+static void testRealRegular(const char *dir)
+{
+    char real[PL_PATH_MAX];
+    char again[PL_PATH_MAX];
+    char roundabout[PL_PATH_MAX];
+    PlFileInfo info;
+    PlFileInfo replaced;
+    PlFile file;
+
+    CHECK(Pl_RealPath(dir, real, sizeof(real)) == DC_OK && real[0] == '/', "a directory's real path, absolute");
+    CHECK(Pl_PathJoin(roundabout, sizeof(roundabout), dir, "sub") == DC_OK && Pl_MakeDirs(roundabout) == DC_OK &&
+              Pl_PathJoin(roundabout, sizeof(roundabout), dir, "./sub/..") == DC_OK,
+          "a path to it the long way round");
+    CHECK(Pl_RealPath(roundabout, again, sizeof(again)) == DC_OK && strcmp(again, real) == 0,
+          "the same real path, its . and .. resolved");
+    CHECK(Pl_RealPath(s_b, again, sizeof(again)) == DC_ERR_NOT_FOUND && again[0] == '\0', "nothing there: not found");
+    CHECK(Pl_RealPath(dir, again, 4) == DC_ERR_NO_SPACE && again[0] == '\0', "one too long for its room refused");
+
+    CHECK(Pl_WriteFile(s_b, (const uint8_t *)"twelve octet", 12, 0) == DC_OK, "a file to open");
+    CHECK(Pl_FileOpenRegular(&file, s_b, &info) == DC_OK && file.handle >= 0 && info.kind == PL_FILE_REGULAR &&
+              info.size == 12 && info.modifiedNs > 0,
+          "a regular file opened, its size and change time told");
+    Pl_FileClose(&file);
+    CHECK(Pl_WriteFile(s_b, (const uint8_t *)"twelve octet", 12, 0) == DC_OK &&
+              Pl_FileOpenRegular(&file, s_b, &replaced) == DC_OK && replaced.id != info.id,
+          "a file put in its place has another number");
+    Pl_FileClose(&file);
+    CHECK(Pl_FileOpenRegular(&file, dir, &info) == DC_ERR_INVALID && file.handle == -1 &&
+              info.kind == PL_FILE_DIRECTORY,
+          "a directory is not opened, told as one");
+    CHECK(Pl_FileRemove(s_b) == DC_OK && Pl_FileOpenRegular(&file, s_b, &info) == DC_ERR_NOT_FOUND && file.handle == -1,
+          "nothing there is not opened");
+}
+
 int main(int argc, char **argv)
 {
     CHECK(argc == 2 && Pl_MakeDirs(argv[1]) == DC_OK, "a directory of its own");
@@ -71,6 +106,7 @@ int main(int argc, char **argv)
     {
         testWriteRead();
         testRenameRemove();
+        testRealRegular(argv[1]);
     }
     return Harness_Finish("pl_file");
 }

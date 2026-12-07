@@ -121,6 +121,29 @@ DcStatus Pl_FileRename(const char *from, const char *to);
 /* The file at path removed; DC_ERR_NOT_FOUND when none is there, DC_ERR_IO when it cannot be. */
 DcStatus Pl_FileRemove(const char *path);
 
+typedef enum PlFileKind
+{
+    PL_FILE_REGULAR = 0,
+    PL_FILE_DIRECTORY = 1,
+    PL_FILE_OTHER = 2               /* a pipe, a device, a socket */
+} PlFileKind;
+
+typedef struct PlFileInfo
+{
+    PlFileKind kind;
+    uint64_t size;
+    uint64_t modifiedNs;            /* nanoseconds since 1970 */
+    uint64_t id;                    /* its number on its file system: a file put in its place has another */
+} PlFileInfo;
+
+/* path absolute, every link, "." and ".." in it resolved: DC_ERR_NOT_FOUND when nothing is
+   there, DC_ERR_NO_SPACE, out empty, when it does not fit cap. */
+DcStatus Pl_RealPath(const char *path, char *out, uint32_t cap);
+/* The file at path to read when it is a regular one, a link at its end not followed and a
+   pipe never waited on: DC_OK with its info; DC_ERR_INVALID, nothing left open, for any
+   other kind, info's kind saying which; DC_ERR_NOT_FOUND when nothing can be opened. */
+DcStatus Pl_FileOpenRegular(PlFile *file, const char *path, PlFileInfo *info);
+
 /* Numbers for the DDF JavaScript, the C library's behind this layer
    (pl_math.c, the same on every platform). Decimal text is read and written in the C
    locale: this program never calls setlocale. */

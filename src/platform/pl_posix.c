@@ -8,12 +8,15 @@
  *
  */
 
+/* O_NOFOLLOW is POSIX's, but macOS shows it only beside its own names */
 #define _POSIX_C_SOURCE 200809L
+#define _DARWIN_C_SOURCE
 
 #include <dirent.h>
 #include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <pthread.h>
 #include <signal.h>
 #include <stdio.h>
@@ -487,6 +490,84 @@ DcStatus Pl_FileRemove(const char *path)
         return DC_ERR_NOT_FOUND;
 
     return DC_ERR_IO;
+}
+
+static void plFileInfo(const struct stat *st, PlFileInfo *info)
+{
+    info->kind = PL_FILE_OTHER;
+
+    if (S_ISREG(st->st_mode))
+        info->kind = PL_FILE_REGULAR;
+    else if (S_ISDIR(st->st_mode))
+        info->kind = PL_FILE_DIRECTORY;
+
+    info->size = (uint64_t)st->st_size;
+    info->id = (uint64_t)st->st_ino;
+#if defined(__APPLE__)
+    info->modifiedNs = (uint64_t)st->st_mtimespec.tv_sec * 1000000000u + (uint64_t)st->st_mtimespec.tv_nsec;
+#else
+    info->modifiedNs = (uint64_t)st->st_mtim.tv_sec * 1000000000u + (uint64_t)st->st_mtim.tv_nsec;
+#endif
+}
+
+DcStatus Pl_RealPath(const char *path, char *out, uint32_t cap)
+{
+    char real[PATH_MAX];
+    size_t len;
+
+    if (cap > 0)
+        out[0] = '\0';
+
+    if (!realpath(path, real))
+        return DC_ERR_NOT_FOUND;
+
+    len = strlen(real);
+
+    if (len >= cap)
+        return DC_ERR_NO_SPACE;
+
+    memcpy(out, real, len + 1);
+    return DC_OK;
+}
+
+DcStatus Pl_FileOpenRegular(PlFile *file, const char *path, PlFileInfo *info)
+{
+    struct stat st;
+    int fd;
+
+    file->handle = -1;
+    memset(info, 0, sizeof(*info));
+
+    if (lstat(path, &st) != 0)
+        return DC_ERR_NOT_FOUND;
+
+    plFileInfo(&st, info);
+
+    if (info->kind != PL_FILE_REGULAR)
+        return DC_ERR_INVALID;
+
+    fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+
+    if (fd < 0)
+        return DC_ERR_NOT_FOUND;
+
+    /* the file may have been replaced since lstat: what was opened is what counts */
+    if (fstat(fd, &st) != 0)
+    {
+        close(fd);
+        return DC_ERR_NOT_FOUND;
+    }
+
+    plFileInfo(&st, info);
+
+    if (info->kind != PL_FILE_REGULAR)
+    {
+        close(fd);
+        return DC_ERR_INVALID;
+    }
+
+    file->handle = fd;
+    return DC_OK;
 }
 
 DcStatus Pl_LibraryOpen(PlLibrary *out, const char *path)
