@@ -16,10 +16,11 @@ on the REST API's port, which answers in legacy's shape beside them. From a root
 suite writes it serves a file by its type, a directory's index and an edit at once with
 a new tag, and never a file outside the root, through a link or a path's .., a hidden
 one, a listing, a pipe or a file past its size; /stats, /description.xml and /api stay
-its own though the root holds files of their names. Without a root it warns, answers a
-page 404 and the REST API all the same. A kept device's place on the
-map, put by PUT …/position, is in zll.db's device_gui after the stop and read back by the
-next run; and a kept device deleted by DELETE /devices/<uniqueid> leaves no row behind.
+its own though the root holds files of their names, asked for in any case or escaped.
+Without a root, or with one that holds the data directory, it warns, answers a page 404
+and the REST API all the same. A kept device's place on the map, put by PUT …/position,
+is in zll.db's device_gui after the stop and read back by the next run; and a kept device
+deleted by DELETE /devices/<uniqueid> leaves no row behind.
 
 Every run that starts the process names a data directory of the suite's own, --dev=none,
 and its web app and graphic files: the process never touches the bench's zll.db, an RCP
@@ -502,7 +503,8 @@ def check_root_files(port, root):
     if raw_get(port, "/edge.bin", "HEAD")[1].get("content-length") != str(FILE_BYTES_MAX):
         failed.append("/edge.bin: not its length")
 
-    for target in ("/stats", "/description.xml", "/api/config"):
+    for target in ("/stats", "/description.xml", "/api/config", "/Stats", "/stat%73", "/Description.xml",
+                   "/description%2Exml", "/API/config", "/%61pi/config", "/api%2Fconfig"):
         if b"shadowed" in raw_get(port, target)[2]:
             failed.append(f"{target}: the root's file, not p4's own")
 
@@ -539,7 +541,8 @@ def check_root(executable, scratch):
 
 
 def check_no_root(executable, scratch):
-    """A root not there: warned of by its option, a page 404, the REST API all the same."""
+    """A root not there, and one holding the data directory: warned of by its option, a page
+    404, the REST API all the same."""
     shutil.rmtree(scratch, ignore_errors=True)
     lines = []
     result = run_until_stopped(executable, scratch, free_port(),
@@ -553,6 +556,16 @@ def check_no_root(executable, scratch):
 
     if not any("no web app in " in line and "name one with --http-root" in line for line in lines):
         print("no warning naming --http-root")
+        return 1
+
+    # a root that holds the data directory would serve zll.db: not served at all
+    lines = []
+    result = run_until_stopped(executable, scratch, free_port(),
+                               lambda port: (raw_get(port, "/zll.db")[0], raw_get(port, "/api/config")[0]),
+                               pathlib.Path(scratch).parent, lines)
+
+    if result != (404, 200) or not any("which holds the data directory" in line for line in lines):
+        print(f"a root holding the data directory: {result}")
         return 1
 
     return 0

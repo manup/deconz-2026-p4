@@ -137,13 +137,15 @@ the source audit learns to refuse those field names in `src/webapp/`.
   `<prefix>/share/deconz-p4`), its suites left out. None there: a warning naming the option,
   a page's path 404, the REST API as ever.
 - **p4's own paths first**: `/stats`, `/description.xml`, and `/api` with every path under
-  it are never a file's, nor is a WebSocket's upgrade. `/` is `index.html`, and so is a
+  it are never a file's, asked for in any case or escaped, nor is a WebSocket's upgrade. `/` is `index.html`, and so is a
   directory's path; no directory is listed.
 - **Contained** (`http_root.c`): the path decoded once; `..`, `.`, a segment starting with a
   dot, an empty one but a last, a backslash, a colon, NUL and every control octet refused;
   a file whose real path, its links resolved, leaves the root's real path, or has a segment
-  there starting with a dot, not served. Only a regular file is opened, never a pipe, and
-  at most 64 MiB of it (`HTTP_ROOT_FILE_BYTES_MAX`).
+  there starting with a dot, not served, and that checked again on the file opened, so a
+  directory turned into a link meanwhile leads nowhere. Only a regular file is opened,
+  never a pipe, and at most 64 MiB of it (`HTTP_ROOT_FILE_BYTES_MAX`). A root that holds
+  the data directory, where zll.db and its keys lie, is not served.
 - **Read on every request**, on the io thread, and sent in pieces as a handler's file is,
   so an edit shows at the next reload. Answered with `Cache-Control: no-cache` and an ETag
   of the file's number, change time and size, so a reload is a 304 until the file changes

@@ -22,6 +22,7 @@ p4 reads each file when the browser asks for it, so an edit shows on the next re
 - A file by its extension: `.html`, `.css`, `.js` and `.mjs`, `.json`, `.map`, `.webmanifest`, `.txt`, `.svg`, `.png`, `.jpg`, `.gif`, `.webp`, `.ico`, `.woff`, `.woff2` and `.wasm`. Anything else comes as `application/octet-stream`.
 - Files of up to 64 MiB.
 - Never a file whose name or directory starts with a dot, nor one outside the directory, also not through a link.
+- Nothing at all from a directory that holds p4's data directory, where `zll.db` lies.
 
 Every file comes with `Cache-Control: no-cache` and an ETag, so a reload asks again but gets a short 304 while the file is unchanged.
 
@@ -29,7 +30,7 @@ The page runs under p4's Content-Security-Policy: every script, stylesheet, font
 
 ## What stays p4's
 
-These paths are p4's whatever the directory holds, so give no file their names:
+These paths are p4's whatever the directory holds, in any case, so give no file or directory their names:
 
 - `/api` and every path under it: the REST API and its event stream.
 - `/stats`: a snapshot of the process, which the shipped app's Stats page reads.

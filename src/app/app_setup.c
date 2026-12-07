@@ -187,17 +187,45 @@ static void appGraphics(const AppArgs *args, AppSetup *setup)
         setup->graphicsUploads[0] = '\0';
 }
 
+/* 1 when the data directory lies in dir, where every file of it, zll.db's keys among them,
+   would be served. */
+static int appHoldsData(const char *dir, const AppSetup *setup)
+{
+    char real[APP_PATH_MAX];
+    char data[APP_PATH_MAX];
+    DcStr root;
+    DcStr inner;
+
+    if (Pl_RealPath(dir, real, sizeof(real)) != DC_OK || Pl_RealPath(setup->appdata, data, sizeof(data)) != DC_OK)
+        return 0;
+
+    root = DcStr_Bounded(real, sizeof(real));
+    inner = DcStr_Bounded(data, sizeof(data));
+
+    if (!DcStr_StartsWith(inner, root))
+        return 0;
+
+    return root.length == 1 || inner.length == root.length || inner.text[root.length] == '/';
+}
+
 /* The web app's files: the directory named, or the one the program comes with, read on
-   every request. None there is no error: a page's path is 404, the REST API runs on. */
+   every request. None there is no error: a page's path is 404, the REST API runs on. One
+   that holds the data directory is not served. */
 static void appWebapp(const AppArgs *args, AppSetup *setup)
 {
     if (!appOwnDirectory(args->httpRoot, APP_WEBAPP_NAME, setup->webappRoot))
         setup->webappRoot[0] = '\0';
 
-    if (appIsDirectory(setup->webappRoot))
-        appLog(DC_LOG_LEVEL_INFO, "web app in ", setup->webappRoot, "");
-    else
+    if (!appIsDirectory(setup->webappRoot))
         appLog(DC_LOG_LEVEL_WARN, "no web app in ", setup->webappRoot, ": name one with --http-root");
+    else if (appHoldsData(setup->webappRoot, setup))
+    {
+        appLog(DC_LOG_LEVEL_WARN, "no web app served from ", setup->webappRoot,
+               ", which holds the data directory: name another with --http-root");
+        setup->webappRoot[0] = '\0';
+    }
+    else
+        appLog(DC_LOG_LEVEL_INFO, "web app in ", setup->webappRoot, "");
 }
 
 /* The DDF directories: the one named, or legacy's; none known is no error, devices are not matched. */
