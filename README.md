@@ -38,10 +38,10 @@ cmake --build build
 Run it with a directory of DDFs, such as `devices/` from [deconz-rest-plugin](https://github.com/dresden-elektronik/deconz-rest-plugin), and joining open for two minutes:
 
 ```sh
-./build/deconz --ddf-root=<dir> --permit-join=120
+./build/deconz --ddf-root=<dir> --http-root=webapp --permit-join=120
 ```
 
-It finds a ConBee by itself. Open http://localhost:8080 to see it running.
+It finds a ConBee by itself. Open http://localhost:8080 to see it running: `--http-root` names the web app's directory, the tree's `webapp/` until p4 is installed.
 
 It keeps its data where deCONZ v2 does, so it writes its devices into an installed deCONZ v2's `zll.db`. Quit deCONZ v2 first, or keep the data apart with `--appdata=<dir>`. `./build/deconz --help` lists every option.
 
