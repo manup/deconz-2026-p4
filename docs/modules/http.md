@@ -4,7 +4,7 @@
 
 The http module is p4's web server. It serves the web app and the REST API on one port, over HTTP/1.1 and WebSockets. It owns the sockets and the protocol. What a request means is up to the actor that answers it.
 
-![Three columns: the io thread on the left, the core thread on the right, and two highlighted pieces of memory between them. Clients outside the module talk HTTP/1.1 and WebSocket to http_actor on the io thread. http_actor runs one http_conn per connection and answers built-in files itself. Everything else crosses to a site's handler on the core thread, which is the stats actor for the web app and the REST actor for the API. Requests and answers cross as messages. A request's body goes over through a body slot, and answer and event bodies come back through the store, by id. The supervisor on the core thread starts and stops the module.](../images/http-overview.png)
+![Three columns: the io thread on the left, the core thread on the right, and two highlighted pieces of memory between them. Clients outside the module talk HTTP/1.1 and WebSocket to http_actor on the io thread. http_actor runs one http_conn per connection and answers a web root's files itself. Everything else crosses to a site's handler on the core thread, which is the stats actor for the web app and the REST actor for the API. Requests and answers cross as messages. A request's body goes over through a body slot, and answer and event bodies come back through the store, by id. The supervisor on the core thread starts and stops the module.](../images/http-overview.png)
 
 Handlers never touch a socket, and the io thread never runs a handler's code. The two threads share only the body slots and the store.
 
@@ -22,17 +22,19 @@ Handlers never touch a socket, and the io thread never runs a handler's code. Th
 
 **http_view** decides whether a request comes from this host.
 
-**http_files** finds a built-in file of the web app by its path.
+**http_root** finds the file a request names under a site's web root, a directory on disk, and keeps the request inside it. It decodes the path once, refuses `..`, hidden names and other tricks, follows links only as far as they stay inside the directory, and makes each file's ETag from its number on the disk, its change time and its size.
+
+**http_files** finds a file built into the program by its path, for the DDF layer's own files.
 
 ## Interface
 
-A **site** is a handler, its built-in files and the one path it takes. App setup describes three of them at start-up:
+A **site** is a handler, a web root, and the paths it takes. App setup describes three of them at start-up:
 
-- The **web app**: its built-in files, and the stats actor as its handler for `/stats` and the page's WebSocket.
-- The **REST API**: no files. The REST actor handles every path no other site takes.
+- The **web app**: its web root, the directory `--http-root` names, and the stats actor as its handler for `/stats` and the page's WebSocket.
+- The **REST API**: no root. The REST actor handles `/api` and every path under it, and every path no other site takes.
 - **Discovery**: the discovery actor, for `/description.xml`.
 
-A GET or HEAD of a built-in file gets the file. Anything else goes to the site whose path it is, and otherwise to the REST API.
+A site's own paths come first, so a file never hides `/api`, `/stats` or `/description.xml`. Then a GET or HEAD of a file of a web root gets the file, read from the disk as it is asked for. Anything else goes to the REST API.
 
 A **handler** gets requests and answers each one. While its WebSockets are open, it is told when it may send the next event. When it accepts a WebSocket, it puts the socket on a stream, and each event goes only to one stream's sockets. That is how the REST actor keeps the sockets that asked for its events apart from the rest.
 
@@ -50,9 +52,9 @@ The connection reads nothing while a request waits for its answer, so pipelined 
 
 ### A request's way
 
-A request for a built-in file is answered on the io thread. Every other request crosses to its handler on the core thread and comes back as an answer.
+A request for a file of a web root is answered on the io thread. Every other request crosses to its handler on the core thread and comes back as an answer.
 
-![A sequence with four lifelines: client, http actor on the io thread, store, and handler on the core thread. It is split into three framed cases. First, a built-in file: the client's GET is answered by the http actor alone, with a 200, or a 304 if the client already has the file. Second, any other request: the http actor lends a body slot and copies the body into it, then sends the handler a request with a tag, the slot and the path. The handler writes its answer's body into the store and gets an id back. It then answers with the tag, the slot, the status and the id, which gives the slot back. The http actor reads the body from the store piece by piece, sends it to the client, and lets it go once all of it is sent. Third, no answer in time: the client gets a 504, but the slot stays the handler's. Only the late answer, highlighted, frees the slot, and its body is let go unsent.](../images/http-request.png)
+![A sequence with four lifelines: client, http actor on the io thread, store, and handler on the core thread. It is split into three framed cases. First, a file of the web root: the client's GET is answered by the http actor alone, with a 200, or a 304 if the client already has the file. Second, any other request: the http actor lends a body slot and copies the body into it, then sends the handler a request with a tag, the slot and the path. The handler writes its answer's body into the store and gets an id back. It then answers with the tag, the slot, the status and the id, which gives the slot back. The http actor reads the body from the store piece by piece, sends it to the client, and lets it go once all of it is sent. Third, no answer in time: the client gets a 504, but the slot stays the handler's. Only the late answer, highlighted, frees the slot, and its body is let go unsent.](../images/http-request.png)
 
 Files never leave the io thread. Everything else crosses to the handler and back as two messages, while the bodies wait in the slot and the store. A WebSocket handshake goes the same way: the handler accepts it by answering 101.
 
@@ -95,7 +97,8 @@ An answer may also name a file in place of a body in the store. The http actor t
 - A write to the store that has begun must be committed, even with nothing in it. The store takes one writer at a time.
 - A body in the store is reached by its id, never by a pointer kept across calls, because freeing room moves the bodies.
 - Each body is let go exactly once: by the http actor once it is sent, or by the handler if its answer never got out.
-- The web app takes only its one exact path, so a new path for it ends up at the REST API unless the site is changed too.
+- The web app's handler takes only its one exact path, so a new path for it is a file of its root, or the REST API's, unless the site is changed too.
+- A request never reads outside a web root: http_root refuses a path that could leave it and a file whose real path does, through a link too. Loosening either check is a security hole.
 - A request counts as local only from the loopback address and without proxy forwarding headers. The REST actor hands out API keys to local requests without an unlock, so loosening this check is a security hole.
 
 ## Testing

@@ -141,7 +141,8 @@ needs, and is entered in `status.md` §3.
 - **Backup**: `POST /config/export`, `/import` and `/reset`, `POST /api/fileupload`, and
   `deCONZ.tar.gz` served. It holds the network's state, so it sits behind authorisation
   (`http-plan.md` §8).
-- `--http-root` with Phoscon's files, and phoscon.de's discovery (§6.1).
+- Phoscon's files from `--http-root`, with the session hash they need, and phoscon.de's
+  discovery (§6.1).
 - `/capabilities`, `/info/timezones`,
   `/userparameter`,
   and webhooks with `http_client` (`rules-plan.md` §5).
@@ -193,8 +194,9 @@ in deCONZ v2), the Qt GUI and its DDF editor, and `POST /config/update`, `/resta
 
 1. **The Phoscon App.** p4 serves its own page where deCONZ v2 serves Phoscon's files from
    `--http-root`. The owner, 2026-11-29: "The release will just contain our webapp not
-   phoscon app for now", so what only Phoscon's app uses, `--http-root`, the `vnd.ddel`
-   fields, `/userparameter` and phoscon.de's discovery, waits in §4.
+   phoscon app for now", so what only Phoscon's app uses, its session hash, the `vnd.ddel`
+   fields, `/userparameter` and phoscon.de's discovery, waits in §4. `--http-root` serves
+   p4's own web app or the user's (`webapp-plan.md` §4).
 Questions 2 to 4 decided 2026-11-29 at the owner's word, "please judge and decide on your
 own":
 

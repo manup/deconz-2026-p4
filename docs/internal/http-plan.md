@@ -108,9 +108,8 @@ About 7 MiB in all (2 MiB of connections, 4.5 MiB of slots), besides OpenSSL's o
   HTTPS port, and the ws port when `--ws-port` names one. Every one takes the WebSocket
   upgrade. deCONZ v2's options and their defaults are kept (`architecture.md` §7): `--http-port`,
   `--http-listen`, `--https-port`, `--https-cert`, `--https-key`, `--ws-port`,
-  `--allow-local`, and `--http-root`, accepted unused until it serves the user's own web
-  app (`webapp-plan.md` §4, 2026-12-07); the HTTP port's fallbacks
-  as deCONZ v2's. Without `--http-listen`, each port listens on IPv4 and IPv6 (§8).
+  `--allow-local`; the HTTP port's fallbacks as deCONZ v2's. `--http-root` names the web
+  app's directory, p4's own by default, the user's by the option (`webapp-plan.md` §4). Without `--http-listen`, each port listens on IPv4 and IPv6 (§8).
 - **TLS terminates in the http actor**, on the same connection as the plain one, with
   `tls.h` between the socket and the parser (`architecture.md` §6). No relay: an HTTPS client keeps
   its own address, and `wss://` on the HTTPS port works directly. No OpenSSL, no HTTPS,
@@ -133,10 +132,11 @@ About 7 MiB in all (2 MiB of connections, 4.5 MiB of slots), besides OpenSSL's o
 - **One port for the page, the API and the WebSocket**, as deCONZ v2's (the owner,
   2026-11-20: "ideally this could all run on the same port, webapp, rest api and
   websocket", then "it's good to just expose minimal ports"). Phoscon's web app is not
-  served (§8); p4's own page, the owner's live overview (`webapp-plan.md`), is a site
-  of the http actor beside the API's on the HTTP port. A request is a site's by its
-  path: a GET or HEAD of one of the page's files, its; `/stats`, a WebSocket's too, its
-  handler's; every other path, method and upgrade the API's, so a client's socket on
+  served (§8); p4's own web app (`webapp-plan.md`), or the user's from `--http-root`, is a
+  site of the http actor beside the API's on the HTTP port. A request is a site's by its
+  path: `/api` and every path under it the API's; `/stats`, a WebSocket's too, the page's
+  handler's; then a GET or HEAD of a file of the page's web root, read from the directory
+  on each request; every other path, method and upgrade the API's, so a client's socket on
   `/`, as Phoscon and Home Assistant open it, is the API's. Each answer carries its
   site's headers, the page's Content-Security-Policy or deCONZ v2's CORS origin, and
   each site's events go to its own sockets from slots of its own, so the snapshot and

@@ -6,7 +6,7 @@ The graphics module keeps the graphic files: floor plans and device pictures tha
 
 ![Four columns: the browser, the io thread, the core thread, and the files on disk. In the browser, the web app, whose grph.js draws a file and refuses the same files as the check. It talks HTTP to the http actor on the io thread, which passes /graphics on as messages to the REST actor on the core thread. The REST actor calls graphics_files, the library of names, sizes and SHA-1s, which feeds each file it reads in pieces to graphics_check, highlighted. The library scans, puts and removes files on disk: the shipped files under --graphics-root, which are never written, the uploads under the app data's graphics folder, and an upload's part file while its body comes, which the http actor writes once the REST actor took the request.](../images/graphics-overview.png)
 
-The REST actor keeps the library and calls it on the core thread, for `/graphics` ([the calls](../api/graphics.md)). `--graphics-root` names the files the program comes with, none by default.
+The REST actor keeps the library and calls it on the core thread, for `/graphics` ([the calls](../api/graphics.md)). `--graphics-root` names the files the program comes with, by default `graphics/` where an install puts them, beside the web app.
 
 ## Parts
 

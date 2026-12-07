@@ -91,12 +91,12 @@ thin (`stats_actor.c`), as the coding rules ask.
 ## 3. On the wire
 
 A site of the http actor on the HTTP port, 8080, beside the REST API's (`http-plan.md`
-§3), plain HTTP. Its routes are its
-files and `/stats`; every other path, method and upgrade is the API's:
+§3), plain HTTP. Its routes are `/stats` and the files of its web root, after `/api` and
+every path under it; every other path, method and upgrade is the API's:
 
 | Route | What |
 | --- | --- |
-| `GET /`, `GET /<file>` | the page's files, embedded in the program (§4) |
+| `GET /`, `GET /<file>` | the page's files, read from its web root (§4) |
 | `GET /stats` | one snapshot as JSON: status, regions, counters, devices |
 | `GET /stats` with `Upgrade: websocket` | the same snapshot as a text frame each second, live |
 
@@ -127,23 +127,32 @@ the source audit learns to refuse those field names in `src/webapp/`.
 
 ## 4. The files
 
-- **Embedded at build time**: a CMake script turns `webapp/` into a C table of
-  `{path, type, octets, length, etag}`, the ETag the file's SHA-1, computed by CMake.
-  The program needs no directory at run time, the io thread reads no file, and the
-  page is always the program's own. Answered with `Cache-Control: no-cache` and the
-  ETag, so a reload is a 304 until the program changes.
-- **A web app of the user's own** (the owner, 2026-12-07, in the README): "The provided web
-  app should be seen as an example [...] you create your own web app in whatever style and
-  complexity you like", served from `--http-root=<path>` by p4's HTTP server. So with
-  `--http-root` p4 serves that directory's files in place of the embedded ones; without it,
-  the embedded page. Planned, not built: the option is accepted and unused today.
-- **The shipped web app read as a user's is** (the owner, 2026-12-07: "it would also be good
-  then the shipped web app also isn't compiled from files but read same as a custom webapp
-  does"). So the page is not embedded any more: p4 reads the shipped web app from a
-  directory, as it reads `--http-root`'s, that directory the option's default. Planned, it
-  replaces "Embedded at build time" below once built.
-- **Content types** by extension: `.html`, `.css`, `.js` as `text/javascript`
-  (modules need it), `.svg`, `.json`. Anything else is not embedded: the script refuses.
+- **Read from a directory**, the user's own or the shipped one alike (the owner,
+  2026-12-07, in the README: "The provided web app should be seen as an example [...] you
+  create your own web app in whatever style and complexity you like [...] Point deCONZ via
+  `--http-root=<path>` to your custom static web app"; and "it would also be good then the
+  shipped web app also isn't compiled from files but read same as a custom webapp does").
+  `--http-root` names the directory; by default it is `webapp/` as an install puts it, in
+  the data directory the program is built for (`DECONZ_DATA_DIR`, by default
+  `<prefix>/share/deconz-p4`), its suites left out. None there: a warning naming the option,
+  a page's path 404, the REST API as ever.
+- **p4's own paths first**: `/stats`, `/description.xml`, and `/api` with every path under
+  it are never a file's, nor is a WebSocket's upgrade. `/` is `index.html`, and so is a
+  directory's path; no directory is listed.
+- **Contained** (`http_root.c`): the path decoded once; `..`, `.`, a segment starting with a
+  dot, an empty one but a last, a backslash, a colon, NUL and every control octet refused;
+  a file whose real path, its links resolved, leaves the root's real path, or has a segment
+  there starting with a dot, not served. Only a regular file is opened, never a pipe, and
+  at most 64 MiB of it (`HTTP_ROOT_FILE_BYTES_MAX`).
+- **Read on every request**, on the io thread, and sent in pieces as a handler's file is,
+  so an edit shows at the next reload. Answered with `Cache-Control: no-cache` and an ETag
+  of the file's number, change time and size, so a reload is a 304 until the file changes
+  and no file is read to make its tag. A file cut short while it is sent ends its
+  connection.
+- **Content types** by extension, of any case: `.html`, `.css`, `.js` and `.mjs` as
+  `text/javascript` (modules need it), `.json`, `.map`, `.webmanifest`, `.txt`, `.svg`,
+  `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.ico`, `.woff`, `.woff2`, `.wasm`; anything else
+  `application/octet-stream`, every one with `nosniff`.
 - **The page's own stylesheet**, `webapp/css/app.css`. The Phoscon design language
   is the inspiration, not a dependency (the owner,
   2026-11-18: it is still in development): nothing of it is vendored or served.
@@ -397,23 +406,27 @@ brings its page.
 | --- | --- | --- |
 | `--http-port` | 8080 | the REST API's port, the page's too; 0: neither on it |
 | `--http-listen` | every interface, IPv4 and IPv6 | the address it listens on |
+| `--http-root` | `webapp/` in the data directory | the web app's directory (§4) |
 
 `--webapp-port` and `--webapp-listen`, a port of the page's own besides, were removed
 2026-11-25 (the owner, 2026-11-25: "we don't need a --webapp-port, the legacy arguments are enough and we want to serve over one port anyway").
 
-A port that cannot be bound is logged and left out; p4 runs on. `--http-root` is to serve
-the user's own web app in place of the embedded one (§4), accepted and unused until then. `architecture.md` §7 gets
-both rows when they land.
+A port that cannot be bound is logged and left out; p4 runs on.
 
 ## 7. Tests
 
-- **unit**: a stats record and its JSON (`stats.c`), key order and every field; the
-  embedded table (types, ETags, a refused extension); the page's routes on the
-  pure connection machine (`http-plan.md` step 3): a file, a 304, a 404, a HEAD.
+- **unit**: a stats record and its JSON (`stats.c`), key order and every field; the web
+  root's path rule, its types and its files on a root the suite writes (`unit.http_root`,
+  `fuzz.http_root`); the page's routes on the pure connection machine (`http-plan.md`
+  step 3): a file, a 304, a 404, a HEAD.
 - **integration**: the http actor and the stats actor on loopback at a port the system
   picks: the page and a module fetched, `GET /stats` parsed by CJ, a WebSocket that has
   a snapshot within 1.5 s and the next a second later, its close given back
-  (`integration.process.webapp`); no answer from one owner shown as such.
+  (`integration.process.webapp`); no answer from one owner shown as such. A root the
+  suite writes: types, an index, an edit at once, and nothing through a link out, a
+  `..`, a hidden file, a pipe or past the size; p4's own paths though the root has their
+  names; no root, a warning and the API all the same (`integration.process.root`,
+  `.noroot`).
 - **webapp**: `node --test webapp/test/` (Node 26 on the bench), a suite of its own,
   skipped where no Node is found.
 - **audit**: the source audit reads `webapp/js/` too: no `innerHTML`, no `eval`, no URL
@@ -459,6 +472,8 @@ WebSocket after them, so the page polls `/stats` first.
    temperature sliders in the Devices table (the `on`, `off`, `bri` and `ct` commands),
    what they show the device's reports. On the bench, 8080 is opened beyond loopback only
    with the owner's yes, and the page on 3700 alone has no REST API.
+9. **Done 2026-12-07**: the web app read from `--http-root`, the shipped one installed
+   and read as a user's is (§4); built into the program no more.
 
 ## 9. For the owner
 

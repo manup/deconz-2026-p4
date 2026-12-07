@@ -239,7 +239,7 @@ of it comes from the compiled DDF; nothing is kept beside it.
 
 They cannot be deCONZ v2's: `--ddf-root` points at de_web's `devices`, which this tree never
 edits. In this tree (the owner, 2026-11-19: "this tree"): `devices/generic/commands/`,
-built into the program as the web app's files are (`cmake/embed_files.cmake`,
+built into the program (`cmake/embed_files.cmake`,
 `src/ddf/ddf_commands.h`), which needs no installing; then the user's,
 `<appdata>/devices/generic/commands/`, a file of the same id taking the built-in one's
 place. Both are read before the DDFs, and a sub-device's commands are looked up when a

@@ -14,7 +14,7 @@ deCONZ v2's features come: `layers-plan.md`.
 | Layer | Library | Holds |
 | --- | --- | --- |
 | app | `deconz_app` | the supervisor (`sup.c`, its pure state machine; `supervisor.c`, its actor), the options (`args.c`) and what they and their defaults settle (`app_setup.c`), and `main.c` in the executable |
-| webapp | `deconz_webapp` | the web app's page built into the program (`webapp_files.h`, made by `cmake/embed_files.cmake`); its stats actor (`stats_actor.c`), the http actor's handler, and the snapshot's JSON (`stats_json.c`, pure) (`webapp-plan.md`) |
+| webapp | `deconz_webapp` | the web app's stats actor (`stats_actor.c`), the http actor's handler, and the snapshot's JSON (`stats_json.c`, pure); its page is read from `--http-root` (`webapp-plan.md`) |
 | rest | `deconz_rest` | the REST API (`http-plan.md`): its router, which tells a key made from a resource of a key, its path split by `api_path` (`rest_route.c`, pure), deCONZ v2's answers and errors every resource gives, and one dispatch of a call api_path routes: its 404 or 405, a write carried out by api_write, a GET answered by the resource's own function from what the call reads, the core's state and the clocks at the call, the actor's (`rest_api.c`, pure), a module of each resource, the `/devices` one's calls answered from the model (`rest_devices_api.c`) and their JSON written (`rest_devices.c`, pure, its paths parsed too), deCONZ v2's keys (`rest_keys.c`, pure but for its reads and writes on the store's thread) and its actor (`rest_actor.c`), which checks the key, finds the resource by its name in its table and sends the answer from the store |
 | core | `deconz_core` | the core thread's actor (`core_actor.c`): it owns the model, turns the device layer with the network's messages and the time, and gives the model's events to who watches them; network 0's client |
 | api_write | `deconz_api_write` | every write of the REST API's but `/devices` as deCONZ v2 makes it, an address, a method and a body, a client's and a rule's or schedule's alike (`api_write.c` a rule's address and answers, `api_write_route.c` a route's write, a file a resource, pure): what it reads and the sink of the core's calls its effects go through in one inputs struct the core gives (`core_action.c`), deCONZ v2's answers and status given back for REST to write (`rules-plan.md` §6) |
@@ -29,7 +29,7 @@ deCONZ v2's features come: `layers-plan.md`.
 | zdp | `deconz_zdp` | the device profile's frames, made and read, bytes both ways (`zdp_codec.c`, pure) |
 | graphics | `deconz_graphics` | the graphic files (`docs/formats/graphics.md`): a file's structure checked as its octets are read, its SHA-1 beside it (`graphics_check.c`, pure); the library of the shipped root and the uploads, the drawing styles' files beside it, each file's size and SHA-1, an upload taken, put and removed (`graphics_files.c`), the REST actor's, on the core thread |
 | store | `deconz_store` | the database seam (`sql.c`, the only file that sees SQLite) and the store actor (`store.c`) |
-| http | `deconz_http` | HTTP/1.1 as RFC 9112 asks: the request head's reader (`http_parse.c`), the answer head's writer (`http_answer.c`), the connection machine (`http_conn.c`), all pure, a head held for its caller and a body streamed out among it; files built in (`http_files.c`); the http actor on the io thread (`http_actor.c`), a body a handler takes written to a file, an answer sent from one, and its messages (`http_msg.c`) |
+| http | `deconz_http` | HTTP/1.1 as RFC 9112 asks: the request head's reader (`http_parse.c`), the answer head's writer (`http_answer.c`), the connection machine (`http_conn.c`), all pure, a head held for its caller and a body streamed out among it; files built in (`http_files.c`); a web root's files, its path rule (`http_root.c`); the http actor on the io thread (`http_actor.c`), a site's root served from disk, a body a handler takes written to a file, an answer sent from one, and its messages (`http_msg.c`) |
 | runtime | `deconz_runtime` | the actor runtime (`rt.c`) and its stats protocol (`stats.h`: STATS_M_ASK and STATS_M_REPORT, each owner reporting on its own thread), the id registry (`rt_ids.h`), the timer actor (`timer.c`) and its table (`timer_table.c`), the lifecycle protocol every component speaks (`lifecycle.h`) |
 | tls | `deconz_tls` | TLS behind one interface over memory buffers, no socket of its own (`tls.h`, §6): OpenSSL 4 or 3 opened at run time, its functions looked up by name (`tls_openssl.c`); a server's context and sessions, a client's that check the server's certificate and host name, self-signed certificates as deCONZ v2 makes them |
 | log | `deconz_log` | the process log and its ring |
@@ -207,7 +207,13 @@ is up, so a simulated device can join before the REST API exists (the owner,
 2026-11-15: "feel free to do anything needed to proceed"); deCONZ v2 opens joining only
 through the API. `--http-port=<n>`, deCONZ v2's 8080 by default, 0 for none, and
 `--http-listen=<address>`, every IPv4 and IPv6 address by default, serve the REST API
-and the web app's page on one port, and `/description.xml`; `--upnp=<n>`, deCONZ v2's, 0
+and the web app's page on one port, and `/description.xml`. `--http-root=<dir>`, deCONZ
+v2's, names the web app's directory, read on every request: by default p4's own, `webapp/`
+in the data directory the program is built for (`DECONZ_DATA_DIR`, by default
+`<prefix>/share/deconz-p4`), where an install puts it; a user's own by the option
+(`webapp-plan.md` §4). `--graphics-root=<dir>` names the graphic files that come with the
+program, by default `graphics/` there. A directory not there is warned of by its option
+and p4 runs on. `--upnp=<n>`, deCONZ v2's, 0
 for no SSDP, which is off too when `--http-listen` is a loopback address (`http-plan.md` §3; the owner, 2026-11-20: "it's
 good to just expose minimal ports"). The page's port of its own, 3700 until then and
 `--webapp-port` after, is gone (the owner, 2026-11-25: "we don't need a --webapp-port, the legacy arguments are enough and we want to serve over one port anyway"). `--pan=<0xnnnn>`, p4's own as `--channel` is, names a new network's PAN, the stack drawing

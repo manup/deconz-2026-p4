@@ -102,7 +102,7 @@ def includes():
 def zerofill(rel, inc):
     """Every zero-filled static of one file and its size in octets, as the compiler lays it out."""
     cc = os.environ.get('CC', 'cc')
-    res = subprocess.run([cc, '-std=c99', '-S', '-o', '-', '-DDECONZ_VERSION="0"'] + inc +
+    res = subprocess.run([cc, '-std=c99', '-S', '-o', '-', '-DDECONZ_VERSION="0"', '-DDECONZ_DATA_DIR="0"'] + inc +
                          [os.path.join(figure.ROOT, rel)], capture_output=True, text=True)
     if res.returncode != 0:
         raise SystemExit('memory-map: %s does not compile:\n%s' % (rel, res.stderr[:2000]))

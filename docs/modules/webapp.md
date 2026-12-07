@@ -14,7 +14,7 @@ The page reads snapshots, which need no API key. It writes through the REST API 
 
 **stats_json** turns a snapshot into the JSON the page reads. Its test fixture is that shape, so a change on either side shows up there first.
 
-**webapp_files** is the page, built into the program from `webapp/`. A change to the page needs a rebuild.
+**The page** is `webapp/`, a directory of static files that an install copies next to the program. p4 reads it from `--http-root`, file by file as the browser asks, so an edit shows on the next reload. A web app of your own takes its place by the same option ([guide](../guides/custom-webapp.md)).
 
 **live** is the page's only link to the process. It keeps a WebSocket on `/stats` open, and falls back to polling when sockets can't get through, as behind some proxies.
 
@@ -26,7 +26,7 @@ The page reads snapshots, which need no API key. It writes through the REST API 
 
 ## Interface
 
-The page is a client of `/stats` and of the REST API, as the Overview shows. On the process side, the web app is the http actor's handler for `/stats`.
+The page is a client of `/stats` and of the REST API, as the Overview shows. On the process side, the web app is the http actor's handler for `/stats`, and its files are its site's web root.
 
 ## How it works
 
@@ -81,4 +81,5 @@ A hold ends in one of two ways: the device reports the value asked for, or no re
 - [devices API](../api/devices.md) and [config API](../api/config.md): the calls behind the controls and joining.
 - [model](model.md): where the devices and their values live.
 - [runtime](runtime.md): the actors and queues the stats actor runs on.
+- [Make your own web app](../guides/custom-webapp.md): a web app of your own in this one's place.
 - [webapp-plan](../internal/webapp-plan.md): the web app's plan.

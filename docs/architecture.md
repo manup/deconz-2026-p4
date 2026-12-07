@@ -20,7 +20,7 @@ Each module is a library that links only the modules below it.
 
 **rest** is the REST API. It runs on the core thread and reads the devices straight from the core actor, so there is no copy that can go out of date.
 
-**webapp** serves the web app. The page is built into the program, so there are no files to install.
+**webapp** feeds the web app its snapshots. The page itself is a directory of static files, read as it is asked for: p4's own, installed with the program, or one of your own named by `--http-root` ([guide](guides/custom-webapp.md)).
 
 **core** owns the devices. It holds the model, the device layer, zcl_server, group, schedule, rule and alarm, and it feeds them the network's messages and the time, so none of them has to deal with threads.
 
