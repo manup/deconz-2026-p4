@@ -17,7 +17,7 @@
    queue, so a message waits at most that long.
 
    Each connection is an HttpConn (http_conn.h); the actor reads and writes its socket.
-   A GET or HEAD of a file of a site's table is answered here, 304 when the client has
+   A GET or HEAD of a site's file is answered here, 304 when the client has
    it; any other GET or HEAD goes to its site's handler as HTTP_M_REQUEST (http_msg.h)
    with a body slot, the request's body in it. The answer's body is the handler's object
    in the store (HttpActor_Store, http_store.h), of any length, sent from there in pieces
@@ -46,9 +46,10 @@
 
    A site is a handler with its files, its policy and its paths; a listener serves one
    or more sites, so the web app and the REST API share one port.
-   Each request is a site's, by its path: a GET or HEAD of a file of a site's table;
-   else the site whose own path it is; else the one that takes every path no other
-   does, the REST API's, as legacy's port serves any path not a file. A WebSocket's
+   Each request is a site's, by its path: the site whose own path it is, or under whose
+   prefix it lies; else, for a GET or HEAD, one with a file of that name, in its table or
+   under its root, a root's sent from there in pieces; else the one that takes every path
+   no other does, the REST API's, as legacy's port serves any path not a file. A WebSocket's
    handshake is so too, its files left out: on the web app's path its, on any other
    the REST API's, as legacy upgrades on any path. A path no site takes is 404. Every
    answer carries its site's Content-Security-Policy. An API site's
@@ -78,6 +79,7 @@
 #include "pl_net.h"
 #include "http_conn.h"
 #include "http_files.h"
+#include "http_root.h"
 #include "http_store.h"
 
 #define HTTP_ACTOR_POLL_MS 5
@@ -107,8 +109,10 @@
 typedef struct HttpActorSite
 {
     const HttpFiles *files;         /* 0 for none; must outlive the actor */
+    const char *root;               /* a web root (http_root.h); 0 for none; must outlive the actor */
     am_actor_id handler;            /* what the files do not answer; 0: 404 */
     DcStr path;                     /* the one its handler takes; empty: every path no other site takes */
+    DcStr prefix;                   /* its handler's before any file: the prefix and every path under it; empty: none */
     DcStr securityPolicy;           /* empty: none; must outlive the actor */
     int isApi;                      /* every method to the handler, with legacy's CORS headers */
     uint32_t eventSlots;            /* its latest events' places, at most HTTP_ACTOR_EVENT_SLOTS, which 0
@@ -132,7 +136,7 @@ typedef struct HttpActorStats
     uint32_t accepted;
     uint32_t refusedFull;           /* connections closed at once: no room */
     uint32_t requests;
-    uint32_t files;                 /* answered from the table, 304s among them */
+    uint32_t files;                 /* answered from a site's root or table, 304s among them */
     uint32_t forwarded;
     uint32_t answerTimeouts;        /* 504 */
     uint32_t slotsBusy;             /* 503: no slot let go in HTTP_ACTOR_WAIT_MS */

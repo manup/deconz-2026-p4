@@ -58,11 +58,8 @@
                       "\"owner\":\"" TEST_KEY "\",\"recycle\":false,\"type\":\"Link\"}"
 #define TEST_POLICY "default-src 'self'"
 
-static const uint8_t s_index[] = "<!doctype html><title>p</title>";
-static const HttpFile s_rows[] = {
-    {"/index.html", 11, "text/html; charset=utf-8", s_index, sizeof(s_index) - 1, "\"i1\""},
-};
-static const HttpFiles s_files = {s_rows, 1};
+#define TEST_ROOT "rest_actor_test.root"
+#define TEST_INDEX "<!doctype html><title>p</title>"
 
 typedef struct Test
 {
@@ -258,15 +255,21 @@ static int testStart(const char *path)
     Pl_AddressParse("::1", 3, 0, &config.listeners[1]);
     config.listenerCount = 2;
     config.siteCount = 2;
-    config.sites[0].files = &s_files;
+    config.sites[0].root = TEST_ROOT;
     config.sites[0].handler = TEST_PROBE;
     config.sites[0].path = DC_STR("/stats");
     config.sites[0].securityPolicy = DC_STR(TEST_POLICY);
     config.sites[1].handler = RT_ACTOR_REST;
+    config.sites[1].prefix = DC_STR("/api");
     config.sites[1].isApi = 1;
     config.sites[1].eventSlots = 1;
     config.sites[1].takesFile = RestGraphicsApi_TakesFile;
     config.sites[1].fileBytesMax = GRAPHICS_FILE_BYTES_MAX;
+
+    if (Pl_MakeDirs(TEST_ROOT "/api") != DC_OK ||
+        Pl_WriteFile(TEST_ROOT "/index.html", (const uint8_t *)TEST_INDEX, sizeof(TEST_INDEX) - 1, 0) != DC_OK ||
+        Pl_WriteFile(TEST_ROOT "/api/config", (const uint8_t *)"shadowed", 8, 0) != DC_OK)
+        return 0;
 
     if (Rt_Init() != DC_OK)
         return 0;
@@ -709,6 +712,10 @@ static void testMerged(uint16_t port)
     CHECK(testIs(body, "HTTP/1.1 200", "<!doctype html><title>p</title>") &&
           strstr(s_reply, "Content-Security-Policy: " TEST_POLICY "\r\n") && !strstr(s_reply, "Access-Control-Allow-Origin"),
           "the page's file on the API's port: with its policy, no CORS origin");
+    body = testAsk("127.0.0.1", port, "GET /api/config HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && strstr(body, "\"bridgeid\"") && !strstr(body, "shadowed") &&
+              strstr(s_reply, "Access-Control-Allow-Origin: *\r\n"),
+          "a path under /api the API's, though the page's root has a file of its name");
     body = testAsk("127.0.0.1", port, "GET /stats HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 200", "{\"page\":true}") && strstr(s_reply, "Content-Security-Policy: ") &&
           !strstr(s_reply, "Access-Control-Allow-Origin"),

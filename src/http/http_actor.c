@@ -520,6 +520,30 @@ static int httpIsNotModified(const HttpClient *client, DcStr etag)
            Http_ListHas(given, etag);
 }
 
+/* head as a 304, of no body, for a request that names its etag. */
+static void httpAnswerNotModified(HttpClient *client, HttpAnswer *head, uint64_t nowMs)
+{
+    head->status = 304;
+    head->contentType = DC_STR("");
+    HttpConn_Answer(&client->conn, head, 0, nowMs);
+}
+
+/* The client's file, open, sent as head's body of length octets, in pieces; closed once
+   sent, at once for a HEAD; a head that cannot be written loses the connection. */
+static void httpSendFile(HttpClient *client, HttpAnswer *head, uint64_t length, uint64_t nowMs)
+{
+    s_http.stats.filesOpen++;
+    client->isSendingFile = 1;
+    client->fileOffset = 0;
+    head->contentLength = length;
+
+    if (HttpConn_AnswerPieced(&client->conn, head, nowMs) != DC_OK)
+        HttpConn_Lost(&client->conn);
+
+    if (!HttpConn_HoldsBody(&client->conn))
+        httpCloseSentFile(client);
+}
+
 static void httpAnswerFile(HttpClient *client, const HttpFile *file, uint64_t nowMs)
 {
     HttpAnswer answer;
@@ -545,6 +569,33 @@ static void httpAnswerFile(HttpClient *client, const HttpFile *file, uint64_t no
     answer.fieldCount = 1;
     httpSiteFields(client, &answer);
     HttpConn_Answer(&client->conn, &answer, file->octets, nowMs);
+}
+
+/* A file of a site's root, opened by the lookup: 304 when the request names its tag, else
+   sent from it. */
+static void httpAnswerRootFile(HttpClient *client, HttpRootFile *found, uint64_t nowMs)
+{
+    HttpAnswer head;
+
+    s_http.stats.files++;
+    HttpAnswer_Init(&head, 200, 1);
+    head.etag = DcStr_Make(found->etag, found->etagLength);
+    head.cacheControl = DC_STR("no-cache");
+    head.contentType = found->type;
+    head.fields[0].name = DC_STR("X-Content-Type-Options");
+    head.fields[0].value = DC_STR("nosniff");
+    head.fieldCount = 1;
+    httpSiteFields(client, &head);
+
+    if (httpIsNotModified(client, head.etag))
+    {
+        Pl_FileClose(&found->file);
+        httpAnswerNotModified(client, &head, nowMs);
+        return;
+    }
+
+    client->file = found->file;
+    httpSendFile(client, &head, found->size, nowMs);
 }
 
 static uint32_t httpLendSlot(void)
@@ -749,10 +800,45 @@ static void httpAnswerOptions(HttpClient *client, uint64_t nowMs)
     HttpConn_Answer(&client->conn, &answer, 0, nowMs);
 }
 
-/* The site of the client's listener a request is: a file of one's table, for a GET or
-   HEAD; else the one whose path it is; else the one that takes every path. Its handler
+/* 1 when path is prefix or a path under it. */
+static int httpIsUnder(DcStr path, DcStr prefix)
+{
+    if (prefix.length == 0 || !DcStr_StartsWith(path, prefix))
+        return 0;
+
+    return path.length == prefix.length || path.text[prefix.length] == '/';
+}
+
+/* The file of site's root path names, opened into found: 1, or 0 for none. */
+static int httpFindRootFile(const HttpActorSite *site, DcStr path, HttpRootFile *found)
+{
+    DcStatus status;
+    DcLogLine line;
+
+    if (!site->root || site->root[0] == '\0')
+        return 0;
+
+    status = HttpRoot_Open(site->root, path, found);
+
+    if (status == DC_ERR_NO_SPACE)
+    {
+        DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_HTTP);
+        U_sstream_put_str(&line.ss, "a file larger than ");
+        U_sstream_put_ulonglong(&line.ss, HTTP_ROOT_FILE_BYTES_MAX);
+        U_sstream_put_str(&line.ss, " octets is not served: ");
+        U_sstream_put_strn(&line.ss, path.text, path.length);
+        DcLog_LineEnd(&line);
+    }
+
+    return status == DC_OK;
+}
+
+/* The site of the client's listener a request is: the one whose path it is, or under whose
+   prefix it lies; else, for a GET or HEAD, one of whose files it names, from its table or
+   its root, a root's opened into found; else the one that takes every path. Its handler
    takes it when *isTaken; else the listener's first site's, to refuse it. */
-static uint8_t httpSiteFor(const HttpClient *client, const HttpFile **file, int *isTaken)
+static uint8_t httpSiteFor(const HttpClient *client, const HttpFile **file, HttpRootFile *found, int *isFound,
+                           int *isTaken)
 {
     const HttpRequest *request = &client->conn.request;
     const HttpActorSite *site;
@@ -761,6 +847,7 @@ static uint8_t httpSiteFor(const HttpClient *client, const HttpFile **file, int 
     int isRead = !request->wantsWebSocket && Http_IsGet(request->method);
 
     *file = 0;
+    *isFound = 0;
     *isTaken = 0;
 
     for (pass = 0; pass < 3; pass++)
@@ -772,16 +859,21 @@ static uint8_t httpSiteFor(const HttpClient *client, const HttpFile **file, int 
             if (!(client->sites & (1u << i)))
                 continue;
 
-            if (pass == 0 && isRead && site->files)
+            if (pass == 0 && site->handler != 0 &&
+                ((site->path.length > 0 && DcStr_Equal(site->path, request->path)) ||
+                 httpIsUnder(request->path, site->prefix)))
+                *isTaken = 1;
+
+            if (pass == 1 && isRead && site->files)
                 *file = HttpFiles_Find(site->files, request->path);
 
-            if (pass == 1 && site->handler != 0 && site->path.length > 0 && DcStr_Equal(site->path, request->path))
-                *isTaken = 1;
+            if (pass == 1 && isRead && !*file)
+                *isFound = httpFindRootFile(site, request->path, found);
 
             if (pass == 2 && site->handler != 0 && site->path.length == 0)
                 *isTaken = 1;
 
-            if (*file || *isTaken)
+            if (*file || *isFound || *isTaken)
                 return (uint8_t)i;
         }
     }
@@ -793,16 +885,18 @@ static uint8_t httpSiteFor(const HttpClient *client, const HttpFile **file, int 
     return (uint8_t)i;
 }
 
-/* Where a request goes: a file of a site's table, a site's handler, or a refusal. */
+/* Where a request goes: a file of a site's, a site's handler, or a refusal. */
 static void httpRoute(HttpClient *client, uint64_t nowMs)
 {
     const HttpActorSite *site;
     const HttpRequest *request = &client->conn.request;
     const HttpFile *file;
+    HttpRootFile found;
+    int isFound;
     int isTaken;
 
     s_http.stats.requests++;
-    client->site = httpSiteFor(client, &file, &isTaken);
+    client->site = httpSiteFor(client, &file, &found, &isFound, &isTaken);
     site = httpSite(client);
 
     /* a WebSocket's handshake is its site's handler's to take */
@@ -826,6 +920,8 @@ static void httpRoute(HttpClient *client, uint64_t nowMs)
 
     if (file)
         httpAnswerFile(client, file, nowMs);
+    else if (isFound)
+        httpAnswerRootFile(client, &found, nowMs);
     else if (isTaken)
         httpForward(client, nowMs);
     else
@@ -855,10 +951,15 @@ static void httpRouteHeld(HttpClient *client, uint64_t nowMs)
     const HttpRequest *request = &client->conn.request;
     const HttpActorSite *site;
     const HttpFile *file;
+    HttpRootFile found;
+    int isFound;
     int isTaken;
 
-    client->site = httpSiteFor(client, &file, &isTaken);
+    client->site = httpSiteFor(client, &file, &found, &isFound, &isTaken);
     site = httpSite(client);
+
+    if (isFound)
+        Pl_FileClose(&found.file);
 
     if (!isTaken || !site->takesFile || !site->takesFile((uint8_t)request->method, request->path))
     {
@@ -1461,8 +1562,7 @@ static void httpAnswerFromFile(HttpClient *client, const HttpMsgAnswer *answer, 
 
     if (httpIsNotModified(client, answer->etag))
     {
-        head.status = 304;
-        HttpConn_Answer(&client->conn, &head, 0, nowMs);
+        httpAnswerNotModified(client, &head, nowMs);
         return;
     }
 
@@ -1488,20 +1588,8 @@ static void httpAnswerFromFile(HttpClient *client, const HttpMsgAnswer *answer, 
         return;
     }
 
-    s_http.stats.filesOpen++;
-    client->isSendingFile = 1;
-    client->fileOffset = 0;
-    head.contentLength = answer->fileLength;
     head.contentType = answer->contentType;
-
-    if (HttpConn_AnswerPieced(&client->conn, &head, nowMs) != DC_OK)
-    {
-        httpCloseClient(client);
-        return;
-    }
-
-    if (!HttpConn_HoldsBody(&client->conn))
-        httpCloseSentFile(client);
+    httpSendFile(client, &head, answer->fileLength, nowMs);
 }
 
 /* A handler's answer: its slot taken back at once, as the body is in the store, and the

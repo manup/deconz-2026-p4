@@ -10,8 +10,11 @@
 
 /* The http actor on its io thread, as the supervisor's first component, with a
    handler of the suite's own as its second; the suite's main thread is the client, on
-   loopback, IPv4 and IPv6, at ports the system picks. A file of the table, 304 for one
-   the client has, a HEAD; two requests in one write answered in order; a request
+   loopback, IPv4 and IPv6, at ports the system picks. A file of the site's root, a
+   directory the suite writes, 304 for one the client has, a HEAD; two requests in one
+   write answered in order; a file written again its new octets and a new tag at once; a
+   site's own path and its prefix its handler's though a file of the root has their name;
+   a request
    forwarded to the handler and its answer from the slot; one the handler answers late
    gets 504, its slot taken back when the answer comes; 405 and 404. WebSockets: a
    handshake refused for its version, its key or by the handler, one taken; the
@@ -58,13 +61,9 @@
 #define TEST_KINDS_STREAM 2                     /* the second site's sockets that may ask for a kind */
 #define TEST_KIND 0x01u
 
-static const uint8_t s_index[] = "<!doctype html><title>t</title>";
-static const uint8_t s_module[] = "export const x = 1;\n";
-static const HttpFile s_rows[] = {
-    {"/index.html", 11, "text/html; charset=utf-8", s_index, sizeof(s_index) - 1, "\"i1\""},
-    {"/js/main.js", 11, "text/javascript; charset=utf-8", s_module, sizeof(s_module) - 1, "\"m1\""},
-};
-static const HttpFiles s_files = {s_rows, 2};
+#define TEST_ROOT "http_actor_test.root"
+#define TEST_INDEX "<!doctype html><title>t</title>"
+#define TEST_MODULE "export const x = 1;\n"
 
 typedef struct Test
 {
@@ -317,7 +316,9 @@ static int testOnSecond(struct am_message *msg)
     {
         s_test.secondRequests++;
 
-        if (DcStr_Equal(request.query, DC_STR("stream=1")))
+        if (!request.isUpgrade)
+            testAnswerOf(TEST_SECOND, &request, 200, "{\"second\":true}", 0);
+        else if (DcStr_Equal(request.query, DC_STR("stream=1")))
             testAnswerOf(TEST_SECOND, &request, 101, "", TEST_STREAM);
         else if (DcStr_Equal(request.query, DC_STR("stream=2")))
             testAnswerOf(TEST_SECOND, &request, 101, "", TEST_KINDS_STREAM);
@@ -535,7 +536,8 @@ static int testStart(void)
     Pl_AddressParse("::1", 3, 0, &config.listeners[1]);
     config.listenerCount = 2;
     config.siteCount = 2;
-    config.sites[0].files = &s_files;
+    config.sites[0].root = TEST_ROOT;
+    config.sites[0].prefix = DC_STR("/api");
     config.sites[0].handler = TEST_HANDLER;
     config.sites[0].securityPolicy = DC_STR(TEST_POLICY);
     config.sites[0].takesFile = testTakesFile;
@@ -705,19 +707,60 @@ static void testLargeAnswer(uint16_t port)
     Pl_SocketClose(&other);
 }
 
+static int testWriteRootFile(const char *name, const char *text)
+{
+    char path[PL_PATH_MAX];
+
+    return Pl_PathJoin(path, sizeof(path), TEST_ROOT, name) == DC_OK &&
+           Pl_WriteFile(path, (const uint8_t *)text, (uint32_t)strlen(text), 0) == DC_OK;
+}
+
+/* The site's root: its index and a module, and files named as the second site's path and
+   under the first's prefix, which their handlers take all the same. */
+static int testWriteRoot(void)
+{
+    return Pl_MakeDirs(TEST_ROOT "/js") == DC_OK && Pl_MakeDirs(TEST_ROOT "/api") == DC_OK &&
+           testWriteRootFile("index.html", TEST_INDEX) && testWriteRootFile("js/main.js", TEST_MODULE) &&
+           testWriteRootFile("api/x.js", "shadowed") && testWriteRootFile("second", "shadowed");
+}
+
+/* The ETag of the answer in s_reply into tag; 0 when it has none. */
+static int testEtag(char *tag, uint32_t cap)
+{
+    const char *at = strstr(s_reply, "ETag: ");
+    const char *end;
+
+    if (!at)
+        return 0;
+
+    at += 6;
+    end = strstr(at, "\r\n");
+
+    if (!end || (uint32_t)(end - at) >= cap)
+        return 0;
+
+    memcpy(tag, at, (size_t)(end - at));
+    tag[end - at] = '\0';
+    return 1;
+}
+
 static void testFiles(uint16_t port)
 {
+    char tag[HTTP_ROOT_ETAG_MAX];
+    char text[256];
     PlSocket socket;
 
+    CHECK(testWriteRoot(), "a root of the suite's own");
     CHECK(testConnect("127.0.0.1", port, &socket), "a connection over IPv4");
     testWrite(&socket, "GET / HTTP/1.1\r\nHost: p4\r\n\r\n");
     CHECK(testRead(&socket, 1) == 1 && strncmp(s_reply, "HTTP/1.1 200 OK\r\n", 17) == 0, "the index");
-    CHECK(strstr(s_reply, "Content-Type: text/html; charset=utf-8\r\n") && strstr(s_reply, "ETag: \"i1\"\r\n") &&
-              strstr(s_reply, "Cache-Control: no-cache\r\n") && strstr(s_reply, "Content-Security-Policy: " TEST_POLICY "\r\n") &&
-              strstr(s_reply, "\r\n\r\n<!doctype html><title>t</title>"),
+    CHECK(strstr(s_reply, "Content-Type: text/html; charset=utf-8\r\n") && testEtag(tag, sizeof(tag)) &&
+              strstr(s_reply, "Cache-Control: no-cache\r\n") && strstr(s_reply, "X-Content-Type-Options: nosniff\r\n") &&
+              strstr(s_reply, "Content-Security-Policy: " TEST_POLICY "\r\n") && strstr(s_reply, "\r\n\r\n" TEST_INDEX),
           "its type, tag, policy and octets");
 
-    testWrite(&socket, "GET /index.html HTTP/1.1\r\nHost: p4\r\nIf-None-Match: \"x\", \"i1\"\r\n\r\n");
+    snprintf(text, sizeof(text), "GET /index.html HTTP/1.1\r\nHost: p4\r\nIf-None-Match: \"x\", %s\r\n\r\n", tag);
+    testWrite(&socket, text);
     CHECK(testRead(&socket, 1) == 1 && strncmp(s_reply, "HTTP/1.1 304 Not Modified\r\n", 27) == 0 &&
               strstr(s_reply, "Content-Length") == 0,
           "a 304 for a tag the client has, on the same connection");
@@ -738,6 +781,36 @@ static void testFiles(uint16_t port)
     testWrite(&socket, "HEAD /js/main.js HTTP/1.1\r\nHost: p4\r\n\r\n");
     CHECK(testReadAnswers(&socket, 1, 1) == 1 && strstr(s_reply, "Content-Length: 20\r\n") && strstr(s_reply, "export") == 0,
           "a HEAD: the length, no body");
+    Pl_SocketClose(&socket);
+}
+
+/* A file edited while the actor runs, and the paths the handlers take before the root's. */
+static void testRootLive(uint16_t port)
+{
+    char before[HTTP_ROOT_ETAG_MAX];
+    char after[HTTP_ROOT_ETAG_MAX];
+    char text[256];
+    PlSocket socket;
+
+    CHECK(testConnect("127.0.0.1", port, &socket), "a connection for a file edited");
+    testWrite(&socket, "GET /js/main.js HTTP/1.1\r\nHost: p4\r\n\r\n");
+    CHECK(testRead(&socket, 1) == 1 && testEtag(before, sizeof(before)), "the module and its tag");
+    CHECK(testWriteRootFile("js/main.js", "export const x = 22;\n"), "the module written again");
+    snprintf(text, sizeof(text), "GET /js/main.js HTTP/1.1\r\nHost: p4\r\nIf-None-Match: %s\r\n\r\n", before);
+    testWrite(&socket, text);
+    CHECK(testRead(&socket, 1) == 1 && strncmp(s_reply, "HTTP/1.1 200 ", 13) == 0 && testEtag(after, sizeof(after)) &&
+              strcmp(before, after) != 0 && strstr(s_reply, "\r\n\r\nexport const x = 22;\n"),
+          "at once its new octets, a new tag, though the client asked with the old");
+
+    testWrite(&socket, "GET /api/x.js HTTP/1.1\r\nHost: p4\r\n\r\n");
+    CHECK(testRead(&socket, 1) == 1 && strstr(s_reply, "{\"stats\":true}") && !strstr(s_reply, "shadowed"),
+          "a path under the site's prefix its handler's, not the root's file");
+    testWrite(&socket, "GET /second HTTP/1.1\r\nHost: p4\r\n\r\n");
+    CHECK(testRead(&socket, 1) == 1 && strstr(s_reply, "{\"second\":true}") && !strstr(s_reply, "shadowed"),
+          "another site's own path its handler's, not the root's file");
+    testWrite(&socket, "GET /apix.js HTTP/1.1\r\nHost: p4\r\n\r\n");
+    CHECK(testRead(&socket, 1) == 1 && strstr(s_reply, "{\"stats\":true}"),
+          "a path that only starts like the prefix: no file, so the handler that takes every path");
     Pl_SocketClose(&socket);
 }
 
@@ -1466,6 +1539,7 @@ int main(void)
     CHECK(port != 0 && HttpActor_ListenerPort(1) != 0, "both listeners bound, at ports the system picked");
 
     testFiles(port);
+    testRootLive(port);
     testForwarded(port);
     testSlotsWait(port);
     testSlotsBusy(port);
@@ -1485,8 +1559,9 @@ int main(void)
     DcLog_Shutdown();
 
     CHECK(!s_test.hasFailed, "the supervisor ends without a failure");
-    CHECK(s_test.requests == 37 && s_test.secondRequests == 4 && stats.forwarded == 41 && stats.answerTimeouts == 5,
-          "thirty-one requests and six handshakes forwarded to the first site, five too late; four handshakes to the second");
+    CHECK(s_test.requests == 39 && s_test.secondRequests == 5 && stats.forwarded == 44 && stats.answerTimeouts == 5,
+          "thirty-three requests and six handshakes forwarded to the first site, five too late; a request and four "
+          "handshakes to the second");
     CHECK(stats.slotsWaited == 4 && stats.slotsBusy == 1, "four requests waited for a slot, one of them in vain");
     CHECK(stats.bodiesToFiles == 1 && stats.bodiesBroken == 1 && stats.filesSent == 3,
           "one body to a file, one cut off; three answers from one");
@@ -1505,7 +1580,7 @@ int main(void)
     CHECK(stats.eventsReplaced > 0, "latest events skipped by the slow ones");
     CHECK(stats.eventsSent > 100 && s_test.events > 100, "events sent");
     CHECK(stats.slotsLent == 0, "every slot back, the late one's and the events' too");
-    CHECK(stats.accepted == 39 && stats.connsOpen == 0 && stats.listening == 0, "every connection and listener closed");
+    CHECK(stats.accepted == 40 && stats.connsOpen == 0 && stats.listening == 0, "every connection and listener closed");
     CHECK(stats.objectsLive == 0 && stats.storePeak >= TEST_LARGE, "every answer's body let go, the late one's too");
     return Harness_Finish("http_actor");
 }
