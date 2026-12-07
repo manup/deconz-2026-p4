@@ -108,7 +108,8 @@ About 7 MiB in all (2 MiB of connections, 4.5 MiB of slots), besides OpenSSL's o
   HTTPS port, and the ws port when `--ws-port` names one. Every one takes the WebSocket
   upgrade. deCONZ v2's options and their defaults are kept (`architecture.md` §7): `--http-port`,
   `--http-listen`, `--https-port`, `--https-cert`, `--https-key`, `--ws-port`,
-  `--allow-local`, and `--http-root` accepted unused (§8); the HTTP port's fallbacks
+  `--allow-local`, and `--http-root`, accepted unused until it serves the user's own web
+  app (`webapp-plan.md` §4, 2026-12-07); the HTTP port's fallbacks
   as deCONZ v2's. Without `--http-listen`, each port listens on IPv4 and IPv6 (§8).
 - **TLS terminates in the http actor**, on the same connection as the plain one, with
   `tls.h` between the socket and the parser (`architecture.md` §6). No relay: an HTTPS client keeps

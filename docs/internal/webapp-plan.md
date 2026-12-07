@@ -132,6 +132,11 @@ the source audit learns to refuse those field names in `src/webapp/`.
   The program needs no directory at run time, the io thread reads no file, and the
   page is always the program's own. Answered with `Cache-Control: no-cache` and the
   ETag, so a reload is a 304 until the program changes.
+- **A web app of the user's own** (the owner, 2026-12-07, in the README): "The provided web
+  app should be seen as an example [...] you create your own web app in whatever style and
+  complexity you like", served from `--http-root=<path>` by p4's HTTP server. So with
+  `--http-root` p4 serves that directory's files in place of the embedded ones; without it,
+  the embedded page. Planned, not built: the option is accepted and unused today.
 - **Content types** by extension: `.html`, `.css`, `.js` as `text/javascript`
   (modules need it), `.svg`, `.json`. Anything else is not embedded: the script refuses.
 - **The page's own stylesheet**, `webapp/css/app.css`. The Phoscon design language
@@ -391,8 +396,8 @@ brings its page.
 `--webapp-port` and `--webapp-listen`, a port of the page's own besides, were removed
 2026-11-25 (the owner, 2026-11-25: "we don't need a --webapp-port, the legacy arguments are enough and we want to serve over one port anyway").
 
-A port that cannot be bound is logged and left out; p4 runs on. `--http-root`
-stays deCONZ v2's, accepted and unused (`http-plan.md` §3). `architecture.md` §7 gets
+A port that cannot be bound is logged and left out; p4 runs on. `--http-root` is to serve
+the user's own web app in place of the embedded one (§4), accepted and unused until then. `architecture.md` §7 gets
 both rows when they land.
 
 ## 7. Tests
