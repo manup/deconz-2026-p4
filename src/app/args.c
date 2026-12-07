@@ -202,6 +202,14 @@ static int argsOne(int argc, char **argv, int i, AppArgs *args)
         return argsNonEmpty(value);
     }
 
+    value = argsValue(arg, "--http-root");
+
+    if (value)
+    {
+        args->httpRoot = value;
+        return argsNonEmpty(value);
+    }
+
     value = argsValue(arg, "--channel");
 
     if (value)

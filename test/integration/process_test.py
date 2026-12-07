@@ -10,14 +10,20 @@
 it runs until a stop signal, then stops in order and exits 0, its database made in
 the data directory it was given; it answers --help and --version; it refuses an
 option it does not know, or a channel out of range, with exit 2; it accepts
-legacy deCONZ's options; and it serves the web app's page, octet for octet as webapp/
-holds it, and its stats, by GET and pushed each second over a WebSocket, on the REST
-API's port, which answers in legacy's shape beside them; a kept device's place on the
+legacy deCONZ's options; and it serves the web app's page from --http-root, octet for
+octet as webapp/ holds it, and its stats, by GET and pushed each second over a WebSocket,
+on the REST API's port, which answers in legacy's shape beside them. From a root the
+suite writes it serves a file by its type, a directory's index and an edit at once with
+a new tag, and never a file outside the root, through a link or a path's .., a hidden
+one, a listing, a pipe or a file past its size; /stats, /description.xml and /api stay
+its own though the root holds files of their names. Without a root it warns, answers a
+page 404 and the REST API all the same. A kept device's place on the
 map, put by PUT …/position, is in zll.db's device_gui after the stop and read back by the
 next run; and a kept device deleted by DELETE /devices/<uniqueid> leaves no row behind.
 
-Every run that starts the process names a data directory of the suite's own and
---dev=none: the process never touches the bench's zll.db or an RCP from a suite. Its
+Every run that starts the process names a data directory of the suite's own, --dev=none,
+and its web app and graphic files: the process never touches the bench's zll.db, an RCP
+or an installed tree from a suite. Its
 port is off, but in the one scenario that serves it, on loopback at a free port; a
 later option wins, so the legacy scenario's --http-port is overridden.
 
@@ -42,11 +48,14 @@ import urllib.request
 RUN_TIMEOUT_S = 5
 
 
-WEBAPP = pathlib.Path(__file__).resolve().parents[2] / "webapp"
+TREE = pathlib.Path(__file__).resolve().parents[2]
+WEBAPP = TREE / "webapp"
+FILE_BYTES_MAX = 64 * 1024 * 1024
 
 
-def safe_args(scratch, http_port=0):
-    return [f"--appdata={scratch}", "--dev=none", f"--http-port={http_port}", "--http-listen=127.0.0.1"]
+def safe_args(scratch, http_port=0, http_root=WEBAPP):
+    return [f"--appdata={scratch}", "--dev=none", f"--http-port={http_port}", "--http-listen=127.0.0.1",
+            f"--http-root={http_root}", f"--graphics-root={TREE / 'graphics'}"]
 
 
 def free_port():
@@ -277,13 +286,16 @@ def ask(port, method, path, body=None):
         return answer.code, json.loads(answer.read() or b"null")
 
 
-def run_until_stopped(executable, scratch, port, during):
+def run_until_stopped(executable, scratch, port, during, http_root=WEBAPP, lines=None):
     """One run on scratch: during(port) once it is running, then SIGTERM; its result, or None
-    when the run did not stop with exit 0."""
-    proc = subprocess.Popen([executable] + safe_args(scratch, port), stderr=subprocess.PIPE, text=True)
+    when the run did not stop with exit 0. The log up to the start in lines, when given."""
+    proc = subprocess.Popen([executable] + safe_args(scratch, port, http_root), stderr=subprocess.PIPE, text=True)
     result = None
 
     for line in proc.stderr:
+        if lines is not None:
+            lines.append(line)
+
         if " running" in line:
             result = during(port)
             break
@@ -392,6 +404,160 @@ def check_delete(executable, scratch):
     return 0
 
 
+def raw_get(port, target, method="GET", fields=""):
+    """A request written as it is, so no client tidies its path: the status, the fields by
+    their lower-case names, and the body."""
+    with socket.create_connection(("127.0.0.1", port), timeout=RUN_TIMEOUT_S) as sock:
+        sock.sendall(f"{method} {target} HTTP/1.1\r\nHost: p4\r\nConnection: close\r\n{fields}\r\n".encode("latin-1"))
+        data = b""
+
+        while True:
+            part = sock.recv(65536)
+
+            if not part:
+                break
+
+            data += part
+
+    head, _, body = data.partition(b"\r\n\r\n")
+    lines = head.decode("latin-1").split("\r\n")
+    found = dict(line.split(": ", 1) for line in lines[1:])
+    return int(lines[0].split()[1]), {name.lower(): value for name, value in found.items()}, body
+
+
+def write_root(scratch):
+    """A web root beside a secret: files of the types served, a directory with an index and
+    one without, links in and out, hidden files, a pipe, files at and past the size served,
+    and files named as p4's own paths."""
+    root = pathlib.Path(scratch) / "root"
+    (root / "js").mkdir(parents=True)
+    (root / "docs").mkdir()
+    (root / "empty").mkdir()
+    (root / "api").mkdir()
+    (root / ".git").mkdir()
+    (pathlib.Path(scratch) / "outside").mkdir()
+    (pathlib.Path(scratch) / "secret.txt").write_bytes(b"secret")
+    (pathlib.Path(scratch) / "outside" / "index.html").write_bytes(b"secret")
+    (root / "index.html").write_bytes(b"<!doctype html><title>mine</title>")
+    (root / "js" / "app.js").write_bytes(b"export const a = 1;")
+    (root / "docs" / "index.html").write_bytes(b"docs")
+    (root / "logo.png").write_bytes(b"\x89PNG")
+    (root / "font.woff2").write_bytes(b"wOF2")
+    (root / "app.wasm").write_bytes(b"\0asm")
+    (root / "data.bin").write_bytes(b"octets")
+    (root / ".env").write_bytes(b"secret")
+    (root / ".git" / "config").write_bytes(b"secret")
+    (root / "stats").write_bytes(b"shadowed")
+    (root / "description.xml").write_bytes(b"shadowed")
+    (root / "api" / "config").write_bytes(b"shadowed")
+    (root / "inside.js").symlink_to("js/app.js")
+    (root / "outside.txt").symlink_to("../secret.txt")
+    (root / "absolute.txt").symlink_to(pathlib.Path(scratch).resolve() / "secret.txt")
+    (root / "away").symlink_to(pathlib.Path(scratch).resolve() / "outside")
+    (root / "hidden.txt").symlink_to(".env")
+    os.mkfifo(root / "pipe")
+
+    with open(root / "edge.bin", "wb") as edge:
+        edge.truncate(FILE_BYTES_MAX)
+
+    with open(root / "past.bin", "wb") as past:
+        past.truncate(FILE_BYTES_MAX + 1)
+
+    return root
+
+
+def check_root_files(port, root):
+    """What the root serves, and what it never does."""
+    failed = []
+
+    def expect(target, status, body=None, kind=None, method="GET"):
+        got, fields, octets = raw_get(port, target, method)
+
+        if got != status or (body is not None and octets != body) or (kind and fields.get("content-type") != kind):
+            failed.append(f"{method} {target}: {got} {fields.get('content-type')} {octets[:40]!r}")
+
+        return fields
+
+    fields = expect("/", 200, b"<!doctype html><title>mine</title>", "text/html; charset=utf-8")
+
+    if fields.get("cache-control") != "no-cache" or not fields.get("etag") or not fields.get("content-security-policy"):
+        failed.append(f"/: {fields}")
+
+    expect("/js/app.js", 200, b"export const a = 1;", "text/javascript; charset=utf-8")
+    expect("/logo.png", 200, b"\x89PNG", "image/png")
+    expect("/font.woff2", 200, b"wOF2", "font/woff2")
+    expect("/app.wasm", 200, b"\0asm", "application/wasm")
+    expect("/data.bin", 200, b"octets", "application/octet-stream")
+    expect("/docs/", 200, b"docs", "text/html; charset=utf-8")
+    expect("/docs", 200, b"docs")
+    expect("/inside.js", 200, b"export const a = 1;", "text/javascript; charset=utf-8")
+    expect("/edge.bin", 200, b"", method="HEAD")
+
+    for target in ("/empty/", "/empty", "/outside.txt", "/absolute.txt", "/away/", "/away/index.html", "/hidden.txt",
+                   "/.env", "/.git/config", "/%2egit/config", "/pipe", "/past.bin", "/nothing.js",
+                   "/../secret.txt", "/js/../../secret.txt", "/%2e%2e/secret.txt", "/js/..%2f..%2fsecret.txt",
+                   "//etc/passwd", "/js/%5c..%5c..%5csecret.txt", "/index.html%00.js", "/js\\..\\..\\secret.txt"):
+        expect(target, 404)
+
+    if raw_get(port, "/edge.bin", "HEAD")[1].get("content-length") != str(FILE_BYTES_MAX):
+        failed.append("/edge.bin: not its length")
+
+    for target in ("/stats", "/description.xml", "/api/config"):
+        if b"shadowed" in raw_get(port, target)[2]:
+            failed.append(f"{target}: the root's file, not p4's own")
+
+    # an edit at once, in place and of the same size, its tag new
+    _, before, _ = raw_get(port, "/js/app.js")
+    (root / "js" / "app.js").write_bytes(b"export const a = 2;")
+    stat = os.stat(root / "js" / "app.js")
+    os.utime(root / "js" / "app.js", ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))
+    got, after, octets = raw_get(port, "/js/app.js", fields=f"If-None-Match: {before['etag']}\r\n")
+
+    if got != 200 or octets != b"export const a = 2;" or after["etag"] == before["etag"]:
+        failed.append(f"an edit: {got} {octets!r} {before['etag']} {after.get('etag')}")
+
+    if raw_get(port, "/js/app.js", fields=f"If-None-Match: {after['etag']}\r\n")[0] != 304:
+        failed.append("no 304 for the tag the client has")
+
+    for line in failed:
+        print(line)
+
+    return len(failed)
+
+
+def check_root(executable, scratch):
+    """A root of the suite's own, served while it runs."""
+    shutil.rmtree(scratch, ignore_errors=True)
+    root = write_root(scratch)
+    result = run_until_stopped(executable, scratch, free_port(), lambda port: check_root_files(port, root), root)
+
+    if result is None:
+        print("the run did not stop with exit 0")
+        return 1
+
+    return result
+
+
+def check_no_root(executable, scratch):
+    """A root not there: warned of by its option, a page 404, the REST API all the same."""
+    shutil.rmtree(scratch, ignore_errors=True)
+    lines = []
+    result = run_until_stopped(executable, scratch, free_port(),
+                               lambda port: (raw_get(port, "/")[0], raw_get(port, "/index.html")[0],
+                                             raw_get(port, "/api/config")[0]),
+                               pathlib.Path(scratch) / "nothing", lines)
+
+    if result != (404, 404, 200):
+        print(f"answers: {result}")
+        return 1
+
+    if not any("no web app in " in line and "name one with --http-root" in line for line in lines):
+        print("no warning naming --http-root")
+        return 1
+
+    return 0
+
+
 def check_exit(executable, args, code, starts_with):
     proc = subprocess.run([executable] + args, capture_output=True, text=True, timeout=RUN_TIMEOUT_S)
 
@@ -417,6 +583,12 @@ def main():
 
     if scenario == "webapp":
         return check_stop(executable, scratch, signal.SIGTERM, [], free_port())
+
+    if scenario == "root":
+        return check_root(executable, scratch)
+
+    if scenario == "noroot":
+        return check_no_root(executable, scratch)
 
     if scenario == "pins":
         return check_pins(executable, scratch)

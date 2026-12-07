@@ -316,15 +316,31 @@ target_include_directories(deconz_rest PUBLIC src/rest)
 target_link_libraries(deconz_rest PUBLIC deconz_core deconz_http deconz_discovery deconz_graphics deconz_store)
 deconz_target_rules(deconz_rest)
 
+# the program's own files, its web app and its graphic files, where an install puts them and
+# where the program looks for them by default
+set(DECONZ_DATA_DIR "" CACHE PATH "the program's own files, webapp/ and graphics/; empty: <prefix>/share/deconz-p4")
+
+if (DECONZ_DATA_DIR)
+    set(DECONZ_DATA_PATH ${DECONZ_DATA_DIR})
+else ()
+    set(DECONZ_DATA_PATH ${CMAKE_INSTALL_PREFIX}/share/deconz-p4)
+endif ()
+
 add_library(deconz_app STATIC src/app/sup.c src/app/supervisor.c src/app/args.c src/app/app_setup.c)
 target_include_directories(deconz_app PUBLIC src/app)
+target_compile_definitions(deconz_app PRIVATE DECONZ_DATA_DIR="${DECONZ_DATA_PATH}")
 target_link_libraries(deconz_app PUBLIC deconz_core deconz_webapp deconz_ddf_builtin deconz_rest)
 deconz_target_rules(deconz_app)
 
 add_executable(deconz src/app/main.c)
-target_compile_definitions(deconz PRIVATE DECONZ_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(deconz PRIVATE DECONZ_VERSION="${PROJECT_VERSION}" DECONZ_DATA_DIR="${DECONZ_DATA_PATH}")
 target_link_libraries(deconz PRIVATE deconz_app)
 deconz_target_rules(deconz)
+
+install(TARGETS deconz RUNTIME DESTINATION bin)
+install(DIRECTORY webapp/ DESTINATION ${DECONZ_DATA_PATH}/webapp
+        REGEX "webapp/test$" EXCLUDE REGEX "/[.][^/]*$" EXCLUDE)
+install(DIRECTORY graphics/ DESTINATION ${DECONZ_DATA_PATH}/graphics FILES_MATCHING PATTERN "*.grph")
 
 enable_testing()
 add_subdirectory(test)

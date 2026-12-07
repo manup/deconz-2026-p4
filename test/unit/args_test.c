@@ -28,7 +28,8 @@ static void testDefaults(void)
     static const char *const argv[] = { "deconz" };
 
     CHECK(testParse(1, argv) == DC_OK, "no option is fine");
-    CHECK(!s_args.appdata && !s_args.dev && !s_args.hasNoNetwork && s_args.channel == 0 && s_args.permitSeconds == 0,
+    CHECK(!s_args.appdata && !s_args.dev && !s_args.hasNoNetwork && s_args.channel == 0 && s_args.permitSeconds == 0 &&
+              !s_args.httpRoot && !s_args.graphicsRoot,
           "and leaves every choice to its default");
     CHECK(s_args.httpPort == ARGS_HTTP_PORT && !s_args.httpListen && s_args.upnp == 1,
           "the REST API and the web app on 8080, every address; no port of the web app's own; SSDP on");
@@ -37,15 +38,16 @@ static void testDefaults(void)
 static void testOptions(void)
 {
     static const char *const argv[] = { "deconz", "--appdata=/tmp/d", "--dev=usb-serial:DE1948474", "--channel=25",
-                                        "--ddf-root=/opt/ddf", "--graphics-root=/opt/graphics" };
+                                        "--ddf-root=/opt/ddf", "--graphics-root=/opt/graphics", "--http-root=/opt/app" };
     static const char *const none[] = { "deconz", "--dev=none" };
 
-    CHECK(testParse(6, argv) == DC_OK, "the options are taken");
+    CHECK(testParse(7, argv) == DC_OK, "the options are taken");
     CHECK(Dc_streq(s_args.appdata, "/tmp/d"), "--appdata names the data directory");
     CHECK(Dc_streq(s_args.dev, "usb-serial:DE1948474") && !s_args.hasNoNetwork, "--dev the RCP, as zbstack names one");
     CHECK(s_args.channel == 25, "--channel a new network's channel");
     CHECK(Dc_streq(s_args.ddfRoot, "/opt/ddf"), "--ddf-root the DDFs that come with the program, as legacy names it");
     CHECK(Dc_streq(s_args.graphicsRoot, "/opt/graphics"), "--graphics-root the graphic files that come with it");
+    CHECK(Dc_streq(s_args.httpRoot, "/opt/app"), "--http-root the web app, as legacy names it");
     CHECK(testParse(2, none) == DC_OK && s_args.hasNoNetwork, "--dev=none runs without a network");
 }
 

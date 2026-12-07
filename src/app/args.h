@@ -32,7 +32,8 @@ typedef struct AppArgs
     const char *appdata;        /* --appdata=<dir>, the directory of zll.db; 0: the platform's */
     const char *dev;            /* --dev=<path or usb-serial:serial>; 0: the first RCP found */
     const char *ddfRoot;        /* --ddf-root=<dir>, the DDFs that come with the program; 0: the platform's */
-    const char *graphicsRoot;   /* --graphics-root=<dir>, the graphic files that come with the program; 0: none */
+    const char *graphicsRoot;   /* --graphics-root=<dir>, the graphic files that come with the program; 0: the shipped ones */
+    const char *httpRoot;       /* --http-root=<dir>, the web app served on the HTTP port; 0: the shipped one */
     int hasNoNetwork;           /* --dev=none */
     uint8_t channel;            /* --channel=<11..26> for a new network; 0: chosen */
     uint16_t panId;             /* --pan=<0x0001..0xfffe> for a new network; 0: drawn */

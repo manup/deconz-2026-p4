@@ -15,13 +15,13 @@
 #include "pl.h"
 #include "rest_graphics_api.h"
 #include "rt_ids.h"
-#include "webapp_files.h"
 #include "zcl_server.h"
 #include "app_setup.h"
 
 #define APP_DATABASE_NAME "zll.db"
 #define APP_DDF_USER_NAME "devices"
 #define APP_GRAPHICS_NAME "graphics"
+#define APP_WEBAPP_NAME "webapp"
 #define APP_STORE_DEADLINE_MS 5000
 #define APP_NET_START_DEADLINE_MS 15000     /* an RCP's bring-up and the load before it */
 #define APP_NET_STOP_DEADLINE_MS 5000       /* the last save and the RCP's reset */
@@ -150,17 +150,54 @@ static void appEndpoint(NetConfig *config)
     config->endpointCount = 1;
 }
 
-/* The graphic files: those the program comes with when a root is named, and the uploads in
-   <appdata>/graphics. */
+/* A directory of the program's own into out: the one named, or name in the data
+   directory it was built for; 0 when it does not fit. */
+static int appOwnDirectory(const char *named, const char *name, char *out)
+{
+    if (named)
+        return appCopy(out, APP_PATH_MAX, named);
+
+    return Pl_PathJoin(out, APP_PATH_MAX, DECONZ_DATA_DIR, name) == DC_OK;
+}
+
+static int appIsDirectory(const char *path)
+{
+    PlDir dir;
+
+    if (Pl_DirOpen(&dir, path) != DC_OK)
+        return 0;
+
+    Pl_DirClose(&dir);
+    return 1;
+}
+
+/* The graphic files: those the program comes with, and the uploads in <appdata>/graphics.
+   None shipped is no error: the library is the uploads. */
 static void appGraphics(const AppArgs *args, AppSetup *setup)
 {
-    if (args->graphicsRoot && appCopy(setup->graphicsRoot, APP_PATH_MAX, args->graphicsRoot))
+    if (!appOwnDirectory(args->graphicsRoot, APP_GRAPHICS_NAME, setup->graphicsRoot))
+        setup->graphicsRoot[0] = '\0';
+
+    if (appIsDirectory(setup->graphicsRoot))
         appLog(DC_LOG_LEVEL_INFO, "graphics shipped in ", setup->graphicsRoot, "");
     else
-        setup->graphicsRoot[0] = '\0';
+        appLog(DC_LOG_LEVEL_WARN, "no graphics shipped in ", setup->graphicsRoot, ": name them with --graphics-root");
 
     if (Pl_PathJoin(setup->graphicsUploads, APP_PATH_MAX, setup->appdata, APP_GRAPHICS_NAME) != DC_OK)
         setup->graphicsUploads[0] = '\0';
+}
+
+/* The web app's files: the directory named, or the one the program comes with, read on
+   every request. None there is no error: a page's path is 404, the REST API runs on. */
+static void appWebapp(const AppArgs *args, AppSetup *setup)
+{
+    if (!appOwnDirectory(args->httpRoot, APP_WEBAPP_NAME, setup->webappRoot))
+        setup->webappRoot[0] = '\0';
+
+    if (appIsDirectory(setup->webappRoot))
+        appLog(DC_LOG_LEVEL_INFO, "web app in ", setup->webappRoot, "");
+    else
+        appLog(DC_LOG_LEVEL_WARN, "no web app in ", setup->webappRoot, ": name one with --http-root");
 }
 
 /* The DDF directories: the one named, or legacy's; none known is no error, devices are not matched. */
@@ -214,18 +251,20 @@ static void appLogNumber(const char *what, uint32_t number)
 }
 
 /* The web app and the REST API on --http-port, one port as legacy's.
-   The page is the REST API's neighbour: its files and /stats, every other path the API's. */
+   The page is the REST API's neighbour: /api and every path under it the API's, then the
+   web app's /stats and its files, every other path the API's. */
 static void appHttp(const AppArgs *args, AppSetup *setup)
 {
     HttpActorConfig *http = &setup->http;
 
     setup->hasWebapp = 0;
     setup->hasRest = 0;
-    http->sites[APP_SITE_WEBAPP].files = WebappFiles();
+    http->sites[APP_SITE_WEBAPP].root = setup->webappRoot;
     http->sites[APP_SITE_WEBAPP].handler = RT_ACTOR_STATS;
     http->sites[APP_SITE_WEBAPP].path = DC_STR("/stats");
     http->sites[APP_SITE_WEBAPP].securityPolicy = DcStr_Make(s_webappPolicy, (uint32_t)sizeof(s_webappPolicy) - 1);
     http->sites[APP_SITE_API].handler = RT_ACTOR_REST;
+    http->sites[APP_SITE_API].prefix = DC_STR("/api");
     http->sites[APP_SITE_API].isApi = 1;
     http->sites[APP_SITE_API].eventSlots = 1;   /* legacy's events must all arrive: queued */
     http->sites[APP_SITE_API].takesFile = RestGraphicsApi_TakesFile;
@@ -236,17 +275,23 @@ static void appHttp(const AppArgs *args, AppSetup *setup)
     http->siteCount = 3;
 
     if (args->httpPort == 0)
-        DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP, "no REST API (--http-port=0)");
-    else if (!appListen(http, args->httpListen, args->httpPort,
-                        1u << APP_SITE_WEBAPP | 1u << APP_SITE_API | 1u << APP_SITE_DISCOVERY))
-        appLog(DC_LOG_LEVEL_WARN, "no REST API: --http-listen=", args->httpListen, " is no numeric address");
-    else
     {
-        setup->hasWebapp = 1;
-        setup->hasRest = 1;
-        setup->httpPort = args->httpPort;
-        appLogNumber("the web app and the REST API on port ", args->httpPort);
+        DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP, "no REST API (--http-port=0)");
+        return;
     }
+
+    if (!appListen(http, args->httpListen, args->httpPort,
+                   1u << APP_SITE_WEBAPP | 1u << APP_SITE_API | 1u << APP_SITE_DISCOVERY))
+    {
+        appLog(DC_LOG_LEVEL_WARN, "no REST API: --http-listen=", args->httpListen, " is no numeric address");
+        return;
+    }
+
+    setup->hasWebapp = 1;
+    setup->hasRest = 1;
+    setup->httpPort = args->httpPort;
+    appLogNumber("the web app and the REST API on port ", args->httpPort);
+    appWebapp(args, setup);
 }
 
 /* 1 for the loopback's address, IPv4's or IPv6's */
