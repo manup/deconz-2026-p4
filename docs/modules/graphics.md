@@ -44,7 +44,8 @@ A drawing style is a folder, `styles/<style>/`, under either root, holding only 
 
 - A name is two parts of `a-z`, `0-9` and `-`, joined by one `/`. With no `.` and no other `/`, a name never leaves its directory. `styles` is not a kind: it is the styles' folder.
 - A style's name is one such part, 32 octets at most.
-- A file is 1 MiB at most, the uploads 32 MiB and 256 files together.
+- A file is 1 MiB at most, the uploads 32 MiB together.
+- The index holds 1024 files, the library's and the styles', shipped and uploaded: 148 octets each, 148 KiB of static memory in all.
 - A part file and its place are in one directory tree, so the rename is one step on one file system.
 - A change to the format changes both checks, this module's and `grph.js`'s, and [its specification](../formats/graphics.md).
 

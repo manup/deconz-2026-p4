@@ -14,6 +14,7 @@
    what may be taken, a part file put in place or refused, an upload removed and a shipped
    one shown again, the part files a run left removed. */
 
+#include <stdio.h>
 #include <string.h>
 #include "harness.h"
 #include "graphics_files.h"
@@ -150,6 +151,8 @@ static void testServe(void)
 
 static void testTake(void)
 {
+    uint32_t i;
+
     CHECK(GraphicsFiles_Take(&s_files, DC_STR(""), DC_STR("plan/ground"), 1000) == GRAPHICS_FILES_OK, "a new upload may come");
     CHECK(GraphicsFiles_Take(&s_files, DC_STR(""), DC_STR("plan"), 1000) == GRAPHICS_FILES_NAME &&
               GraphicsFiles_Take(&s_files, DC_STR("cute"), DC_STR("styles/x"), 1000) == GRAPHICS_FILES_NAME,
@@ -166,6 +169,24 @@ static void testTake(void)
               GraphicsFiles_Take(&s_files, DC_STR("cute"), DC_STR("plan/ground"), 11) == GRAPHICS_FILES_FULL,
           "nor one past the uploads' 32 MiB, a style's among them");
     s_files.uploadBytes = 0;
+
+    /* the index filled after its three files with a style's, in their order */
+    for (i = s_files.count; i < GRAPHICS_FILES_MAX; i++)
+    {
+        memset(&s_files.files[i], 0, sizeof(s_files.files[i]));
+        memcpy(s_files.files[i].style, "zz", 3);
+        snprintf(s_files.files[i].name, sizeof(s_files.files[i].name), "a/%04u", i);
+        s_files.files[i].isShipped = 1;
+    }
+
+    s_files.count = GRAPHICS_FILES_MAX;
+    CHECK(GraphicsFiles_Take(&s_files, DC_STR(""), DC_STR("plan/ground"), 1000) == GRAPHICS_FILES_FULL &&
+              GraphicsFiles_Take(&s_files, DC_STR("cute"), DC_STR("plan/ground"), 1000) == GRAPHICS_FILES_FULL,
+          "nor a new one when the index is full");
+    CHECK(GraphicsFiles_Take(&s_files, DC_STR(""), DC_STR("opening/door"), 1000) == GRAPHICS_FILES_OK,
+          "one over a file indexed may, when it is full");
+    CHECK(GraphicsFiles_Find(&s_files, DC_STR("zz"), DC_STR("a/1023")) != 0, "the last of them found");
+    s_files.count = 3;
 }
 
 static void testPut(void)
@@ -284,6 +305,26 @@ static void testRemoveStyle(void)
     CHECK(s_files.count == 3 && s_files.uploadBytes == 0, "a scan finds what the calls left");
 }
 
+/* The tree's own graphics, the library and its styles, as the program ships them. */
+static void testShippedFit(const char *root)
+{
+    static GraphicsFiles shipped;
+    uint32_t styled = 0;
+    uint32_t i;
+
+    GraphicsFiles_Init(&shipped, root, "");
+    GraphicsFiles_Scan(&shipped);
+
+    for (i = 0; i < shipped.count; i++)
+    {
+        if (shipped.files[i].style[0] != '\0')
+            styled += 1;
+    }
+
+    CHECK(shipped.stats.refused == 0 && styled > 0 && shipped.count > styled, "the shipped library and its styles indexed whole");
+    CHECK(shipped.count * 4 <= GRAPHICS_FILES_MAX, "with three times their room left for uploads and more");
+}
+
 static void testHash(void)
 {
     static const uint8_t hash[DC_SHA1_SIZE] = {0x00, 0x01, 0xab, 0xff};
@@ -326,6 +367,7 @@ int main(int argc, char **argv)
     testPutStyle();
     testRemove();
     testRemoveStyle();
+    testShippedFit(argv[1]);
     testHash();
     return Harness_Finish("graphics_files");
 }

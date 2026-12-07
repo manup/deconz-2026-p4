@@ -189,7 +189,7 @@ static void restGraphicsRefuse(RestAnswer *answer, const RestRoute *route, Graph
         break;
     case GRAPHICS_FILES_FULL:
         RestApi_Error(answer, 507, REST_ERR_TOO_MANY_ITEMS, route->path.address,
-                      DC_STR("the uploads are 32 MiB and 256 files at most"));
+                      DC_STR("the uploads are 32 MiB at most, the library 1024 files"));
         break;
     case GRAPHICS_FILES_BAD:
         RestApi_Error(answer, 400, REST_ERR_INVALID_VALUE, route->path.address,

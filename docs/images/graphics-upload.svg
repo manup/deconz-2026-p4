@@ -58,7 +58,7 @@
 <g class="mo-graphics-upload mo-graphics-upload-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-graphics-upload mo-graphics-upload-4"><rect class="f-now" x="235" y="120" width="176" height="64" rx="3"/><text class="f-aid" x="249" y="149">Take</text><text class="f-asub" x="249" y="165">name, length, the total</text></g>
 <g class="mo-graphics-upload mo-graphics-upload-5"><text class="f-msg" x="24" y="360">Take</text></g>
-<g class="mo-graphics-upload mo-graphics-upload-6"><text class="f-sub" x="24" y="378">the name's form, room in 32 MiB and 256 files: taken, its part file named</text></g>
+<g class="mo-graphics-upload mo-graphics-upload-6"><text class="f-sub" x="24" y="378">the name's form, room in 32 MiB and 1024 files: taken, its part file named</text></g>
 <g class="mo-graphics-upload mo-graphics-upload-7"><path d="M411 152 L448 152" style="fill: none; stroke: var(--amber); stroke-width: 3"/></g>
 <g class="mo-graphics-upload mo-graphics-upload-8"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-graphics-upload mo-graphics-upload-9"><rect class="f-now" x="448" y="120" width="176" height="64" rx="3"/><text class="f-aid" x="462" y="149">in-&lt;tag&gt;.part</text><text class="f-asub" x="462" y="165">the body as it comes</text></g>

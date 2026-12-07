@@ -107,7 +107,7 @@ def build():
     say(0.2, 1.6, 'PUT, 2 KiB', 'its head held, its body not read yet')
     go(runs[0], 0.4, 1.0)
     lit(1, 1.0, 2.6)
-    say(1.6, 2.6, 'Take', 'the name\'s form, room in 32 MiB and 256 files: taken, its part file named')
+    say(1.6, 2.6, 'Take', 'the name\'s form, room in 32 MiB and 1024 files: taken, its part file named')
     go(runs[1], 2.6, 3.2)
     lit(2, 3.2, 4.6)
     say(2.6, 4.6, 'the part file', 'the http actor writes the body to it as it comes, then syncs it')

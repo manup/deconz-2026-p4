@@ -73,7 +73,7 @@ Expect: 100-continue
 | 400 | 7 | The name isn't of the form, there is no body, or the file's check refuses it, the description saying why. |
 | 403 | 1 | The API key isn't known: nothing is read. |
 | 413 | 7 | The body is longer than 1 MiB. |
-| 507 | 11 | The uploads would come past 32 MiB together, or 256 files. |
+| 507 | 11 | The uploads would come past 32 MiB together, or the library past 1024 files, its styles' and the shipped ones among them. |
 | 503 | | Two uploads are under way already. |
 
 A refusal closes the connection, as its body is never kept: the gateway reads on for two seconds at most, so that the client sees the status rather than a reset.
