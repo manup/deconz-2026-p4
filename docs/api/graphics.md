@@ -66,7 +66,7 @@ The file as the style draws it, else the library's, as above, its `ETag` the ser
 
 `PUT /api/<apikey>/graphics/<kind>/<name>`
 
-The file is the body, with its `Content-Length`. The API key, the name and the length are checked before a byte of the body is read, and a client that sends `Expect: 100-continue` waits for the gateway's `100 Continue`. The body is then written to a file of its own and checked. Only a file that passes is put in place of any upload of that name, so nothing of a refused body is kept:
+The file is the body, with its `Content-Length`. The API key, the name, a style and the length are checked before a byte of the body is read, and a client that sends `Expect: 100-continue` waits for the gateway's `100 Continue`. The body is then written to a file of its own and checked. Only a file that passes is put in place of any upload of that name, so nothing of a refused body is kept:
 
 ![A sequence between a client, the gateway and the event stream. The gateway checks the head of the PUT alone: its API key, its name, its length and the room left. Only then does it answer 100 Continue and write the body to a part file of its own. The part file is checked and moved into place over any upload of its name. A changed event, or an added event for a new name, goes out, and the client gets 200 with the hash and size of the file. This answer is highlighted, as the file is served from then on. When the head is refused, the rest of the body is drained for 2 seconds at most.](../images/api-graphics-upload.png)
 
@@ -84,13 +84,15 @@ Expect: 100-continue
 
 | Status | Error | When |
 | --- | --- | --- |
-| 400 | 7 | The name isn't of the form, there is no body, or the file's check refuses it, the description saying why. |
+| 400 | 7 | The name or the style isn't of the form, there is no body, or the file's check refuses it, the description saying why. |
 | 403 | 1 | The API key isn't known: nothing is read. |
 | 413 | 7 | The body is longer than 1 MiB. |
 | 507 | 11 | The uploads would come past 32 MiB together, or the library past 1024 files, its styles' and the shipped ones among them. |
 | 503 | | Two uploads are under way already. |
 
 A refusal closes the connection, as its body is never kept: the gateway reads on for two seconds at most, so that the client sees the status rather than a reset.
+
+`PUT /api/<apikey>/graphics/<kind>/<name>?style=<style>` uploads a style's file the same way, its success's address `/graphics/<kind>/<name>?style=<style>`. The style must be a style's name: an empty or malformed one is answered 400, so a style's upload never lands in the library.
 
 The check is the file's structure, as the gateway reads it back: a RIFF of form `GRPH` of its own length, every chunk inside it, its version known, no chunk twice, every chunk of records its count of records long. What the records refer to is the tool's to check before it uploads.
 
@@ -104,10 +106,13 @@ The upload removed; a shipped file of its name is served again.
 [{"success": "/graphics/plan/ground deleted."}]
 ```
 
+`DELETE /api/<apikey>/graphics/<kind>/<name>?style=<style>` removes the upload of a style's file: the style's shipped file is served again, else the library's file of the name. Its success reads `/graphics/<kind>/<name>?style=<style> deleted.`
+
 | Status | Error | When |
 | --- | --- | --- |
+| 400 | 7 | The style isn't of the form. |
 | 403 | 8 | Only the shipped file is there: it stays. |
-| 404 | 3 | No file of that name. |
+| 404 | 3 | No file of that name, or none in that style. |
 
 ## Events
 
@@ -117,7 +122,11 @@ A socket on the event stream that sends `{"graphics": true}` gets an event each 
 {"e": "changed", "hash": "91ab…", "id": "plan/ground", "r": "graphics", "t": "event"}
 ```
 
-`e` is `added` for a name not there before, `changed` for one served anew, a shipped file shown again among them, and `deleted`, with no `hash`, for one gone.
+`e` is `added` for a name not there before, `changed` for one served anew, a shipped file shown again among them, and `deleted`, with no `hash`, for one gone. An event of a style's file names its `style`, and tells of the name in that style alone: a style's upload of a name the library has but the style doesn't ship is `added`, and its deletion `deleted`, though the name in that style is then served from the library.
+
+```json
+{"e": "changed", "hash": "7d1e…", "id": "light/light", "r": "graphics", "style": "cute", "t": "event"}
+```
 
 ## Related docs
 

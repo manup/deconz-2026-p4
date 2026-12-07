@@ -12,6 +12,9 @@
 #include "u_sstream_ex.h"
 #include "rest_graphics_api.h"
 
+/* "/graphics/<kind>/<name>?style=<style>" */
+#define REST_GRAPHICS_ADDRESS_MAX (sizeof("/graphics/?style=") + GRAPHICS_NAME_MAX + GRAPHICS_STYLE_MAX)
+
 /* The library, the core thread's. */
 static GraphicsFiles s_files;
 
@@ -21,6 +24,7 @@ static struct
     int has;
     const char *what;               /* "added", "changed", "deleted" */
     char name[GRAPHICS_NAME_MAX + 1];
+    char style[GRAPHICS_STYLE_MAX + 1];   /* empty: the library's */
     char hash[GRAPHICS_HASH_TEXT + 1];
 } s_event;
 
@@ -63,12 +67,14 @@ static DcStr restGraphicsName(const RestRoute *route, char out[GRAPHICS_NAME_MAX
     return DcStr_Make(out, kind.length + 1 + name.length);
 }
 
-static void restGraphicsEvent(const char *what, DcStr name, const uint8_t *hash)
+static void restGraphicsEvent(const char *what, DcStr style, DcStr name, const uint8_t *hash)
 {
     s_event.has = 1;
     s_event.what = what;
     Dc_memcpy(s_event.name, name.text, name.length);
     s_event.name[name.length] = '\0';
+    Dc_memcpy(s_event.style, style.text, style.length);
+    s_event.style[style.length] = '\0';
     s_event.hash[0] = '\0';
 
     if (hash)
@@ -95,6 +101,13 @@ int RestGraphicsApi_TakeEvent(JsonWrite *out)
     JsonWrite_String(out, DcStr_Bounded(s_event.name, sizeof(s_event.name)));
     JsonWrite_Key(out, DC_STR("r"));
     JsonWrite_String(out, DC_STR("graphics"));
+
+    if (s_event.style[0] != '\0')
+    {
+        JsonWrite_Key(out, DC_STR("style"));
+        JsonWrite_String(out, DcStr_Bounded(s_event.style, sizeof(s_event.style)));
+    }
+
     JsonWrite_Key(out, DC_STR("t"));
     JsonWrite_String(out, DC_STR("event"));
     JsonWrite_ObjectEnd(out);
@@ -171,13 +184,32 @@ static void restGraphicsNotThere(RestAnswer *answer, const RestRoute *route)
     RestApi_Error(answer, 404, REST_ERR_RESOURCE_NOT_AVAILABLE, route->path.address, DC_STR("resource not available"));
 }
 
-/* The style a call's query names, empty for none. */
-static DcStr restGraphicsStyle(const RestCall *call)
+/* The style a call's query names, empty for none; *isNamed whether it names one at all. */
+static DcStr restGraphicsStyle(const RestCall *call, int *isNamed)
 {
     DcStr style = DC_STR("");
 
-    (void)Http_QueryValue(call->query, DC_STR("style"), &style);
+    *isNamed = Http_QueryValue(call->query, DC_STR("style"), &style);
     return style;
+}
+
+/* The address of a file, of its name and style checked rather than the path as it came:
+   "/graphics/<kind>/<name>", "?style=<style>" after it for a style's file. */
+static DcStr restGraphicsAddress(DcStr style, DcStr name, char *out, uint32_t cap)
+{
+    U_SStream ss;
+
+    U_sstream_init(&ss, out, cap);
+    U_sstream_put_str(&ss, "/graphics/");
+    U_sstream_put_strn(&ss, name.text, name.length);
+
+    if (style.length > 0)
+    {
+        U_sstream_put_str(&ss, "?style=");
+        U_sstream_put_strn(&ss, style.text, style.length);
+    }
+
+    return DcStr_Make(out, ss.pos);
 }
 
 /* GET /graphics/<kind>/<name>[?style=<style>]: the file, sent from where it lies; the
@@ -216,6 +248,10 @@ static void restGraphicsRefuse(RestAnswer *answer, const RestRoute *route, Graph
         RestApi_Error(answer, 400, REST_ERR_INVALID_VALUE, route->path.address,
                       DC_STR("a graphic's name is <kind>/<name>, of a-z, 0-9 and -"));
         break;
+    case GRAPHICS_FILES_STYLE:
+        RestApi_Error(answer, 400, REST_ERR_INVALID_VALUE, route->path.address,
+                      DC_STR("a style's name is one part of a-z, 0-9 and -, 32 octets at most"));
+        break;
     case GRAPHICS_FILES_TOO_LARGE:
         RestApi_Error(answer, 413, REST_ERR_INVALID_VALUE, route->path.address,
                       DC_STR("a graphic is a body of 1 MiB at most"));
@@ -234,8 +270,9 @@ static void restGraphicsRefuse(RestAnswer *answer, const RestRoute *route, Graph
     }
 }
 
-/* PUT: a held body taken into its part file, or one written there put in place. */
-static void restGraphicsPut(const RestCall *call, DcStr name)
+/* PUT: a held body taken into its part file, or one written there put in place, of the
+   library or of style. */
+static void restGraphicsPut(const RestCall *call, DcStr style, DcStr name)
 {
     const RestUpload *upload = call->upload;
     const GraphicsFile *file;
@@ -243,6 +280,7 @@ static void restGraphicsPut(const RestCall *call, DcStr name)
     GraphicsCheckVerdict check = GRAPHICS_CHECK_GOING;
     char part[PL_PATH_MAX];
     char hash[GRAPHICS_HASH_TEXT + 1];
+    char address[REST_GRAPHICS_ADDRESS_MAX];
     int isNew = 0;
 
     if (!upload || (!upload->isHeld && upload->file.length == 0))
@@ -254,7 +292,7 @@ static void restGraphicsPut(const RestCall *call, DcStr name)
 
     if (upload->isHeld)
     {
-        verdict = GraphicsFiles_Take(&s_files, DC_STR(""), name, upload->length);
+        verdict = GraphicsFiles_Take(&s_files, style, name, upload->length);
 
         if (verdict == GRAPHICS_FILES_OK && GraphicsFiles_PartPath(&s_files, upload->tag, part, sizeof(part)) != DC_OK)
             verdict = GRAPHICS_FILES_IO;
@@ -279,7 +317,7 @@ static void restGraphicsPut(const RestCall *call, DcStr name)
 
     Dc_memcpy(part, upload->file.text, upload->file.length);
     part[upload->file.length] = '\0';
-    verdict = GraphicsFiles_Put(&s_files, DC_STR(""), name, part, upload->length, &isNew, &check);
+    verdict = GraphicsFiles_Put(&s_files, style, name, part, upload->length, &isNew, &check);
 
     if (verdict != GRAPHICS_FILES_OK)
     {
@@ -287,17 +325,17 @@ static void restGraphicsPut(const RestCall *call, DcStr name)
         return;
     }
 
-    file = GraphicsFiles_Find(&s_files, DC_STR(""), name);
+    file = GraphicsFiles_Find(&s_files, style, name);
     GraphicsFiles_HashText(file->uploadHash, hash);
 
     if (isNew)
-        restGraphicsEvent("added", name, file->uploadHash);
+        restGraphicsEvent("added", style, name, file->uploadHash);
     else
-        restGraphicsEvent("changed", name, file->uploadHash);
+        restGraphicsEvent("changed", style, name, file->uploadHash);
 
     call->answer->status = 200;
     JsonWrite_ArrayBegin(&call->answer->json);
-    RestApi_SuccessBegin(&call->answer->json, call->route->path.address);
+    RestApi_SuccessBegin(&call->answer->json, restGraphicsAddress(style, name, address, sizeof(address)));
     JsonWrite_ObjectBegin(&call->answer->json);
     JsonWrite_Key(&call->answer->json, DC_STR("hash"));
     JsonWrite_String(&call->answer->json, DcStr_Bounded(hash, sizeof(hash)));
@@ -308,15 +346,16 @@ static void restGraphicsPut(const RestCall *call, DcStr name)
     JsonWrite_ArrayEnd(&call->answer->json);
 }
 
-/* DELETE: the upload removed, a shipped file of its name shown again. */
-static void restGraphicsDelete(const RestCall *call, DcStr name)
+/* DELETE: the upload of the library or of style removed, a shipped file of its style and
+   name shown again. */
+static void restGraphicsDelete(const RestCall *call, DcStr style, DcStr name)
 {
-    static const char prefix[] = "/graphics/";
     static const char suffix[] = " deleted.";
-    char text[sizeof(prefix) - 1 + GRAPHICS_NAME_MAX + sizeof(suffix) - 1];
-    GraphicsFilesVerdict verdict = GraphicsFiles_Remove(&s_files, DC_STR(""), name);
+    char text[REST_GRAPHICS_ADDRESS_MAX + sizeof(suffix)];
+    GraphicsFilesVerdict verdict = GraphicsFiles_Remove(&s_files, style, name);
     const GraphicsFile *shown;
     DcStr address = call->route->path.address;
+    DcStr done;
 
     if (verdict == GRAPHICS_FILES_NOT_FOUND)
     {
@@ -337,23 +376,21 @@ static void restGraphicsDelete(const RestCall *call, DcStr name)
         return;
     }
 
-    /* a shipped file shown again changed what the name gives; else the name is gone */
-    shown = GraphicsFiles_Find(&s_files, DC_STR(""), name);
+    /* a shipped file shown again changed what the style and name give; else they are gone */
+    shown = GraphicsFiles_Find(&s_files, style, name);
 
     if (shown)
-        restGraphicsEvent("changed", name, shown->shippedHash);
+        restGraphicsEvent("changed", style, name, shown->shippedHash);
     else
-        restGraphicsEvent("deleted", name, 0);
+        restGraphicsEvent("deleted", style, name, 0);
 
-    /* of the name checked, not the path as it came, which may hold any slashes between */
-    Dc_memcpy(text, prefix, sizeof(prefix) - 1);
-    Dc_memcpy(text + sizeof(prefix) - 1, name.text, name.length);
-    Dc_memcpy(text + sizeof(prefix) - 1 + name.length, suffix, sizeof(suffix) - 1);
+    done = restGraphicsAddress(style, name, text, sizeof(text));
+    Dc_memcpy(text + done.length, suffix, sizeof(suffix));
     call->answer->status = 200;
     JsonWrite_ArrayBegin(&call->answer->json);
     JsonWrite_ObjectBegin(&call->answer->json);
     JsonWrite_Key(&call->answer->json, DC_STR("success"));
-    JsonWrite_String(&call->answer->json, DcStr_Make(text, sizeof(prefix) - 1 + name.length + sizeof(suffix) - 1));
+    JsonWrite_String(&call->answer->json, DcStr_Make(text, done.length + sizeof(suffix) - 1));
     JsonWrite_ObjectEnd(&call->answer->json);
     JsonWrite_ArrayEnd(&call->answer->json);
 }
@@ -364,6 +401,7 @@ RestCallResult RestGraphicsApi_Call(const RestCall *call)
     char buffer[GRAPHICS_NAME_MAX + 1];
     DcStr name;
     DcStr style;
+    int isStyleNamed = 0;
 
     if (route->path.partCount == 0)
     {
@@ -378,7 +416,7 @@ RestCallResult RestGraphicsApi_Call(const RestCall *call)
         return REST_CALL_NO_PATH;
 
     name = restGraphicsName(route, buffer);
-    style = restGraphicsStyle(call);
+    style = restGraphicsStyle(call, &isStyleNamed);
 
     if (Http_IsGet(call->method))
     {
@@ -386,17 +424,15 @@ RestCallResult RestGraphicsApi_Call(const RestCall *call)
         return REST_CALL_ANSWERED;
     }
 
-    if (call->method == HTTP_METHOD_PUT)
-    {
-        restGraphicsPut(call, name);
-        return REST_CALL_ANSWERED;
-    }
+    if (call->method != HTTP_METHOD_PUT && call->method != HTTP_METHOD_DELETE)
+        return REST_CALL_NO_METHOD;
 
-    if (call->method == HTTP_METHOD_DELETE)
-    {
-        restGraphicsDelete(call, name);
-        return REST_CALL_ANSWERED;
-    }
+    if (isStyleNamed && !GraphicsFiles_IsStyle(style))
+        restGraphicsRefuse(call->answer, route, GRAPHICS_FILES_STYLE, GRAPHICS_CHECK_GOING);
+    else if (call->method == HTTP_METHOD_PUT)
+        restGraphicsPut(call, style, name);
+    else
+        restGraphicsDelete(call, style, name);
 
-    return REST_CALL_NO_METHOD;
+    return REST_CALL_ANSWERED;
 }

@@ -28,9 +28,13 @@
      DELETE /graphics/<kind>/<name>   the upload removed, a shipped file of its name shown
                                       again; a file only shipped stays, 403
 
+   PUT and DELETE with ?style=<style> write and remove a style's file; a style not of the
+   form is refused, 400.
+
    A file put or removed makes an event, {"e": "added" | "changed" | "deleted", "hash",
-   "id": its name, "r": "graphics", "t": "event"}, which the REST actor sends to the sockets
-   that asked for graphics' events alone. On the core thread, as every REST call. */
+   "id": its name, "r": "graphics", "style" of a style's file, "t": "event"}, which the
+   REST actor sends to the sockets that asked for graphics' events alone. On the core
+   thread, as every REST call. */
 
 #include <stdint.h>
 #include "rest_api.h"

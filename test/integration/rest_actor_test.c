@@ -1324,6 +1324,88 @@ static void testGraphicsStyles(uint16_t port)
     CHECK(body && strstr(body, entry) && strstr(body, entry) < strstr(body, styled), "the library's first, then the styles'");
 }
 
+/* PUT and DELETE of a style's files, on the shipped root testGraphicsStyles reads, and
+   their events. */
+static void testGraphicsStyleWrites(uint16_t port)
+{
+    static char events[4096];
+    char request[640];
+    char library[64];
+    char cute[64];
+    char etag[64];
+    char told[256];
+    const char *body;
+    PlSocket asked;
+    uint32_t n;
+
+    testEtagOf(port, "/graphics/mark/light", library);
+    testEtagOf(port, "/graphics/mark/light?style=cute", cute);
+    CHECK(testLegacySocket(port, &asked) && testSendText(&asked, "{\"graphics\": true}"), "a socket asks for graphics' events");
+    U_thread_msleep(100);
+
+    n = testGraphicPutOf(request, TEST_KEY, "mark/light?style=cute", 36, 3);
+    body = testAskOctets("127.0.0.1", port, request, n);
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && strstr(body, "\"/graphics/mark/light?style=cute\":{\"hash\":\""),
+          "a style's file uploaded over its shipped one, through the part file: its address names the style");
+    (void)testStream(&asked, 500, events, sizeof(events));
+    CHECK(strstr(events, "{\"e\":\"changed\",\"hash\":\"") &&
+              strstr(events, "\"id\":\"mark/light\",\"r\":\"graphics\",\"style\":\"cute\",\"t\":\"event\"}"),
+          "told changed, its style named");
+    testEtagOf(port, "/graphics/mark/light?style=cute", etag);
+    CHECK(etag[0] != '\0' && strcmp(etag, cute) != 0 && strcmp(etag, library) != 0, "served in the style now");
+    testEtagOf(port, "/graphics/mark/light", etag);
+    CHECK(strcmp(etag, library) == 0, "the library's file as it was");
+
+    n = testGraphicPutOf(request, TEST_KEY, "mark/light?style=mine", 36, 4);
+    body = testAskOctets("127.0.0.1", port, request, n);
+    (void)testStream(&asked, 500, events, sizeof(events));
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && strstr(events, "{\"e\":\"added\",\"hash\":\"") &&
+              strstr(events, "\"id\":\"mark/light\",\"r\":\"graphics\",\"style\":\"mine\",\"t\":\"event\"}"),
+          "a file of a style of none shipped: added, though the library has its name");
+    body = testCall(port, "GET", "/graphics", "");
+    CHECK(body && strstr(body, "\"styles/mine/mark/light\":{\"hash\":\"") &&
+              strstr(body, "\"shipped\":false,\"size\":36,\"style\":\"mine\",\"uploaded\":true}"),
+          "and listed by its style");
+
+    n = testGraphicPutOf(request, TEST_KEY, "mark/light?style=Mine", 36, 5);
+    (void)testAskOctets("127.0.0.1", port, request, n);
+    CHECK(strncmp(s_reply, "HTTP/1.1 400", 12) == 0 && strstr(s_reply, "style"), "a style's name not of the form: 400");
+    n = testGraphicPutOf(request, TEST_KEY, "mark/light?style=", 36, 5);
+    (void)testAskOctets("127.0.0.1", port, request, n);
+    CHECK(strncmp(s_reply, "HTTP/1.1 400", 12) == 0, "an empty style: 400, the library's file never written for it");
+    n = testGraphicPutOf(request, TEST_KEY, "styles/mark?style=cute", 36, 5);
+    (void)testAskOctets("127.0.0.1", port, request, n);
+    CHECK(strncmp(s_reply, "HTTP/1.1 400", 12) == 0, "a kind of styles: 400");
+    testEtagOf(port, "/graphics/mark/light", etag);
+    CHECK(strcmp(etag, library) == 0, "the library's file untouched by them");
+
+    body = testCall(port, "DELETE", "/graphics/mark/light?style=Mine", "");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 400", 12) == 0, "a delete of a style's name not of the form: 400");
+    body = testCall(port, "DELETE", "/graphics/mark/light?style=bold", "");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 404", 12) == 0, "of a style with no file of the name: 404");
+    body = testCall(port, "DELETE", "/graphics/mark/light?style=mine", "");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":\"/graphics/mark/light?style=mine deleted.\"}]"),
+          "a style's upload of none shipped deleted");
+    (void)testStream(&asked, 500, events, sizeof(events));
+    CHECK(strstr(events, "{\"e\":\"deleted\",\"id\":\"mark/light\",\"r\":\"graphics\",\"style\":\"mine\",\"t\":\"event\"}") != 0,
+          "told deleted, its style named");
+    testEtagOf(port, "/graphics/mark/light?style=mine", etag);
+    CHECK(strcmp(etag, library) == 0, "the name in that style the library's again");
+
+    body = testCall(port, "DELETE", "/graphics/mark/light?style=cute", "");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":\"/graphics/mark/light?style=cute deleted.\"}]"),
+          "a style's upload over its shipped one deleted");
+    (void)testStream(&asked, 500, events, sizeof(events));
+    snprintf(told, sizeof(told), "{\"e\":\"changed\",\"hash\":\"%.40s\",\"id\":\"mark/light\",\"r\":\"graphics\",\"style\":\"cute\"",
+             cute + 1);
+    CHECK(strstr(events, told) != 0, "told changed, the shipped style file's hash");
+    testEtagOf(port, "/graphics/mark/light?style=cute", etag);
+    CHECK(strcmp(etag, cute) == 0, "the shipped style file served again");
+    body = testCall(port, "DELETE", "/graphics/mark/light?style=cute", "");
+    CHECK(body && strncmp(s_reply, "HTTP/1.1 403", 12) == 0, "a style's file only shipped: 403");
+    Pl_SocketClose(&asked);
+}
+
 static void testGraphics(uint16_t port)
 {
     static char events[4096];
@@ -1432,6 +1514,10 @@ int main(int argc, char **argv)
     snprintf(s_uploads, sizeof(s_uploads), "%s.graphics", argv[1]);
     snprintf(s_reply, sizeof(s_reply), "%s/plan/test.grph", s_uploads);
     (void)Pl_FileRemove(s_reply);
+    snprintf(s_reply, sizeof(s_reply), "%s/styles/cute/mark/light.grph", s_uploads);
+    (void)Pl_FileRemove(s_reply);
+    snprintf(s_reply, sizeof(s_reply), "%s/styles/mine/mark/light.grph", s_uploads);
+    (void)Pl_FileRemove(s_reply);
     snprintf(s_shipped, sizeof(s_shipped), "%s.shipped", argv[1]);
     CHECK(testShip("mark/light.grph", 1) && testShip("styles/cute/mark/light.grph", 2), "a shipped root of a style");
     RestGraphicsApi_Init(s_shipped, s_uploads);
@@ -1458,6 +1544,7 @@ int main(int argc, char **argv)
     testResourceLinks(port);
     testGraphics(port);
     testGraphicsStyles(port);
+    testGraphicsStyleWrites(port);
     Supervisor_RequestStop();
     U_thread_semaphore_wait(&s_test.done);
     Rt_Shutdown();
