@@ -43,7 +43,24 @@ int GraphicsFiles_IsName(DcStr name)
         }
     }
 
-    return slashes == 1 && slash > 0 && slash + 1 < name.length;
+    return slashes == 1 && slash > 0 && slash + 1 < name.length &&
+           !DcStr_Equal(DcStr_Make(name.text, slash), DC_STR(GRAPHICS_STYLES));
+}
+
+int GraphicsFiles_IsStyle(DcStr style)
+{
+    uint32_t i;
+
+    if (style.length == 0 || style.length > GRAPHICS_STYLE_MAX)
+        return 0;
+
+    for (i = 0; i < style.length; i++)
+    {
+        if (!graphicsIsNameOctet(style.text[i]))
+            return 0;
+    }
+
+    return 1;
 }
 
 void GraphicsFiles_Init(GraphicsFiles *files, const char *shipped, const char *uploads)
@@ -57,25 +74,20 @@ void GraphicsFiles_Init(GraphicsFiles *files, const char *shipped, const char *u
         Dc_memcpy(files->uploads, uploads, Dc_strnlen(uploads, PL_PATH_MAX));
 }
 
-static int graphicsCompare(DcStr a, const char *b)
+/* The order of a style and name against an entry's: by style, the library's first, then
+   by name. */
+static int graphicsCompare(DcStr style, DcStr name, const GraphicsFile *file)
 {
-    uint32_t n = Dc_strnlen(b, GRAPHICS_NAME_MAX + 1);
-    uint32_t shorter = a.length;
-    int c;
-
-    if (n < shorter)
-        shorter = n;
-
-    c = Dc_memcmp(a.text, b, shorter);
+    int c = DcStr_Compare(style, DcStr_Bounded(file->style, sizeof(file->style)));
 
     if (c != 0)
         return c;
 
-    return (int)a.length - (int)n;
+    return DcStr_Compare(name, DcStr_Bounded(file->name, sizeof(file->name)));
 }
 
-/* The index of name, or where it would go, by its order; *found whether it is there. */
-static uint32_t graphicsPlace(const GraphicsFiles *files, DcStr name, int *found)
+/* The index of a style and name, or where it would go, by its order; *found whether it is there. */
+static uint32_t graphicsPlace(const GraphicsFiles *files, DcStr style, DcStr name, int *found)
 {
     uint32_t lo = 0;
     uint32_t hi = files->count;
@@ -87,7 +99,7 @@ static uint32_t graphicsPlace(const GraphicsFiles *files, DcStr name, int *found
     while (lo < hi)
     {
         mid = (lo + hi) / 2;
-        c = graphicsCompare(name, files->files[mid].name);
+        c = graphicsCompare(style, name, &files->files[mid]);
 
         if (c == 0)
         {
@@ -104,11 +116,12 @@ static uint32_t graphicsPlace(const GraphicsFiles *files, DcStr name, int *found
     return lo;
 }
 
-/* The entry of name, made in its order when it is not there; 0 when the index is full. */
-static GraphicsFile *graphicsEntry(GraphicsFiles *files, DcStr name)
+/* The entry of a style and name, made in its order when it is not there; 0 when the index
+   is full. */
+static GraphicsFile *graphicsEntry(GraphicsFiles *files, DcStr style, DcStr name)
 {
     int found = 0;
-    uint32_t at = graphicsPlace(files, name, &found);
+    uint32_t at = graphicsPlace(files, style, name, &found);
     GraphicsFile *file;
 
     if (found)
@@ -122,6 +135,7 @@ static GraphicsFile *graphicsEntry(GraphicsFiles *files, DcStr name)
     file = &files->files[at];
     Dc_memset(file, 0, sizeof(*file));
     Dc_memcpy(file->name, name.text, name.length);
+    Dc_memcpy(file->style, style.text, style.length);
     return file;
 }
 
@@ -133,10 +147,10 @@ static void graphicsDrop(GraphicsFiles *files, const GraphicsFile *file)
     files->count -= 1;
 }
 
-const GraphicsFile *GraphicsFiles_Find(const GraphicsFiles *files, DcStr name)
+const GraphicsFile *GraphicsFiles_Find(const GraphicsFiles *files, DcStr style, DcStr name)
 {
     int found = 0;
-    uint32_t at = graphicsPlace(files, name, &found);
+    uint32_t at = graphicsPlace(files, style, name, &found);
 
     if (!found)
         return 0;
@@ -144,31 +158,68 @@ const GraphicsFile *GraphicsFiles_Find(const GraphicsFiles *files, DcStr name)
     return &files->files[at];
 }
 
-/* root/<kind>/<name>.grph */
-static DcStatus graphicsPath(const char *root, DcStr name, char *out, uint32_t cap)
+const GraphicsFile *GraphicsFiles_Serve(const GraphicsFiles *files, DcStr style, DcStr name)
+{
+    const GraphicsFile *file = 0;
+
+    if (GraphicsFiles_IsStyle(style))
+        file = GraphicsFiles_Find(files, style, name);
+
+    if (!file)
+        file = GraphicsFiles_Find(files, DC_STR(""), name);
+
+    return file;
+}
+
+/* root, or root/styles/<style> for a style's files */
+static DcStatus graphicsTree(const char *root, DcStr style, char *out, uint32_t cap)
+{
+    char relative[sizeof(GRAPHICS_STYLES) + GRAPHICS_STYLE_MAX + 1];
+    U_SStream ss;
+
+    if (style.length == 0)
+        return Pl_PathJoin(out, cap, root, "");
+
+    U_sstream_init(&ss, relative, sizeof(relative));
+    U_sstream_put_str(&ss, GRAPHICS_STYLES "/");
+    U_sstream_put_strn(&ss, style.text, style.length);
+
+    if (ss.status != U_SSTREAM_OK)
+        return DC_ERR_NO_SPACE;
+
+    return Pl_PathJoin(out, cap, root, relative);
+}
+
+/* root[/styles/<style>]/<kind>/<name>.grph */
+static DcStatus graphicsPath(const char *root, DcStr style, DcStr name, char *out, uint32_t cap)
 {
     char relative[GRAPHICS_NAME_MAX + GRAPHICS_SUFFIX_LENGTH + 1];
+    char tree[PL_PATH_MAX];
+
+    if (graphicsTree(root, style, tree, sizeof(tree)) != DC_OK)
+        return DC_ERR_NO_SPACE;
 
     Dc_memcpy(relative, name.text, name.length);
     Dc_memcpy(relative + name.length, GRAPHICS_SUFFIX, GRAPHICS_SUFFIX_LENGTH + 1);
-    return Pl_PathJoin(out, cap, root, relative);
+    return Pl_PathJoin(out, cap, tree, relative);
 }
 
 DcStatus GraphicsFiles_Where(const GraphicsFiles *files, const GraphicsFile *file, char *path, uint32_t cap,
                              uint32_t *size, const uint8_t **hash)
 {
     DcStr name = DcStr_Bounded(file->name, sizeof(file->name));
+    DcStr style = DcStr_Bounded(file->style, sizeof(file->style));
 
     if (file->isUploaded)
     {
         *size = file->uploadSize;
         *hash = file->uploadHash;
-        return graphicsPath(files->uploads, name, path, cap);
+        return graphicsPath(files->uploads, style, name, path, cap);
     }
 
     *size = file->shippedSize;
     *hash = file->shippedHash;
-    return graphicsPath(files->shipped, name, path, cap);
+    return graphicsPath(files->shipped, style, name, path, cap);
 }
 
 /* The file at path checked, read in pieces: its verdict, its length and SHA-1 when GOOD;
@@ -215,8 +266,9 @@ static DcStatus graphicsCheckFile(const char *path, GraphicsCheckVerdict *verdic
     return DC_OK;
 }
 
-/* Each <kind>/<name>.grph under root into the index, as shipped or uploaded. */
-static void graphicsScanRoot(GraphicsFiles *files, const char *root, int isUpload)
+/* Each <kind>/<name>.grph under tree into the index, of style, empty for the library's, as
+   shipped or uploaded. */
+static void graphicsScanTree(GraphicsFiles *files, const char *tree, DcStr style, int isUpload)
 {
     char kind[GRAPHICS_NAME_MAX + 1];
     char leaf[GRAPHICS_NAME_MAX + GRAPHICS_SUFFIX_LENGTH + 1];
@@ -234,13 +286,13 @@ static void graphicsScanRoot(GraphicsFiles *files, const char *root, int isUploa
     PlDir leaves;
     int isDirectory = 0;
 
-    if (root[0] == '\0' || Pl_DirOpen(&kinds, root) != DC_OK)
+    if (tree[0] == '\0' || Pl_DirOpen(&kinds, tree) != DC_OK)
         return;
 
     /* an entry whose name is too long for one of the library's skipped, not the end */
     while ((next = Pl_DirNext(&kinds, kind, sizeof(kind), &isDirectory)) != DC_ERR_NOT_FOUND)
     {
-        if (next != DC_OK || !isDirectory || Pl_PathJoin(dir, sizeof(dir), root, kind) != DC_OK ||
+        if (next != DC_OK || !isDirectory || Pl_PathJoin(dir, sizeof(dir), tree, kind) != DC_OK ||
             Pl_DirOpen(&leaves, dir) != DC_OK)
             continue;
 
@@ -272,7 +324,7 @@ static void graphicsScanRoot(GraphicsFiles *files, const char *root, int isUploa
                 continue;
             }
 
-            file = graphicsEntry(files, DcStr_Bounded(name, sizeof(name)));
+            file = graphicsEntry(files, style, DcStr_Bounded(name, sizeof(name)));
 
             if (!file)
             {
@@ -299,6 +351,33 @@ static void graphicsScanRoot(GraphicsFiles *files, const char *root, int isUploa
     }
 
     Pl_DirClose(&kinds);
+}
+
+/* The library under root, then each style's under root/styles, as shipped or uploaded. */
+static void graphicsScanRoot(GraphicsFiles *files, const char *root, int isUpload)
+{
+    char style[GRAPHICS_STYLE_MAX + 1];
+    char styles[PL_PATH_MAX];
+    char tree[PL_PATH_MAX];
+    PlDir dir;
+    DcStatus next;
+    int isDirectory = 0;
+
+    graphicsScanTree(files, root, DC_STR(""), isUpload);
+
+    if (root[0] == '\0' || Pl_PathJoin(styles, sizeof(styles), root, GRAPHICS_STYLES) != DC_OK ||
+        Pl_DirOpen(&dir, styles) != DC_OK)
+        return;
+
+    /* a name too long for a style's skipped, not the end */
+    while ((next = Pl_DirNext(&dir, style, sizeof(style), &isDirectory)) != DC_ERR_NOT_FOUND)
+    {
+        if (next == DC_OK && isDirectory && GraphicsFiles_IsStyle(DcStr_Bounded(style, sizeof(style))) &&
+            Pl_PathJoin(tree, sizeof(tree), styles, style) == DC_OK)
+            graphicsScanTree(files, tree, DcStr_Bounded(style, sizeof(style)), isUpload);
+    }
+
+    Pl_DirClose(&dir);
 }
 
 /* The part files a run left behind, removed. */
@@ -333,7 +412,7 @@ void GraphicsFiles_Scan(GraphicsFiles *files)
     graphicsScanRoot(files, files->uploads, 1);
 }
 
-GraphicsFilesVerdict GraphicsFiles_Take(const GraphicsFiles *files, DcStr name, uint64_t length)
+GraphicsFilesVerdict GraphicsFiles_Take(const GraphicsFiles *files, DcStr style, DcStr name, uint64_t length)
 {
     const GraphicsFile *file;
     uint64_t total = files->uploadBytes + length;
@@ -341,10 +420,13 @@ GraphicsFilesVerdict GraphicsFiles_Take(const GraphicsFiles *files, DcStr name, 
     if (!GraphicsFiles_IsName(name))
         return GRAPHICS_FILES_NAME;
 
+    if (style.length > 0 && !GraphicsFiles_IsStyle(style))
+        return GRAPHICS_FILES_STYLE;
+
     if (length == 0 || length > GRAPHICS_FILE_BYTES_MAX)
         return GRAPHICS_FILES_TOO_LARGE;
 
-    file = GraphicsFiles_Find(files, name);
+    file = GraphicsFiles_Find(files, style, name);
 
     if (file && file->isUploaded)
         total -= file->uploadSize;
@@ -376,10 +458,11 @@ DcStatus GraphicsFiles_PartPath(const GraphicsFiles *files, uint32_t tag, char *
     return Pl_PathJoin(out, cap, dir, leaf);
 }
 
-GraphicsFilesVerdict GraphicsFiles_Put(GraphicsFiles *files, DcStr name, const char *part, uint64_t length,
+GraphicsFilesVerdict GraphicsFiles_Put(GraphicsFiles *files, DcStr style, DcStr name, const char *part, uint64_t length,
                                        int *isNew, GraphicsCheckVerdict *check)
 {
-    GraphicsFilesVerdict verdict = GraphicsFiles_Take(files, name, length);
+    GraphicsFilesVerdict verdict = GraphicsFiles_Take(files, style, name, length);
+    char tree[PL_PATH_MAX];
     char kindDir[PL_PATH_MAX];
     char kind[GRAPHICS_NAME_MAX + 1];
     char path[PL_PATH_MAX];
@@ -404,8 +487,9 @@ GraphicsFilesVerdict GraphicsFiles_Put(GraphicsFiles *files, DcStr name, const c
         Dc_memcpy(kind, name.text, slash);
         kind[slash] = '\0';
 
-        if (Pl_PathJoin(kindDir, sizeof(kindDir), files->uploads, kind) != DC_OK || Pl_MakeDirs(kindDir) != DC_OK ||
-            graphicsPath(files->uploads, name, path, sizeof(path)) != DC_OK || Pl_FileRename(part, path) != DC_OK)
+        if (graphicsTree(files->uploads, style, tree, sizeof(tree)) != DC_OK ||
+            Pl_PathJoin(kindDir, sizeof(kindDir), tree, kind) != DC_OK || Pl_MakeDirs(kindDir) != DC_OK ||
+            graphicsPath(files->uploads, style, name, path, sizeof(path)) != DC_OK || Pl_FileRename(part, path) != DC_OK)
             verdict = GRAPHICS_FILES_IO;
     }
 
@@ -416,8 +500,8 @@ GraphicsFilesVerdict GraphicsFiles_Put(GraphicsFiles *files, DcStr name, const c
         return verdict;
     }
 
-    *isNew = GraphicsFiles_Find(files, name) == 0;
-    file = graphicsEntry(files, name);
+    *isNew = GraphicsFiles_Find(files, style, name) == 0;
+    file = graphicsEntry(files, style, name);
 
     if (file->isUploaded)
         files->uploadBytes -= file->uploadSize;
@@ -430,9 +514,9 @@ GraphicsFilesVerdict GraphicsFiles_Put(GraphicsFiles *files, DcStr name, const c
     return GRAPHICS_FILES_OK;
 }
 
-GraphicsFilesVerdict GraphicsFiles_Remove(GraphicsFiles *files, DcStr name)
+GraphicsFilesVerdict GraphicsFiles_Remove(GraphicsFiles *files, DcStr style, DcStr name)
 {
-    const GraphicsFile *found = GraphicsFiles_Find(files, name);
+    const GraphicsFile *found = GraphicsFiles_Find(files, style, name);
     GraphicsFile *file;
     char path[PL_PATH_MAX];
 
@@ -442,7 +526,7 @@ GraphicsFilesVerdict GraphicsFiles_Remove(GraphicsFiles *files, DcStr name)
     if (!found->isUploaded)
         return GRAPHICS_FILES_SHIPPED;
 
-    if (graphicsPath(files->uploads, name, path, sizeof(path)) != DC_OK || Pl_FileRemove(path) == DC_ERR_IO)
+    if (graphicsPath(files->uploads, style, name, path, sizeof(path)) != DC_OK || Pl_FileRemove(path) == DC_ERR_IO)
         return GRAPHICS_FILES_IO;
 
     file = &files->files[found - files->files];

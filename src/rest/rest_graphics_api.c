@@ -114,6 +114,9 @@ static void restGraphicsList(RestAnswer *answer)
     {
         file = &s_files.files[i];
 
+        if (file->style[0] != '\0')
+            break;
+
         if (file->isUploaded)
             GraphicsFiles_HashText(file->uploadHash, hash);
         else
@@ -149,7 +152,7 @@ static void restGraphicsNotThere(RestAnswer *answer, const RestRoute *route)
 static void restGraphicsGet(RestAnswer *answer, const RestRoute *route, DcStr name)
 {
     char hash[GRAPHICS_HASH_TEXT + 1];
-    const GraphicsFile *file = GraphicsFiles_Find(&s_files, name);
+    const GraphicsFile *file = GraphicsFiles_Find(&s_files, DC_STR(""), name);
     const uint8_t *digest = 0;
     uint32_t size = 0;
 
@@ -218,7 +221,7 @@ static void restGraphicsPut(const RestCall *call, DcStr name)
 
     if (upload->isHeld)
     {
-        verdict = GraphicsFiles_Take(&s_files, name, upload->length);
+        verdict = GraphicsFiles_Take(&s_files, DC_STR(""), name, upload->length);
 
         if (verdict == GRAPHICS_FILES_OK && GraphicsFiles_PartPath(&s_files, upload->tag, part, sizeof(part)) != DC_OK)
             verdict = GRAPHICS_FILES_IO;
@@ -243,7 +246,7 @@ static void restGraphicsPut(const RestCall *call, DcStr name)
 
     Dc_memcpy(part, upload->file.text, upload->file.length);
     part[upload->file.length] = '\0';
-    verdict = GraphicsFiles_Put(&s_files, name, part, upload->length, &isNew, &check);
+    verdict = GraphicsFiles_Put(&s_files, DC_STR(""), name, part, upload->length, &isNew, &check);
 
     if (verdict != GRAPHICS_FILES_OK)
     {
@@ -251,7 +254,7 @@ static void restGraphicsPut(const RestCall *call, DcStr name)
         return;
     }
 
-    file = GraphicsFiles_Find(&s_files, name);
+    file = GraphicsFiles_Find(&s_files, DC_STR(""), name);
     GraphicsFiles_HashText(file->uploadHash, hash);
 
     if (isNew)
@@ -278,7 +281,7 @@ static void restGraphicsDelete(const RestCall *call, DcStr name)
     static const char prefix[] = "/graphics/";
     static const char suffix[] = " deleted.";
     char text[sizeof(prefix) - 1 + GRAPHICS_NAME_MAX + sizeof(suffix) - 1];
-    GraphicsFilesVerdict verdict = GraphicsFiles_Remove(&s_files, name);
+    GraphicsFilesVerdict verdict = GraphicsFiles_Remove(&s_files, DC_STR(""), name);
     const GraphicsFile *shown;
     DcStr address = call->route->path.address;
 
@@ -302,7 +305,7 @@ static void restGraphicsDelete(const RestCall *call, DcStr name)
     }
 
     /* a shipped file shown again changed what the name gives; else the name is gone */
-    shown = GraphicsFiles_Find(&s_files, name);
+    shown = GraphicsFiles_Find(&s_files, DC_STR(""), name);
 
     if (shown)
         restGraphicsEvent("changed", name, shown->shippedHash);

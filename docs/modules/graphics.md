@@ -12,7 +12,7 @@ The REST actor keeps the library and calls it on the core thread, for `/graphics
 
 **graphics_check** checks a file's structure from its octets fed in pieces, with no buffer of the file, and takes its SHA-1 beside it. It keeps nothing and sends nothing.
 
-**graphics_files** is the library: an index of every file, its size and SHA-1, made by a scan at start, each file checked and a bad one left out. It says whether an upload may come, puts one in place once it is checked, and removes one.
+**graphics_files** is the library: an index of every file, its size and SHA-1, made by a scan at start, each file checked and a bad one left out. It indexes each drawing style's files beside the library's, and says which file a name asked in a style is served from. It says whether an upload may come, puts one in place once it is checked, and removes one.
 
 ## How it works
 
@@ -30,7 +30,7 @@ An upload comes as a part file. The REST actor first takes the request's API key
 
 ![Five steps left to right: the client's PUT of a graphic; Take on the core thread, which checks its name, its length and the uploads' total; the part file, which the http actor on the io thread writes as the body comes; Put on the core thread, which reads it back and checks it; and the file renamed into its place, highlighted. Under the PUT, 413 for a body past 1 MiB, which the http actor refuses before Take sees it. Under Take, a refusal before a byte is written: 400 for a bad name, 507 when the uploads are full. Under Put, a refusal once all is in: 400 with the check's verdict, the part file removed. Under the file in place, its event, added or changed with its hash.](../images/graphics-upload.png)
 
-The part file is `<appdata>/graphics/.part/in-<tag>.part`; the file in place is `<appdata>/graphics/<kind>/<name>.grph`.
+The part file is `<appdata>/graphics/.part/in-<tag>.part`; the file in place is `<appdata>/graphics/<kind>/<name>.grph`, or `<appdata>/graphics/styles/<style>/<kind>/<name>.grph` for a style's file.
 
 ### Which file a name serves
 
@@ -38,9 +38,12 @@ An upload may take the name of a file the program comes with. The shipped file i
 
 ![Four small panels. Shipped only: the shipped plan/house.grph is served and there is no upload; a GET gives the shipped file, a DELETE answers 403. Uploaded over it: the shipped file is hidden and the upload of the same name is served. The upload deleted: the shipped file is served again, told as changed with the shipped hash. The scan at start: a good file is indexed with its SHA-1, a file the check refuses is left out, and a part file a run left is removed.](../images/graphics-library.png)
 
+A drawing style is a folder, `styles/<style>/`, under either root, holding only the files it draws its own way. A name asked in a style is served from the user's style file, else the shipped style file, else the user's library file, else the shipped library file. The style's files are indexed under their style, so an upload or a deletion of one leaves the library's file of its name as it is.
+
 ## Rules
 
-- A name is two parts of `a-z`, `0-9` and `-`, joined by one `/`. With no `.` and no other `/`, a name never leaves its directory.
+- A name is two parts of `a-z`, `0-9` and `-`, joined by one `/`. With no `.` and no other `/`, a name never leaves its directory. `styles` is not a kind: it is the styles' folder.
+- A style's name is one such part, 32 octets at most.
 - A file is 1 MiB at most, the uploads 32 MiB and 256 files together.
 - A part file and its place are in one directory tree, so the rename is one step on one file system.
 - A change to the format changes both checks, this module's and `grph.js`'s, and [its specification](../formats/graphics.md).
