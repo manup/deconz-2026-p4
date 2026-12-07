@@ -20,10 +20,10 @@
 <path class="f-out" d="M122 194 L428 194" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="418" y="222" text-anchor="end">200, or 304 if it has it</text>
 <path class="f-back" d="M428 228 L122 228" marker-end="url(#a-line)"/>
-<text class="f-sub" x="418" y="243" text-anchor="end">from the built-in files</text>
+<text class="f-sub" x="418" y="243" text-anchor="end">from the site's web root</text>
 <rect class="f-alt" x="50" y="150" width="940" height="110" rx="2"/>
 <text class="f-cap" x="58" y="164"></text>
-<text class="f-cap" x="128" y="166">A BUILT-IN FILE</text>
+<text class="f-cap" x="128" y="166">A FILE OF THE WEB ROOT</text>
 <text class="f-msg" x="132" y="306">PUT /api/... and its body</text>
 <path class="f-out" d="M122 312 L428 312" marker-end="url(#a-ink)"/>
 <path class="f-out" d="M432 340 L458 340 L458 354 L432 354" marker-end="url(#a-ink)"/>

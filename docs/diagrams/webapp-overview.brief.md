@@ -4,7 +4,8 @@ Question:  What is the web app made of, and what does it talk to?
 Point:     The page reads snapshots from the stats actor, with no key, and writes through the
            REST API with a key; the two paths are separate and meet only in core's state (the model, joining).
 Boxes:     browser: live, state, views (the Stats and Devices pages), api (the page in webapp/)
-           io thread: the http actor's two sites on one port, the page's built-in files
+           io thread: the http actor's two sites on one port, the page's files read from its web
+           root (--http-root) on each request
            core thread: stats actor, stats_json, core's state, REST actor
            their own threads: store, network 0, each asked for a report; the http actor, drawn
            once on the io thread, is asked too, which the report's label says

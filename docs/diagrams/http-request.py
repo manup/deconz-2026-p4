@@ -38,8 +38,8 @@ def build():
     y0 = seq.y
     seq.skip(30)
     seq.msg('c', 'a', 'GET /index.html')
-    seq.msg('a', 'c', '200, or 304 if it has it', 'from the built-in files', back=True)
-    frame(f, seq, y0, 'A BUILT-IN FILE')
+    seq.msg('a', 'c', '200, or 304 if it has it', "from the site's web root", back=True)
+    frame(f, seq, y0, 'A FILE OF THE WEB ROOT')
 
     y1 = seq.y
     seq.skip(30)

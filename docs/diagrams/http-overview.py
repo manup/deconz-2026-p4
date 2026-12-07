@@ -45,7 +45,7 @@ def build():
     # the io thread: the actor across the first four rows, a connection under it
     ah = r4 + 58 - r1
     f.block(XI, r1, BW, ah, 'http_actor', 'polls every socket, routes requests', 'blk')
-    f.text(XI + S3, r1 + ah / 2.0 + 29, 'answers built-in files itself', 'f-sub')
+    f.text(XI + S3, r1 + ah / 2.0 + 29, "answers a web root's files itself", 'f-sub')
     f.block(XI, r5, BW, BH, 'http_conn', 'one per connection; knows no socket')
     x = XI + BW / 2.0
     f.line([(x, r1 + ah + 2), (x, r5 - 2)], 'f-out', 'ink', tail=True)

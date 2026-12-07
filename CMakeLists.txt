@@ -240,22 +240,12 @@ target_link_libraries(deconz_core PUBLIC deconz_device deconz_zcl_server deconz_
                       deconz_api_write deconz_tls)
 deconz_target_rules(deconz_core)
 
-# the web app's page, built into the program (cmake/embed_files.cmake); its suites left out
-file(GLOB_RECURSE DECONZ_WEBAPP_FILES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/webapp/*)
-list(FILTER DECONZ_WEBAPP_FILES EXCLUDE REGEX "/webapp/test/")
-add_custom_command(
-    OUTPUT ${PROJECT_BINARY_DIR}/webapp_files.c
-    COMMAND ${CMAKE_COMMAND} -DROOT=${PROJECT_SOURCE_DIR}/webapp -DEXCLUDE=test -DOUT=${PROJECT_BINARY_DIR}/webapp_files.c
-            -DHEADER=webapp_files.h -DFUNCTION=WebappFiles -P ${PROJECT_SOURCE_DIR}/cmake/embed_files.cmake
-    DEPENDS ${DECONZ_WEBAPP_FILES} ${PROJECT_SOURCE_DIR}/cmake/embed_files.cmake
-    COMMENT "the web app's files")
-
-add_library(deconz_webapp STATIC ${PROJECT_BINARY_DIR}/webapp_files.c src/webapp/stats_json.c src/webapp/stats_actor.c)
+add_library(deconz_webapp STATIC src/webapp/stats_json.c src/webapp/stats_actor.c)
 target_include_directories(deconz_webapp PUBLIC src/webapp)
 target_link_libraries(deconz_webapp PUBLIC deconz_core deconz_http)
 deconz_target_rules(deconz_webapp)
 
-# this tree's generic commands and items, built into the program as the web app's files are
+# this tree's generic commands and items, built into the program (cmake/embed_files.cmake)
 file(GLOB DECONZ_COMMAND_FILES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/devices/generic/commands/*)
 add_custom_command(
     OUTPUT ${PROJECT_BINARY_DIR}/ddf_commands_files.c

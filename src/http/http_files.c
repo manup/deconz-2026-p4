@@ -14,9 +14,6 @@ const HttpFile *HttpFiles_Find(const HttpFiles *files, DcStr path)
 {
     uint32_t i;
 
-    if (path.length == 1 && path.text[0] == '/')
-        path = DC_STR("/index.html");
-
     if (DcStr_Contains(path, DC_STR("..")) || DcStr_Contains(path, DC_STR("\\")) || DcStr_Contains(path, DC_STR("%")))
         return 0;
 

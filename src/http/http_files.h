@@ -11,10 +11,9 @@
 #ifndef HTTP_FILES_H
 #define HTTP_FILES_H
 
-/* Files built into the program, served as they are: a table the build makes
-   (cmake/embed_files.cmake), handed to the http actor by whom owns it, so the http
-   layer knows no page of its own. Each file's tag is its SHA-1, so a reload is a 304
-   until the program changes. */
+/* Files built into the program, as they are: a table the build makes
+   (cmake/embed_files.cmake), each file by its path, its type, its octets and its SHA-1 as
+   its tag. The DDF layer's generic files and quirks are kept so. */
 
 #include <stdint.h>
 #include "dc_str.h"
@@ -35,8 +34,8 @@ typedef struct HttpFiles
     uint32_t count;
 } HttpFiles;
 
-/* The file at path: "/" is "/index.html"; 0 for none. A path with "..", a backslash
-   or a "%" is none: no file is named so. */
+/* The file at path; 0 for none. A path with "..", a backslash or a "%" is none: no file
+   is named so. */
 const HttpFile *HttpFiles_Find(const HttpFiles *files, DcStr path);
 
 #endif /* HTTP_FILES_H */

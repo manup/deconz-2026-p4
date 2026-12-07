@@ -1,7 +1,7 @@
 # http-request
 
 Question:  What happens to one request between the client and the handler that answers it?
-Point:     A built-in file never leaves the io thread. Any other request lends its handler a body
+Point:     A file of a site's web root never leaves the io thread. Any other request lends its handler a body
            slot and comes back as an id in the store, sent from there in pieces. When the answer is
            late the client gets a 504, but the slot stays the handler's until its answer arrives.
 Boxes:     four lifelines: the client, the http actor (io thread), the store, the handler (core thread)

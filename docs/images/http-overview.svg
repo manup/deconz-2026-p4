@@ -8,7 +8,7 @@
 <rect class="f-blk" x="260" y="112" width="250" height="296" rx="2"/>
 <text class="f-id" x="272" y="257">http_actor</text>
 <text class="f-sub" x="272" y="273">polls every socket, routes requests</text>
-<text class="f-sub" x="272" y="289">answers built-in files itself</text>
+<text class="f-sub" x="272" y="289">answers a web root's files itself</text>
 <rect class="f-blk" x="260" y="462" width="250" height="52" rx="2"/>
 <text class="f-id" x="272" y="485">http_conn</text>
 <text class="f-sub" x="272" y="501">one per connection; knows no socket</text>

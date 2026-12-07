@@ -26,9 +26,9 @@
 <rect class="f-blk" x="194" y="290" width="402" height="52" rx="2"/>
 <text class="f-id" x="206" y="313">web app site</text>
 <text class="f-sub" x="206" y="329">the page's files · /stats</text>
-<rect class="f-amb" x="620" y="290" width="189" height="52" rx="2"/>
-<text class="f-aid" x="632" y="313">webapp_files</text>
-<text class="f-asub" x="632" y="329">the page, built in</text>
+<rect class="f-blk" x="620" y="290" width="189" height="52" rx="2"/>
+<text class="f-id" x="632" y="313">web root</text>
+<text class="f-sub" x="632" y="329">its files, read each request</text>
 <rect class="f-blk" x="833" y="290" width="189" height="52" rx="2"/>
 <text class="f-id" x="845" y="313">REST API site</text>
 <text class="f-sub" x="845" y="329">every other path</text>

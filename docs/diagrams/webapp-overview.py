@@ -34,7 +34,7 @@ def mid(i):
 
 PATHS = ['webapp/index.html', 'webapp/js/live.js', 'webapp/js/state.js', 'webapp/js/views',
          'webapp/js/api.js', 'src/webapp/stats_actor.c', 'src/webapp/stats_json.c',
-         'src/webapp/webapp_files.h', 'src/http/http_actor.h', 'src/rest/rest_actor.h',
+         'src/http/http_root.h', 'src/http/http_actor.h', 'src/rest/rest_actor.h',
          'src/app/app_setup.c']
 SYMBOLS = ['RT_ACTOR_STATS', 'RT_ACTOR_REST']
 
@@ -71,7 +71,7 @@ def build():
     band(f, yi, hi, 'io thread', 'the http actor, one port')
     y = yi + PAD + 18
     f.block(col(0), y, 2 * CW + G, BH, 'web app site', 'the page\'s files ' + D + ' /stats', 'blk')
-    f.block(col(2), y, CW, BH, 'webapp_files', 'the page, built in', 'amb')
+    f.block(col(2), y, CW, BH, 'web root', 'its files, read each request', 'blk')
     f.block(col(3), y, CW, BH, 'REST API site', 'every other path', 'blk')
     f.arrow([(col(2) - 1, y + BH / 2.0), (col(1) + CW + 2, y + BH / 2.0)])
     yi0, yi1 = y, y + BH

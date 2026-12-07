@@ -544,33 +544,6 @@ static void httpSendFile(HttpClient *client, HttpAnswer *head, uint64_t length, 
         httpCloseSentFile(client);
 }
 
-static void httpAnswerFile(HttpClient *client, const HttpFile *file, uint64_t nowMs)
-{
-    HttpAnswer answer;
-    DcStr tag = DcStr_Bounded(file->etag, 64);
-
-    s_http.stats.files++;
-
-    if (httpIsNotModified(client, tag))
-    {
-        HttpAnswer_Init(&answer, 304, 1);
-        answer.etag = tag;
-        HttpConn_Answer(&client->conn, &answer, 0, nowMs);
-        return;
-    }
-
-    HttpAnswer_Init(&answer, 200, 1);
-    answer.contentLength = file->length;
-    answer.contentType = DcStr_Bounded(file->type, 128);
-    answer.etag = tag;
-    answer.cacheControl = DC_STR("no-cache");
-    answer.fields[0].name = DC_STR("X-Content-Type-Options");
-    answer.fields[0].value = DC_STR("nosniff");
-    answer.fieldCount = 1;
-    httpSiteFields(client, &answer);
-    HttpConn_Answer(&client->conn, &answer, file->octets, nowMs);
-}
-
 /* A file of a site's root, opened by the lookup: 304 when the request names its tag, else
    sent from it. */
 static void httpAnswerRootFile(HttpClient *client, HttpRootFile *found, uint64_t nowMs)
@@ -834,11 +807,10 @@ static int httpFindRootFile(const HttpActorSite *site, DcStr path, HttpRootFile 
 }
 
 /* The site of the client's listener a request is: the one whose path it is, or under whose
-   prefix it lies; else, for a GET or HEAD, one of whose files it names, from its table or
-   its root, a root's opened into found; else the one that takes every path. Its handler
-   takes it when *isTaken; else the listener's first site's, to refuse it. */
-static uint8_t httpSiteFor(const HttpClient *client, const HttpFile **file, HttpRootFile *found, int *isFound,
-                           int *isTaken)
+   prefix it lies; else, for a GET or HEAD, one of whose root's files it names, opened into
+   found; else the one that takes every path. Its handler takes it when *isTaken; else the
+   listener's first site's, to refuse it. */
+static uint8_t httpSiteFor(const HttpClient *client, HttpRootFile *found, int *isFound, int *isTaken)
 {
     const HttpRequest *request = &client->conn.request;
     const HttpActorSite *site;
@@ -846,7 +818,6 @@ static uint8_t httpSiteFor(const HttpClient *client, const HttpFile **file, Http
     uint32_t i;
     int isRead = !request->wantsWebSocket && Http_IsGet(request->method);
 
-    *file = 0;
     *isFound = 0;
     *isTaken = 0;
 
@@ -864,16 +835,13 @@ static uint8_t httpSiteFor(const HttpClient *client, const HttpFile **file, Http
                  httpIsUnder(request->path, site->prefix)))
                 *isTaken = 1;
 
-            if (pass == 1 && isRead && site->files)
-                *file = HttpFiles_Find(site->files, request->path);
-
-            if (pass == 1 && isRead && !*file)
+            if (pass == 1 && isRead)
                 *isFound = httpFindRootFile(site, request->path, found);
 
             if (pass == 2 && site->handler != 0 && site->path.length == 0)
                 *isTaken = 1;
 
-            if (*file || *isFound || *isTaken)
+            if (*isFound || *isTaken)
                 return (uint8_t)i;
         }
     }
@@ -890,13 +858,12 @@ static void httpRoute(HttpClient *client, uint64_t nowMs)
 {
     const HttpActorSite *site;
     const HttpRequest *request = &client->conn.request;
-    const HttpFile *file;
     HttpRootFile found;
     int isFound;
     int isTaken;
 
     s_http.stats.requests++;
-    client->site = httpSiteFor(client, &file, &found, &isFound, &isTaken);
+    client->site = httpSiteFor(client, &found, &isFound, &isTaken);
     site = httpSite(client);
 
     /* a WebSocket's handshake is its site's handler's to take */
@@ -918,9 +885,7 @@ static void httpRoute(HttpClient *client, uint64_t nowMs)
         return;
     }
 
-    if (file)
-        httpAnswerFile(client, file, nowMs);
-    else if (isFound)
+    if (isFound)
         httpAnswerRootFile(client, &found, nowMs);
     else if (isTaken)
         httpForward(client, nowMs);
@@ -950,12 +915,11 @@ static void httpRouteHeld(HttpClient *client, uint64_t nowMs)
 {
     const HttpRequest *request = &client->conn.request;
     const HttpActorSite *site;
-    const HttpFile *file;
     HttpRootFile found;
     int isFound;
     int isTaken;
 
-    client->site = httpSiteFor(client, &file, &found, &isFound, &isTaken);
+    client->site = httpSiteFor(client, &found, &isFound, &isTaken);
     site = httpSite(client);
 
     if (isFound)
