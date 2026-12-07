@@ -56,7 +56,7 @@ cd build
 ctest -R 'graphics|pl_file'
 ```
 
-The unit tests check every file of the library good, fed whole and an octet at a time, each fault the web app's reader refuses, and the library's index on files the test makes. The fuzz target feeds a file in pieces of every size and holds the verdict and the SHA-1 the same. integration.rest_actor uploads, reads and deletes a file through the http actor.
+The unit tests check every file of the library good, fed whole and an octet at a time, each fault the web app's reader refuses, and the library's index on files the test makes: the styles' files beside the library's, the order a name asked in a style is served in, and the index full. The fuzz target feeds a file in pieces of every size and holds the verdict and the SHA-1 the same. integration.rest_actor uploads, reads, lists and deletes a file and a style's file through the http actor, with their events.
 
 ## Related docs
 
