@@ -131,8 +131,9 @@ static void testQuery(void)
           "the first of its name among others");
     CHECK(Http_QueryValue(DC_STR("style=a=b"), DC_STR("style"), &value) && testIs(value, "a=b"), "its value up to the next &");
     CHECK(Http_QueryValue(DC_STR("x&style"), DC_STR("style"), &value) && value.length == 0 && value.text != 0 &&
-              Http_QueryValue(DC_STR("style=&a=1"), DC_STR("style"), &value) && value.length == 0,
-          "a name alone or of no value: found, empty");
+              Http_QueryValue(DC_STR("style=&a=1"), DC_STR("style"), &value) && value.length == 0 &&
+              Http_QueryValue(DC_STR("style&style=cute"), DC_STR("style"), &value) && value.length == 0,
+          "a name alone or of no value: found, empty, though a later pair gives one");
     CHECK(Http_QueryValue(DC_STR("st%79le=cute"), DC_STR("style"), &value) == 0 &&
               Http_QueryValue(DC_STR("style=%63ute"), DC_STR("style"), &value) && testIs(value, "%63ute"),
           "as written, nothing decoded");

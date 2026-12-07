@@ -99,8 +99,8 @@ int Http_Header(const HttpRequest *request, DcStr name, DcStr *value);
    "keep-alive, Close". */
 int Http_ListHas(DcStr list, DcStr token);
 
-/* A query's parameter by its name, as written: the value after the first "name=" of its
-   "&"-separated pairs, not decoded, empty for "name" alone. 1 when found. */
+/* A query's parameter by its name, as written: of its "&"-separated pairs the first whose
+   name it is, its value after "=" not decoded, empty for the name alone. 1 when found. */
 int Http_QueryValue(DcStr query, DcStr name, DcStr *value);
 
 #endif /* HTTP_PARSE_H */
