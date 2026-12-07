@@ -18,6 +18,8 @@ The files that come with the program are its library. A file uploaded with the s
 
 ![Three names side by side, each with an uploads row over a library row, and under them what a DELETE gives. light/light has no upload, so GET serves the shipped file, and DELETE answers 403, as the file stays. plan/upstairs has only an upload, which GET serves. DELETE removes it, with a deleted event, and the name then answers 404. plan/ground has both. GET serves the upload, and the shipped file is hidden behind it. DELETE removes the upload, with a changed event, and the shipped file is served again.](../images/api-graphics-lookup.png)
 
+A drawing style draws some of the library's files its own way. A style's name is one part of a name, 32 octets at most, such as `cute` or `technical`. Its files are named as the library's and asked with `?style=<style>`: the gateway serves the user's file of the style, else the shipped one, else the library's file of the name, the user's before the shipped. A style holds only the files it changes.
+
 ## Calls
 
 ### Get every file
@@ -47,6 +49,16 @@ The file, `application/octet-stream`, its `ETag` its SHA-1 in quotes, with `Cach
 | Status | Error | When |
 | --- | --- | --- |
 | 404 | 3 | No file of that name. |
+
+### Get a file in a style
+
+`GET /api/<apikey>/graphics/<kind>/<name>?style=<style>`
+
+The file as the style draws it, else the library's, as above, its `ETag` the served file's SHA-1. A style the gateway has no file of, or a value that isn't a style's name, gets the library's file: it is never refused. The value is taken as written, not decoded.
+
+| Status | Error | When |
+| --- | --- | --- |
+| 404 | 3 | No file of that name, in the style nor in the library. |
 
 ### Upload a file
 

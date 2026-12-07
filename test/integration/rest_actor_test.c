@@ -75,6 +75,7 @@ typedef struct Test
 static Test s_test;
 static char s_reply[16384];
 static char s_uploads[PL_PATH_MAX];
+static char s_shipped[PL_PATH_MAX];
 
 /* the probe last: once it starts, every component before it has */
 static const SupervisorComponent s_components[5] = {
@@ -1222,16 +1223,93 @@ static int testSendText(PlSocket *socket, const char *text)
     return Pl_TcpWrite(socket, frame, 6 + length, &sent) == DC_OK && sent == 6 + length;
 }
 
-/* A graphic file of HEAD and STRS alone, 36 octets, into out after a PUT's head of name. */
-static uint32_t testGraphicPut(char *out, const char *key, const char *name, uint32_t length)
+#define TEST_GRAPHIC_LENGTH 36
+
+/* A graphic file of HEAD and STRS alone, its HEAD's flags variant: each variant a file of
+   its own hash. */
+static void testGraphicFile(uint8_t out[TEST_GRAPHIC_LENGTH], uint8_t variant)
 {
-    static const uint8_t file[36] = {'R', 'I', 'F', 'F', 28, 0, 0, 0, 'G', 'R', 'P', 'H', 'H', 'E', 'A', 'D', 4, 0, 0, 0,
-                                     0, 0, 0, 0, 'S', 'T', 'R', 'S', 4, 0, 0, 0, 0, 0, 0, 0};
+    static const uint8_t file[TEST_GRAPHIC_LENGTH] = {'R', 'I', 'F', 'F', 28, 0, 0, 0, 'G', 'R', 'P', 'H',
+                                                      'H', 'E', 'A', 'D', 4, 0, 0, 0, 0, 0, 0, 0,
+                                                      'S', 'T', 'R', 'S', 4, 0, 0, 0, 0, 0, 0, 0};
+
+    memcpy(out, file, sizeof(file));
+    out[22] = variant;
+}
+
+/* The graphic file of variant into out after a PUT's head of name, a query after it
+   when the caller writes one there. */
+static uint32_t testGraphicPutOf(char *out, const char *key, const char *name, uint32_t length, uint8_t variant)
+{
     int head = snprintf(out, 512, "PUT /api/%s/graphics/%s HTTP/1.1\r\nHost: localhost\r\nContent-Length: %u\r\n\r\n",
                         key, name, length);
 
-    memcpy(out + head, file, sizeof(file));
-    return (uint32_t)head + (uint32_t)sizeof(file);
+    testGraphicFile((uint8_t *)out + head, variant);
+    return (uint32_t)head + TEST_GRAPHIC_LENGTH;
+}
+
+static uint32_t testGraphicPut(char *out, const char *key, const char *name, uint32_t length)
+{
+    return testGraphicPutOf(out, key, name, length, 0);
+}
+
+/* A shipped graphic file of variant at root's relative path. */
+static int testShip(const char *relative, uint8_t variant)
+{
+    uint8_t file[TEST_GRAPHIC_LENGTH];
+    char path[PL_PATH_MAX];
+    char dir[PL_PATH_MAX];
+    uint32_t end;
+
+    testGraphicFile(file, variant);
+
+    if (Pl_PathJoin(path, sizeof(path), s_shipped, relative) != DC_OK)
+        return 0;
+
+    end = (uint32_t)strlen(path);
+
+    while (end > 0 && path[end - 1] != '/')
+        end--;
+
+    memcpy(dir, path, end);
+    dir[end] = '\0';
+    return Pl_MakeDirs(dir) == DC_OK && Pl_WriteFile(path, file, sizeof(file), 0) == DC_OK;
+}
+
+/* The ETag a GET of path answers with, its quotes too, into out; empty for none. */
+static void testEtagOf(uint16_t port, const char *path, char out[64])
+{
+    const char *at;
+
+    out[0] = '\0';
+    (void)testCall(port, "GET", path, "");
+    at = strstr(s_reply, "ETag: ");
+
+    if (strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && at)
+        snprintf(out, 64, "%.42s", at + 6);
+}
+
+/* The shipped root holds mark/light, variant 1, and the style cute's mark/light, variant 2. */
+static void testGraphicsStyles(uint16_t port)
+{
+    char library[64];
+    char cute[64];
+    char etag[64];
+
+    testEtagOf(port, "/graphics/mark/light", library);
+    testEtagOf(port, "/graphics/mark/light?style=cute", cute);
+    CHECK(library[0] != '\0' && cute[0] != '\0' && strcmp(library, cute) != 0,
+          "a name asked in a style: the style's shipped file, its own etag");
+    testEtagOf(port, "/graphics/mark/light?x=1&style=cute", etag);
+    CHECK(strcmp(etag, cute) == 0, "the style among other parameters");
+    testEtagOf(port, "/graphics/mark/light?style=bold", etag);
+    CHECK(strcmp(etag, library) == 0, "a style not known: the library's file");
+    testEtagOf(port, "/graphics/mark/light?style=Cute", etag);
+    CHECK(strcmp(etag, library) == 0, "a style's name not of the form: the library's file");
+    testEtagOf(port, "/graphics/mark/light?style=", etag);
+    CHECK(strcmp(etag, library) == 0, "an empty style: the library's file");
+    (void)testCall(port, "GET", "/graphics/mark/none?style=cute", "");
+    CHECK(strncmp(s_reply, "HTTP/1.1 404", 12) == 0, "a name in neither: 404");
 }
 
 static void testGraphics(uint16_t port)
@@ -1342,7 +1420,9 @@ int main(int argc, char **argv)
     snprintf(s_uploads, sizeof(s_uploads), "%s.graphics", argv[1]);
     snprintf(s_reply, sizeof(s_reply), "%s/plan/test.grph", s_uploads);
     (void)Pl_FileRemove(s_reply);
-    RestGraphicsApi_Init("", s_uploads);
+    snprintf(s_shipped, sizeof(s_shipped), "%s.shipped", argv[1]);
+    CHECK(testShip("mark/light.grph", 1) && testShip("styles/cute/mark/light.grph", 2), "a shipped root of a style");
+    RestGraphicsApi_Init(s_shipped, s_uploads);
 
     U_thread_semaphore_init(&s_test.started, 0);
     U_thread_semaphore_init(&s_test.done, 0);
@@ -1365,6 +1445,7 @@ int main(int argc, char **argv)
     testGroups(port);
     testResourceLinks(port);
     testGraphics(port);
+    testGraphicsStyles(port);
     Supervisor_RequestStop();
     U_thread_semaphore_wait(&s_test.done);
     Rt_Shutdown();

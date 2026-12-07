@@ -148,11 +148,21 @@ static void restGraphicsNotThere(RestAnswer *answer, const RestRoute *route)
     RestApi_Error(answer, 404, REST_ERR_RESOURCE_NOT_AVAILABLE, route->path.address, DC_STR("resource not available"));
 }
 
-/* GET /graphics/<kind>/<name>: the file, sent from where it lies. */
-static void restGraphicsGet(RestAnswer *answer, const RestRoute *route, DcStr name)
+/* The style a call's query names, empty for none. */
+static DcStr restGraphicsStyle(const RestCall *call)
+{
+    DcStr style = DC_STR("");
+
+    (void)Http_QueryValue(call->query, DC_STR("style"), &style);
+    return style;
+}
+
+/* GET /graphics/<kind>/<name>[?style=<style>]: the file, sent from where it lies; the
+   library's for a style not known. */
+static void restGraphicsGet(RestAnswer *answer, const RestRoute *route, DcStr style, DcStr name)
 {
     char hash[GRAPHICS_HASH_TEXT + 1];
-    const GraphicsFile *file = GraphicsFiles_Find(&s_files, DC_STR(""), name);
+    const GraphicsFile *file = GraphicsFiles_Serve(&s_files, style, name);
     const uint8_t *digest = 0;
     uint32_t size = 0;
 
@@ -330,6 +340,7 @@ RestCallResult RestGraphicsApi_Call(const RestCall *call)
     const RestRoute *route = call->route;
     char buffer[GRAPHICS_NAME_MAX + 1];
     DcStr name;
+    DcStr style;
 
     if (route->path.partCount == 0)
     {
@@ -344,10 +355,11 @@ RestCallResult RestGraphicsApi_Call(const RestCall *call)
         return REST_CALL_NO_PATH;
 
     name = restGraphicsName(route, buffer);
+    style = restGraphicsStyle(call);
 
     if (Http_IsGet(call->method))
     {
-        restGraphicsGet(call->answer, route, name);
+        restGraphicsGet(call->answer, route, style, name);
         return REST_CALL_ANSWERED;
     }
 

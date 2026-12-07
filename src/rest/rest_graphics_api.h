@@ -17,7 +17,9 @@
      GET    /graphics                 every file by its name: its size, its SHA-1, whether
                                       shipped, whether uploaded (an upload before a shipped
                                       file of its name)
-     GET    /graphics/<kind>/<name>   the file, sent from where it lies, its SHA-1 its etag
+     GET    /graphics/<kind>/<name>   the file, sent from where it lies, its SHA-1 its etag;
+                                      with ?style=<style> the style's file, else the
+                                      library's, for a style not known too
      PUT    /graphics/<kind>/<name>   the body taken into a part file once its name, its
                                       length and the uploads' total allow it, then checked
                                       and put in place; 400, 413 or 507 before a byte is

@@ -92,6 +92,7 @@ typedef struct RestCall
 {
     const RestRoute *route;
     HttpMethod method;
+    DcStr query;                    /* the request's, after "?" */
     DcStr body;                     /* the request's, read before the answer is written */
     RestAnswer *answer;
     ApiWrite *write;         /* a write's workspace, the actor's */
