@@ -216,30 +216,17 @@ own":
    first tier. Every one is released as source that builds and runs there; a Debian
    package for the Pi and x86_64 is the one binary, as deCONZ v2's users install it so.
 
+The owner, 2026-12-09, when the repository was made public on GitHub
+(https://github.com/manup/deconz-2026-p4):
+
+6. **The bench in the tracked tree** (§5): kept as it is. The stick's serial stays a sample
+   argument of the arguments' suite; the bench's host name and PAN aren't in the tree.
+7. **The tree's history**: filtered. The graphics plan is taken out of every commit, the
+   commits that touched only it dropped; every other commit kept, today's tree unchanged.
+
 Open:
 
 5. **A network deCONZ v2 formed** (§3). Where does p4 take its channel, PAN ID, extended PAN
    ID, network key, trust centre link keys and frame counter from, before Phoscon RCP replaces
    deCONZ v2's firmware on the stick? And is taking it over a condition of the release, as G4
    reads?
-6. **The bench in the tracked tree** (§5). Are the bench's host name, stick serial and PAN
-   kept in the public tree, or made generic?
-7. **The tree's history.** Files taken out of the tree stay in its git history: the graphics
-   plan, with the owner's own measures of their home, until 2026-12-07. Is the public tree a
-   fresh history, or a filtered one?
-
-## 7. Order
-
-Proposed, each step green in the three builds with its parity rows:
-
-1. §1.1 a group's colour, §1.2 switches, §1.3 a device's items: Home Assistant's lights and
-   remotes whole.
-2. §1.4 size and a day on the full bench; §3's network deCONZ v2 formed, if §6 question 5
-   makes it a condition of the release.
-3. §1.5 keys, §1.6 `/config`, §1.7 discovery.
-4. §2's bundles and reload; OTA; backup.
-5. What question 2 puts before the release from §3 and §4; the rest after it.
-6. §5: platforms, the recordings against deCONZ v2, packaging.
-
-What homebridge-deconz needs of §1, §2 and §4, and the order it is built in, is
-`homebridge-plan.md`'s; what Home Assistant's deCONZ integration needs, `homeassistant-plan.md`'s.
