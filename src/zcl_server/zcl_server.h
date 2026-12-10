@@ -11,12 +11,10 @@
 #ifndef ZCL_SERVER_H
 #define ZCL_SERVER_H
 
-/* The coordinator answering devices: the endpoint it
-   declares, the sides of each cluster it plays, and the answers to a device's frames,
-   given each after the device layer has had it: the OTA query's, and the Default
-   Response. A behaviour beside the device layer; it
-   sends through its sink, which the core points at the device layer's budget, so the
-   two share the requests out and the ZCL sequence numbers. Pure: the time is the
+/* The coordinator answering devices: the endpoint it declares, the sides of each cluster
+   it plays, and the answers to a device's frames, given each after the device layer has
+   had it. It sends through its sink, which the core points at the device layer's budget,
+   so the two share the requests out and the ZCL sequence numbers. Pure: the time is the
    caller's. */
 
 #include <stdint.h>
@@ -47,19 +45,19 @@ typedef struct ZclServerEvent
     uint8_t isClusterCommand;
 } ZclServerEvent;
 
-/* Time's attributes (ZCL 3.12.2), as legacy's time.cpp gives them: seconds since
-   2000-01-01T00:00:00Z, 0xFFFFFFFF for one not known. */
+/* Time's attributes (ZCL 3.12.2): seconds since 2000-01-01T00:00:00Z, 0xFFFFFFFF for one
+   not known. */
 typedef struct ZclServerTime
 {
     uint32_t time;                  /* UTC */
     uint8_t status;                 /* master, master zone DST, superseding; 0 when the time is not known */
-    int32_t timeZone;               /* the standard offset, outside DST; legacy's the offset at the year's start */
+    int32_t timeZone;               /* the standard offset, outside DST */
     uint32_t dstStart;
     uint32_t dstEnd;
     int32_t dstShift;
     uint32_t standardTime;          /* time and timeZone */
     uint32_t localTime;             /* and dstShift while DST holds */
-    uint32_t validUntil;            /* time and legacy's span of validity */
+    uint32_t validUntil;            /* time and deCONZ v2's span of validity */
 } ZclServerTime;
 
 /* Time's attributes at utcS (seconds since 1970), the zone's DST transitions of that
@@ -86,7 +84,7 @@ typedef struct ZclServerSink
     void *context;
 } ZclServerSink;
 
-/* A zone's enrolment, as legacy's checkIasEnrollmentStatus walks it (ias_zone.cpp). */
+/* A zone's enrolment, as deCONZ v2's checkIasEnrollmentStatus walks it. */
 typedef enum ZclServerZoneState
 {
     ZCL_SERVER_ZONE_INIT = 0,
@@ -100,7 +98,7 @@ typedef enum ZclServerZoneState
     ZCL_SERVER_ZONE_WAIT_ENROLL = 8         /* read again, after a pause */
 } ZclServerZoneState;
 
-#define ZCL_SERVER_ZONE_PENDING_CIE 0x10    /* legacy's R_PENDING_WRITE_CIE_ADDRESS */
+#define ZCL_SERVER_ZONE_PENDING_CIE 0x10    /* deCONZ v2's R_PENDING_WRITE_CIE_ADDRESS */
 #define ZCL_SERVER_ZONE_PENDING_ENROLL 0x20 /* R_PENDING_ENROLL_RESPONSE */
 
 typedef struct ZclServerZone
@@ -128,28 +126,31 @@ typedef struct ZclServer
 
 void ZclServer_Init(ZclServer *server, Model *model, const ZclServerSink *sink);
 
-/* The vendor quirks, read-only, which outlive the server (ddf_quirks.h). */
+/* The vendor quirks, read-only, which outlive the server. */
 void ZclServer_SetQuirks(ZclServer *server, const DdfQuirks *quirks);
 
-/* What Basic tells of the coordinator: its model identifier, legacy's the radio's name
+/* What Basic tells of the coordinator: its model identifier, the radio's name
    ("ConBee II"), and its SW build id; each cut to ZCL_SERVER_NAME_MAX octets. */
 void ZclServer_SetIdentity(ZclServer *server, DcStr modelId, DcStr swBuild);
 
-/* The coordinator's endpoint as legacy's firmware declared it: HA, a configuration tool;
-   the server of Basic, On/Off, Time, OTA Upgrade and IAS ACE, the client of Power
-   Configuration, Poll Control, IAS Zone and IAS WD. */
+/* The coordinator's endpoint: HA, a configuration tool; the server of Basic, On/Off, Time,
+   OTA Upgrade and IAS ACE, the client of Power Configuration, Poll Control, IAS Zone and
+   IAS WD. */
 void ZclServer_Endpoint(NetEndpoint *out);
 
 /* 1 when the coordinator's endpoint is the server of cluster. */
 int ZclServer_IsServer(uint16_t cluster);
 
-/* A frame from a device, after the device layer: taken, what it made of it. A request to
-   a server the coordinator plays is answered, then the Default Response it is due:
+/* A frame from a device, after the device layer: taken, what it made of it. Of a unicast
+   ZCL frame, of any profile but ZDP and Green Power, to the coordinator's endpoint or the
+   broadcast endpoint, a request to a server the coordinator plays is answered, then the
+   Default Response it is due, sent to a device the model knows; one due to another is
+   counted:
    - OTA Upgrade: a Query Next Image Request, no image available;
-   - Basic: a Read Attributes, client to server, as legacy's basic.cpp answers it;
-   - Time: a Read Attributes, client to server, as legacy's time.cpp answers it;
-   - IAS ACE: a keypad's Arm and Get Panel Status, client to server, as legacy's
-     ias_ace.cpp answers them without an alarm system: not ready;
+   - Basic: a Read Attributes, client to server;
+   - Time: a Read Attributes, client to server;
+   - IAS ACE: a keypad's Arm and Get Panel Status, client to server, answered by the
+     sink's alarm system, not ready without one;
    - IAS Zone, as the zone's CIE, its client: a Zone Enroll Request answered, a Zone
      Status Change Notification taken; and the zone's enrolment moved on;
    - Poll Control, its client: a Check-in answered, no fast poll. */
@@ -159,10 +160,10 @@ void ZclServer_OnIndication(ZclServer *server, const NetDataIndication *indicati
 /* What zcl_server holds of the device of index forgotten: one deleted. */
 void ZclServer_Forget(ZclServer *server, uint32_t index);
 
-/* A zone's enrolment moved on, as legacy's checkIasEnrollmentStatus is called: on the
-   zone's frames (ZclServer_OnIndication does that), on its polls while joining is open,
-   when its interview is done and when its binding round is: no timer of its own, so a
-   wait ends when the zone is next heard of. A device that serves no IAS Zone is left be. */
+/* A zone's enrolment moved on: on the zone's frames (ZclServer_OnIndication does that), on
+   its polls while joining is open, when its interview is done and when its binding round
+   is: no timer of its own, so a wait ends when the zone is next heard of. A device that
+   serves no IAS Zone is left be. */
 void ZclServer_Enroll(ZclServer *server, const ModelDevice *device, uint32_t nowMs);
 
 #endif /* ZCL_SERVER_H */

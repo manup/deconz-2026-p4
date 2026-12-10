@@ -19,26 +19,26 @@
 #define ZCL_SERVER_ENDPOINT_BROADCAST 0xff
 #define ZCL_SERVER_BROADCAST_MIN 0xfff8     /* network addresses from here on are reserved or broadcasts */
 
-#define ZCL_SERVER_ZCL_VERSION 0x02         /* legacy's, though p4 follows R8 */
+#define ZCL_SERVER_ZCL_VERSION 0x02         /* deCONZ v2's, though p4 follows R8 */
 #define ZCL_SERVER_DEVICE_CONFIGURATION_TOOL 0x0005 /* the endpoint's device id (HA) */
 #define ZCL_SERVER_ATTRIBUTES_MAX 16        /* a Read Attributes answered, at most; more are not asked in one frame */
 
 #define ZCL_SERVER_J2000 946684800          /* 2000-01-01T00:00:00Z in seconds since 1970 */
 #define ZCL_SERVER_TIME_NONE 0xffffffffu
 #define ZCL_SERVER_DAY 86400
-#define ZCL_SERVER_VALID_S (3600u * 24u * 30u * 12u) /* legacy's ValidUntilTime */
+#define ZCL_SERVER_VALID_S (3600u * 24u * 30u * 12u) /* deCONZ v2's ValidUntilTime */
 
 #define ZCL_SERVER_TOLD_SUCCESS 0x01       /* defaultsTold's bits, a status each */
 #define ZCL_SERVER_TOLD_UNSUP_COMMAND 0x02
 #define ZCL_SERVER_TOLD_UNSUPPORTED_CLUSTER 0x04
 #define ZCL_SERVER_TOLD_MALFORMED_COMMAND 0x08
 
-#define ZCL_SERVER_ZONE_ID 100              /* legacy's IAS_DEFAULT_ZONE, the same for every zone */
+#define ZCL_SERVER_ZONE_ID 100              /* deCONZ v2's IAS_DEFAULT_ZONE, the same for every zone */
 #define ZCL_SERVER_ZONE_WAIT_MS 8000        /* a read or write unanswered: start again */
 #define ZCL_SERVER_ZONE_DELAY_MS 5000       /* before the Enroll Response unasked */
 #define ZCL_SERVER_ZONE_AGAIN_MS 2000       /* after it, before reading again */
 
-/* legacy's endpoint, as its firmware had it (p3's aps_adapter.cpp, defaultEndpoints) */
+/* deCONZ v2's endpoint, as its firmware declared it */
 static const uint16_t s_servers[] = { ZCL_CLUSTER_BASIC, ZCL_CLUSTER_ON_OFF, ZCL_CLUSTER_TIME, ZCL_CLUSTER_OTA_UPGRADE,
                                       ZCL_CLUSTER_IAS_ACE };
 static const uint16_t s_clients[] = { ZCL_CLUSTER_POWER_CONFIGURATION, ZCL_CLUSTER_POLL_CONTROL, ZCL_CLUSTER_IAS_ZONE,
@@ -77,7 +77,7 @@ void ZclServer_SetQuirks(ZclServer *server, const DdfQuirks *quirks)
     server->quirks = quirks;
 }
 
-/* The device's quirk, as this tree's files give it; 0 for none. */
+/* The device's quirk; 0 for none. */
 static const DdfQuirk *zclServerQuirk(const ZclServer *server, const ModelDevice *device)
 {
     if (!server->quirks || !device)
@@ -154,11 +154,10 @@ static int zclServerSend(ZclServer *server, const ModelDevice *device, NetDataRe
     return 1;
 }
 
-/* The answer to a Query Next Image Request, as legacy's OTA plugin gives it when it has no
-   image, as p4 never has: no image, or the status the device's quirk names; with its
-   sequence number.
-   The request's field control, manufacturer, image type and file version, and a hardware
-   version when the field says so: 9 or 11 octets, else it is malformed. */
+/* The answer to a Query Next Image Request when there is no image, as p4 never has one: no
+   image, or the status the device's quirk names; with its sequence number. The request's
+   field control, manufacturer, image type and file version, and a hardware version when
+   the field says so: 9 or 11 octets, else it is malformed. */
 static ZclCodecTaken zclServerOta(ZclServer *server, const ModelDevice *device, const NetDataIndication *indication,
                                   const ZclCodecHeader *header)
 {
@@ -350,7 +349,7 @@ static ZclCodecTaken zclServerAnswerRead(ZclServer *server, const ModelDevice *d
     return ZCL_CODEC_ANSWERED;
 }
 
-/* Time's attribute, as legacy's time.cpp gives each; any other UNSUPPORTED_ATTRIBUTE. */
+/* Time's attribute; any other UNSUPPORTED_ATTRIBUTE. */
 static void zclServerTimeAttribute(ZclServer *server, const ModelDevice *device, const void *data, uint16_t mf,
                                    uint16_t attribute, U_BStream *bs)
 {
@@ -376,7 +375,7 @@ static void zclServerTimeAttribute(ZclServer *server, const ModelDevice *device,
         zclServerU32(bs, attribute, ZCL_TYPE_UINT32, time->standardTime);
     else if (attribute == ZCL_ATTR_TIME_LOCAL_TIME)
         zclServerU32(bs, attribute, ZCL_TYPE_UINT32, time->localTime);
-    else if (attribute == ZCL_ATTR_TIME_LAST_SET_TIME)    /* now, as legacy's */
+    else if (attribute == ZCL_ATTR_TIME_LAST_SET_TIME)
         zclServerU32(bs, attribute, ZCL_TYPE_UTC_TIME, time->time);
     else if (attribute == ZCL_ATTR_TIME_VALID_UNTIL_TIME)
         zclServerU32(bs, attribute, ZCL_TYPE_UTC_TIME, time->validUntil);
@@ -395,7 +394,7 @@ static void zclServerNoAttribute(ZclServer *server, const ModelDevice *device, c
     ZclCodec_ReadStatusRecord(bs, attribute, 0, 0, 0);
 }
 
-/* Basic's attribute, as legacy's basic.cpp gives each; any other UNSUPPORTED_ATTRIBUTE. */
+/* Basic's attribute; any other UNSUPPORTED_ATTRIBUTE. */
 static void zclServerBasicAttribute(ZclServer *server, const ModelDevice *device, const void *data, uint16_t mf,
                                     uint16_t attribute, U_BStream *bs)
 {
@@ -486,8 +485,8 @@ static ZclCodecTaken zclServerTime(ZclServer *server, const ModelDevice *device,
     return zclServerAnswerRead(server, device, indication, header, zclServerTimeAttribute, &time);
 }
 
-/* A keypad: the device's sub-device of the endpoint the frame came from is legacy's
-   ZHAAncillaryControl, whose frames alone legacy's ias_ace.cpp answers. */
+/* A keypad: the device's sub-device of the endpoint the frame came from is a
+   ZHAAncillaryControl, whose frames alone deCONZ v2 answers. */
 static int zclServerIsKeypad(const ZclServer *server, const ModelDevice *device, uint8_t endpoint)
 {
     const Model *model = server->model;
@@ -506,13 +505,12 @@ static int zclServerIsKeypad(const ZclServer *server, const ModelDevice *device,
     return 0;
 }
 
-/* IAS ACE, client to server, as deCONZ v2's ias_ace.cpp answers a keypad: an Arm by the alarm
-   system the sink holds, "not ready" from a keypad in none, "invalid code" for a code longer than
-   the frame; Get Panel Status the system's status and, in a delay, its seconds left, the default
-   sound, an emergency in alarm, or "not ready" from a keypad in none. Each response server to
-   client, default response disabled, with the request's sequence number. Emergency, Fire and
-   Panic are told the sink and taken, as deCONZ v2 takes them unanswered; the rest are not
-   supported. */
+/* IAS ACE, client to server, from a keypad: an Arm by the alarm system the sink holds, "not
+   ready" from a keypad in none, "invalid code" for a code longer than the frame; Get Panel
+   Status the system's status and, in a delay, its seconds left, the default sound, an
+   emergency in alarm, or "not ready" from a keypad in none. Each response server to client,
+   default response disabled, with the request's sequence number. Emergency, Fire and Panic
+   are told the sink and taken unanswered; the rest are not supported. */
 static ZclCodecTaken zclServerAce(ZclServer *server, const ModelDevice *device, const NetDataIndication *indication,
                                   const ZclCodecHeader *header)
 {
@@ -728,10 +726,10 @@ void ZclServer_Enroll(ZclServer *server, const ModelDevice *device, uint32_t now
     }
 }
 
-/* What a zone's read or report tells its enrolment, as legacy's handleIasZoneClusterIndication
-   takes it: ZoneState 1 enrolled, else an Enroll Response due; a CIE address of neither 0
-   nor all FF set, another coordinator's left as it is. Then, waiting for the read, the
-   next step: the address to be written, the Enroll Response, or enrolled. */
+/* What a zone's read or report tells its enrolment: ZoneState 1 enrolled, else an Enroll
+   Response due; a CIE address of neither 0 nor all FF set, another coordinator's left as
+   it is. Then, waiting for the read, the next step: the address to be written, the Enroll
+   Response, or enrolled. */
 static void zclServerZoneRead(ZclServer *server, ZclServerZone *zone, const NetDataIndication *indication,
                               const ZclCodecHeader *header, uint32_t nowMs)
 {
@@ -785,11 +783,11 @@ static void zclServerZoneRead(ZclServer *server, ZclServerZone *zone, const NetD
         zclServerZoneEnter(zone, ZCL_SERVER_ZONE_ENROLLED, nowMs);
 }
 
-/* IAS Zone, the coordinator its CIE, the client (legacy's ias_zone.cpp): frames server to
-   client alone. An Enroll Request answered at once with an Enroll Response, its sequence
-   number, success and zone id 100; a Status Change Notification taken, its items the
-   device layer's (ias:zonestatus); a read or report of the zone's attributes and a Write
-   Attributes Response tell the enrolment; then the enrolment moved on. */
+/* IAS Zone, the coordinator its CIE, the client: frames server to client alone. An Enroll
+   Request answered at once with an Enroll Response, its sequence number, success and
+   ZCL_SERVER_ZONE_ID; a Status Change Notification taken, its items the device layer's
+   (ias:zonestatus); a read or report of the zone's attributes and a Write Attributes
+   Response tell the enrolment; then the enrolment moved on. */
 static ZclCodecTaken zclServerZone(ZclServer *server, const ModelDevice *device, const NetDataIndication *indication,
                                    const ZclCodecHeader *header, ZclCodecTaken taken, uint32_t nowMs)
 {
@@ -839,8 +837,7 @@ static ZclCodecTaken zclServerZone(ZclServer *server, const ModelDevice *device,
 }
 
 /* Poll Control, the coordinator its client: a Check-in answered with a Check-in Response
-   that starts no fast poll, as legacy asks for none; legacy sends no response and the
-   Default Response stands for it. */
+   that starts no fast poll. */
 static ZclCodecTaken zclServerPollControl(ZclServer *server, const ModelDevice *device,
                                           const NetDataIndication *indication, const ZclCodecHeader *header)
 {
@@ -912,10 +909,6 @@ static void zclServerDefault(ZclServer *server, const ModelDevice *device, const
         server->sink.event(server->sink.context, &event);
 }
 
-/* A unicast ZCL frame, of any profile but ZDP and Green Power, to the coordinator's
-   endpoint or the broadcast endpoint: a request to a server the coordinator plays
-   answered, then the Default Response it is due (ZclCodec_DefaultStatus), sent to a
-   device the model knows; one due to another is counted. */
 /* A quirk's reply script's run: the request's payload, Param's utc and local. */
 typedef struct ZclServerReply
 {
@@ -967,8 +960,8 @@ static DcStatus zclServerReplyParam(void *context, Arena *arena, const char *nam
     return DC_OK;
 }
 
-/* A cluster command a quirk answers, whatever else took it, as legacy answers Tuya's
-   time sync: its reply script's payload, the time now and the zone's offset at it given; 1 when it was answered. */
+/* A cluster command a quirk answers, whatever else took it: its reply script's payload,
+   the time now and the zone's offset at it given; 1 when it was answered. */
 static int zclServerQuirkReply(ZclServer *server, const ModelDevice *device, const NetDataIndication *indication,
                                const ZclCodecHeader *header)
 {
