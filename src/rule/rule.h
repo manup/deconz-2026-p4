@@ -31,7 +31,7 @@
 #define RULE_CONDITIONS_MAX 8
 #define RULE_ACTIONS_MAX 8
 #define RULE_POOL_BYTES DC_SIZES_RULE_TEXT_BYTES  /* every rule's conditions and actions as JSON */
-#define RULE_TEXT_MAX 4096u                 /* a rule's conditions, or its actions */
+#define RULE_TEXT_MAX DC_SIZES_RULE_TEXT_MAX
 #define RULE_BODY_MAX 512u                  /* an action's body as it is written */
 #define RULE_NAME_MAX 64                    /* deCONZ v2's MAX_RULE_NAME_LENGTH */
 #define RULE_OWNER_MAX 40                   /* the key that made it */
@@ -156,7 +156,8 @@ typedef struct RuleStats
 {
     uint32_t fired;
     uint32_t refused;                       /* an action not answered 200 */
-    uint32_t full;
+    uint32_t full;                          /* no entry or no room in the pool */
+    uint32_t tooLong;                       /* a text of RULE_TEXT_MAX or longer, not kept */
 } RuleStats;
 
 typedef struct Rules

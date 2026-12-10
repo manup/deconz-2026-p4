@@ -10,7 +10,8 @@
 
 /* src/rule/rule: rules as deCONZ v2's evaluateRule and triggerRule run them: a switch's
    buttonevent with lastupdated dx, eq and gt as they become so, ddx after a change, a window of
-   the day, periodic; actions run after the event, a GET ending them; a kept rule's conditions.
+   the day, periodic; actions run after the event, a GET ending them; a kept rule's conditions;
+   a kept text of RULE_TEXT_MAX or longer not taken back.
    A call's body is unit.rest_rules'. */
 
 #include <string.h>
@@ -313,6 +314,48 @@ static void testKept(void)
           "an item its sensor has not: no firing, the rule left enabled, its row not written");
 }
 
+/* json padded with spaces before its last character to length */
+static DcStr testPadded(char *out, const char *json, uint32_t length)
+{
+    uint32_t n = (uint32_t)strlen(json);
+
+    Dc_memcpy(out, json, n - 1);
+    Dc_memset(out + n - 1, ' ', length - n);
+    out[length - 1] = json[n - 1];
+    return DcStr_Make(out, length);
+}
+
+/* a kept rule's conditions or actions of RULE_TEXT_MAX or longer, as deCONZ v2 may have kept:
+   not taken back, counted; one shorter taken back and fired */
+static void testKeptLong(void)
+{
+    static const char actions[] = "[{\"address\":\"/lights/1/state\",\"body\":{\"on\":true},\"method\":\"PUT\"}]";
+    static const char conditions[] = "[{\"address\":\"/sensors/7/state/temperature\",\"operator\":\"gt\","
+                                     "\"value\":\"2500\"}]";
+    static char text[RULE_TEXT_MAX + 64];
+    DcStr shortConditions = DcStr_Bounded(conditions, sizeof(conditions));
+    DcStr shortActions = DcStr_Bounded(actions, sizeof(actions));
+
+    testInit();
+    CHECK(!Rules_Restore(&s_rules, 3, DC_STR("Long"), DC_STR(""), DC_STR("enabled"), 0, 0, shortConditions,
+                         testPadded(text, actions, sizeof(text))) &&
+              !Rules_Find(&s_rules, 3) && s_rules.stats.tooLong == 1 && s_rules.stats.full == 0,
+          "actions longer than RULE_TEXT_MAX: not taken back, counted apart from a full pool");
+    CHECK(!Rules_Restore(&s_rules, 4, DC_STR("Long"), DC_STR(""), DC_STR("enabled"), 0, 0,
+                         testPadded(text, conditions, RULE_TEXT_MAX), shortActions) &&
+              !Rules_Find(&s_rules, 4) && s_rules.stats.tooLong == 2,
+          "conditions of RULE_TEXT_MAX: not taken back, counted");
+    CHECK(Rules_Restore(&s_rules, 5, DC_STR("Edge"), DC_STR(""), DC_STR("enabled"), 0, 0, shortConditions,
+                        testPadded(text, actions, RULE_TEXT_MAX - 1)) &&
+              Rules_Actions(&s_rules, Rules_Find(&s_rules, 5)).length == RULE_TEXT_MAX - 1,
+          "actions one shorter: taken back whole");
+    s_items[2].item.number = 2600;
+    testEvent(7, "state/temperature", 2600, 2400, TEST_NOW);
+    Rules_Turn(&s_rules, TEST_NOW);
+    CHECK(s_actCount == 1 && strcmp(s_acted, "PUT /lights/1/state {\"on\":true}") == 0,
+          "and fired, its action as written");
+}
+
 int main(void)
 {
     testSwitch();
@@ -320,5 +363,6 @@ int main(void)
     testTime();
     testActionsEnd();
     testKept();
+    testKeptLong();
     return Harness_Finish("unit.rule");
 }

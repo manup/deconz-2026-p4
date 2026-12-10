@@ -89,9 +89,16 @@ static void scheduleRefuse(ScheduleFault *fault, ScheduleRefusal refusal, const 
     U_sstream_put_str(&ss, text);
 }
 
-/* text kept as the schedule's JSON; 0 when the pool has no room for it */
+/* text kept as the schedule's JSON; 0 when it is SCHEDULE_TEXT_MAX or longer, or the pool has
+   no room for it */
 static int scheduleKeepText(Schedules *schedules, Schedule *schedule, DcStr text)
 {
+    if (text.length >= SCHEDULE_TEXT_MAX)
+    {
+        schedules->stats.tooLong++;
+        return 0;
+    }
+
     if (DcTextPool_Keep(&schedules->texts, scheduleSlot(schedules, schedule), text))
         return 1;
 

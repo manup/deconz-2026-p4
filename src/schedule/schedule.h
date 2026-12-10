@@ -27,7 +27,7 @@
 
 #define SCHEDULE_MAX DC_SIZES_SCHEDULES
 #define SCHEDULE_POOL_BYTES DC_SIZES_SCHEDULE_TEXT_BYTES  /* every schedule's JSON */
-#define SCHEDULE_TEXT_MAX 2048u             /* one schedule's JSON */
+#define SCHEDULE_TEXT_MAX DC_SIZES_SCHEDULE_TEXT_MAX
 #define SCHEDULE_BODY_MAX 512u              /* a command's body as it is written */
 #define SCHEDULE_NAME_MAX 32
 #define SCHEDULE_DESCRIPTION_MAX 64
@@ -121,6 +121,7 @@ typedef struct ScheduleStats
     uint32_t refused;                       /* fired and not answered 200 */
     uint32_t missed;                        /* late by SCHEDULE_LATE_S or more, not fired */
     uint32_t full;                          /* no entry or no room in the pool */
+    uint32_t tooLong;                       /* a JSON of SCHEDULE_TEXT_MAX or longer, not kept */
 } ScheduleStats;
 
 typedef struct Schedules

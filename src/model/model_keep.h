@@ -30,7 +30,7 @@
 
 #define MODEL_KEEP_DEVICE_MAX DC_SIZES_DEVICES
 #define MODEL_KEEP_NAME_MAX DC_ATOM_LENGTH_MAX       /* a manufacturer's or a model's longest: an atom's */
-#define MODEL_KEEP_RULE_TEXT_MAX 4096       /* a rule's conditions as JSON */
+#define MODEL_KEEP_RULE_TEXT_MAX DC_SIZES_RULE_TEXT_MAX
 #define MODEL_KEEP_RULE_ADDRESS_MAX 128     /* a condition's address: a longer one names no sensor by its id */
 #define MODEL_KEEP_RULE_TOKENS 128          /* their JSON's tokens */
 #define MODEL_KEEP_VIRTUAL_KEY_MAX 32       /* a virtual sensor's item's key, its name without its prefix */

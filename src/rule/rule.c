@@ -79,9 +79,16 @@ DcStr Rules_Actions(const Rules *rules, const Rule *rule)
     return DcTextPool_Text(&rules->texts, ruleSlot(rules, rule, RULE_SLOT_ACTIONS));
 }
 
-/* text kept as the rule's conditions or actions; 0 when the pool has no room for it */
+/* text kept as the rule's conditions or actions; 0 when it is RULE_TEXT_MAX or longer, or the
+   pool has no room for it */
 static int ruleKeepText(Rules *rules, Rule *rule, uint32_t which, DcStr text)
 {
+    if (text.length >= RULE_TEXT_MAX)
+    {
+        rules->stats.tooLong++;
+        return 0;
+    }
+
     if (DcTextPool_Keep(&rules->texts, ruleSlot(rules, rule, which), text))
         return 1;
 
@@ -452,8 +459,7 @@ int Rules_Restore(Rules *rules, uint16_t id, DcStr name, DcStr created, DcStr st
     Rule *rule = 0;
     uint32_t i;
 
-    if (id == 0 || ruleFind(rules, id) || name.length > RULE_NAME_MAX * 2 || created.length > DC_TIME_TEXT_LENGTH ||
-        conditions.length >= RULE_TEXT_MAX)
+    if (id == 0 || ruleFind(rules, id) || name.length > RULE_NAME_MAX * 2 || created.length > DC_TIME_TEXT_LENGTH)
         return 0;
 
     for (i = 0; i < RULE_MAX && !rule; i++)

@@ -222,7 +222,7 @@ DcStatus ModelKeepInner_ReadSchedules(SqlDb *db, ModelKept *kept)
 
 DcStatus ModelKeep_WriteSchedule(SqlDb *db, uint16_t id, const char *json, uint32_t length, int isDeleted)
 {
-    static char text[2049];
+    static char text[DC_SIZES_SCHEDULE_TEXT_MAX + 1];
     SqlStatement *statement;
     char key[8];
     U_SStream ss;

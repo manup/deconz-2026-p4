@@ -10,7 +10,8 @@
 
 /* src/schedule/schedule: schedules as deCONZ v2's jsonToSchedule reads them and its
    scheduleTimerFired fires them: a time once, a weekday's time, a timer and its repeats, in
-   UTC or local time; a schedule late not fired; each one's JSON as deCONZ v2 keeps it. */
+   UTC or local time; a schedule late not fired; each one's JSON as deCONZ v2 keeps it; a kept
+   JSON of SCHEDULE_TEXT_MAX or longer not taken back. */
 
 #include <string.h>
 #include "harness.h"
@@ -81,6 +82,17 @@ static int testHas(uint16_t id, const char *text)
     Dc_memcpy(copy, json.text, json.length);
     copy[json.length] = '\0';
     return strstr(copy, text) != 0;
+}
+
+/* json padded with spaces before its last character to length */
+static DcStr testPadded(char *out, const char *json, uint32_t length)
+{
+    uint32_t n = (uint32_t)strlen(json);
+
+    Dc_memcpy(out, json, n - 1);
+    Dc_memset(out + n - 1, ' ', length - n);
+    out[length - 1] = json[n - 1];
+    return DcStr_Make(out, length);
 }
 
 static void testRefused(void)
@@ -225,6 +237,28 @@ static void testRestore(void)
           "a row taken back: its text as it was, a timer from now, as deCONZ v2's load starts it");
 }
 
+/* a kept JSON of SCHEDULE_TEXT_MAX or longer, as deCONZ v2 may have kept: not taken back,
+   counted; one shorter taken back and fired */
+static void testRestoreLong(void)
+{
+    static const char row[] = "{\"autodelete\":false,\"command\":{\"address\":\"/a\",\"body\":{},\"method\":\"PUT\"},"
+                              "\"name\":\"Kept\",\"time\":\"PT00:00:30\"}";
+    static char text[SCHEDULE_TEXT_MAX + 64];
+
+    testInit();
+    CHECK(!Schedules_Restore(&s_schedules, 7, testPadded(text, row, sizeof(text)), TEST_NOW) &&
+              !Schedules_Find(&s_schedules, 7) && s_schedules.stats.tooLong == 1 && s_schedules.stats.full == 0,
+          "a row longer than SCHEDULE_TEXT_MAX: not taken back, counted apart from a full pool");
+    CHECK(!Schedules_Restore(&s_schedules, 8, testPadded(text, row, SCHEDULE_TEXT_MAX), TEST_NOW) &&
+              s_schedules.stats.tooLong == 2,
+          "one of SCHEDULE_TEXT_MAX: not taken back, counted");
+    CHECK(Schedules_Restore(&s_schedules, 9, testPadded(text, row, SCHEDULE_TEXT_MAX - 1), TEST_NOW) &&
+              Schedules_Text(&s_schedules, Schedules_Find(&s_schedules, 9)).length == SCHEDULE_TEXT_MAX - 1,
+          "one shorter: taken back whole");
+    Schedules_Turn(&s_schedules, TEST_NOW + 30);
+    CHECK(s_actCount == 1 && strcmp(s_acted, "PUT /a {}") == 0, "and fired at its time");
+}
+
 int main(void)
 {
     testRefused();
@@ -234,5 +268,6 @@ int main(void)
     testOnce();
     testSet();
     testRestore();
+    testRestoreLong();
     return Harness_Finish("unit.schedule");
 }

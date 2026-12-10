@@ -19,6 +19,9 @@
 
 #include DC_SIZES_HEADER
 
+#define DC_SIZES_RULE_TEXT_MAX 4096u        /* a rule's conditions, or its actions, as JSON */
+#define DC_SIZES_SCHEDULE_TEXT_MAX 2048u    /* a schedule's JSON */
+
 #define DC_SIZES_SUB_DEVICES_PER_DEVICE 4
 #define DC_SIZES_ITEMS_PER_DEVICE 32
 #define DC_SIZES_NODES_PER_DEVICE 2
