@@ -14,10 +14,9 @@
      {id, title, create(root, context) → {update(state, now)}}
 
    its root the element of index.html whose data-page is its id, context what the pages
-   share: {api}, the REST API's client (api.js). A page is made the
-   first time it is shown, and brought up to date only while it is. It may have
-   show() and hide(), called as it is shown and hidden. Adding one is an
-   entry here and its root; the tabs, the addresses and the keys follow. */
+   share: {api}, the REST API's client. A page is made the first time it is shown, and
+   brought up to date only while it is. It may have show() and hide(), called as it is
+   shown and hidden. Adding one is an entry here and its root. */
 
 import {page as stats} from './pages/stats.js';
 import {page as devices} from './pages/devices.js';

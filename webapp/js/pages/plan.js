@@ -8,54 +8,11 @@
  *
  */
 
-/* A floor plan, its devices moving with their state.
-
-   While the page is shown and the key holds, it reads the plan's file of the REST API
-   and every file it names, the resource links that bind its instances, the lights and
-   the sensors; then deCONZ v2's stream keeps each bound instance's inputs as its resources
-   change. Shown again, or the stream opened again after it closed, the lights and the
-   sensors are read again, as changes went by unheard, and what the stream says while they
-   are read is laid over them; the plan, or a file it names, put or
-   removed, the plan is read again. An event an instance sends from the
-   user's gesture is asked of the REST API as its action says, a click on a light's
-   picture switching the light; one a device's state sent asks nothing. A device that does
-   not answer (plan.js) is drawn grey, never lit, its state "unreachable", and its panel
-   says so; reachable again, it is drawn as before at once. Hidden, the stream is closed
-   and no frame is painted.
-
-   A device has one place, the map's and the plan's (places.js): a mark bound to a device is
-   drawn at the device's pin when it is pinned, read with the plan and again each time the
-   page is shown, so a node dragged on the map is where the plan shows it; a mark dropped on
-   the plan pins its device there, as a node dropped on the map does. The gateway mark is
-   the coordinator's, by GET /config's bridge id, and is moved and let go as a device's
-   mark is. The pins are plan-places.js's.
-
-   A device of the snapshot with sub-devices that the plan's file has no mark for is read
-   once the plan is drawn: its pin, and by GET /devices/<uniqueid> its name and its
-   sub-devices. Pinned, it is drawn at its pin with the mark of its first sub-device's type,
-   added to the plan as read and never written to its file, following every light and
-   sensor of the device; else it is a row of the devices not on the plan, until it is
-   dragged onto the plan or Enter on its row places it in the middle of the view, pinned
-   there as a mark dropped is. Rows and marks come and go with the snapshot and with the
-   lights and sensors the stream says are added or deleted. Nothing is placed unasked.
-
-   While the page is shown, and its browser tab is not in the background, a socket asks for
-   the APS events, as the map's does, and each is played from the mark of its source's
-   device to its destination's, by their network addresses in the snapshot, the
-   coordinator's the gateway mark's.
-
-   The files are read in the drawing style the colour theme names, and read again when it
-   names another, the files alone: a style's own file stands in for the library's of its
-   name, and the bindings, the state heard and the pins hold. Each file is asked once in the
-   page's life by its name and style and kept, so a style seen again asks nothing; one put or
-   removed is asked again, and another key asks them all again. The files, the gateway's
-   config and the state heard are asked at once. While the files are read the plan stays as
-   it was, a quiet line along its edge when that takes a while.
-
-   A mark chosen on the plan shows its device's panel over the plan's edge, the map's
-   (device-panel.js): its state, its controls, its name to change; with none chosen there is
-   no panel. The names on the plan are shown or hidden by the view's toggle, the choice kept
-   in the browser. */
+/* A floor plan, its devices moving with their state: the page reads the plan's file and
+   every file it names in the colour theme's drawing style, the resource links that bind its
+   instances, and the lights and the sensors, which deCONZ v2's stream then keeps; it places
+   each device at its one place, the map's and the plan's, plays the APS events from mark to
+   mark, and shows a chosen mark's device's panel. The pins are plan-places.js's. */
 
 import * as view from '../views/plan.js';
 import {read} from '../grph.js';

@@ -66,6 +66,24 @@ devices on their own, as a grid. suckless-docs' build copies what a
 page's raw HTML names by `src` or a `<link>`'s `href`, from outside `docs/` too, into
 `_repo/`, and its workflow publishes on every push to main (2026-12-01).
 
+A page's figure settings are the JSON of its element `#grph-figures`, by each still's name (its
+file's name without `.png`): `{file, symbol, size: [w, h], inputs, instances, controls, actions,
+cycle, ease, label}`.
+- `file` names a graphic as the library does (`opening/door`); a symbol is played alone, given
+  `inputs`; a drawing's instances take theirs from `instances`, by chain.
+- A control is `{input, label, instance, divisor, unit, values}`: a bool a check box, a number a
+  slider, a trigger a button, a colour a choice of a few of each colour mode, a number with
+  `values` a button for each. A value may be a preset, `{label, inputs}`, a button giving each of
+  its inputs, as two items of one device that move together.
+- With `actions`, toggle, on and off sent by a gesture switch the instance that sent them.
+- `cycle`, `{steps, every, offset}`, plays the graphic alone: its first step at once, the only
+  one under reduced motion; cycles hold while the page is hidden. `ease` is in ms.
+- `grid`, a list of figures, puts them in place as a grid, each captioned by `caption` or its
+  file's name; what the grid gives besides is each figure's unless the figure gives its own.
+  `cell`, the mm a cell spans, draws the grid's graphics at one scale.
+- The canvas's text is `label` or the still's, then each control's value, so a screen reader
+  hears what the picture shows; the last few events the graphic sent are told under it.
+
 The owner, 2026-12-01: "I really like the graphics within the docs, and would like to see 3
 times as much, especially the animated ones or with state machines, lets lighten up prose where
 graphics would descripe it better, be creative." So a figure may move on the site: a state

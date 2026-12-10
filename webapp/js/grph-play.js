@@ -9,21 +9,11 @@
  */
 
 /* A graphic played on a canvas: each instance's runner, the inputs given to it, the
-   gestures its HITS take, and the frames asked for while something moves. The page that
-   uses it poses and paints in `draw`; the Plan page and the documentation's figures play
-   their graphics with it.
-
-   A frame is asked of requestAnimationFrame while an input eases or a once state plays;
-   while only a loop turns, LOOP_MS after the last; none while nothing moves, the player is
-   hidden or the canvas is out of sight. An instance opens at its inputs as they are,
-   nothing eased. With reduced motion asked for, nothing eases or turns, and a once state
-   is played to its end. The colours are the page's own tokens, read again when the theme
-   or the colour theme changes, and the page told, so what else it paints with them is
-   painted again at once.
-
-   A cycle gives a graphic its inputs over time, with no control: a list of steps, each a
-   set of inputs, each held for its time in turn and the first again after the last. The
-   cycles of one page run on one clock, so their offsets keep them apart. */
+   gestures its HITS take, and the frames asked for while something moves, none while
+   nothing does or the canvas is out of sight; the page that uses it poses and paints in
+   `draw`. With reduced motion asked for, nothing eases or turns, and a once state is played
+   to its end. A cycle gives a graphic its inputs over time, with no control; the cycles of
+   one page run on one clock, so their offsets keep them apart. */
 
 import {ENUMS} from './grph.js';
 import {createRunner} from './grph-pose.js';
@@ -31,7 +21,7 @@ import {THEME_LIGHT, hitTest} from './grph-paint.js';
 import {COLOUR_NUMBERS, RAMPS} from './colour-themes.js';
 
 const EASE_MS = 450;
-const LOOP_MS = 33;              /* a loop alone turns at 30 frames a second */
+const LOOP_MS = 33;
 
 const asGiven = (value) => (typeof value === 'boolean' ? Number(value) : value);
 

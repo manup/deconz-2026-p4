@@ -8,15 +8,12 @@
  *
  */
 
-/* A device's place on the plan. Places are in the plan's frame; the
-   map's unit is a centimetre of it, so the map's spacing reads as a room's, and a pin kept
-   by …/devices/<uniqueid>/position is in the map's units. A device's place is its pin when
-   pinned, else the point of the plan's mark bound to it; a plan's gateway mark is the
-   coordinator's place.
-
-   A device pinned that the plan's file has no mark for is drawn at its pin with a mark
-   chosen by the REST type of its first sub-device, added to the plan as read and never
-   written to it; one neither marked nor pinned is not on the plan. Pure. */
+/* A device's place on the plan, in the plan's frame; the map's unit is a centimetre of it,
+   and a pin kept by …/devices/<uniqueid>/position is in the map's units. A device's place
+   is its pin when pinned, else the point of the plan's mark bound to it; the gateway mark
+   is the coordinator's. A device pinned that the plan's file has no mark for is drawn at
+   its pin with a mark of its type, added to the plan as read and never written to it.
+   Pure. */
 
 import {keyOf} from './network.js';
 

@@ -9,8 +9,8 @@
  */
 
 /* The network's APS frames on one line: received and sent, each its total, how many in
-   the last minute and a bar a frame of it; then those that failed. A bar's height is
-   set through the style object, which the page's security policy allows. */
+   the window and a bar a frame of it; then those that failed. A bar's height is set
+   through the style object, which the page's security policy allows. */
 
 import {h, setText, setClass} from '../dom.js';
 import {count, span} from '../format.js';

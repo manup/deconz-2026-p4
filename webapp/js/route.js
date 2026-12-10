@@ -8,12 +8,9 @@
  *
  */
 
-/* Which page the address names, and which a key opens. Pure: the hash and the pages'
-   ids in, a page out; main.js reads the address and the keyboard.
-
-   A page's address is "#/" and its id; what follows another "/" is the page's own,
-   as "#/devices/0x000b57fffe265680" will be a device's. An address that names no page
-   is the first page's, so an old link or a typo still opens the page. */
+/* Which page the address names, and which a key opens. Pure. A page's address is "#/" and
+   its id; what follows another "/" is the page's own. An address that names no page is the
+   first page's, so an old link or a typo still opens a page. */
 
 export function hashOf(id, ...rest) {
     return '#/' + [id, ...rest].map(encodeURIComponent).join('/');
@@ -35,8 +32,8 @@ export function routeOf(hash, ids) {
     return {page: ids[0] ?? null, rest: []};
 }
 
-/* The digits 1 to 9 open the pages in their order. A key held with a modifier is the
-   browser's (Cmd+1 picks its tab), and one typed into a field is the field's: null. */
+/* The digits 1 to 9 open the pages in their order; null for a key held with a modifier, the
+   browser's (Cmd+1 picks its tab), or typed into a field. */
 export function pageOfKey({key, altKey, ctrlKey, metaKey, isTyping}, ids) {
     if (altKey || ctrlKey || metaKey || isTyping || typeof key !== 'string' || !/^[1-9]$/.test(key))
         return null;

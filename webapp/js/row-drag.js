@@ -19,11 +19,8 @@
    where the pointer is; {do: 'end', id}, the ghost and the pointer let go; {do: 'drop', key,
    x, y}, the row's device handed on where it was let go.
 
-   A press of the main button arms a drag; one that moves DRAG_PX or more shows its ghost and
-   it follows. Let go after it moved, the device is dropped there; before, nothing is.
-   Escape, a cancel, the window's blur, or a move with no button held, a release the window
-   never heard, ends it with nothing dropped. A click places nothing: a row is placed by a
-   drag, or by Enter, which is not a step of a drag. */
+   A move with no button held is a release the window never heard: it ends the drag with
+   nothing dropped. */
 
 export const DRAG_PX = 6;               /* a press that moves less is no drag */
 

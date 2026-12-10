@@ -8,14 +8,12 @@
  *
  */
 
-/* The masthead's choice of colour theme, beside the switch between light and dark: the
-   themes of webapp/themes/, Clear until another is chosen, the choice kept in the browser.
-   A theme chosen is set on the page at once as a stylesheet of its tokens, light and dark,
-   each over Clear's where it names none; the root's data-graphic-style names its drawing
-   style, which the Plan page reads its files in, and then data-colour-theme names the theme,
-   which is what the pages' graphics watch to read the tokens again. Its stylesheet and
-   style are kept too, so js/theme-early.js sets them before the page is drawn. Roles the theme makes too alike
-   are said on the console, never refused. */
+/* The masthead's choice of colour theme, beside the switch between light and dark, Clear
+   until another is chosen, the choice kept in the browser. A theme chosen is set on the page
+   at once as a stylesheet of its tokens; the root's data-graphic-style names its drawing
+   style, and then data-colour-theme names the theme, which the pages' graphics watch to read
+   the tokens again. Its stylesheet and style are kept too, for theme-early.js to set before
+   the page is drawn. Roles the theme makes too alike are said on the console. */
 
 import {h} from '../dom.js';
 import {COLOUR_THEMES, COLOUR_THEME_CSS_STORAGE, COLOUR_THEME_STORAGE, COLOUR_THEME_STYLE_STORAGE, closePairs, cssOf,
@@ -27,7 +25,7 @@ export function create(masthead, {storage, fetchJson}) {
     const root = document.documentElement;
     const select = h('select', {class: 'tool colour-theme', 'aria-label': 'Colour theme', title: 'Colour theme'});
     const files = new Map();            /* a theme's name → its file, once read */
-    let sheet = document.adoptedStyleSheets.find((s) => s.isColourTheme) || null;   /* js/theme-early.js's */
+    let sheet = document.adoptedStyleSheets.find((s) => s.isColourTheme) || null;   /* theme-early.js's */
 
     const stored = () => {
         try {

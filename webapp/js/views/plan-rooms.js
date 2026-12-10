@@ -8,18 +8,11 @@
  *
  */
 
-/* The Plan page's rooms beside the plan: a row a room, all of them first, each its room
-   drawn small as the plan stands and its name. A press on a row asks for its room to be
-   shown; the room most in view is marked current.
-
-   Above the rooms, in a list of their own, the devices not on the plan, a row each, its
-   name and a faint grip; the list takes no room while there are none. A row is dragged as
-   row-drag.js steps it, by a mouse, a pen or a finger: a ghost of the device follows, a ring
-   where its mark would go and its name, in full where canDrop(x, y) says a point of the
-   window takes a drop. Let go there, the device is handed to onDrop with that point; Enter
-   on a row hands its device to onPlace. A click or a tap places nothing. Once a device is
-   placed its row goes, and the focus goes to the row beside it, or, with none left, to
-   onLeave; what was placed is said to a screen reader (announce). */
+/* The Plan page's rooms beside the plan, a row a room, each its room drawn small and its
+   name, the room most in view marked current; above them the devices not on the plan, a row
+   each, dragged onto the plan with a ghost following, or placed by Enter. Let go where
+   canDrop(x, y) says a point of the window takes a drop, the device is handed to onDrop;
+   Enter hands it to onPlace. */
 
 import {h, keyed, setClass, setText, svg} from '../dom.js';
 import {dragStep} from '../row-drag.js';

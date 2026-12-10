@@ -8,14 +8,10 @@
  *
  */
 
-/* A chosen device's panel, the map's and the plan's: the device first as its user sees it,
-   its name, what it is, whether it does not answer, as the page says, when it was last
-   heard, its controls and its values; its name to change; its Delete; and below them what
-   the page adds, the map its network part. A pencil renames it, a cross closes it.
-
-   The name is changed by its device's first sub-device, a light's or a sensor's, whose name
-   is the device's (PUT /lights/<uniqueid> or /sensors/<uniqueid>), 1 to 32 characters;
-   onRenamed is told the new name once the REST API took it. */
+/* A chosen device's panel, the map's and the plan's: its name, what it is, whether it does
+   not answer, when it was last heard, its controls and its values, its Delete, and below
+   them what the page adds. The name is changed by its device's first sub-device, whose name
+   is the device's; onRenamed is told the new name once the REST API took it. */
 
 import {h, setText, svg} from '../dom.js';
 import {span} from '../format.js';
@@ -53,7 +49,7 @@ function iconButton(label, d) {
 
 /* The panel of one device: {elements, draw(now, device, state), setUnreachable(is), setName(name)}.
    model: {name, sub, device, isCoordinator, extra}, extra the elements below the rest;
-   loader the page's command loader (device-controls.js). */
+   loader the page's command loader. */
 export function devicePanel({api, loader, model, onClose, onRenamed}) {
     const device = model.device;
     const title = h('h3', {class: 'net-panel-title'}, model.name);

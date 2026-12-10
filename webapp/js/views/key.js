@@ -8,10 +8,9 @@
  *
  */
 
-/* The tool bar's Key: the REST API key the page holds (api.js), which the controls, Join,
-   Unlock and the map's links need. A press opens a small form below it: without a key the
-   field that takes one, with a key the button that forgets it. Escape, or a press outside,
-   closes it; say(text) tells what went wrong. */
+/* The tool bar's Key: the REST API key the page holds, which the controls, Join, Unlock
+   and the map's links need. A press opens a small form below it: without a key the field
+   that takes one, with a key the button that forgets it. say(text) tells what went wrong. */
 
 import {h, setText} from '../dom.js';
 

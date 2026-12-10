@@ -8,10 +8,9 @@
  *
  */
 
-/* The theme switched to last, set before the page is drawn, so one kept dark is not drawn
-   light first (views/theme.js keeps it), and the colour theme chosen last, its stylesheet
-   and drawing style as views/colour-theme.js kept them. A classic script of its own: the page's policy runs no
-   inline one. */
+/* The theme and the colour theme chosen last, as views/theme.js and views/colour-theme.js
+   keep them, set before the page is drawn, so one kept dark is not drawn light first. A
+   classic script of its own: the page's policy runs no inline one. */
 (function () {
     try {
         var theme = window.localStorage.getItem('p4.theme');

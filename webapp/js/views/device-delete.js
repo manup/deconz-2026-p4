@@ -8,10 +8,8 @@
  *
  */
 
-/* A device's Delete (docs/internal/delete-plan.md), in the map's panel and the Devices
-   table: a press asks once more, in place, before DELETE /devices/<uniqueid>, which asks
-   the device to leave, lets it go and forgets its link key, so that it joins again once
-   reset. Without a key it is not shown. */
+/* A device's Delete, in the map's panel and the Devices table: a press asks once more, in
+   place, before DELETE /devices/<uniqueid>. Without a key it is not shown. */
 
 import {h, setText} from '../dom.js';
 

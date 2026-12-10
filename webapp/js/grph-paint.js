@@ -15,12 +15,9 @@
 import {IDENTITY, lengthOf, multiply} from './grph-pose.js';
 import {hex, oklab, parse, rgbOf} from './colour.js';
 
-/* The colours a file's numbers name, the page's own tokens (css/app.css): 0 and 1 ink, 2
-   muted, 3 a hairline, 4 the page, 5 the amber, 6 ok, 7 ochre, 8 err, 9 the well. A ramp
-   from its first stop to its last: 1 a temperature's, cold to warm; 2 humidity's, dry to
-   wet; 3 light's, dark to bright. The page reads its tokens from its stylesheet; these are
-   for a picture made without one, the CLI's. A line of width 0 is a hairline, the theme's
-   `hairline` of the canvas's pixels wide, 1 when it names none. */
+/* The colours and ramps a file's numbers name, for a picture made without the page's
+   stylesheet, the CLI's. A line of width 0 is a hairline, the theme's `hairline` of the
+   canvas's pixels wide, 1 when it names none. */
 export const THEME_LIGHT = {
     colours: ['#161719', '#161719', '#45474c', '#c4c2bb', '#f2f1ed', '#f8c448', '#1b7340', '#8a5a00', '#b3261e',
               '#e4e3de'],
@@ -36,10 +33,8 @@ export const THEME_DARK = {
     font: THEME_LIGHT.font,
 };
 
-/* The theme a device that does not answer is drawn in: every ink, the amber, ok, ochre and
-   err its faint ink, a ramp its faint ink alone; the page, the hairline and the well kept,
-   so its face still covers what is under it. `faint` the page's, the theme's muted ink
-   when it names none. */
+/* The theme a device that does not answer is drawn in: all in its faint ink but the page,
+   the hairline and the well, so its face still covers what is under it. */
 export function mutedTheme(theme) {
     const faint = theme.faint || theme.colours[2];
     const kept = new Set([3, 4, 9]);

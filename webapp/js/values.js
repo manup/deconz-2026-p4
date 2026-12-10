@@ -8,15 +8,11 @@
  *
  */
 
-/* How a device's values read, by their items' names, in the device table, under their
-   labels in the map's panel, and in a few words under its name on the map. Pure.
-
-   p4 picks the items (stats_json.c) and sends each sub-device's apart; this says how
-   each reads, in the order a user looks: the light, the climate, the energy, what was
-   detected, the battery last. Units as the generic items' descriptions give them:
-   temperatures in hundredths of a degree, humidity and moisture in hundredths of a
-   percent, colour temperature in mired. An alarm that went off asks to be looked at.
-   An item not named here is shown by its name and value, so nothing p4 sends is lost. */
+/* How a device's values read, by their items' names, in the order a user looks: in the
+   device table, under their labels in the map's panel, and in a few words under its name
+   on the map. Pure. Units as the generic items' descriptions give them: temperatures in
+   hundredths of a degree, humidity and moisture in hundredths of a percent, colour
+   temperature in mired. An item not named here is shown by its name and value. */
 
 import {percentOf} from './controls.js';
 import {count} from './format.js';
@@ -64,7 +60,7 @@ const SHOWN = [
 const ORDER = new Map(SHOWN.map(([name], i) => [name, i]));
 const BY_NAME = new Map(SHOWN.map(([name, label, value, table, isAlarm]) => [name, {label, value, table, isAlarm: Boolean(isAlarm)}]));
 
-/* 1 for a value of a name this module reads, rather than one shown as it came. */
+/* Whether a value of name is one this module reads, rather than one shown as it came. */
 export function isReading(name) {
     return BY_NAME.has(name);
 }
@@ -88,10 +84,9 @@ function readingOf(name, value) {
     return {name, label: known.label, text, table, attention: known.isAlarm && value === true};
 }
 
-/* A device's values as p4 sends them, an array of [name, value] pairs per sub-device,
-   in the order above, one that reads the same as another already there left out (a
-   battery each sub-device reports): {name, label, text, attention}, as a device's panel
-   shows them, a label and its value. */
+/* A device's values as p4 sends them, an array of [name, value] pairs per sub-device, read
+   in the order of SHOWN as {name, label, text, table, attention}, one that reads the same
+   as another already there left out (a battery each sub-device reports). */
 export function deviceReadings(subDevices) {
     const shown = [];
     const seen = new Set();
@@ -121,12 +116,10 @@ export function deviceValues(subDevices) {
     return deviceReadings(subDevices).map(({name, table, attention}) => ({name, text: table, attention}));
 }
 
-/* A device's state in a few words, under its name on the map: at most two values, in the
-   order above, a measure by its value and a yes or no by its word ("22.3 °C · 61 %",
-   "on · 80 %", "closed"); a light that is off only "off"; its colour and its battery
-   left out unless nothing else is there. With isOnDrawn, for words under a picture that
-   shows on and off, "on" is left out where another of the two remains ("80 %"). {text,
-   attention}, or null for a device that gives no value. */
+/* A device's state in a few words under its name on the map ("22.3 °C · 61 %", "on · 80 %",
+   "closed"), {text, attention}; null for a device that gives no value. With isOnDrawn, for
+   words under a picture that shows on and off, "on" is left out where another value
+   remains. */
 export function deviceSummary(subDevices, isOnDrawn = false) {
     const readings = deviceReadings(subDevices);
     const on = readings.find((reading) => reading.name === 'state/on');

@@ -9,11 +9,9 @@
  */
 
 /* Where a plan is seen from: a camera, {s, cx, cy}, its scale in canvas pixels to a unit of
-   the plan and the plan's point at the canvas's centre; what a pinch, a wheel, a drag or a
-   key does to it, and what it sees. Pure: no DOM, no clock.
-
-   The scale is held between ZOOM_MIN and ZOOM_MAX times the one that fits the whole plan,
-   and the centre within the plan's box, so the plan is never lost off the canvas. */
+   the plan and the plan's point at the canvas's centre, held between ZOOM_MIN and ZOOM_MAX
+   times the scale that fits the whole plan; what a gesture does to it, and what it sees.
+   Pure. */
 
 export const ZOOM_MIN = 0.5;
 export const ZOOM_MAX = 12;
@@ -29,7 +27,6 @@ export function fitCamera(box, w, h, pad) {
             cx: (box[0] + box[2]) / 2, cy: (box[1] + box[3]) / 2};
 }
 
-/* The plan's frame to the canvas's, as the painter takes it. */
 export function viewOf(camera, w, h) {
     return [camera.s, 0, 0, camera.s, w / 2 - camera.cx * camera.s, h / 2 - camera.cy * camera.s];
 }
@@ -41,7 +38,6 @@ export function clampCamera(camera, box, fitScale) {
     return {s, cx: Math.min(box[2], Math.max(box[0], camera.cx)), cy: Math.min(box[3], Math.max(box[1], camera.cy))};
 }
 
-/* box, [x0, y0, x1, y1], grown to hold each of points, [x, y]. */
 export function boxWith(box, points) {
     const out = [...box];
     for (const [x, y] of points) {
@@ -53,7 +49,6 @@ export function boxWith(box, points) {
     return out;
 }
 
-/* The plan's point under the canvas's point (x, y), on a canvas w by h. */
 export function planPointAt(camera, x, y, w, h) {
     return [camera.cx + (x - w / 2) / camera.s, camera.cy + (y - h / 2) / camera.s];
 }
@@ -77,7 +72,6 @@ export function between(a, b, k) {
     return {s: a.s * Math.pow(b.s / a.s, k), cx: a.cx + (b.cx - a.cx) * k, cy: a.cy + (b.cy - a.cy) * k};
 }
 
-/* The plan's box the camera sees on a canvas w by h. */
 export function seenBox(camera, w, h) {
     const hw = w / 2 / camera.s;
     const hh = h / 2 / camera.s;
@@ -102,20 +96,16 @@ export function mostSeen(boxes, seen) {
     return best;
 }
 
-/* A wheel event's vertical and horizontal travel in pixels, however the browser counts. */
 export function wheelPixels(event, pageHeight) {
     const unit = event.deltaMode === 1 ? LINE_PX : event.deltaMode === 2 ? pageHeight : 1;
     return {dx: event.deltaX * unit, dy: event.deltaY * unit};
 }
 
 /* What a wheel event is: 'pinch', a trackpad's pinch, which browsers send as a wheel with
-   Ctrl held; 'pan', two fingers on a trackpad; 'wheel', a mouse's wheel, with Ctrl or Cmd
-   held or not. A trackpad and a wheel are told apart as well as browsers allow: a wheel
-   counted in lines or pages is a mouse's; travel across is a trackpad's; where the browser
-   gives the old wheelDeltaY, a trackpad's is three times its travel, a wheel's is not; else
-   a whole step of 50 pixels or more is a wheel's, as is one with Ctrl held, a pinch's steps
-   being fine. An event within WHEEL_BURST_MS of the last, last {kind, at}, is of its
-   gesture, so a trackpad's glide is never taken for a wheel. */
+   Ctrl held; 'pan', two fingers on a trackpad; 'wheel', a mouse's wheel. Told apart as well
+   as browsers allow: a trackpad's old wheelDeltaY is three times its travel, a wheel's not,
+   and a pinch's steps are fine. An event within WHEEL_BURST_MS of the last, last {kind, at},
+   is of its gesture, so a trackpad's glide is never taken for a wheel. */
 export function wheelKind(event, last) {
     const isStep = event.deltaMode !== 0 || (Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 50);
 
@@ -137,7 +127,6 @@ export function wheelKind(event, last) {
     return isStep ? 'wheel' : 'pan';
 }
 
-/* The factor a zoom by wheel travel dy pixels scales by, a pinch's finer than a wheel's. */
 export function zoomFactor(kind, dy) {
     return Math.exp(-dy * (kind === 'pinch' ? 0.01 : 0.002));
 }

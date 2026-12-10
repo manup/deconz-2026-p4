@@ -9,13 +9,10 @@
  */
 
 /* Pure: a colour theme, the look a home's plans and the page take, light and dark. A theme
-   file (webapp/themes/) names the page's tokens for each mode, the ramps' stops for each,
-   and its materials, each by one colour: a material's edge and shade are made from it in
-   OKLab, and its dark colour by keeping its hue and lowering its lightness, unless the file
-   gives them. Any token the file names stands over what is made. Resolved, a theme is the
-   tokens of each mode as a stylesheet sets them on the page, and as a graphic's colour
-   numbers name them. A theme may name a drawing style, the graphics it is drawn with; none
-   is the library's own. Nothing is refused: closePairs says which roles look too alike. */
+   file names the page's tokens and the ramps' stops for each mode, and its materials each
+   by one colour, from which the edge, the shade and the dark colour are made in OKLab
+   unless the file gives them. Resolved, a theme is each mode's tokens, as a stylesheet sets
+   them on the page and as a graphic's colour numbers name them. */
 
 import {colourOfLch, distance, lchOf} from './colour.js';
 
@@ -35,8 +32,7 @@ const PHYSICAL = ['info', 'cool', 'warm', 'water'];
 const CATEGORIES = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => 'category-' + n);
 const PARTS = ['', '-edge', '-shade'];
 
-/* Each colour number a graphic names and the token that colours it: the page's ten, the
-   physical roles from 10, the categories from 20, and the materials from 40, three each. */
+/* Each colour number a graphic names and the token that colours it. */
 export const COLOUR_NUMBERS = new Map([
     ...['ink', 'ink', 'muted', 'hair-strong', 'page', 'amber', 'ok', 'ochre', 'err', 'well'].map((t, i) => [i, t]),
     ...PHYSICAL.map((t, i) => [10 + i, t]),

@@ -9,8 +9,8 @@
  */
 
 /* The tool bar's Join: pressed while devices may join, with the time left as the snapshot
-   says it; a press opens the network for 254 s or closes it, through the REST API's PUT
-   /config (webapp-plan.md §5). With a key only; say(text) tells what went wrong. */
+   says it; a press opens the network for PERMIT_SECONDS or closes it. With a key only;
+   say(text) tells what went wrong. */
 
 import {h, setText} from '../dom.js';
 import {clockOf} from '../controls.js';

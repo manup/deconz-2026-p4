@@ -8,37 +8,14 @@
  *
  */
 
-/* The Network page's drawing: the network network.js
-   builds, as an SVG after the v21 page's map, and the APS events played on it.
-
-   The coordinator in amber, a router a ring, an end device a triangle, a node of no known
-   type a square, a node not heard in this run dashed; under a device's name its state in
-   a few words, else its network address; a device that does not answer, as the page says
-   (setUnreachable), grey, its name faint and its state "unreachable" in the error's red; a
-   link as thick as its weaker side's LQI. Nodes come in hop by hop from the coordinator
-   the first time there are links; a node that moves glides. An event is a
-   dot from its source to its destination, whose ring flashes as it lands, amber, or red
-   when the request was not delivered. APS source and destination are the ends of a route,
-   not a radio hop: a dot runs along the link where the two are neighbours, and along a
-   dashed line of its own where they are not, so no route is drawn that no table told.
-   With reduced motion asked for, nothing travels: the link or line and the ring light
-   where the dot would have landed.
-
-   A node is a button: chosen, the map dims the rest, and the panel shows the device as
-   its user sees it, its values and its controls, and folded below them its addresses,
-   its neighbours, each side's LQI and the table's age, and its Delete. Escape, or a press on the map
-   beside the nodes, lets it go. Given onPin, a device's node dragged is pinned where it
-   is dropped, the others laid out around it, and stays pinned; without it no node is dragged. The coordinator is moved as a
-   device is; never moved, it is at the centre, or at a plan's gateway mark.
-
-   With a plan (setGround) the plan is the map's ground, in its frame, a map unit a
-   centimetre of it (places.js): its walls, windows and doors drawn faint under the links,
-   its marks left out, as the nodes are the devices; the drawing fitted to the plan and the
-   nodes both; drawn again when the theme changes.
-
-   The drawing is never shown larger than a pixel a unit: a few nodes close together are
-   drawn at their sizes, the space about them left, rather than magnified to fill the
-   frame; fitted again when the frame's size changes. */
+/* The Network page's drawing: the network as built, as an SVG, and the APS events played
+   on it. APS source and destination are the ends of a route, not a radio hop: a dot runs
+   along the link where the two are neighbours, and along a dashed line of its own where
+   they are not, so no route is drawn that no table told. A node is a button: chosen, the
+   panel shows its device and, folded, what the map is drawn from. Given onPin, a node
+   dragged is pinned where it is dropped; with a plan (setGround) the plan is the map's
+   ground, its marks left out. The drawing is never shown larger than a pixel a unit, so a
+   few nodes close together are not magnified to fill the frame. */
 
 import {h, svg, setText, setClass} from '../dom.js';
 import {count} from '../format.js';
@@ -609,8 +586,7 @@ export function create(root, {api, onSelect, onPin, onRenamed, reducedMotion}) {
                 h('dl', {class: 'net-facts'}, rows.flatMap(([term, value]) => row(term, value, true)))];
     }
 
-    /* A device first as its user sees it (device-panel.js); then, folded, what the map is
-       drawn from. */
+    /* A device first as its user sees it; then, folded, what the map is drawn from. */
     function nodePanel(node) {
         const device = deviceNow(node);
         const sub = node.kind === 'coordinator' ? 'Coordinator'

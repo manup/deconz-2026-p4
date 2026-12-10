@@ -8,11 +8,9 @@
  *
  */
 
-/* What the page knows: the frames p4 sent, folded into one state, and what the views
-   derive from it. Pure: a frame and the time in, a new state out; nothing is changed
-   in place, so a view can compare what it was given last.
-
-   Frames (docs/internal/webapp-plan.md §3), on the WebSocket and from GET /stats alike:
+/* What the page knows: the frames p4 sent, on the WebSocket and from GET /stats alike,
+   folded into one state, and what the views derive from it. Pure: nothing is changed in
+   place, so a view can compare what it was given last. A frame:
      {kind: "snapshot", t, status, sources, devices}
    t is milliseconds since p4 started. */
 
@@ -24,7 +22,7 @@ export const TRAFFIC_WINDOW_MS = 60000; /* the network's counters kept this far 
 
 export function initial() {
     return {
-        link: 'connecting',            /* connecting, open, polling, closed: live.js says */
+        link: 'connecting',            /* connecting, open, polling or closed */
         frameAt: null,                 /* the page's clock when the last frame came */
         t: null,                       /* p4's clock in it */
         status: null,
@@ -187,12 +185,12 @@ export function deviceRows(state) {
         .sort((a, b) => (a.ieee < b.ieee ? -1 : a.ieee > b.ieee ? 1 : 0));
 }
 
-/* The memory block: a band for each region measured in bytes, cut into cells of a power
-   of two. The cells grow in number with the square root of the size, so a region 16
-   times another has 4 times its cells, and the largest does not hide the smallest. */
 export const MAP_CELLS_MIN = 16;
 export const MAP_CELLS_MAX = 256;
 
+/* A region's cell, a power of two of bytes: the cells grow in number with the square root
+   of the size, so a region 16 times another has 4 times its cells, and the largest does
+   not hide the smallest. */
 export function cellBytes(size) {
     const target = Math.min(Math.max(2 ** Math.round((Math.log2(size) - 9) / 2), MAP_CELLS_MIN), MAP_CELLS_MAX);
     return Math.max(2 ** Math.ceil(Math.log2(size / target)), 1);

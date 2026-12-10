@@ -8,13 +8,12 @@
  *
  */
 
-/* Pure: the page's theme. The system's setting until the page is switched; then the theme
-   switched to, kept in the browser under THEME_STORAGE (js/theme-early.js reads it before
-   the page is drawn). */
+/* Pure: the page's theme, the system's setting until the page is switched, then the one
+   switched to, kept under THEME_STORAGE, which theme-early.js reads before the page is
+   drawn. */
 
 export const THEME_STORAGE = 'p4.theme';
 
-/* The theme shown: the one chosen, else the system's. */
 export function themeOf(chosen, isSystemDark) {
     if (chosen === 'light' || chosen === 'dark')
         return chosen;
@@ -22,7 +21,6 @@ export function themeOf(chosen, isSystemDark) {
     return isSystemDark ? 'dark' : 'light';
 }
 
-/* The theme a press switches to. */
 export function otherTheme(theme) {
     return theme === 'dark' ? 'light' : 'dark';
 }

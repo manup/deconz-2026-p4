@@ -10,7 +10,7 @@
 
 /* Numbers as the page writes them: digits grouped by threes with a narrow no-break
    space, so a value never wraps inside itself; bytes in binary units; spans of time.
-   Pure: no DOM, no clock. */
+   Pure. */
 
 const GROUP = ' ';
 

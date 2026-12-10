@@ -8,16 +8,9 @@
  *
  */
 
-/* The APS events of deCONZ v2's event stream (docs/api/devices.md, APS events), for the
-   Network page: the socket that asks for them, and the order they are played in. The
-   stream's other events come on the same socket, and are handed to the page as they are.
-
-   An aps_req's event comes once its confirm does, so after the indications that answer
-   it, and a request not delivered seconds later. Each is played at its own time, at, on
-   the page's clock: at counts from the REST API's start, so the page learns the offset
-   as the least arrival − at seen, the event that came quickest, and plays each event
-   PLAY_DELAY_MS after it. One that comes later than that is played at once. Its world,
-   the socket and the timers, is passed in, so the suites run it without a browser. */
+/* The APS events of deCONZ v2's event stream, for the Network page: the socket that asks
+   for them, handing on the stream's other events as they come, and the order they are
+   played in. */
 
 import {addressOf} from './network.js';
 
@@ -49,7 +42,10 @@ export function apsEventOf(json) {
     };
 }
 
-/* The events waiting to be played, in the order of their at. */
+/* The events waiting to be played, in the order of their at. An aps_req's event comes once
+   its confirm does, after the indications that answer it, a request not delivered seconds
+   later; at counts from the REST API's start, so the offset to the page's clock is learnt
+   as the least arrival − at seen, and each event played PLAY_DELAY_MS after its time. */
 export class Playback {
     constructor(delayMs = PLAY_DELAY_MS) {
         this.delayMs = delayMs;
@@ -100,9 +96,8 @@ export class Playback {
 }
 
 /* A WebSocket on deCONZ v2's stream that asks for the APS events on each open, as a
-   socket's kinds do not outlive it; opened again after a close, 1, 2, then 5 s later.
-   state: 'off', 'connecting', 'live' or 'closed'; onOther told each other event of the
-   stream, as it came. */
+   socket's kinds do not outlive it, and is opened again after a close. state: 'off',
+   'connecting', 'live' or 'closed'. */
 export class ApsStream {
     constructor({url, WebSocket, setTimeout, clearTimeout, onEvent, onState, onOther}) {
         this.url = url;

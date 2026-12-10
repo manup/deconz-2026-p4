@@ -11,8 +11,7 @@
 /* The Plan page's world without a browser: which resources each instance of a plan
    follows, the inputs a resource gives, whether a device answers, the map's devices too,
    the calls an event asks for, and deCONZ v2's stream of changes, the lights and sensors it
-   adds and deletes among them. Pure but for the stream, whose socket and timers are passed
-   in. */
+   adds and deletes among them. Pure but for the stream. */
 
 import {deviceKeyOf, deviceResources} from './places.js';
 import {keyOf} from './network.js';
@@ -231,10 +230,7 @@ export function reachableOf(resource) {
 
 /* Whether a device does not answer, of the resources it follows as last heard: each that
    says so says it is not reachable, and one at least says so; one that says neither, a
-   daylight's or a CLIP sensor's, is left out. p4 writes a device's reachable into each of
-   its sub-devices, as deCONZ v2 does, so they agree; where for a moment they do not, the
-   device answers while any says it does. No order of them is needed, so the map, which has
-   none, reads a device as the plan does. */
+   daylight's or a CLIP sensor's, is left out. */
 export function isUnreachable(resources, known) {
     const said = resources.map((r) => reachableOf(known.get(r))).filter((r) => r !== null);
     return said.length > 0 && said.every((r) => r === false);
@@ -336,10 +332,9 @@ export function createGraphicFiles(docOf) {
 }
 
 /* What is said of the resources a mark follows as last heard, in the map's words: {name,
-   state, attention, isUnreachable}, the name the first heard's; the values values.js reads,
-   not each of a resource's state as it came, or "unreachable" for a device that does not
-   answer, whatever it last said; null when none is heard. isUnderMark for the words under
-   the mark, whose picture shows on and off: "on" there only when nothing else is said. */
+   state, attention, isUnreachable}, the name the first heard's, or "unreachable" for a
+   device that does not answer, whatever it last said; null when none is heard. isUnderMark
+   for the words under the mark, whose picture shows on and off. */
 export function summaryOf(resources, known, isUnderMark = false) {
     const heard = resources.map((r) => known.get(r)).filter(Boolean);
 
@@ -431,14 +426,12 @@ export function listingOf(json) {
     return {address: '/' + json.r + '/' + json.id, resource};
 }
 
-/* A resource with a change laid over it. */
 export function withChange(resource, change) {
     return {...resource,
             state: change.state ? {...(resource.state || {}), ...change.state} : resource.state,
             config: change.config ? {...(resource.config || {}), ...change.config} : resource.config};
 }
 
-/* Whether a change says whether its resource is reachable. */
 export function isReachChange(change) {
     return Boolean((change.state && 'reachable' in change.state) || (change.config && 'reachable' in change.config));
 }

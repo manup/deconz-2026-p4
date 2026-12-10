@@ -8,15 +8,11 @@
  *
  */
 
-/* The wiring: live → state → views. A frame folds into the state, and the views are
-   brought up to date once a frame of the screen; a tick each second ages the link. The
-   controls write through the REST API (api.js), with the key the page holds.
-
-   The shell, the masthead and the tool bar (Join, Unlock, the key) beside the tabs, is
-   on every page and always drawn; of the pages (pages.js) only the one the address
-   names is, the others hidden and left as they were. A page shown is drawn at once from the state as it is, and scrolled to
-   where it was left; a page with show() and hide() is told, so it holds a socket or a
-   timer only while it is seen. */
+/* The wiring: live → state → views, brought up to date once a frame of the screen, the
+   link aged each second; the controls write through the REST API with the key the page
+   holds. The shell, the masthead and the tool bar beside the tabs, is always drawn; of the
+   pages only the one the address names, the others hidden and left as they were. A page
+   with show() and hide() is told, so it holds a socket or a timer only while it is seen. */
 
 import {Live} from './live.js';
 import {createApi} from './api.js';

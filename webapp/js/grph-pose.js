@@ -11,7 +11,7 @@
 /* A graphic's pose: what to paint, where and in what colour, at an instance's inputs and a
    time. A runner keeps one instance's own: its inputs, each machine's state, a loop's
    place; pose walks the drawing or the symbol and lays the runner's values over the file's
-   records. Pure: no DOM, no clock; time is given. */
+   records. Pure: time is given. */
 
 import {ENUMS, FLAGS, PROPERTIES, propertyByCode} from './grph.js';
 
@@ -99,7 +99,7 @@ function holds(t, value) {
    `now`; an initial state sends no event, as nothing entered it. setInput gives an input a
    value and returns the events it sent; tick moves time on; values gives what the drives
    and the states' timelines set, by object and property. A transition's crossfade is not
-   run yet: a state's values replace the last's at once.
+   run: a state's values replace the last's at once.
 
    With `easeMs`, a number's change is eased over that long where it moves something, a
    scrub's place and a loop's rate, so values that arrive in steps still move smoothly; a
@@ -441,8 +441,8 @@ function indexOf(doc) {
    the document of another file, options.runnerFor(chain, instance, doc, symbol) a nested
    instance's runner, options.place(chain, instance) where its caller puts an instance in
    place of the file's point, its scale in place of the file's: {at: [x, y], scale}, either
-   left out, or null for the file's own. A group inside itself and a symbol placed inside itself, at once or
-   through other files, are drawn once and not entered again. */
+   left out, or null for the file's own. A group inside itself and a symbol placed inside
+   itself, at once or through other files, are drawn once and not entered again. */
 export function pose(doc, root, runner, at, options = {}) {
     const ops = [];
     const ctx = {at, options, ops, chain: [], entered: new Set(), visiting: new Set()};

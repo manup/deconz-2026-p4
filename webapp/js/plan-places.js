@@ -11,21 +11,9 @@
 /* The Plan page's devices and their pins, without a browser: the pin of each device the
    plan places, and, of each device of the snapshot the plan's file has no mark for, what
    GET /devices/<uniqueid> answered, so it is drawn with a mark of its own at its pin or
-   listed as not on the plan. The REST API is passed in, so the suite runs it on a fake.
-
-   A pin is read with GET …/position and put with PUT …/position, shown at once and put back
-   as it was when the PUT is refused, onRefused told why. A read answered while a device's
-   PUT is not, or begun before the PUT was answered, is let go, so a GET sent before a pin,
-   or before the pin's answer, never takes it away. Reads go POOL at a
-   time.
-
-   A device without a mark is asked its name and sub-devices once its snapshot counts
-   sub-devices for it, again when it counts others, when the stream adds a light or a
-   sensor of it, and, each time the page reads again, while it was never answered with
-   any. One round of asking runs at a time, one asked for meanwhile after it; a round that
-   sees the key change starts again, all read with the old key forgotten. onChange is told
-   whenever what the plan shows of them may have changed, with whether a device was newly
-   answered. */
+   listed as not on the plan. A pin put is shown at once and put back when refused. A read
+   answered while a device's PUT is not, or begun before the PUT was answered, is let go, so
+   it never takes a newer pin away; what was read with a key since changed is forgotten. */
 
 import {keyOf} from './network.js';
 import {PINNED_ID, deviceKeyOf, toMap, toPlan, unmarkedOf, unmarkedPlaces} from './places.js';
@@ -44,7 +32,7 @@ export async function eachPooled(items, limit, run) {
 
 export function createPlanPlaces({api, onChange = () => {}, onRefused = () => {}}) {
     let version = api.version();
-    let devices = null;                 /* the snapshot's devices */
+    let devices = null;
     let coordinator = null;             /* the coordinator's key */
     let marked = new Set();             /* the devices a mark of the plan's file is bound to */
     let pins = new Map();               /* a device → its pin, a point of the plan */
@@ -165,7 +153,6 @@ export function createPlanPlaces({api, onChange = () => {}, onRefused = () => {}
         }
     }
 
-    /* Each pin of keys read again. */
     async function readPins(keys) {
         forgetOldKey();
         await eachPooled([...keys], POOL, readPin);
@@ -182,8 +169,7 @@ export function createPlanPlaces({api, onChange = () => {}, onRefused = () => {}
         ask,
 
         /* The snapshot's devices, the coordinator's key and the devices the plan's file has a
-           mark for; asked as needed when those without a mark, or their sub-devices' counts,
-           changed. */
+           mark for. */
         setNetwork(next) {
             devices = next.devices;
             coordinator = next.coordinator;
@@ -210,7 +196,6 @@ export function createPlanPlaces({api, onChange = () => {}, onRefused = () => {}
             await ask();
         },
 
-        /* A light or a sensor added by the stream: its device asked again. */
         heardAdded(resource) {
             const key = deviceKeyOf(resource);
             if (key && answers.has(key))

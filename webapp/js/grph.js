@@ -10,20 +10,9 @@
 
 /* A graphic file: a RIFF of form GRPH, read into a document and written from one. This
    module is the format's one reader: the page draws with it, the CLI makes files with it,
-   and p4 checks what checkStructure checks.
-
-   Little-endian as RIFF is, each chunk padded to an even size, HEAD first. Every chunk but
-   HEAD and STRS is a count u32, a record size u32, then its records: a reader takes the
-   fields it knows of each record and skips the rest, so a later version adds fields at a
-   record's end. A field it does not find, in a record shorter than it knows, is 0.
-
-   Ids are u32, unique within a file across every kind, 0 none. Lengths in tenths of a
-   millimetre, x to the right and y down; angles in millidegrees, clockwise; fractions in
-   thousandths; times in milliseconds. A text is an index into STRS from 1, 0 none.
-
-   The document holds a record's runs nested: a path its segments, a symbol its inputs, a
-   timeline its tracks and their keys, a machine its states and transitions; a text field
-   holds its string. Pure: no DOM, no clock. */
+   and p4 checks what checkStructure checks. The document holds a record's runs nested: a
+   path its segments, a symbol its inputs, a timeline its tracks and their keys, a machine
+   its states and transitions; a text field holds its string. Pure. */
 
 export const VERSION = 0;
 export const CHUNKS_MAX = 64;           /* p4's check keeps each chunk's tag, so many at most */
@@ -159,11 +148,8 @@ function fourcc(view, at) {
     return String.fromCharCode(view.getUint8(at), view.getUint8(at + 1), view.getUint8(at + 2), view.getUint8(at + 3));
 }
 
-/* The chunks of a GRPH file, each {tag, at, size}, its body at `at`; the structure p4
-   checks as a body streams: a RIFF of form GRPH filling the octets exactly, every chunk
-   inside it, HEAD first and of a version known, no chunk twice nor more than CHUNKS_MAX,
-   every chunk known `8 + count × size` long with a record no shorter than this version's,
-   STRS walked to exactly its size. */
+/* The chunks of a GRPH file, each {tag, at, size}, its body at `at`; a GrphError for a
+   structure the format refuses, as p4 checks it while a body streams. */
 export function checkStructure(bytes) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 

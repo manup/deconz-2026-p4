@@ -34,7 +34,6 @@ export function h(tag, attrs, ...children) {
     return element;
 }
 
-/* h's twin for SVG's elements, which live in their own namespace. */
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export function svg(tag, attrs, ...children) {
@@ -53,7 +52,6 @@ export function svg(tag, attrs, ...children) {
     return element;
 }
 
-/* Sets an element's text, touching the DOM only when it changes. */
 export function setText(element, text) {
     const value = String(text);
 
@@ -66,10 +64,10 @@ export function setClass(element, name, on) {
         element.classList.toggle(name, Boolean(on));
 }
 
-/* Keeps parent's children one per row, by row.key, in the rows' order: a row's element
-   is made once by create(row), and update(element, row) brings it up to date. */
 const keyedChildren = new WeakMap();
 
+/* Keeps parent's children one per row, by row.key, in the rows' order: a row's element
+   is made once by create(row), and update(element, row) brings it up to date. */
 export function keyed(parent, rows, create, update) {
     const before = keyedChildren.get(parent) || new Map();
     const after = new Map();

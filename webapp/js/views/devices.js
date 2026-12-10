@@ -9,12 +9,8 @@
  */
 
 /* The model's devices, a row each, by IEEE address: its addresses, what it is, its state
-   (values.js says how a value reads) with its controls in it, and how p4 has heard from it.
-
-   A device's controls (device-controls.js) take the place of the values they show; the
-   rest stay text beside them. A device
-   whose interview is not done says where it is under its name; each has its Delete under
-   it (device-delete.js). */
+   with its controls in place of the values they show, how p4 has heard from it, and its
+   Delete; a device whose interview is not done says where it is under its name. */
 
 import {h, keyed, setText, setClass} from '../dom.js';
 import {count, span} from '../format.js';

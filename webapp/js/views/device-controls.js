@@ -9,11 +9,9 @@
  */
 
 /* A device's controls, as the Devices table and the map's panel show them: those its
-   sub-devices are offered commands for (controls.js), asked of the REST API once a
-   device, with the key the page holds; a switch for on and off, sliders for brightness
-   and colour temperature, each sending its command when let go. What they show is what
-   the device reported, from the snapshot; what was asked for only until the device
-   reports it, so a light on its way does not move them back. */
+   sub-devices are offered commands for, asked of the REST API once a device; a switch for
+   on and off, sliders for brightness and colour temperature, each sending its command when
+   let go. */
 
 import {h, setText, setClass} from '../dom.js';
 import {deviceControls, kelvinOf, percentOf, settle, valueOf} from '../controls.js';

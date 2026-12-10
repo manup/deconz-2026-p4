@@ -8,32 +8,11 @@
  *
  */
 
-/* The network as a map: the snapshot's devices, the
-   neighbour tables asked of the REST API device by device, and the APS events of
-   deCONZ v2's stream played on it.
-
-   While the page is shown and the key holds, it asks the coordinator's IEEE address of
-   GET /config, then the lights and the sensors, each device's place on the map once, each
-   router's table, the nearest first, and each device's name once; then a table again once
-   it is READ_AGAIN_MS old, as p4 reads them no faster. While the page is shown a socket asks
-   for the APS events, with nothing to switch; hidden, or the browser's tab in the
-   background, it is closed, so p4 makes none.
-
-   A device whose lights and sensors say it is not reachable, as the plan reads them
-   (plan.js), is drawn grey with its state "unreachable". The APS events' socket is deCONZ
-   v2's stream, so its changes keep them, and a device that answers again is drawn as
-   before at once; they are read again each time the socket opens, as changes went by
-   unheard, and what it says while they are read is laid over them. Nothing is laid out
-   again for it.
-
-   With a key, nothing is drawn until p4 has read the coordinator's table (or a call
-   failed, or READY_MS passed), so the map comes in from the coordinator rather than as
-   rows that then move; a table p4 has not read yet is asked again after UNREAD_AGAIN_MS.
-   The nodes are laid out again only when the network's shape changed, its nodes, hops
-   and links: a name, an LQI or a table read again moves nothing.
-
-   The layout places every node, about the coordinator: the map reads no pin and the
-   plan's places none, and a node is not dragged. The Plan page keeps its pins. */
+/* The network as a map: the snapshot's devices, the neighbour tables asked of the REST API
+   device by device, and the APS events of deCONZ v2's stream played on it, asked only while
+   the page is seen. A table is asked again once it is READ_AGAIN_MS old, as p4 reads them no
+   faster. The nodes are laid out again only when the network's shape changed, never at a
+   pin: the Plan page keeps the pins. */
 
 import * as view from '../views/network.js';
 import {ApsStream} from '../aps.js';

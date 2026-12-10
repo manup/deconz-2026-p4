@@ -8,12 +8,10 @@
  *
  */
 
-/* The page's one source of data: a WebSocket to /stats. One that closes after it
-   opened is opened again a second later; while sockets do not open, the wait grows to
-   2, then 5 s. Once two in a row have not opened, a GET of /stats tells why: if it is
-   answered, p4 is up and the upgrade is not passed (a proxy), so the page polls each
-   second from then on; if not, p4 is down and the sockets go on. Its world is passed
-   in (the socket, fetch, the timers), so the suites run it without a browser. */
+/* The page's one source of data: a WebSocket to /stats, opened again after a close. Once
+   sockets in a row have not opened, a GET of /stats tells why: answered, p4 is up and the
+   upgrade is not passed (a proxy), so the page polls from then on; not, p4 is down and the
+   sockets go on. */
 
 export const BACKOFF_MS = [1000, 2000, 5000];
 export const POLL_MS = 1000;
@@ -96,7 +94,6 @@ export class Live {
         this.later(() => this.connect(), BACKOFF_MS[Math.min(this.failures, BACKOFF_MS.length - 1)]);
     }
 
-    /* A GET after sockets that did not open: answered, the page polls; not, p4 is down. */
     probe() {
         this.get().then((text) => {
             if (this.stopped)

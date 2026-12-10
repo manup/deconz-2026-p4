@@ -8,15 +8,11 @@
  *
  */
 
-/* The network as the Network page draws it (docs/internal/network-map-plan.md): its
-   nodes, the coordinator and the snapshot's devices; its links, as the neighbour tables
-   read so far say; each node's hops from the coordinator; and where each is drawn. Pure:
-   the snapshot's devices, the tables and the names in, the network out.
-
-   A node is keyed by its IEEE address as 16 lower-case hex digits, whichever way the
-   snapshot (0x…) or a table (colons) writes it. A link joins two nodes one of whose
-   tables names the other, whichever named it: the LQI of each side is kept apart. A node
-   no table names is in no link and drawn apart, in a row below: nothing is guessed. */
+/* The network as the Network page draws it: its nodes, the coordinator and the snapshot's
+   devices; its links, as the neighbour tables read so far say; each node's hops from the
+   coordinator; and where each is drawn. Pure. A node is keyed by its IEEE address as 16
+   lower-case hex digits. A link joins two nodes one of whose tables names the other, the
+   LQI of each side kept apart; a node no table names is in no link: nothing is guessed. */
 
 export const RING = 120;               /* between two hops' rings */
 export const SPACING = 64;             /* two nodes at least this far apart */
@@ -196,18 +192,12 @@ function hopsOf(network, previous) {
     }
 }
 
-/* Where each node is drawn, {key → {x, y}}, the coordinator at 0, 0, each hop drawn near
-   a ring of its own. A node starts where it was (previous, the positions before) or, new,
-   where a radial tree puts it, each given a share of its parent's arc as large as the
-   nodes it leads to, turned a little by its key so no chain lies on one line; then the
-   links pull, the nodes push each other off and each is held to its ring, a fixed number
-   of rounds, and nodes still too close are pushed apart. A node that was drawn stays near
-   where it was. A pinned node (pins, {key → {x, y}}, where its user put it) stays exactly
-   there, held as the coordinator is, the others laid out around it. A node held
-   (options.held, {key → {x, y}}, where a plan's mark puts it) stays there too, but not
-   marked pinned; a pin goes before it. The coordinator is at its pin, else at
-   options.origin, {x, y}, the middle when none is given, the rings about it. The unlinked go
-   in rows below, but for the pinned and the held. */
+/* Where each node is drawn, {key → {x, y}}, each hop near a ring of its own about the
+   coordinator. A node that was drawn (previous, the positions before) stays near where it
+   was. A pinned node (pins, {key → {x, y}}) stays exactly there, as does a held one
+   (options.held, where a plan's mark puts it), though not marked pinned, a pin going before
+   it. The coordinator is at its pin, else at options.origin. The unlinked go in rows below,
+   but for the pinned and the held. */
 export function layoutNetwork(network, previous, pins = new Map(), {origin = {x: 0, y: 0}, held = new Map()} = {}) {
     const {nodes, coordinator} = network;
     const centre = (coordinator && pins.get(coordinator)) || origin;
@@ -308,8 +298,8 @@ function turnOf(key) {
 }
 
 /* The links as springs RING long, every two nodes pushing each other off, each node held
-   to its hop's ring about origin, the coordinator's place; rounds rounds, each moving less than the one before. The fixed, the
-   coordinator and the pinned, are held; a node of no hop known is held to no ring. */
+   to its hop's ring about origin, each round moving less than the one before. The fixed are
+   held; a node of no hop known is held to no ring. */
 function settle(at, network, fixed, rounds, origin) {
     const keys = [...at.keys()].sort();
     const links = [...network.links.values()].filter((link) => at.has(link.a) && at.has(link.b));
@@ -448,10 +438,10 @@ export function tablesToRead(network) {
         .map((node) => node.key);
 }
 
-/* A node's links as its panel lists them: the neighbour, the relationship as this node's
-   table names it (else as the neighbour's names it, turned round), and each side's LQI. */
 const TURNED = {parent: 'child', child: 'parent', sibling: 'sibling', none: 'none'};
 
+/* A node's links as its panel lists them: the neighbour, the relationship as this node's
+   table names it (else as the neighbour's names it, turned round), and each side's LQI. */
 export function neighboursOf(network, key) {
     const node = network.nodes.get(key);
 

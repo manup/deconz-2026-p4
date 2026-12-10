@@ -8,11 +8,10 @@
  *
  */
 
-/* The tool bar's Unlock: the gateway unlocked for a minute, as the Phoscon App's "unlock
-   gateway" does, so a client on another host can make a key (POST /api), through the REST
-   API's PUT /config unlock (webapp-plan.md §5); pressed while unlocked, a press locks it
-   again. The time left is the page's own count from the answer: the gateway tells none.
-   With a key only; say(text) tells what went wrong. */
+/* The tool bar's Unlock: the gateway unlocked for UNLOCK_SECONDS, as the Phoscon App's
+   "unlock gateway" does, so a client on another host can make a key (POST /api); pressed
+   while unlocked, a press locks it again. The time left is the page's own count from the
+   answer: the gateway tells none. With a key only; say(text) tells what went wrong. */
 
 import {h, setText} from '../dom.js';
 import {clockOf} from '../controls.js';

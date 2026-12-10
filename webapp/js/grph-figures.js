@@ -9,36 +9,12 @@
  */
 
 /* A page's figures played: each still of a figure the page's settings name is put in
-   place by a canvas that plays its graphic with grph-play.js, as the Plan page plays a
-   plan, and a control for each input the settings list under it.
-
-   The settings are the JSON of the page's element #grph-figures, by the still's name, its
-   file's name without .png: {file, symbol, size: [w, h], inputs, instances, controls,
-   actions, cycle, ease, label}. `file` names a graphic as the library does, `opening/door`; the page links
-   each file it plays, and each a file names, by a <link> or an <a> whose path ends in
-   <kind>/<name>.grph. A symbol is played on its own, given `inputs`; a drawing's
-   instances are given theirs by `instances`, by chain. A control is {input, label,
-   instance, divisor, unit, values}: a bool a check box, a number a slider, a trigger a
-   button, a colour a choice of a few of each colour mode, and a number with `values` a
-   button for each, given again on each press; a value may be a preset, {label, inputs}, a
-   button that gives each of its inputs, as two items of one device that move together. The
-   last few events the graphic sent are
-   said under it. With `actions`, toggle, on and off sent by a gesture switch the instance
-   that sent them, as the web app switches the light it follows.
-
-   A `cycle` plays the graphic on its own, as grph-play.js's cycles do: {steps, every,
-   offset}, each step inputs as `inputs` gives them, or by chain as `instances` does. Its
-   first step is given at once, and is the only one with reduced motion asked for; the
-   page's cycles hold while it is hidden. `ease` is how long a number given eases, in ms.
-
-   A still whose settings hold `grid`, a list of figures, is put in place by a grid of them,
-   each named under it by its `caption` or its file's name; what the grid's settings give
-   besides is each figure's own unless the figure gives it. With `cell`, the mm of the drawing a cell spans, the grid's
-   graphics are drawn at one scale where they fit, so a sensor stays smaller than a blind.
-
-   The canvas's text is `label` or the still's, then each control's value, so a screen
-   reader hears what the picture shows now. A figure with no controls has no row of them,
-   and one that cycles takes no gesture. Where a file cannot be fetched, a page opened from
+   place by a canvas that plays its graphic, with a control for each input the settings
+   list under it. The settings are the JSON of the page's element #grph-figures, by the
+   still's name, its file's name without .png: {file, symbol, size: [w, h], inputs,
+   instances, controls, actions, cycle, ease, label}, or {grid, cell} for a grid of
+   figures. The page links each file it plays, and each a file names, by a <link> or an <a>
+   whose path ends in <kind>/<name>.grph. Where a file cannot be fetched, a page opened from
    the disk, the still stays. */
 
 import {h} from './dom.js';

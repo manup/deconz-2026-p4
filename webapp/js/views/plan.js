@@ -9,65 +9,13 @@
  */
 
 /* The Plan page's drawing: a plan's file painted on a canvas, each instance moving with
-   the inputs it is given.
-
-   The canvas fills its frame and the window's height below it, on the page's own ground,
-   and a camera (camera.js) says where the plan is seen from: all of it at first, kept so as
-   the canvas resizes until it is moved. A drag on the plan's ground moves it, a pinch or a
-   mouse's wheel zooms about the pointer, two fingers on a trackpad move it, a double click
-   on the ground goes closer, and so do the arrow keys, plus, minus and 0 on the canvas; two
-   pointers pinch on a touch screen. The camera's centre is held to the plan and every
-   mark's place, so a mark pinned far off the floor is reached; its zoom and all the rooms
-   shown are the plan's alone. The view's controls over its corner show all the rooms,
-   toggle the names and zoom; a room's row in the list beside the plan (plan-rooms.js) eases
-   the plan to that room, and the room most in view is marked there. A device's mark, an
-   instance of a `mark/` file, is drawn at a fixed size on the screen however close the plan
-   is, as the map's nodes are, its name and its state at fixed sizes close under what its
-   glyph paints at rest, or, where they would cover another mark or another label or leave
-   the canvas, beside or above all it can paint; a room's name, its tag, a caps label in the
-   corner of what is seen of it. A line of no width is a pixel wide.
-
-   A mark the page names draggable, a device's, is moved by a press held and dragged past
-   DRAG_PX: it follows the pointer and is handed to onPlace where it is dropped, in the
-   plan's frame, and a drag is no click. The page says where marks are in place of their
-   files' points (setPlaces).
-
-   The devices not on the plan the page names (setUnplaced) are rows above the rooms'. One
-   dragged from there and dropped on the canvas, where nothing over it takes the pointer,
-   is handed to onPin with the plan's point under the drop, onPin saying whether it was
-   placed; dropped anywhere else, nothing is. Enter on one hands it to onPin with the point
-   the view is centred on, or will be once it has eased there. What was placed is said to a
-   screen reader (announce). The page's plan with marks added or taken away, its file the
-   same, is drawn on as it was (extend).
-
-   A mark whose device does not answer, as its label says (setLabels), is drawn in the
-   faint ink, its name too, and its state in the error's red.
-
-   A press on a mark's name, on a mark that takes no gesture of its own, or on a picture of
-   a device the page names (setPictures), chooses it,
-   onSelect told its chain, and the chosen mark's label is set in ink, its words in the
-   page's colour, the mark ringed while it says none; a press beside the marks lets it
-   go, onSelect told null, as Escape does. The names are shown or hidden (setNames, or the
-   toggle, onNames told), the state moving up to the mark as they go, eased, at once with
-   reduced motion asked for, as the camera's moves are.
-
-   The APS events the page hands on, from one mark to another, are played as the map plays
-   them, in the order of their time a moment late (aps.js): a dot from the source's mark to
-   the destination's, whose ring flashes as it lands, red when it was not delivered; an
-   event of one mark alone, a group's or one whose other end has no mark, flashes that
-   mark. With reduced motion asked for, nothing travels: the ring lights.
-
-   The instances are played as grph-play.js plays a graphic: a frame while something
-   moves, nothing eased or turning with reduced motion asked for, the page's own colours;
-   the theme changed, the rooms drawn small are drawn again at once, as they are when the
-   page is shown. While the page reads a plan's files (setLoading), the picture stays as it
-   was and, once that takes longer than LOADING_MS, a thin line runs along the plan's top
-   edge, a quick read showing none.
-   A press, a release, a click, the pointer entering or leaving what an instance painted
-   is given to the instance's symbol as its HITS say; the events it sends are handed to
-   onEvent with the instance's chain, and whether a gesture sent them. What the canvas
-   shows a screen reader does not see is said beside it, in a list that comes into sight
-   when a key's focus is in it. */
+   the inputs it is given, and the APS events the page hands on played from mark to mark. A
+   camera says where the plan is seen from, held to the plan and every mark's place, so a
+   mark pinned far off the floor is reached. A device's mark is drawn at a fixed size on the
+   screen however close the plan is, its label beside it where under it would cover
+   another. A draggable mark dropped is handed to onPlace, and a device's row dropped on the
+   canvas or placed by Enter to onPin, in the plan's frame. What the canvas shows a screen
+   reader does not see is said beside it. */
 
 import {h, keyed, setClass, setText, svg} from '../dom.js';
 import {ENUMS} from '../grph.js';
@@ -172,7 +120,7 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, onPlan
     let shown = true;
     let width = 0;                      /* the canvas's size in CSS pixels */
     let height = 0;
-    let camera = null;                  /* where the plan is seen from, in CSS pixels (camera.js) */
+    let camera = null;                  /* where the plan is seen from, in CSS pixels */
     let fitScale = 1;                   /* the camera's scale that shows the whole plan */
     let isFitted = true;                /* the whole plan shown, and kept so as the canvas resizes */
     let flight = null;                  /* {from, to, at}: the camera eased to another */
@@ -284,7 +232,6 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, onPlan
         return flight ? flight.to : camera;
     }
 
-    /* The flight stopped where it is now. */
     function land() {
         flight = null;
     }
@@ -300,7 +247,6 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, onPlan
             moveTo(fitCamera(room.box, width, height, ROOM_PAD), true);
     }
 
-    /* The camera's flight a frame on. */
     function fly(now) {
         if (!flight)
             return;
@@ -330,7 +276,6 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, onPlan
         return found;
     }
 
-    /* Whether a point of the plan's frame is on a room's floor. */
     function isOnFloor(room, point) {
         const m = room.op.matrix;
         ctx.save();
@@ -617,12 +562,9 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, onPlan
         request();
     }
 
-    /* Each mark's name and state where placeLabel puts them, a state that asks to be looked
-       at in ochre and bold, as the map's, a device that does not answer named in the faint
-       ink and its state, "unreachable", in the error's red, the state moving up to the mark
-       as the names go;
-       the chosen mark's label set in ink, the mark ringed while it says nothing; each room's
-       name in its corner. Each label's box kept, for a press to find. */
+    /* Each mark's name and state where placeLabel puts them, the state moving up to the mark
+       as the names go; each room's name in its corner. Each label's box kept, for a press to
+       find. */
     function drawLabels(drawn, now) {
         const theme = player.theme;
         const r = ratio;
@@ -1277,7 +1219,6 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, onPlan
             railSoon();
         },
 
-        /* The chains of the marks a drag moves. */
         setDraggable(next) {
             draggable = new Set(next);
         },
@@ -1303,7 +1244,6 @@ export function create(root, {onEvent, onPlace, onPin, onSelect, onNames, onPlan
             playback.reset();
         },
 
-        /* The names shown or hidden, eased. */
         setNames,
 
         /* The mark chosen by the page, by chain, or none. */
