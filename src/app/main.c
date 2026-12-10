@@ -78,10 +78,10 @@ ARENA_STORAGE(s_ddfArenaStorage, MAIN_DDF_ARENA_BYTES);
 
 static const char s_usage[] =
     "usage: deconz [options]\n"
-    "  --appdata=<dir>   where zll.db is kept; legacy deCONZ's directory by default\n"
+    "  --appdata=<dir>   where zll.db is kept; deCONZ v2's directory by default\n"
     "  --dev=<path>      the RCP: a device node, or usb-serial:<serial>; the first ConBee found\n"
     "                    by default, none for no network\n"
-    "  --ddf-root=<dir>  the DDFs that come with the program; legacy deCONZ's place by default.\n"
+    "  --ddf-root=<dir>  the DDFs that come with the program; deCONZ v2's place by default.\n"
     "                    The user's own are <appdata>/devices and win over them\n"
     "  --graphics-root=<dir>  the graphic files that come with the program,\n"
     "                    " DECONZ_DATA_DIR "/graphics by default.\n"
@@ -98,7 +98,7 @@ static const char s_usage[] =
     "  --upnp=<n>        0 for no SSDP, which tells the gateway on the LAN; on by default, off when\n"
     "                    --http-listen is a loopback address\n"
     "  --help, --version\n"
-    "legacy deCONZ's other options (-platform, --ws-port, --dbg-*, ...) are accepted and not used yet\n";
+    "deCONZ v2's other options (-platform, --ws-port, --dbg-*, ...) are accepted and not used yet\n";
 
 static void mainOnDone(int hasFailed)
 {
@@ -203,7 +203,7 @@ static void mainLoadItems(void)
     U_sstream_put_ulonglong(&line.ss, taken);
     U_sstream_put_str(&line.ss, " built in, ");
     U_sstream_put_ulonglong(&line.ss, s_ddfScan.stats.genericItems);
-    U_sstream_put_str(&line.ss, " the user's; legacy's generic items not read");
+    U_sstream_put_str(&line.ss, " the user's; deCONZ v2's generic items not read");
 
     if (refusal)
     {
@@ -550,7 +550,7 @@ int main(int argc, char **argv)
     DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP, "deCONZ prototype 4, version " DECONZ_VERSION);
 
     if (args.deconzV2Ignored != 0)
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_APP, "legacy deCONZ options given are not used yet");
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_APP, "deCONZ v2 options given are not used yet");
 
     status = AppSetup_FromArgs(&args, &s_setup);
 
