@@ -8,10 +8,10 @@
  *
  */
 
-/* A device's items read (src/device/item_read.h), as legacy's poll states read them:
-   which items are due, one read at a time, the
-   confirm and the answer waited for, three attempts, a request the network did not
-   take, an answer ahead of its confirm, and an attribute the device has not. */
+/* A device's items read (src/device/item_read.h), as deCONZ v2's poll states read them: which
+   items are due, one read at a time, the confirm and the answer waited for, three attempts, a
+   request the network did not take, an answer ahead of its confirm, an attribute the device has
+   not, and a device that answers nothing read less and less often. */
 
 #include "dc_mem.h"
 #include "harness.h"

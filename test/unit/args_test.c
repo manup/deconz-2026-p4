@@ -8,8 +8,7 @@
  *
  */
 
-/* src/app/args: every option, its defaults, legacy deCONZ's options, and what is
-   refused. */
+/* src/app/args: every option, its defaults, deCONZ v2's options, and what is refused. */
 
 #include "dc_mem.h"
 #include "harness.h"
@@ -45,9 +44,9 @@ static void testOptions(void)
     CHECK(Dc_streq(s_args.appdata, "/tmp/d"), "--appdata names the data directory");
     CHECK(Dc_streq(s_args.dev, "usb-serial:DE1948474") && !s_args.hasNoNetwork, "--dev the RCP, as zbstack names one");
     CHECK(s_args.channel == 25, "--channel a new network's channel");
-    CHECK(Dc_streq(s_args.ddfRoot, "/opt/ddf"), "--ddf-root the DDFs that come with the program, as legacy names it");
+    CHECK(Dc_streq(s_args.ddfRoot, "/opt/ddf"), "--ddf-root the program's own DDFs, as deCONZ v2 names it");
     CHECK(Dc_streq(s_args.graphicsRoot, "/opt/graphics"), "--graphics-root the graphic files that come with it");
-    CHECK(Dc_streq(s_args.httpRoot, "/opt/app"), "--http-root the web app, as legacy names it");
+    CHECK(Dc_streq(s_args.httpRoot, "/opt/app"), "--http-root the web app, as deCONZ v2 names it");
     CHECK(testParse(2, none) == DC_OK && s_args.hasNoNetwork, "--dev=none runs without a network");
 }
 
@@ -143,7 +142,7 @@ static void testBaud(void)
     int isRefused = 1;
 
     CHECK(testParse(3, argv) == DC_OK && s_args.baud == 57600 && s_args.legacyIgnored == 0,
-          "legacy's --baudrate is taken, a RaspBee I's 57600");
+          "deCONZ v2's --baudrate is taken, a RaspBee I's 57600");
 
     one[0] = "deconz";
 
@@ -191,9 +190,9 @@ static void testLegacy(void)
                                         "--dbg-info=1", "--dbg-aps=2", "--auto-connect=1", "--upnp=0" };
     static const char *const dangling[] = { "deCONZ", "-platform" };
 
-    CHECK(testParse(9, argv) == DC_OK, "a legacy deCONZ service file's options are accepted");
+    CHECK(testParse(9, argv) == DC_OK, "a deCONZ v2 service file's options are accepted");
     CHECK(s_args.legacyIgnored == 5 && s_args.httpPort == 80 && s_args.upnp == 0,
-          "and counted as not used yet, -platform with its value; --http-port and --upnp taken");
+          "and counted as ignored, -platform with its value; --http-port and --upnp taken");
     CHECK(testParse(2, dangling) == DC_ERR_INVALID, "-platform with no value is refused");
 }
 

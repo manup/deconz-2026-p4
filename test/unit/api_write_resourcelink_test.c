@@ -8,11 +8,11 @@
  *
  */
 
-/* src/api_write/api_write_resourcelink: /resourcelinks' writes as deCONZ v2's
-   rest_resourcelinks.cpp answers them, the model's links behind the sink: a POST's required keys
-   first, then each key in its name's order, every fault listed; a body of no object one of no key;
-   a PUT of an unknown link before its body, its successes as the link keeps the values; a link too
-   long and a full list refused; a schedule's command making one, its owner the key of its address. */
+/* src/api_write/api_write_resourcelink: /resourcelinks' writes as deCONZ v2 answers them, the
+   model's links behind the sink: a POST's required keys first, then each key in its name's order,
+   every fault listed; a body of no object one of no key; a PUT of an unknown link before its body,
+   its successes as the link keeps the values; a link too long and a full list refused; a schedule's
+   command making one, its owner the key of its address. */
 
 #include "harness.h"
 #include "harness_atoms.h"
@@ -139,7 +139,6 @@ static void testPut(void)
           "DELETE: deCONZ v2's success of a text; again, not available");
 }
 
-/* a body of count addresses */
 static const char *testLinks(uint32_t count)
 {
     U_SStream ss;

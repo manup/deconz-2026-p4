@@ -9,11 +9,10 @@
  */
 
 /* src/js: every case of test/fixtures/js/cases.txt run, its result and Item.val
-   afterwards compared with what legacy deCONZ's Duktape gave for it (expected.txt; the
-   fixtures' README says how it was made). The host is the one the oracle had: Item.val
-   takes a bool, a number or a string and refuses anything else; Attr.val has a getter
-   only; R.item() of any name is Item, the resource having no other. The suite's
-   arguments are the two files. */
+   afterwards compared with what deCONZ v2's Duktape gave for it (expected.txt). The host
+   is the one the oracle had: Item.val takes a bool, a number or a string and refuses
+   anything else; Attr.val has a getter only; R.item() of any name is Item, the resource
+   having no other. The suite's arguments are the two files. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -36,7 +35,7 @@ static TestHost s_host;
 static Arena s_arena;
 ARENA_STORAGE(s_storage, TEST_ARENA_BYTES);
 
-/* The resource has no items but Item, so an R.item() of any name is Item, as legacy's falls back. */
+/* The resource has no items but Item, so an R.item() of any name is Item, as deCONZ v2's falls back. */
 static DcStatus testItemGet(void *context, Arena *arena, const char *name, JsValue *out)
 {
     (void)context;
@@ -517,7 +516,7 @@ int main(int argc, char **argv)
 
     printf("unit.js: %u of %u cases as Duktape answers them\n", (unsigned)passed, (unsigned)count);
     CHECK(count > 100, "the cases are all there");
-    CHECK(passed == count, "every case gives what legacy's Duktape gives");
+    CHECK(passed == count, "every case gives what deCONZ v2's Duktape gives");
     fclose(cases);
     fclose(answers);
     return Harness_Finish("unit.js");

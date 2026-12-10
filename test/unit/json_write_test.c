@@ -9,8 +9,8 @@
  */
 
 /* src/json/json_write.h: its structure and refusals, and every case of
-   test/fixtures/json/cases.txt as legacy's Json::serialize writes it,
-   but where p4 writes valid JSON and legacy does not. */
+   test/fixtures/json/cases.txt as deCONZ v2's Json::serialize writes it,
+   but where p4 writes valid JSON and deCONZ v2 does not. */
 
 #include <stdint.h>
 #include <stdio.h>
@@ -54,7 +54,7 @@ static void testStructure(void)
     JsonWrite_String(&out, DC_STR("x"));
     JsonWrite_ObjectEnd(&out);
     CHECK(testIs(&out, "{\"a\":[-5,18446744073709551615,true,false,null,{},[]],\"b\":21.5,\"c\":\"x\"}"),
-          "objects and arrays, separated as legacy writes them, with no space");
+          "objects and arrays, separated as deCONZ v2 writes them, with no space");
 
     JsonWrite_Init(&out, buffer, sizeof(buffer));
     JsonWrite_String(&out, DC_STR("top"));
@@ -182,7 +182,7 @@ static uint32_t testUnhex(const char *hex, uint8_t *out, uint32_t cap)
     return count;
 }
 
-/* Legacy's answer as p4 writes it: its controls not escaped as \u00xx, its NaN and
+/* deCONZ v2's answer as p4 writes it: its controls not escaped as \u00xx, its NaN and
    infinities as null. */
 static uint32_t testAsP4(const uint8_t *legacy, uint32_t length, char *out)
 {
@@ -210,7 +210,7 @@ static uint32_t testAsP4(const uint8_t *legacy, uint32_t length, char *out)
     return at;
 }
 
-/* The keys of a case in the order legacy's QMap wrote them, from its answer {"k":0,...}. */
+/* The keys of a case in the order deCONZ v2's QMap wrote them, from its answer {"k":0,...}. */
 static uint32_t testKeysOf(const char *answer, uint32_t length, DcStr *keys, uint32_t cap)
 {
     uint32_t count = 0;
@@ -279,7 +279,7 @@ static int testOneKeys(const char *hexList, const char *answer, uint32_t answerL
     if (JsonWrite_Finish(&out, &text) != DC_OK || text.length != answerLength || memcmp(text.text, answer, answerLength) != 0)
         return 0;
 
-    /* in the case's own order, refused unless it is legacy's */
+    /* in the case's own order, refused unless it is deCONZ v2's */
     JsonWrite_Init(&out, buffer, TEST_TEXT_MAX);
     JsonWrite_ObjectBegin(&out);
 
@@ -357,12 +357,13 @@ static void testFixtures(const char *casesPath, const char *expectedPath)
         if (isAgreed)
             agreed++;
         else
-            printf("  differs: %s %s, legacy %s\n", kind, field, expectedLine);
+            printf("  differs: %s %s, deCONZ v2 %s\n", kind, field, expectedLine);
     }
 
     fclose(cases);
     fclose(answers);
-    CHECK(total > 700 && agreed == total, "every value and object is written as legacy writes it, or valid where legacy's is not");
+    CHECK(total > 700 && agreed == total,
+          "every value and object is written as deCONZ v2 writes it, or valid where deCONZ v2's is not");
 }
 
 int main(int argc, char **argv)

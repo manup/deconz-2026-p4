@@ -50,7 +50,6 @@ static void testStart(void)
     testEvent(INTERVIEW_EV_START, 0);
 }
 
-/* The current step's request confirmed, then answered. */
 static void testConfirmAndAnswer(int isSuccess, uint32_t endpoints, int servesBasic)
 {
     testEvent(INTERVIEW_EV_CONFIRMED, s_interview.step);

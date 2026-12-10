@@ -47,6 +47,6 @@ int main(void)
     CHECK(testIsLocal("::1", caddy) == 0, "Caddy's: never");
     CHECK(testIsLocal("127.0.0.1", forwarded) == 0, "nor with RFC 7239's Forwarded");
     CHECK(testIsLocal("192.168.178.20", curl) == 0 && testIsLocal("127.0.0.2", curl) == 0,
-          "another peer never, nor another of 127/8, as legacy takes 127.0.0.1 alone");
+          "another peer never, nor another of 127/8, as deCONZ v2 takes 127.0.0.1 alone");
     return Harness_Finish("unit.http_view");
 }

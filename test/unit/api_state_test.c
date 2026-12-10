@@ -29,7 +29,6 @@ static void testNoEvent(void *context, const ModelEvent *event)
     (void)event;
 }
 
-/* 1 when ApiState_Find finds what path names, of the GET's route */
 static int testFound(const ApiState *state, const char *path)
 {
     ApiStateFound found;
@@ -41,7 +40,6 @@ static int testFound(const ApiState *state, const char *path)
     return ApiState_Find(state, &route, &found);
 }
 
-/* the REST id ApiState_Find finds for path, 0 for none */
 static uint16_t testFoundId(const ApiState *state, const char *path)
 {
     ApiStateFound found;

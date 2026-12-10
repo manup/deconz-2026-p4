@@ -8,9 +8,9 @@
  *
  */
 
-/* SSDP as deCONZ v2's upnp.cpp writes it: an M-SEARCH's targets matched as its ST line is,
-   each answer and NOTIFY to the octet, /description.xml's fields, the address chosen for a
-   requester, and the uuid of a gateway that keeps none. */
+/* SSDP as deCONZ v2 writes it: an M-SEARCH's targets matched as its ST line is, each answer and
+   NOTIFY to the octet, /description.xml's fields, the address chosen for a requester, and the
+   uuid of a gateway that keeps none. */
 
 #include <string.h>
 #include "harness.h"

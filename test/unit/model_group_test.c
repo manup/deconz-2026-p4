@@ -8,11 +8,11 @@
  *
  */
 
-/* src/model/model_group: config/group allocated as legacy's DEV_AllocateGroup does: the
+/* src/model/model_group: config/group allocated as deCONZ v2's DEV_AllocateGroup does: the
    default taken and padded, "auto" found by uniqueid or made at the first free id from
    20000, an id's group made when missing, a uniqueid put right, "null" left, deleted
    groups out of the way, two devices apart, the range spent; and the list read back as
-   legacy's binding check reads it. */
+   deCONZ v2's binding check reads it. */
 
 #include "harness.h"
 #include "model_group.h"
@@ -124,7 +124,7 @@ static void testNamed(void)
     Dc_memcpy(value, "0x4E2A,20009,auto,auto,auto", 28);
     CHECK(ModelGroups_Allocate(&s_groups, TEST_REMOTE, "auto,auto", "Switch", value) &&
           Dc_streq(value, "0x4E2A,20009") && testGroup(0x4e2a),
-          "a longer list is cut to the default's length; a hex id is read as legacy's toUInt reads it");
+          "a longer list is cut to the default's length; a hex id is read as deCONZ v2's toUInt reads it");
 }
 
 static void testDeletedAndFull(void)
@@ -156,7 +156,7 @@ static void testParse(void)
           ids[3] == 0x4e21 && ids[4] == 0, "a list read as the binding check reads it: auto, null and 0 name none");
     CHECK(ModelGroups_Parse("", ids) == 0, "an empty one has no entry");
     CHECK(ModelGroups_ParseGid("0x4E20", &ids[0]) && ids[0] == 0x4e20 && ModelGroups_ParseGid("fff0", &ids[1]) &&
-          ids[1] == 0xfff0, "a gid read as legacy reads groups.gid: hex, its 0x optional");
+          ids[1] == 0xfff0, "a gid read as deCONZ v2 reads groups.gid: hex, its 0x optional");
     CHECK(!ModelGroups_ParseGid("", &ids[0]) && !ModelGroups_ParseGid("0x", &ids[0]) &&
           !ModelGroups_ParseGid("0x10000", &ids[0]) && !ModelGroups_ParseGid("0xZZZZ", &ids[0]),
           "none from an empty one, a bare 0x, one past 0xffff or one that is no hex");
@@ -179,7 +179,7 @@ static void testById(void)
     testGroupRow(6, "", 1);
     CHECK(ModelGroups_ById(&s_groups, 0) && ModelGroups_ById(&s_groups, 0)->address == 0xfff0 &&
           ModelGroups_ById(&s_groups, 5) && ModelGroups_ById(&s_groups, 5)->address == 5,
-          "a group by legacy's id: 0 the All group, another its address");
+          "a group by deCONZ v2's id: 0 the All group, another its address");
     CHECK(!ModelGroups_ById(&s_groups, 6) && !ModelGroups_ById(&s_groups, 7),
           "none for a deleted one, nor one unknown");
 }

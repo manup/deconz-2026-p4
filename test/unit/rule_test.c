@@ -8,7 +8,7 @@
  *
  */
 
-/* src/rule/rule: rules as legacy's evaluateRule and triggerRule run them: a switch's
+/* src/rule/rule: rules as deCONZ v2's evaluateRule and triggerRule run them: a switch's
    buttonevent with lastupdated dx, eq and gt as they become so, ddx after a change, a window of
    the day, periodic; actions run after the event, a GET ending them; a kept rule's conditions.
    A call's body is unit.rest_rules'. */
@@ -56,7 +56,6 @@ static int testItemOf(void *context, const RuleItemRef *ref, RuleItem *out)
     return 0;
 }
 
-/* a sensor's uniqueid: sensor 7's */
 static uint16_t testIdOf(void *context, uint8_t resource, const char *uniqueId)
 {
     (void)context;
@@ -184,7 +183,6 @@ static void testSwitch(void)
 
 static void testOperators(void)
 {
-
     testInit();
     (void)testMake("{\"name\": \"Warm\", \"conditions\": [{\"address\": \"/sensors/7/state/temperature\", \"operator\": "
                    "\"gt\", \"value\": \"2500\"}], \"actions\": [{\"address\": \"/lights/1/state\", \"method\": \"PUT\", "
@@ -249,7 +247,7 @@ static void testActionsEnd(void)
                   "{\"address\": \"/lights/1/state\", \"method\": \"PUT\", \"body\": {}}]}");
     testEvent(9, "state/flag", 1, 0, TEST_NOW);
     Rules_Turn(&s_rules, TEST_NOW);
-    CHECK(id && s_actCount == 0, "a GET action ends the actions, as legacy's: none run");
+    CHECK(id && s_actCount == 0, "a GET action ends the actions, as deCONZ v2's: none run");
 
     Dc_memset(&input, 0, sizeof(input));
     input.hasName = 1;

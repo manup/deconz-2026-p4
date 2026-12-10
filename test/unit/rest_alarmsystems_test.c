@@ -9,7 +9,7 @@
  */
 
 /* src/rest/rest_alarmsystems and src/api_write/api_write_alarm through the REST API's dispatch, as
-   deCONZ v2's rest_alarmsystems.cpp answers them, alarm system 1 behind the sink: its object and
+   deCONZ v2's /alarmsystems answers them, alarm system 1 behind the sink: its object and
    events in a QMap's order; its name, its config and its code; an arm by its code; its devices, a
    keypad by IAS ACE, a sensor and a light by an arm mask; another id not there; and p4's fixes:
    every key checked before any is set, a value it holds taken, 400 for a bad name or arm mask, the
@@ -48,7 +48,6 @@ static void testEvent(void *context, const ModelEvent *event)
     (void)event;
 }
 
-/* "H:" and the code: no secret here */
 static uint32_t testHash(void *context, DcStr code, char *out, uint32_t cap)
 {
     (void)context;

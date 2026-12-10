@@ -8,9 +8,10 @@
  *
  */
 
-/* POST /rules' and PUT /rules/<id>'s bodies read as legacy's createRule and updateRule check them
-   (src/api_write/api_write_rule.c), each error as legacy's first in its order, the lists as
-   legacy writes them; a PUT's success; the answers as the REST API writes them. */
+/* POST /rules' and PUT /rules/<id>'s bodies read as deCONZ v2's createRule and updateRule
+   check them (src/api_write/api_write_rule.c), each error as deCONZ v2's first in its order,
+   the lists as deCONZ v2 writes them; a PUT's success; the answers as the REST API writes
+   them. */
 
 #include <string.h>
 #include "harness.h"
@@ -47,8 +48,6 @@ static void testInit(void)
     Rules_Init(&s_rules, &sink);
 }
 
-/* the sink's rules: made and set at the test's time */
-
 static uint16_t testMakeRule(const RuleInput *input, DcStr owner)
 {
     return Rules_Make(&s_rules, input, owner, TEST_NOW);
@@ -72,14 +71,11 @@ static const ApiWriteInputs s_in = { .state = { .rules = &s_rules }, .sink = &s_
 static const RestReads s_reads = { .state = &s_in.state };
 static HarnessRest s_rest = { .in = &s_in, .reads = &s_reads, .get = RestRulesApi_Get, .write = &s_write };
 
-/* the last call answered with status and its JSON whole */
 static int testAnswerIs(uint16_t status, const char *expected)
 {
     return HarnessRest_Is(&s_rest, status, expected);
 }
 
-
-/* POST's body refused: its answer the error expected */
 static int testMakeRefused(const char *body, const char *expected)
 {
     (void)HarnessRest_Call(&s_rest, HTTP_METHOD_POST, "/rules", body, (uint32_t)strlen(body));
@@ -103,7 +99,7 @@ static void testMake(void)
                               "[{\"address\":\"/groups/1/action\",\"body\":{\"on\":true},\"method\":\"PUT\"}]") &&
               DcStr_EqualText(s_write.rule.input.conditions, "[{\"address\":\"/sensors/4/state/buttonevent\","
                                                              "\"operator\":\"eq\",\"value\":\"1002\"}]"),
-          "a good body: its keys, its lists as legacy writes them");
+          "a good body: its keys, its lists as deCONZ v2 writes them");
     id = 1;
     CHECK(testAnswerIs(200, "[{\"success\":{\"id\":\"1\"}}]") && Rules_Find(&s_rules, id)->isEnabled &&
               Rules_Find(&s_rules, id)->conditionCount == 1 && Dc_streq(Rules_Find(&s_rules, id)->owner, "KEY"),
@@ -125,7 +121,7 @@ static void testMake(void)
                           "," TEST_CONDITION "]}",
                           "[{\"error\":{\"address\":\"/rules/actions\",\"description\":\"invalid/missing parameters in "
                           "body\",\"type\":5}}]"),
-          "no actions before nine conditions, as legacy's order has them");
+          "no actions before nine conditions, as deCONZ v2's order has them");
     CHECK(testMakeRefused("{\"name\": \"x\", \"conditions\": [" TEST_CONDITION "," TEST_CONDITION "," TEST_CONDITION
                           "," TEST_CONDITION "," TEST_CONDITION "," TEST_CONDITION "," TEST_CONDITION "," TEST_CONDITION
                           "," TEST_CONDITION "], \"actions\": [" TEST_ACTION "]}",
@@ -141,7 +137,7 @@ static void testMake(void)
                           "], \"actions\": [" TEST_ACTION "]}",
                           "[{\"error\":{\"address\":\"/rules/periodic\",\"description\":\"invalid value, , for "
                           "parameter, peridoc\",\"type\":7}}]"),
-          "a periodic of no number (7), legacy's misspelt parameter");
+          "a periodic of no number (7), deCONZ v2's misspelt parameter");
     CHECK(testMakeRefused("{\"name\": \"\", \"conditions\": [" TEST_CONDITION "], \"actions\": [" TEST_ACTION "]}",
                           "[{\"error\":{\"address\":\"/rules/name\",\"description\":\"invalid/missing parameters in "
                           "body\",\"type\":7}}]"),
@@ -150,7 +146,7 @@ static void testMake(void)
                           "\"/dev/x\", \"method\": \"PUT\", \"body\": {}}]}",
                           "[{\"error\":{\"address\":\"/dev/x\",\"description\":\"Rule actions contain errors or an "
                           "action on a unsupported resource\",\"type\":608}}]"),
-          "an action on a resource legacy takes not (608)");
+          "an action on a resource deCONZ v2 takes not (608)");
     CHECK(testMakeRefused("{\"name\": \"x\", \"conditions\": [" TEST_CONDITION "], \"actions\": [{\"address\": "
                           "\"/resourcelinks/1\", \"method\": \"PUT\", \"body\": {}}]}",
                           "[{\"error\":{\"address\":\"/resourcelinks/1\",\"description\":\"Rule actions contain errors "
@@ -160,7 +156,7 @@ static void testMake(void)
                           "\"http://x/y\", \"method\": \"POST\", \"body\": {}}]}",
                           "[{\"error\":{\"address\":\"http://x/y\",\"description\":\"Rule actions contain errors or an "
                           "action on a unsupported resource\",\"type\":608}}]"),
-          "a webhook: 608 until http_client exists");
+          "a webhook: refused (608)");
     CHECK(testMakeRefused("{\"name\": \"x\", \"conditions\": [" TEST_CONDITION "], \"actions\": [{\"address\": "
                           "\"/groups/1/action\", \"method\": \"PATCH\", \"body\": {}}]}",
                           "[{\"error\":{\"address\":\"rules/method\",\"description\":\"invalid value, PATCH, for "
@@ -202,19 +198,19 @@ static void testSet(void)
 
     CHECK(HarnessRest_CallOne(&s_rest, HTTP_METHOD_PUT, "rules", 1, again, sizeof(again) - 1) &&
               Rules_Find(&s_rules, 1)->isEnabled,
-          "a PUT without status enables it, as legacy's");
+          "a PUT without status enables it, as deCONZ v2's");
     CHECK(testAnswerIs(200, "[{\"success\":{\"/rules/1/name\":\"Again\"}}]"), "and tells no status");
 
     CHECK(HarnessRest_CallOne(&s_rest, HTTP_METHOD_PUT, "rules", 1, lists, sizeof(lists) - 1), "both lists");
     CHECK(testAnswerIs(200, "[{\"success\":{\"/rules/1/actions\":[{\"address\":\"/groups/1/action\",\"body\":{\"on\":"
                             "true},\"method\":\"PUT\"}],\"/rules/1/conditions\":[{\"address\":\"/sensors/4/state/"
                             "buttonevent\",\"operator\":\"eq\",\"value\":\"1002\"}]}}]"),
-          "their success as legacy writes them, actions first");
+          "their success as deCONZ v2 writes them, actions first");
 
     CHECK(HarnessRest_CallOne(&s_rest, HTTP_METHOD_PUT, "rules", 1, owner, sizeof(owner) - 1) &&
               testAnswerIs(400, "[{\"error\":{\"address\":\"/rules/1\",\"description\":\"parameter,  not available\","
                            "\"type\":6}}]"),
-          "a key legacy has not: not available (6)");
+          "a key deCONZ v2 has not: not available (6)");
     CHECK(!HarnessRest_CallOne(&s_rest, HTTP_METHOD_PUT, "rules", 9, set, sizeof(set) - 1), "no such rule: none");
     CHECK(HarnessRest_CallOne(&s_rest, HTTP_METHOD_DELETE, "rules", 1, "", 0) &&
               testAnswerIs(200, "[{\"success\":{\"id\":\"1\"}}]") &&

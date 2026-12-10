@@ -8,10 +8,10 @@
  *
  */
 
-/* The REST API's pure parts: a path as legacy splits it, its key and its resource's
+/* The REST API's pure parts: a path as deCONZ v2 splits it, its key and its resource's
    name (src/rest/rest_route.h), what a path of /devices names, and a POST of commands
-   read (rest_devices.h), a device's neighbours and its place on the map; legacy's answers, octet for octet
-   (rest_api.h). */
+   read (rest_devices.h), a device's neighbours and its place on the map; deCONZ v2's
+   answers, octet for octet (rest_api.h). */
 
 #include <string.h>
 #include "harness.h"
@@ -58,7 +58,7 @@ static void testRoutes(void)
     CHECK(s_devices.kind == REST_DEVICES_LIST && s_devices.isMethodKnown, "the listing of /devices");
     testParse("//api//KEY//devices/", HTTP_METHOD_GET);
     CHECK(s_devices.kind == REST_DEVICES_LIST && testIs(s_route.path.address, "/devices"),
-          "empty parts skipped, as legacy's split skips them");
+          "empty parts skipped, as deCONZ v2's split skips them");
     testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01", HTTP_METHOD_GET);
     CHECK(s_devices.kind == REST_DEVICES_DEVICE && testIs(s_devices.device, "00:21:2e:ff:ff:00:00:01"), "a device");
     testParse("/api/KEY/devices/00:21:2e:ff:ff:00:00:01", HTTP_METHOD_PUT);
@@ -81,7 +81,7 @@ static void testRoutes(void)
     testParse("/api/KEY/lights/1/state", HTTP_METHOD_PUT);
     CHECK(s_route.kind == REST_ROUTE_RESOURCE && testIs(s_route.path.resource, "lights") &&
           testIs(s_route.path.address, "/lights/1/state"),
-          "a legacy resource not built: its name, its address the path after the key");
+          "a deCONZ v2 resource: its name, its address the path after the key");
 }
 
 static DcStatus testRead(const char *body, uint32_t *bad)
@@ -125,7 +125,6 @@ static void testCommands(void)
           DC_ERR_NO_SPACE, "more commands than a request takes: refused");
 }
 
-/* 1 when answer has status and the JSON expected */
 static int testAnswers(RestAnswer *answer, uint16_t status, const char *expected)
 {
     DcStr text;
@@ -138,7 +137,6 @@ static int testAnswers(RestAnswer *answer, uint16_t status, const char *expected
 
 static ApiWrite s_write;
 
-/* an answer of each kind, as api_write gives them */
 static void testWriteAnswers(void)
 {
     ApiWriteAnswer *entry;
@@ -191,7 +189,7 @@ static void testLegacyAnswers(void)
     RestApi_NotAvailable(&answer, &s_route, HTTP_METHOD_GET, REST_CALL_NO_METHOD);
     CHECK(testAnswers(&answer, 404, "[{\"error\":{\"address\":\"/lights/1\",\"description\":\"resource, /lights/1, "
                                     "not available\",\"type\":3}}]"),
-          "a GET of a path known without it: resource not available too, as legacy answers any GET its "
+          "a GET of a path known without it: resource not available too, as deCONZ v2 answers any GET its "
           "module leaves");
 
     Dc_memset(&answer, 0, sizeof(answer));
@@ -291,9 +289,6 @@ static int testPosition(const char *body, RestDevicesPosition *position, const c
     return RestDevices_ParsePosition(DcStr_Make(body, (uint32_t)strlen(body)), position, fault);
 }
 
-/* GET and PUT /devices/<uniqueid>/position: the route; a device's place as JSON, pinned
-   or not, and the coordinator's by its uniqueid; a PUT's body read: a place, a place let go,
-   each fault by its member. The model is the neighbours' test's. */
 static void testPlace(uint64_t ieee, const char *expected)
 {
     JsonWrite out;
@@ -304,6 +299,9 @@ static void testPlace(uint64_t ieee, const char *expected)
     CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strcmp(s_json, expected) == 0, expected);
 }
 
+/* GET and PUT /devices/<uniqueid>/position: the route; a device's place as JSON, pinned
+   or not, and the coordinator's by its uniqueid; a PUT's body read: a place, a place let go,
+   each fault by its member. The model is the neighbours' test's. */
 static void testPositions(void)
 {
     const uint64_t coordinator = 0x00212EFFFF0A0B0Cu;

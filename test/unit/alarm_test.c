@@ -8,10 +8,10 @@
  *
  */
 
-/* src/alarm/alarm: the alarm system as deCONZ v2's alarm_system.cpp runs it: its defaults and
-   rows taken back, a code set and checked, a mode's exit delay counted down to armed, a device of
-   the mode's arm mask starting the entry delay, in alarm for the trigger duration and armed
-   again; its devices by IEEE address; its rows due in turn. The hash is a stand-in. */
+/* src/alarm/alarm: the alarm system as deCONZ v2 runs it: its defaults and rows taken back, a code
+   set and checked, a mode's exit delay counted down to armed, a device of the mode's arm mask
+   starting the entry delay, in alarm for the trigger duration and armed again; its devices by IEEE
+   address; its rows due in turn. The hash is a stand-in. */
 
 #include <string.h>
 #include "harness.h"
@@ -182,7 +182,6 @@ static void testSet(void)
           "the code's row, its hash");
 }
 
-/* the system at nowMs, its timer's seconds told */
 static uint8_t testPanelAt(uint32_t nowMs)
 {
     Alarm_Turn(&s_alarm, nowMs);
@@ -310,7 +309,7 @@ static void testOnItem(void)
     CHECK(s_alarm.stats.triggered == 1, "a light's on turned true: a trigger");
 }
 
-/* a keypad's Arm and Get Panel Status, as deCONZ v2's ias_ace.cpp asks the system */
+/* a keypad's Arm and Get Panel Status, as deCONZ v2 asks the system */
 static void testKeypad(void)
 {
     uint8_t status = 0xff;
@@ -344,7 +343,7 @@ static void testKeypad(void)
    again before its delete is written; a run that keeps nothing; one check of a keypad's code */
 static void testEdges(void)
 {
-    const uint32_t nearWrap = 0xFFFFFC00u;  /* the monotonic clock 1024 ms before it wraps */
+    const uint32_t nearWrap = 0xFFFFFC00u;  /* the monotonic clock just before it wraps */
     AlarmRow row;
     uint8_t status;
     uint8_t seconds;

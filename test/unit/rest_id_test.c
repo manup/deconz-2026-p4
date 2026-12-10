@@ -8,8 +8,8 @@
  *
  */
 
-/* src/rest/rest_id: legacy's REST ids written, and ordered by their text as a QMap orders
-   legacy's keys; read from a path by the model's ModelRestId_Parse. */
+/* src/rest/rest_id: deCONZ v2's REST ids written, and ordered by their text as a QMap orders
+   deCONZ v2's keys; read from a path by the model's ModelRestId_Parse. */
 
 #include "harness.h"
 #include "rest_id.h"

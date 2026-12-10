@@ -157,7 +157,7 @@ static void testSstreamLegacy(void)
 
     U_sstream_init(&ss, text, sizeof(text));
     U_sstream_put_mac_address(&ss, 0x000B57FFFE2A1B3Cull);
-    CHECK(ss.status == U_SSTREAM_OK && Dc_streq(text, "00:0b:57:ff:fe:2a:1b:3c"), "a mac as legacy writes it");
+    CHECK(ss.status == U_SSTREAM_OK && Dc_streq(text, "00:0b:57:ff:fe:2a:1b:3c"), "a mac as deCONZ v2 writes it");
     U_sstream_init(&ss, text, sizeof(text) - 1);
     U_sstream_put_mac_address(&ss, 1);
     CHECK(ss.status == U_SSTREAM_ERR_NO_SPACE && U_sstream_pos(&ss) == 0, "and none where it does not fit");
@@ -165,7 +165,7 @@ static void testSstreamLegacy(void)
     U_sstream_init_read(&ss, "3Cx", 3);
     CHECK(U_sstream_get_hex_byte(&ss) == 0x3c && U_sstream_pos(&ss) == 2, "two hex digits as an octet");
     CHECK(U_sstream_get_hex_byte(&ss) == 0 && U_sstream_pos(&ss) == 2 && ss.status == U_SSTREAM_OK,
-          "none read where there is no digit, the status untouched, as legacy's");
+          "none read where there is no digit, the status untouched, as deCONZ v2's");
 }
 
 static void testSstreamGet(void)
@@ -261,7 +261,7 @@ static void testStr(void)
         CHECK(DcStr_HexOctets(DC_STR("0102030405"), octets, sizeof(octets), &count) == DC_ERR_NO_SPACE &&
                   DcStr_HexOctets(DC_STR("undefined"), octets, sizeof(octets), &count) == DC_OK && count == 3 &&
                   octets[0] == 0x0d && octets[1] == 0xef && octets[2] == 0xed,
-              "no more than room for; a script's undefined read as its digits d, e, f, e, d, as legacy's");
+              "no more than room for; a script's undefined read as its digits d, e, f, e, d, as deCONZ v2's");
     }
     CHECK(DcStr_StartsWith(DC_STR("00:0b:57:ff:fe:2a:1b:3c-1"), DC_STR("00:0b:57:ff:fe:2a:1b:3c")) &&
           !DcStr_StartsWith(DC_STR("00:0b"), DC_STR("00:0b:57")) && DcStr_StartsWith(mixed, DC_STR("")),

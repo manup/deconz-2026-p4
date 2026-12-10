@@ -8,9 +8,9 @@
  *
  */
 
-/* src/model/model_tag: every machine's tag of every slot, kind and step read back as
-   made, and every answer's; every 16-bit tag read and made again the same; the layout
-   legacy's confirms were matched by in model.c before, octet for octet. */
+/* src/device/device_tag: every machine's tag of every slot, kind and step read back as
+   made, and every answer's, each in its layout; every 16-bit tag read and made again the
+   same. */
 
 #include "harness.h"
 #include "device_tag.h"
@@ -62,7 +62,7 @@ static void testAnswers(void)
     }
 
     CHECK(wrong == 0, "an answer's tag reads back as an answer to its device");
-    CHECK(DeviceTag_Answer(5) == 0xfe05, "the layout as before: 0x7f << 9, the device's index");
+    CHECK(DeviceTag_Answer(5) == 0xfe05, "the layout: 0x7f << 9, the device's index");
     DeviceTag_Read(0x0042, &parts);
     CHECK(!parts.isAnswer && parts.slot == 0, "a tag of no slot: no device");
 }

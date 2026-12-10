@@ -8,8 +8,8 @@
  *
  */
 
-/* src/core/core_daylight: the sun's times as suncalc's own test gives them (its test.js, the
-   day of 2013-03-05 at 50.5 N, 30.5 E), to the second, in time order. */
+/* src/core/core_daylight: the sun's times as suncalc's own test gives them (the day of 2013-03-05
+   at 50.5 N, 30.5 E), to the second, in time order. */
 
 #include "harness.h"
 #include "harness_atoms.h"
@@ -24,7 +24,7 @@ typedef struct TestTime
     int64_t atMs;                       /* suncalc's, to the second */
 } TestTime;
 
-/* suncalc's test.js, its testTimes, as milliseconds since 1970 */
+/* suncalc's test times, as milliseconds since 1970 */
 static const TestTime s_expected[] = {
     { CORE_DAYLIGHT_NADIR, 1362435057000ll },          /* 2013-03-04T22:10:57Z */
     { CORE_DAYLIGHT_NIGHT_END, 1362451577000ll },      /* 02:46:17 */
@@ -168,7 +168,7 @@ static void testTurn(void)
     CHECK(daylight->isUsed && daylight->id == 1 &&
               Dc_streq(DC_TEXT_GET(daylight->uniqueId).text, "00:21:2e:ff:ff:0e:21:2e-01") &&
               Dc_streq(DC_TEXT_GET(daylight->modelId).text, "PHDL00") && !testItem(daylight, "state/daylight")->isSet,
-          "made as legacy makes it, its uniqueid the coordinator's mac and -01, nothing reckoned without a place");
+          "made as deCONZ v2 makes it, its uniqueid the coordinator's mac and -01, nothing reckoned without a place");
 
     testSetText(1, "config/lat", "50.5");
     testSetText(1, "config/long", "30.5");

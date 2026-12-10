@@ -8,11 +8,11 @@
  *
  */
 
-/* devices/generic/functions/: every built-in function
-   file compiles; xiaomi:special's script finds, in each special report of
-   test/fixtures/zcl, the tag legacy's parseXiaomiZclTag finds, or none where it does, its
-   Attr.val that of the value legacy's walk took. The scripts run here with a host of the
-   test's own, as the device layer gives a scripted function's. */
+/* devices/generic/functions/: every built-in function file compiles; xiaomi:special's script
+   finds, in each special report of test/fixtures/zcl, the tag deCONZ v2's parseXiaomiZclTag
+   finds, or none where it does, its Attr.val that of the value deCONZ v2's walk took; Tuya's
+   scripts read and write datapoints as deCONZ v2's parseTuyaData and writeTuyaData do. The
+   scripts run with a host of the test's own, as the device layer gives a scripted function's. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -247,7 +247,7 @@ static void testLoad(void)
     CHECK(taken == files && files >= 1 && refusal == 0, "every built-in function file compiles, its scripts with it");
 }
 
-/* each case's payload, its tag, and legacy's answer: none, or the tag, the type and the value's octets */
+/* each case's payload, its tag, and deCONZ v2's answer: none, or the tag, the type and the value's octets */
 static void testXiaomiSpecial(const char *casesPath, const char *expectedPath)
 {
     const DdfFunctionFile *file = 0;
@@ -296,7 +296,7 @@ static void testXiaomiSpecial(const char *casesPath, const char *expectedPath)
             if (found == 0)
                 agreed++;
             else
-                printf("  differs: %s    the script found tag %g, legacy none\n", line, frame.id.number);
+                printf("  differs: %s    the script found tag %g, deCONZ v2 none\n", line, frame.id.number);
         }
         else
         {
@@ -312,7 +312,7 @@ static void testXiaomiSpecial(const char *casesPath, const char *expectedPath)
                 Js_StrictEquals(&frame.val, &legacy))
                 agreed++;
             else
-                printf("  differs: %s    legacy %s\n", line, expected);
+                printf("  differs: %s    deCONZ v2 %s\n", line, expected);
         }
 
         Arena_Rewind(&s_scratch, mark);
@@ -320,7 +320,7 @@ static void testXiaomiSpecial(const char *casesPath, const char *expectedPath)
 
     fclose(cases);
     fclose(answers);
-    CHECK(total > 600 && agreed == total, "every special report gives the tag legacy's walk finds and its value, or "
+    CHECK(total > 600 && agreed == total, "every special report gives the tag deCONZ v2's walk finds and its value, or "
                                           "none where it does");
 }
 
@@ -346,7 +346,7 @@ static int testTuyaParse(const char *payload, uint8_t command, double dpid, int 
     return testRun(file->parse.program, frame);
 }
 
-/* legacy's parseTuyaData, quirks and all */
+/* deCONZ v2's parseTuyaData, quirks and all */
 static void testTuyaReports(void)
 {
     TestFrame frame;
@@ -371,7 +371,7 @@ static void testTuyaReports(void)
           "a bitmap of 3 octets read as nothing, keeping the bool the datapoint before it had");
     CHECK(testTuyaParse("00010102000400", 0x02, 1, 1, &frame) == 1 && frame.val.number == 0,
           "a value cut short reads as 0");
-    CHECK(testTuyaParse("00010101000101", 0x02, 1, 0, &frame) == 0, "an item without an eval: never, as legacy's");
+    CHECK(testTuyaParse("00010101000101", 0x02, 1, 0, &frame) == 0, "an item without an eval: never, as deCONZ v2's");
     CHECK(testTuyaParse("00010101000101", 0x00, 1, 1, &frame) == 0, "a request, not a report: none");
 }
 
@@ -400,7 +400,7 @@ static int testTuyaWrite(JsValue value, double dt, int hasEval, char *text, uint
     return 1;
 }
 
-/* legacy's writeTuyaData: its types, its rounding, its octets */
+/* deCONZ v2's writeTuyaData: its types, its rounding, its octets */
 static void testTuyaRequests(void)
 {
     char text[64];

@@ -10,7 +10,7 @@
 
 /* src/rest/rest_aps: APS events kept within the rate and the room, the rest counted; a
    stale one dropped, staleness counted from when it was kept; each one's event in
-   legacy's key order, its time since the start; a socket's command. */
+   deCONZ v2's key order, its time since the start; a socket's command. */
 
 #include "harness.h"
 #include "dc_mem.h"

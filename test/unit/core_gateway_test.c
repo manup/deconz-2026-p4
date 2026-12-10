@@ -9,7 +9,7 @@
  */
 
 /* src/core/core_gateway: PUT /config's unlock and its end, and a sensor search's rounds, a new
-   one only when joining was closed, as legacy's searchNewSensors keeps what it found. */
+   one only when joining was closed, as deCONZ v2's searchNewSensors keeps what it found. */
 
 #include "harness.h"
 #include "dc_mem.h"

@@ -8,7 +8,7 @@
  *
  */
 
-/* POST /schedules' refusals and PUT /schedules/<id>'s and DELETE's answers as legacy's
+/* POST /schedules' refusals and PUT /schedules/<id>'s and DELETE's answers as deCONZ v2's
    createSchedule and setScheduleAttributes write them (src/api_write/api_write_schedule.c),
    each error's whole answer as the REST API writes it. */
 
@@ -43,7 +43,6 @@ static void testInit(void)
     Schedules_Init(&s_schedules, &sink);
 }
 
-/* the sink's schedules, at the test's time */
 static uint16_t testMakeSchedule(DcStr body, ScheduleFault *fault)
 {
     return Schedules_Make(&s_schedules, body, TEST_NOW, fault);
@@ -67,24 +66,19 @@ static const ApiWriteInputs s_in = { .state = { .schedules = &s_schedules }, .si
 static const RestReads s_reads = { .state = &s_in.state };
 static HarnessRest s_rest = { .in = &s_in, .reads = &s_reads, .get = RestSchedulesApi_Get, .write = &s_write };
 
-/* the last call answered with status and its JSON whole */
 static int testAnswerIs(uint16_t status, const char *expected)
 {
     return HarnessRest_Is(&s_rest, status, expected);
 }
 
-
-/* POST's body refused: its answer the error expected */
 static int testMakeRefused(const char *body, const char *expected)
 {
     (void)HarnessRest_Call(&s_rest, HTTP_METHOD_POST, "/schedules", body, (uint32_t)strlen(body));
     return testAnswerIs(400, expected);
 }
 
-/* PUT's body: its answer the one expected */
 static int testSet(const char *body, uint16_t status, const char *expected)
 {
-
     if (!HarnessRest_CallOne(&s_rest, HTTP_METHOD_PUT, "schedules", 1, body, (uint32_t)strlen(body)))
         return 0;
 
@@ -113,7 +107,7 @@ static void testMake(void)
     CHECK(testMakeRefused("{" TEST_COMMAND ", \"time\": \"PT00:00\"}",
                           "[{\"error\":{\"address\":\"/schedules\",\"description\":\"invalid value, PT00:00, for "
                           "parameter time\",\"type\":7}}]"),
-          "a time legacy does not read (7)");
+          "a time deCONZ v2 does not read (7)");
 }
 
 static void testSets(void)
@@ -125,7 +119,7 @@ static void testSets(void)
     CHECK(testSet("{\"status\": \"disabled\", \"name\": \"Evening\"}", 200,
                   "[{\"success\":{\"/schedules/1/name\":\"Evening\"}},{\"success\":{\"/schedules/1/status\":"
                   "\"disabled\"}}]"),
-          "PUT: each key's success, in legacy's order");
+          "PUT: each key's success, in deCONZ v2's order");
     CHECK(testSet("{\"status\": \"later\", \"autodelete\": 1}", 400,
                   "[{\"error\":{\"address\":\"/schedules/1\",\"description\":\"invalid value, later, for parameter "
                   "status\",\"type\":7}},{\"error\":{\"address\":\"/schedules/1\",\"description\":\"invalid value for "
@@ -145,7 +139,7 @@ static void testSets(void)
     CHECK(HarnessRest_CallOne(&s_rest, HTTP_METHOD_DELETE, "schedules", 1, "", 0) &&
               testAnswerIs(200, "[{\"success\":\"/schedules/1 deleted.\"}]") &&
               !HarnessRest_CallOne(&s_rest, HTTP_METHOD_DELETE, "schedules", 1, "", 0),
-          "DELETE: legacy's success of a text; again, none");
+          "DELETE: deCONZ v2's success of a text; again, none");
     (void)HarnessRest_Call(&s_rest, HTTP_METHOD_GET, "/schedules/x", "", 0);
     CHECK(testAnswerIs(404, "[{\"error\":{\"address\":\"/schedules/x\",\"description\":\"resource, /schedules/x, not "
                             "available\",\"type\":3}}]"),

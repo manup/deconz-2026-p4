@@ -59,7 +59,7 @@ static DeviceTarget s_targets[2];
 static char s_names[2][40];
 static uint32_t s_targetCount;
 static uint32_t s_requests;
-static DeviceRefusal s_refusal;         /* the request's, none: taken */
+static DeviceRefusal s_refusal;
 
 static void testEvent(void *context, const ModelEvent *event)
 {

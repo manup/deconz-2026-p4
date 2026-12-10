@@ -8,8 +8,8 @@
  *
  */
 
-/* src/json/json_canon: a value written again as legacy's Json::serialize writes it, members
-   ordered and set. */
+/* src/json/json_canon: a value written again as deCONZ v2's Json::serialize writes it,
+   members ordered and set. */
 
 #include <string.h>
 #include "harness.h"

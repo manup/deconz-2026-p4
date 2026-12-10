@@ -8,11 +8,12 @@
  *
  */
 
-/* src/group/group: a light's groups kept on the light as legacy's processGroupTasks keeps them:
-   Add Group and Remove Group sent one at a time at its pace, each done by its answer, sent
-   again without one and given up after its tries; a membership read of a light heard lately,
-   its answer's groups learnt, one no row has made as "Group <id>", one the light lost added
-   again; the answers taken. */
+/* src/group/group: a light's groups kept on the light as deCONZ v2's processGroupTasks keeps them:
+   Add Group and Remove Group sent one at a time at its pace, each done by its answer, sent again
+   without one and given up after its tries; a membership read of a light heard lately, its answer's
+   groups learnt, one no row has made as "Group <id>", one the light lost added again; the answers
+   taken. A group's members read back after its action, its scenes made, recalled and deleted, and
+   its any_on and all_on. */
 
 #include "harness.h"
 #include "harness_atoms.h"
@@ -234,7 +235,7 @@ static void testMembership(void)
     CHECK(testAnswer(0x02, membership, sizeof(membership)) == ZCL_CODEC_TAKEN && testLight()->groupCount == 3 &&
               s_groups.stats.learnt == 2 && s_made == 9 && ModelGroups_ByAddress(&s_model.groups, 9) &&
               DcStr_EqualText(DC_TEXT_GET(ModelGroups_ByAddress(&s_model.groups, 9)->name), "Group 9"),
-          "its answer: the groups it has learnt, one no row has made as legacy's Group 9");
+          "its answer: the groups it has learnt, one no row has made as deCONZ v2's Group 9");
     Group_Turn(&s_groups, 2000 + GROUP_PACE_MS);
     CHECK(s_sentCount == 2 && s_sent[1].asdu[2] == 0x00 && s_sent[1].asdu[3] == 12,
           "the group it lists and does not hold: added again");
@@ -370,7 +371,7 @@ static void testScenes(void)
     scene = ModelScenes_FindConst(&s_model.scenes, 5, 1);
     CHECK(id == 1 && scene && Dc_streq(DC_TEXT_GET(scene->name).text, "Scene 1") && scene->tt == 10 &&
               scene->isSaveDue,
-          "a scene made at the lowest id, legacy's name and transition time, its row to write");
+          "a scene made at the lowest id, deCONZ v2's name and transition time, its row to write");
     CHECK(s_sentCount == 2 && s_sent[0].dstAddrMode == NET_ADDR_MODE_GROUP && s_sent[0].dstAddress == 5 &&
               s_sent[0].clusterId == ZCL_CLUSTER_SCENES && s_sent[0].asdu[2] == 0x00 && s_sent[0].asdu[3] == 5 &&
               s_sent[0].asdu[5] == 1 && s_sent[0].asdu[6] == 1 && s_sent[0].asduLength == 9 &&

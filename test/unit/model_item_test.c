@@ -10,9 +10,9 @@
 
 /* src/model/model_item: every case of test/fixtures/items/setvalue.txt set on an item of
    its kind and compared with what p4's rules make of it (setvalue-expected.txt, written
-   by test/tools/item_rules.py, the rules' own statement apart from the C; the fixtures'
-   README says so); then what no case covers: a datatype's bounds, a kept row's text,
-   changed against set, and a text too long. The suite's arguments are the two files. */
+   by test/tools/item_rules.py, the rules' own statement apart from the C); then what no
+   case covers: a datatype's bounds, a kept row's text, changed against set, and a text
+   too long. The suite's arguments are the two files. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -129,7 +129,7 @@ static int testCase(char *line, const char *expected, uint32_t number)
     else if (strcmp(line, "TimeLocal") == 0)
         (void)ModelItem_DefineTime(&def, "YYYY-MM-DDThh:mm:ss", 0);
 
-    /* state/battery's item file gives it 0 to 100, as legacy's descriptor table does */
+    /* state/battery's item file gives it 0 to 100, as deCONZ v2's descriptor table does */
     if (strcmp(line, "Int0to100") == 0)
     {
         def.hasRange = 1;
@@ -208,7 +208,7 @@ static void testItems(void)
 
     testDef(&def, "Array");
     ModelItem_Init(&item, &def);
-    CHECK(def.type == MODEL_ITEM_OTHER && ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED, "an Array takes nothing yet");
+    CHECK(def.type == MODEL_ITEM_OTHER && ModelItem_Set(&item, &v) == MODEL_ITEM_REFUSED, "an Array takes nothing");
 
     testDef(&def, "ISO 8601 timestamp");
     ModelItem_Init(&item, &def);
@@ -226,7 +226,7 @@ static void testItems(void)
           ModelItem_Set(&item, &v) == MODEL_ITEM_SET, "a time is held in milliseconds, written in its format");
     CHECK(ModelItem_SetText(&item, DC_STR("2026-11-16T10:00:00")) == MODEL_ITEM_SET &&
           ModelItem_SetText(&item, DC_STR("2026-11-16T11:00:00Z")) == MODEL_ITEM_CHANGED,
-          "a kept row's text read back, UTC when it gives no zone, as legacy added the Z on load");
+          "a kept row's text read back, UTC when it gives no zone, as deCONZ v2 added the Z on load");
 
     testDef(&def, "Bool");
     ModelItem_Init(&item, &def);

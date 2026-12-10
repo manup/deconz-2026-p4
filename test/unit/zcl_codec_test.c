@@ -83,7 +83,7 @@ static void testWrite(void)
     length = ZclCodec_EncodeInteger(0x30, 0, value, sizeof(value));
     CHECK(length == 1 && ZclCodec_WriteAttribute(0x07, 0, 0x4003, 0x30, value, length, out, sizeof(out)) ==
           sizeof(startup) && Dc_memcmp(out, startup, sizeof(startup)) == 0,
-          "StartUpOnOff written as legacy writes it: no default response, the record's identifier, type, value");
+          "StartUpOnOff written as deCONZ v2 writes it: no default response, the record's identifier, type, value");
     length = ZclCodec_EncodeInteger(0x21, 0x1234, value, sizeof(value));
     CHECK(length == 2 && ZclCodec_WriteAttribute(0x07, 0x115e, 0x0008, 0x21, value, length, out, sizeof(out)) ==
           sizeof(mfWrite) && Dc_memcmp(out, mfWrite, sizeof(mfWrite)) == 0,
@@ -94,7 +94,7 @@ static void testWrite(void)
         static const uint8_t mfCommand[] = { 0x15, 0x34, 0x12, 0x09, 0xc0, 0x01, 0x02 };
 
         CHECK(ZclCodec_Command(0x11, 0, 0x09, 0x02, 0, 0, out, sizeof(out)) == sizeof(toggle) &&
-              Dc_memcmp(out, toggle, sizeof(toggle)) == 0, "a Toggle as legacy sends a command: no payload");
+              Dc_memcmp(out, toggle, sizeof(toggle)) == 0, "a Toggle as deCONZ v2 sends a command: no payload");
         CHECK(ZclCodec_Command(0x15, 0x1234, 0x09, 0xc0, (const uint8_t *)"\x01\x02", 2, out, sizeof(out)) ==
               sizeof(mfCommand) && Dc_memcmp(out, mfCommand, sizeof(mfCommand)) == 0,
               "a manufacturer's command, its code and its payload");
@@ -193,7 +193,7 @@ static void testReporting(void)
     CHECK(ZclCodec_ChangeLength(0x20) == 1 && ZclCodec_ChangeLength(0x25) == 6 && ZclCodec_ChangeLength(0x29) == 2 &&
           ZclCodec_ChangeLength(0x2f) == 8 && ZclCodec_ChangeLength(0x38) == 2 && ZclCodec_ChangeLength(0x39) == 4 &&
           ZclCodec_ChangeLength(0x3a) == 8 && ZclCodec_ChangeLength(0xe2) == 4,
-          "the integers, floats and times have one of their own length, as legacy's analog types");
+          "the integers, floats and times have one of their own length, as deCONZ v2's analog types");
 
     CHECK(ZclCodec_ReadReportingConfig(0x51, 0, ids, 2, out, sizeof(out)) == sizeof(readPlain) &&
               Dc_memcmp(out, readPlain, sizeof(readPlain)) == 0,
@@ -219,7 +219,7 @@ static void testReporting(void)
           "a Configure Reporting record: direction, identifier, type, intervals, and a change only where the type has one");
     CHECK(ZclCodec_ConfigureReporting(0x53, 0, records, 2, out, sizeof(configure) - 1) == 0, "nor this");
     CHECK(ZclCodec_ConfigureReporting(0x53, 0, records, ZCL_CODEC_REPORTING_MAX + 1, out, sizeof(out)) == 0,
-          "and no frame takes more records than legacy's six");
+          "and no frame takes more records than deCONZ v2's six");
 
     CHECK(ZclCodec_ParseReportingConfig(response, sizeof(response), records, ZCL_CODEC_REPORTING_MAX) == 2,
           "a Read Reporting Configuration Response's records are read");
@@ -249,8 +249,6 @@ static uint32_t testHex(const char *hex, uint8_t *out, uint32_t max)
     return count;
 }
 
-/* every case of test/fixtures/zcl as legacy deCONZ on Qt 6 answers it */
-/* The header of a frame received: its frame control, manufacturer code, sequence and command. */
 static ZclCodecHeader testReceived(uint8_t frameControl, uint16_t mf, uint8_t sequence, uint8_t command)
 {
     ZclCodecHeader header;
@@ -339,6 +337,7 @@ static void testDefaultResponse(void)
     CHECK(ZclCodec_DefaultResponse(&header, ZCL_STATUS_SUCCESS, out, 6) == 0, "too little room: none");
 }
 
+/* every case of test/fixtures/zcl as deCONZ v2 on Qt 6 answers it */
 static void testStringTexts(const char *casesPath, const char *expectedPath, int isOctets)
 {
     char line[1024];
@@ -387,18 +386,17 @@ static void testStringTexts(const char *casesPath, const char *expectedPath, int
              strlen(text) == written))
             agreed++;
         else
-            printf("  differs: %s    p4 %s, legacy %s\n", line, hex, expected);
+            printf("  differs: %s    p4 %s, deCONZ v2 %s\n", line, hex, expected);
     }
 
     fclose(cases);
     fclose(answers);
     if (isOctets)
-        CHECK(total > 350 && agreed == total, "every octet string becomes the text legacy's Attr.val holds");
+        CHECK(total > 350 && agreed == total, "every octet string becomes the text deCONZ v2's Attr.val holds");
     else
-        CHECK(total > 400 && agreed == total, "every character string becomes the text legacy's Attr.val holds");
+        CHECK(total > 400 && agreed == total, "every character string becomes the text deCONZ v2's Attr.val holds");
 }
 
-/* every case of test/fixtures/zcl/xiaomi.txt as legacy's parseXiaomiZclTag answers it */
 int main(int argc, char **argv)
 {
     testHeader();

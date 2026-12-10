@@ -8,8 +8,9 @@
  *
  */
 
-/* src/api_path: legacy's paths split, and the route of each path's shape for each method: what it
-   names, its ids and whether the method is the path's. A row a path, a method and what it is told. */
+/* src/api_path: deCONZ v2's paths split, and the route of each path's shape for each method: what
+   it names, its ids and whether the method is the path's. A row a path, a method and what it is
+   told. */
 
 #include "dc_mem.h"
 
@@ -590,7 +591,6 @@ static void testRouted(const char *path, HttpMethod method, char *out, uint32_t 
     testKnown(&ss, route.isMethodKnown);
 }
 
-/* a path split: its key, resource, address and parts, empty ones skipped; one too long refused */
 static void testParse(void)
 {
     ApiPath path;
@@ -604,7 +604,7 @@ static void testParse(void)
           "a rule's action without /api: its resource first");
     CHECK(ApiPath_Parse(DC_STR("lights/1/state"), &path) && DcStr_EqualText(path.resource, "lights") &&
               DcStr_EqualText(path.address, "lights/1/state") && path.partCount == 2,
-          "no leading slash, as legacy's split of a schedule's address takes it: its address from the resource");
+          "no leading slash, as deCONZ v2's split of a schedule's address takes it: its address from the resource");
     CHECK(ApiPath_Parse(DC_STR("*"), &path) && DcStr_EqualText(path.resource, "*") &&
               DcStr_EqualText(path.address, "*"),
           "OPTIONS' asterisk: a resource of its own, inside the path");

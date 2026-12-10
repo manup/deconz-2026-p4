@@ -8,7 +8,7 @@
  *
  */
 
-/* A UTC time as legacy writes one, and an ISO 8601 time read (src/base/dc_time.h), against
+/* A UTC time as deCONZ v2 writes one, and an ISO 8601 time read (src/base/dc_time.h), against
    Python's datetime. */
 
 #include <string.h>
@@ -23,7 +23,6 @@ static int testIs(uint64_t epochMs, const char *expected)
     return strcmp(text, expected) == 0;
 }
 
-/* 1 when text reads as epochMs, with a zone or not */
 static int testParses(const char *text, int64_t epochMs, int hasZone)
 {
     int64_t ms = -1;
@@ -40,7 +39,6 @@ static int testRefused(const char *text)
     return DcTime_Parse(text, (uint32_t)strlen(text), &ms, &zone) == DC_ERR_INVALID;
 }
 
-/* a zone an hour ahead, two from s_changeS on */
 static const int64_t s_changeS = 1774746000;
 
 static DcStatus testZone(void *context, int64_t utcS, int32_t *offsetS)
@@ -86,7 +84,7 @@ int main(void)
           testParses("2026-11-24T07:58:37-0430", 1795523317000, 1), "an offset of each form");
     CHECK(testParses("2024-02-29T00:00:00Z", 1709164800000, 1) && testRefused("2026-02-29T00:00:00Z") &&
           testRefused("2026-04-31"), "a day of its month only");
-    CHECK(testParses("2026-11-24T12:28:60Z", 1795523339000, 1), "a leap second read as 59, as legacy reads it");
+    CHECK(testParses("2026-11-24T12:28:60Z", 1795523339000, 1), "a leap second read as 59, as deCONZ v2 reads it");
     CHECK(testParses("9999-12-31T23:59:59Z", 253402300799000, 1) && testRefused("1969-12-31T23:59:59Z"),
           "the years 1970 to 9999");
     CHECK(testRefused("") && testRefused("2026-11-24T") && testRefused("2026-11-24T24:00") &&

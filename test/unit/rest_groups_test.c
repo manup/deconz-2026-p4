@@ -8,10 +8,10 @@
  *
  */
 
-/* src/rest/rest_groups: /groups as legacy's groupToMap writes it, for a room and legacy's All
-   group kept: its action at legacy's defaults, a room's class, its lights by the groups they
-   list, its state, its etag; every group by its id but the All group, which is /groups/0; a
-   light's config.groups, the All group as "0"; the paths of /groups. */
+/* src/rest/rest_groups: /groups as deCONZ v2's groupToMap writes it, for a room and
+   deCONZ v2's All group kept: its action at deCONZ v2's defaults, a room's class, its lights
+   by the groups they list, its state, its etag; every group by its id but the All group,
+   which is /groups/0; a light's config.groups, the All group as "0"; the paths of /groups. */
 
 #include <string.h>
 #include "harness.h"
@@ -23,7 +23,7 @@
 #include "u_sstream_ex.h"
 
 static Model s_model;
-static ApiWrite s_action;    /* a call's write, its answers */
+static ApiWrite s_action;
 static char s_json[8192];
 
 static void testNoEvent(void *context, const ModelEvent *event)
@@ -70,7 +70,6 @@ static void testModel(void)
     Model_RestoreRestIds(&s_model, &lights, &sensors);
 }
 
-/* a JSON written by write into s_json: 1 when it is whole */
 static int testWritten(JsonWrite *out)
 {
     DcStr text;
@@ -78,7 +77,6 @@ static int testWritten(JsonWrite *out)
     return JsonWrite_Finish(out, &text) == DC_OK;
 }
 
-/* GET /groups/<id>: 1 when the group is there */
 static int testGroup(uint16_t id)
 {
     JsonWrite out;
@@ -87,7 +85,6 @@ static int testGroup(uint16_t id)
     return RestGroups_Group(&s_model, id, &out) && testWritten(&out);
 }
 
-/* GET /groups */
 static int testList(void)
 {
     JsonWrite out;
@@ -97,7 +94,6 @@ static int testList(void)
     return testWritten(&out);
 }
 
-/* the light of id's config.groups */
 static int testOfLight(uint16_t id)
 {
     JsonWrite out;
@@ -122,10 +118,10 @@ static void testGroups(void)
     size_t length = sizeof(before) - 1;
 
     CHECK(testGroup(5) && strncmp(s_json, before, length) == 0 && strcmp(s_json + length + 32, after) == 0,
-          "GET /groups/<id>: legacy's action defaults, a room's class, its device membership, its lights, its state");
+          "GET /groups/<id>: deCONZ v2's action defaults, a room's class, device membership, lights and state");
     CHECK(testGroup(0) && strstr(s_json, "\"id\":\"65520\"") && strstr(s_json, "\"lights\":[\"3\",\"4\"]") &&
               strstr(s_json, "\"name\":\"All\"") && !strstr(s_json, "\"class\""),
-          "/groups/0: legacy's All group, its id its address, every light that lists it; no class of no room");
+          "/groups/0: deCONZ v2's All group, its id its address, every light that lists it; no class of no room");
     CHECK(!testGroup(7) && !testGroup(9), "a deleted group, and an id no group has");
     CHECK(testList() && strncmp(s_json, "{\"5\":{\"action\":", 15) == 0 && !strstr(s_json, "\"65520\":") &&
               !strstr(s_json, "Gone"),
@@ -188,7 +184,6 @@ static int testAddLight(uint16_t lightId, uint16_t address)
 {
     ModelRestId *light = testLight(lightId);
 
-
     if (s_isFull || light->groupCount == MODEL_REST_GROUPS_MAX)
         return 0;
 
@@ -206,7 +201,6 @@ static int testRemoveLight(uint16_t lightId, uint16_t address)
     ModelRestId *light = testLight(lightId);
     uint32_t i;
 
-
     for (i = 0; i < light->groupCount; i++)
     {
         if (light->groups[i] == address)
@@ -220,11 +214,10 @@ static int testRemoveLight(uint16_t lightId, uint16_t address)
     return 0;
 }
 
-static int s_isRemoveBusy;          /* the writer's delete refused */
+static int s_isRemoveBusy;
 
 static DcStatus testRemove(uint16_t address)
 {
-
     if (s_isRemoveBusy)
         return DC_ERR_NO_SPACE;
 
@@ -237,9 +230,8 @@ static char s_acted[64];
 static char s_actedParams[64];         /* the last command's parameters, each a number */
 static uint32_t s_actedMs;
 
-static int s_isActBusy;                 /* the groupcast refused */
+static int s_isActBusy;
 
-/* every parameter of a command, a bool's number 1 or 0 */
 static void testActedParams(const DeviceCommandIn *command)
 {
     U_SStream ss;
@@ -295,7 +287,6 @@ static char s_sceneAsked[32];
 static uint8_t testSceneMake(uint16_t address, uint8_t id, DcStr name)
 {
     ModelScene *scene;
-
 
     if (id == 0)
         id = ModelScenes_FreeId(&s_model.scenes, address);
@@ -377,7 +368,6 @@ static const ApiWriteInputs s_in = { .state = { .model = &s_model }, .sink = &s_
 static const RestReads s_reads = { .state = &s_in.state };
 static HarnessRest s_rest = { .in = &s_in, .reads = &s_reads, .get = RestGroupsApi_Get, .write = &s_action };
 
-
 static void testScenes(void)
 {
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/groups", "", 200, 0) &&
@@ -412,7 +402,7 @@ static void testScenes(void)
               strstr(s_rest.json,
                      "{\"1\":{\"lights\":[\"3\"],\"name\":\"Evening\",\"transitiontime\":10},\"10\":") == s_rest.json &&
               strstr(s_rest.json, "},\"2\":{"),
-          "GET …/scenes: by id in the order of their text, as legacy's map");
+          "GET …/scenes: by id in the order of their text, as deCONZ v2's map");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/groups/5/scenes/1", "", 200,
                               "{\"lights\":[{\"bri\":200,\"id\":\"3\",\"on\":true,\"transitiontime\":10}],"
                               "\"name\":\"Evening\",\"state\":0}"),
@@ -450,8 +440,6 @@ static void testScenes(void)
     ModelScenes_Find(&s_model.scenes, 5, 0)->isDeleted = 1;
 }
 
-/* a lights list of 60 of the same known light, written over 400 octets, its success the list whole
-   as written; 40 unknown ones, each its error, none removed */
 static void testLongLights(void)
 {
     static char body[1024];
@@ -602,7 +590,7 @@ static void testWrites(void)
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_POST, "/groups", "{\"name\": \"x\", \"type\": \"Zone\"}", 400,
                               "[{\"error\":{\"address\":\"/groups\",\"description\":\"invalid value, Zone, for "
                               "parameter, type\",\"type\":7}}]"),
-          "a type legacy has not: invalid value");
+          "a type deCONZ v2 has not: invalid value");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1",
                               "{\"name\": \" Lounge \", \"hidden\": true, \"lights\": [\"3\", \"9\"]}", 200,
                               "[{\"success\":{\"/groups/1/name\":\"Lounge\"}},"
@@ -618,7 +606,7 @@ static void testWrites(void)
                               "[{\"error\":{\"address\":\"/groups/1/lights/3\",\"description\":\" Could not add "
                               "Desk to group. Group capacity of the device is reached.\",\"type\":302}},"
                               "{\"success\":{\"/groups/1/lights\":[\"3\"]}}]"),
-          "a light at its groups' limit: 302, the success told all the same, as legacy");
+          "a light at its groups' limit: 302, the success told all the same, as deCONZ v2 does");
     s_isFull = 0;
     testLongLights();
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1", "{\"lights\": []}", 200,
@@ -640,15 +628,15 @@ static void testWrites(void)
               strcmp(s_acted, "bri/on=254") == 0 && s_actedMs == 1400 &&
               ModelGroups_ByAddress(&s_model.groups, 1)->action.bri == 254 &&
               ModelGroups_ByAddress(&s_model.groups, 1)->action.on == 1,
-          "PUT …/action: bri with on one Move to Level with On/Off, legacy's 255 as 254; its action kept");
+          "PUT …/action: bri with on one Move to Level with On/Off, deCONZ v2's 255 as 254; its action kept");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"bri\": 100}", 200,
                               "[{\"success\":{\"/groups/1/action/bri\":100}}]") &&
               strcmp(s_acted, "bri=100") == 0,
-          "bri alone: Move to Level, the lights not switched on, as legacy's");
+          "bri alone: Move to Level, the lights not switched on, as deCONZ v2's");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"bri\": 99.6}", 200,
                               "[{\"success\":{\"/groups/1/action/bri\":100}}]") &&
               strcmp(s_acted, "bri=100") == 0,
-          "a fraction rounded, as legacy's toUInt rounds a double; its success the brightness sent, as 255's is 254");
+          "a fraction rounded as deCONZ v2's toUInt rounds a double; its success the brightness sent, as 255's is 254");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/groups/1/action", "{\"on\": false, \"ct\": 300}", 200, 0) &&
               strcmp(s_acted, "ct=300 off") == 0 &&
               Dc_streq(ModelGroups_ByAddress(&s_model.groups, 1)->action.colormode, "ct"),
@@ -690,7 +678,7 @@ static void testWrites(void)
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_DELETE, "/groups/1", "", 503,
                               "[{\"error\":{\"address\":\"/groups\",\"description\":\"Internal error, 951\","
                               "\"type\":901}}]") && ModelGroups_ById(&s_model.groups, 1),
-          "a delete the core refuses: p4's busy, legacy's internal error of a command not taken, the group kept");
+          "a delete the core refuses: p4's busy, deCONZ v2's internal error of a command not taken, the group kept");
     s_isRemoveBusy = 0;
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_DELETE, "/groups/1", "", 200, "[{\"success\":{\"id\":\"1\"}}]") &&
               !ModelGroups_ById(&s_model.groups, 1),

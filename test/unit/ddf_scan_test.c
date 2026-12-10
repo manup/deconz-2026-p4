@@ -8,10 +8,9 @@
  *
  */
 
-/* src/ddf/ddf_scan over test/fixtures/ddf, real DDFs of legacy deCONZ's, whose path is
-   the suite's argument: they are indexed as deconz indexes them, and the bench's devices
-   match theirs; and the built-in generic items (ddf_items.h), a user's taking their
-   place. */
+/* src/ddf/ddf_scan over test/fixtures/ddf, real DDFs of deCONZ v2's, whose path is the
+   suite's argument: they are indexed as deconz indexes them, and the bench's devices match
+   theirs; and the built-in generic items (ddf_items.h), a user's taking their place. */
 
 #include "harness.h"
 #include "ddf_items.h"
@@ -88,7 +87,7 @@ static void testBuiltIn(const char *root)
     CHECK(builtIn == DdfItemFiles()->count && builtIn >= 232 && refusal == 0, "every built-in item is taken");
     CHECK(s_generic.deviceItemCount == 14, "and the device's own resource with them, its fourteen items");
     CHECK(testTimes() == 8, "the built-in times' formats are p4's, eight of them served");
-    CHECK(s_generic.virtualTypeCount == 19, "the virtual sensors' types with them: legacy's 18 CLIP types and Daylight");
+    CHECK(s_generic.virtualTypeCount == 19, "the virtual sensors' types too: deCONZ v2's 18 CLIP types and Daylight");
     CHECK(DcAtoms_Find(Harness_Atoms(), DC_STR("state/presence"), &on) == DC_OK &&
               (item = DdfGeneric_Item(&s_generic, on)) != 0 && item->isNotKept &&
               DcAtoms_Find(Harness_Atoms(), DC_STR("attr/mode"), &on) == DC_OK &&

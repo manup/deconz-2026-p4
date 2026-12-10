@@ -8,8 +8,8 @@
  *
  */
 
-/* src/json/json_keys: one JSON object's keys as legacy walks a PUT's body, in a QMap's order of
-   their names, each value's kind and its text as legacy's QVariant::toString gives it. */
+/* src/json/json_keys: one JSON object's keys as deCONZ v2 walks a PUT's body, in a QMap's order
+   of their names, each value's kind and its text as deCONZ v2's QVariant::toString gives it. */
 
 #include "harness.h"
 #include "dc_mem.h"
@@ -47,7 +47,7 @@ int main(void)
     CHECK(JsonKeys_Parse(DC_STR("{}"), &s_keys) == DC_ERR_INVALID &&
               JsonKeys_Parse(DC_STR("[1]"), &s_keys) == DC_ERR_INVALID &&
               JsonKeys_Parse(DC_STR("{\"on\":"), &s_keys) == DC_ERR_INVALID,
-          "no key, no object, no JSON: invalid, legacy's invalid JSON");
+          "no key, no object, no JSON: invalid, deCONZ v2's invalid JSON");
     {
         static const char nested[] = "[1, {\"b\": [2], \"a\": 1}]";
         JsonParseToken tokens[16];

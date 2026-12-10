@@ -8,13 +8,15 @@
  *
  */
 
-/* src/model/model_keep: rows legacy deCONZ wrote, of the bench's LEDVANCE plug, read
-   back as the model's interview would have them, and written back the same without a
-   row more; the coordinator's row left out; a changed address updated in place; a new
-   device written as legacy writes one; names from legacy's older tables; a newer
-   descriptor row of an endpoint over an older one; a mac that is no mac; groups and
-   config/group as legacy writes them; a node's place on the map in device_gui. Only rows
-   that hold no key. */
+/* src/model/model_keep: rows deCONZ v2 wrote, of the bench's LEDVANCE plug, read back as
+   the model's interview would have them, and written back the same without a row more; the
+   coordinator's row left out; a changed address updated in place; a new device written as
+   deCONZ v2 writes one; names from deCONZ v2's older tables, a newer descriptor row of an
+   endpoint over an older one, a mac that is no mac; then each table p4 shares with
+   deCONZ v2, written as deCONZ v2 writes it and read as it reads it: devices and their
+   items, groups and config/group, zcl_values, lights' and sensors' ids, scenes, schedules,
+   resource links, the alarm system, config2, rules, virtual sensors, a node's place on the
+   map in device_gui, and a device deleted. Only rows that hold no key. */
 
 #include <string.h>
 #include "harness.h"
@@ -26,7 +28,7 @@
 
 static ModelKept s_kept;
 
-/* zll.db's rows for the plug as legacy left them on the bench, and the coordinator's */
+/* zll.db's rows for the plug as deCONZ v2 left them on the bench, and the coordinator's */
 static const char s_legacyRows[] =
     "INSERT INTO devices (id, mac, timestamp, nwk) VALUES (1, '00:21:2e:ff:ff:0e:21:2e', 1794571063, 0);"
     "INSERT INTO devices (id, mac, timestamp, nwk) VALUES (5, 'f0:d1:b8:be:24:0a:d5:6a', 1794676427, 46861);"
@@ -79,7 +81,7 @@ static void testLegacyRows(SqlDb *db)
     uint8_t data[160];
     uint32_t length = 0;
 
-    CHECK(ModelKeep_Create(db) == DC_OK && Sql_Exec(db, s_legacyRows) == DC_OK, "legacy's tables hold the plug");
+    CHECK(ModelKeep_Create(db) == DC_OK && Sql_Exec(db, s_legacyRows) == DC_OK, "deCONZ v2's tables hold the plug");
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.count == 1 && s_kept.unreadable == 0,
           "one device read back: the coordinator's own row, at address 0, is none");
     plug = testKept(TEST_PLUG);
@@ -95,7 +97,7 @@ static void testLegacyRows(SqlDb *db)
           "both simple descriptors, as the interview reads them off the air");
     length = ZdpCodec_PutSimpleBody(&plug->simple[0], data, sizeof(data));
     CHECK(length == sizeof(endpoint1) && Dc_memcmp(data, endpoint1, length) == 0,
-          "written again, endpoint 1's is the octets legacy wrote");
+          "written again, endpoint 1's is the octets deCONZ v2 wrote");
     CHECK(Dc_streq(DC_TEXT_GET(plug->manufacturer).text, "LEDVANCE") && Dc_streq(DC_TEXT_GET(plug->model).text, "PLUG EU EM T"),
           "its manufacturer and model from its sub-devices' items");
     CHECK(plug->itemCount == 8 && plug->items == &s_kept.items[0] && s_kept.itemCount == 8,
@@ -109,7 +111,7 @@ static void testLegacyRows(SqlDb *db)
           plug->items[7].cluster == 0x0702, "a value kept as a number read as its text, of the metering sub-device");
 }
 
-/* Items written as legacy's DB_StoreSubDeviceItem writes them, its row replaced, and read back. */
+/* Items written as deCONZ v2's DB_StoreSubDeviceItem writes them, its row replaced, and read back. */
 static void testItemsWritten(SqlDb *db)
 {
     static ModelKeptItems items;
@@ -168,7 +170,7 @@ static void testWriteBack(SqlDb *db)
     CHECK(ModelKeep_Write(db, &plug) == DC_OK &&
           testCount(db, "SELECT nwk FROM devices WHERE mac = 'f0:d1:b8:be:24:0a:d5:6a'") == 0x1ff6 &&
           testCount(db, "SELECT timestamp FROM devices WHERE mac = 'f0:d1:b8:be:24:0a:d5:6a'") == 1794676427,
-          "at a new address: the row's address updated, its time kept, as legacy's pushDeviceDb");
+          "at a new address: the row's address updated, its time kept, as deCONZ v2's pushDeviceDb");
     CHECK(testCount(db, "SELECT count(*) FROM sub_devices WHERE uniqueid = 'f0:d1:b8:be:24:0a:d5:6a-01-0b04'") == 1 &&
           testCount(db, "SELECT count(*) FROM resource_items WHERE item IN ('attr/manufacturername', 'attr/modelid')") == 6,
           "a third sub-device and its two items added");
@@ -205,7 +207,7 @@ static void testNewDevice(SqlDb *db)
     device.subs[0].endpoint = 0x01;
     CHECK(ModelKeep_Write(db, &device) == DC_OK &&
           testCount(db, "SELECT count(*) FROM devices WHERE mac = '00:0b:57:ff:fe:13:05:3f' AND timestamp > 0") == 1,
-          "a new device: its row, the mac as legacy writes it, its time the clock's");
+          "a new device: its row, the mac as deCONZ v2 writes it, its time the clock's");
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.count == 2, "read back beside the plug");
     bulb = testKept(TEST_BULB);
     CHECK(bulb && bulb->networkAddress == 15153 && ZdpCodec_ManufacturerCode(bulb->nodeDesc) == 0x117c &&
@@ -231,7 +233,7 @@ static void testOlderTables(SqlDb *db)
                        "('00:0d:6f:ff:fe:9f:7f:52-01', 'TRADFRI signal repeater', 'IKEA of Sweden');"
                        "INSERT INTO device_descriptors (device_id, endpoint, type, data, timestamp) VALUES "
                        "(8, 1, 4, X'0104010A010101000000', 1), (8, 1, 4, X'01040108010101000000', 2);") == DC_OK,
-          "legacy's older tables, and a device with two rows of one endpoint");
+          "deCONZ v2's older tables, and a device with two rows of one endpoint");
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.count == 4 && s_kept.unreadable == 1,
           "four devices; the row whose mac is no mac is left out and counted");
     sensor = testKept(0x00158D00010FFD66u);
@@ -242,7 +244,7 @@ static void testOlderTables(SqlDb *db)
           light->simple[0].deviceId == 0x0108, "the repeater's from the nodes table, its newer descriptor row taken");
 }
 
-/* A dimmer's group, written as legacy's saveDb writes one, beside groups legacy left. */
+/* A dimmer's group, written as deCONZ v2's saveDb writes one, beside groups deCONZ v2 left. */
 static void testGroups(SqlDb *db)
 {
     const ModelKeptDevice *dimmer = 0;
@@ -255,7 +257,7 @@ static void testGroups(SqlDb *db)
                        "('0x4E21', 'Gone', 'deleted', '', '', '', 'false', 'LightGroup', 'Other', ''),"
                        "('0xZZZZ', 'Bad', 'normal', '', '', '', 'false', 'LightGroup', 'Other', ''),"
                        "('0x4E22', '', 'normal', '', '', '', 'false', 'LightGroup', 'Other', '');") == DC_OK,
-          "legacy's groups: All, a deleted one, one with no gid, one with no name");
+          "deCONZ v2's groups: All, a deleted one, one with no gid, one with no name");
     Dc_memset(&device, 0, sizeof(device));
     device.ieee = 0x000B57FFFE2A1B3Cu;
     device.networkAddress = 0x5a5a;
@@ -273,16 +275,17 @@ static void testGroups(SqlDb *db)
           testCount(db, "SELECT count(*) FROM groups WHERE gid = '0x4E20' AND name = 'RODRET Dimmer 0' AND "
                         "state = 'normal' AND hidden = 'false' AND type = 'LightGroup' AND class = 'Other' AND "
                         "uniqueid = '00:0b:57:ff:fe:2a:1b:3c' AND devicemembership = ''") == 1,
-          "its group: a row as legacy's, gid in hex, no device membership until p4 has REST ids");
+          "its group: a row as deCONZ v2's, gid in hex, no device membership");
     CHECK(testCount(db, "SELECT count(*) FROM resource_items r JOIN sub_devices s ON s.id = r.sub_device_id WHERE "
                         "s.uniqueid = '00:0b:57:ff:fe:2a:1b:3c-01-1000' AND r.item = 'config/group' AND "
                         "r.value = '20000'") == 1, "and its sub-device's config/group, the group's id in decimal");
     CHECK(Sql_Exec(db, "UPDATE groups SET mids = '1', devicemembership = '7' WHERE gid = '0x4E20'") == DC_OK &&
           ModelKeep_Write(db, &device) == DC_OK &&
           testCount(db, "SELECT count(*) FROM groups WHERE gid = '0x4E20' AND devicemembership = '7' AND mids = '1'") == 1 &&
-          testCount(db, "SELECT count(*) FROM groups") == 5, "written again: no row more, legacy's columns as legacy left them");
+          testCount(db, "SELECT count(*) FROM groups") == 5,
+          "written again: no row more, deCONZ v2's columns as it left them");
 
-    /* a deleted row at the gid of a group p4 made, as legacy leaves one: written as legacy's REPLACE would */
+    /* a deleted row at the gid of a group p4 made, as deCONZ v2 leaves one: written as its REPLACE would */
     device.groups[0].address = 0x4e21;
     (void)DC_TEXT_SET(device.groups[0].uniqueId, DC_STR("00:0b:57:ff:fe:2a:1b:3c-1"));
     (void)DC_TEXT_SET(device.groups[0].name, DC_STR("RODRET Dimmer 1"));
@@ -293,7 +296,7 @@ static void testGroups(SqlDb *db)
     CHECK(Sql_Exec(db, "UPDATE groups SET state = 'deleted' WHERE gid = '0x4E21'") == DC_OK, "deleted again");
 
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.groupCount == 3 && s_kept.unreadable == 3,
-          "read back: All, the deleted one and the dimmer's; the two legacy would not load are counted");
+          "read back: All, the deleted one and the dimmer's; the two deCONZ v2 would not load are counted");
 
     for (i = 0; i < s_kept.groupCount; i++)
     {
@@ -324,7 +327,7 @@ static void testNetworkNodes(SqlDb *db)
           "three nodes read: one named twice counted once, the empty slot's 0 left out");
 }
 
-/* A zone type the interview read, written as legacy's DB_StoreZclValue writes one: a row
+/* A zone type the interview read, written as deCONZ v2's DB_StoreZclValue writes one: a row
    when the last of its endpoint differs, none when it holds the same, none for 0 or for a
    value not read in the run. */
 static void testZclValuesWritten(SqlDb *db)
@@ -346,7 +349,7 @@ static void testZclValuesWritten(SqlDb *db)
           "written again, it holds the same: no row");
     sensor.zoneType = 0;
     CHECK(ModelKeep_Write(db, &sensor) == DC_OK && testCount(db, "SELECT count(*) FROM zcl_values") == before + 1,
-          "0 is never written: legacy's load would take it for none");
+          "0 is never written: deCONZ v2's load would take it for none");
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && (read = testKept(0x00158D00010FFD66u)) != 0 &&
           read->zoneType == 0x002b && read->hasZoneType, "and read back, it is the device's zone type");
     CHECK(testCount(db, "SELECT count(*) FROM dev_resource_items WHERE device_id = 7 AND item = 'attr/zonetype' AND "
@@ -361,7 +364,7 @@ static void testZclValuesWritten(SqlDb *db)
           testCount(db, "SELECT data FROM zcl_values WHERE device_id = 7 AND cluster = 25 ORDER BY id DESC LIMIT 1") ==
               0x23079630, "an OTA version taken in the run, in both tables");
 
-    /* dev_resource_items first: legacy's zcl_values only where it has none, or one that is no integer */
+    /* dev_resource_items first: zcl_values only where it has none, or one that is no integer */
     CHECK(Sql_Exec(db, "UPDATE dev_resource_items SET value = '44' WHERE device_id = 7 AND item = 'attr/zonetype';"
                        "UPDATE dev_resource_items SET value = 'x' WHERE device_id = 7 AND item = 'attr/otaversion';") ==
               DC_OK && ModelKeep_Read(db, &s_kept) == DC_OK && (read = testKept(0x00158D00010FFD66u)) != 0 &&
@@ -369,9 +372,9 @@ static void testZclValuesWritten(SqlDb *db)
           "the device's own items win over zcl_values, which stands in for one that is no integer");
 }
 
-/* zcl_values, as legacy's DB_LoadZclValue reads it for a device's attr/otaversion and
+/* zcl_values, as deCONZ v2's DB_LoadZclValue reads it for a device's attr/otaversion and
    attr/zonetype: of any endpoint, the last row's value, none when it is 0, and none when a
-   row is no integer, which fails legacy's load. */
+   row is no integer, which fails deCONZ v2's load. */
 static void testZclValues(SqlDb *db)
 {
     const ModelKeptDevice *plug;
@@ -383,7 +386,7 @@ static void testZclValues(SqlDb *db)
                        "(5, 1, 25, 2, 100, 1), (5, 2, 25, 2, 587757105, 2), (5, 1, 1280, 1, 40, 3), "
                        "(5, 1, 1280, 1, 'abc', 4), (5, 1, 25, 3, 7, 5), (5, 1, 6, 2, 9, 6), "
                        "(7, 1, 25, 2, 5, 7), (7, 1, 25, 2, 0, 8), (7, 1, 1280, 1, 40, 9);") == DC_OK,
-          "rows in legacy's zcl_values, which the keep makes in its schema where a file has none");
+          "rows in deCONZ v2's zcl_values, which the keep makes in its schema where a file has none");
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK, "read again");
     plug = testKept(TEST_PLUG);
     sensor = testKept(0x00158D00010FFD66u);
@@ -394,9 +397,9 @@ static void testZclValues(SqlDb *db)
     testZclValuesWritten(db);
 }
 
-/* legacy's lights in nodes (model_rest_id.h): a row's id and name read by its uniqueid, every
-   row's id counted, a deleted one's too; a light's row written where none is, never one
-   there replaced but its name made the light's, and a deleted one taken back. */
+/* deCONZ v2's lights in nodes: a row's id and name read by its uniqueid, every row's id
+   counted, a deleted one's too; a light's row written where none is, never one there
+   replaced but its name made the light's, and a deleted one taken back. */
 static void testLights(SqlDb *db)
 {
     const ModelRestId *light;
@@ -406,7 +409,7 @@ static void testLights(SqlDb *db)
                        "('00:0b:57:ff:fe:13:05:3f-01', '3', 'normal', 'Desk', '1', '{\"kept\":1}'),"
                        "('00:0b:57:ff:fe:aa:bb:cc-01', '1', 'deleted', 'Gone', '1', ''),"
                        "('00:0b:57:ff:fe:aa:bb:cd-01', 'x', 'normal', 'No id', '1', '');") == DC_OK,
-          "legacy's rows: a light, a deleted one, one of no id");
+          "deCONZ v2's rows: a light, a deleted one, one of no id");
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK, "read");
 
     light = ModelRestIds_ById(&s_kept.lights, 3);
@@ -435,7 +438,7 @@ static void testLights(SqlDb *db)
     CHECK(testCount(db, "SELECT count(*) FROM nodes WHERE mac = '00:0b:57:ff:fe:13:05:3f-02' AND id = '2' AND "
                         "state = 'normal' AND name = 'Dimmable light 2' AND endpoint = '2' AND "
                         "modelid = 'TRADFRI bulb E14 WS opal 400lm' AND manufacturername = 'IKEA of Sweden'") == 1,
-          "a new light's row as legacy's saveDb writes one");
+          "a new light's row as deCONZ v2's saveDb writes one");
     CHECK(Sql_Exec(db, "CREATE TEMP TRIGGER test_name_written AFTER UPDATE OF name ON nodes BEGIN "
                            "UPDATE nodes SET ritems = 'rewritten' WHERE mac = new.mac; END") == DC_OK &&
               ModelKeep_Write(db, &device) == DC_OK &&
@@ -470,10 +473,10 @@ static void testLights(SqlDb *db)
     device.restIds[0].entry.isGroupsChanged = 1;
     CHECK(ModelKeep_Write(db, &device) == DC_OK &&
           testCount(db, "SELECT count(*) FROM nodes WHERE mac = '00:0b:57:ff:fe:aa:bb:cc-01' AND groups = '5,20000'") == 1,
-          "changed: written as legacy's saveDb lists them, decimal ids");
+          "changed: written as deCONZ v2's saveDb lists them, decimal ids");
 }
 
-/* a scene's row as legacy's saveDb writes one: read, written back the same text; deleted with
+/* a scene's row as deCONZ v2's saveDb writes one: read, written back the same text; deleted with
    its group */
 static void testSceneRows(SqlDb *db)
 {
@@ -493,7 +496,7 @@ static void testSceneRows(SqlDb *db)
                 &statement);
     Sql_BindText(statement, 1, ct);
     Sql_BindText(statement, 2, hs);
-    CHECK(Sql_Step(statement) == SQL_STEP_DONE, "two scenes written in legacy's text");
+    CHECK(Sql_Step(statement) == SQL_STEP_DONE, "two scenes written in deCONZ v2's text");
     Sql_Finalize(statement);
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK, "read");
     scene = ModelScenes_Find(&s_kept.scenes, 0x2a, 3);
@@ -513,7 +516,7 @@ static void testSceneRows(SqlDb *db)
               testCount(db, "SELECT count(*) FROM scenes WHERE gsid = '0x002A0B' AND gid = '0x002A' AND sid = '0x0B' "
                             "AND name = 'Dance' AND transitiontime = '25'") == 1 &&
               testCount(db, "SELECT count(*) FROM scenes") == 2,
-          "written back: legacy's gsid, gid and sid, its row replaced");
+          "written back: deCONZ v2's gsid, gid and sid, its row replaced");
 
     if (Sql_Prepare(db, "SELECT lights FROM scenes WHERE gsid = '0x002A0B'", &statement) == DC_OK)
     {
@@ -525,7 +528,7 @@ static void testSceneRows(SqlDb *db)
     CHECK(isSame, "its lights as they were");
     scene->isDeleted = 1;
     CHECK(ModelKeep_WriteScene(db, scene) == DC_OK && testCount(db, "SELECT count(*) FROM scenes") == 1,
-          "a deleted scene's row deleted, as legacy deletes it");
+          "a deleted scene's row deleted, as deCONZ v2 deletes it");
 }
 
 /* a schedule's row: its id and its JSON as they were written; replaced, deleted */
@@ -698,7 +701,7 @@ static void testRuleRows(SqlDb *db)
     CHECK(ModelKeep_WriteRule(db, &row) == DC_OK && testCount(db, "SELECT count(*) FROM rules") == 0, "deleted");
 }
 
-/* a group's row written as legacy's saveDb writes one, deleted by its state */
+/* a group's row written as deCONZ v2's saveDb writes one, deleted by its state */
 static void testGroupRow(SqlDb *db)
 {
     ModelGroup group;
@@ -713,7 +716,7 @@ static void testGroupRow(SqlDb *db)
     CHECK(ModelKeep_WriteGroupRow(db, &group) == DC_OK &&
           testCount(db, "SELECT count(*) FROM groups WHERE gid = '0x002A' AND name = 'Living' AND state = 'normal' AND "
                         "type = 'Room' AND class = 'Living room' AND hidden = 'true' AND lightsequence = '3,4'") == 1,
-          "a new group's row inserted, legacy's gid");
+          "a new group's row inserted, deCONZ v2's gid");
     group.isDeleted = 1;
     group.address = 0x002a;
     CHECK(ModelKeep_WriteGroupRow(db, &group) == DC_OK && testCount(db, "SELECT count(*) FROM scenes") == 0,
@@ -735,7 +738,7 @@ static void testVirtualItem(ModelKeptVirtualWrite *write, int isConfig, const ch
     Dc_memcpy(item->json, json, Dc_strnlen(json, sizeof(item->json) - 1));
 }
 
-/* a virtual sensor's row written as legacy's saveDb writes it: its items merged into the row's
+/* a virtual sensor's row written as deCONZ v2's saveDb writes it: its items merged into the row's
    JSON, every key it does not model kept as written; a new one's row inserted, then deleted */
 static void testVirtualWrite(SqlDb *db)
 {
@@ -770,14 +773,14 @@ static void testVirtualWrite(SqlDb *db)
               testCount(db, "SELECT count(*) FROM sensors WHERE sid = '50' AND type = 'CLIPGenericFlag' AND name = "
                             "'Away' AND uniqueid = 'clip-away' AND state = '{\"flag\":true}' AND config = '{\"on\":true}' "
                             "AND deletedState = 'normal' AND mode = '1'") == 1,
-          "a new virtual sensor's row inserted with legacy's columns");
+          "a new virtual sensor's row inserted with deCONZ v2's columns");
     CHECK(ModelKeep_DeleteSensor(db, 50) == DC_OK && testCount(db, "SELECT count(*) FROM sensors WHERE sid = '50'") == 0,
           "and deleted");
 }
 
-/* legacy's sensors (model_rest_id.h): every row's sid counted, a deleted one's too; a row of
-   deletedState "normal" kept by its uniqueid with its name; a new sensor's row written as
-   legacy's saveDb writes one, never one there replaced; a deleted device's rows deleted. */
+/* deCONZ v2's sensors: every row's sid counted, a deleted one's too; a row of deletedState
+   "normal" kept by its uniqueid with its name; a new sensor's row written as deCONZ v2's
+   saveDb writes one, never one there replaced; a deleted device's rows deleted. */
 static void testSensors(SqlDb *db)
 {
     const ModelRestId *sensor;
@@ -788,7 +791,7 @@ static void testSensors(SqlDb *db)
                        "('6', 'Gone', 'ZHAHumidity', '00:15:8d:00:01:0f:fd:66-01-0405', 'deleted'),"
                        "('1000', 'Daylight', 'Daylight', '00:21:2e:ff:ff:00:00:01-01', 'normal'),"
                        "('y', 'No id', 'ZHASwitch', '00:15:8d:00:01:0f:fd:67-01-0006', 'normal');") == DC_OK,
-          "legacy's rows: a sensor, a deleted one, the old Daylight's, one of no id");
+          "deCONZ v2's rows: a sensor, a deleted one, the old Daylight's, one of no id");
     CHECK(Sql_Exec(db, "CREATE TABLE IF NOT EXISTS rules (rid TEXT PRIMARY KEY, name TEXT, created TEXT, etag TEXT, "
                        "lasttriggered TEXT, owner TEXT, status TEXT, timestriggered TEXT, actions TEXT, conditions TEXT, "
                        "periodic TEXT); DELETE FROM rules; INSERT INTO rules (rid, name, conditions) VALUES "
@@ -797,9 +800,10 @@ static void testSensors(SqlDb *db)
                        "temperature\",\"operator\":\"gt\",\"value\":\"2000\"},{\"address\":\"/config/localtime\","
                        "\"operator\":\"in\",\"value\":\"T08:00:00/T09:00:00\"}]'),"
                        "('2', 'Broken', 'not json');") == DC_OK,
-          "legacy's rules: one on sensor 9, by a uniqueid and on the time; one that does not parse");
+          "deCONZ v2's rules: one on sensor 9, by a uniqueid and on the time; one that does not parse");
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK, "read");
-    CHECK((s_kept.sensors.used[1] & 0x02) == 0x02, "a sensor id a rule names never drawn, as legacy's getFreeSensorId");
+    CHECK((s_kept.sensors.used[1] & 0x02) == 0x02,
+          "a sensor id a rule names never drawn, as deCONZ v2's getFreeSensorId");
     CHECK(s_kept.rulesUnreadable == 1, "the broken rule counted, apart from the device rows");
 
     sensor = ModelRestIds_ById(&s_kept.sensors, 2);
@@ -808,7 +812,7 @@ static void testSensors(SqlDb *db)
           "the sensor by its uniqueid, its id and name");
     CHECK(!ModelRestIds_ById(&s_kept.sensors, 6) && (s_kept.sensors.used[0] & 0x44) == 0x44 &&
               s_kept.sensors.beyond == 0 && s_kept.sensors.draw == MODEL_REST_ID_AFTER_LARGEST,
-          "the deleted row is no sensor, its id taken all the same; drawn as legacy's sensors are");
+          "the deleted row is no sensor, its id taken all the same; drawn as deCONZ v2's sensors are");
     CHECK(s_kept.virtualCount == 1 && s_kept.virtuals[0].id == 1000 &&
               Dc_streq(DC_TEXT_GET(s_kept.virtuals[0].type).text, "Daylight") &&
               Dc_streq(DC_TEXT_GET(s_kept.virtuals[0].name).text, "Daylight") &&
@@ -840,7 +844,7 @@ static void testSensors(SqlDb *db)
                         "'ZHAHumidity' AND modelid = 'lumi.sensor_ht' AND manufacturername = 'LUMI' AND uniqueid = "
                         "'00:15:8d:00:01:0f:fd:66-01-0405' AND deletedState = 'normal' AND mode = '1' AND state = "
                         "'{}' AND config = '{}'") == 1,
-          "a new sensor's row as legacy's saveDb writes one, beside the deleted row of its uniqueid");
+          "a new sensor's row as deCONZ v2's saveDb writes one, beside the deleted row of its uniqueid");
     CHECK(ModelKeep_Write(db, &device) == DC_OK &&
               testCount(db, "SELECT count(*) FROM sensors WHERE uniqueid LIKE '00:15:8d:00:01:0f:fd:66-%'") == 3,
           "written again, no row more");
@@ -850,8 +854,8 @@ static void testSensors(SqlDb *db)
           "a deleted device's sensors' rows deleted, as deleteDeviceDb's, the others left");
 }
 
-/* A node's place on the map in device_gui: legacy's GUI's own row read as no place and
-   its coordinates kept, p4's bit set and cleared beside legacy's, legacy's rewrite of the
+/* A node's place on the map in device_gui: deCONZ v2's GUI's own row read as no place and
+   its coordinates kept, p4's bit set and cleared beside the GUI's, its rewrite of the
    row taken as letting it go. The plug is device 5. */
 static void testPins(SqlDb *db)
 {
@@ -861,10 +865,10 @@ static void testPins(SqlDb *db)
     CHECK(testCount(db, "SELECT count(*) FROM device_gui JOIN devices ON devices.id = device_id WHERE flags = 0 AND "
                         "scene_x = 0 AND scene_y = 0 AND mac IN ('f0:d1:b8:be:24:0a:d5:6a', '00:0b:57:ff:fe:13:05:3f', "
                         "'00:0b:57:ff:fe:aa:bb:cc')") == 3,
-          "each device written has its row, at 0, 0 and no place, as legacy's load joins by it");
+          "each device written has its row, at 0, 0 and no place, as deCONZ v2's load joins by it");
     CHECK(Sql_Exec(db, "UPDATE device_gui SET scene_x = -94.0, scene_y = 40.5 WHERE device_id = 5") == DC_OK &&
               ModelKeep_Read(db, &s_kept) == DC_OK && (kept = testKept(TEST_PLUG)) != 0 && !kept->isPinned,
-          "a place legacy's GUI gave is none of the map's");
+          "a place deCONZ v2's GUI gave is none of the map's");
 
     plug = *testKept(TEST_PLUG);
     CHECK(ModelKeep_Write(db, &plug) == DC_OK &&
@@ -894,16 +898,16 @@ static void testPins(SqlDb *db)
     CHECK(Sql_Exec(db, "UPDATE device_gui SET flags = 1 WHERE device_id = 5;"
                        "INSERT OR REPLACE INTO device_gui (device_id, scene_x, scene_y) VALUES (5, 10, 20)") == DC_OK &&
               ModelKeep_Read(db, &s_kept) == DC_OK && (kept = testKept(TEST_PLUG)) != 0 && !kept->isPinned,
-          "legacy's GUI moving the node writes its row again with flags 0: placed by the map again");
+          "deCONZ v2's GUI moving the node writes its row again with flags 0: placed by the map again");
 
     CHECK(Sql_Exec(db, "UPDATE device_gui SET flags = 1, scene_x = 100001 WHERE device_id = 5") == DC_OK &&
               ModelKeep_Read(db, &s_kept) == DC_OK && (kept = testKept(TEST_PLUG)) != 0 && !kept->isPinned,
           "a place beyond MODEL_KEEP_PIN_MAX is none");
 }
 
-/* The coordinator's place on the map: its devices row's of network address 0, legacy's,
+/* The coordinator's place on the map: its devices row's of network address 0, deCONZ v2's,
    written as a device's and read by the network's own address, net_network's; a coordinator
-   with no row given one as legacy gives it; an older stick's place never read for another.
+   with no row given one as deCONZ v2 gives it; an older stick's place never read for another.
    The bench's coordinator is device 1. */
 static void testCoordinatorPin(SqlDb *db)
 {
@@ -934,7 +938,7 @@ static void testCoordinatorPin(SqlDb *db)
               ModelKeep_WriteCoordinatorPin(db, other, 1, 10, 20) == DC_OK &&
               testCount(db, "SELECT count(*) FROM devices JOIN device_gui ON device_id = devices.id WHERE "
                             "mac = '00:21:2e:ff:ff:00:12:34' AND nwk = 0 AND flags = 1") == 1,
-          "another stick of no row: its row inserted, of network address 0, as legacy inserts it");
+          "another stick of no row: its row inserted, of network address 0, as deCONZ v2 inserts it");
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.pinnedCoordinator == coordinator && s_kept.coordinatorPinX == 1 &&
               !testKept(other),
           "of two placed, the network's own, the other read as no device");
@@ -949,7 +953,7 @@ static void testCoordinatorPin(SqlDb *db)
     CHECK(ModelKeep_WriteCoordinatorPin(db, 0, 1, 0, 0) == DC_ERR_INVALID, "no address: refused");
 }
 
-/* A device deleted as legacy's deleteDeviceDb deletes it: its devices row and all that
+/* A device deleted as deCONZ v2's deleteDeviceDb deletes it: its devices row and all that
    hangs from it, its lights' nodes rows marked deleted; another device's rows untouched. */
 static void testDelete(SqlDb *db)
 {

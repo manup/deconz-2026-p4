@@ -603,10 +603,10 @@ static void testHeld(void)
     uint32_t cap;
     uint64_t since;
 
-    /* not held unless asked: as before */
+    /* not held unless asked */
     testReset(0);
     testFeed("PUT /a HTTP/1.1\r\nHost: p4\r\nContent-Length: 2\r\n\r\n{}", 0);
-    CHECK(HttpConn_Next(&s_conn, 0) == 1, "a connection that holds no heads reads the body as ever");
+    CHECK(HttpConn_Next(&s_conn, 0) == 1, "a connection that holds no heads reads the body");
 
     /* held, then read as one not held */
     testReset(0);

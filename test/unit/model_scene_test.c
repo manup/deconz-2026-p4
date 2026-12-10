@@ -8,8 +8,8 @@
  *
  */
 
-/* src/model/model_scene: a group's scenes as legacy's Scene keeps them: found by their group
-   and id, a deleted one's id given again as createScene searches, a light's state made once,
+/* src/model/model_scene: a group's scenes as deCONZ v2's Scene keeps them: found by their
+   group and id, a deleted one's id given again as createScene searches, a light's state made once,
    a light taken out of a group's scenes, a saved deleted scene's entry freed. */
 
 #include "harness.h"

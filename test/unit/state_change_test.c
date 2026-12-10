@@ -8,12 +8,11 @@
  *
  */
 
-/* A state change (src/device/state_change.h), as legacy's StateChange sets and verifies
-   items: its targets written in turn, the values
-   waited for, one heard not at its value written again, one not heard read, the
-   change's timeout, a write the device refuses, a target only its write's answer can
-   verify, a change that verifies first, a move's long wait, targets given up, and one
-   ended from outside. */
+/* A state change (src/device/state_change.h), as deCONZ v2's StateChange sets and verifies
+   items: its targets written in turn, the values waited for, one heard not at its value
+   written again, one not heard read, the change's timeout, a write the device refuses, a
+   target only its write's answer can verify, a change that verifies first, a move's long
+   wait, targets given up, and one ended from outside. */
 
 #include "dc_mem.h"
 #include "harness.h"
@@ -124,7 +123,7 @@ static void testAgain(void)
     s_nowMs += STATE_CHANGE_STATE_MS;
     testEvent(STATE_CHANGE_EV_DEADLINE);
     CHECK(StateChange_WantsTurn(&s_change) && s_change.state == STATE_CHANGE_CALL,
-          "the wait over: written again, as legacy calls its function again");
+          "the wait over: written again, as deCONZ v2 calls its function again");
     testEvent(STATE_CHANGE_EV_TURN);
     CHECK(s_action.type == STATE_CHANGE_ACT_WRITE && s_change.writesSent == 2, "a second write");
     testEvent(STATE_CHANGE_EV_CONFIRMED);

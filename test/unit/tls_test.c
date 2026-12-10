@@ -8,11 +8,12 @@
  *
  */
 
-/* src/tls: OpenSSL 3 opened at run time; a self-signed certificate made as legacy makes
-   one, its key private; a server and a client run back to back in memory, no socket:
+/* src/tls: OpenSSL 3 or 4 opened at run time; a self-signed certificate made as deCONZ v2
+   makes one, its key private; a server and a client run back to back in memory, no socket:
    the handshake, text both ways, a write larger than a record, the close; and what the
    client refuses: a certificate it was not told to trust, one for another host, a record
-   changed on the way. The suite is given a directory of its own for the files. */
+   changed on the way; scrypt at RFC 7914's vector. The suite is given a directory of its
+   own for the files. */
 
 #include <string.h>
 #include <sys/stat.h>
@@ -21,7 +22,7 @@
 #include "tls.h"
 
 #define TEST_ROUNDS 64
-#define TEST_BITS 2048                  /* legacy makes 4096; the suite's own need not take that long */
+#define TEST_BITS 2048                  /* deCONZ v2 makes 4096; the suite's own need not take that long */
 
 typedef struct TestPaths
 {
@@ -33,7 +34,6 @@ typedef struct TestPaths
 
 static TestPaths s_paths;
 
-/* Moves what each side has for the other, in chunks of at most chunk octets. */
 static void testCarry(TlsSession *from, TlsSession *to, uint32_t chunk)
 {
     static uint8_t buffer[4096];
@@ -48,7 +48,7 @@ static void testCarry(TlsSession *from, TlsSession *to, uint32_t chunk)
 
 static uint32_t s_outgoingAtClientDone;    /* what the client had to send as its handshake first answered DC_OK */
 
-/* Both handshakes driven until both are done or one fails; the client's outcome returned. */
+/* Both handshakes driven until both are done or one fails: DC_OK only when both are done. */
 static DcStatus testHandshake(TlsSession *client, TlsSession *server)
 {
     DcStatus clientStatus = DC_ERR_WOULD_BLOCK;
@@ -121,7 +121,7 @@ static void testMake(const char *dir)
           Pl_PathJoin(s_paths.otherCert, PL_PATH_MAX, dir, "other-cert.pem") == DC_OK &&
           Pl_PathJoin(s_paths.otherKey, PL_PATH_MAX, dir, "other-key.pem") == DC_OK, "the suite's directory");
     CHECK(Tls_MakeSelfSigned(s_paths.cert, s_paths.key, "localhost", TEST_BITS, 365 * 42) == DC_OK,
-          "a self-signed certificate for localhost, valid 42 years as legacy's");
+          "a self-signed certificate for localhost, valid 42 years as deCONZ v2's");
     CHECK(testIsPrivate(s_paths.key), "its key readable by the user alone");
     CHECK(Pl_PathJoin(stale, PL_PATH_MAX, dir, "key.pem.new") == DC_OK &&
           Pl_WriteFile(stale, (const uint8_t *)"x", 1, 0) == DC_OK && Pl_WriteFile(stale, (const uint8_t *)"x", 1, 0) == DC_OK,

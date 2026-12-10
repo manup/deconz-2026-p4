@@ -8,9 +8,9 @@
  *
  */
 
-/* src/rest/rest_lights: /lights as legacy's lightToMap writes it, for a colour light made
+/* src/rest/rest_lights: /lights as deCONZ v2's lightToMap writes it, for a colour light made
    from typed items: its members in a QMap's order, attr/ at the top and cap/ as
-   capabilities, legacy's alert, xy, ctmin and ctmax, colorcapabilities and modes, the dim
+   capabilities, deCONZ v2's alert, xy, ctmin and ctmax, colorcapabilities and modes, the dim
    level in hundredths, a startup value, an unset string as "", the etag; every light by its
    id's text; the paths of /lights. */
 
@@ -147,7 +147,7 @@ static void testOneLight(void)
     int isHex = 1;
 
     CHECK(testLight(2) && strncmp(s_json, s_before, sizeof(s_before) - 1) == 0,
-          "GET /lights/<id>: capabilities first, legacy's alerts, the dim level in hundredths, modes of its bits");
+          "GET /lights/<id>: capabilities first, deCONZ v2's alerts, the dim level in hundredths, modes of its bits");
     etag = s_json + sizeof(s_before) - 1;
 
     for (i = 0; i < 32; i++)
@@ -186,8 +186,7 @@ static int testLightEvent(uint16_t id, const char *part, const char *expected)
            strcmp(s_json, expected) == 0;
 }
 
-/* legacy's added event of a light: its whole object under "light", before r */
-/* legacy reads a startup value, the dim level and ctmin and ctmax by toNumber or toBool: one
+/* deCONZ v2 reads a startup value, the dim level and ctmin and ctmax by toNumber or toBool: one
    not set is 0 or false, not null */
 static void testUnset(void)
 {
@@ -204,7 +203,7 @@ static void testUnset(void)
     startup->isSet = 0;
     CHECK(testLightEvent(2, "config", "{\"config\":{\"groups\":[],\"on\":{\"startup\":false}},\"e\":\"changed\","
                                  "\"id\":\"2\",\"r\":\"lights\",\"t\":\"event\",\"uniqueid\":\"00:17:88:01:00:bd:c7:b9-0b\"}"),
-          "config/on/startup not set: false, as legacy's toBool");
+          "config/on/startup not set: false, as deCONZ v2's toBool");
     startup->isSet = 1;
 }
 
@@ -224,7 +223,7 @@ static void testAdded(void)
           "added: e, id, the light's whole object, then r, t and its uniqueid");
 }
 
-/* legacy's changed events of a light, as its stream sends them: state, config and attr,
+/* deCONZ v2's changed events of a light, as its stream sends them: state, config and attr,
    each its object, the keys in a QMap's order */
 static void testEvents(void)
 {
@@ -235,7 +234,7 @@ static void testEvents(void)
     CHECK(testLightEvent(2, "state", "{\"e\":\"changed\",\"id\":\"2\",\"r\":\"lights\",\"state\":{\"alert\":\"none\","
                                 "\"bri\":10,\"colormode\":\"ct\",\"ct\":370,\"on\":true,\"xy\":[0.4578,0.3967]},"
                                 "\"t\":\"event\",\"uniqueid\":\"00:17:88:01:00:bd:c7:b9-0b\"}"),
-          "a state event: its whole state, as legacy's notify-all");
+          "a state event: its whole state, as deCONZ v2's notify-all");
     CHECK(testLightEvent(2, "config", "{\"config\":{\"groups\":[],\"on\":{\"startup\":true}},\"e\":\"changed\",\"id\":\"2\","
                                  "\"r\":\"lights\",\"t\":\"event\",\"uniqueid\":\"00:17:88:01:00:bd:c7:b9-0b\"}"),
           "a config event, config first");
@@ -243,7 +242,7 @@ static void testEvents(void)
                                "\"type\":\"Extended color light\",\"uniqueid\":\"00:17:88:01:00:bd:c7:b9-0b\"},"
                                "\"e\":\"changed\",\"id\":\"2\",\"r\":\"lights\",\"t\":\"event\","
                                "\"uniqueid\":\"00:17:88:01:00:bd:c7:b9-0b\"}"),
-          "an attr event: its attributes, none of legacy's own keys");
+          "an attr event: its attributes, none of deCONZ v2's own keys");
     CHECK(!testLightEvent(3, "state", ""), "no event of a light not known");
 
     lamp = Model_ByRestId(&s_model, MODEL_REST_KIND_LIGHTS, 2, &resource);
@@ -285,10 +284,10 @@ static const ModelItemDef *testDefine(Model *model, uint32_t i, const char *name
     return Model_DefineItem(model, &s_cascadeDefs[i]);
 }
 
-/* The cascade: a light's state/reachable and a sensor's
-   config/reachable, listed with no source of their own, read the device's; a sensor's
-   attr/swversion with a parse of its own sets the device's, which the light reads; a
-   light's kept row seeds the device's item, due to be kept as the device's own. */
+/* The cascade: a light's state/reachable and a sensor's config/reachable, listed with no
+   source of their own, read the device's; a sensor's attr/swversion with a parse of its own
+   sets the device's, which the light reads; a light's kept row seeds the device's item, due
+   to be kept as the device's own. */
 static void testCascade(void)
 {
     static const uint8_t sources[2] = { MODEL_SOURCE_REACHABLE, MODEL_SOURCE_NONE };

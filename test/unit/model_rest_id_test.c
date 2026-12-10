@@ -8,8 +8,8 @@
  *
  */
 
-/* src/model/model_rest_id: legacy's light ids as its getFreeLightId gives them: a kept row's
-   id and name by its uniqueid, the lowest id no row holds for a new light, a deleted row's
+/* src/model/model_rest_id: deCONZ v2's light ids as its getFreeLightId gives them: a kept
+   row's id and name by its uniqueid, the lowest id no row holds for a new light, a deleted row's
    id never drawn again, a uniqueid kept twice the first, an id beyond the table counted
    and never drawn, the table full; its sensor ids as getFreeSensorId gives them, from the
    largest held below 1000 upwards. */
@@ -107,7 +107,7 @@ static void testAddresses(void)
     CHECK(testAddress("/groups/65520/state/any_on", MODEL_REST_KIND_GROUPS, 65520, "", "state/any_on"), "a group's");
     CHECK(testAddress("/sensors/00:15:8d:00:01:0f:fd:66-01-0402/state/temperature", MODEL_REST_KIND_SENSORS, 0,
                       "00:15:8d:00:01:0f:fd:66-01-0402", "state/temperature"),
-          "a sensor by its uniqueid, as legacy's getSensorNodeForId takes one");
+          "a sensor by its uniqueid, as deCONZ v2's getSensorNodeForId takes one");
     CHECK(testAddress("/sensors/7", MODEL_REST_KIND_SENSORS, 7, "", ""), "an id alone: no item");
     CHECK(!ModelRestId_ParseAddress(DC_STR("/groups/kitchen/state/any_on"), &named), "a group only by its id");
     CHECK(!ModelRestId_ParseAddress(DC_STR("/sensors/0/state/on"), &named) &&
@@ -120,14 +120,14 @@ static void testAddresses(void)
           "no id, or another resource: none");
 }
 
-/* an id read as legacy's paths name one */
+/* an id read as deCONZ v2's paths name one */
 static void testParse(void)
 {
     uint16_t id = 9;
 
     CHECK(ModelRestId_Parse(DC_STR("7"), &id) && id == 7 && ModelRestId_Parse(DC_STR("65535"), &id) &&
               id == 65535 && ModelRestId_Parse(DC_STR("0"), &id) && id == 0,
-          "an id's text read, 0 alone among them, legacy's All group and scene 0");
+          "an id's text read, 0 alone among them, deCONZ v2's All group and scene 0");
     id = 9;
     CHECK(!ModelRestId_Parse(DC_STR(""), &id) && !ModelRestId_Parse(DC_STR("07"), &id) &&
               !ModelRestId_Parse(DC_STR("65536"), &id) && !ModelRestId_Parse(DC_STR("123456"), &id) &&

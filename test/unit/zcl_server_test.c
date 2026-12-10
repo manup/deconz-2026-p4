@@ -8,14 +8,13 @@
  *
  */
 
-/* src/zcl_server: the coordinator's endpoint as legacy's firmware declared it, server and
-   client; the OTA query answered as legacy's OTA plugin answers it without an image; Basic's
-   attributes read, as legacy's basic.cpp answers them; Time's, as its time.cpp does, the
-   year's DST found in either hemisphere; a keypad's IAS ACE commands, as its ias_ace.cpp
+/* src/zcl_server: the coordinator's endpoint as deCONZ v2's firmware declared it, server and
+   client; the OTA query answered as deCONZ v2's OTA plugin answers it without an image; Basic's
+   attributes read, as deCONZ v2's Basic server answers them; Time's, as its Time server does,
+   the year's DST found in either hemisphere; a keypad's IAS ACE commands, as its IAS ACE server
    answers them without an alarm system; IAS Zone as its CIE, the Enroll Request answered and
-   the enrolment walked as legacy's ias_zone.cpp walks it; the
-   Default Response sent to a device the model knows, counted by its status, its first
-   told, and none to a sender it does not know. */
+   the enrolment walked as deCONZ v2's CIE walks it; the Default Response sent to a device the
+   model knows, counted by its status, its first told, and none to a sender it does not know. */
 
 #include "harness.h"
 #include "harness_atoms.h"
@@ -146,11 +145,11 @@ static void testQuirks(void)
     ZclServer_SetQuirks(&s_server, &s_quirks);
 }
 
-/* A frame's quirk: command 0x24 of cluster 0xEF00 answered with the request's
-   second octet, then the zone's offset at now in hours, from Param's local and utc. */
 static uint8_t s_replyStorage[8192];
 static Arena s_replyArena;
 
+/* A frame's quirk: command 0x24 of cluster 0xEF00 answered with the request's
+   second octet, then the zone's offset at now in hours, from Param's local and utc. */
 static void testFrameQuirk(void)
 {
     static const char source[] =
@@ -239,14 +238,14 @@ static void testEndpoint(void)
     CHECK(endpoint.endpoint == 0x01 && endpoint.profileId == 0x0104 && endpoint.deviceId == 0x0005 &&
               endpoint.inputClusterCount == 5 && Dc_memcmp(endpoint.inputClusters, servers, sizeof(servers)) == 0 &&
               endpoint.outputClusterCount == 4 && Dc_memcmp(endpoint.outputClusters, clients, sizeof(clients)) == 0,
-          "legacy's endpoint: the server of Basic, On/Off, Time, OTA and IAS ACE, the client of Power Configuration, "
-          "Poll Control, IAS Zone and IAS WD");
+          "deCONZ v2's endpoint: the server of Basic, On/Off, Time, OTA and IAS ACE, the client of "
+          "Power Configuration, Poll Control, IAS Zone and IAS WD");
     CHECK(ZclServer_IsServer(0x000a) && ZclServer_IsServer(0x0501) && !ZclServer_IsServer(0x0500) &&
               !ZclServer_IsServer(0x0201),
           "a server of Time and IAS ACE, of IAS Zone only the client, of Thermostat neither");
 }
 
-/* legacy's Tuya time sync, as a quirk of the frame answers it: whatever took it, to its endpoint, no Default
+/* deCONZ v2's Tuya time sync, as a quirk of the frame answers it: whatever took it, to its endpoint, no Default
    Response beside it; another command of the cluster not */
 static void testQuirkReply(void)
 {
@@ -267,7 +266,7 @@ static void testQuirkReply(void)
     s_wallS = TEST_JULY;
 }
 
-/* legacy's OTA plugin without an image: no image available, or the status a device's quirk names */
+/* deCONZ v2's OTA plugin without an image: no image available, or the status a device's quirk names */
 static void testOta(void)
 {
     static const uint8_t query[] = { 0x01, 0x42, 0x01, 0x00, 0x7c, 0x11, 0x01, 0x00, 0x30, 0x96, 0x07, 0x23 };
@@ -342,7 +341,7 @@ static void testDefaults(void)
           "to a sender the model does not know: none, counted");
 }
 
-/* legacy's basic.cpp: each attribute asked, in its order; an attribute a device's quirk
+/* deCONZ v2's Basic server: each attribute asked, in its order; an attribute a device's quirk
    answers; only client to server */
 static void testBasic(void)
 {
@@ -461,7 +460,7 @@ static void testTimeOf(void)
           "no clock: nothing known, not the master");
 }
 
-/* legacy's time.cpp: every attribute asked, in its order; only client to server */
+/* deCONZ v2's Time server: every attribute asked, in its order; only client to server */
 static void testTime(void)
 {
     static const uint8_t read[] = { 0x00, 0x70, 0x00, 0x00, 0x00, 0x01, 0x00, 0x02, 0x00, 0x07, 0x00, 0x0a, 0x00 };
@@ -507,7 +506,7 @@ static void testTime(void)
     s_wallS = TEST_JULY;
 }
 
-/* legacy's ias_ace.cpp without an alarm system, to a keypad alone */
+/* deCONZ v2's IAS ACE server without an alarm system, to a keypad alone */
 static void testAce(void)
 {
     static const uint8_t arm[] = { 0x01, 0x80, 0x00, 0x03, 0x04, '1', '2', '3', '4', 0x00 };
@@ -527,7 +526,7 @@ static void testAce(void)
     testInit();
     CHECK(testFrame(TEST_ADDRESS, 0x0501, panel, sizeof(panel), ZCL_CODEC_NOT_TAKEN, &sent) && sent->asdu[2] == 0x0b &&
               sent->asdu[4] == 0x81,
-          "from a device that is no keypad: not answered, UNSUP_COMMAND, where legacy drops it");
+          "from a device that is no keypad: not answered, UNSUP_COMMAND, where deCONZ v2 drops it");
     device = Model_ByAddress(&s_model, TEST_ADDRESS);
 
     if (device)
@@ -546,17 +545,17 @@ static void testAce(void)
           "a code longer than the frame: invalid code");
     CHECK(testFrame(TEST_ADDRESS, 0x0501, armMode, sizeof(armMode), ZCL_CODEC_NOT_TAKEN, &sent) &&
               sent->asdu[2] == 0x0b && sent->asdu[4] == 0x80,
-          "an arm mode that is none: MALFORMED_COMMAND, where legacy answers nothing");
+          "an arm mode that is none: MALFORMED_COMMAND, where deCONZ v2 answers nothing");
     CHECK(testFrame(TEST_ADDRESS, 0x0501, panel, sizeof(panel), ZCL_CODEC_NOT_TAKEN, &sent) &&
               testSentIs(sent, 0x0501, panelStatus, sizeof(panelStatus)),
           "Get Panel Status: not ready, no seconds, the default sound, no alarm; its default response disabled, "
-          "where legacy's asks for one");
+          "where deCONZ v2's asks for one");
     CHECK(testFrame(TEST_ADDRESS, 0x0501, panic, sizeof(panic), ZCL_CODEC_NOT_TAKEN, &sent) &&
               testSentIs(sent, 0x0501, panicSuccess, sizeof(panicSuccess)),
           "Panic, asking for one: taken, SUCCESS");
     CHECK(testFrame(TEST_ADDRESS, 0x0501, bypass, sizeof(bypass), ZCL_CODEC_NOT_TAKEN, &sent) &&
               testSentIs(sent, 0x0501, bypassUnsupported, sizeof(bypassUnsupported)),
-          "Bypass, though it asks for none: UNSUP_COMMAND, as legacy handles it not");
+          "Bypass, though it asks for none: UNSUP_COMMAND, as deCONZ v2 handles it not");
 }
 
 /* the alarm system's stand-in: its keypad's arm answered "armed away" for code 1234, its panel in
@@ -600,7 +599,7 @@ static void testAceAlarm(void *context, const ModelDevice *device, uint8_t endpo
     s_aceAlarm = command;
 }
 
-/* deCONZ v2's ias_ace.cpp with an alarm system, by the sink */
+/* deCONZ v2's IAS ACE server with an alarm system, by the sink */
 static void testAceSystem(void)
 {
     static const uint8_t arm[] = { 0x01, 0x90, 0x00, 0x03, 0x04, '1', '2', '3', '4', 0x00 };
@@ -692,7 +691,7 @@ static int testIsEnrollResponse(const NetDataRequest *sent, uint8_t sequence)
            sent->asdu[1] == sequence && sent->asdu[2] == 0x00 && sent->asdu[3] == 0x00 && sent->asdu[4] == 100;
 }
 
-/* legacy's ias_zone.cpp: the Enroll Request answered; the enrolment as its
+/* deCONZ v2's IAS Zone CIE: the Enroll Request answered; the enrolment as its
    checkIasEnrollmentStatus walks it, on the zone's frames and the caller's calls alone */
 static void testZone(void)
 {
@@ -755,13 +754,12 @@ static void testZone(void)
               sent->asdu[2] == 0x0b && sent->asdu[4] == 0xc3,
           "a frame client to server: to an IAS Zone server the coordinator is not, UNSUPPORTED_CLUSTER");
 
-    /* another coordinator's address left as it is; a read unanswered for 8 s begun again */
     testInit();
     device = testZoneDevice();
     zone = &s_server.zones[0];
     ZclServer_Enroll(&s_server, device, 1000);
     testZoneAnswer(s_sent[s_sentCount - 1].asdu[1], 0, 0x00212EFFFF000001u);
-    CHECK(zone->state == ZCL_SERVER_ZONE_DELAY_ENROLL, "another coordinator's address: not written over, as legacy");
+    CHECK(zone->state == ZCL_SERVER_ZONE_DELAY_ENROLL, "another coordinator's address not overwritten, as deCONZ v2's");
     testInit();
     device = testZoneDevice();
     zone = &s_server.zones[0];

@@ -87,7 +87,7 @@ static uint32_t testRequest(uint64_t ieee, uint32_t resource, const DeviceComman
 
 static char s_item[32];                /* a request of an item's: its name=its text */
 
-static DeviceRefusal s_itemRefusal;     /* the item's request's, none: taken */
+static DeviceRefusal s_itemRefusal;
 
 static uint32_t testRequestItem(uint64_t ieee, uint32_t resource, const DeviceTarget *targets, uint32_t count,
                                 DeviceRefusal *refusal)

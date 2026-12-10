@@ -8,13 +8,12 @@
  *
  */
 
-/* src/js over every distinct script of legacy's DDFs (test/fixtures/js/corpus.txt), each run
-   against the same 18 scripted hosts legacy's Duktape ran it against (corpus-expected.txt;
-   the fixtures' README says how both were made): its result, Item.val afterwards and the
-   R.item() values it wrote, compared with Duktape's. A host's values are the tables below,
-   which are the oracle's; a matchexpr has R only, as in legacy. The suite's arguments are
-   the two files. Each run has the 64 KiB of scratch the model gives one, the program
-   being apart, as in the model's DDF arena. */
+/* src/js over every distinct script of deCONZ v2's DDFs (test/fixtures/js/corpus.txt), each run
+   against the same 18 scripted hosts deCONZ v2's Duktape ran it against (corpus-expected.txt):
+   its result, Item.val afterwards and the R.item() values it wrote, compared with Duktape's. A
+   host's values are the tables below, which are the oracle's; a matchexpr has R only, as in
+   deCONZ v2. The suite's arguments are the two files. Each run has the scratch the model gives
+   one, the program being apart, as in the model's DDF arena. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -475,7 +474,7 @@ int main(int argc, char **argv)
     printf("unit.js_corpus: %u of %u runs (%u sources, %u hosts) as Duktape answers them, %u octets of scratch at most\n",
            (unsigned)passed, (unsigned)runs, (unsigned)number, (unsigned)TEST_HOSTS, (unsigned)s_peak);
     CHECK(number > 400 && runs == number * TEST_HOSTS, "the corpus and its answers are all there");
-    CHECK(passed == runs, "every script of legacy's DDFs gives what legacy's Duktape gives");
+    CHECK(passed == runs, "every script of deCONZ v2's DDFs gives what its Duktape gives");
     fclose(sources);
     fclose(answers);
     return Harness_Finish("unit.js_corpus");

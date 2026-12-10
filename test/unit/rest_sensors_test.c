@@ -8,12 +8,12 @@
  *
  */
 
-/* src/rest/rest_sensors: /sensors as legacy's sensorToMap writes it, for a weather sensor's
+/* src/rest/rest_sensors: /sensors as deCONZ v2's sensorToMap writes it, for a weather sensor's
    temperature and a switch made from typed items: its members in a QMap's order, attr/ at
-   the top, ep, legacy's config.on where its DDF gives none, a switch's mode, an unset value
+   the top, ep, deCONZ v2's config.on where its DDF gives none, a switch's mode, an unset value
    null, state.lastupdated "none" or its state items' last heard to the millisecond, the
-   etag; its changed, added and deleted events; a sensor by its id or its uniqueid; every sensor by its id's
-   text, none of a device with no model id; the paths of /sensors. */
+   etag; its changed, added and deleted events; a sensor by its id or its uniqueid; every
+   sensor by its id's text, none of a device with no model id; the paths of /sensors. */
 
 #include <string.h>
 #include "harness.h"
@@ -53,7 +53,7 @@ static const TestItem s_switch[] = {
 };
 
 static Model s_model;
-static ApiWrite s_action;    /* a call's write, its answers */
+static ApiWrite s_action;
 static ModelItemDef s_defs[2][TEST_ITEM_MAX];
 static ModelItemSpec s_specs[2][TEST_ITEM_MAX];
 static char s_json[8192];
@@ -142,9 +142,9 @@ static void testModel(void)
     testSet(1, s_switch, sizeof(s_switch) / sizeof(s_switch[0]));
 }
 
-/* a CLIPGenericFlag type and a sensor of it kept, its row's JSON as legacy writes it */
 static ModelItemDef s_virtualDefs[2];
 
+/* a CLIPGenericFlag type and a sensor of it kept, its row's JSON as deCONZ v2 writes it */
 static void testVirtual(void)
 {
     ModelVirtualSpec spec;
@@ -216,12 +216,12 @@ static void testOneSensor(void)
                                       "\",\"modelid\":\"lumi.weather\",\"name\":\"Hall\",\"state\":{\"lastupdated\":"
                                       "\"none\",\"temperature\":2120},\"type\":\"ZHATemperature\",\"uniqueid\":"
                                       "\"00:15:8d:00:01:71:f3:ac-01-0402\"}"),
-          "GET /sensors/<id>: config with legacy's on, ep, its kept name, lastupdated none while nothing was heard");
+          "GET /sensors/<id>: config with deCONZ v2's on, ep, its kept name, lastupdated none while nothing was heard");
     CHECK(testSensor(5) && testAround("{\"config\":{\"delay\":null,\"lock\":null,\"on\":true},\"ep\":2,\"etag\":\"",
                                       "\",\"mode\":1,\"modelid\":\"lumi.weather\",\"name\":\"Switch 5\",\"state\":"
                                       "{\"buttonevent\":null,\"lastupdated\":\"none\"},\"type\":\"ZHASwitch\","
                                       "\"uniqueid\":\"00:15:8d:00:01:71:f3:ac-02-0006\"}"),
-          "a switch: legacy's mode 1, its drawn id and name, an unset value null");
+          "a switch: deCONZ v2's mode 1, its drawn id and name, an unset value null");
     CHECK(!testSensor(6) && !testSensor(0), "an id no sensor has");
 }
 
@@ -234,7 +234,7 @@ static void testVirtualSensor(void)
           "a virtual sensor: its row's values, its own names, no ep, a key of no item of its type left");
     CHECK(Model_PathRestId(&s_model, MODEL_REST_KIND_SENSORS, DC_STR("CLIP-AWAY-FLAG")) == 0 &&
               Model_PathRestId(&s_model, MODEL_REST_KIND_SENSORS, DC_STR("clip-away-flag-of-26-chars")) == 0,
-          "a uniqueid shorter than legacy's least is no uniqueid, as legacy's getSensor reads it");
+          "a uniqueid shorter than deCONZ v2's least is no uniqueid, as deCONZ v2's getSensor reads it");
 }
 
 static void testLastUpdated(void)
@@ -258,7 +258,7 @@ static int testSensorEvent(uint16_t id, const char *part, const char *expected)
            JsonWrite_Finish(&out, &text) == DC_OK && strcmp(s_json, expected) == 0;
 }
 
-/* legacy's changed events of a sensor, as its stream sends them: state, config and attr,
+/* deCONZ v2's changed events of a sensor, as its stream sends them: state, config and attr,
    each its object, the keys in a QMap's order */
 static void testEvents(void)
 {
@@ -278,7 +278,7 @@ static void testEvents(void)
     CHECK(!testSensorEvent(9, "state", ""), "no event of an id no sensor has");
 }
 
-/* legacy's added and deleted events of a sensor: its whole object under "sensor", after r */
+/* deCONZ v2's added and deleted events of a sensor: its whole object under "sensor", after r */
 static void testPresence(void)
 {
     static const char before[] = "{\"e\":\"added\",\"id\":\"5\",\"r\":\"sensors\",\"sensor\":{\"config\":";
@@ -312,9 +312,9 @@ static DdfItem s_writtenItem;
 static DdfItem s_parsedItem;
 static char s_target[32];
 static double s_targetValue;
-static char s_command[16];              /* the request's command */
+static char s_command[16];
 static uint32_t s_commandId = 8;        /* 0: the request refused */
-static DeviceRefusal s_commandRefusal = DEVICE_REFUSED_NO_COMMAND;  /* a refused request's */
+static DeviceRefusal s_commandRefusal = DEVICE_REFUSED_NO_COMMAND;
 
 static void testDevices(void)
 {
@@ -408,7 +408,6 @@ static ModelItemResult testSetVirtual(uint16_t id, const char *name, const Model
 {
     DcAtom atom = 0;
 
-
     if (DcAtoms_Find(Harness_Atoms(), DcStr_Bounded(name, 40), &atom) != DC_OK)
         return MODEL_ITEM_REFUSED;
 
@@ -418,7 +417,6 @@ static ModelItemResult testSetVirtual(uint16_t id, const char *name, const Model
 static ModelItemResult testNameVirtual(uint16_t id, DcStr name)
 {
     ModelVirtual *virtual = ModelVirtuals_ById(&s_model.virtuals, id);
-
 
     if (!virtual || DC_TEXT_SET(virtual->name, name) != DC_OK)
         return MODEL_ITEM_REFUSED;
@@ -444,11 +442,10 @@ static DcStatus testDeleteVirtual(uint16_t id)
 static int s_hidden;
 static int s_devicesDeleted;
 
-static int s_isHideBusy;            /* the writer's hide refused */
+static int s_isHideBusy;
 
 static DcStatus testHideSensor(uint64_t ieee, uint32_t resource)
 {
-
     if (s_isHideBusy)
         return DC_ERR_NO_SPACE;
 
@@ -480,12 +477,9 @@ static const ApiWriteInputs s_in = { .state = { .model = &s_model, .devices = &s
 
 static RestAnswer s_answer;
 
-
 static const RestReads s_reads = { .state = &s_in.state };
 static HarnessRest s_rest = { .in = &s_in, .reads = &s_reads, .get = RestSensorsApi_Get,
                               .write = &s_action };
-
-
 
 /* GET /sensors/<uniqueid> of sensor 4, a device's: 1 when it answers as GET /sensors/4 does */
 static int testByUniqueId(void)
@@ -567,7 +561,7 @@ static void testLock(void)
     s_devices.items[testItem(1, "config/lock") - s_model.items].ddf = &s_parsedItem;
 }
 
-/* PUT /sensors/<id>/config and PUT /sensors/<id> as legacy answers them */
+/* PUT /sensors/<id>/config and PUT /sensors/<id> as deCONZ v2 answers them */
 static void testWrites(void)
 {
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/sensors/4", "", 200, 0) &&
@@ -592,7 +586,7 @@ static void testWrites(void)
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/sensors/00:15:8d:00:01:71:f3:ac-01-0402/config",
                               "{\"offset\": 40}", 200,
                               "[{\"success\":{\"/sensors/00:15:8d:00:01:71:f3:ac-01-0402/config/offset\":40}}]"),
-          "written by its uniqueid: answered at it, as legacy writes the path's id");
+          "written by its uniqueid: answered at it, as deCONZ v2 writes the path's id");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_PUT, "/sensors/5/config", "{\"delay\": 30}", 200,
                               "[{\"success\":{\"/sensors/5/config/delay\":30}}]") &&
               Dc_streq(s_target, "config/delay") && s_targetValue == 30,
@@ -629,7 +623,7 @@ static void testWrites(void)
                               "{\"name\": \"Hall\", \"config\": {\"offset\": 0}}", 200, 0);
 }
 
-/* PUT /sensors/<id>/state of a device's sensor, and the search, as legacy answers them */
+/* PUT /sensors/<id>/state of a device's sensor, and the search, as deCONZ v2 answers them */
 static void testStateAndSearch(void)
 {
     JsonWrite out;
@@ -678,7 +672,7 @@ static void testStateAndSearch(void)
           "a new search forgets what the last found");
 }
 
-/* a virtual sensor written, made and deleted, as legacy's CLIP sensors are */
+/* a virtual sensor written, made and deleted, as deCONZ v2's CLIP sensors are */
 static void testVirtualWrites(void)
 {
     static const char guest[] = "{\"name\": \"Guest\", \"modelid\": \"guest\", \"swversion\": \"1\", "
@@ -737,7 +731,7 @@ static void testVirtualWrites(void)
                               "{\"bogus\": 1}}", 400,
                               "[{\"error\":{\"address\":\"/sensors/bogus\",\"description\":\"parameter, bogus, not "
                               "available\",\"type\":6}}]") && !testSensor(22),
-          "a state key legacy does not take: not available, nothing made");
+          "a state key deCONZ v2 does not take: not available, nothing made");
     Dc_memset(&s_answer, 0, sizeof(s_answer));
     JsonWrite_Init(&s_answer.json, s_json, sizeof(s_json));
     CHECK(HarnessRest_CallOne(&s_rest, HTTP_METHOD_DELETE, "sensors", 21, "", 0) && s_rest.answer.status == 200 &&
@@ -757,7 +751,7 @@ static void testList(void)
     JsonWrite_Init(&out, s_json, sizeof(s_json));
     RestSensors_List(&s_model, TEST_NOW_MS, TEST_WALL_MS, &out);
     CHECK(JsonWrite_Finish(&out, &text) == DC_OK && strncmp(s_json, "{\"20\":", 6) == 0 && !strstr(s_json, "\"4\":"),
-          "GET /sensors: none of a device with no model id, as legacy's getAllSensors; the virtual one");
+          "GET /sensors: none of a device with no model id, as deCONZ v2's getAllSensors; the virtual one");
 
     (void)DcAtoms_Add(Harness_Atoms(), DC_STR("lumi.weather"), &s_device->model);
     JsonWrite_Init(&out, s_json, sizeof(s_json));
@@ -791,7 +785,7 @@ static void testDeviceSensorDelete(void)
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_DELETE, "/sensors/5", "", 503,
                               "[{\"error\":{\"address\":\"/sensors\",\"description\":\"Internal error, 951\","
                               "\"type\":901}}]") && testSensor(5),
-          "a delete the core refuses: p4's busy, legacy's internal error of a command not taken, the sensor kept");
+          "a delete the core refuses: p4's busy, deCONZ v2's internal error of a command not taken, the sensor kept");
     s_isHideBusy = 0;
     CHECK(HarnessRest_CallOne(&s_rest, HTTP_METHOD_DELETE, "sensors", 5, "", 0) && s_rest.answer.status == 200 &&
               s_hidden == 1 && !testSensor(5) && testSensor(4),
@@ -804,7 +798,7 @@ static void testDeviceSensorDelete(void)
           "its device announced again: back at a new id, its old one never given again");
     CHECK(HarnessRest_Answers(&s_rest, HTTP_METHOD_DELETE, "/sensors/00:15:8d:00:01:71:f3:ac-01-0402", "", 200,
                               "[{\"success\":{\"id\":\"00:15:8d:00:01:71:f3:ac-01-0402\"}}]") && !testSensor(4),
-          "deleted by its uniqueid: its success that uniqueid, as legacy writes the path's id");
+          "deleted by its uniqueid: its success that uniqueid, as deCONZ v2 writes the path's id");
 }
 
 int main(void)

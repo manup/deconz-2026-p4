@@ -9,9 +9,9 @@
  */
 
 /* src/device/bind_round: the merge of a DDF's bindings, a round through every state,
-   legacy's chunks of six records and its busy mark, the second round's skips, every
-   failure, a sleeper, a stale answer, the removal of a stray, and what devices
-   answer that legacy's handlers take too. */
+   deCONZ v2's chunks of six records and its busy mark, the second round's skips, every
+   failure, a sleeper, a stale answer, the removal of a stray, and what devices answer that
+   deCONZ v2's handlers take too. */
 
 #include "harness.h"
 #include "bind_round.h"
@@ -251,7 +251,7 @@ static void testRound(void)
     testStatus(BIND_ROUND_EV_UNBOUND, ZDP_STATUS_SUCCESS);
     CHECK(s_action.notes.isUnbound && s_action.notes.unbound.dstEndpoint == 0x02 &&
           s_action.request == BIND_ROUND_REQ_MGMT_BIND && s_bind.strayCount == 0,
-          "removed, and a round starts again at once, as legacy's does");
+          "removed, and a round starts again at once, as deCONZ v2's does");
 
     table.startIndex = 0;
     table.entries = 2;
@@ -289,7 +289,7 @@ static void testChunks(void)
     testStatus(BIND_ROUND_EV_BOUND, ZDP_STATUS_SUCCESS);
     CHECK(s_action.request == BIND_ROUND_REQ_READ_CONFIG && s_action.recordCount == 6 &&
           s_action.records[5].attributeId == 0x0505 && s_bind.reportIter == 5,
-          "six records read back in one frame, legacy's most; its loop stops before it counts the sixth");
+          "six records read back in one frame, deCONZ v2's most; its loop stops before it counts the sixth");
     testConfig(0);
     CHECK(s_action.request == BIND_ROUND_REQ_CONFIGURE && s_action.recordCount == 5 &&
           s_action.records[4].attributeId == 0x0504, "so five are configured");
@@ -584,10 +584,10 @@ static void testGroupcast(void)
     testTable(&table);
     CHECK(s_bind.strayCount == 1 && s_bind.strays[0].group == 20000 && s_action.request == BIND_ROUND_REQ_BIND &&
           s_action.binding == 2, "with config/group naming no group, the groupcast bindings are passed over, and a "
-          "group binding of theirs is a stray, as legacy removes it");
+          "group binding of theirs is a stray, as deCONZ v2 removes it");
 }
 
-/* Legacy's binding to a device its core does not know: a stray only as the model marks it. */
+/* deCONZ v2's binding to a device its core does not know: a stray only as the model marks it. */
 static void testUnknownDevice(void)
 {
     ZdpCodecBindTable table;
@@ -618,7 +618,7 @@ static void testUnknownDevice(void)
 }
 
 /* A read that timed out leaves its report busy; the next round's first valid read marks
-   it checked as legacy's busy mark does, and its own read again: counted once. */
+   it checked as deCONZ v2's busy mark does, and its own read again: counted once. */
 static void testBusyCountedOnce(void)
 {
     testReport(0, 0x0000, 0x10, 0);
@@ -649,7 +649,7 @@ static void testBusyCountedOnce(void)
           "read again in round 0, and the round ends with two reports checked, not three");
 }
 
-/* What devices answer that legacy's handlers take too. */
+/* What devices answer that deCONZ v2's handlers take too. */
 static void testDeviceAnswers(void)
 {
     ZdpCodecBindTable table;
@@ -683,7 +683,7 @@ static void testDeviceAnswers(void)
     table.recordCount = 0;
     testTable(&table);
     CHECK(s_action.request == BIND_ROUND_REQ_BIND && s_bind.isTableWhole,
-          "a page of no records ends the table, short of the entries it names, where legacy would ask the same page "
+          "a page of no records ends the table, short of the entries it names, where deCONZ v2 would ask the same page "
           "again until the round fails");
 
     testStatus(BIND_ROUND_EV_BOUND, 0x8c);

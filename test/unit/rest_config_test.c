@@ -8,7 +8,7 @@
  *
  */
 
-/* GET /config and GET /api/<key>'s full state as legacy's configToMap and getFullState write
+/* GET /config and GET /api/<key>'s full state as deCONZ v2's configToMap and getFullState write
    them, of a model, a network and the clocks of the call. */
 
 #include <string.h>
@@ -155,8 +155,6 @@ static void testFullState(void)
           "a resource link there: in the full state by its id, as GET /resourcelinks lists it");
 }
 
-/* what the discovery actor is told: the bridge id as /config tells it, the uuid kept, the name
-   and the port */
 static void testIdentity(void)
 {
     DiscoveryIdentity identity;

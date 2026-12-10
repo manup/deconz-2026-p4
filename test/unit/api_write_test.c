@@ -8,10 +8,10 @@
  *
  */
 
-/* src/api_write/api_write: a write as legacy has one made a typed action: its address read
-   with or without legacy's /api/<key>, PUT /groups/<id>/action groupcast through the sink, its
-   answers as legacy's, a write of no resource the API has legacy's not available, a light there
-   is not too. A light's state is unit.model's, on its light with its commands. */
+/* src/api_write/api_write: a write as deCONZ v2 has one made a typed action: its address read
+   with or without deCONZ v2's /api/<key>, PUT /groups/<id>/action groupcast through the sink, its
+   answers as deCONZ v2's, a write of no resource the API has deCONZ v2's not available, a light
+   there is not too. A light's state is unit.model's, on its light with its commands. */
 
 #include <stdlib.h>
 
@@ -103,7 +103,6 @@ static const ApiWriteSink s_sink = { .requestCommands = testLight, .actGroup = t
                                        .search = testSearch, .permitJoin = testPermitJoin, .unlock = testUnlock };
 static const ApiWriteInputs s_in = { .state = { .model = &s_model }, .sink = &s_sink };
 
-/* method on path with body, routed and carried out as ApiWrite_Call takes a write */
 static int testWrite(ApiWrite *write, const ApiWriteInputs *in, HttpMethod method, const char *path,
                      const char *body)
 {
@@ -137,7 +136,6 @@ static int testConfig(const char *body, uint16_t status, uint32_t index, const c
            answer->type == type && DcStr_EqualText(value, text);
 }
 
-/* PUT /config's permitjoin and unlock, each checked in its turn, the first fault alone */
 static void testConfigs(void)
 {
     CHECK(testConfig("{\"permitjoin\": 60, \"unlock\": 600}", 200, 0, "/config/permitjoin", 0, "60") &&
@@ -160,7 +158,6 @@ static void testConfigs(void)
           "neither key, or no object: refused");
 }
 
-/* POST /sensors of body: 1 when it searched */
 static int testSearched(const char *body)
 {
     uint32_t searches = s_searches;
@@ -169,8 +166,6 @@ static int testSearched(const char *body)
     return s_searches == searches + 1 && s_write.status == 200;
 }
 
-/* a CLIP sensor's body of more values than the reader's tokens: no search, answered as it cannot
-   be read */
 static void testLargeBody(void)
 {
     static char body[4096];
@@ -344,7 +339,7 @@ static void testReentry(void)
           "a rule's action disables the rule itself and another while the rules are turned, each counted once");
 
     CHECK(!testRule("Maker", "POST", "/rules", "{}"),
-          "an action of /rules alone refused, as legacy's address of fewer than two parts: a rule makes none");
+          "an action of /rules alone refused, as deCONZ v2's address of fewer than two parts: a rule makes none");
 
     Dc_memset(&schedules, 0, sizeof(schedules));
     schedules.act = testTurnAct;
@@ -363,8 +358,6 @@ static void testReentry(void)
           "timer's last run disables it");
 }
 
-/* a pool of the write's that runs out is a status, and marks the write so that none of its
-   commands is sent */
 static void testPools(void)
 {
     static ApiWrite write;
@@ -405,7 +398,7 @@ int main(void)
               testIsRun("/lights/05/state", "PUT") && testIsRun("/groups/01/action", "PUT") &&
               testIsRun("/lights/5/state/x", "PUT") && testIsRun("/alarmsystems/1", "PUT") &&
               testIsRun("/api/", "PUT"),
-          "any other method, path or resource, or an id of a leading zero as REST's routes refuse it: legacy's not "
+          "any other method, path or resource, or an id of a leading zero as REST's routes refuse it: deCONZ v2's not "
           "available, nothing asked");
 
     CHECK(testAct("/api/KEY/groups/3/action", "{\"on\": true, \"bri\": 100, \"transitiontime\": 5}") &&
@@ -415,11 +408,11 @@ int main(void)
               Dc_streq(s_write.answers[0].text, "true") &&
               Dc_streq(s_write.answers[2].address, "/groups/3/action/transitiontime") &&
               Dc_streq(s_write.answers[2].text, "5"),
-          "each key's success, in legacy's order");
+          "each key's success, in deCONZ v2's order");
     CHECK(testAct("//groups//3/action/", "{\"on\": true}") && Dc_streq(s_acted, "3 on"),
-          "an address of empty parts: skipped, as legacy's request handler splits a path");
+          "an address of empty parts: skipped, as deCONZ v2's request handler splits a path");
     CHECK(testAct("groups/3/action", "{\"on\": true}") && Dc_streq(s_acted, "3 on"),
-          "a schedule's address of no leading slash: run, as legacy's split of it takes it");
+          "a schedule's address of no leading slash: run, as deCONZ v2's split of it takes it");
     s_groupRefusal = DEVICE_REFUSED_FULL;
     CHECK(!testAct("/groups/3/action", "{\"on\": false}"), "the groupcast refused: not 200, the actions end");
     s_groupRefusal = DEVICE_REFUSED_NONE;
@@ -437,7 +430,7 @@ int main(void)
               !testIsGot("/groups/3/scenes/2") && !testIsGot("/groups/3/action") &&
               !testIsGot("/groups/3/scenes/1/recall") && !testIsGot("/lights/5/x") && !testIsGot("/rules/1/x") &&
               !testIsGot("/config/x"),
-          "a GET of each path's shape as legacy's handlers answer it: a path with GET and its object there; a "
+          "a GET of each path's shape as deCONZ v2's handlers answer it: a path with GET and its object there; a "
           "scene not there, a path without GET, or none, not");
     CHECK(testAct("/api/KEY/groups/3/scenes/1/recall", "{}") && s_recalled == (3u << 8 | 1u) &&
               Dc_streq(s_write.answers[0].text, "\"1\""),
@@ -451,7 +444,7 @@ int main(void)
           "a sensor's state mapped: a sensor there is not, not 200, nothing run");
     CHECK(testSearched("") && testSearched(" \r\n") && testSearched("{}") && testSearched(" { } ") &&
               testSearched("}{") && testSearched("[1]"),
-          "POST /sensors of a body that is no object of a key, JSON or not: legacy's search");
+          "POST /sensors of a body that is no object of a key, JSON or not: deCONZ v2's search");
     testLargeBody();
     testConfigs();
     testReentry();

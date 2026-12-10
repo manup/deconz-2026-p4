@@ -9,7 +9,7 @@
  */
 
 /* src/ddf/ddf_index: a DDF's identity read, refused or left out, and the match of a
-   device to it by legacy deCONZ's rules. */
+   device to it by deCONZ v2's rules. */
 
 #include "harness.h"
 #include "ddf_index.h"
@@ -69,7 +69,7 @@ static void testConstantsAndIdentity(void)
     CHECK(testAdd("{\"manufacturername\": \"\xc3\x84" "BC\", \"modelid\": \"x1\", \"status\": \"Gold\"}", "abc/x1.json",
                   DDF_LOCATION_SYSTEM) == DC_OK, "a DDF of a manufacturer that is not all ASCII");
     DdfIndex_Match(&s_index, "\xc3\x84" "bc", "x1", DDF_STATUS_DEFAULT, &match);
-    CHECK(!match.hasChoice, "matches but for case not at all, as legacy's lower case hash leaves such a name as it is");
+    CHECK(!match.hasChoice, "matches but for case not at all, as deCONZ v2's lower case hash leaves such a name as it is");
     DdfIndex_Match(&s_index, "\xc3\x84" "BC", "x1", DDF_STATUS_DEFAULT, &match);
     CHECK(match.hasChoice, "and exactly as before");
     DdfIndex_Match(&s_index, "IKEA of Sweden", "tradfri bulb GU10 WS 400lm", DDF_STATUS_DEFAULT, &match);
@@ -182,7 +182,7 @@ static void testMatchTested(const char *manufacturer, const char *model, DdfMatc
     DdfIndex_MatchAtoms(&s_index, manufacturerAtom, modelAtom, DDF_STATUS_DEFAULT, testTrueOf, 0, match);
 }
 
-/* With a test, as legacy's DeviceDescriptions::get: a matchexpr is evaluated as its DDF is
+/* With a test, as deCONZ v2's DeviceDescriptions::get: a matchexpr is evaluated as its DDF is
    found, one false is no candidate, one true is a candidate as a plain DDF is. */
 static void testChoiceTested(void)
 {
@@ -215,7 +215,7 @@ static void testChoiceTested(void)
     s_trueCount = 1;
     testMatchTested("M", "script", &match);
     CHECK(match.count == 2 && Dc_streq(DdfIndex_Path(&s_index, match.chosen), "3.json"),
-          "a user's DDF whose matchexpr is true wins over the system's plain one, as legacy's order has it");
+          "a user's DDF whose matchexpr is true wins over the system's plain one, as deCONZ v2's order has it");
 
     testAdd("{\"manufacturername\": [\"M\", \"m\"], \"modelid\": [\"twice\", \"twice\"], \"status\": \"Gold\", "
             "\"matchexpr\": \"false\"}", "4.json", DDF_LOCATION_SYSTEM);

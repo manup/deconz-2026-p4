@@ -12,9 +12,11 @@
    device that leaves or moves in the middle, a sink that refuses, and the frames that
    are not the answer awaited. After each step the count of running interviews is
    checked against the devices themselves, since one that drifted would stop every
-   later interview without a word. Then the resources of devices matched to a DDF: made
-   from it, packed in the pools and released when a device leaves; and Attr.val of each
-   ZCL type as legacy's script host gives it. */
+   later interview without a word. Then the devices matched to a DDF: their resources
+   made, packed in the pools and released when a device leaves or is deleted; their
+   items parsed, kept in zll.db and restored, given back after their duration; their
+   commands sent as deCONZ v2 sends them, through the REST API too; their reachability
+   and REST ids; and Attr.val of each ZCL type as deCONZ v2's script host gives it. */
 
 #include <string.h>
 #include "device.h"
@@ -353,7 +355,7 @@ static void testHeardFrom(uint16_t address, uint64_t ieee)
     Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
 }
 
-/* Legacy interviews a device its core learns of, not only one that announces: a device first heard. */
+/* deCONZ v2 interviews a device its core learns of, not only one that announces: a device first heard. */
 static void testHeardDevice(void)
 {
     static const uint8_t sleeperDesc[ZDP_CODEC_NODE_DESC_LEN] = { 0x02, 0x40, 0x80, 0x89, 0x11, 0x4a, 0x94, 0x01, 0x00,
@@ -406,7 +408,7 @@ static void testHeardDevice(void)
     CHECK(Device_StateOf(&s_test.devices, testDevice(2))->interview.state == INTERVIEW_FAILED, "a device none of whose requests went out fails");
     testHeardFrom(testAddress(2), 0);
     CHECK(Device_StateOf(&s_test.devices, testDevice(2))->interview.state == INTERVIEW_NODE_DESC && Device_StateOf(&s_test.devices, testDevice(2))->interview.attempts == 1,
-          "heard afterwards, it is awake: its interview starts again, as legacy's does on an awake event");
+          "heard afterwards, it is awake: its interview starts again, as deCONZ v2's does on an awake event");
     CHECK(testRunningAgrees(), "and the running count agrees");
 
     testInit();
@@ -608,7 +610,7 @@ static const char s_commandMeter[] =
 static const char s_commandSiren[] =
     "{\"id\": \"siren\", \"description\": \"Warns.\", \"params\": [], \"requires\": [\"state/on\"], "
     "\"clusters\": [\"0x0502\"], \"send\": {\"fn\": \"zcl:cmd\", \"cl\": \"0x0502\", \"cmd\": \"0x00\"}}";
-/* A third whose state/on names a command as well as its attribute: legacy's gate takes the command first. */
+/* A third whose state/on names a command as well as its attribute: deCONZ v2's gate takes the command first. */
 static const char s_ddfX3[] =
     "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"X3\", \"status\": \"Gold\", "
     "\"subdevices\": [{\"type\": \"Smart plug\", \"restapi\": \"/lights\", \"uuid\": [\"$address.ext\", \"0x01\"], "
@@ -629,7 +631,7 @@ static DdfReader s_ddfReader;
 static DdfLoad s_ddfLoad;
 ARENA_STORAGE(s_ddfStorage, 256 * 1024);
 
-/* The generic items and commands, and the device's own resource of the program's (harness_device.h). */
+/* The generic items and commands, and the device's own resource of the program's. */
 static void testSetCommands(void)
 {
     CHECK(Harness_DeviceResource(&s_generic, &s_ddfArena, s_tokens, 512) == DC_OK && s_generic.deviceItemCount == 14,
@@ -822,7 +824,7 @@ static void testResources(void)
     CHECK(testDevice(3) && Dc_streq(DcAtoms_Text(Harness_Atoms(), testDevice(3)->manufacturer).text, "M") &&
           Dc_streq(DcAtoms_Text(Harness_Atoms(), testDevice(3)->model).text, "X2") &&
           Device_StateOf(&s_test.devices, testDevice(3))->ddfDevice == DdfLoad_Compiled(&s_ddfLoad, 1),
-          "a manufacturer and model padded with space are trimmed as legacy's attr/ items are, and match");
+          "a manufacturer and model padded with space are trimmed as deCONZ v2's attr/ items are, and match");
 }
 
 static int testIsCommand(const DdfCommand *command, const char *name)
@@ -873,7 +875,7 @@ static void testCommandLookup(void)
 }
 
 /* A send's eval: its Item the command's first target at
-   its value, as legacy's write function sees its item; another item by R.item(), refused
+   its value, as deCONZ v2's write function sees its item; another item by R.item(), refused
    while its value is not known. */
 static void testCommandSend(void)
 {
@@ -965,8 +967,8 @@ static int testZoneItem(uint32_t i, const char *name)
     return item && item->isHeard && item->number != 0;
 }
 
-/* legacy's ias:zonestatus: each item true when a bit its mask names is set; the mask the
-   DDF's, else its generic item's, where legacy chooses by the item's name */
+/* deCONZ v2's ias:zonestatus: each item true when a bit its mask names is set; the mask the
+   DDF's, else its generic item's, where deCONZ v2 chooses by the item's name */
 static void testZoneStatusParse(void)
 {
     const DdfDevice *ddf = 0;
@@ -1044,7 +1046,7 @@ static int64_t testButtonEvent(uint32_t i)
     return item->number;
 }
 
-/* legacy's parseZclAttribute, which parses zcl:cmd too: a frame of the function's command,
+/* deCONZ v2's parseZclAttribute, which parses zcl:cmd too: a frame of the function's command,
    or of any with "any", runs the eval with ZclFrame, no Attr */
 static void testZclCommandParse(void)
 {
@@ -1078,8 +1080,8 @@ static void testZclCommandParse(void)
     CHECK(testButtonEvent(2) == 2017, "\"any\" command: ZclFrame's command and payload read");
 }
 
-/* A plug read and written with zcl:cmd, legacy's sendZclCommand: a cluster command of its
-   own frame control, or legacy's, its payload the eval's hex text; a read answered by the
+/* A plug read and written with zcl:cmd, deCONZ v2's sendZclCommand: a cluster command of its
+   own frame control, or deCONZ v2's, its payload the eval's hex text; a read answered by the
    command its parse takes, a write verified by it. */
 static const char s_ddfQueried[] =
     "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"Q1\", \"status\": \"Gold\", "
@@ -1163,7 +1165,7 @@ static void testZclCommandRead(void)
     read = testLastOf(0xfc00);
     CHECK(read && read->dstEndpoint == 0x01 && read->asduLength == sizeof(query) && read->asdu[0] == query[0] &&
               read->asdu[2] == query[2] && read->asdu[3] == query[3] && read->asdu[4] == query[4],
-          "sent: its cluster and command, its fc in place of legacy's, the eval's hex text the payload, a space skipped");
+          "sent: its cluster and command, its fc in place of deCONZ v2's, the eval's hex text the payload, a space skipped");
 
     if (!read)
         return;
@@ -1196,8 +1198,8 @@ static void testZclCommandRead(void)
     write = testLastOf(0xfc00);
     CHECK(id != 0 && write && write->asduLength == 4 && write->asdu[0] == 0x11 && write->asdu[2] == 0x04 &&
               write->asdu[3] == 0x00 && write->txOptions == 0,
-          "written: legacy's control, a cluster command without a Default Response; the eval of Item at its "
-          "target the payload; no APS acknowledgement, as legacy's ZCL_SendCommand asks none");
+          "written: deCONZ v2's control, a cluster command without a Default Response; the eval of Item at its "
+          "target the payload; no APS acknowledgement, as deCONZ v2's ZCL_SendCommand asks none");
 
     if (!write)
         return;
@@ -1353,9 +1355,6 @@ static void testDeviceDeleted(void)
           "deleted again: not found");
 }
 
-/* The built-in bri and ct (devices/generic/commands/): Move to Level with On/Off and Move to
-   Color Temperature, their parameters little-endian after the level or the mired, the
-   transition time legacy's 4 when none is given. */
 static uint32_t s_lightRequest;
 
 static int s_isLightBusy;               /* the light's request refused */
@@ -1381,7 +1380,6 @@ static const ApiWriteInputs s_actionIn = { .state = { .model = &s_test.model, .d
                                              .sink = &s_actionSink };
 static ApiWrite s_actionWrite;
 
-/* PUT /lights/1/state's answer to body: its status, the JSON in s_lightRest.json. */
 static const RestReads s_lightReads = { .state = &s_actionIn.state };
 static HarnessRest s_lightRest = { .in = &s_actionIn, .reads = &s_lightReads, .get = HarnessRest_NoGet,
                                    .write = &s_actionWrite };
@@ -1399,7 +1397,7 @@ static uint16_t testPutStateAt(const char *path, const char *body)
     return s_lightRest.answer.status;
 }
 
-/* PUT /lights/<its uniqueid>/state, as legacy's getLightNodeForId takes a uniqueid for an id */
+/* PUT /lights/<its uniqueid>/state, as deCONZ v2's getLightNodeForId takes a uniqueid for an id */
 static void testLightByUid(void)
 {
     static const char body[] = "{\"on\": true}";
@@ -1417,7 +1415,7 @@ static void testLightByUid(void)
     Dc_memcpy(path + 8 + length, "/state", 7);
     CHECK(testPutStateAt(path, body) == 200 && s_lightRequest != 0 && strstr(s_lightRest.json, uid) &&
               strstr(s_lightRest.json, "/state/on\":true"),
-          "a light named by its uniqueid: its state set, answered at its uniqueid, as legacy writes the path's id");
+          "a light named by its uniqueid: its state set, answered at its uniqueid, as deCONZ v2 writes the path's id");
     Dc_memset(&apiPath, 0, sizeof(apiPath));
     (void)ApiPath_Parse(DcStr_Make(path, 8 + length), &apiPath);
     ApiRoute_Of(&apiPath, HTTP_METHOD_GET, &route);
@@ -1432,6 +1430,7 @@ static void testLightByUid(void)
           "a uniqueid no light has: not available, at the light's address of it");
 }
 
+/* PUT /lights/1/state's answer to body: its status, the JSON in s_lightRest.json. */
 static uint16_t testPutState(const char *body)
 {
     DcStr text;
@@ -1444,9 +1443,10 @@ static uint16_t testPutState(const char *body)
 
     return s_lightRest.answer.status;
 }
-/* PUT /lights/<id>/state on X8, a light with the built-in bri and ct (rest_lights.h):
-   legacy's checks and order of answers, its 255 254, transitiontime a parameter of bri, a
-   colour temperature taken into the command's range, bri refused while the light is off. */
+
+/* PUT /lights/<id>/state on X8, a light with the built-in bri and ct: deCONZ v2's checks
+   and order of answers, its 255 254, transitiontime a parameter of bri, a colour
+   temperature taken into the command's range, bri refused while the light is off. */
 static void testLightState(void)
 {
     const DeviceRequest *request;
@@ -1456,14 +1456,14 @@ static void testLightState(void)
               Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/bri\","
                                     "\"description\":\"parameter, bri, is not modifiable. Device is set to off.\","
                                     "\"type\":201}}]") && s_lightRequest == 0,
-          "bri while the light is off: legacy's device off, nothing asked");
+          "bri while the light is off: deCONZ v2's device off, nothing asked");
 
     CHECK(testPutState("{\"on\": true, \"bri\": 99.6, \"transitiontime\": 9.5}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/on\":true}},"
                                     "{\"success\":{\"/lights/1/state/bri\":100}}]") &&
               Device_RequestOf(&s_test.devices, s_lightRequest) &&
               Device_RequestOf(&s_test.devices, s_lightRequest)->sends[1].payload[1] == 10,
-          "a fraction rounded, as legacy's toUInt rounds a double with qRound64: bri 100, 1 s");
+          "a fraction rounded, as deCONZ v2's toUInt rounds a double with qRound64: bri 100, 1 s");
     CHECK(testPutState("{\"on\": true, \"bri_inc\": -10.5}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/on\":true}},"
                                     "{\"success\":{\"/lights/1/state/bri\":89}}]"),
@@ -1488,13 +1488,13 @@ static void testLightState(void)
               Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/ct\","
                                     "\"description\":\"parameter, ct, is not modifiable. Device is set to off.\","
                                     "\"type\":201}}]") && s_lightRequest == 0,
-          "ct while the light is off: legacy's device off, nothing asked");
+          "ct while the light is off: deCONZ v2's device off, nothing asked");
 
     CHECK(testPutState("{\"on\": false, \"bri\": 100, \"transitiontime\": 5}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/bri\","
                                     "\"description\":\"parameter, bri, is not modifiable. Device is set to off.\","
                                     "\"type\":201}},{\"success\":{\"/lights/1/state/on\":false}}]"),
-          "off already: bri's device off in its place, then the off, as legacy's");
+          "off already: bri's device off in its place, then the off, as deCONZ v2's");
 
     on = Model_ItemOf(&s_test.model, testDevice(0), 0, "state/on");
     CHECK(on && ModelItem_SetText(&s_test.model.items[on - s_test.model.items], DC_STR("true")) != MODEL_ITEM_REFUSED,
@@ -1508,7 +1508,7 @@ static void testLightState(void)
           "Move to Color Temperature to 500");
     CHECK(testPutState("{\"on\": false, \"bri\": 100, \"transitiontime\": 5}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/on\":false}}]"),
-          "on false with bri and transitiontime: off alone, no bri answer, as legacy's");
+          "on false with bri and transitiontime: off alone, no bri answer, as deCONZ v2's");
     request = Device_RequestOf(&s_test.devices, s_lightRequest);
     CHECK(request && request->sendCount == 1 && request->sends[0].cluster == 0x0006 && request->sends[0].command == 0x00,
           "Off");
@@ -1540,7 +1540,7 @@ static void testLightState(void)
                                     "\"/lights/1/state/bri_inc\",\"description\":\"Internal error, 951\",\"type\":901}},"
                                     "{\"error\":{\"address\":\"/lights/1/state/ct_inc\",\"description\":"
                                     "\"Internal error, 951\",\"type\":901}}]"),
-          "a step's bridge busy at its own key, not at the brightness its success gives, as legacy's");
+          "a step's bridge busy at its own key, not at the brightness its success gives, as deCONZ v2's");
     s_isLightBusy = 0;
     testLightByUid();
 
@@ -1554,12 +1554,12 @@ static void testLightState(void)
               Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state\",\"description\":\"resource, "
                                     "/lights/1/state, is not modifiable. Device is not reachable.\",\"type\":202}}]") &&
               s_lightRequest == 0,
-          "a light not reachable: legacy's not reachable, nothing asked");
+          "a light not reachable: deCONZ v2's not reachable, nothing asked");
     s_lightRequest = 0;
     CHECK(ApiWrite_Action(&s_actionWrite, &s_actionIn, DC_STR("/lights/1/state"),
                          DC_STR("PUT"), DC_STR("{\"on\": true}")) &&
               s_lightRequest == 0,
-          "and a rule's action on it answered 200 all the same, as legacy's: the rule's next action runs");
+          "and a rule's action on it answered 200 all the same, as deCONZ v2's: the rule's next action runs");
     s_test.model.devices[testDevice(0) - s_test.model.devices].isUnreachable = 0;
 }
 
@@ -1671,6 +1671,9 @@ static void testGroupCommands(void)
     CHECK(!Device_ReadNow(&s_test.devices, testIeee(0), 0, "state/none"), "an item the light has not: none");
 }
 
+/* The built-in bri and ct: Move to Level with On/Off and Move to Color Temperature, their
+   parameters little-endian after the level or the mired, the transition time deCONZ v2's 4
+   when none is given. */
 static void testLevelCommands(void)
 {
     const DeviceRequest *request;
@@ -1704,7 +1707,7 @@ static void testLevelCommands(void)
     CHECK(request && request->sendCount == 1 && request->sends[0].cluster == 0x0008 &&
               request->sends[0].command == 0x00 && request->sends[0].length == 3 && request->sends[0].payload[0] == 200 &&
               request->sends[0].payload[1] == 4 && request->sends[0].payload[2] == 0 && request->count == 1,
-          "bri 200: Move to Level to 200 over 0.4 s, as legacy's light: the light not switched on");
+          "bri 200: Move to Level to 200 over 0.4 s, as deCONZ v2's light: the light not switched on");
     command.name = DC_STR("bri/on");
     id = Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad);
     request = Device_RequestOf(&s_test.devices, id);
@@ -2148,7 +2151,7 @@ static void testColorItem(const char *name, const char *text)
     set->isHeard = 1;
 }
 
-/* the open request's send at index: its cluster, command and payload as legacy's QDataStream writes it */
+/* the open request's send at index: its cluster, command and payload as deCONZ v2's QDataStream writes it */
 static int testColorSend(uint32_t index, uint16_t cluster, uint8_t command, const uint8_t *payload, uint32_t length)
 {
     const DeviceRequest *request = Device_RequestOf(&s_test.devices, s_lightRequest);
@@ -2179,12 +2182,12 @@ static void testColorState(void)
               Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/xy\","
                                     "\"description\":\"parameter, xy, is not modifiable. Device is set to off.\","
                                     "\"type\":201}}]") && s_lightRequest == 0,
-          "a colour while the light is off: legacy's device off, nothing asked");
+          "a colour while the light is off: deCONZ v2's device off, nothing asked");
     testColorItem("config/color/execute_if_off", "true");
     CHECK(testPutState("{\"xy\": [0.2988, 0.35]}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/xy\":[0.2988,0.35]}}]") &&
               testColorSend(0, 0x0300, 0x07, xy, sizeof(xy)),
-          "with config/color/execute_if_off: Move to Color, x and y of 65535 cut, legacy's 4 tenths");
+          "with config/color/execute_if_off: Move to Color, x and y of 65535 cut, deCONZ v2's 4 tenths");
     request = Device_RequestOf(&s_test.devices, s_lightRequest);
     CHECK(request && request->count == 1, "verified by state/colormode alone, as a light takes a point into its gamut");
     testColorItem("config/color/execute_if_off", "false");
@@ -2198,7 +2201,7 @@ static void testColorState(void)
               Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/xy\",\"description\":"
                                     "\"invalid value, [1.2,0.3], for parameter, xy\",\"type\":7}}]") &&
               s_lightRequest == 0,
-          "an x past 1: legacy's own error of the pair");
+          "an x past 1: deCONZ v2's own error of the pair");
     CHECK(testPutState("{\"xy\": [0.3]}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/xy\",\"description\":"
                                     "\"invalid value, , for parameter, xy\",\"type\":7}}]"),
@@ -2216,17 +2219,17 @@ static void testColorState(void)
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/hue\":10000}},"
                                     "{\"success\":{\"/lights/1/state/sat\":128}}]") &&
               testColorSend(0, 0x0300, 0x06, hs, sizeof(hs)),
-          "both: Move to Hue and Saturation of the hue's upper eight bits, as legacy's");
+          "both: Move to Hue and Saturation of the hue's upper eight bits, as deCONZ v2's");
 
     CHECK(testPutState("{\"effect\": \"colorloop\", \"colorloopspeed\": 300}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/effect\":\"colorloop\"}}]") &&
               testColorSend(0, 0x0300, 0x44, loopOn, sizeof(loopOn)),
-          "the colour loop: Color Loop Set from the current hue upwards, legacy's speed of eight bits");
+          "the colour loop: Color Loop Set from the current hue upwards, deCONZ v2's speed of eight bits");
     testColorItem("state/effect", "colorloop");
     CHECK(testPutState("{\"ct\": 300}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/ct\",\"description\":"
                                     "\"parameter, ct, is not modifiable. Colorloop is active.\",\"type\":8}}]"),
-          "a colour while the loop runs: legacy's not modifiable");
+          "a colour while the loop runs: deCONZ v2's not modifiable");
     CHECK(testPutState("{\"effect\": \"none\", \"ct\": 300}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/effect\":\"none\"}},"
                                     "{\"success\":{\"/lights/1/state/ct\":300}}]") &&
@@ -2235,7 +2238,7 @@ static void testColorState(void)
           "effect none first: the loop stopped, then the colour temperature");
     CHECK(testPutState("{\"on\": false}") == 200 && testColorSend(0, 0x0300, 0x44, loopOff, sizeof(loopOff)) &&
               testColorSend(1, 0x0006, 0x00, 0, 0),
-          "off while the loop runs: the loop stopped first, as legacy's");
+          "off while the loop runs: the loop stopped first, as deCONZ v2's");
     testColorItem("state/effect", "none");
     testColorItem("cap/color/capabilities", "8");
     CHECK(testPutState("{\"effect\": \"colorloop\", \"on\": false}") == 200 &&
@@ -2245,7 +2248,8 @@ static void testColorState(void)
               testColorSend(0, 0x0006, 0x00, 0, 0),
           "a loop a light cannot run, then off: its busy, the Off");
     request = Device_RequestOf(&s_test.devices, s_lightRequest);
-    CHECK(request && request->sendCount == 1, "no loop to stop before it, as legacy's flag is set only by a loop sent");
+    CHECK(request && request->sendCount == 1,
+          "no loop to stop before it, as deCONZ v2's flag is set only by a loop sent");
     testColorItem("cap/color/capabilities", "31");
 
     testColorItem("state/on", "false");
@@ -2254,12 +2258,12 @@ static void testColorState(void)
     CHECK(testPutState("{\"on\": true, \"bri\": 100}") == 200 &&
               testColorSend(0, 0x0008, 0x04, (const uint8_t *)"\x02\x00\x00", 3) &&
               testColorSend(1, 0x0008, 0x00, (const uint8_t *)"\x64\x04\x00", 3),
-          "on and bri of a light off that moves with on/off: on at 2 at once, then the brightness, as legacy's");
+          "on and bri of a light off that moves with on/off: on at 2 at once, then the brightness, as deCONZ v2's");
     CHECK(testPutState("{\"on\": false}") == 200 && testColorSend(0, 0x0006, 0x40, (const uint8_t *)"\x00\x00", 2),
           "off of one that switches off with an effect: Off with Effect, effect 0 variant 0");
     testColorItem("state/on", "true");
     CHECK(testPutState("{\"on\": true, \"bri\": 100}") == 200 && testColorSend(0, 0x0006, 0x01, 0, 0),
-          "on and bri of one already on: On, as legacy's");
+          "on and bri of one already on: On, as deCONZ v2's");
     testColorItem("cap/bri/move_with_onoff", "false");
     testColorItem("cap/on/off_with_effect", "false");
     CHECK(testPutState("{\"colorloopspeed\": 5}") == 200 &&
@@ -2267,24 +2271,24 @@ static void testColorState(void)
                                     "\"missing parameter, effect, for parameter, colorloopspeed\",\"type\":5}},"
                                     "{\"error\":{\"address\":\"/lights/1/state\",\"description\":"
                                     "\"missing parameter to set light state\",\"type\":5}}]"),
-          "colorloopspeed without the loop: legacy's two missing parameters");
+          "colorloopspeed without the loop: deCONZ v2's two missing parameters");
 
     testColorItem("state/bri", "100");
     CHECK(testPutState("{\"bri_inc\": 50, \"transitiontime\": 10}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/bri\":150}}]") &&
               testColorSend(0, 0x0008, 0x02, briUp, sizeof(briUp)),
-          "bri_inc: Step up, its success the brightness it gives, at state/bri as legacy's");
+          "bri_inc: Step up, its success the brightness it gives, at state/bri as deCONZ v2's");
     request = Device_RequestOf(&s_test.devices, s_lightRequest);
     CHECK(request && request->count == 0 && request->sendCount == 1,
-          "nothing to verify, as legacy's step: a step sent again would step again from where the light is");
+          "nothing to verify, as deCONZ v2's step: a step sent again would step again from where the light is");
     CHECK(testPutState("{\"bri_inc\": -255}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/bri\":0}}]") &&
               testColorSend(0, 0x0008, 0x02, briDown, sizeof(briDown)),
-          "-255 as -254, the success legacy's 0, the step down");
+          "-255 as -254, the success deCONZ v2's 0, the step down");
     testColorItem("state/bri", "1");
     CHECK(testPutState("{\"bri_inc\": -100, \"wrap\": true}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/bri\":155}}]"),
-          "wrap: from 1, below 1 round to the top, as legacy's");
+          "wrap: from 1, below 1 round to the top, as deCONZ v2's");
     CHECK(testPutState("{\"bri_inc\": 0}") == 200 && testColorSend(0, 0x0008, 0x03, 0, 0),
           "bri_inc 0: Stop");
     CHECK(testPutState("{\"wrap\": true}") == 200 &&
@@ -2292,7 +2296,7 @@ static void testColorState(void)
                                     "\"missing parameter, bri_inc, for parameter, wrap\",\"type\":5}},"
                                     "{\"error\":{\"address\":\"/lights/1/state\",\"description\":"
                                     "\"missing parameter to set light state\",\"type\":5}}]"),
-          "wrap alone: legacy's missing bri_inc");
+          "wrap alone: deCONZ v2's missing bri_inc");
 
     testColorItem("state/ct", "250");
     CHECK(testPutState("{\"ct_inc\": -200}") == 200 &&
@@ -2315,12 +2319,12 @@ static void testColorState(void)
     CHECK(testPutState("{\"alert\": \"flash\"}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"error\":{\"address\":\"/lights/1/state/alert\",\"description\":"
                                     "\"invalid value, flash, for parameter, alert\",\"type\":7}}]"),
-          "an alert legacy has not: invalid value");
+          "an alert deCONZ v2 has not: invalid value");
 
     CHECK(testPutState("{\"hue\": 1000, \"transitiontime\": 100}") == 200, "a hue over 10 s");
     request = Device_RequestOf(&s_test.devices, s_lightRequest);
     CHECK(request && request->change.moveMs == 11000 && request->change.stateTimeoutMs == STATE_CHANGE_STATE_MS,
-          "its targets judged once the transition is over, a second after it; a read back waited for as long as legacy's");
+          "its targets judged once the transition is over, a second after it; a read back waited for as long as deCONZ v2's");
     CHECK(testPutState("{\"hue\": 2000, \"transitiontime\": 30000}") == 200, "a hue over 50 min");
     request = Device_RequestOf(&s_test.devices, s_lightRequest);
     CHECK(request && (int32_t)(request->change.endMs - s_test.nowMs) == 2 * 3001000 + STATE_CHANGE_TIMEOUT_MS,
@@ -2365,7 +2369,7 @@ static uint32_t testColorSentSince(uint32_t from, uint16_t cluster, uint8_t comm
 
 /* Two requests that move the same state. The earlier, seeing its target undone, would send
    again over the later: once its frames are out it gives way; before that they still go, in
-   order as legacy's tasks, but it verifies nothing. */
+   order as deCONZ v2's tasks, but it verifies nothing. */
 static void testColorOverlap(void)
 {
     ModelDevice *device = Model_ByIeee(&s_test.model, testIeee(0));
@@ -2398,7 +2402,7 @@ static void testColorOverlap(void)
     testColorSendAll();
     CHECK(testColorSentSince(from, 0x0008, 0x02) == 2 && !Device_RequestOf(&s_test.devices, first) &&
               !Device_RequestOf(&s_test.devices, s_lightRequest),
-          "both steps sent, as legacy's two tasks, each done once confirmed");
+          "both steps sent, as deCONZ v2's two tasks, each done once confirmed");
 
     from = s_test.requestCount;
     CHECK(testPutState("{\"bri\": 200}") == 200 && s_lightRequest != 0, "a move of the brightness");
@@ -2480,7 +2484,7 @@ static void testColorCommands(void)
     testColorOverlap();
 }
 
-/* legacy's setParseFunction: an item that names a command takes its first frame only with
+/* deCONZ v2's setParseFunction: an item that names a command takes its first frame only with
    that command, and from then on any frame of its cluster, manufacturer code and endpoint. */
 static void testLatch(void)
 {
@@ -2503,11 +2507,11 @@ static void testLatch(void)
     CHECK(on && on->isHeard, "the value the device's");
     testFrame(0, 0x01, 0);
     CHECK(on && on->number == 0 && s_test.model.stats.scriptRuns == 2,
-          "and then a Read Attributes Response is taken as well, as legacy's latched function takes it");
+          "and then a Read Attributes Response is taken as well, as deCONZ v2's latched function takes it");
 }
 
-/* Attr.val, legacy's DJS_GetAttributeValue: every unsigned width a number, the signed of
-   40 bits and the others legacy does not list given none, 56 and 64 bits a decimal string. */
+/* Attr.val, deCONZ v2's DJS_GetAttributeValue: every unsigned width a number, the signed of
+   40 bits and the others deCONZ v2 does not list given none, 56 and 64 bits a decimal string. */
 static void testAttrValues(void)
 {
     static const uint8_t u48[] = { 0x01, 0x02, 0x03, 0x04, 0x05, 0x06 };
@@ -2540,7 +2544,7 @@ static void testAttrValues(void)
              v.type == JS_BOOL && v.number == 1;
     isEach = isEach && DeviceParse_AttrValue(0x30, yes, 1, &s_test.devices.scratch, &v) == DC_OK &&
              v.type == JS_NUMBER && v.number == 2;
-    CHECK(isEach, "the types legacy lists give what it gives");
+    CHECK(isEach, "the types deCONZ v2 lists give what it gives");
     CHECK(DeviceParse_AttrValue(0x2c, s40, 5, &s_test.devices.scratch, &v) == DC_OK && v.type == JS_UNDEFINED,
           "those it does not list, whose text the deCONZ library makes, give none here, but an octet string");
 }
@@ -2568,7 +2572,7 @@ static void testFrameCounts(void)
     CHECK(testDevice(0)->framesIn == 2, "another's frame is not its");
 }
 
-/* Legacy's idle state: more than 16 confirms failed in a row, of any request, and the
+/* deCONZ v2's idle state: more than 16 confirms failed in a row, of any request, and the
    device is not reachable, so not read; one that went well starts the count again; a
    frame from it makes it reachable. */
 static uint32_t testEvents(int type)
@@ -2641,7 +2645,7 @@ static void testRequestsOut(void)
     CHECK(s_test.devices.requestsOut == 0 && !s_test.devices.hasReadTick, "the network down: none waited for, no visits");
 }
 
-/* Five DDFs of one pair told apart by their matchexprs, as legacy's are (the 25 of its
+/* Five DDFs of one pair told apart by their matchexprs, as deCONZ v2's are (the 25 of its
    corpus read R.endpoints, R.hasCluster, attr/zonetype and attr/otaversion). */
 #define TEST_PLUG \
     "\"subdevices\": [{\"type\": \"Smart plug\", \"restapi\": \"/lights\", " \
@@ -2704,7 +2708,7 @@ static void testMatchExpr(void)
     CHECK(s_test.model.stats.matchExprRuns == 3 && s_test.model.stats.matchExprErrors == 1,
           "each matchexpr is run; attr/zonetype of a device that serves no IAS Zone throws, and is false");
 
-    /* kept with a zone type and an OTA version, as legacy's zcl_values give them: no IAS Zone served */
+    /* kept with a zone type and an OTA version, as deCONZ v2's zcl_values give them: no IAS Zone served */
     Dc_memset(&kept, 0, sizeof(kept));
     kept.ieee = testIeee(5);
     kept.networkAddress = testAddress(5);
@@ -2782,7 +2786,7 @@ static void testRefusedGivesWay(void)
           "the invalid one kept as it was, the other tried and kept as unreadable");
 }
 
-/* The FireAngel alarm's three DDFs as legacy's, told apart by the zone type, and the
+/* The FireAngel alarm's three DDFs as deCONZ v2's, told apart by the zone type, and the
    generic attr/zonetype whose read the interview takes. */
 static const char *const s_zoneDdfs[] = {
     "{\"manufacturername\": \"M\", \"modelid\": \"X7\", \"status\": \"Gold\", \"matchexpr\": "
@@ -2829,7 +2833,7 @@ static void testAnswerZoneType(uint32_t i, const NetDataRequest *asked, int isSu
     Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
 }
 
-/* What a matchexpr reads is read in the interview, before the match (the owner, 2026-11-23). */
+/* What a matchexpr reads is read in the interview, before the match. */
 static void testReadBeforeMatch(void)
 {
     static ModelKeptDevice kept;
@@ -2909,7 +2913,7 @@ static void testReadBeforeMatch(void)
           "restored with the zone type kept, it is the smoke alarm again");
 }
 
-/* The TRADFRI on/off switch's two DDFs as legacy's, told apart by the OTA version. */
+/* The TRADFRI on/off switch's two DDFs as deCONZ v2's, told apart by the OTA version. */
 static const char *const s_otaDdfs[] = {
     "{\"manufacturername\": \"M\", \"modelid\": \"X8\", \"status\": \"Gold\", \"matchexpr\": "
     "\"var v = R.item('attr/otaversion').val; (v == 0 || v >= 0x23079631);\", " TEST_PLUG "}",
@@ -2971,7 +2975,7 @@ static void testOtaFrame(uint32_t i, int isQuery, uint32_t length, uint16_t manu
     Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
 }
 
-/* The OTA version from the device's own frames, as legacy's de_otau takes it, the query
+/* The OTA version from the device's own frames, as deCONZ v2 takes it, the query
    answered as its OTA plugin answers without an image, the DDF asked again on a change. */
 static void testOtaVersion(void)
 {
@@ -3068,8 +3072,7 @@ static const char s_genericConfigOn[] =
 
 #define TEST_WALL_S 1794800000
 
-/* legacy's delay for a changed state/ item, as model_restore.c takes it: 30 minutes on
-   Linux on ARM, else 10 */
+/* deCONZ v2's delay before a changed state/ item is stored */
 #if defined(__linux__) && !defined(__x86_64__) && !defined(__i386__)
 #define TEST_STORE_DELAY_S 1800
 #else
@@ -3092,7 +3095,7 @@ static void testKeptRow(ModelKeptItem *row, const char *name, const char *value,
     (void)DC_TEXT_SET(row->value, DcStr_Bounded(value, MODEL_KEEP_ITEM_VALUE_MAX));
 }
 
-/* Items kept in resource_items, as legacy keeps them: read back at the start as heard at
+/* Items kept in resource_items, as deCONZ v2 keeps them: read back at the start as heard at
    their row's time, written when they change, a state/ item once its store delay passed. */
 static void testItemsKept(void)
 {
@@ -3140,7 +3143,7 @@ static void testItemsKept(void)
     CHECK(on && config && on->number == 1 && config->number == 1 && s_test.model.stats.itemsRestored == 2,
           "restored, each item has its kept value, given through the setter from its text");
     CHECK(on && on->isHeard && on->isRestored && on->heardAtMs == s_test.nowMs - 100000u && on->heardCount == 0,
-          "heard at its row's time, as legacy's lastSet, though not in this run");
+          "heard at its row's time, as deCONZ v2's lastSet, though not in this run");
     CHECK(device && Model_StoreItems(&s_test.model, testMutable(0), 0, &out) == 0, "a restored item is not due to be kept");
 
     testReport(0, 0);
@@ -3168,7 +3171,7 @@ static void testItemsKept(void)
 }
 
 /* What is kept is what an item's file says: none of an item it
-   says is not kept, none of one at a value it is not kept at, as legacy skips presence and
+   says is not kept, none of one at a value it is not kept at, as deCONZ v2 skips presence and
    attr/mode in scenes mode; names alone decide nothing. */
 static void testKeepRules(void)
 {
@@ -3227,7 +3230,7 @@ static void testSpecDefaults(void)
     device = Model_Add(&s_test.model, testIeee(0));
     CHECK(device && Model_MakeResources(&s_test.model, device, &spec, 1, 0, s_test.nowMs, &first) &&
           s_test.model.items[0].isSet && s_test.model.items[0].number == 1 && !s_test.model.items[1].isSet,
-          "a DDF's \"1\" is 1, as legacy's setter took it; its \"0xfeff\" is no decimal, unset as in legacy");
+          "a DDF's \"1\" is 1, as deCONZ v2's setter took it; its \"0xfeff\" is no decimal, unset as in deCONZ v2");
 }
 
 /* A motion sensor of IAS Zone: its presence by alarm1, its vibration by alarm2, its duration the
@@ -3795,9 +3798,6 @@ static void testOffsetThroughApi(void)
           "the thermostat's, which its DDF writes: a request, nothing moved");
 }
 
-/* A light's and a sensor's legacy id and name as its resources are made (model_rest_id.h): a
-   kept row's id and name; a new light the lowest id free and legacy's "<type> <id>"; a new
-   sensor an id after the largest its rows hold, named without its type's "ZHA". */
 /* device's sensor, REST id 5, found by its id and its uniqueid, and an item of it by name */
 static void testSensorLookups(const ModelDevice *device)
 {
@@ -3841,6 +3841,9 @@ static void testSensorLookups(const ModelDevice *device)
           "a device's sensor of its REST id and an item of it by name; none of a light's id");
 }
 
+/* A light's and a sensor's id and name, as deCONZ v2 gives them, when its resources are made:
+   a kept row's id and name; a new light the lowest id free and deCONZ v2's "<type> <id>"; a
+   new sensor an id after the largest its rows hold, named without its type's "ZHA". */
 static void testRestIds(void)
 {
     ModelItemDef def;
@@ -3892,12 +3895,12 @@ static void testRestIds(void)
     CHECK(name && name->isSet && Dc_streq(DC_TEXT_GET(name->text).text, "Desk"), "and its name");
     CHECK(s_test.model.resources[device->firstResource + 1].restId == 2, "a new one the lowest id free, 1 a row's");
     name = Model_ItemOf(&s_test.model, device, 1, "attr/name");
-    CHECK(name && Dc_streq(DC_TEXT_GET(name->text).text, "On/Off plug-in unit 2"), "named as legacy names it");
+    CHECK(name && Dc_streq(DC_TEXT_GET(name->text).text, "On/Off plug-in unit 2"), "named as deCONZ v2 names it");
     CHECK(s_test.model.resources[device->firstResource + 2].restId == 5 &&
               !ModelRestIds_ById(&s_test.model.lights, 5) && ModelRestIds_ById(&s_test.model.sensors, 5),
           "a sensor its own id, after the largest a sensors row holds below 1000");
     name = Model_ItemOf(&s_test.model, device, 2, "attr/name");
-    CHECK(name && Dc_streq(DC_TEXT_GET(name->text).text, "Temperature 5"), "named as legacy names a sensor");
+    CHECK(name && Dc_streq(DC_TEXT_GET(name->text).text, "Temperature 5"), "named as deCONZ v2 names a sensor");
     testSensorLookups(device);
 
     /* a client's rename (Device_SetItem): set, kept, told; the same again told as set */

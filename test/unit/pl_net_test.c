@@ -43,7 +43,6 @@ static void testAddresses(void)
     CHECK(Pl_AddressParse("", 0, 0, &address) == DC_ERR_INVALID, "nor nothing");
 }
 
-/* Polls entry alone until it has one of flags, or TEST_WAIT_MS pass. */
 static int testWaitFor(PlSocket *socket, uint8_t wants)
 {
     PlPoll entry;
@@ -115,7 +114,6 @@ static void testConnection(const char *host, uint8_t family)
           "a closed socket is no socket to read");
 }
 
-/* The send buffer fills: a write then takes nothing, and the peer's close afterwards is a status. */
 static void testFullAndClosed(void)
 {
     static uint8_t block[16384];
@@ -230,8 +228,7 @@ static void testPoll(void)
     Pl_SocketClose(&listener);
 }
 
-/* a datagram between two sockets on the loopback, each at a port the system picks; a second
-   socket on the first one's port beside it, as SSDP listeners share 1900 */
+/* a second socket on the first one's port beside it, as SSDP listeners share 1900 */
 static void testUdp(void)
 {
     static const uint8_t datagram[] = "M-SEARCH * HTTP/1.1\r\n\r\n";
@@ -265,8 +262,6 @@ static void testUdp(void)
     Pl_SocketClose(&first);
 }
 
-/* SSDP's group joined, where the host has a route to it; the loopback's own source the
-   loopback */
 static void testMulticast(void)
 {
     PlAddress any;
@@ -295,7 +290,6 @@ static void testMulticast(void)
     CHECK(Pl_UdpJoin(&socket, &group) == DC_ERR_INVALID, "a closed socket joins nothing");
 }
 
-/* the host's interfaces: the loopback's among them, 127.0.0.1 of eight bits */
 static void testInterfaces(void)
 {
     PlInterface interfaces[16];

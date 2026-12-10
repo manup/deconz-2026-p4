@@ -9,10 +9,9 @@
  */
 
 /* src/platform's files in pieces: one made new, written, synced, its size told and read
-   back; one there already refused; renamed over another, removed,
-   and what is not there told so. A path resolved to its real one; a regular file opened
-   with its size, change time and number, and the real path it has; a directory refused
-   as one. Its files in the
+   back; one there already refused; renamed over another, removed, and what is not there
+   told so. A path resolved to its real one; a regular file opened with its size, change
+   time and number, and the real path it has; a directory refused as one. Its files in the
    directory the suite is given, made fresh. */
 
 #include <string.h>

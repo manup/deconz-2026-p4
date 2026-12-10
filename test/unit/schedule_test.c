@@ -8,9 +8,9 @@
  *
  */
 
-/* src/schedule/schedule: schedules as legacy's jsonToSchedule reads them and its
+/* src/schedule/schedule: schedules as deCONZ v2's jsonToSchedule reads them and its
    scheduleTimerFired fires them: a time once, a weekday's time, a timer and its repeats, in
-   UTC or local time; a schedule late not fired; each one's JSON as legacy keeps it. */
+   UTC or local time; a schedule late not fired; each one's JSON as deCONZ v2 keeps it. */
 
 #include <string.h>
 #include "harness.h"
@@ -36,7 +36,6 @@ static int testAct(void *context, DcStr address, DcStr method, DcStr body)
     return 1;
 }
 
-/* a zone an hour ahead of UTC */
 static DcStatus testOffset(void *context, int64_t utcS, int32_t *offsetS)
 {
     (void)context;
@@ -98,7 +97,7 @@ static void testRefused(void)
     CHECK(testMake("{\"command\": {\"address\": \"/x\", \"method\": \"PUT\", \"body\": {}}, \"time\": \"PT00:00\"}",
                    &fault) == 0 &&
               fault.refusal == SCHEDULE_REFUSED_TIME && strcmp(fault.text, "PT00:00") == 0,
-          "a time legacy does not read: refused, its text");
+          "a time deCONZ v2 does not read: refused, its text");
 }
 
 static void testTimer(void)
@@ -116,14 +115,14 @@ static void testTimer(void)
           "a timer: id 1, due in 10 s, its start now, its row to write");
     CHECK(testHas(id, "\"name\":\"Schedule 1\"") && testHas(id, "\"created\":\"2026-11-27T07:20:00\"") &&
               testHas(id, "\"etag\":\"") && testHas(id, "{\"command\":{\"address\""),
-          "its JSON as legacy keeps it: its name, created, etag, members in order");
+          "its JSON as deCONZ v2 keeps it: its name, created, etag, members in order");
     CHECK(Schedules_NextDeadline(&s_schedules, &atS) && atS == TEST_NOW + 10, "its deadline");
     Schedules_Turn(&s_schedules, TEST_NOW + 9);
     CHECK(s_actCount == 0, "not before its time");
     Schedules_Turn(&s_schedules, TEST_NOW + 10);
     CHECK(s_actCount == 1 && strcmp(s_acted, "PUT /api/KEY/lights/5/state {\"on\":false}") == 0 &&
               !Schedules_Find(&s_schedules, id),
-          "at its time its command, its body as legacy writes it; then deleted itself");
+          "at its time its command, its body as deCONZ v2 writes it; then deleted itself");
 }
 
 static void testRepeated(void)
@@ -175,7 +174,7 @@ static void testOnce(void)
     CHECK(id && Schedules_Find(&s_schedules, id)->dueS == TEST_NOW + 40 * 60 - 3600 + 3600,
           "a time once in local time: its UTC");
     Schedules_TimeText(&s_schedules, Schedules_Find(&s_schedules, id), 0, text, sizeof(text));
-    CHECK(strcmp(text, "2026-11-27T08:00:00") == 0, "its time in UTC, as legacy's object writes it");
+    CHECK(strcmp(text, "2026-11-27T08:00:00") == 0, "its time in UTC, as deCONZ v2's object writes it");
     Schedules_Turn(&s_schedules, TEST_NOW + 3 * 3600);
     CHECK(s_actCount == 0 && s_schedules.stats.missed == 1 && !Schedules_Find(&s_schedules, id)->isEnabled,
           "late by more than 5 s: not fired, disabled");
@@ -192,17 +191,17 @@ static void testSet(void)
     testInit();
     id = testMake(body, &fault);
     CHECK(testMake(body, &fault) == 2 && testHas(2, "\"name\":\"Morning 2\""),
-          "a name another has: legacy's suffix, kept");
+          "a name another has: deCONZ v2's suffix, kept");
     CHECK(Schedules_Set(&s_schedules, id, DC_STR("{\"status\": \"disabled\", \"name\": \"Evening\"}"), TEST_NOW,
                         &result) &&
               result.count == 2 && Dc_streq(result.keys[0].key, "name") &&
               DcStr_EqualText(result.keys[0].raw, "\"Evening\"") && Dc_streq(result.keys[1].key, "status") &&
               result.keys[1].fault.refusal == SCHEDULE_REFUSED_NONE && !result.isRefused &&
               Schedules_Find(&s_schedules, id)->dueS == 0 && testHas(id, "\"name\":\"Evening\""),
-          "PUT: each key set in legacy's order; disabled, no firing; its JSON written again");
+          "PUT: each key set in deCONZ v2's order; disabled, no firing; its JSON written again");
     CHECK(Schedules_Set(&s_schedules, id, DC_STR("{\"status\": \"enabled\"}"), TEST_NOW + 100, &result) &&
               Schedules_Find(&s_schedules, id)->dueS == TEST_NOW + 160,
-          "enabled again: its next firing from then, where legacy's fires at once");
+          "enabled again: its next firing from then, where deCONZ v2's fires at once");
     CHECK(Schedules_Set(&s_schedules, id, DC_STR("{\"status\": \"later\"}"), TEST_NOW, &result) && result.count == 1 &&
               result.keys[0].fault.refusal == SCHEDULE_REFUSED_VALUE && strcmp(result.keys[0].fault.text, "later") == 0,
           "a status of neither: refused, its text");
@@ -223,7 +222,7 @@ static void testRestore(void)
     testInit();
     CHECK(Schedules_Restore(&s_schedules, 7, DC_STR(row), TEST_NOW) && testHas(7, "\"name\":\"Kept\"") &&
               Schedules_Find(&s_schedules, 7)->dueS == TEST_NOW + 30 && !Schedules_Find(&s_schedules, 7)->isSaveDue,
-          "a row taken back: its text as it was, a timer from now, as legacy's load starts it");
+          "a row taken back: its text as it was, a timer from now, as deCONZ v2's load starts it");
 }
 
 int main(void)

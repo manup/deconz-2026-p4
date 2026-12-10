@@ -16,7 +16,7 @@
 #include "zdp_codec.h"
 #include "dc_mem.h"
 
-/* The LEDVANCE PLUG EU EM T's Simple_Desc_rsp for endpoint 1, its descriptor as legacy deCONZ kept it. */
+/* The LEDVANCE PLUG EU EM T's Simple_Desc_rsp for endpoint 1, its descriptor as deCONZ v2 kept it. */
 static const uint8_t s_plugSimple[] = {
     0x33, 0x00, 0x09, 0x64, 0x24,
     0x01, 0x04, 0x01, 0x0a, 0x01, 0x01, 0x0a, 0x00, 0x00, 0x03, 0x00, 0x04, 0x00, 0x05, 0x00, 0x06, 0x00,
@@ -159,7 +159,7 @@ static void testBindResponses(void)
     CHECK(ZdpCodec_ParseBindTable(refused, sizeof(refused), &out) == DC_OK && out.status == ZDP_STATUS_NOT_SUPPORTED &&
           out.entries == 0 && out.recordCount == 0, "a refusal is its status alone");
     CHECK(ZdpCodec_ParseBindTable(table, 4, &out) == DC_OK && out.entries == 0 && out.count == 0,
-          "a success too short for its counts reads as an empty table, as legacy reads it");
+          "a success too short for its counts reads as an empty table, as deCONZ v2 reads it");
     CHECK(ZdpCodec_ParseBindTable(table, 1, &out) == DC_ERR_INVALID, "one without a status is refused");
 }
 

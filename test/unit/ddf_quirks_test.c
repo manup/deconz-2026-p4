@@ -220,7 +220,7 @@ static void testBuiltIn(void)
           "Tuya's time sync answered by a frame's quirk, its command 0x24 alone");
     CHECK(testReply(sync, request, sizeof(request), 1795523317, 1795526917, "002a6b0582f56b059105") &&
               testReply(sync, request, 1, 1795523317, 1795512517, "00006b0582f56b0558c5"),
-          "its payload as legacy's: the request's sequence number, 0 without one, UTC and local time, big-endian");
+          "its payload as deCONZ v2's: the request's sequence number, 0 without one, UTC and local time, big-endian");
     CHECK(DdfQuirks_Find(&s_quirks, Harness_Atoms(), testAtom("_TZE200_abc"), 0, 1, 0x1002) == 0,
           "a frame's quirk is no device's");
 }

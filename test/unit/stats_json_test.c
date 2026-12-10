@@ -61,8 +61,6 @@ static DcAtom testAtom(const char *text)
     return atom;
 }
 
-/* An item of the model's, named as a DDF names it, heard from the device or only set
-   to its default. */
 static void testItem(ModelItem *item, ModelItemDef *def, const char *name, uint8_t type, int64_t number, int isHeard)
 {
     memset(def, 0, sizeof(*def));

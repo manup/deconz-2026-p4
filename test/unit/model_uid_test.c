@@ -8,7 +8,7 @@
  *
  */
 
-/* src/model/model_uid: legacy's uniqueids written in its lower case, and read back, a
+/* src/model/model_uid: deCONZ v2's uniqueids written in its lower case, and read back, a
    mac in either case; and what is none: too short, too long, a digit that is no hex, a
    separator out of place. */
 
@@ -23,7 +23,7 @@ static void testWrite(void)
     char out[MODEL_UID_MAX];
 
     ModelUid_Mac(TEST_PLUG, out);
-    CHECK(Dc_streq(out, "f0:d1:b8:be:24:0a:d5:6a"), "a mac in legacy's lower case");
+    CHECK(Dc_streq(out, "f0:d1:b8:be:24:0a:d5:6a"), "a mac in deCONZ v2's lower case");
     ModelUid_SubDevice(TEST_PLUG, 0x0b, 1, 0x0B04, out);
     CHECK(Dc_streq(out, "f0:d1:b8:be:24:0a:d5:6a-0b-0b04"), "a sub-device's, with its cluster");
     ModelUid_SubDevice(TEST_PLUG, 0x01, 0, 0, out);
@@ -51,7 +51,7 @@ static void testRead(void)
 
     CHECK(ModelUid_DeviceOf(DC_STR("F0:D1:B8:BE:24:0A:D5:6A"), &ieee) == DC_OK && ieee == TEST_PLUG &&
               ModelUid_DeviceOf(DC_STR("f0:d1:b8:be:24:0a:d5:6a-01-0702"), &ieee) == DC_OK && ieee == TEST_PLUG,
-          "the device a uniqueid names, as legacy reads it: either case, a sub-device's its device");
+          "the device a uniqueid names, as deCONZ v2 reads it: either case, a sub-device's its device");
     CHECK(ModelUid_DeviceOf(DC_STR("f0d1b8be240ad56a:::::::"), &ieee) == DC_OK && ieee == TEST_PLUG,
           "colons skipped wherever they are");
     CHECK(ModelUid_DeviceOf(DC_STR("f0d1b8be240ad56a"), &ieee) != DC_OK &&

@@ -8,9 +8,9 @@
  *
  */
 
-/* src/ddf/ddf_compile: a DDF's sub-devices, items, functions and bindings, the merge
-   with the generic items as legacy deCONZ merges them, what is left out as legacy
-   leaves it out, and what is refused. */
+/* src/ddf/ddf_compile: a DDF's sub-devices, items, functions and bindings, the merge with
+   the generic items as deCONZ v2 merges them, what is left out as deCONZ v2 leaves it out,
+   and what is refused. */
 
 #include "harness.h"
 #include "ddf_compile.h"
@@ -181,7 +181,7 @@ static void testFunctionFiles(void)
           "its parse a script read beside it, its read a frame, its write a frame with an eval");
     CHECK(testCompile(s_deprecatedZcl, &device, &report) == DC_OK && device &&
               device->subDevices[0].items[0].parse.fn == DDF_FN_ZCL_ATTR && report.functionsUnknown == 0,
-          "legacy's deprecated zcl is zcl:attr");
+          "deCONZ v2's deprecated zcl is zcl:attr");
     CHECK(DdfGeneric_AddFunctionFile(&s_generic, s_nativeFunction, sizeof(s_nativeFunction) - 1,
                                      "generic/functions/x.json", 0, &s_arena, s_tokens, TEST_TOKENS, &report) ==
               DC_ERR_INVALID && s_generic.functionCount == 1,
@@ -359,7 +359,7 @@ static void testPlug(void)
     CHECK(binding->reportCount == 2 && binding->reports[0].max == 300 && binding->reports[1].hasChange &&
           binding->reports[1].change == 1, "a report with a change in hex is kept, leading zeros aside");
     CHECK(report.droppedReports == 2,
-          "one past 16 bits, and one whose change is a JSON number, are left out, as legacy leaves them out");
+          "one past 16 bits, and one whose change is a JSON number, are left out, as deCONZ v2 leaves them out");
     CHECK(device->bindings[1].isGroupcast && device->bindings[1].configGroup == 0, "and a groupcast binding");
 }
 
