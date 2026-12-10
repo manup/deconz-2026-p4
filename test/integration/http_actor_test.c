@@ -8,29 +8,15 @@
  *
  */
 
-/* The http actor on its io thread, as the supervisor's first component, with a
-   handler of the suite's own as its second; the suite's main thread is the client, on
-   loopback, IPv4 and IPv6, at ports the system picks. A file of the site's root, a
-   directory the suite writes, 304 for one the client has, a HEAD; two requests in one
-   write answered in order; a file written again its new octets and a new tag at once; a
-   site's own path and its prefix its handler's though a file of the root has their name;
-   a request
-   forwarded to the handler and its answer from the slot; one the handler answers late
-   gets 504, its slot taken back when the answer comes; 405 and 404. WebSockets: a
-   handshake refused for its version, its key or by the handler, one taken; the
-   handler's events to two sockets at once, queued ones in order and 64 KiB latest ones
-   between; a ping answered, a close given back; a socket dropped mid-frame; one that
-   reads nothing holds no other back nor the requests' slots, and is closed with 1008
-   once its queue is full. A second site on the same listeners, a handler of its own at
-   its path: its socket has its events only, and has them while the first site's handler
-   holds the slot lent to it; a socket of another stream its handler named in the 101,
-   on the same path, has that stream's events, and the site's own socket none of them.
-   Bodies to files: a PUT whose body is longer than a connection holds, its head held for
-   the handler, taken into a file after a 100 Continue and asked again with its body in
-   the file, octet for octet; one refused before its body, the connection closed; an
-   answer sent from a file, 304 for its etag. Slots: six requests at once, the two that
-   find every slot lent waiting for one in turn; one that finds none let go in time, 503;
-   one that waited long given its handler's whole time all the same. */
+/* The http actor on its io thread, as the supervisor's first component, with a handler of
+   the suite's own as its second; the suite's main thread is the client, on loopback, IPv4
+   and IPv6, at ports the system picks. The site's root is served and edited while it runs,
+   beside its handlers' paths; requests are forwarded to a handler and answered from their
+   slots in order, a late one 504, a waiter 503 once every slot stays lent; WebSockets are
+   taken or refused at their handshake and given their handler's events, queued, latest
+   and of a kind, a second site's and another stream's apart, and one that reads nothing is
+   closed with 1008 without holding the others back; bodies longer than a connection go to
+   files, and answers come from files. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -1316,9 +1302,8 @@ static int testQuiet(PlSocket *socket, uint32_t ms)
 /* Two sockets of the second site's stream 2: neither takes a kind, so none is told and no
    event of it comes; one sends twenty "off" and an "on" in a burst: the first passed at
    once, the rest kept as the latest, "on" passed a moment later; the handler names its
-   kind, and is told it is wanted:
-   that socket has the droppable events, the other none; it closes, and the handler is told
-   none is wanted any more. */
+   kind, and is told it is wanted: that socket has the droppable events, the other none; it
+   closes, and the handler is told none is wanted any more. */
 static void testKinds(uint16_t port)
 {
     static const uint8_t on[] = {'o', 'n'};

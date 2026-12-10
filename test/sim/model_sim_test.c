@@ -8,18 +8,12 @@
  *
  */
 
-/* src/model/model as the network's client in the sim: the simulated LEDVANCE plug of
-   test/devices joins and is interviewed until the model holds what it is, then the
-   model makes its DDF's bindings and reporting, and its reports reach its items; a
-   round an hour later reads them back and changes nothing, and removes a binding to
-   the coordinator the DDF does not name; one that failed is tried again; answers about
-   reporting are taken as legacy takes them, and a device that cannot read its
-   configuration back is configured all the same; a router with no endpoints ends its interview without Basic; a device
-   that goes quiet in the middle fails its interview once its attempts are spent; a simulated door lock is locked and
-   unlocked by its config/lock, as its Lock State reports.
-
-   The network's events are queued and handed to the model after each turn, as the
-   actors' messages would be, so the model never calls back into Net from its sink. */
+/* src/model/model and the device layer as the network's client in the sim, against the
+   simulated devices of test/devices: a device joins, or comes back from what was kept, is
+   interviewed and matched to its DDF, bound and configured as the DDF says, and then
+   reported, read, written and commanded through its items, round after round and across
+   restarts. The network's events are queued and handed to the model after each turn, as
+   the actors' messages would be, so the model never calls back into Net from its sink. */
 
 #include <stdio.h>
 #include <string.h>
@@ -771,7 +765,7 @@ static void testReportsReachItems(void)
           "a Read Attributes of 0x0B04 sets state/voltage and state/current");
     CHECK(power && divisor && divisor->number == 10 && power->number == 0,
           "and state/power: the power script divides 40 by the divisor already reported, 10, and the divisor's own "
-          "divides the power again, to 0 W, as legacy does");
+          "divides the power again, to 0 W, as deCONZ v2 does");
     CHECK(consumption && consumption->type == MODEL_ITEM_INTEGER64 && consumption->number == 1234,
           "a Read Attributes of metering sets the UInt64 state/consumption");
     CHECK(s_test.model.stats.scriptErrors == 0, "and no script failed");
@@ -806,7 +800,7 @@ static void testBindingsHourLater(void)
           "the table read holds the three bindings, so none is made again");
     CHECK(s_test.plug.stats.configReads == configReads + 1 && s_test.model.stats.reportsVerified == 6,
           "On/Off's report is read back as the DDF has it, and with it every report configured in the first round "
-          "counts as checked, as legacy's busy mark has it: the others are not read for another hour");
+          "counts as checked, as deCONZ v2's busy mark has it: the others are not read for another hour");
     CHECK(s_test.plug.stats.configureFrames == configureFrames && s_test.model.stats.reportsConfigured == 6,
           "none is configured again");
     CHECK(s_test.bindRequestsSent == sent + 2 && s_test.model.stats.bindingRoundsFailed == 0,
@@ -872,8 +866,7 @@ static void testStrayRemoved(void)
 
 /* The plug back from its saved state, as devsim runs it on air: its bindings and address
    map are not in the state, so the announcement's round binds it again; its reports
-   reach the coordinator at once, as they did not on air before phoscon_zbstack mapped
-   the trust centre the state names at the restore. */
+   reach the coordinator at once. */
 static void testRestoredPlugReports(void)
 {
     static Zb_State state;
@@ -951,7 +944,7 @@ static void testBindingsRetried(void)
     CHECK(Device_StateOf(&s_test.devices, device)->bindFailures == 0, "and the count of failures starts over");
 }
 
-/* Answers about reporting matched no stricter than legacy matches them. A plug that
+/* Answers about reporting matched no stricter than deCONZ v2 matches them. A plug that
    answers both from its other endpoint, and a read of its configuration with a sequence
    number of its own, is bound and configured, and an hour later read back as it was. */
 static void testQuirkyReportingAnswers(void)
@@ -982,7 +975,7 @@ static void testQuirkyReportingAnswers(void)
 }
 
 /* A device that answers Read Reporting Configuration with UNSUP_GENERAL_COMMAND has its
-   reports configured all the same, each round; legacy waits each round out and fails. */
+   reports configured all the same, each round. */
 static void testReportingReadRefused(void)
 {
     const ModelDevice *device;
@@ -1008,8 +1001,8 @@ static void testReportingReadRefused(void)
           "and configured again an hour later, one frame a binding, as nothing can be read back");
 }
 
-/* A device that answers Configure Reporting with a Default Response of its status, where
-   legacy waits for a Configure Reporting Response and fails the round. */
+/* A device that answers Configure Reporting with a Default Response of its status: the
+   status is taken and the round ends. */
 static void testConfiguredByDefaultResponse(void)
 {
     const ModelDevice *device;
@@ -1053,7 +1046,7 @@ static void testNewRun(const ModelKeptDevice *kept, uint32_t count)
     Device_OnState(&s_test.devices, &info, s_test.nowMs);
 }
 
-/* The bound plug kept in legacy's tables, through SQL as the store writes and reads them. */
+/* The bound plug kept in deCONZ v2's tables, through SQL as the store writes and reads them. */
 static void testKeepPlug(ModelKeptDevice *out)
 {
     static ModelKept kept;
@@ -1068,7 +1061,7 @@ static void testKeepPlug(ModelKeptDevice *out)
     written.pinX = -240;
     written.pinY = 75;
     CHECK(Sql_Init() == DC_OK && Sql_Open(":memory:", &db) == DC_OK && ModelKeep_Write(db, &written) == DC_OK &&
-          ModelKeep_Read(db, &kept) == DC_OK && kept.count == 1, "written to legacy's tables and read back");
+          ModelKeep_Read(db, &kept) == DC_OK && kept.count == 1, "written to deCONZ v2's tables and read back");
 
     if (db)
         Sql_Close(db);
@@ -1122,11 +1115,11 @@ static const ModelItem *testItemOf(const ModelDevice *device, const char *name)
     return item;
 }
 
-/* A restart, as legacy's device tick reads a device: the
-   kept plug's items, none heard in the new run, are read once the network has been up
-   8 s; the attribute it has not is not read again; nothing is read again before its
-   interval. Then it falls silent: its reads rest longer after each visit that nothing
-   answered, so what is sent to it stays bounded; heard again, the rest is over. */
+/* A restart, as deCONZ v2's device tick reads a device: the kept plug's items, none heard
+   in the new run, are read once the network has been up 8 s; the attribute it has not is
+   not read again; nothing is read again before its interval. Then it falls silent: its
+   reads rest longer after each visit that nothing answered, so what is sent to it stays
+   bounded; heard again, the rest is over. */
 static void testKeptPlugRead(void)
 {
     static const uint8_t toggle[] = { 0x11, 0x16, 0x02 };
@@ -1169,9 +1162,8 @@ static void testKeptPlugRead(void)
     testRunFor(60000);
     CHECK(s_test.model.stats.readsSent == reads, "a minute on, nothing is due again: its intervals are 360 s and more");
 
-    /* silent for two hours: its reads go out without an APS acknowledgement, as legacy's,
-       so the network confirms them; only the rest after each quiet visit bounds them,
-       where reading on as legacy does cost about 3 300 in the same time */
+    /* silent for two hours: its reads go out without an APS acknowledgement, so the network
+       confirms them; only the rest after each quiet visit bounds them */
     s_test.hasPlug = 0;
     testRunFor(2u * 3600u * 1000u);
     CHECK(device && Device_StateOf(&s_test.devices, device)->read.quiet >= 10 && s_test.model.stats.readsSent - reads <= 3 * 13,
@@ -1186,8 +1178,8 @@ static void testKeptPlugRead(void)
         hidden->id = 0x0605;
 }
 
-/* Its items kept as legacy keeps them, through SQL: the next run has their values from the
-   start, and reads none of them before its refresh interval, as legacy's tick does. */
+/* Its items kept as deCONZ v2 keeps them, through SQL: the next run has their values from the
+   start, and reads none of them before its refresh interval, as deCONZ v2's tick does. */
 static void testKeptPlugItems(void)
 {
     static ModelKept kept;
@@ -1245,7 +1237,7 @@ static void testPolledBy(uint16_t address)
 }
 
 /* A kept device that left, and five more: their rounds fail and are tried again for good, as
-   legacy's are, without keeping the plug's from its end; a kept sleeper is asked nothing
+   deCONZ v2's are, without keeping the plug's from its end; a kept sleeper is asked nothing
    until it is heard, or polls. */
 static void testKeptDevicesThatAreGone(void)
 {
@@ -1284,14 +1276,14 @@ static void testKeptDevicesThatAreGone(void)
     testPolledBy(kept[7].networkAddress);
     CHECK(sleeper && sleeper->isHeard && !Device_StateOf(&s_test.devices, sleeper)->bind.isWaitingOnAwake &&
           (Device_StateOf(&s_test.devices, sleeper)->bind.isAwake || BindRound_IsRunning(&Device_StateOf(&s_test.devices, sleeper)->bind)),
-          "it polls, so it is awake, as legacy takes a MAC Data Request: its round waits no more, started, or "
+          "it polls, so it is awake, as deCONZ v2 takes a MAC Data Request: its round waits no more, started, or "
           "awake until a round's place is free");
     testRunFor(2 * BIND_ROUND_CONFIRM_WITHIN_MS);
     CHECK(s_test.sleeperRequests > 0, "and is asked once a round's place is free");
 }
 
 /* A new run that keeps nothing hears the bound plug, which does not announce: the network knows it
-   as its child, so the model takes it on its first frame and interviews it, as legacy does a device
+   as its child, so the model takes it on its first frame and interviews it, as deCONZ v2 does a device
    its core knows; then matches it and binds it. */
 static void testHeardPlugInterviewed(void)
 {
@@ -1338,7 +1330,7 @@ static void testHeardFromSleeper(uint16_t address)
     Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
 }
 
-/* A kept plug without the names a match needs, as legacy keeps a device whose Basic was never read:
+/* A kept plug without the names a match needs, as deCONZ v2 keeps a device whose Basic was never read:
    the new run asks it once the network is up, receiver on; a kept sleeper without them waits. */
 static void testKeptWithoutNames(void)
 {
@@ -1424,8 +1416,6 @@ static const ModelItem *testConfigGroup(const ModelDevice *device)
     return Model_ItemOf(&s_test.model, device, 0, "config/group");
 }
 
-/* The dimmer's config/group allocated as legacy allocates it, its On/Off and Level
-   bound to that group, its battery to the coordinator. */
 /* A Xiaomi sensor kept from an earlier run: a sleepy end device of three endpoints, Basic on the first. */
 static void testKeepLumi(ModelKeptDevice *kept, uint64_t ieee, uint16_t address, const char *model)
 {
@@ -1488,7 +1478,7 @@ static int64_t testNumberOf(const ModelDevice *device, uint32_t resource, const 
 }
 
 /* The hourly special report of a Xiaomi sensor, which comes with its poll, reaches its items through
-   xiaomi:special as legacy's parseXiaomiSpecial takes it: whatever its manufacturer code, from
+   xiaomi:special as deCONZ v2's parseXiaomiSpecial takes it: whatever its manufacturer code, from
    any endpoint where the DDF names none, its tag found in whichever special attribute it is. */
 static void testXiaomiSpecialReports(void)
 {
@@ -1539,6 +1529,8 @@ static void testXiaomiSpecialReports(void)
           "a 0x00f7 report on Lumi's cluster gives tag 1 to an item that names 0xff01, as the walk takes any");
 }
 
+/* The dimmer's config/group allocated as deCONZ v2 allocates it, its On/Off and Level
+   bound to that group, its battery to the coordinator. */
 static void testDimmerBoundToGroup(void)
 {
     const ModelDevice *device;
@@ -1566,7 +1558,7 @@ static void testDimmerBoundToGroup(void)
           "On/Off and Level are bound to group 20000, the battery to the coordinator, and its report configured");
 }
 
-/* A restart keeps the group: the dimmer's config/group and group come back from legacy's
+/* A restart keeps the group: the dimmer's config/group and group come back from deCONZ v2's
    tables, nothing is bound again; a binding of Level to another group is removed; a kept
    config/group whose group is gone has it made again at its id. */
 static void testDimmerGroupKept(void)
@@ -1588,7 +1580,7 @@ static void testDimmerGroupKept(void)
           strcmp(DC_TEXT_GET(written.subs[0].configGroup).text, "20000") == 0, "the dimmer is kept with its config/group and its group");
     CHECK(Sql_Init() == DC_OK && Sql_Open(":memory:", &db) == DC_OK && ModelKeep_Write(db, &written) == DC_OK &&
           ModelKeep_Read(db, &kept) == DC_OK && kept.count == 1 && kept.groupCount == 1,
-          "through legacy's tables");
+          "through deCONZ v2's tables");
     testBindDimmerToGroup(TEST_OTHER_GROUP);
     made = s_test.model.stats.bindingsMade;
 
@@ -1610,7 +1602,7 @@ static void testDimmerGroupKept(void)
           unbound->stray.clusterId == 0x0008 && unbound->stray.group == TEST_OTHER_GROUP && made > 0,
           "its bindings found in its table, none made again; Level's binding to another group removed");
 
-    /* a kept id whose group row is gone, as when a user deleted it in legacy: made again at that id */
+    /* a kept id whose group row is gone, as when a user deleted it in deCONZ v2: made again at that id */
     if (db)
         Sql_Close(db);
 
@@ -1632,11 +1624,11 @@ static void testLearn(uint64_t ieee, uint16_t networkAddress)
     Device_OnAddress(&s_test.devices, &address);
 }
 
-/* Legacy's removal of a binding to a device its core does not know. With every node
+/* deCONZ v2's removal of a binding to a device its core does not know. With every node
    known, the plug's binding to an IEEE the network never saw is removed; its bindings to
    a router that joined, to a kept device that left, to a node whose address the network
-   learnt and to a child only the network's state names stay. Once more
-   addresses were learnt than the model keeps, no binding is taken for one to nobody. */
+   learnt and to a child only the network's state names stay. Once more addresses were
+   learnt than the model keeps, no binding is taken for one to nobody. */
 static void testUnknownDeviceRemoved(void)
 {
     static const uint64_t s_child = TEST_CHILD_IEEE;
@@ -1878,10 +1870,10 @@ static int testTimeIs(const ModelItem *item, int64_t epochMs)
 }
 
 /* The plug's time items stamped with the wall clock on the events their item files name:
-   attr/lastseen on a frame, at most once a
-   minute; state/lastupdated on a frame that sets a state/ item of its sub-device, every
-   such frame; attr/lastannounced on a Device_annce, on every sub-device. GET /devices
-   shows lastseen and lastannounced at its top, in their formats. */
+   attr/lastseen on a frame, at most once a minute; state/lastupdated on a frame that sets
+   a state/ item of its sub-device, every such frame; attr/lastannounced on a Device_annce,
+   on every sub-device. GET /devices shows lastseen and lastannounced at its top, in their
+   formats. */
 static void testPlugStamped(void)
 {
     static const uint8_t voltage[] = { 0x18, 0x50, 0x0a, 0x05, 0x05, 0x21, 0xe6, 0x00 };
@@ -1955,7 +1947,7 @@ static void testPlugStamped(void)
     CHECK(device && RestDevices_Device(&s_test.model, device, s_test.nowMs, (uint64_t)wallMs + 90000u, &out) &&
               JsonWrite_Finish(&out, &text) == DC_OK &&
               strstr(json, "\"lastannounced\":\"2026-11-16T03:34:50Z\",\"lastseen\":\"2026-11-16T03:34Z\"") != 0,
-          "GET /devices: lastannounced to the second and lastseen to the minute, UTC with Z, as legacy writes them");
+          "GET /devices: lastannounced to the second and lastseen to the minute, UTC with Z, as deCONZ v2 writes them");
 
     CHECK(device && Model_StoreItems(&s_test.model, &s_test.model.devices[device - s_test.model.devices], 0, &items) > 0 &&
               testKeptIs(&items, "attr/lastannounced", "2026-11-16T03:34:50Z") == 0 &&
@@ -1972,14 +1964,14 @@ static void testPlugStamped(void)
               items.ownCount == 0 &&
               Model_StoreItems(&s_test.model, &s_test.model.devices[device - s_test.model.devices], 1, &items) == 0 &&
               testOwnIs(&items, "attr/lastseen", "2026-11-16T03:36Z") == 1,
-          "a lastseen stamped alone is not kept on its own, as legacy's is not, but at the stop, the device's row");
+          "a lastseen stamped alone is not kept on its own, as deCONZ v2's is not, but at the stop, the device's row");
 }
 
-/* A request: the plug's StartUpOnOff written as
-   legacy writes a DDF item, its generic write function's, and seen to get there: no
-   report comes of it, so it is read back after the state timeout; handled, it is told
-   once and forgotten. What is refused at once, what the plug refuses, one that gives
-   way to a later one of the same item, one cancelled, and one to a plug gone silent. */
+/* A request: the plug's StartUpOnOff written as deCONZ v2 writes a DDF item, its generic
+   write function's, and seen to get there: no report comes of it, so it is read back after
+   the state timeout; handled, it is told once and forgotten. What is refused at once, what
+   the plug refuses, one that gives way to a later one of the same item, one cancelled, and
+   one to a plug gone silent. */
 static void testPlugWritten(void)
 {
     const ModelDevice *device;
@@ -2109,8 +2101,6 @@ static void testPlugWritten(void)
     s_test.hasPlug = 1;
 }
 
-/* The plug as GET /devices/<uniqueid> gives it (src/rest/rest_devices.h), its state/on heard
-   off just now: legacy's shape, its keys in legacy's order, which the writer holds. */
 /* GET …/commands of the switch, and GET /devices/requests/<id> of one open
    (src/rest/rest_devices.h): by name in a QMap's order, and the request's state. */
 static void testCommandsJson(const ModelDevice *device)
@@ -2155,7 +2145,7 @@ static void testRequestJson(uint32_t id)
           "its id, its state, sending, and its target not verified yet");
 }
 
-/* Its handled event, for the requests' WebSocket (RestDevices_Handled): legacy's event keys
+/* Its handled event, for the requests' WebSocket (RestDevices_Handled): deCONZ v2's event keys
    in their order, its result and its target, verified, and its sub-device's uniqueid. */
 static void testHandledJson(const ModelDevice *device, const DeviceRequest *handled)
 {
@@ -2181,6 +2171,8 @@ static void testHandledJson(const ModelDevice *device, const DeviceRequest *hand
 
 static const char s_policyFirst[] = "{\"ddf_policy\":\"latest_prefer_stable\",\"lastannounced\":";
 
+/* The plug as GET /devices/<uniqueid> gives it (src/rest/rest_devices.h), its state/on heard
+   off just now: deCONZ v2's shape, its keys in deCONZ v2's order, which the writer holds. */
 static void testDeviceJson(const ModelDevice *device)
 {
     static char json[16384];
@@ -2189,7 +2181,7 @@ static void testDeviceJson(const ModelDevice *device)
 
     JsonWrite_Init(&out, json, sizeof(json));
     CHECK(RestDevices_Device(&s_test.model, device, s_test.nowMs, 1763640896999u, &out) &&
-          JsonWrite_Finish(&out, &text) == DC_OK, "GET /devices/<uniqueid>: the plug, its keys in legacy's order");
+          JsonWrite_Finish(&out, &text) == DC_OK, "GET /devices/<uniqueid>: the plug, its keys in deCONZ v2's order");
     CHECK(strstr(json, "\"manufacturername\":\"LEDVANCE\",\"modelid\":\"PLUG EU EM T\"") &&
           strstr(json, "\"uniqueid\":\"f0:d1:b8:ff:fe:00:00:01\"}") &&
           strstr(json, "\"type\":\"Smart plug\",\"uniqueid\":\"f0:d1:b8:ff:fe:00:00:01-01\"") &&
@@ -2197,11 +2189,11 @@ static void testDeviceJson(const ModelDevice *device)
           strstr(json, "\"uniqueid\":\"f0:d1:b8:ff:fe:00:00:01-01-0b04\""),
           "its names at the top, its three sub-devices by their type and uniqueid");
     CHECK(strncmp(json, s_policyFirst, sizeof(s_policyFirst) - 1) == 0,
-          "the device's own ddf_policy first, as legacy's QMap orders it, its item file's default");
+          "the device's own ddf_policy first, as deCONZ v2's QMap orders it, its item file's default");
     CHECK(strstr(json, "\"on\":{\"lastupdated\":\"2025-11-20T12:14:56Z\",\"value\":false}") != 0,
           "state/on as {lastupdated, value}, heard just now by the wall clock");
     CHECK(strstr(json, "\"startup\"") == 0 && strstr(json, "\"id\"") == 0,
-          "no item of three parts (config/on/startup), nor attr/id, as legacy leaves them out");
+          "no item of three parts (config/on/startup), nor attr/id, as deCONZ v2 leaves them out");
 }
 
 static void testLightJson(const ModelDevice *device)
@@ -2219,11 +2211,11 @@ static void testLightJson(const ModelDevice *device)
     CHECK(JsonWrite_Finish(&out, &text) == DC_OK &&
           strncmp(json, "{\"1\":{\"capabilities\":{\"alerts\":[\"none\",\"select\",\"lselect\"]},\"config\":{\"groups\":[]",
                   70) == 0,
-          "GET /lights: the plug by its id, its members in legacy's order");
+          "GET /lights: the plug by its id, its members in deCONZ v2's order");
     CHECK(strstr(json, "\"hascolor\":false") && strstr(json, "\"manufacturername\":\"LEDVANCE\",\"modelid\":\"PLUG EU EM T\"") &&
           strstr(json, "\"state\":{\"alert\":\"none\",\"on\":false") &&
           strstr(json, "\"type\":\"Smart plug\",\"uniqueid\":\"f0:d1:b8:ff:fe:00:00:01-01\"}}"),
-          "its names the device's own, its state with legacy's alert, its type and uniqueid the sub-device's");
+          "its names the device's own, its state with deCONZ v2's alert, its type and uniqueid the sub-device's");
     CHECK(strstr(json, "-0702") == 0 && strstr(json, "-0b04") == 0, "its meters are sensors, not lights");
 }
 
@@ -2262,7 +2254,7 @@ static uint16_t testLightState(uint16_t id, const char *body)
 
     return s_commandRest.answer.status;
 }
-/* PUT /lights/1/state on the plug, as legacy's setLightState answers it. */
+/* PUT /lights/1/state on the plug, as deCONZ v2's setLightState answers it. */
 static void testPlugLightState(const DevAttribute *onOff)
 {
     const DeviceRequest *handled;
@@ -2285,7 +2277,7 @@ static void testPlugLightState(const DevAttribute *onOff)
     CHECK(testLightState(1, "{\"alert\": \"select\"}") == 200 &&
           strcmp(s_commandRest.json, "[{\"success\":{\"/lights/1/state/alert\":\"select\"}}]") == 0 &&
               s_commandRequest != 0,
-          "alert select: an identify of 2 s, legacy's success");
+          "alert select: an identify of 2 s, deCONZ v2's success");
     testRunUntilHandled(s_commandRequest, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(s_commandRequest);
     CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->count == 0 &&
@@ -2298,7 +2290,7 @@ static void testPlugLightState(const DevAttribute *onOff)
                                    "{\"error\":{\"address\":\"/lights/1/state/on\","
                                    "\"description\":\"invalid value, yes, for parameter, on\",\"type\":7}}]") == 0 &&
               s_commandRequest == 0,
-          "errors in the keys' order; on a key it knows, so no missing parameter, as legacy's; no request");
+          "errors in the keys' order; on a key it knows, so no missing parameter, as deCONZ v2's; no request");
     CHECK(testLightState(1, "{\"transitiontime\": 5}") == 200 &&
           strcmp(s_commandRest.json, "[{\"error\":{\"address\":\"/lights/1/state\","
                                    "\"description\":\"missing parameter to set light state\",\"type\":5}}]") == 0,
@@ -2309,7 +2301,7 @@ static void testPlugLightState(const DevAttribute *onOff)
           "a body that is no object: invalid JSON");
     CHECK(testLightState(9, "{\"on\": true}") == 404 &&
           strstr(s_commandRest.json, "{\"address\":\"/lights/9\",\"description\":\"resource, /lights/9, not available\"") != 0,
-          "a light not known: legacy's not available, of the light's address");
+          "a light not known: deCONZ v2's not available, of the light's address");
 }
 
 static uint32_t testCommands(const DeviceCommandIn *commands, uint32_t count, DeviceRefusal *refusal)
@@ -2330,12 +2322,12 @@ static uint32_t testCommand(const char *name, DeviceRefusal *refusal)
     return testCommands(&command, 1, refusal);
 }
 
-/* Commands, the program's own on, off and toggle: offered
-   to the plug's switch by the item they set, to its sensors not; each its On/Off frame,
-   seen to take by the plug's report; two in one request sent in order; one unknown, or a
-   parameter none has, refused at once. A toggle's target is the item as it is to be:
-   two at once leave the plug where it was, the second not sent again, and after a
-   restart, before the plug is heard, a toggle is refused, its value not known. */
+/* Commands, the program's own on, off and toggle: offered to the plug's switch by the item
+   they set, to its sensors not; each its On/Off frame, seen to take by the plug's report;
+   two in one request sent in order; one unknown, or a parameter none has, refused at once.
+   A toggle's target is the item as it is to be: two at once leave the plug where it was,
+   the second not sent again, and after a restart, before the plug is heard, a toggle is
+   refused, its value not known. */
 static void testPlugCommanded(void)
 {
     static const uint8_t stale[] = { 0x18, 0x40, 0x0a, 0x00, 0x00, 0x10, 0x01 };
@@ -2463,7 +2455,7 @@ static void testQuietDeviceFails(void)
     CHECK(testCount(DEVICE_EVENT_INTERVIEWED) == 0, "it was never taken as interviewed");
 }
 
-/* An SNZB-03 kept as legacy keeps one: an end device on endpoint 1 serving Basic and, when
+/* An SNZB-03 kept as deCONZ v2 keeps one: an end device on endpoint 1 serving Basic and, when
    isIas, IAS Zone; its zone type as zcl_values gives it, 0 for none. */
 static void testKeepSnzb03(ModelKeptDevice *kept, uint64_t ieee, int isIas, uint16_t zoneType)
 {
@@ -2501,8 +2493,8 @@ static const char *testChosen(uint64_t ieee)
     return DdfIndex_Path(&s_ddf, Device_StateOf(&s_test.devices, device)->ddf.chosen);
 }
 
-/* The SNZB-03's two DDFs of legacy's, told apart by attr/zonetype alone: the device's own
-   item, which legacy has when it serves IAS Zone or a zone type is kept, 0 until one is. */
+/* The SNZB-03's two DDFs of deCONZ v2's, told apart by attr/zonetype alone: the device's own
+   item, which deCONZ v2 has when it serves IAS Zone or a zone type is kept, 0 until one is. */
 static void testMatchedByZoneType(void)
 {
     ModelKeptDevice kept[4];
@@ -2530,7 +2522,7 @@ static void testMatchedByZoneType(void)
           "0x002a: the water leak sensor's");
     device = Model_DeviceOf(&s_test.model, 0x00124B0000000003u);
     CHECK(device && Device_StateOf(&s_test.devices, device)->isMatched && !Device_StateOf(&s_test.devices, device)->ddf.hasChoice && Device_StateOf(&s_test.devices, device)->ddf.scriptsFalse == 2 &&
-          device->resourceCount == 0, "none kept: its zone type is 0, so neither, as in legacy, and no resources");
+          device->resourceCount == 0, "none kept: its zone type is 0, so neither, as in deCONZ v2, and no resources");
     device = Model_DeviceOf(&s_test.model, 0x00124B0000000004u);
     CHECK(device && !Device_StateOf(&s_test.devices, device)->ddf.hasChoice && Device_StateOf(&s_test.devices, device)->ddf.scriptsFalse == 2 && s_test.model.stats.matchExprErrors == 2,
           "one that serves no IAS Zone has no attr/zonetype: both matchexprs throw");

@@ -13,10 +13,10 @@
    requests and answers them as the LEDVANCE plug does, and refuses every request to a
    second device. The network's state comes first, naming the coordinator; then two
    devices announce; one is interviewed to the end through the actor's messages, the
-   other fails once its attempts are spent. The store keeps the first in legacy's tables
+   other fails once its attempts are spent. The store keeps the first in deCONZ v2's tables
    (model_keep.h): its row and descriptors, and no names, as the suite gives the model no
    DDF and so it has no sub-device to hold them. In a second run on the same file the
-   actor loads it before the network starts, and, as legacy does without the names, its
+   actor loads it before the network starts, and, as deCONZ v2 does without the names, its
    announcement has it interviewed again. In the first run the coordinator is put on the map
    by an actor of the suite's on the core queue, as the REST API's actor puts it; the file
    keeps its place in a devices row of its own, and the second run reads it back. */

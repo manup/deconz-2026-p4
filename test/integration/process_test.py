@@ -10,9 +10,9 @@
 it runs until a stop signal, then stops in order and exits 0, its database made in
 the data directory it was given; it answers --help and --version; it refuses an
 option it does not know, or a channel out of range, with exit 2; it accepts
-legacy deCONZ's options; and it serves the web app's page from --http-root, octet for
+deCONZ v2's options; and it serves the web app's page from --http-root, octet for
 octet as webapp/ holds it, and its stats, by GET and pushed each second over a WebSocket,
-on the REST API's port, which answers in legacy's shape beside them. From a root the
+on the REST API's port, which answers in deCONZ v2's shape beside them. From a root the
 suite writes it serves a file by its type, a directory's index and an edit at once with
 a new tag, and never a file outside the root, through a link or a path's .., a hidden
 one, a listing, a pipe or a file past its size; /stats, /description.xml and /api stay
@@ -24,9 +24,9 @@ deleted by DELETE /devices/<uniqueid> leaves no row behind.
 
 Every run that starts the process names a data directory of the suite's own, --dev=none,
 and its web app and graphic files: the process never touches the bench's zll.db, an RCP
-or an installed tree from a suite. Its
-port is off, but in the one scenario that serves it, on loopback at a free port; a
-later option wins, so the legacy scenario's --http-port is overridden.
+or an installed tree from a suite. Its port is off, but in the one scenario that serves it,
+on loopback at a free port; a later option wins, so the legacy scenario's --http-port is
+overridden.
 
 Usage: process_test.py <deconz executable> <scratch directory> <scenario>
 """
@@ -96,7 +96,7 @@ def check_webapp(port):
 
 
 def check_api(port):
-    """The REST API beside the page: a key not known, refused in legacy's shape with its
+    """The REST API beside the page: a key not known, refused in deCONZ v2's shape with its
     CORS origin and no page's policy."""
     try:
         urllib.request.urlopen(f"http://127.0.0.1:{port}/api/0000000000/devices", timeout=RUN_TIMEOUT_S)
@@ -254,7 +254,7 @@ def check_stop(executable, scratch, sig, extra, http_port=0):
     return failed
 
 
-# legacy's rows of the bench's LEDVANCE plug, kept with its descriptors and names
+# deCONZ v2's rows of the bench's LEDVANCE plug, kept with its descriptors and names
 PLUG_ROWS = """
 CREATE TABLE devices (id INTEGER PRIMARY KEY, mac TEXT UNIQUE, timestamp INTEGER NOT NULL, nwk INTEGER);
 CREATE TABLE device_descriptors ( id INTEGER PRIMARY KEY, device_id INTEGER REFERENCES devices(id) ON DELETE CASCADE,

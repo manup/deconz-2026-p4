@@ -8,10 +8,10 @@
  *
  */
 
-/* The simulated devices against the coordinator: the LEDVANCE plug
-   joins src/net/net's network and answers it as the real plug does. Every frame either
-   side writes is spelled out here as octets, so the suite checks the device against the
-   Cluster Library and not against itself. */
+/* The simulated devices against the coordinator: the LEDVANCE plug joins src/net/net's
+   network and answers it as the real plug does, and a sleeper polls the coordinator, its
+   parent. Every frame either side writes is spelled out here as octets, so the suite
+   checks the device against the Cluster Library and not against itself. */
 
 #include "dc_mem.h"
 #include "harness.h"
@@ -242,7 +242,7 @@ static int testSetUp(int keepJoinedLinkKey)
 }
 
 /* What an interview asks first. The simple descriptor and the active endpoints are the
-   bench plug's own as legacy deCONZ kept them; of the node descriptor only the
+   bench plug's own as deCONZ v2 kept them; of the node descriptor only the
    manufacturer code is the profile's, its other fields being the stack's. */
 static void testAnswersDescriptors(void)
 {

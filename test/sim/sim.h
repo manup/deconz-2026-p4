@@ -15,9 +15,9 @@
 
    Each node is a phoscon_zbstack loopback radio; the air carries every frame a node
    sends to every other node before the next turn, the way phoscon_zbstack's own
-   two-stack suite does (test/stack/cases_events.c there). A simulated device is a
-   real Zb_Stack, a router, on such a radio. Everything runs on one thread on the
-   suite's own time, so a run is the same every time. */
+   two-stack suite does. A simulated device is a real Zb_Stack, a router, on such a
+   radio. Everything runs on one thread on the suite's own time, so a run is the same
+   every time. */
 
 #include <stdint.h>
 #include "loopback_radio.h"

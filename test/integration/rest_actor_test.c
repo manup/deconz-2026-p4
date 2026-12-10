@@ -9,18 +9,13 @@
  */
 
 /* The REST API on loopback (src/rest/rest_actor.h): the store, the model, the rest actor
-   and the http actor started by the supervisor, a zll.db with a key of deCONZ v2's auth
-   table and its kept bridge id. A key not known is deCONZ v2's unauthorized user but
-   for GET /config, which answers what homebridge-deconz finds a gateway by; the key known
-   lists the devices;
-   POST /api from this host with a Host of localhost makes a key, which then lists them
-   too and is in the table after the run; from elsewhere, a body that is no JSON or
-   lacks its devicetype, legacy's errors; a resource or method this tree has not,
-   legacy's not available; OPTIONS legacy's preflight. The web app's site on the same
-   port, as the process has it, the probe its handler: its file and its path its, with
-   its policy and no CORS origin, its WebSocket its and with its events; every other
-   path, method and upgrade the API's; an upgrade on /api/<key>/devices/requests the
-   socket of the handled requests' events, its key known. */
+   and the http actor started by the supervisor on a zll.db holding a key of deCONZ v2's
+   auth table and its kept bridge id. Keys are refused and made as deCONZ v2 does, the
+   ones made kept in its table, and its errors, not available and preflight answered in
+   its shape; through the actors, the resources answer and are kept: alarm systems,
+   virtual sensors and their events, schedules and rules that fire, groups, resource links
+   and graphics. The web app's site shares the port, the probe its handler: its own path,
+   policy and WebSocket, every other path, method and upgrade the API's. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -164,7 +159,7 @@ static void testOnDone(int hasFailed)
     U_thread_semaphore_post(&s_test.done);
 }
 
-/* A zll.db as legacy left one: its auth table, one key in it; a resource link Phoscon's app made, a
+/* A zll.db as deCONZ v2 left one: its auth table, one key in it; a resource link Phoscon's app made, a
    row of an id that is none, and one of no JSON. */
 static int testSeed(const char *path)
 {
@@ -394,10 +389,10 @@ static void testKeys(uint16_t port, uint16_t port6)
 
     body = testAsk("127.0.0.1", port, "GET /api/NOTAKEY000/devices HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 403", "[{\"error\":{\"address\":\"/devices\",\"description\":\"unauthorized user\",\"type\":1}}]"),
-          "a key not known: legacy's unauthorized user, 403, its address the path after the key");
+          "a key not known: deCONZ v2's unauthorized user, 403, its address the path after the key");
     CHECK(strstr(s_reply, "Access-Control-Allow-Origin: *\r\n") && strstr(s_reply, "Content-Type: application/json; charset=utf-8\r\n") &&
           !strstr(s_reply, "Content-Security-Policy"),
-          "with legacy's CORS origin and its type, not the page's policy");
+          "with deCONZ v2's CORS origin and its type, not the page's policy");
     body = testAsk("127.0.0.1", port, "GET /api/config HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 200", TEST_BASIC_CONFIG),
           "GET /api/config without a key: the basic config, its bridge id the one kept while no network is up, a "
@@ -423,7 +418,7 @@ static void testKeys(uint16_t port, uint16_t port6)
                                       "{\"devicetype\":\"p4#test\"}");
     CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && strncmp(body, "[{\"success\":{\"username\":\"", 25) == 0 &&
           strlen(body) == 25 + 10 + 4 && strcmp(body + 35, "\"}}]") == 0,
-          "POST /api from this host, Host localhost: a key, ten characters as legacy makes one");
+          "POST /api from this host, Host localhost: a key, ten characters as deCONZ v2 makes one");
     memset(key, 0, sizeof(key));
 
     if (body && strlen(body) >= 35)
@@ -476,7 +471,7 @@ static void testKeys(uint16_t port, uint16_t port6)
                                       "Content-Length: 14\r\n\r\n{\"unlock\":601}");
     CHECK(testIs(body, "HTTP/1.1 400", "[{\"error\":{\"address\":\"/config/unlock\","
                                       "\"description\":\"invalid value, 601, for parameter, unlock\",\"type\":7}}]"),
-          "past legacy's 600 s: invalid value");
+          "past deCONZ v2's 600 s: invalid value");
     body = testAsk("127.0.0.1", port, "POST /api HTTP/1.1\r\nHost: localhost\r\nContent-Length: 5\r\n\r\n{\"de\"");
     CHECK(testIs(body, "HTTP/1.1 400", "[{\"error\":{\"address\":\"/\",\"description\":\"body contains invalid JSON\",\"type\":2}}]"),
           "a body that is no JSON: invalid JSON");
@@ -538,11 +533,11 @@ static void testNotAvailable(uint16_t port)
 
     body = testAsk("127.0.0.1", port, "GET /api HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(body && strstr(s_reply, "HTTP/1.1 404") == s_reply && strstr(body, "\"type\":3") != 0,
-          "GET /api, which legacy's handlers leave: resource not available, as any GET left");
+          "GET /api, which deCONZ v2's handlers leave: resource not available, as any GET left");
 
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/devices/00:21:2e:ff:ff:00:00:01 HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 404", "") && strstr(s_reply, "Content-Length: 0\r\n"),
-          "a device not known: legacy's 404 of no body");
+          "a device not known: deCONZ v2's 404 of no body");
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/devices/notamac HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 404", ""), "nor one that is no mac");
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/devices/00:21:2e:ff:ff:00:00:01/neighbors HTTP/1.1\r\nHost: localhost\r\n\r\n");
@@ -569,9 +564,9 @@ static void testNotAvailable(uint16_t port)
 
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/touchlink HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/touchlink\",\"description\":\"resource, /touchlink, not available\",\"type\":3}}]"),
-          "a resource this tree has not yet: legacy's resource not available");
+          "a resource this tree has not: deCONZ v2's resource not available");
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/schedules HTTP/1.1\r\nHost: localhost\r\n\r\n");
-    CHECK(testIs(body, "HTTP/1.1 200", "{}"), "no schedules: an empty object, as legacy's");
+    CHECK(testIs(body, "HTTP/1.1 200", "{}"), "no schedules: an empty object, as deCONZ v2's");
     body = testAsk("127.0.0.1", port,
                    "POST /api/" TEST_KEY "/schedules HTTP/1.1\r\nHost: localhost\r\nContent-Length: 117\r\n\r\n"
                    "{\"name\": \"Later\", \"command\": {\"address\": \"/api/x/lights/1/state\", \"method\": \"PUT\", "
@@ -584,22 +579,22 @@ static void testNotAvailable(uint16_t port)
               strstr(body, "\"time\":\"PT01:00:00\""),
           "GET /schedules/<id>: its command, name, status and time");
     body = testAsk("127.0.0.1", port, "DELETE /api/" TEST_KEY "/schedules/1 HTTP/1.1\r\nHost: localhost\r\n\r\n");
-    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":\"/schedules/1 deleted.\"}]"), "DELETE: legacy's answer");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":\"/schedules/1 deleted.\"}]"), "DELETE: deCONZ v2's answer");
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/sensors HTTP/1.1\r\nHost: localhost\r\n\r\n");
-    CHECK(testIs(body, "HTTP/1.1 200", "{}"), "no sensors: an empty object, as legacy's");
+    CHECK(testIs(body, "HTTP/1.1 200", "{}"), "no sensors: an empty object, as deCONZ v2's");
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/sensors/1 HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/sensors/1\",\"description\":\"resource, /sensors/1, not available\",\"type\":3}}]"),
           "a sensor not known: resource not available");
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/lights HTTP/1.1\r\nHost: localhost\r\n\r\n");
-    CHECK(testIs(body, "HTTP/1.1 200", "{}"), "no lights: an empty object, as legacy's");
+    CHECK(testIs(body, "HTTP/1.1 200", "{}"), "no lights: an empty object, as deCONZ v2's");
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/lights/1 HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/lights/1\",\"description\":\"resource, /lights/1, not available\",\"type\":3}}]"),
-          "a light not known: legacy's resource not available");
+          "a light not known: deCONZ v2's resource not available");
     body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/lights/1/state HTTP/1.1\r\nHost: localhost\r\n"
                                       "Content-Length: 11\r\n\r\n{\"on\":true}");
     CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/lights/1\","
                                       "\"description\":\"resource, /lights/1, not available\",\"type\":3}}]"),
-          "a state of a light not known: resource not available, of the light, as legacy's");
+          "a state of a light not known: resource not available, of the light, as deCONZ v2's");
     body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/lights/1 HTTP/1.1\r\nHost: localhost\r\n"
                                       "Content-Length: 15\r\n\r\n{\"name\":\"Desk\"}");
     CHECK(testIs(body, "HTTP/1.1 404", "[{\"error\":{\"address\":\"/lights/1\","
@@ -608,17 +603,17 @@ static void testNotAvailable(uint16_t port)
     body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/devices HTTP/1.1\r\nHost: localhost\r\nContent-Length: 2\r\n\r\n{}");
     CHECK(testIs(body, "HTTP/1.1 404",
                  "[{\"error\":{\"address\":\"/devices\",\"description\":\"method, PUT, not available for resource, /devices\",\"type\":4}}]"),
-          "a method a resource has not: legacy's method not available");
+          "a method a resource has not: deCONZ v2's method not available");
     body = testAsk("127.0.0.1", port, "OPTIONS /api/" TEST_KEY "/devices HTTP/1.1\r\nHost: localhost\r\nOrigin: http://phoscon\r\n\r\n");
     CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 &&
           strstr(s_reply, "Access-Control-Allow-Origin: http://phoscon\r\n") &&
           strstr(s_reply, "Access-Control-Allow-Methods: POST, GET, OPTIONS, PUT, DELETE\r\n") &&
           strstr(s_reply, "Access-Control-Allow-Headers: Authorization, Access-Control-Allow-Origin, Content-Type\r\n"),
-          "OPTIONS: legacy's preflight, the request's origin echoed");
+          "OPTIONS: deCONZ v2's preflight, the request's origin echoed");
 }
 
-/* PUT /config's permitjoin: with no network up here, its values checked
-   and then refused for the network; every other way of asking answered as legacy's. */
+/* PUT /config's permitjoin: with no network up here, its values checked and then refused
+   for the network; every other way of asking answered as deCONZ v2's. */
 static void testConfig(uint16_t port)
 {
     const char *body;
@@ -633,7 +628,7 @@ static void testConfig(uint16_t port)
     CHECK(testIs(body, "HTTP/1.1 400",
                  "[{\"error\":{\"address\":\"/config/permitjoin\","
                  "\"description\":\"invalid value, 300, for parameter, permitjoin\",\"type\":7}}]"),
-          "past 254, which one permit holds: invalid value, its text as legacy's");
+          "past 254, which one permit holds: invalid value, its text as deCONZ v2's");
     body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/config HTTP/1.1\r\nHost: localhost\r\n"
                                       "Content-Length: 20\r\n\r\n{\"permitjoin\": \"60\"}");
     CHECK(body && strncmp(s_reply, "HTTP/1.1 400", 12) == 0 && strstr(body, "\"type\":7"), "a string: invalid value");
@@ -648,7 +643,6 @@ static void testConfig(uint16_t port)
           "a path below it: resource not available");
 }
 
-/* A WebSocket's handshake on path: what came within a second, the head and any frames, in s_reply. */
 /* The store full, as answers to slow clients might leave it: 503, to ask again in a second;
    then with room again, the answer. */
 static void testStoreFull(uint16_t port)
@@ -668,6 +662,8 @@ static void testStoreFull(uint16_t port)
     CHECK(testIs(body, "HTTP/1.1 200", "[]"), "the object let go: the answer as before");
 }
 
+/* A WebSocket's handshake on path: what came within a second, or until a 101's frames hold
+   until, the head and any frames, in s_reply. */
 static void testUpgrade(uint16_t port, const char *path, const char *until)
 {
     char request[512];
@@ -728,14 +724,14 @@ static void testMerged(uint16_t port)
           "another method on its file's path: the API's, resource not available");
     body = testAsk("127.0.0.1", port, "OPTIONS / HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && strstr(s_reply, "Access-Control-Allow-Methods: "),
-          "OPTIONS on any path: legacy's preflight");
+          "OPTIONS on any path: deCONZ v2's preflight");
 
     testUpgrade(port, "/stats", "{\"page\":");
     CHECK(strncmp(s_reply, "HTTP/1.1 101", 12) == 0 && testFind(s_reply, sizeof(s_reply) - 1, "{\"page\":"),
           "a WebSocket on the page's path: its handler's, with its events");
     testUpgrade(port, "/", 0);
     CHECK(strncmp(s_reply, "HTTP/1.1 101", 12) == 0,
-          "one on any other path, / as Home Assistant opens it: legacy's event stream, no key needed");
+          "one on any other path, / as Home Assistant opens it: deCONZ v2's event stream, no key needed");
     testUpgrade(port, "/api/" TEST_KEY "/devices/requests", 0);
     CHECK(strncmp(s_reply, "HTTP/1.1 101", 12) == 0, "one on /devices/requests with its key: the requests' socket");
     testUpgrade(port, "/api/0000000000/devices/requests", 0);
@@ -746,7 +742,7 @@ static void testMerged(uint16_t port)
           "its path as a GET: resource not available, as no list of the open requests is built");
 }
 
-/* the legacy stream's socket: its frames' text payloads read for ms, each counted by what it
+/* deCONZ v2's stream's socket: its frames' text payloads read for ms, each counted by what it
    has, up to sizeof(text) octets kept */
 static uint32_t testStream(PlSocket *socket, uint32_t ms, char *text, uint32_t cap)
 {
@@ -826,7 +822,7 @@ static uint32_t testCount(const char *text, const char *needle)
     return count;
 }
 
-/* A virtual sensor made, written and deleted with a socket on legacy's stream: an event a
+/* A virtual sensor made, written and deleted with a socket on deCONZ v2's stream: an event a
    state set, a config one only for a change, none for a repeat, its deletion told; the
    events' own message never refused (sendsFailed). */
 static void testVirtualEvents(uint16_t port)
@@ -857,7 +853,7 @@ static void testVirtualEvents(uint16_t port)
         !testWait(&socket, PL_POLL_WRITE) || Pl_TcpConnected(&socket) != DC_OK ||
         Pl_TcpWrite(&socket, (const uint8_t *)request, (uint32_t)strlen(request), &sent) != DC_OK)
     {
-        CHECK(0, "a socket on legacy's stream");
+        CHECK(0, "a socket on deCONZ v2's stream");
         return;
     }
 
@@ -868,7 +864,7 @@ static void testVirtualEvents(uint16_t port)
         reply[have] = '\0';
     }
 
-    CHECK(strncmp(reply, "HTTP/1.1 101", 12) == 0, "a socket on legacy's stream");
+    CHECK(strncmp(reply, "HTTP/1.1 101", 12) == 0, "a socket on deCONZ v2's stream");
     (void)testStream(&socket, 300, events, sizeof(events));
 
     body = testAsk("127.0.0.1", port, "PUT /api/" TEST_KEY "/sensors/1/state HTTP/1.1\r\nHost: localhost\r\n"
@@ -892,7 +888,7 @@ static void testVirtualEvents(uint16_t port)
     CHECK(stats.sendsFailed == 0, "no message refused: the changes' own told after each call");
 }
 
-/* A schedule's command run as legacy runs it, through the REST API's routes: a timer of a
+/* A schedule's command run as deCONZ v2 runs it, through the REST API's routes: a timer of a
    second that sets a CLIP flag; then deleted, as it deletes itself. */
 static void testScheduleFires(uint16_t port)
 {
@@ -938,9 +934,9 @@ static void testScheduleFires(uint16_t port)
     CHECK(testIs(body, "HTTP/1.1 200", "{}"), "then deleted, as it deletes itself");
 }
 
-/* a CLIP flag made, its id */
 static unsigned testVirtual(uint16_t port, const char *name, const char *type);
 
+/* a CLIP flag made, its id */
 static unsigned testFlag(uint16_t port, const char *name)
 {
     return testVirtual(port, name, "CLIPGenericFlag");
@@ -973,7 +969,7 @@ static unsigned testVirtual(uint16_t port, const char *name, const char *type)
     return (unsigned)strtoul(at + 6, 0, 10);
 }
 
-/* A rule run as legacy runs it: when one CLIP flag turns true, its action sets another, after
+/* A rule run as deCONZ v2 runs it: when one CLIP flag turns true, its action sets another, after
    the call that set the first. */
 static void testRuleFires(uint16_t port)
 {
@@ -1000,7 +996,7 @@ static void testRuleFires(uint16_t port)
     CHECK(body && strncmp(s_reply, "HTTP/1.1 200", 12) == 0 && strstr(body, "\"lasttriggered\":\"none\"") &&
               strstr(body, "\"operator\":\"eq\",\"value\":\"true\"") && strstr(body, "\"owner\":\"" TEST_KEY "\"") &&
               strstr(body, "\"timestriggered\":0"),
-          "GET /rules/<id>: legacy's object, its owner the key that made it");
+          "GET /rules/<id>: deCONZ v2's object, its owner the key that made it");
     snprintf(request, sizeof(request),
              "PUT /api/" TEST_KEY "/sensors/%u/state HTTP/1.1\r\nHost: localhost\r\nContent-Length: 14\r\n\r\n"
              "{\"flag\": true}",
@@ -1020,7 +1016,7 @@ static void testRuleFires(uint16_t port)
     body = testAsk("127.0.0.1", port, "GET /api/" TEST_KEY "/rules/1 HTTP/1.1\r\nHost: localhost\r\n\r\n");
     CHECK(body && strstr(body, "\"timestriggered\":1"), "counted");
     body = testAsk("127.0.0.1", port, "DELETE /api/" TEST_KEY "/rules/1 HTTP/1.1\r\nHost: localhost\r\n\r\n");
-    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"id\":\"1\"}}]"), "DELETE /rules/<id>: legacy's answer");
+    CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"id\":\"1\"}}]"), "DELETE /rules/<id>: deCONZ v2's answer");
 }
 
 /* Phoscon's rule of a switch: buttonevent eq and lastupdated dx, so each press triggers, the
@@ -1168,7 +1164,7 @@ static void testGroups(uint16_t port)
               strstr(body, "\"lights\":[]") && strstr(body, "\"name\":\"Kitchen\"") &&
               strstr(body, "\"state\":{\"all_on\":false,\"any_on\":false}") &&
               strstr(body, "\"type\":\"Room\""),
-          "GET /groups/<id>: legacy's object, of no lights neither on");
+          "GET /groups/<id>: deCONZ v2's object, of no lights neither on");
     body = testCall(port, "PUT", "/groups/1", "{\"name\": \"Hall\"}");
     CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"/groups/1/name\":\"Hall\"}}]"), "PUT: renamed");
     body = testCall(port, "GET", "/groups", "");
@@ -1183,7 +1179,7 @@ static void testGroups(uint16_t port)
     CHECK(testIs(body, "HTTP/1.1 200", "{}"), "a deleted group not listed");
 }
 
-/* A socket on legacy's stream, its 101 read. */
+/* A socket on deCONZ v2's stream, its 101 read. */
 static int testLegacySocket(uint16_t port, PlSocket *socket)
 {
     static const char request[] = "GET / HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
@@ -1430,7 +1426,7 @@ static void testGraphics(uint16_t port)
     PlSocket other;
     uint32_t n;
 
-    CHECK(testLegacySocket(port, &asked) && testLegacySocket(port, &other), "two sockets on legacy's stream");
+    CHECK(testLegacySocket(port, &asked) && testLegacySocket(port, &other), "two sockets on deCONZ v2's stream");
     CHECK(testSendText(&asked, "{\"graphics\": true}"), "one asks for the graphic files' changes");
     U_thread_msleep(100);
 
@@ -1443,7 +1439,7 @@ static void testGraphics(uint16_t port)
     (void)testStream(&other, 200, quiet, sizeof(quiet));
     CHECK(strstr(events, "{\"e\":\"added\",\"hash\":\"") && strstr(events, "\"id\":\"plan/test\",\"r\":\"graphics\",\"t\":\"event\"}"),
           "the socket that asked told it was added");
-    CHECK(!strstr(quiet, "graphics"), "the other told nothing of it: legacy's clients never see it");
+    CHECK(!strstr(quiet, "graphics"), "the other told nothing of it: deCONZ v2's clients never see it");
 
     body = testCall(port, "GET", "/graphics", "");
     CHECK(body && strstr(body, "\"plan/test\":{\"hash\":\"") && strstr(body, "\"shipped\":false,\"size\":36,\"uploaded\":true"),
@@ -1514,7 +1510,7 @@ int main(int argc, char **argv)
 {
     uint16_t port;
 
-    CHECK(argc == 2 && testSeed(argv[1]), "a zll.db with legacy's auth table and a key");
+    CHECK(argc == 2 && testSeed(argv[1]), "a zll.db with deCONZ v2's auth table and a key");
 
     if (argc != 2)
         return Harness_Finish("integration.rest_actor");
@@ -1561,11 +1557,11 @@ int main(int argc, char **argv)
     DcLog_Shutdown();
     CHECK(!s_test.hasFailed, "every component starts and stops");
     CHECK(testGroupKept(argv[1], "0x0001", "Hall", "deleted"),
-          "the group's row as legacy writes it: its name, deleted");
+          "the group's row as deCONZ v2 writes it: its name, deleted");
     CHECK(testLinkKept(argv[1], "2", 1) && testLinkKept(argv[1], "5", 1) && testLinkKept(argv[1], "1", 0) &&
               testLinkKept(argv[1], "x", 1) && testLinkKept(argv[1], "4", 1),
           "the links made in their rows after the run, the deleted one's row deleted, the rows of id x and of no "
           "JSON left");
-    CHECK(testKeysKept(argv[1]) == 3, "the keys made, from this host and unlocked, are in the auth table after the run, beside legacy's");
+    CHECK(testKeysKept(argv[1]) == 3, "the keys made, from this host and unlocked, are in the auth table after the run, beside deCONZ v2's");
     return Harness_Finish("integration.rest_actor");
 }
