@@ -709,7 +709,7 @@ void ZclServer_Enroll(ZclServer *server, const ModelDevice *device, uint32_t now
         if (zone->state != ZCL_SERVER_ZONE_ENROLL)
             break;
 
-        /* fall through: the Enroll Response is due now */
+        /* fall through */
     case ZCL_SERVER_ZONE_ENROLL:
         if (zclServerZoneSend(server, device, ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_DISABLE_DEFAULT_RESPONSE,
                               ZCL_CMD_IAS_ZONE_ZONE_ENROLL_RESPONSE, enroll, sizeof(enroll)))
