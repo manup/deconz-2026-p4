@@ -391,35 +391,35 @@ uint32_t ZclCodec_ParseReportingConfig(const uint8_t *payload, uint32_t length, 
 static uint32_t zclCodecFixedLength(uint8_t type)
 {
     if (type >= ZCL_TYPE_DATA8 && type <= ZCL_TYPE_DATA64)
-        return (uint32_t)(type - 0x07);         /* data8 to data64 */
+        return (uint32_t)(type - 0x07);
 
     if (type == ZCL_TYPE_BOOLEAN)
-        return 1;                               /* boolean */
+        return 1;
 
     if ((type >= ZCL_TYPE_BITMAP8 && type <= ZCL_TYPE_BITMAP64) ||
         (type >= ZCL_TYPE_UINT8 && type <= ZCL_TYPE_UINT64) || (type >= ZCL_TYPE_INT8 && type <= ZCL_TYPE_INT64))
-        return (uint32_t)(type & 0x07) + 1;     /* bitmaps, unsigned and signed integers */
+        return (uint32_t)(type & 0x07) + 1;
 
     if (type == ZCL_TYPE_ENUM8 || type == ZCL_TYPE_ENUM16)
-        return (uint32_t)(type - 0x2f);         /* enum8, enum16 */
+        return (uint32_t)(type - 0x2f);
 
     if (type == ZCL_TYPE_SEMI_PRECISION)
         return 2;
 
     if (type == ZCL_TYPE_SINGLE_PRECISION || (type >= ZCL_TYPE_TIME_OF_DAY && type <= ZCL_TYPE_UTC_TIME))
-        return 4;                               /* single, time of day, date, UTC */
+        return 4;
 
     if (type == ZCL_TYPE_DOUBLE_PRECISION || type == ZCL_TYPE_IEEE_ADDRESS)
-        return 8;                               /* double, IEEE address */
+        return 8;
 
     if (type == ZCL_TYPE_CLUSTER_ID || type == ZCL_TYPE_ATTRIBUTE_ID)
-        return 2;                               /* cluster and attribute identifiers */
+        return 2;
 
     if (type == ZCL_TYPE_BACNET_OID)
-        return 4;                               /* BACnet OID */
+        return 4;
 
     if (type == ZCL_TYPE_SECURITY_KEY)
-        return 16;                              /* 128-bit security key */
+        return 16;
 
     return 0;
 }
@@ -455,7 +455,7 @@ uint32_t ZclCodec_ValueLength(uint8_t type, const uint8_t *value, uint32_t avail
     return length;
 }
 
-/* A type general.xml lists, which legacy's dataType() finds valid. */
+/* A type deCONZ v2's dataType() finds valid. */
 static int zclCodecIsListed(uint8_t type)
 {
     return type != ZCL_TYPE_NO_DATA &&
@@ -464,10 +464,6 @@ static int zclCodecIsListed(uint8_t type)
             type == ZCL_TYPE_STRUCTURE || type == ZCL_TYPE_SET || type == ZCL_TYPE_BAG);
 }
 
-/* The octets legacy's ZclAttribute::readFromStream takes of a value of type, of which
-   avail are there: the types of its knownDataType at general.xml's lengths, which are
-   Table 2-18's; an array the rest of the frame, up to 253 octets after its count, or
-   its header alone when it counts none, 0xffff or more than 32. 0 for one it refuses. */
 uint32_t ZclCodec_StreamLength(uint8_t type, const uint8_t *value, uint32_t avail)
 {
     uint32_t length = zclCodecFixedLength(type);
@@ -626,7 +622,7 @@ DcStatus ZclCodec_NextAttribute(const uint8_t *payload, uint32_t length, int isR
     return DC_OK;
 }
 
-/* legacy's U_utf8_codepoint over the octets: 1 when it takes them all, a lead's following
+/* deCONZ v2's U_utf8_codepoint over the octets: 1 when it takes them all, a lead's following
    octets needing only not to be 0, nothing but 0 past the end; *firstNul is the offset
    of the first 0 octet, length when there is none. */
 static int zclCodecLegacyUtf8(const uint8_t *octets, uint32_t length, uint32_t *firstNul)
@@ -688,8 +684,8 @@ static int zclCodecIsLatin1(const uint8_t *octets, uint32_t length)
     return 1;
 }
 
-/* Qt's QString::fromUtf8 and back, measured (test/fixtures/zcl): the well formed sequences
-   as they are; of an ill-formed one its first octet a U+FFFD, the next read again. */
+/* Qt's QString::fromUtf8 and back, measured: the well formed sequences as they are; of an
+   ill-formed one its first octet a U+FFFD, the next read again. */
 static void zclCodecPutUtf8(U_SStream *ss, const uint8_t *octets, uint32_t length)
 {
     DcStr text = DcStr_Make((const char *)octets, length);

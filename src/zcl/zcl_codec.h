@@ -25,7 +25,7 @@
 
 #define ZCL_CODEC_VALUE_MAX 64          /* Basic's strings are at most 32 octets */
 #define ZCL_CODEC_RECORD_MAX 8
-#define ZCL_CODEC_REPORTING_MAX 6       /* records in one reporting frame, legacy's MaxRecords */
+#define ZCL_CODEC_REPORTING_MAX 6       /* records in one reporting frame, deCONZ v2's MaxRecords */
 
 typedef struct ZclCodecHeader
 {
@@ -114,28 +114,26 @@ DcStatus ZclCodec_NextAttribute(const uint8_t *payload, uint32_t length, int isR
 /* A whole Read Attributes frame, client to server; its length, 0 when cap is too small. */
 uint32_t ZclCodec_ReadAttributes(uint8_t sequence, const uint16_t *ids, uint32_t count, uint8_t *out, uint32_t cap);
 
-/* A Read Attributes as legacy's ZCL_ReadAttributes sends one for an item's read (zcl.cpp):
-   default response disabled, manufacturer specific when mf is not 0; its length, 0 when
-   cap is too small. */
+/* A Read Attributes as deCONZ v2 sends one for an item's read: default response disabled,
+   manufacturer specific when mf is not 0; its length, 0 when cap is too small. */
 uint32_t ZclCodec_ReadItem(uint8_t sequence, uint16_t mf, const uint16_t *ids, uint32_t count, uint8_t *out,
                            uint32_t cap);
 
-/* A Write Attributes of one attribute as legacy's ZCL_WriteAttribute sends one for an
-   item's write (zcl.cpp): default response disabled, manufacturer specific when mf is
-   not 0; the value's octets as ZclCodec_EncodeInteger or _EncodeString give them; its
-   length, 0 when cap is too small. */
+/* A Write Attributes of one attribute as deCONZ v2 sends one for an item's write: default
+   response disabled, manufacturer specific when mf is not 0; the value's octets as
+   ZclCodec_EncodeInteger or _EncodeString give them; its length, 0 when cap is too small. */
 uint32_t ZclCodec_WriteAttribute(uint8_t sequence, uint16_t mf, uint16_t id, uint8_t type, const uint8_t *value,
                                  uint32_t length, uint8_t *out, uint32_t cap);
 
-/* A command's frame as legacy's ZCL_SendCommand writes one (zcl.cpp): frameControl as
-   given, the manufacturer's code after it when its bit is set, the sequence number, the
-   command and the payload; its length, 0 when cap is too small. */
+/* A command's frame: frameControl as given, the manufacturer's code after it when its bit
+   is set, the sequence number, the command and the payload; its length, 0 when cap is too
+   small. */
 uint32_t ZclCodec_Command(uint8_t frameControl, uint16_t mf, uint8_t sequence, uint8_t command,
                           const uint8_t *payload, uint32_t length, uint8_t *out, uint32_t cap);
 
 /* n as a value of type: the boolean, data, bitmap, unsigned and signed integer and
    enumeration types; its octets, 0 for another type or an n the type cannot hold, where
-   legacy's library would cut it to the type's width. */
+   deCONZ v2's library would cut it to the type's width. */
 uint32_t ZclCodec_EncodeInteger(uint8_t type, int64_t n, uint8_t *out, uint32_t cap);
 
 /* text as a character string (ZCL_TYPE_CHARACTER_STRING): its length octet and its octets;
@@ -147,21 +145,20 @@ uint32_t ZclCodec_EncodeString(const char *text, uint32_t length, uint8_t *out, 
    of id, DC_ERR_INVALID when cut short. */
 DcStatus ZclCodec_WriteStatus(const uint8_t *payload, uint32_t length, uint16_t id, uint8_t *status);
 
-/* The octets of a type's reportable change: legacy deCONZ's analog types (zcl.cpp), the
-   integers, the floats, time of day, date and UTC time; 0 for any other, which has none. */
+/* The octets of a type's reportable change: deCONZ v2's analog types, the integers, the
+   floats, time of day, date and UTC time; 0 for any other, which has none. */
 uint32_t ZclCodec_ChangeLength(uint8_t type);
 
 /* Whole frames, client to server, with no default response asked for and the
-   manufacturer's code when mf is not 0, as legacy sends them: a record each, at most
-   ZCL_CODEC_REPORTING_MAX; their length, 0 when cap is too small. */
+   manufacturer's code when mf is not 0: a record each, at most ZCL_CODEC_REPORTING_MAX;
+   their length, 0 when cap is too small. */
 uint32_t ZclCodec_ReadReportingConfig(uint8_t sequence, uint16_t mf, const uint16_t *ids, uint32_t count,
                                       uint8_t *out, uint32_t cap);
 uint32_t ZclCodec_ConfigureReporting(uint8_t sequence, uint16_t mf, const ZclCodecReporting *records,
                                      uint32_t count, uint8_t *out, uint32_t cap);
 
-/* The records of a Read Reporting Configuration Response's payload, as legacy's
-   ZCL_ParseReadReportConfigurationRsp reads them: up to max, the first cut short ending
-   the list; how many. */
+/* The records of a Read Reporting Configuration Response's payload, as deCONZ v2 reads
+   them: up to max, the first cut short ending the list; how many. */
 uint32_t ZclCodec_ParseReportingConfig(const uint8_t *payload, uint32_t length, ZclCodecReporting *out,
                                        uint32_t max);
 
@@ -174,37 +171,37 @@ DcStatus ZclCodec_ParseReadResponse(const uint8_t *payload, uint32_t length, Zcl
 /* The octets of a value of type at value, of which avail are there; 0 when the type's
    length is not known or the value does not fit avail. */
 uint32_t ZclCodec_ValueLength(uint8_t type, const uint8_t *value, uint32_t avail);
-/* The same as legacy's ZclAttribute::readFromStream takes a value: a character string of
+
+/* The same as deCONZ v2's ZclAttribute::readFromStream takes a value: a character string of
    at most ZCL_CODEC_STRING_READ_MAX octets, an array to the frame's end or 253 octets on,
-   none of the types it does not read (semi and double precision, time of day, date,
-   BACnet OID); 0 for those and for one cut short. */
+   its header alone when it counts none, 0xffff or more than 32; none of the types it does
+   not read (semi and double precision, time of day, date, BACnet OID); 0 for those and
+   for one cut short. */
 uint32_t ZclCodec_StreamLength(uint8_t type, const uint8_t *value, uint32_t avail);
 
-#define ZCL_CODEC_STRING_READ_MAX 120   /* legacy reads no character string longer */
+#define ZCL_CODEC_STRING_READ_MAX 120   /* deCONZ v2 reads no character string longer */
 #define ZCL_CODEC_TEXT_MAX (3 * ZCL_CODEC_STRING_READ_MAX + 1)
 
 /* A character string's octets, its length octet taken off, as the text a DDF script's
-   Attr.val holds in legacy deCONZ (zcl.cpp's readFromStream and toString, then
-   DJS_GetAttribute's qPrintable): trailing NULs dropped; text legacy's own UTF-8 walk
+   Attr.val holds in deCONZ v2: trailing NULs dropped; text deCONZ v2's own UTF-8 walk
    (U_utf8_codepoint) takes whole is UTF-8 as Qt's fromUtf8 makes it, U+FFFD for each
    ill-formed part, up to its first NUL; else, when every octet is a printable Latin-1
    one, Latin-1 made UTF-8, a no-break space a space and a soft hyphen a minus; else
    "0x" and the octets in hex. Into out, terminated: DC_ERR_INVALID for more than
-   ZCL_CODEC_STRING_READ_MAX octets, which legacy does not read, DC_ERR_NO_SPACE when
-   the text does not fit cap (ZCL_CODEC_TEXT_MAX always does). */
+   ZCL_CODEC_STRING_READ_MAX octets, DC_ERR_NO_SPACE when the text does not fit cap
+   (ZCL_CODEC_TEXT_MAX always does). */
 DcStatus ZclCodec_StringText(const uint8_t *octets, uint32_t length, char *out, uint32_t cap, uint32_t *written);
 
 #define ZCL_CODEC_OCTET_READ_MAX 255    /* what its length octet holds */
 #define ZCL_CODEC_OCTET_TEXT_MAX (3 * ZCL_CODEC_OCTET_READ_MAX + 1)
 
 /* An octet string's octets (type 0x41), its length octet taken off, as the text a DDF
-   script's Attr.val holds in legacy deCONZ (zcl.cpp's toString, then DJS_GetAttributeValue's
-   qPrintable): when legacy's U_sstream_is_valid_utf8 takes it, which walks it to its first
-   NUL and asks of a lead only that its following octets are there and not 0, UTF-8 as Qt's
-   fromUtf8 makes it up to that NUL; else "0x" and every octet in hex, trailing NULs
-   included; none, "". Into out, terminated: DC_ERR_INVALID for more than
-   ZCL_CODEC_OCTET_READ_MAX octets, DC_ERR_NO_SPACE when the text does not fit cap
-   (ZCL_CODEC_OCTET_TEXT_MAX always does). */
+   script's Attr.val holds in deCONZ v2: when deCONZ v2's U_sstream_is_valid_utf8 takes it,
+   which walks it to its first NUL and asks of a lead only that its following octets are
+   there and not 0, UTF-8 as Qt's fromUtf8 makes it up to that NUL; else "0x" and every
+   octet in hex, trailing NULs included; none, "". Into out, terminated: DC_ERR_INVALID
+   for more than ZCL_CODEC_OCTET_READ_MAX octets, DC_ERR_NO_SPACE when the text does not
+   fit cap (ZCL_CODEC_OCTET_TEXT_MAX always does). */
 DcStatus ZclCodec_OctetText(const uint8_t *octets, uint32_t length, char *out, uint32_t cap, uint32_t *written);
 
 /* A string record's text (ZclCodec_StringText) into out; 0 when it is no string or does
