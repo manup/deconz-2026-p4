@@ -16,8 +16,9 @@
 
 #include <stdint.h>
 #include "dc_str.h"
+#include "dc_sizes.h"
 
-#define MODEL_SCENE_MAX 128                 /* the scenes of every group */
+#define MODEL_SCENE_MAX DC_SIZES_SCENES     /* the scenes of every group */
 #define MODEL_SCENE_IDS 256                 /* a group's scene ids */
 #define MODEL_SCENE_LIGHTS_MAX 16
 #define MODEL_SCENE_NAME_MAX 32

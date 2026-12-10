@@ -26,8 +26,9 @@
 #include "sql.h"
 #include "dc_atom.h"
 #include "dc_str.h"
+#include "dc_sizes.h"
 
-#define MODEL_KEEP_DEVICE_MAX 64            /* the model's MODEL_DEVICE_MAX, which model.c checks */
+#define MODEL_KEEP_DEVICE_MAX DC_SIZES_DEVICES
 #define MODEL_KEEP_NAME_MAX DC_ATOM_LENGTH_MAX       /* a manufacturer's or a model's longest: an atom's */
 #define MODEL_KEEP_RULE_TEXT_MAX 4096       /* a rule's conditions as JSON */
 #define MODEL_KEEP_RULE_ADDRESS_MAX 128     /* a condition's address: a longer one names no sensor by its id */
@@ -41,7 +42,7 @@
 #define MODEL_KEEP_NODE_MAX 128                     /* the IEEE addresses the network's tables name */
 #define MODEL_KEEP_NODE_DESC ZDP_NODE_DESC_REQ  /* device_descriptors.type: deCONZ v2 keeps the request's cluster */
 #define MODEL_KEEP_SIMPLE_DESC ZDP_SIMPLE_DESC_REQ
-#define MODEL_KEEP_ITEM_MAX 2048            /* every kept device's item rows: the model's MODEL_ITEM_MAX */
+#define MODEL_KEEP_ITEM_MAX DC_SIZES_ITEMS  /* every kept device's item rows */
 #define MODEL_KEEP_ITEM_NAME_MAX 64         /* an item's name */
 #define MODEL_KEEP_ITEM_VALUE_MAX 128       /* its value as text: a String item's MODEL_ITEM_TEXT_MAX */
 #define MODEL_KEEP_ITEMS_WRITE_MAX 64       /* items one save writes; the rest the next */
@@ -155,8 +156,8 @@ typedef struct ModelKeptDevice
     int32_t pinY;
 } ModelKeptDevice;
 
-#define MODEL_KEEP_SCHEDULES_MAX 500         /* rows of schedules */
-#define MODEL_KEEP_SCHEDULES_POOL (128u * 1024u)    /* their JSON */
+#define MODEL_KEEP_SCHEDULES_MAX DC_SIZES_SCHEDULES
+#define MODEL_KEEP_SCHEDULES_POOL DC_SIZES_SCHEDULE_TEXT_BYTES
 
 /* schedules rows, each its id and its JSON, as they were written */
 typedef struct ModelKeptSchedules
@@ -219,8 +220,8 @@ typedef struct ModelKeptAlarm
     uint32_t dropped;                   /* rows beyond these, or too long */
 } ModelKeptAlarm;
 
-#define MODEL_KEEP_RULES_MAX 500             /* rows of rules */
-#define MODEL_KEEP_RULES_POOL (192u * 1024u)  /* their conditions and actions */
+#define MODEL_KEEP_RULES_MAX DC_SIZES_RULES
+#define MODEL_KEEP_RULES_POOL DC_SIZES_RULE_TEXT_BYTES
 
 /* A rules row as p4 reads it: every column but owner, which holds a key and is never read. */
 typedef struct ModelKeptRule

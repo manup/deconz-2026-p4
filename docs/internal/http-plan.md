@@ -78,7 +78,7 @@ What follows from it:
   owns a pool of body slots; a request message names the slot it lends, the rest actor
   writes the answer's JSON into it and gives it back with the answer, as `Store_Submit`
   lends a job. Two size classes, named constants: 32 slots of 16 KiB and 4 of 1 MiB,
-  4.5 MiB in all, within the memory budget (`docs/concepts/memory.md`). An answer that does not fit its
+  4.5 MiB in all, within the 64 MB configuration (`docs/concepts/memory.md`). An answer that does not fit its
   small slot is retried once in a large one; one that fits neither, or finds none free,
   is a 503 with deCONZ v2's error JSON, logged and counted. Never cut.
 - **The io thread polls**: `Pl_Poll` over the sockets with a 5 ms timeout, then drains
@@ -308,10 +308,9 @@ and "ok lets implement this in a feature branch".
 - **Two locks**, mutexes: writers one at a time, held from the room given to the commit;
   and a short one over the entries, held by every read of a piece. The http actor never
   writes, so never waits for a writer.
-- **Sizes**: 2 MiB by default, for one or two clients at once of a network of up to 350
+- **Sizes**: 2 MiB in the 64 MB configuration, for one or two clients at once of a network of up to 350
   devices, whose full state in deCONZ v2's shape is estimated at 0.5 to 1 MB (one device of
-  p4's `/devices` is 0.4 to 1.1 KB on the bench); a build may raise it
-  (`DECONZ_HTTP_STORE_BYTES`). An answer that does not fit is 503 with `Retry-After: 1`.
+  p4's `/devices` is 0.4 to 1.1 KB on the bench). An answer that does not fit is 503 with `Retry-After: 1`.
 - **In steps**, on a branch merged the same day: the store; bodies in pieces in the
   connection machine; answers in the store, the slots then holding requests' bodies and
   events only; events in the store, which takes the sockets' queues' place, and the slots

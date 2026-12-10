@@ -27,11 +27,12 @@
 #include "model_scene.h"
 #include "model_resourcelink.h"
 #include "dc_atom.h"
+#include "dc_sizes.h"
 
-#define MODEL_DEVICE_MAX 64
+#define MODEL_DEVICE_MAX DC_SIZES_DEVICES
 #define MODEL_ENDPOINT 0x01             /* the coordinator's own, which ZCL frames leave from */
-#define MODEL_RESOURCE_MAX 256          /* every device's sub-devices together */
-#define MODEL_ITEM_MAX 2048             /* their items */
+#define MODEL_RESOURCE_MAX DC_SIZES_RESOURCES  /* every device's sub-devices together */
+#define MODEL_ITEM_MAX DC_SIZES_ITEMS   /* their items */
 #define MODEL_CAPABILITY_RX_ON 0x08     /* the capability's receiver on when idle */
 #define MODEL_DEVICE_ITEM_MAX 16        /* the device's own items, a block each device slot */
 #define MODEL_CASCADE_MAX 4             /* the device's items its sub-devices read */

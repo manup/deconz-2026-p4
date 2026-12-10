@@ -21,15 +21,16 @@
 
 #include <stdint.h>
 #include "dc_status.h"
+#include "dc_sizes.h"
 #include "dc_str.h"
 #include "dc_text_pool.h"
 #include "dc_time.h"
 #include "json_parse.h"
 
-#define RULE_MAX 500
+#define RULE_MAX DC_SIZES_RULES
 #define RULE_CONDITIONS_MAX 8
 #define RULE_ACTIONS_MAX 8
-#define RULE_POOL_BYTES (192u * 1024u)      /* every rule's conditions and actions as JSON */
+#define RULE_POOL_BYTES DC_SIZES_RULE_TEXT_BYTES  /* every rule's conditions and actions as JSON */
 #define RULE_TEXT_MAX 4096u                 /* a rule's conditions, or its actions */
 #define RULE_BODY_MAX 512u                  /* an action's body as it is written */
 #define RULE_NAME_MAX 64                    /* deCONZ v2's MAX_RULE_NAME_LENGTH */

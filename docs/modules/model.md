@@ -20,7 +20,7 @@ The model has no thread or timer of its own and decides nothing. Every change to
 
 **model_virtual** holds the sensors of no device: the virtual sensors a client makes and the gateway's Daylight sensor, each with the items of its type's resource file.
 
-**model_resourcelink** holds the REST API's resource links: each one's id and its JSON, as deCONZ v2's resourcelinks table keeps it. A deleted link's id is not given again until the next start, and neither is the id of any row zll.db holds. A build sets how many links it keeps with `DECONZ_RESOURCELINKS_MAX`, 100 by default.
+**model_resourcelink** holds the REST API's resource links: each one's id and its JSON, as deCONZ v2's resourcelinks table keeps it. A deleted link's id is not given again until the next start, and neither is the id of any row zll.db holds. How many links it keeps is the memory configuration's.
 
 **model_neighbor** holds the routers' and the coordinator's neighbour tables, as their last read gave them: in memory only, each replaced whole.
 

@@ -135,7 +135,7 @@ or dropped over time (2026-11-28). Where to look:
 | actors, the store and zll.db, sockets and TLS, the options and their defaults | `docs/internal/architecture.md` §2, §4, §6, §7 |
 | the layers p4 grows into, what lands where | `docs/internal/layers-plan.md` |
 | the vendored libraries and extending them, style, naming, memory, text and atoms | `docs/internal/coding-rules.md` |
-| the memory budget | `docs/concepts/memory.md` |
+| the memory configurations | `docs/concepts/memory.md` |
 | simulated devices, fuzzing | `docs/internal/testing.md` |
 | the DDF interpreter | `docs/internal/ddf-js-survey.md`, `ddf-fixes.md` |
 | when a DDF is compiled, the DDF arena | `docs/internal/ddf-load-plan.md` |
@@ -451,7 +451,7 @@ updated with what it taught.
   a frame's MIC checks, so a window that advances is a fresh frame authenticated
   under the kept key.
 - The suites do not predict the runtime's memory on a stick: 943 936 bytes against
-  539 952. Within the memory budget (`docs/concepts/memory.md`) that is a sizing input, not a problem.
+  539 952. Within the memory configuration (`docs/concepts/memory.md`) that is a sizing input, not a problem.
 - A simulated device's descriptors are worth checking octet for octet against the real
   one's: the stack sets only the manufacturer code of the node descriptor, and a
   device that answered UNSUPPORTED_CLUSTER for clusters it advertises would mislead an

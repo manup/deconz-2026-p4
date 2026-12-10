@@ -28,12 +28,13 @@
    orders the two. */
 
 #include <stdint.h>
+#include "dc_sizes.h"
 #include "dc_status.h"
 #include "dc_str.h"
 
 #define DC_ATOM_LENGTH_MAX 255          /* a ZCL character string's */
-#define DC_ATOM_SLOTS 65536
-#define DC_ATOM_POOL_BYTES (1024 * 1024)
+#define DC_ATOM_SLOTS DC_SIZES_ATOM_SLOTS
+#define DC_ATOM_POOL_BYTES DC_SIZES_ATOM_POOL_BYTES
 
 typedef uint16_t DcAtom;
 

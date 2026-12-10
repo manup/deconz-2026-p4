@@ -17,7 +17,7 @@ from figure import MX, S2, S3, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/app/main.c', 'src/ddf/ddf_load.h', 'src/ddf/ddf_compile.c']
+PATHS = ['src/app/main.c', 'src/base/dc_sizes_64mb.h', 'src/ddf/ddf_load.h', 'src/ddf/ddf_compile.c']
 SYMBOLS = ['MAIN_DDF_ARENA_BYTES', 'DdfLoad_Device', 'DDF_LOAD_COMPILED', 'DDF_LOAD_FULL', 'Arena_Rewind']
 
 BX = MX
@@ -29,10 +29,10 @@ STEPS = [('generic items', 'at start-up', 0.20), ('DDF of a plug', 'its first de
 
 
 def arenaMiB():
-    with open(os.path.join(figure.ROOT, 'src/app/main.c')) as f:
-        m = re.search(r'#define MAIN_DDF_ARENA_BYTES \((\d+)u \* 1024 \* 1024\)', f.read())
+    with open(os.path.join(figure.ROOT, 'src/base/dc_sizes_64mb.h')) as f:
+        m = re.search(r'#define DC_SIZES_DDF_ARENA_BYTES \((\d+)u \* 1024 \* 1024\)', f.read())
     if not m:
-        raise SystemExit('memory-ddf: MAIN_DDF_ARENA_BYTES is no longer (n * 1024 * 1024)')
+        raise SystemExit('memory-ddf: DC_SIZES_DDF_ARENA_BYTES is no longer (n * 1024 * 1024)')
     return int(m.group(1))
 
 

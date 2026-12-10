@@ -6,13 +6,19 @@ Every byte the program uses is reserved as static storage when it starts. The co
 
 Data that crosses to another thread is copied into a message. Anything too big for a message is lent instead, and given back when the work is done.
 
+## Memory configurations
+
+A build is sized for one memory configuration, named by the RAM of the system it runs on: 32 MB, a board such as an ESP32-P4; 64 MB; 96 MB. The configuration sets the counts a network may reach (devices, groups, scenes, rules, schedules, resource links, API keys) and the large shares (the DDF arena, SQLite's heap, the runtime's memory, the HTTP answer store, the atoms). Every module takes its limits from it.
+
+`-DDECONZ_SYSTEM_RAM_MB=<n>` picks the configuration when the build is configured, 64 by default. Each configuration's sizes are in `src/base/dc_sizes_<n>mb.h`, and only those are numbers: what follows from them is derived. The 64 MB configuration is the one built so far.
+
 ## Memory sizes
 
-The map shows all of the program's static memory, drawn to scale, and who owns each part.
+The map shows all of the program's static memory in the 64 MB configuration, drawn to scale, and who owns each part.
 
 ![Two horizontal bars, drawn to scale. The top bar is all of src/'s static memory: the DDF arena, in amber, on the left, SQLite's hatched heap of the same size on the right, and a dashed segment between them, the rest, larger than either, opened up below. The lower bar shows the rest at its own scale, grouped by owner under brackets. The core thread's model and devices come first, with a thin amber sliver for the script scratch, and the table and reader of the DDFs it compiles. Next are the io thread's connections, its body slots, and the grey answer store. The runtime's queues and messages, in amber, and the atoms sit under a bracket for every thread. The start-up DDF index follows, and last comes everything else: net, rest, log and the smaller parts. Each segment is labelled with its size.](../images/memory-map.png)
 
-The DDF arena and SQLite's heap hold most of the memory. The DDF arena holds the DDFs devices asked for, each compiled once and then only read. SQLite's heap holds the database's pages. The shares the threads work in are small beside them. The whole application may take 32 MiB, and 64 MiB at most.
+The DDF arena and SQLite's heap hold most of the memory. The DDF arena holds the DDFs devices asked for, each compiled once and then only read. SQLite's heap holds the database's pages. The shares the threads work in are small beside them.
 
 ## Forms
 
@@ -57,7 +63,7 @@ The main shares report their size, use, peak and refusals to the web app's stats
 ## Rules
 
 - Reserve memory as static storage, sized by a constant. Never call `malloc`, and never put a large struct on the stack.
-- Size a new share from what fills it, with room to spare, and weigh it against the memory budget.
+- Size a new share from what fills it, with room to spare. If it grows with the network or matters to the budget, take its size from the memory configuration.
 - Memory for one piece of work comes from an arena. Take a mark before it and rewind on every way out.
 - Lend memory to another thread for one piece of work, and don't touch it until it is given back.
 - When a share is full, refuse the new work and count it. Never overwrite what is in use.

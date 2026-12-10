@@ -19,10 +19,9 @@
 #include "dc_str.h"
 #include "dc_text_pool.h"
 #include "json_parse.h"
+#include "dc_sizes.h"
 
-#ifndef MODEL_RESOURCELINKS_MAX
-#define MODEL_RESOURCELINKS_MAX 100         /* a build's DECONZ_RESOURCELINKS_MAX */
-#endif
+#define MODEL_RESOURCELINKS_MAX DC_SIZES_RESOURCELINKS
 #define MODEL_RESOURCELINK_TEXT_MAX 4096u   /* one link's JSON */
 #define MODEL_RESOURCELINK_POOL_BYTES (MODEL_RESOURCELINKS_MAX * 1280u)
 #define MODEL_RESOURCELINK_TOKENS (MODEL_RESOURCELINK_TEXT_MAX + 1u)  /* cj's tokens of a link's JSON: one an octet at most */

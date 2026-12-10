@@ -85,7 +85,7 @@ The other labels are `sim` (the network against simulated devices), `integration
 
 - **Sanitizers:** configure a second build with `-DDECONZ_SANITIZE=address` or `-DDECONZ_SANITIZE=thread`.
 - **Fuzzing:** `-DDECONZ_FUZZ=ON` builds libFuzzer targets and needs LLVM's own clang, not Apple's. Without it, the fuzz tests replay their saved inputs.
-- **Resource links:** `-DDECONZ_RESOURCELINKS_MAX=<n>` keeps at most `n` of them, deCONZ v2's 100 when not set.
+- **Memory configuration:** `-DDECONZ_SYSTEM_RAM_MB=<n>` builds the sizes for a system of `n` MB of RAM, 64 when not set ([Memory](docs/concepts/memory.md)).
 - **Web app:** `python3 -I test/tools/webapp_preview.py` serves the page with made-up devices on http://127.0.0.1:3701, without a build. Its controls work with the API key `PREVIEWKEY01`.
 
 ## Status

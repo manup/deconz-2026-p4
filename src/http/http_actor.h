@@ -24,6 +24,7 @@
 
 #include <stdint.h>
 #include "actor/plugin.h"
+#include "dc_sizes.h"
 #include "dc_status.h"
 #include "pl_net.h"
 #include "http_conn.h"
@@ -47,11 +48,7 @@
 #define HTTP_ACTOR_PIECE_BYTES 4096u        /* a connection's piece of an answer, copied out of the store */
 #define HTTP_ACTOR_FILES_AT_ONCE 2u         /* bodies going to files, held, streamed or at their handler */
 
-/* The store of the answers' bodies and the events: for 1 to 2 clients of a network of up to
-   350 devices; a build may set it larger (DECONZ_HTTP_STORE_BYTES). */
-#ifndef HTTP_ACTOR_STORE_BYTES
-#define HTTP_ACTOR_STORE_BYTES (2u * 1024 * 1024)
-#endif
+#define HTTP_ACTOR_STORE_BYTES DC_SIZES_HTTP_STORE_BYTES  /* the answers' bodies and the events */
 
 typedef struct HttpActorSite
 {

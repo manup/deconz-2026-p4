@@ -15,6 +15,7 @@
 #include "actor/service.h"
 #include "u_threads.h"
 #include "dc_mem.h"
+#include "dc_sizes.h"
 #include "pl.h"
 #include "dc_log.h"
 #include "u_threads.h"
@@ -60,7 +61,7 @@ typedef struct Process
 static Process s_process;
 static AppSetup s_setup;
 static uint64_t s_startMs;                      /* the clock at the start, the web app's t counts from it */
-#define MAIN_DDF_ARENA_BYTES (8u * 1024 * 1024)    /* the generic part and 150 DDFs of 50 KB, deCONZ v2's 90th percentile */
+#define MAIN_DDF_ARENA_BYTES DC_SIZES_DDF_ARENA_BYTES
 
 static DdfIndex s_ddf;
 static uint8_t s_atomPool[DC_ATOM_POOL_BYTES];

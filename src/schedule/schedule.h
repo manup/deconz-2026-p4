@@ -20,12 +20,13 @@
 
 #include <stdint.h>
 #include "dc_status.h"
+#include "dc_sizes.h"
 #include "dc_str.h"
 #include "dc_text_pool.h"
 #include "dc_time.h"
 
-#define SCHEDULE_MAX 500
-#define SCHEDULE_POOL_BYTES (128u * 1024u)  /* every schedule's JSON */
+#define SCHEDULE_MAX DC_SIZES_SCHEDULES
+#define SCHEDULE_POOL_BYTES DC_SIZES_SCHEDULE_TEXT_BYTES  /* every schedule's JSON */
 #define SCHEDULE_TEXT_MAX 2048u             /* one schedule's JSON */
 #define SCHEDULE_BODY_MAX 512u              /* a command's body as it is written */
 #define SCHEDULE_NAME_MAX 32

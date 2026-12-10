@@ -19,8 +19,9 @@
 #include "model_uid.h"
 #include "dc_atom.h"
 #include "dc_str.h"
+#include "dc_sizes.h"
 
-#define MODEL_GROUP_MAX 128
+#define MODEL_GROUP_MAX DC_SIZES_GROUPS
 #define MODEL_GROUP_AUTO_FIRST 20000
 #define MODEL_GROUP_AUTO_LAST 24999
 #define MODEL_GROUP_LIST_MAX 8              /* config/group's entries */

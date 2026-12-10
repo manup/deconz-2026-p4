@@ -17,9 +17,10 @@
    columns at 0. */
 
 #include <stdint.h>
+#include "dc_sizes.h"
 #include "dc_status.h"
 
-#define SQL_HEAP_BYTES (8 * 1024 * 1024)
+#define SQL_HEAP_BYTES DC_SIZES_SQL_HEAP_BYTES
 
 typedef struct SqlDb SqlDb;
 typedef struct SqlStatement SqlStatement;

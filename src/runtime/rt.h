@@ -20,10 +20,11 @@
 
 #include <stdint.h>
 #include "actor/plugin.h"
+#include "dc_sizes.h"
 #include "dc_status.h"
 
 /* What AM_Alloc hands out: the queues' rings and the message pool. */
-#define RT_MEMORY_BYTES (2 * 1024 * 1024)   /* main.c checks the queues and the pool fit */
+#define RT_MEMORY_BYTES DC_SIZES_RUNTIME_BYTES  /* main.c checks the queues and the pool fit */
 #define RT_THREAD_MAX 8
 
 typedef struct RtStats
