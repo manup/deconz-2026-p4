@@ -76,8 +76,8 @@ of `unit.json_write`; all made by throwaway programs outside the tree. `test/fix
 holds the snapshot p4 writes for `GET /stats` from fixed inputs, which `unit.stats_json`
 requires octet for octet and the page's own suite reads. **Tools** under `test/tools/` are not suites:
 `ddfscan` reads a DDF directory as deconz does and answers a match, for measuring the
-whole deCONZ v2 corpus; `webapp_preview.py` serves the web app's page with made-up values
-until p4 serves it, and `webapp_shoot.mjs` shoots a page in headless Chrome, light,
+whole deCONZ v2 corpus; `webapp_preview.py` serves the web app's page with made-up values,
+without an RCP or devices, and `webapp_shoot.mjs` shoots a page in headless Chrome, light,
 dark and at 375 px, each of its pages by its address.
 
 Planned, added with the milestone that needs them (`docs/internal/plan.md` §5.1):
