@@ -12,7 +12,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {clockOf, deviceControls, HOLD_MS, kelvinOf, percentOf, settle, subControls, valueOf} from '../js/controls.js';
 
-/* as GET …/commands lists them (ddf-commands.md §7) */
+/* as GET …/commands lists them */
 const light = {
     on: {params: {}, targets: ['state/on'], from: 'generic'},
     off: {params: {}, targets: ['state/on'], from: 'generic'},

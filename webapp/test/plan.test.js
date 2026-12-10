@@ -62,7 +62,7 @@ test('a file an instance names is asked for only by a name of the library\'s for
     assert.ok(!isGraphicName(''));
 });
 
-test('a change of legacy\'s stream, laid over what was heard', () => {
+test('a change of deCONZ v2\'s stream, laid over what was heard', () => {
     assert.deepEqual(changeOf({t: 'event', e: 'changed', r: 'sensors', id: '6', state: {presence: true}}),
                      {address: '/sensors/6', state: {presence: true}, config: null});
     assert.equal(changeOf({t: 'event', e: 'changed', r: 'groups', id: '1', state: {}}), null);

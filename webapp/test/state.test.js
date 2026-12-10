@@ -14,7 +14,7 @@ import {readFileSync} from 'node:fs';
 import {apply, apsTraffic, cellBytes, counterGroups, deviceRows, freshness, initial, memoryMap, regionRows, STALE_MS, TRAFFIC_WINDOW_MS,
         withLink} from '../js/state.js';
 
-/* What p4 writes, as unit.stats_json holds it octet for octet: the two sides agree. */
+/* What p4 writes, the fixture a C suite holds it to octet for octet: the two sides agree. */
 const fixture = JSON.parse(readFileSync(new URL('../../test/fixtures/webapp/snapshot.json', import.meta.url), 'utf8'));
 
 const stats = {

@@ -47,7 +47,7 @@ test('without a key nothing is asked', async () => {
     assert.equal(calls.length, 0);
 });
 
-test('a key kept is used; opening joining is PUT /config, a command POSTs legacy\'s list', async () => {
+test('a key kept is used; opening joining is PUT /config, a command POSTs deCONZ v2\'s list', async () => {
     const {fetch, calls} = fakeFetch([{status: 200, json: [{success: {'/config/permitjoin': 254}}]},
                                       {status: 200, json: [{success: {id: 7}}]}]);
     const api = createApi({fetch, storage: fakeStorage({[KEY_STORAGE]: 'ABCDEF0123'})});
@@ -74,7 +74,7 @@ test('unlocking the gateway is PUT /config unlock, as the Phoscon App does it', 
     assert.equal(calls[0].body, '{"unlock":60}');
 });
 
-test('an error is legacy\'s description; a key refused (403) is forgotten', async () => {
+test('an error is deCONZ v2\'s description; a key refused (403) is forgotten', async () => {
     const storage = fakeStorage({[KEY_STORAGE]: 'ABCDEF0123'});
     const {fetch} = fakeFetch([{status: 400, json: [{error: {address: '/config/permitjoin', type: 7,
                                                              description: 'invalid value, 300, for parameter, permitjoin'}}]},

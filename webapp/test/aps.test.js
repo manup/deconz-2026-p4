@@ -17,7 +17,7 @@ const ind = (at, src = '0x3b31') => ({at, cluster: '0x0006', dst: '0x0000', e: '
 const req = (at, dst = '0x3b31', ok = true) => ({at, cluster: '0x0006', dst, e: 'aps_req', ok, profile: '0x0104',
                                                  src: '0x0000', t: 'event'});
 
-test('the two events read; legacy\'s and anything else not', () => {
+test('the two events read; deCONZ v2\'s and anything else not', () => {
     assert.deepEqual(apsEventOf(ind(5)), {isRequest: false, at: 5, src: 0x3b31, dst: 0, isGroup: false, isOk: true, lqi: 200,
                                           cluster: 6});
     assert.equal(apsEventOf(req(5, '0x0001', false)).isOk, false);
