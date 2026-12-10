@@ -140,7 +140,6 @@ DcStatus Pl_Entropy(uint8_t *out, uint32_t len)
 
 #define PL_DATA_SUFFIX "/dresden-elektronik/deCONZ"
 
-/* out = a then b, within cap */
 static DcStatus plJoin(char *out, uint32_t cap, const char *a, const char *b)
 {
     size_t lenA = strlen(a);

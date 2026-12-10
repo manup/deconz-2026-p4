@@ -11,11 +11,9 @@
 #ifndef PL_H
 #define PL_H
 
-/* The platform layer: the only code that calls the operating system or the C
-   library. A target is chosen by the file the
-   build links: pl_posix.c (Linux, macOS, the BSDs) or pl_win32.c.
-
-   Threads are u_threads' (vendor/u_threads), not this layer's. */
+/* The platform layer: the only code that calls the operating system or the C library. A
+   target is chosen by the file the build links: pl_posix.c (Linux, macOS, the BSDs) or
+   pl_win32.c. Threads are u_threads', not this layer's. */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -52,13 +50,13 @@ DcStatus Pl_ProcessMemory(uint64_t *resident, uint64_t *residentPeak);
    none: DC_ERR_IO when it could not. */
 DcStatus Pl_Entropy(uint8_t *out, uint32_t len);
 
-/* The directory legacy deCONZ keeps its data in, zll.db among it, as it would find it:
+/* The directory deCONZ v2 keeps its data in, zll.db among it, as it would find it:
    on macOS ~/Library/Application Support/dresden-elektronik/deCONZ; on Linux the first
-   of legacy's three places under ~/.local/share that exists, else
+   of deCONZ v2's three places under ~/.local/share that exists, else
    $XDG_DATA_HOME (or ~/.local/share)/dresden-elektronik/deCONZ. DC_ERR_NO_SPACE when
    it does not fit cap with its terminator. */
 DcStatus Pl_DataDir(char *out, uint32_t cap);
-/* Where legacy deCONZ's own DDFs are installed: /usr/share/deCONZ/devices on Linux.
+/* Where deCONZ v2's own DDFs are installed: /usr/share/deCONZ/devices on Linux.
    DC_ERR_NOT_FOUND where that depends on where the application lies (macOS, Windows),
    which this program does not know: --ddf-root names it there. */
 DcStatus Pl_DdfRoot(char *out, uint32_t cap);
@@ -148,9 +146,9 @@ DcStatus Pl_FileOpenRegular(PlFile *file, const char *path, PlFileInfo *info);
    does not fit cap. */
 DcStatus Pl_FilePath(PlFile *file, char *out, uint32_t cap);
 
-/* Numbers for the DDF JavaScript, the C library's behind this layer
-   (pl_math.c, the same on every platform). Decimal text is read and written in the C
-   locale: this program never calls setlocale. */
+/* Numbers for the DDF JavaScript, the C library's behind this layer, the same on every
+   platform. Decimal text is read and written in the C locale: this program never calls
+   setlocale. */
 double Pl_Pow(double x, double y);
 double Pl_Log10(double x);
 double Pl_Atan(double x);

@@ -11,8 +11,7 @@
 #ifndef PL_NET_H
 #define PL_NET_H
 
-/* TCP and UDP sockets and the host's interfaces, the platform layer's own: pl_net_posix.c, or pl_net_win32.c,
-   which answers DC_ERR_UNSUPPORTED. deCONZ v2's n_tcp is the inspiration, not the code.
+/* TCP and UDP sockets and the host's interfaces, the platform layer's own.
 
    Every socket is non-blocking: an accept, a read or a write that would wait answers
    DC_ERR_WOULD_BLOCK, and Pl_Poll waits on many sockets at once, with a timeout, which is

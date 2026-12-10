@@ -8,8 +8,7 @@
  *
  */
 
-/* A stub, as pl_win32.c is, until a Windows toolchain is on the bench: every call
-   answers DC_ERR_UNSUPPORTED. */
+/* A stub, as pl_win32.c is: every call answers DC_ERR_UNSUPPORTED. */
 
 #include "pl_net.h"
 

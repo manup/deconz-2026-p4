@@ -8,9 +8,7 @@
  *
  */
 
-/* Windows is first tier, but this port is a stub until a Windows
-   toolchain is on the bench: every call answers DC_ERR_UNSUPPORTED or its neutral
-   value. */
+/* The Windows port, a stub: every call answers DC_ERR_UNSUPPORTED or its neutral value. */
 
 #include "pl.h"
 

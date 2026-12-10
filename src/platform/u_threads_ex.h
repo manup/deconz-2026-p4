@@ -11,8 +11,8 @@
 #ifndef U_THREADS_EX_H
 #define U_THREADS_EX_H
 
-/* Additions to u_threads (vendor/u_threads) this tree needs, in the library's own
-   conventions: U_ names, 1 for success; the library itself is not edited. */
+/* Additions to u_threads this tree needs, in the library's own conventions: U_ names, 1
+   for success. */
 
 #include "u_threads.h"
 
