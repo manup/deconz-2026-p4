@@ -11,18 +11,18 @@
 #ifndef API_PATH_H
 #define API_PATH_H
 
-/* Legacy's API paths: a path split as legacy splits a request's, and what it names for a method,
+/* The API's paths: a path split as deCONZ v2 splits a request's, and what it names for a method,
    for a client's call and a rule's or a schedule's action alike. Pure; views into the path. */
 
 #include <stdint.h>
 #include "dc_str.h"
 #include "http_parse.h"
 
-#define API_PATH_PARTS_MAX 7    /* after the resource: legacy's ten parts of a path, /api, its key and it */
+#define API_PATH_PARTS_MAX 7    /* after the resource: deCONZ v2's ten parts less /api, the key and it */
 
 typedef struct ApiPath
 {
-    int hasApi;                         /* under /api */
+    int hasApi;
     DcStr key;                          /* the API key after /api; empty for none */
     DcStr resource;                     /* lights, sensors, devices…; empty for none */
     DcStr address;                      /* the path from the resource's slash on, "/" for none */
@@ -66,7 +66,7 @@ typedef enum ApiRouteKind
 typedef struct ApiRoute
 {
     ApiRouteKind kind;
-    int isMethodKnown;                  /* PATCH as PUT where legacy takes it */
+    int isMethodKnown;                  /* PATCH as PUT where deCONZ v2 takes it */
     DcStr idText;                       /* the id as written; a sensor's may be its uniqueid */
     int hasId;                          /* idText an id, 0 to 65535 */
     uint16_t id;
@@ -76,12 +76,12 @@ typedef struct ApiRoute
     DcStr partText;                     /* an alarm system's op, or its device's uniqueid */
 } ApiRoute;
 
-/* /api/<key>/<resource>/… or a rule's /<resource>/…, empty parts skipped as legacy's split skips
-   them, a leading slash among them; 0 for more parts than it holds. */
+/* /api/<key>/<resource>/… or a rule's /<resource>/…, empty parts skipped as deCONZ v2's split
+   skips them, a leading slash among them; 0 for more parts than it holds. */
 int ApiPath_Parse(DcStr path, ApiPath *out);
 
 /* 0 when route names a light, a group, a scene, a rule, a schedule or a resource link by text that
-   is no id; an alarm system's write answers that itself, as deCONZ v2 answers it;
+   is no id (a light's uniqueid counts as one); an alarm system's write answers that itself;
    else 1. A scene's next or prev counts as an id for a recall only. */
 int ApiRoute_IsNamed(const ApiRoute *route);
 

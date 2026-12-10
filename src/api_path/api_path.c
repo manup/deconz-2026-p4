@@ -88,7 +88,7 @@ static int apiRouteHas(HttpMethod method, int isGet, HttpMethod a, HttpMethod b,
            method == c;
 }
 
-/* PUT, as legacy takes PATCH for it */
+/* PUT, or PATCH, which deCONZ v2 takes for it */
 static int apiRouteIsPut(HttpMethod method)
 {
     return method == HTTP_METHOD_PUT || method == HTTP_METHOD_PATCH;
@@ -175,7 +175,7 @@ static void apiRouteGroups(const DcStr *parts, uint32_t count, HttpMethod method
         apiRouteIs(out, API_ROUTE_GROUP,
                           apiRouteHas(method, 1, HTTP_METHOD_PUT, HTTP_METHOD_PATCH, HTTP_METHOD_DELETE));
 
-    /* legacy's All group is /groups/0 */
+    /* deCONZ v2's All group is /groups/0 */
     if (out->kind != API_ROUTE_NONE && count > 0)
         apiRouteId(parts, out);
 }
@@ -248,7 +248,6 @@ void ApiRoute_Of(const ApiPath *path, HttpMethod method, ApiRoute *out)
         apiRouteIs(out, API_ROUTE_CONFIG, apiRouteHas(method, 1, HTTP_METHOD_PUT, HTTP_METHOD_PATCH, 0));
 }
 
-/* the route's id, of a kind that takes one */
 static int apiRouteIdNamed(const ApiRoute *route)
 {
     switch (route->kind)
@@ -274,7 +273,6 @@ static int apiRouteIdNamed(const ApiRoute *route)
     }
 }
 
-/* a scene's id, or for a recall next or prev */
 static int apiRouteSceneNamed(const ApiRoute *route)
 {
     if (route->kind == API_ROUTE_SCENE_RECALL &&
