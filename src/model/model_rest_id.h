@@ -11,23 +11,19 @@
 #ifndef MODEL_REST_ID_H
 #define MODEL_REST_ID_H
 
-/* Legacy deCONZ's ids of its REST resources, /lights/<id> and /sensors/<id>, as its tables of
-   zll.db keep them, pure; the caller's struct. A table holds one kind.
-
-   A light or a sensor is a sub-device whose DDF says restapi /lights or /sensors. Its id is
-   its row's, found by its uniqueid; one with no row gets an id no row holds, every row
-   counted, a deleted one's too, drawn as legacy draws it for its kind, and that id is
-   written in a new row. Its name is its row's, else legacy's "<type> <id>". */
+/* The ids of /lights/<id> and /sensors/<id>, a table each, as zll.db's rows keep them. An id
+   is its row's, found by its uniqueid; one with no row gets an id no row holds, a deleted
+   one's too, written in a new row. Pure; the caller's struct. */
 
 #include <stdint.h>
 #include "dc_str.h"
 
 #define MODEL_REST_ID_MAX 512               /* lights or sensors known: kept rows and new ones */
 #define MODEL_REST_ID_LIMIT 1024            /* ids drawn are below it; a kept one beyond is counted */
-#define MODEL_REST_GROUPS_MAX 16            /* a light's groups: the ZCL group table a light commonly has */
-#define MODEL_REST_NAME_MAX 32              /* legacy's longest name of a light or a sensor (REST's limit) */
+#define MODEL_REST_GROUPS_MAX 16            /* a light's groups */
+#define MODEL_REST_NAME_MAX 32              /* the longest name of a light or a sensor, the REST API's */
 
-/* The resource an address of legacy's REST API names. */
+/* The resource a REST address names. */
 typedef enum ModelRestKind
 {
     MODEL_REST_KIND_NONE = 0,
@@ -36,22 +32,20 @@ typedef enum ModelRestKind
     MODEL_REST_KIND_GROUPS = 3
 } ModelRestKind;
 
-/* /sensors/<id>/<item>, /lights/… or /groups/…, as legacy's rules and its getFreeSensorId read one. */
+/* /sensors/<id>/<item>, /lights/… or /groups/…, as a rule names one. */
 typedef struct ModelRestAddress
 {
     uint8_t kind;                           /* ModelRestKind */
     uint16_t id;                            /* 0: a uniqueid in its place */
-    DcStr uniqueId;                         /* a sensor's or a light's in place of its id, as legacy's
-                                               getSensorNodeForId takes one */
+    DcStr uniqueId;                         /* a sensor's or a light's in place of its id */
     DcStr item;                             /* all after the id and its slash; empty without them */
 } ModelRestAddress;
 
 /* How a new id is drawn. */
 typedef enum ModelRestIdDraw
 {
-    MODEL_REST_ID_LOWEST_FREE = 0,          /* the lowest from 1 that no row holds: legacy's getFreeLightId */
-    MODEL_REST_ID_AFTER_LARGEST = 1         /* from the largest held below 1000 upwards, a gap never filled:
-                                               legacy's getFreeSensorId, 1000 its old Daylight sensor's */
+    MODEL_REST_ID_LOWEST_FREE = 0,          /* the lowest from 1 that no row holds */
+    MODEL_REST_ID_AFTER_LARGEST = 1         /* from the largest held below 1000 upwards, a gap never filled */
 } ModelRestIdDraw;
 
 /* A light or a sensor as its uniqueid names it, its id and its name. */
@@ -106,9 +100,9 @@ void ModelRestIds_Forget(ModelRestIds *ids, uint16_t id);
 /* The entry of an id; 0 for none. */
 const ModelRestId *ModelRestIds_ById(const ModelRestIds *ids, uint16_t id);
 
-#define MODEL_REST_UNIQUEID_MIN 26    /* legacy's MIN_UNIQUEID_LENGTH: a path's id this long is a uniqueid */
+#define MODEL_REST_UNIQUEID_MIN 26    /* a path's id this long is a uniqueid */
 
-/* An id as legacy's paths name one: 1 and *id for its decimal text, 0 alone or of no leading
+/* An id as a path names one: 1 and *id for its decimal text, 0 alone or of no leading
    zero, 65535 at most; 0 for any other text, *id left. */
 int ModelRestId_Parse(DcStr text, uint16_t *id);
 

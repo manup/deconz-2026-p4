@@ -17,7 +17,7 @@
 #define MODEL_KEEP_MAC_LEN (MODEL_UID_MAC_MAX - 1)
 #define MODEL_KEEP_BLOB_MAX 160             /* a simple descriptor of ZDP_CODEC_CLUSTER_MAX clusters each way */
 
-/* legacy's database.cpp, as it creates them; the stored schema of a zll.db it made */
+/* deCONZ v2's tables as it creates them: the stored schema of a zll.db it made */
 static const char s_schema[] =
     "CREATE TABLE IF NOT EXISTS devices (id INTEGER PRIMARY KEY, mac TEXT UNIQUE, timestamp INTEGER NOT NULL, nwk INTEGER);"
     "CREATE TABLE IF NOT EXISTS device_descriptors ( id INTEGER PRIMARY KEY, device_id INTEGER REFERENCES devices(id) "
@@ -205,8 +205,8 @@ int ModelKeepInner_HasTable(SqlDb *db, const char *name)
     return step == SQL_STEP_ROW;
 }
 
-/* Its sub-devices' items, as legacy's DB_LoadSubDeviceItems reads them: each row's value as
-   text and its time, a sub-device by its uniqueid. A row that does not fit is counted. */
+/* Its sub-devices' items: each row's value as text and its time, a sub-device by its
+   uniqueid. A row that does not fit is counted. */
 static DcStatus modelKeepReadItems(SqlDb *db, ModelKept *kept, ModelKeptDevice *device, const char *mac)
 {
     char pattern[MODEL_KEEP_MAC_LEN + 3];
@@ -269,10 +269,9 @@ static DcStatus modelKeepReadItems(SqlDb *db, ModelKept *kept, ModelKeptDevice *
     return DC_OK;
 }
 
-/* Its OTA version and IAS zone type where dev_resource_items has none, as legacy's
-   DEV_InitDeviceBasic loads them from zcl_values with DB_LoadZclValue: of any endpoint,
-   the last row's, none when that is 0; a row that is no integer fails the load. A file
-   without the table has none. */
+/* Its OTA version and IAS zone type from zcl_values where dev_resource_items has none: of
+   any endpoint, the last row's; none when a row is no integer. A file without the table has
+   none. */
 static DcStatus modelKeepReadZclValues(SqlDb *db, ModelKeptDevice *device, int64_t id)
 {
     SqlStatement *statement;
@@ -318,8 +317,8 @@ static DcStatus modelKeepReadZclValues(SqlDb *db, ModelKeptDevice *device, int64
     return DC_OK;
 }
 
-/* The device's own attr/otaversion and attr/zonetype, as p4 keeps them in legacy's table of
-   a device's own items: a value in decimal; one that is no integer is none. */
+/* The device's own attr/otaversion and attr/zonetype from dev_resource_items: a value in
+   decimal; one that is no integer is none. */
 static DcStatus modelKeepReadDeviceItems(SqlDb *db, ModelKeptDevice *device, int64_t id)
 {
     SqlStatement *statement;
@@ -444,8 +443,8 @@ static DcStatus modelKeepReadPin(SqlDb *db, int64_t id, uint8_t *isPinned, int32
 }
 
 /* The coordinator's place on the map: the device_gui row with p4's bit of the devices row of
-   the network's own IEEE address, net_network's (net_state_db.h), so an older stick's row is
-   never taken for it; none while the network keeps no address. */
+   the network's own IEEE address, net_network's, so an older stick's row is never taken for
+   it; none while the network keeps no address. */
 static DcStatus modelKeepReadCoordinatorPin(SqlDb *db, ModelKept *kept)
 {
     char mac[MODEL_KEEP_MAC_LEN + 1];
@@ -502,8 +501,8 @@ static DcStatus modelKeepReadCoordinatorPin(SqlDb *db, ModelKept *kept)
     return DC_OK;
 }
 
-/* Its manufacturer and model as legacy keeps them: its sub-devices' items, else the
-   older tables of lights and sensors, each row by a uniqueid that starts with the mac. */
+/* Its manufacturer and model: its sub-devices' items, else the older tables of lights and
+   sensors, each row by a uniqueid that starts with the mac. */
 static DcStatus modelKeepReadStrings(SqlDb *db, ModelKeptDevice *device, const char *mac)
 {
     char pattern[MODEL_KEEP_MAC_LEN + 3];
@@ -589,8 +588,7 @@ static DcStatus modelKeepReadConfigGroups(SqlDb *db, ModelKept *kept, ModelKeptD
     return DC_OK;
 }
 
-/* 1 when nodes has the columns a light's row is read and written by: legacy's older versions
-   made it without them and add them themselves, which p4 leaves to them. */
+/* 1 when nodes has the columns a light's row is read and written by. */
 static int modelKeepHasLightColumns(SqlDb *db)
 {
     SqlStatement *statement;
@@ -604,8 +602,8 @@ static int modelKeepHasLightColumns(SqlDb *db)
     return 1;
 }
 
-/* legacy's lights, nodes (model_rest_id.h): every row's id, whatever its state, never drawn
-   again; a row not deleted kept with its name, by its uniqueid. */
+/* The lights of nodes: every row's id, whatever its state, never drawn again; a row not
+   deleted kept with its name, by its uniqueid. */
 static DcStatus modelKeepReadLights(SqlDb *db, ModelKept *kept)
 {
     char groups[MODEL_REST_GROUPS_MAX * 6 + 1];
@@ -656,7 +654,7 @@ static DcStatus modelKeepReadLights(SqlDb *db, ModelKept *kept)
             ModelRestIds_Keep(&kept->lights, ieee, endpoint, hasCluster, cluster, (uint16_t)id,
                               DcStr_Make(name, length)))
         {
-            /* its groups, decimal ids as legacy's saveDb lists them */
+            /* its groups, decimal ids */
             length = Sql_ColumnText(statement, 4, groups, sizeof(groups));
 
             if (length < sizeof(groups))
@@ -834,7 +832,7 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
     return status;
 }
 
-/* legacy's pushDeviceDb: a row inserted with the clock's time, else only its address updated */
+/* a row inserted with the clock's time, else only its address updated */
 static DcStatus modelKeepWriteRow(SqlDb *db, const char *mac, uint16_t networkAddress)
 {
     SqlStatement *statement;
@@ -860,7 +858,7 @@ static DcStatus modelKeepWriteRow(SqlDb *db, const char *mac, uint16_t networkAd
     return ModelKeepInner_StepDone(statement);
 }
 
-/* legacy's pushZdpDescriptorDb: nothing when the row holds the same, else updated in place, else inserted */
+/* nothing when the row holds the same, else updated in place, else inserted */
 static DcStatus modelKeepWriteDescriptor(SqlDb *db, const char *mac, uint32_t endpoint, uint32_t type,
                                          const uint8_t *data, uint32_t length)
 {
@@ -896,7 +894,7 @@ static DcStatus modelKeepWriteDescriptor(SqlDb *db, const char *mac, uint32_t en
 }
 
 /* An item of the device's own, as a row of dev_resource_items: its value in decimal, its
-   time in milliseconds as legacy's DB_StoreDeviceItem writes it; none when it holds the same. */
+   time in milliseconds; none when it holds the same. */
 static DcStatus modelKeepWriteDeviceItem(SqlDb *db, const char *mac, const char *item, int64_t value)
 {
     SqlStatement *statement;
@@ -919,8 +917,8 @@ static DcStatus modelKeepWriteDeviceItem(SqlDb *db, const char *mac, const char 
     return ModelKeepInner_StepDone(statement);
 }
 
-/* A value of the device's as legacy's DB_StoreZclValue writes one: a row inserted when the
-   last of its endpoint, cluster and attribute holds another, never updated. */
+/* A value of the device's in zcl_values: a row inserted when the last of its endpoint,
+   cluster and attribute holds another, never updated. */
 static DcStatus modelKeepWriteZclValue(SqlDb *db, const char *mac, uint32_t endpoint, uint32_t cluster,
                                        uint32_t attribute, int64_t data)
 {
@@ -942,9 +940,9 @@ static DcStatus modelKeepWriteZclValue(SqlDb *db, const char *mac, uint32_t endp
     return ModelKeepInner_StepDone(statement);
 }
 
-/* Its device_gui row: inserted where it has none, as legacy's load joins by it, at 0, 0
-   unless placed; else p4's bit set or cleared, and the coordinates only of a place, so a
-   row of legacy's GUI keeps its own; written only when that changes something. */
+/* Its device_gui row: inserted where it has none, at 0, 0 unless placed; else p4's bit set
+   or cleared, and the coordinates only of a place; written only when that changes
+   something. */
 static DcStatus modelKeepWritePin(SqlDb *db, const char *mac, int isPinned, int32_t x, int32_t y)
 {
     SqlStatement *statement;
@@ -975,7 +973,6 @@ static DcStatus modelKeepWritePin(SqlDb *db, const char *mac, int isPinned, int3
     return ModelKeepInner_StepDone(statement);
 }
 
-/* legacy's sub-device row, then an item of it, written only when its value changed, source "dev" */
 static DcStatus modelKeepWriteSub(SqlDb *db, const char *mac, const char *uniqueId)
 {
     SqlStatement *statement;
@@ -991,9 +988,8 @@ static DcStatus modelKeepWriteSub(SqlDb *db, const char *mac, const char *unique
     return ModelKeepInner_StepDone(statement);
 }
 
-/* A light's nodes row as deCONZ v2's saveDb writes one, where none is or where a deleted one
-   is: one there is never replaced, as deCONZ v2 keeps more in it than p4 does (ritems), but
-   its name made the light's and its groups updated. */
+/* A light's nodes row, where none is or where a deleted one is: one there is never replaced,
+   but its name made the light's and its groups updated. */
 static DcStatus modelKeepWriteLight(SqlDb *db, const ModelKeptDevice *device, const ModelRestId *light)
 {
     char groups[MODEL_REST_GROUPS_MAX * 6 + 1];
@@ -1031,7 +1027,7 @@ static DcStatus modelKeepWriteLight(SqlDb *db, const ModelKeptDevice *device, co
     if (ModelKeepInner_StepDone(statement) != DC_OK)
         return DC_ERR_IO;
 
-    /* its name, a client's rename, which deCONZ v2 reads back from this row alone */
+    /* its name, a client's rename */
     if (name[0] != '\0')
     {
         if (Sql_Prepare(db, "UPDATE nodes SET name = ?2 WHERE mac = ?1 AND name IS NOT ?2", &statement) != DC_OK)
@@ -1044,8 +1040,7 @@ static DcStatus modelKeepWriteLight(SqlDb *db, const ModelKeptDevice *device, co
             return DC_ERR_IO;
     }
 
-    /* its groups, decimal ids as legacy's saveDb lists them, only when they changed in this run:
-       a row's own the light did not change is never rewritten */
+    /* its groups, decimal ids, only when they changed in this run */
     if (!light->isGroupsChanged)
         return DC_OK;
 
@@ -1067,6 +1062,7 @@ static DcStatus modelKeepWriteLight(SqlDb *db, const ModelKeptDevice *device, co
     return ModelKeepInner_StepDone(statement);
 }
 
+/* An item of a sub-device, written only when its value changed, an empty one never. */
 static DcStatus modelKeepWriteItem(SqlDb *db, const char *uniqueId, const char *item, const char *value)
 {
     SqlStatement *statement;
@@ -1115,7 +1111,7 @@ DcStatus ModelKeep_WriteItems(SqlDb *db, const ModelKeptItems *items)
         status = ModelKeepInner_StepDone(statement);
     }
 
-    /* the device's own cascaded items, a row each, its time in milliseconds as legacy's are */
+    /* the device's own cascaded items, a row each, its time in milliseconds */
     ModelUid_Mac(items->ieee, mac);
 
     for (i = 0; i < items->ownCount && status == DC_OK; i++)
@@ -1184,7 +1180,7 @@ DcStatus ModelKeep_Delete(SqlDb *db, uint64_t ieee)
         status = ModelKeepInner_StepDone(statement);
     }
 
-    /* its sensors' rows, as deleteDeviceDb's DELETE FROM sensors WHERE uniqueid LIKE '<mac>%' */
+    /* its sensors' rows */
     if (status == DC_OK && ModelKeepInner_HasSensorColumns(db, 0))
     {
         if (Sql_Prepare(db, "DELETE FROM sensors WHERE uniqueid LIKE ?1", &statement) != DC_OK)
@@ -1254,11 +1250,11 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device)
             status = ModelKeepInner_WriteSensor(db, device, &device->restIds[i]);
     }
 
-    /* only a value read in this run, and none of 0, which legacy's load takes for none */
+    /* only a value read in this run, and none of 0, which deCONZ v2's load takes for none */
     if (status == DC_OK && device->zoneTypeEndpoint != 0 && device->zoneType != 0)
         status = modelKeepWriteDeviceItem(db, mac, "attr/zonetype", device->zoneType);
 
-    /* in zcl_values too, legacy's only place for them, while a switch back to it is kept */
+    /* in zcl_values too, deCONZ v2's only place for them */
     if (status == DC_OK && device->zoneTypeEndpoint != 0 && device->zoneType != 0)
         status = modelKeepWriteZclValue(db, mac, device->zoneTypeEndpoint, ZCL_CLUSTER_IAS_ZONE,
                                         ZCL_ATTR_IAS_ZONE_ZONE_TYPE, device->zoneType);
@@ -1266,7 +1262,7 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device)
     if (status == DC_OK && device->otaVersionEndpoint != 0 && device->otaVersion != 0)
         status = modelKeepWriteDeviceItem(db, mac, "attr/otaversion", device->otaVersion);
 
-    /* in zcl_values too, legacy's only place for them, while a switch back to it is kept */
+    /* in zcl_values too, deCONZ v2's only place for them */
     if (status == DC_OK && device->otaVersionEndpoint != 0 && device->otaVersion != 0)
         status = modelKeepWriteZclValue(db, mac, device->otaVersionEndpoint, ZCL_CLUSTER_OTA_UPGRADE,
                                         ZCL_ATTR_OTA_CURRENT_FILE_VERSION, device->otaVersion);

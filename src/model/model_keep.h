@@ -11,53 +11,8 @@
 #ifndef MODEL_KEEP_H
 #define MODEL_KEEP_H
 
-/* What keeps the model's devices between runs: legacy deCONZ's own tables of zll.db, as
-   its database.cpp writes them, so that legacy reads p4's rows as its own and p4 those
-   legacy left (zll.db is extended, never migrated). Run on the store's thread (store.h).
-
-   - devices: a device by its mac ("00:21:2e:ff:ff:0e:21:2e") and network address; the
-     row is inserted with the time of SQLite's clock, and only its address updated after.
-   - device_descriptors: the node descriptor (endpoint 0, type 0x0002) and each simple
-     descriptor (its endpoint, type 0x0004), raw, as the responses carry them after
-     their length; a row is updated in place, or inserted when there is none, as
-     legacy's pushZdpDescriptorDb does, and left alone when it holds the same.
-   - sub_devices and resource_items: each sub-device by its uniqueid, and its
-     attr/manufacturername and attr/modelid, the items a device is matched by, and its
-     config/group (model_group.h); and every item of its that the model holds, as legacy
-     keeps them (ModelKeep_WriteItems), read back with the device.
-   - nodes: legacy's lights, a row each by its uniqueid (model_rest_id.h): every row's id read,
-     so that no id is drawn twice, and a row not deleted read with its name; a row written
-     for a light that has none, as legacy's saveDb writes one (state "normal", its
-     endpoint, manufacturer and model), never one that is there replaced.
-   - groups: the groups allocated for a device's config/group, a row as legacy's
-     saveDb writes one (gid "0x4E20", state "normal", type "LightGroup", class
-     "Other", its uniqueid and name), its other columns left empty; a row there
-     already is not touched but for its uniqueid, put right as legacy does.
-   - the network's own tables, net_child and net_keypair (net_state_db.h): only the
-     IEEE addresses of the nodes they name, read and never written here, so that a node
-     the network keeps, a child or a device with a link key of its own, counts as
-     known though no devices row names it; and net_network's ieee, the network's own
-     address. No key column is read.
-   - dev_resource_items: the device's own items, attr/otaversion and attr/zonetype, which
-     its matchexprs read (ddf_index.h), a row each, written when one was read in the run;
-     and its own cascaded ones, attr/lastseen, attr/lastannounced and attr/swversion, which
-     its sub-devices read, with the items' saves.
-   - device_gui: legacy's GUI's place of each node, scene_x and scene_y, which its load
-     joins the devices by. p4 keeps a node's place on the web app's map there, marked
-     by a bit of flags of its own (MODEL_KEEP_GUI_PINNED), which legacy neither reads
-     nor keeps: its GUI moving the node writes the row again with flags 0, and the node is
-     placed by the map again. A row without the bit is read as no place. A device kept
-     gets a row where it has none, at 0, 0, as legacy's load needs one. The coordinator's
-     place is its own devices row's, of network address 0, as legacy writes it, read by
-     the network's own IEEE address, net_network's.
-   - zcl_values: the same two as legacy keeps them, read as its DEV_InitDeviceBasic reads
-     them where dev_resource_items has none, and written as its DB_StoreZclValue writes
-     them, so that legacy finds them too.
-
-   A device is read back with what it needs to be matched and bound without an
-   interview: its descriptors, its manufacturer and model (from its sub-devices' items,
-   else legacy's older nodes and sensors tables). The coordinator's own row, of network
-   address 0, is not a device of the model. */
+/* What keeps the model's devices between runs, in deCONZ v2's own tables of zll.db, so that
+   each reads the other's rows (zll.db is extended, never migrated). Run on the store's thread. */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -74,20 +29,20 @@
 
 #define MODEL_KEEP_DEVICE_MAX 64            /* the model's MODEL_DEVICE_MAX, which model.c checks */
 #define MODEL_KEEP_NAME_MAX DC_ATOM_LENGTH_MAX       /* a manufacturer's or a model's longest: an atom's */
-#define MODEL_KEEP_RULE_TEXT_MAX 4096       /* a rule's conditions as JSON: 8 of them, legacy's limit */
+#define MODEL_KEEP_RULE_TEXT_MAX 4096       /* a rule's conditions as JSON */
 #define MODEL_KEEP_RULE_ADDRESS_MAX 128     /* a condition's address: a longer one names no sensor by its id */
-#define MODEL_KEEP_RULE_TOKENS 128          /* their JSON's tokens: 8 conditions of 3 members */
+#define MODEL_KEEP_RULE_TOKENS 128          /* their JSON's tokens */
 #define MODEL_KEEP_VIRTUAL_KEY_MAX 32       /* a virtual sensor's item's key, its name without its prefix */
 #define MODEL_KEEP_VIRTUAL_VALUE_MAX 80     /* its value as JSON */
 #define MODEL_KEEP_VIRTUAL_JSON_MAX 512    /* a virtual sensor's state or config as JSON */
 #define MODEL_KEEP_TYPE_MAX 32              /* a sub-device's type, which a sensors row holds */
-#define MODEL_KEEP_SUB_MAX 16               /* a device's sub-devices: one DDF has 12 */
+#define MODEL_KEEP_SUB_MAX 16               /* a device's sub-devices */
 #define MODEL_KEEP_GROUPS_MAX MODEL_GROUP_LIST_MAX   /* a device's own groups, written with it */
 #define MODEL_KEEP_NODE_MAX 128                     /* the IEEE addresses the network's tables name */
-#define MODEL_KEEP_NODE_DESC ZDP_NODE_DESC_REQ  /* device_descriptors.type: legacy keeps the request's cluster */
+#define MODEL_KEEP_NODE_DESC ZDP_NODE_DESC_REQ  /* device_descriptors.type: deCONZ v2 keeps the request's cluster */
 #define MODEL_KEEP_SIMPLE_DESC ZDP_SIMPLE_DESC_REQ
 #define MODEL_KEEP_ITEM_MAX 2048            /* every kept device's item rows: the model's MODEL_ITEM_MAX */
-#define MODEL_KEEP_ITEM_NAME_MAX 64         /* an item's name: the corpus's longest is 35 */
+#define MODEL_KEEP_ITEM_NAME_MAX 64         /* an item's name */
 #define MODEL_KEEP_ITEM_VALUE_MAX 128       /* its value as text: a String item's MODEL_ITEM_TEXT_MAX */
 #define MODEL_KEEP_ITEMS_WRITE_MAX 64       /* items one save writes; the rest the next */
 #define MODEL_KEEP_OWN_MAX 4                /* the device's own cascaded items kept */
@@ -125,8 +80,7 @@ typedef struct ModelKeptSub
     uint8_t configGroup[DC_TEXT_SIZE(MODEL_GROUP_TEXT_MAX - 1)];  /* empty when it has none */
 } ModelKeptSub;
 
-/* A virtual sensor's row of sensors (model_virtual.h): its id, names, and its state and config
-   as legacy's stateToString and configToString write them, JSON objects. */
+/* A virtual sensor's row of sensors: its id, names, and its state and config as JSON objects. */
 typedef struct ModelKeptVirtual
 {
     uint16_t id;
@@ -140,8 +94,6 @@ typedef struct ModelKeptVirtual
     char config[MODEL_KEEP_VIRTUAL_JSON_MAX];
 } ModelKeptVirtual;
 
-/* A virtual sensor to be written: its names, and each of its items as a key of state or config
-   and its value as JSON. */
 typedef struct ModelKeptVirtualItem
 {
     uint8_t isConfig;               /* a key of config; else of state */
@@ -149,6 +101,8 @@ typedef struct ModelKeptVirtualItem
     char json[MODEL_KEEP_VIRTUAL_VALUE_MAX];
 } ModelKeptVirtualItem;
 
+/* A virtual sensor to be written: its names, and each of its items as a key of state or config
+   and its value as JSON. */
 typedef struct ModelKeptVirtualWrite
 {
     uint16_t id;
@@ -201,10 +155,10 @@ typedef struct ModelKeptDevice
     int32_t pinY;
 } ModelKeptDevice;
 
-#define MODEL_KEEP_SCHEDULES_MAX 500         /* legacy's schedules rows */
+#define MODEL_KEEP_SCHEDULES_MAX 500         /* rows of schedules */
 #define MODEL_KEEP_SCHEDULES_POOL (128u * 1024u)    /* their JSON */
 
-/* legacy's schedules rows, each its id and its JSON, as they were written */
+/* schedules rows, each its id and its JSON, as they were written */
 typedef struct ModelKeptSchedules
 {
     uint32_t count;
@@ -216,8 +170,8 @@ typedef struct ModelKeptSchedules
     uint32_t dropped;                   /* beyond the rows or the pool, or an id not a number */
 } ModelKeptSchedules;
 
-/* deCONZ v2's resourcelinks rows, each its id and its JSON as it was written, by its id's number;
-   every id the table holds, a row's not taken among them */
+/* resourcelinks rows, each its id and its JSON as it was written, by its id's number; every id
+   the table holds, a row's not taken among them */
 typedef struct ModelKeptResourceLinks
 {
     uint32_t count;
@@ -231,14 +185,14 @@ typedef struct ModelKeptResourceLinks
     uint32_t dropped;                   /* beyond the rows or the pool, or past a link's length */
 } ModelKeptResourceLinks;
 
-#define MODEL_KEEP_ALARM_ITEMS_MAX 16        /* system 1's ritems: its name, its mode, its eleven delays */
+#define MODEL_KEEP_ALARM_ITEMS_MAX 16        /* system 1's ritems: its name, its mode, its delays */
 #define MODEL_KEEP_ALARM_SUFFIX_MAX 48
 #define MODEL_KEEP_ALARM_VALUE_MAX 128       /* a name of 32 code units' UTF-8, and room */
 #define MODEL_KEEP_ALARM_DEVICES_MAX 64
-#define MODEL_KEEP_ALARM_UNIQUEID_MAX 32     /* deCONZ v2's 31 and the terminator */
+#define MODEL_KEEP_ALARM_UNIQUEID_MAX 32
 #define MODEL_KEEP_ALARM_CODE_MAX 192        /* the code's hash, "$scrypt$…" */
 
-/* An alarm_systems_ritems row of system 1: its suffix and its value as deCONZ v2 wrote them. */
+/* An alarm_systems_ritems row of system 1: its suffix and its value. */
 typedef struct ModelKeptAlarmItem
 {
     char suffix[MODEL_KEEP_ALARM_SUFFIX_MAX];
@@ -252,11 +206,11 @@ typedef struct ModelKeptAlarmDevice
     uint32_t flags;
 } ModelKeptAlarmDevice;
 
-/* deCONZ v2's alarm system 1: its ritems, its devices, and its code's hash from secrets, which is
-   read to check a code and never written out of the store's and the system's hands. */
+/* Alarm system 1: its ritems, its devices, and its code's hash from secrets, which is read to
+   check a code and never written out of the store's and the system's hands. */
 typedef struct ModelKeptAlarm
 {
-    uint32_t itemCount;                 /* 0: no system 1, which deCONZ v2 makes */
+    uint32_t itemCount;                 /* 0: no system 1 */
     ModelKeptAlarmItem items[MODEL_KEEP_ALARM_ITEMS_MAX];
     uint32_t deviceCount;
     ModelKeptAlarmDevice devices[MODEL_KEEP_ALARM_DEVICES_MAX];
@@ -265,7 +219,7 @@ typedef struct ModelKeptAlarm
     uint32_t dropped;                   /* rows beyond these, or too long */
 } ModelKeptAlarm;
 
-#define MODEL_KEEP_RULES_MAX 500             /* legacy's rules rows */
+#define MODEL_KEEP_RULES_MAX 500             /* rows of rules */
 #define MODEL_KEEP_RULES_POOL (192u * 1024u)  /* their conditions and actions */
 
 /* A rules row as p4 reads it: every column but owner, which holds a key and is never read. */
@@ -300,13 +254,13 @@ typedef struct ModelKept
     uint32_t unreadable;                /* a mac, descriptor or group that could not be read: left out */
     uint32_t rulesUnreadable;           /* a rule's conditions that could not be read: their sensor ids may be drawn */
     uint32_t groupCount;                /* every group of the file, a deleted one too */
-    uint16_t allGroup;                  /* legacy's All group's address, config2's group0; 0: none */
-    uint64_t bridgeId;                  /* deCONZ v2's bridge id, config2's bridgeid; 0: none */
+    uint16_t allGroup;                  /* the All group's address, config2's group0; 0: none */
+    uint64_t bridgeId;                  /* config2's bridgeid; 0: none */
     uint64_t pinnedCoordinator;         /* the network's own IEEE address when its devices row, of nwk 0,
                                            holds a place on the map; 0: none */
     int32_t coordinatorPinX;
     int32_t coordinatorPinY;
-    char uuid[MODEL_UUID_SIZE];         /* deCONZ v2's gateway uuid, config2's, without braces; empty: none */
+    char uuid[MODEL_UUID_SIZE];         /* the gateway's uuid, config2's, without braces; empty: none */
     ModelGroup groups[MODEL_GROUP_MAX];
     uint32_t groupsDropped;
     ModelScenes scenes;                 /* scenes' rows, by their group's address and their id */
@@ -327,26 +281,22 @@ typedef struct ModelKept
     uint32_t itemsDropped;              /* beyond MODEL_KEEP_ITEM_MAX, or a name or value too long */
 } ModelKept;
 
-/* Legacy's tables as its database.cpp creates them, where they are not yet. */
+/* deCONZ v2's tables as it creates them, where they are not. */
 DcStatus ModelKeep_Create(SqlDb *db);
-/* Every device kept, the coordinator's row left out, and every group. */
+/* Every device kept, the coordinator's row left out, and every table ModelKept holds. */
 DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out);
 /* The device's row, descriptors, sub-devices and their manufacturer and model, its place. */
 DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device);
 /* The coordinator's place on the map, as a device's: its devices row of network address 0,
-   inserted as legacy inserts it where none is, and that row's device_gui row. */
+   inserted where none is, and that row's device_gui row. */
 DcStatus ModelKeep_WriteCoordinatorPin(SqlDb *db, uint64_t ieee, int isPinned, int32_t x, int32_t y);
-/* A device deleted, as legacy's deleteDeviceDb deletes it: its devices row and every row
-   that cascades from it there (device_descriptors, device_gui, sub_devices and their
-   resource_items, dev_resource_items, zcl_values), one table after another, as this
-   connection does not cascade; its lights' nodes rows marked deleted, as legacy's
-   deleteLight marks them, so their ids are not given again; its sensors rows deleted, as
-   deleteDeviceDb deletes them. */
+/* A device deleted: its devices row and every row that cascades from it, one table after
+   another, as this connection does not cascade; its lights' nodes rows marked deleted, so
+   their ids are not given again; its sensors rows deleted. */
 DcStatus ModelKeep_Delete(SqlDb *db, uint64_t ieee);
 
-/* A rule's row of rules, as legacy's saveDb writes one: rid, name, created, etag,
-   lasttriggered, status, timestriggered, actions, conditions and periodic; owner written in a
-   new row alone, a kept row's never read nor overwritten. A deleted rule's row deleted. */
+/* A rule's row of rules: owner written in a new row alone, a kept row's never read nor
+   overwritten. A deleted rule's row deleted. */
 typedef struct ModelKeepRuleRow
 {
     uint16_t id;
@@ -366,12 +316,12 @@ typedef struct ModelKeepRuleRow
 
 DcStatus ModelKeep_WriteRule(SqlDb *db, const ModelKeepRuleRow *row);
 
-/* A schedule's row of schedules, as legacy's saveDb writes one: its id and its JSON, the
-   row replaced; a deleted one's row deleted. */
+/* A schedule's row of schedules, its id and its JSON, the row replaced; a deleted one's row
+   deleted. */
 DcStatus ModelKeep_WriteSchedule(SqlDb *db, uint16_t id, const char *json, uint32_t length, int isDeleted);
 
-/* A resource link's row of resourcelinks, as deCONZ v2's saveDb writes one: its id and its JSON,
-   the row replaced; a deleted one's row deleted. */
+/* A resource link's row of resourcelinks, its id and its JSON, the row replaced; a deleted
+   one's row deleted. */
 DcStatus ModelKeep_WriteResourceLink(SqlDb *db, uint16_t id, DcStr json, int isDeleted);
 
 typedef enum ModelKeepAlarmRowKind
@@ -383,7 +333,7 @@ typedef enum ModelKeepAlarmRowKind
     MODEL_KEEP_ALARM_DEVICE_DELETED
 } ModelKeepAlarmRowKind;
 
-/* A row of alarm system 1's, as deCONZ v2 writes it: replaced, its timestamp now in milliseconds. */
+/* A row of alarm system 1's, replaced, its timestamp now in milliseconds. */
 typedef struct ModelKeepAlarmRow
 {
     uint8_t kind;                       /* ModelKeepAlarmRowKind */
@@ -395,30 +345,26 @@ typedef struct ModelKeepAlarmRow
 
 DcStatus ModelKeep_WriteAlarm(SqlDb *db, const ModelKeepAlarmRow *row);
 
-/* A scene's row of scenes, as legacy's saveDb writes one: gsid "0x" and its group's address
-   and its id in hex, gid and sid, its name, its transition time and its lights as legacy's
-   lightsToString writes them; a deleted one's row deleted. */
+/* A scene's row of scenes, its lights as ModelKeep_SceneLights writes them; a deleted one's
+   row deleted. */
 DcStatus ModelKeep_WriteScene(SqlDb *db, const ModelScene *scene);
 
-/* A scene's lights as legacy's lightsToString writes them, into out; 0 when cap is too small. */
+/* A scene's lights as deCONZ v2 writes them, into out; 0 when cap is too small. */
 uint32_t ModelKeep_SceneLights(const ModelScene *scene, char *out, uint32_t cap);
 
-/* A group's row of groups, as legacy's saveDb writes one: its name, state (normal or deleted),
-   type, class, hidden, lightsequence, mids, devicemembership and uniqueid; inserted where none
-   is. A deleted group's scenes' rows deleted with it, as legacy's saveDb deletes them. */
+/* A group's row of groups, inserted where none is. A deleted group's scenes' rows deleted
+   with it. */
 DcStatus ModelKeep_WriteGroupRow(SqlDb *db, const ModelGroup *group);
 
-/* A virtual sensor's row of sensors, as legacy's saveDb writes one: its name and its items
-   merged into the row's state and config, each key of an item its value, every other key as
-   the row has it; a row inserted where none is, with legacy's columns. */
+/* A virtual sensor's row of sensors: its name and its items merged into the row's state and
+   config, every other key as the row has it; a row inserted where none is. */
 DcStatus ModelKeep_WriteVirtual(SqlDb *db, const ModelKeptVirtualWrite *virtual);
 
-/* A sensor's row deleted by its id, a virtual sensor's or a device's a client deleted alone,
-   as legacy's saveDb deletes a sensor deleted. */
+/* A sensor's row deleted by its id, a virtual sensor's or a device's a client deleted alone. */
 DcStatus ModelKeep_DeleteSensor(SqlDb *db, uint16_t id);
 
-/* Items of its sub-devices, each a row of resource_items as legacy's DB_StoreSubDeviceItem
-   writes one: its value, source "dev", its time; of a sub-device kept already. */
+/* Items of its sub-devices, each a row of resource_items: its value, source "dev", its time;
+   of a sub-device kept already. Its own cascaded ones a row each of dev_resource_items. */
 DcStatus ModelKeep_WriteItems(SqlDb *db, const ModelKeptItems *items);
 
 #endif /* MODEL_KEEP_H */

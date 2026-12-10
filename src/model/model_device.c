@@ -144,7 +144,6 @@ static int modelServes(const ModelDevice *device, uint16_t cluster)
     return 0;
 }
 
-/* item = the text of an atom of the model's, "" for none */
 static void modelSetAtom(Model *model, ModelItem *item, DcAtom atom)
 {
     ModelValue value;
@@ -176,8 +175,8 @@ static void modelSetBool(ModelItem *item, int isTrue)
 }
 
 /* A sub-device's item of a cascaded name with a source of its own: its value the device's
-   too, so that its other sub-devices read it; not over one the
-   device fills from a field of its own. */
+   too, so that its other sub-devices read it; not over one the device fills from a field of
+   its own. */
 static void modelWriteThrough(Model *model, ModelDevice *device)
 {
     const ModelResource *resource;
@@ -241,7 +240,7 @@ void Model_SyncDevice(Model *model, ModelDevice *device)
             modelSetBool(item, (device->capability & MODEL_CAPABILITY_RX_ON) == 0);
             break;
 
-        /* all 64 bits, the half above INT64_MAX too, as legacy's UInt64 holds them signed */
+        /* all 64 bits, the half above INT64_MAX too, held signed as deCONZ v2 holds them */
         case MODEL_SOURCE_IEEE:
             item->number = (int64_t)device->ieee;
             item->isSet = 1;

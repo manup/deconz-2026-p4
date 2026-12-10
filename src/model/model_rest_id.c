@@ -11,7 +11,7 @@
 #include "dc_mem.h"
 #include "model_rest_id.h"
 
-/* the old Daylight sensor's id, which legacy's sensor draw starts below */
+/* the old Daylight sensor's id, which the sensor draw starts below */
 #define MODEL_REST_ID_DAYLIGHT_OLD 1000
 
 static int modelRestIdIsUsed(const ModelRestIds *ids, uint32_t id)
@@ -61,7 +61,7 @@ static ModelRestId *modelRestIdAdd(ModelRestIds *ids, uint64_t ieee, uint8_t end
     return entry;
 }
 
-/* The first id a draw may give: 1, or legacy's sensor draw's largest held below 1000. */
+/* The first id a draw may give: 1, or the sensor draw's largest held below 1000. */
 static uint32_t modelRestIdFirst(const ModelRestIds *ids)
 {
     uint32_t id;
@@ -100,7 +100,7 @@ int ModelRestIds_Keep(ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int ha
 {
     ModelRestId *entry;
 
-    /* a uniqueid kept twice, as legacy's upper-case rows beside lower-case ones: the first */
+    /* a uniqueid kept twice, as deCONZ v2's upper-case rows beside lower-case ones: the first */
     if (id == 0 || modelRestIdFind(ids, ieee, endpoint, hasCluster, cluster))
         return 0;
 

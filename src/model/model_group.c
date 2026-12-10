@@ -42,8 +42,7 @@ int ModelGroups_Add(ModelGroups *groups, const ModelGroup *group)
     return 1;
 }
 
-/* text into its entries, the empty ones left out, as Qt's SkipEmptyParts; those past
-   MODEL_GROUP_LIST_MAX dropped. */
+/* text into its entries, the empty ones left out; those past MODEL_GROUP_LIST_MAX dropped. */
 static void modelGroupSplit(DcStr text, ModelGroupList *list)
 {
     DcStr entry;
@@ -95,7 +94,7 @@ static int modelGroupFits(const ModelGroupList *list)
     return length < MODEL_GROUP_TEXT_MAX;
 }
 
-/* Qt's toUInt(&ok, 0): 0x hex, a leading 0 octal, else decimal; the whole text a number. */
+/* 0x hex, a leading 0 octal, else decimal; the whole text a number. */
 static int modelGroupNumber(DcStr text, uint32_t *out)
 {
     unsigned long long value;
@@ -124,7 +123,7 @@ static int modelGroupNumber(DcStr text, uint32_t *out)
     return 1;
 }
 
-/* Group::id(): the address in decimal, into the list's room for entry i. */
+/* The address in decimal, into the list's room for entry i. */
 static void modelGroupPutId(ModelGroupList *list, uint32_t i, uint16_t address)
 {
     U_SStream ss;
@@ -134,7 +133,7 @@ static void modelGroupPutId(ModelGroupList *list, uint32_t i, uint16_t address)
     list->entries[i] = DcStr_Make(list->ids[i], U_sstream_pos(&ss));
 }
 
-/* legacy's search of an entry: a group of the entry's id or of its uniqueid */
+/* a group of the entry's id or of its uniqueid */
 static ModelGroup *modelGroupFind(ModelGroups *groups, DcStr entry, DcStr uniqueId)
 {
     ModelGroupList id;
@@ -193,7 +192,7 @@ static void modelGroupSetUniqueId(ModelGroup *group, DcStr uniqueId)
     (void)DC_TEXT_SET(group->uniqueId, uniqueId);
 }
 
-/* A group made for entry i: legacy names it after the sub-device, then " i". */
+/* A group made for entry i, named name and " i". */
 static int modelGroupMake(ModelGroups *groups, uint32_t address, DcStr uniqueId, const char *name, uint32_t i)
 {
     char text[MODEL_GROUP_NAME_MAX + 1];
@@ -252,8 +251,7 @@ static int modelGroupNamed(ModelGroups *groups, DcStr entry, uint32_t i, DcStr m
     DcStr kept;
     uint32_t address;
 
-    /* legacy makes one even at an address another group holds, as "0x4E20" beside 20000,
-       and its next save overwrites that one's row; p4 leaves the entry to name that group */
+    /* none made at an address another group holds ("0x4E20" beside 20000) */
     if (!group)
     {
         if (!modelGroupNumber(entry, &address) || address >= 0xffff || modelGroupIsTaken(groups, address))

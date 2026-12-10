@@ -16,7 +16,7 @@
 #include "u_sstream_ex.h"
 
 #define MODEL_KEEP_MERGE_MAX 32             /* a virtual sensor's row's state or config keys */
-#define MODEL_KEEP_MERGE_TOKENS 160         /* their JSON: 32 members and their values */
+#define MODEL_KEEP_MERGE_TOKENS 160         /* their JSON's tokens */
 
 int ModelKeepInner_HasSensorColumns(SqlDb *db, int write)
 {
@@ -34,7 +34,7 @@ int ModelKeepInner_HasSensorColumns(SqlDb *db, int write)
     return 1;
 }
 
-/* 1 for a virtual sensor's type: legacy's CLIP sensors and its Daylight sensor */
+/* 1 for a virtual sensor's type: a CLIP sensor's or the Daylight sensor's */
 static int modelKeepIsVirtualType(const char *type)
 {
     return DcStr_StartsWith(DcStr_Bounded(type, MODEL_KEEP_TYPE_MAX), DC_STR("CLIP")) || Dc_streq(type, "Daylight");
@@ -211,7 +211,7 @@ DcStatus ModelKeepInner_WriteSensor(SqlDb *db, const ModelKeptDevice *device, co
     if (ModelKeepInner_StepDone(statement) != DC_OK)
         return DC_ERR_IO;
 
-    /* its name, a client's rename, as legacy's saveDb writes it, which legacy reads back */
+    /* its name, a client's rename */
     if (name[0] == '\0')
         return DC_OK;
 
@@ -226,7 +226,7 @@ DcStatus ModelKeepInner_WriteSensor(SqlDb *db, const ModelKeptDevice *device, co
 
 /* A row's JSON object, merged: each member it has kept as written but where an item of the
    write takes its key, the write's items of isConfig added, all in a QMap's order of their
-   keys, as legacy's Json::serialize writes a QVariantMap. 0 when it does not fit out. */
+   keys. 0 when it does not fit out. */
 static int modelKeepMergeJson(const char *json, const ModelKeptVirtualWrite *virtual, int isConfig, char *out,
                               uint32_t cap)
 {

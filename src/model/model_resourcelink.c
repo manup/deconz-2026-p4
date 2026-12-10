@@ -80,8 +80,7 @@ static ModelResourceLink *modelResourceLinkFree(ModelResourceLinks *links)
     return 0;
 }
 
-/* the lowest id from 1 not given or read in this run, as deCONZ v2's search of its list, whose
-   deleted links stay in it until the stop; 0 for none */
+/* the lowest id from 1 not given or read in this run; 0 for none */
 static uint16_t modelResourceLinkFreeId(const ModelResourceLinks *links)
 {
     uint32_t id;
@@ -132,7 +131,7 @@ uint16_t ModelResourceLinks_Make(ModelResourceLinks *links, const ModelResourceL
         return 0;
     }
 
-    /* deCONZ v2's QVariantMap: its members in their names' order */
+    /* its members in their names' order, as deCONZ v2's QVariantMap writes them */
     JsonWrite_Init(&out, links->text, sizeof(links->text));
     JsonWrite_ObjectBegin(&out);
     modelResourceLinkMember(&out, DC_STR("classid"), input->classid, DC_STR("0"));
@@ -284,7 +283,7 @@ int ModelResourceLinks_Restore(ModelResourceLinks *links, uint16_t id, DcStr jso
         return 0;
     }
 
-    /* description "" where QVariant::toString gives none, as deCONZ v2's load sets it */
+    /* description "" where it is missing, null, a list or an object */
     if (JsonParse_Document(&parsed, json.text, json.length, links->tokens, MODEL_RESOURCELINK_TOKENS) == DC_OK &&
         JsonParse_IsObject(&parsed, 0))
     {

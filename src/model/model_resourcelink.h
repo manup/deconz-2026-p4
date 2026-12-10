@@ -11,10 +11,9 @@
 #ifndef MODEL_RESOURCELINK_H
 #define MODEL_RESOURCELINK_H
 
-/* The REST API's resource links, as deCONZ v2's rest_resourcelinks.cpp keeps them: a client's
-   named list of addresses, kept and never acted on. Each is its id and its JSON as deCONZ v2's
-   resourcelinks table holds it, its members in deCONZ v2's order (json_canon.h), in one pool of
-   text; an id once given or read is not given again in a run. Pure; the caller's struct. */
+/* The REST API's resource links: a client's named list of addresses, kept and never acted on.
+   Each is its id and its JSON, its members in deCONZ v2's order, in one pool of text; an id
+   once given or read is not given again in a run. Pure; the caller's struct. */
 
 #include <stdint.h>
 #include "dc_str.h"
@@ -22,7 +21,7 @@
 #include "json_parse.h"
 
 #ifndef MODEL_RESOURCELINKS_MAX
-#define MODEL_RESOURCELINKS_MAX 100         /* deCONZ v2's MAX_RESOURCELINKS; a build's DECONZ_RESOURCELINKS_MAX */
+#define MODEL_RESOURCELINKS_MAX 100         /* a build's DECONZ_RESOURCELINKS_MAX */
 #endif
 #define MODEL_RESOURCELINK_TEXT_MAX 4096u   /* one link's JSON */
 #define MODEL_RESOURCELINK_POOL_BYTES (MODEL_RESOURCELINKS_MAX * 1280u)
@@ -38,7 +37,7 @@ typedef enum ModelResourceLinkRefusal
     MODEL_RESOURCELINK_REFUSED_UNREADABLE = 4   /* a row's JSON no object, or of a member twice */
 } ModelResourceLinkRefusal;
 
-/* A call's values, each a JSON value as deCONZ v2 writes it; empty: not given. */
+/* A call's values, each a JSON value; empty: not given. */
 typedef struct ModelResourceLinkInput
 {
     DcStr classid;
@@ -83,14 +82,14 @@ const ModelResourceLink *ModelResourceLinks_Find(const ModelResourceLinks *links
 /* The link's JSON. */
 DcStr ModelResourceLinks_Text(const ModelResourceLinks *links, const ModelResourceLink *link);
 
-/* A link made as deCONZ v2's createResourcelinks makes it: the input's values, type "Link", owner
-   the key that makes it, description "" and recycle false where not given; its id the lowest from 1
-   not given in this run. Its id, or 0 and *refusal. */
+/* A link made: the input's values, type "Link", owner the key that makes it, description "" and
+   recycle false where not given; its id the lowest from 1 not given in this run. Its id, or 0
+   and *refusal. */
 uint16_t ModelResourceLinks_Make(ModelResourceLinks *links, const ModelResourceLinkInput *input, DcStr owner,
                                  ModelResourceLinkRefusal *refusal);
 
-/* The input's values set on the link of id, as deCONZ v2's updateResourcelinks sets them; its row
-   written again also when the input gives none. On a refusal the link is as it was. */
+/* The input's values set on the link of id, its row written again also when the input gives
+   none. On a refusal the link is as it was. */
 ModelResourceLinkRefusal ModelResourceLinks_Set(ModelResourceLinks *links, uint16_t id,
                                                 const ModelResourceLinkInput *input);
 
@@ -104,10 +103,9 @@ void ModelResourceLinks_Saved(ModelResourceLink *link);
    back or not. */
 void ModelResourceLinks_HoldIds(ModelResourceLinks *links, const uint8_t held[MODEL_RESOURCELINK_IDS / 8]);
 
-/* A row of deCONZ v2's resourcelinks table taken back, its id held, its JSON written in deCONZ v2's
-   order, description "" where it is missing, null, a list or an object, as deCONZ v2's load sets
-   it. 0, counted, for JSON that is no object or has a member twice, an id another link has, or no
-   room. */
+/* A row of resourcelinks taken back, its id held, its JSON written in deCONZ v2's order,
+   description "" where it is missing, null, a list or an object. 0, counted, for JSON that is no
+   object or has a member twice, an id another link has, or no room. */
 int ModelResourceLinks_Restore(ModelResourceLinks *links, uint16_t id, DcStr json);
 
 #endif /* MODEL_RESOURCELINK_H */

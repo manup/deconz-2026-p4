@@ -11,14 +11,10 @@
 #ifndef MODEL_H
 #define MODEL_H
 
-/* The model: the data, passive. The devices of a network and what they
-   are, as far as p4 knows them: each one's addresses, descriptors and names, the DDF
-   chosen for it, its resources, one a sub-device, and their items (model_item.h), and the
-   groups its config/group names; what is kept of them in zll.db (model_keep.h). Its
-   setters tell what changed through its sink (ModelEvent). What a device does, its
-   interview, match, bindings, reads and requests, is the device layer's (device.h), which
-   acts on the model with its own state beside it. The caller owns the struct, which is
-   large; no actor, thread or clock. */
+/* The model: the data, passive. The network's devices as p4 knows them, their addresses,
+   descriptors, names, resources and items, and the groups and virtual sensors beside them;
+   its setters tell what changed through its sink. The device layer acts on it. The caller
+   owns the struct, which is large; no actor, thread or clock. */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -34,13 +30,13 @@
 
 #define MODEL_DEVICE_MAX 64
 #define MODEL_ENDPOINT 0x01             /* the coordinator's own, which ZCL frames leave from */
-#define MODEL_RESOURCE_MAX 256          /* every device's sub-devices: 4 a device; one DDF has 12 */
-#define MODEL_ITEM_MAX 2048             /* their items: 32 a device; one sub-device has 57 */
+#define MODEL_RESOURCE_MAX 256          /* every device's sub-devices together */
+#define MODEL_ITEM_MAX 2048             /* their items */
 #define MODEL_CAPABILITY_RX_ON 0x08     /* the capability's receiver on when idle */
-#define MODEL_DEVICE_ITEM_MAX 16        /* the device's own items, a block each device slot: legacy's Device has 11 */
+#define MODEL_DEVICE_ITEM_MAX 16        /* the device's own items, a block each device slot */
 #define MODEL_CASCADE_MAX 4             /* the device's items its sub-devices read */
 
-/* The groups a config/group names, as its first sub-device's are the groupcast bindings'. */
+/* The groups a config/group names. */
 typedef struct ModelGroupList
 {
     int isNamed;                    /* a sub-device has a config/group */
@@ -48,7 +44,7 @@ typedef struct ModelGroupList
     uint16_t groups[MODEL_GROUP_LIST_MAX];
 } ModelGroupList;
 
-#define MODEL_ITEM_DEF_MAX 512         /* item definitions: legacy's item files are 232 */
+#define MODEL_ITEM_DEF_MAX 512
 
 /* A sub-device's resource: its items are model->items[firstItem..], in the DDF's order. */
 typedef struct ModelResource
@@ -58,14 +54,12 @@ typedef struct ModelResource
     uint8_t endpoint;               /* its uniqueid's */
     uint8_t hasCluster;             /* its uniqueid's cluster, its third part */
     uint16_t cluster;
-    uint16_t restId;                /* its legacy id, /lights/<id> or /sensors/<id> (model_rest_id.h); 0: none */
+    uint16_t restId;                /* /lights/<id> or /sensors/<id>; 0: none */
     uint8_t isRestHidden;           /* a sensor a client deleted alone: no id until its device announces again */
     uint32_t firstItem;
     uint32_t itemCount;
 } ModelResource;
 
-
-/* A resource to be made: what it is, and its items. */
 typedef struct ModelResourceSpec
 {
     DcAtom type;
@@ -77,20 +71,20 @@ typedef struct ModelResourceSpec
     const ModelItemSpec *items;
 } ModelResourceSpec;
 
-/* What an item of the device's own resource mirrors of the device: its source in the
-   device's resource file (devices/generic/resources/device.json). */
+/* What an item of the device's own resource mirrors of the device, as its resource file
+   names it. */
 typedef enum ModelDeviceSource
 {
     MODEL_SOURCE_NONE = 0,          /* its item file's default */
-    MODEL_SOURCE_REACHABLE = 1,     /* "reachable": not unreachable */
-    MODEL_SOURCE_SLEEPER = 2,       /* "sleeper": its receiver off when idle */
-    MODEL_SOURCE_IEEE = 3,          /* "ieee": its 64 bits, as legacy's signed UInt64 holds them */
-    MODEL_SOURCE_NWK = 4,           /* "nwk": its network address */
-    MODEL_SOURCE_UNIQUEID = 5,      /* "uniqueid": its MAC address's text */
-    MODEL_SOURCE_MANUFACTURER = 6,  /* "manufacturer": Basic's, as the interview read it */
-    MODEL_SOURCE_MODEL = 7,         /* "model" */
-    MODEL_SOURCE_OTA_VERSION = 8,   /* "otaversion" */
-    MODEL_SOURCE_ZONE_TYPE = 9      /* "zonetype": none unless it has one or serves IAS Zone */
+    MODEL_SOURCE_REACHABLE = 1,
+    MODEL_SOURCE_SLEEPER = 2,       /* its receiver off when idle */
+    MODEL_SOURCE_IEEE = 3,          /* its 64 bits, held signed */
+    MODEL_SOURCE_NWK = 4,
+    MODEL_SOURCE_UNIQUEID = 5,      /* its MAC address's text */
+    MODEL_SOURCE_MANUFACTURER = 6,  /* Basic's, as the interview read it */
+    MODEL_SOURCE_MODEL = 7,
+    MODEL_SOURCE_OTA_VERSION = 8,
+    MODEL_SOURCE_ZONE_TYPE = 9      /* none unless it has one or serves IAS Zone */
 } ModelDeviceSource;
 
 typedef struct ModelDevice
@@ -106,30 +100,30 @@ typedef struct ModelDevice
     uint32_t simpleCount;           /* simple descriptors read, in endpoint order */
     ZdpSimpleDesc simple[ZDP_CODEC_ENDPOINT_MAX];
     uint8_t basicEndpoint;          /* 0: none serves Basic */
-    DcAtom manufacturer;            /* atoms of the model's table, as Basic and legacy's items give them; 0: none */
+    DcAtom manufacturer;            /* atoms of the model's table; 0: none */
     DcAtom model;
-    uint32_t otaVersion;            /* legacy's attr/otaversion of the device: as kept in zcl_values, else 0 */
+    uint32_t otaVersion;            /* its attr/otaversion, as kept in zcl_values, else 0 */
     uint16_t zoneType;              /* its attr/zonetype, as kept in zcl_values, else 0 */
     uint8_t hasZoneType;            /* a kept or read zone type; the item is the device's too when it serves IAS Zone */
     uint8_t zoneTypeEndpoint;       /* the endpoint it was read from in this run, to be kept; 0: not read */
     uint8_t otaVersionEndpoint;
     uint32_t firstResource;         /* model->resources[firstResource..] */
     uint32_t resourceCount;
-    int isKept;                     /* known from an earlier run (model_keep.h), not interviewed in this one */
+    int isKept;                     /* known from an earlier run, not interviewed in this one */
     int isHeard;                    /* heard in this run: a kept sleeper's round waits for it */
     int isAnnounced;                /* announced in this run: its capability is the announcement's */
     uint32_t heardMs;               /* when a frame or a poll of it came last, while isHeard */
-    uint32_t framesIn;              /* in this run: frames from it */
+    uint32_t framesIn;              /* in this run */
     uint32_t framesOut;             /* requests to it the network confirmed, sent or failed */
     uint32_t framesFailed;          /* of those, failed */
     int isUnreachable;              /* more than DEVICE_UNREACHABLE_AFTER failed in a row: not visited until heard */
-    uint8_t isPinned;               /* put on the web app's map by its user, kept in device_gui (model_keep.h) */
+    uint8_t isPinned;               /* put on the web app's map by its user */
     int32_t pinX;                   /* where, in the map's units; while isPinned */
     int32_t pinY;
 } ModelDevice;
 
-/* What the model tells of its data; numbered apart from DeviceEventType's (device.h), the
-   device layer's, so a log tells them apart. */
+/* What the model tells of its data; numbered apart from DeviceEventType's, so a log tells
+   them apart. */
 typedef enum ModelEventType
 {
     MODEL_EVENT_ADDED = 1,          /* device */
@@ -154,7 +148,7 @@ typedef struct ModelEvent
     const ModelResource *resource;
     const ModelItem *item;
     uint16_t virtualId;             /* a virtual sensor's item, of no device and resource: its id */
-    int64_t previous;               /* an item's set: its number before it, legacy's numPrevious */
+    int64_t previous;               /* an item's set: its number before it */
 } ModelEvent;
 
 typedef struct ModelSink
@@ -167,9 +161,9 @@ typedef struct ModelSink
 typedef struct ModelNames
 {
     DcAtom configGroup;
-    DcAtom zoneType;                /* the device's own items a matchexpr reads */
+    DcAtom zoneType;
     DcAtom otaVersion;
-    DcAtom name;                    /* attr/name: a light's, from its nodes row or legacy's "<type> <id>" */
+    DcAtom name;
     DcAtom cascade[MODEL_CASCADE_MAX][3];  /* each cascaded item: the device's name, a light's, a sensor's */
 } ModelNames;
 
@@ -243,8 +237,8 @@ typedef struct Model
     ModelNames names;
     uint64_t coordinator;           /* the network's own IEEE address, once it is up; 0 before */
     uint64_t keptBridgeId;          /* deCONZ v2's bridge id kept in zll.db; 0: none */
-    uint64_t pinnedCoordinator;     /* the coordinator put on the web app's map by its user, whose place
-                                       is below, kept in its device_gui row (model_keep.h); 0: none */
+    uint64_t pinnedCoordinator;     /* the coordinator put on the web app's map by its user, at the
+                                       place below; 0: none */
     int32_t coordinatorPinX;        /* in the map's units */
     int32_t coordinatorPinY;
     char keptUuid[MODEL_UUID_SIZE]; /* deCONZ v2's gateway uuid kept in zll.db; empty: none */
@@ -259,14 +253,14 @@ typedef struct Model
     ModelItemSpec deviceSpecs[MODEL_DEVICE_ITEM_MAX];
     uint8_t deviceSources[MODEL_DEVICE_ITEM_MAX];   /* each one's ModelDeviceSource */
     ModelItem deviceItems[MODEL_DEVICE_MAX * MODEL_DEVICE_ITEM_MAX];    /* devices[i]'s at i * MODEL_DEVICE_ITEM_MAX */
-    ModelGroups groups;             /* config/group's, allocated as legacy allocates them (model_group.h) */
-    ModelScenes scenes;             /* the groups' scenes, as legacy's scenes table keeps them (model_scene.h) */
-    ModelResourceLinks resourceLinks;   /* the REST API's resource links (model_resourcelink.h) */
-    ModelRestIds lights;            /* legacy's light ids, as its nodes table keeps them (model_rest_id.h) */
-    ModelRestIds sensors;           /* legacy's sensor ids, as its sensors table keeps them */
-    ModelVirtuals virtuals;         /* sensors of no device: CLIP sensors, the Daylight sensor (model_virtual.h) */
-    ModelNeighbors neighbors;       /* the routers' and the coordinator's neighbour tables (model_neighbor.h) */
-    uint64_t wallMs;                /* the wall clock, Model_SetWallClock's: items' times as legacy keeps them; 0: not known */
+    ModelGroups groups;
+    ModelScenes scenes;
+    ModelResourceLinks resourceLinks;
+    ModelRestIds lights;
+    ModelRestIds sensors;
+    ModelVirtuals virtuals;         /* sensors of no device: CLIP sensors, the Daylight sensor */
+    ModelNeighbors neighbors;       /* the routers' and the coordinator's neighbour tables */
+    uint64_t wallMs;                /* Model_SetWallClock's; 0: not known */
     ModelStats stats;
 } Model;
 
@@ -276,21 +270,18 @@ void Model_Init(Model *model, const ModelSink *sink, DcAtoms *atoms);
 /* The wall clock in milliseconds since 1970: when an item changed, and how old a kept one is. */
 void Model_SetWallClock(Model *model, uint64_t wallMs);
 
-/* The device's items due to be kept, as legacy's DB_StoreSubDeviceItem keeps them, into out,
-   each then not due: one set since it was kept that has no row yet or whose row holds
-   another value, but a state/ item only when it changed its store delay or more after its
-   row's time, unless isFlush (the stop); a String, a number or a bool, of the items legacy
-   keeps. Their count; MODEL_KEEP_ITEMS_WRITE_MAX of them
-   at most, the rest still due. */
+/* The device's items due to be kept into out, each then not due: one set since it was kept
+   whose row is missing or holds another value, a state/ item only when it changed its store
+   delay or more after its row's time unless isFlush (the stop). Their count, at most
+   MODEL_KEEP_ITEMS_WRITE_MAX, the rest still due. */
 uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelKeptItems *out);
 
 /* The device's own cascaded items an earlier run kept, before its resources are made. */
 void Model_RestoreOwn(Model *model, ModelDevice *device, const ModelKeptDevice *kept);
-/* The groups an earlier run or legacy kept, before the devices are restored. */
+/* The groups zll.db kept, before the devices are restored. */
 void Model_RestoreGroups(Model *model, const ModelGroup *groups, uint32_t count);
-/* The virtual sensors an earlier run or legacy kept, after the rest ids (Model_RestoreRestIds):
-   each of a type the model knows made at its id, its items from its row's JSON; one of a type
-   not known counted. */
+/* The virtual sensors zll.db kept, after Model_RestoreRestIds: each of a type the model knows
+   made at its id, its items from its row's JSON; one of a type not known counted. */
 void Model_RestoreVirtuals(Model *model, const ModelKeptVirtual *kept, uint32_t count);
 /* The virtual sensor of id's item of name set to value by a client, an optional item of its
    type made; a state item stamping each item stamped "state" (state/lastupdated) at the wall
@@ -304,22 +295,19 @@ uint16_t Model_AddVirtual(Model *model, DcAtom type, DcStr uniqueId, DcStr name,
 /* The virtual sensor of id deleted, told as MODEL_EVENT_DELETED of virtualId while it is still
    there; its id kept, never drawn again in this run. */
 void Model_DeleteVirtual(Model *model, uint16_t id);
-/* The device's sensor of index resource deleted alone by a client, as legacy's deleteSensor:
-   told as MODEL_EVENT_HIDDEN while its id is there, then hidden, its id forgotten but never drawn
-   again in this run; its id, 0 for none. */
+/* The device's sensor of index resource deleted alone by a client: told as MODEL_EVENT_HIDDEN
+   while its id is there, then hidden, its id forgotten but never drawn again in this run; its
+   id, 0 for none. */
 uint16_t Model_HideSensor(Model *model, ModelDevice *device, uint32_t resource);
-/* The device's hidden sensors given new ids, its device having announced again, as legacy's
-   comes back; how many. */
+/* The device's hidden sensors given new ids, its device having announced again; how many. */
 uint32_t Model_UnhideSensors(Model *model, ModelDevice *device);
 /* What of a virtual sensor is to be written to its row: its names, and each of its items as
-   a key of state or config and its value as JSON, legacy's toVariant serialized; null for one
-   never set. */
+   a key of state or config and its value as JSON, null for one never set. */
 void Model_KeepVirtual(const Model *model, const ModelVirtual *virtual, ModelKeptVirtualWrite *out);
-/* The lights and sensors an earlier run or legacy kept, and every id their rows hold, before the devices are
-   restored; each table drawn as legacy draws its kind. */
+/* The lights and sensors zll.db kept, and every id their rows hold, before the devices are
+   restored. */
 void Model_RestoreRestIds(Model *model, const ModelRestIds *lights, const ModelRestIds *sensors);
-/* What of device is to be kept: 1 and *out, or 0 while it has no node descriptor; the
-   caller keeps only one whose interview is done (Device_Keep). */
+/* What of device is to be kept: 1 and *out, or 0 while it has no node descriptor. */
 int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *out);
 
 /* A device's slot in the table. */
@@ -342,24 +330,24 @@ const ModelItemDef *Model_DefineItem(Model *model, const ModelItemDef *def);
 /* The definition of an item of name; 0: none. */
 const ModelItemDef *Model_ItemDef(const Model *model, DcAtom name);
 
-/* A device's resources, one a spec, packed after the others', their items as zll.db kept
-   them (kept, or 0) and each one's config/group allocated; the groups the first one's
-   names in *first. 1 when made; 0 when it has them already, or the pools are full,
-   counted. */
+/* A device's resources, one a spec, packed after the others', their items as kept (or 0
+   kept) and each one's config/group allocated; the groups the first one's names in *first,
+   which the groupcast bindings take. 1 when made; 0 when it has them already, or the pools
+   are full, counted. */
 int Model_MakeResources(Model *model, ModelDevice *device, const ModelResourceSpec *specs, uint32_t count,
                         const ModelKeptDevice *kept, uint32_t nowMs, ModelGroupList *first);
-/* 1 when the item is one legacy keeps: of a type it writes as text, and not one it skips
-   (state/presence, attr/mode in scenes mode); config/group is the device save's. */
+/* 1 when the item is kept in a row of its own: of a type written as text, and not one its
+   definition leaves unkept, at all or at its value; config/group is the device save's. */
 int Model_IsKeptType(const Model *model, const ModelItem *item);
 
 const ModelDevice *Model_DeviceOf(const Model *model, uint64_t ieee);
 
-/* The device and the index of its sub-device whose legacy REST id of kind, lights or sensors, is
-   id; 0 for none, a hidden one's id being 0. */
+/* The device and the index of its sub-device whose REST id of kind is id; 0 for none, a
+   hidden one's id being 0. */
 const ModelDevice *Model_ByRestId(const Model *model, ModelRestKind kind, uint16_t id, uint32_t *resource);
 
-/* The REST id of the light or the sensor of uniqueId, of kind, lights or sensors, a virtual
-   sensor's among them, as legacy's getSensorNodeForId finds one; 0 for none. */
+/* The REST id of the light or the sensor of uniqueId, a virtual sensor's among them; 0 for
+   none. */
 uint16_t Model_RestIdOf(const Model *model, ModelRestKind kind, DcStr uniqueId);
 /* What a light's or a sensor's REST id names: a device's sub-device, or a virtual sensor. */
 typedef struct ModelRestObject
@@ -378,8 +366,7 @@ const ModelItem *Model_ObjectItem(const Model *model, const ModelRestObject *obj
 /* 1 when a sensor, a device's or a virtual one, has uniqueId, in either case, its id given or not. */
 int Model_HasSensorUid(const Model *model, DcStr uniqueId);
 /* The id of kind a path's id names: its decimal text, or a light's or a sensor's uniqueid of
-   MODEL_REST_UNIQUEID_MIN or more characters, as legacy's getLightNodeForId and getSensor take
-   either; 0 for none. */
+   MODEL_REST_UNIQUEID_MIN or more characters; 0 for none. */
 uint16_t Model_PathRestId(const Model *model, ModelRestKind kind, DcStr text);
 
 /* A device's item by its sub-device's index and the item's name; 0: none. */
@@ -389,14 +376,11 @@ const ModelItem *Model_ItemOf(const Model *model, const ModelDevice *device, uin
    else itself. */
 const ModelItem *Model_Value(const Model *model, const ModelItem *item);
 
-/* model_device.c: the device's own resource, its sub-devices' resources nested in it.
-   Its items are made with the device, each mirroring the source
-   its resource file names, the device's fields the truth while the model holds them. */
-
 /* A source's name as the device's resource file gives it; -1 for none known. */
 int Model_SourceOf(DcStr name);
-/* The device's own items, every device's alike, specs[i] mirroring sources[i]; set once,
-   before a device is added. DC_ERR_INVALID for more than MODEL_DEVICE_ITEM_MAX. */
+/* The device's own items, every device's alike, specs[i] mirroring sources[i], the device's
+   fields their truth; set once, before a device is added. DC_ERR_INVALID for more than
+   MODEL_DEVICE_ITEM_MAX. */
 DcStatus Model_DefineDevice(Model *model, const ModelItemSpec *specs, const uint8_t *sources, uint32_t count);
 /* The device's own item of name; 0 for none. Its source's, when it has one: *source. */
 ModelItem *Model_DeviceItem(Model *model, const ModelDevice *device, DcAtom name, uint8_t *source);

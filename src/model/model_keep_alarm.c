@@ -12,7 +12,7 @@
 #include "model_keep_inner.h"
 #include "dc_mem.h"
 
-#define MODEL_KEEP_ALARM_CODE_ID "as_1_code0"   /* deCONZ v2's secret of system 1's code */
+#define MODEL_KEEP_ALARM_CODE_ID "as_1_code0"   /* the secrets row of system 1's code */
 
 static DcStatus modelKeepReadAlarmItems(SqlDb *db, ModelKeptAlarm *alarm)
 {

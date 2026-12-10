@@ -11,12 +11,9 @@
 #ifndef MODEL_ITEM_H
 #define MODEL_ITEM_H
 
-/* A resource item: its definition and its value, typed by its definition's datatype,
-   set by p4's own rules of what each type takes,
-   whoever sets it: a DDF's script through the device layer, a request, a kept row.
-
-   A time item holds milliseconds since 1970 and is written as its item file's format says;
-   one of local time is not served yet, no offset being known. Pure; the caller's struct. */
+/* A resource item: its definition and its value, typed by its definition's datatype, set by
+   one rule of what each type takes whoever sets it: a DDF's script, a request, a kept row. A
+   time item holds milliseconds since 1970. Pure; the caller's struct. */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -57,9 +54,9 @@ typedef enum ModelTimeFormat
 typedef enum ModelItemStamp
 {
     MODEL_STAMP_NONE = 0,
-    MODEL_STAMP_HEARD = 1,          /* "heard": a frame or a poll from the device, at most once a stamp's interval */
-    MODEL_STAMP_ANNOUNCED = 2,      /* "announced": the device's Device_annce */
-    MODEL_STAMP_STATE = 3           /* "state": a frame that set a state/ item of its resource */
+    MODEL_STAMP_HEARD = 1,          /* a frame or a poll from the device, at most once a stamp's interval */
+    MODEL_STAMP_ANNOUNCED = 2,      /* the device's Device_annce */
+    MODEL_STAMP_STATE = 3           /* a frame that set a state/ item of its resource */
 } ModelItemStamp;
 
 /* A value as the model takes it: an item's default, or what is set. */
@@ -78,8 +75,7 @@ typedef struct ModelValue
     DcStr text;
 } ModelValue;
 
-/* What an item is, by its name, from its item file:
-   the same for every resource that has it. */
+/* What an item is, by its name, from its item file: the same for every resource that has it. */
 typedef struct ModelItemDef
 {
     DcAtom name;
@@ -116,15 +112,15 @@ typedef struct ModelItem
     uint32_t heardAtMs;             /* when, while isHeard */
     uint32_t heardCount;            /* times set from the device in this run: a state change sees each */
     uint8_t isRestored;             /* its value read back from zll.db, not heard since; heardAtMs its row's time */
-    uint8_t isStoreDue;             /* set since it was kept, as legacy's needStore */
+    uint8_t isStoreDue;             /* set since it was kept */
     uint8_t isChangedSinceKept;     /* to another value: its row holds another */
     uint8_t hasStored;              /* storedAtS is its row's time */
     int64_t changedAtS;             /* the wall clock's seconds at its last change */
-    int64_t setAtS;                 /* at its last set, a change or not: legacy's lastSet */
+    int64_t setAtS;                 /* at its last set, a change or not */
     int64_t storedAtS;
     int64_t number;                 /* a bool as 0 or 1, an integer, a time's milliseconds since 1970 */
     double real;
-    uint8_t text[MODEL_ITEM_TEXT_FIELD];   /* a String item's, a DcText field (DC_TEXT_GET) */
+    uint8_t text[MODEL_ITEM_TEXT_FIELD];   /* a String item's, read by DC_TEXT_GET */
     uint16_t cascadeFrom;           /* a sub-device's item of a cascaded name: its device's item, as
                                        model->deviceItems' index + 1; 0: none */
     uint8_t isReference;            /* with cascadeFrom: no value of its own, the device's read */
@@ -152,31 +148,28 @@ DcStatus ModelItem_DefineStamp(ModelItemDef *def, const char *stamp, uint32_t in
 /* An item of def, with no value. */
 void ModelItem_Init(ModelItem *item, const ModelItemDef *def);
 
-/* item = value, as each type takes one: a Bool a bool or a
-   number, not 0 true; an integer a number, rounded to the nearest, a half away from zero,
-   within its datatype and its range; a Double a finite number; a String a string, ASCII
-   spaces off both ends, a number as p4's JSON writes it, a bool as true or false, and
-   shorter than MODEL_ITEM_TEXT_MAX; a time a string DcTime_Parse reads, after 1970, UTC
-   when it gives no zone, and served. Any other value is refused, and the item keeps its
-   own. */
+/* item = value, as each type takes one: a Bool a bool or a number, not 0 true; an integer a
+   number, rounded to the nearest, a half away from zero, within its datatype and its range; a
+   Double a finite number; a String a string, ASCII spaces off both ends, a number as p4's
+   JSON writes it, a bool as true or false, and shorter than MODEL_ITEM_TEXT_MAX; a time a
+   string DcTime_Parse reads, after 1970, UTC when it gives no zone, and served. Any other
+   value is refused, and the item keeps its own. */
 ModelItemResult ModelItem_Set(ModelItem *item, const ModelValue *value);
 
 /* A time item = epochMs, the wall clock's at a stamp: refused for one not served, or not
    after 1970. */
 ModelItemResult ModelItem_SetTime(ModelItem *item, int64_t epochMs);
 
-/* item = a kept row's text, as ModelItem_Text writes it and legacy's toString did: a
-   Bool's true or false (1 or 0), an integer's decimal digits, a Double's number, a
-   String's text, a time's text in any form a time takes; then as ModelItem_Set. */
+/* item = a kept row's text, as ModelItem_Text writes it: a Bool's true or false (1 or 0), an
+   integer's decimal digits, a Double's number, a String's text, a time's text in any form a
+   time takes; then as ModelItem_Set. */
 ModelItemResult ModelItem_SetText(ModelItem *item, DcStr text);
-
 
 /* The value as the log shows it and a kept row holds it, terminated; its length. A time
    in its format; a time not served "?". */
 uint32_t ModelItem_Text(const ModelItem *item, char *out, uint32_t cap);
 
-/* An item a resource is made with: its definition, and what its producer, the DDF, says
-   of it there. */
+/* An item a resource is made with: its definition, and what its DDF says of it. */
 typedef struct ModelItemSpec
 {
     const ModelItemDef *def;

@@ -15,7 +15,6 @@
 #include "u_sstream_ex.h"
 
 
-
 /* what model_keep.h keeps fits the model's table and an atom's text */
 typedef char modelKeepFits[1 - 2 * (MODEL_KEEP_DEVICE_MAX != MODEL_DEVICE_MAX || MODEL_KEEP_NAME_MAX < DC_ATOM_LENGTH_MAX)];
 
@@ -100,7 +99,6 @@ static ModelItem *modelItemNamed(Model *model, const ModelResource *resource, Dc
     return 0;
 }
 
-/* A kept sub-device's config/group, when it had one. */
 static DcStr modelKeptConfigGroup(const ModelKeptDevice *kept, const ModelResource *resource)
 {
     const ModelKeptSub *sub;
@@ -118,10 +116,6 @@ static DcStr modelKeptConfigGroup(const ModelKeptDevice *kept, const ModelResour
     return DcStr_Make("", 0);
 }
 
-/* Each sub-device's config/group, kept or its default, allocated as legacy's
-   DEV_AllocateGroup does; the groupcast bindings take the first sub-device's, as legacy's
-   binding check takes them. The name a group gets is the device's model until the REST
-   API names sub-devices. */
 void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelResourceSpec *specs,
                                const ModelKeptDevice *kept, ModelGroupList *first)
 {
@@ -183,9 +177,8 @@ void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelRes
     }
 }
 
-/* The device's items its sub-devices read: the device's name, what
-   a /lights sub-device calls it, what a /sensors one does, as legacy's DEV_CheckReachable
-   writes reachable into a sensor's config/reachable. */
+/* The device's items its sub-devices read: the device's name, what a /lights sub-device
+   calls it, what a /sensors one does. */
 static const char *const s_cascades[MODEL_CASCADE_MAX][3] = {
     { "state/reachable", "state/reachable", "config/reachable" },
     { "attr/lastseen", "attr/lastseen", "attr/lastseen" },
@@ -225,8 +218,7 @@ static void modelCascade(Model *model, const ModelDevice *device, const ModelRes
     }
 }
 
-/* Legacy's "<type> <id>", a sensor's type without its "ZHA" or "ZLL", as legacy's
-   friendlyName drops it. */
+/* "<type> <id>", a sensor's type without its "ZHA" or "ZLL". */
 static DcStr modelRestName(const Model *model, const ModelResource *resource, uint16_t id, char *text,
                            uint32_t size)
 {
@@ -244,9 +236,8 @@ static DcStr modelRestName(const Model *model, const ModelResource *resource, ui
     return DcStr_Make(text, U_sstream_pos(&ss));
 }
 
-/* Each light's and sensor's legacy id, its row's or drawn as legacy draws its kind
-   (model_rest_id.h), and its attr/name, when no kept item gave it one: its row's, else
-   legacy's "<type> <id>". */
+/* Each light's and sensor's REST id, its row's or drawn, and its attr/name when no kept item
+   gave it one: its row's, else "<type> <id>". */
 static void modelAssignRestIds(Model *model, ModelDevice *device)
 {
     char text[MODEL_REST_NAME_MAX + 1];
@@ -291,9 +282,6 @@ static void modelAssignRestIds(Model *model, ModelDevice *device)
     }
 }
 
-/* An item's default or static value: a text one of a number or a Bool read as a kept
-   row's text is ("1"), as legacy's setter took a DDF's; one its type does not take leaves
-   it unset, as legacy's. */
 void ModelInner_SetDefault(ModelItem *item, const ModelValue *value)
 {
     if (value->kind == MODEL_VALUE_STRING && item->type != MODEL_ITEM_STRING)
@@ -404,7 +392,6 @@ int Model_MakeResources(Model *model, ModelDevice *device, const ModelResourceSp
     return 1;
 }
 
-/* A name as the atom it is; none when the table refuses it, counted. */
 DcAtom Model_Name(Model *model, DcStr text)
 {
     DcAtom atom = 0;
@@ -623,7 +610,7 @@ ModelItemResult Model_SetVirtualItem(Model *model, uint16_t id, DcAtom name, con
     item->setAtS = (int64_t)(model->wallMs / 1000u);
     virtual->isSaveDue = 1;
 
-    /* a state item set stamps its sensor's state stamp, as legacy's updateStateTimestamp */
+    /* a state item set stamps its sensor's state stamp */
     for (i = 0; DcStr_StartsWith(DcAtoms_Text(model->atoms, name), DC_STR("state/")) && i < virtual->itemCount; i++)
     {
         if (virtual->items[i].def->stamp == MODEL_STAMP_STATE && model->wallMs > 0)

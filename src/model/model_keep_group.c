@@ -15,7 +15,6 @@
 #include "json_write.h"
 #include "u_sstream_ex.h"
 
-/* legacy's group load: a gid in hex, a name, and only "deleted" a state that counts */
 static void modelKeepGroupText(SqlStatement *statement, uint32_t column, uint8_t *field, uint32_t size)
 {
     char text[MODEL_GROUP_LIST_TEXT_MAX + 1];
@@ -25,6 +24,7 @@ static void modelKeepGroupText(SqlStatement *statement, uint32_t column, uint8_t
         (void)DcText_Set(field, size, DcStr_Make(text, length));
 }
 
+/* a group's row: a gid in hex, a name, and only "deleted" a state that counts */
 static void modelKeepTakeGroup(ModelKept *kept, SqlStatement *statement)
 {
     char name[MODEL_GROUP_NAME_MAX + 1];
@@ -46,7 +46,7 @@ static void modelKeepTakeGroup(ModelKept *kept, SqlStatement *statement)
     isGid = length < sizeof(text) && ModelGroups_ParseGid(text, &address);
     length = Sql_ColumnText(statement, 1, name, sizeof(name));
 
-    /* legacy's load skips a group without a name */
+    /* a group without a name skipped, as deCONZ v2's load skips it */
     if (!isGid || length == 0 || length >= sizeof(name) || DC_TEXT_SET(group->name, DcStr_Make(name, length)) != DC_OK)
     {
         kept->unreadable++;
@@ -61,7 +61,7 @@ static void modelKeepTakeGroup(ModelKept *kept, SqlStatement *statement)
     if (length < sizeof(text))
         (void)DC_TEXT_SET(group->uniqueId, DcStr_Make(text, length));
 
-    /* legacy's columns of a group's REST face, a text too long left out */
+    /* the columns of its REST face, a text too long left out */
     modelKeepGroupText(statement, 4, group->type, sizeof(group->type));
     modelKeepGroupText(statement, 5, group->className, sizeof(group->className));
     group->isHidden = (uint8_t)Sql_ColumnIsText(statement, 6, "true");
@@ -109,7 +109,7 @@ static int modelKeepSceneNumber(JsonParse *json, JsonParseRef object, const char
     return ref == JSON_PARSE_NONE || (JsonParse_Long(json, ref, out) && *out >= 0 && *out <= max);
 }
 
-/* a scene's lights from legacy's text, as jsonToLights reads them; 0 for text it cannot read */
+/* a scene's lights from its row's text; 0 for text it cannot read */
 static int modelKeepSceneLights(ModelScene *scene, const char *text, uint32_t length)
 {
     JsonParseToken tokens[MODEL_KEEP_SCENE_TOKENS];
@@ -298,7 +298,7 @@ uint32_t ModelKeep_SceneLights(const ModelScene *scene, char *out, uint32_t cap)
     JsonWrite_Init(&json, out, cap);
     JsonWrite_ArrayBegin(&json);
 
-    /* legacy's QVariantMap: its keys in order */
+    /* each light's keys in order, as deCONZ v2's QVariantMap writes them */
     for (i = 0; i < scene->lightCount; i++)
     {
         light = &scene->lights[i];
@@ -375,7 +375,7 @@ DcStatus ModelKeep_WriteScene(SqlDb *db, const ModelScene *scene)
     char tt[6];
     U_SStream ss;
 
-    /* legacy's "0x" and "%04X%02X", "0x%04X", "0x%02X" */
+    /* "0x%04X%02X", "0x%04X", "0x%02X" */
     U_sstream_init(&ss, gsid, sizeof(gsid));
     U_sstream_put_str(&ss, "0x");
     U_sstream_put_hex_u64(&ss, scene->group, 4, 1);
@@ -426,7 +426,7 @@ DcStatus ModelKeep_WriteGroupRow(SqlDb *db, const ModelGroup *group)
     if (className.length == 0)
         className = DC_STR("Other");
 
-    /* legacy's "0x%04X" */
+    /* "0x%04X" */
     U_sstream_init(&ss, gid, sizeof(gid));
     U_sstream_put_str(&ss, "0x");
     U_sstream_put_hex_u64(&ss, group->address, 4, 1);
@@ -464,7 +464,7 @@ DcStatus ModelKeep_WriteGroupRow(SqlDb *db, const ModelGroup *group)
     if (ModelKeepInner_StepDone(statement) != DC_OK)
         return DC_ERR_IO;
 
-    /* a deleted group's scenes deleted with it, as legacy's saveDb deletes them */
+    /* a deleted group's scenes deleted with it */
     if (!group->isDeleted || !ModelKeepInner_HasTable(db, "scenes"))
         return DC_OK;
 
@@ -481,7 +481,7 @@ DcStatus ModelKeepInner_WriteGroup(SqlDb *db, const ModelGroup *group)
     char gid[7];
     U_SStream ss;
 
-    /* legacy's "0x%04X" */
+    /* "0x%04X" */
     U_sstream_init(&ss, gid, sizeof(gid));
     U_sstream_put_str(&ss, "0x");
     U_sstream_put_hex_u64(&ss, group->address, 4, 1);

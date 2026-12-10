@@ -11,18 +11,17 @@
 #ifndef MODEL_VIRTUAL_H
 #define MODEL_VIRTUAL_H
 
-/* Virtual sensors: sensors of no device, legacy's CLIP sensors a client makes and the gateway's
-   Daylight sensor. Each a type of the virtual resource files
-   (devices/generic/resources/), its items made from the type's specs, its legacy id one of
-   /sensors/<id>. The caller's struct, pure. */
+/* Virtual sensors: sensors of no device, the CLIP sensors a client makes and the gateway's
+   Daylight sensor. Each of a type of the virtual resource files, its items made from the
+   type's specs, its id one of /sensors/<id>. Pure; the caller's struct. */
 
 #include <stdint.h>
 #include "dc_str.h"
 #include "model_item.h"
 
 #define MODEL_VIRTUAL_MAX 32                /* virtual sensors kept */
-#define MODEL_VIRTUAL_TYPE_MAX 24           /* their types: legacy's 18 CLIP types and Daylight */
-#define MODEL_VIRTUAL_ITEM_MAX 16           /* a type's items, the optional ones too: CLIPLightLevel has 13 */
+#define MODEL_VIRTUAL_TYPE_MAX 24           /* their types */
+#define MODEL_VIRTUAL_ITEM_MAX 16           /* a type's items, the optional ones too */
 #define MODEL_VIRTUAL_TEXT_MAX 32           /* a name, a model id, a manufacturer, a software version */
 #define MODEL_VIRTUAL_UNIQUEID_MAX 63       /* a client's uniqueid */
 

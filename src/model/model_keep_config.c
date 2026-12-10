@@ -16,8 +16,8 @@
 #define MODEL_KEEP_BRIDGE_ID_DIGITS 16
 #define MODEL_KEEP_UUID_LENGTH (MODEL_UUID_SIZE - 1)
 
-/* config2's value of key, its text and length in *out; 0 when there is no such row or it does not
-   fit; DC_ERR_IO when the read failed */
+/* config2's value of key into out, its length in *length: 0 when there is no such row or it does
+   not fit; DC_ERR_IO when the read failed */
 static DcStatus modelKeepConfigValue(SqlDb *db, const char *key, char *out, uint32_t cap, uint32_t *length)
 {
     SqlStatement *statement;

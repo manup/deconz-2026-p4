@@ -11,9 +11,8 @@
 #ifndef MODEL_SCENE_H
 #define MODEL_SCENE_H
 
-/* A group's scenes, as legacy's Scene keeps them (scene.h): a scene of a group by its id, its
-   name, its transition time in tenths of a second, and each light's state as it was taken,
-   legacy's LightState. Kept in legacy's scenes table (model_keep.h). Pure; the caller's struct. */
+/* The groups' scenes: a scene of a group by its id, its name, its transition time in tenths of
+   a second, and each light's state as it was taken. Pure; the caller's struct. */
 
 #include <stdint.h>
 #include "dc_str.h"
@@ -21,10 +20,10 @@
 #define MODEL_SCENE_MAX 128                 /* the scenes of every group */
 #define MODEL_SCENE_IDS 256                 /* a group's scene ids */
 #define MODEL_SCENE_LIGHTS_MAX 16
-#define MODEL_SCENE_NAME_MAX 32             /* legacy's MAX_SCENE_NAME_LENGTH */
-#define MODEL_SCENE_TT_DEFAULT 10           /* legacy's transition time of a new scene, tenths of a second */
+#define MODEL_SCENE_NAME_MAX 32
+#define MODEL_SCENE_TT_DEFAULT 10           /* a new scene's transition time, tenths of a second */
 
-/* A light's state in a scene, legacy's LightState. */
+/* A light's state in a scene. */
 typedef struct ModelSceneLight
 {
     uint16_t lightId;
@@ -34,7 +33,7 @@ typedef struct ModelSceneLight
     char colormode[5];                      /* "ct", "xy", "hs" or "none" */
     uint16_t x;
     uint16_t y;
-    uint16_t ehue;                          /* legacy's enhanced hue */
+    uint16_t ehue;                          /* its enhanced hue */
     uint8_t sat;
     uint16_t ct;
     uint8_t isColorloop;
@@ -72,15 +71,14 @@ ModelScene *ModelScenes_Add(ModelScenes *scenes, uint16_t group, uint8_t id);
 /* The ids of the group's scenes but the deleted ones, in their order, into ids: their count. */
 uint32_t ModelScenes_Ids(const ModelScenes *scenes, uint16_t group, uint8_t ids[MODEL_SCENE_MAX]);
 
-/* The lowest id from 1 that no scene of the group holds but a deleted one, as legacy's
-   createScene searches; 0 when every one is held. */
+/* The lowest id from 1 that no scene of the group holds but a deleted one; 0 when every one
+   is held. */
 uint8_t ModelScenes_FreeId(const ModelScenes *scenes, uint16_t group);
 
 /* The scene's row with the store: none due; a deleted one's entry free. */
 void ModelScenes_Saved(ModelScene *scene);
 
-/* The light of lightId taken out of every scene of the group, as legacy's
-   deleteLightFromScenes takes it; the count of scenes it was in. */
+/* The light of lightId taken out of every scene of the group; the count of scenes it was in. */
 uint32_t ModelScenes_RemoveLight(ModelScenes *scenes, uint16_t group, uint16_t lightId);
 
 /* The state of the light of lightId in the scene, made when it has none; 0 when it is full. */

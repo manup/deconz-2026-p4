@@ -11,15 +11,14 @@
 #ifndef MODEL_NEIGHBOR_H
 #define MODEL_NEIGHBOR_H
 
-/* The neighbour tables of the network's routers and of the coordinator, as their
-   Mgmt_Lqi_rsp pages gave them, pure; the caller's
-   struct. A table is replaced whole once its read is complete, so a read cut short keeps
-   the one before. Kept in memory only. */
+/* The neighbour tables of the network's routers and of the coordinator, as their Mgmt_Lqi_rsp
+   pages gave them, kept in memory only. A table is replaced whole once its read is complete,
+   so a read cut short keeps the one before. Pure; the caller's struct. */
 
 #include <stdint.h>
 #include "zdp_codec.h"
 
-#define MODEL_NEIGHBOR_MAX 512                  /* every table's records: a router lists up to some 30 */
+#define MODEL_NEIGHBOR_MAX 512                  /* every table's records */
 #define MODEL_NEIGHBOR_COORDINATOR 0xffu        /* the owner of the coordinator's own table */
 
 /* A record of a table: whose table (a device's index, or MODEL_NEIGHBOR_COORDINATOR), the

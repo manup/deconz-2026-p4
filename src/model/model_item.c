@@ -444,7 +444,6 @@ static uint32_t modelCopyCut(const char *text, uint32_t length, char *out, uint3
     return length;
 }
 
-/* A time in its format, into ss. */
 static void modelTimeText(const ModelItem *item, U_SStream *ss)
 {
     char text[DC_TIME_TEXT_LENGTH + 1];

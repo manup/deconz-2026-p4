@@ -14,11 +14,9 @@
 #include "json_parse.h"
 #include "json_write.h"
 
-#define MODEL_RESTORE_VIRTUAL_TOKENS 96  /* a virtual sensor's state or config: 16 members and their values */
+#define MODEL_RESTORE_VIRTUAL_TOKENS 96  /* a virtual sensor's state or config */
 
 
-/* Legacy's storeDelay for a changed state/ item: 30 minutes on Linux on ARM (its
-   ARCH_ARM), else 10; three quarters of the item's refresh interval when that is longer. */
 static int64_t modelStoreDelayS(const ModelItem *item)
 {
 #if defined(__linux__) && !defined(__x86_64__) && !defined(__i386__)
@@ -33,10 +31,6 @@ static int64_t modelStoreDelayS(const ModelItem *item)
     return delayS;
 }
 
-/* 1 when the item is one legacy keeps: of a type it writes as text, a time served among
-   them, and not one its file says is not kept, or not at its value (state/presence; attr/mode
-   in scenes mode, as legacy's DB_StoreSubDeviceItem skips them); config/group is the
-   device save's. */
 int Model_IsKeptType(const Model *model, const ModelItem *item)
 {
     uint32_t i;
@@ -58,7 +52,6 @@ int Model_IsKeptType(const Model *model, const ModelItem *item)
     return 1;
 }
 
-/* A kept item's sub-device and name are the resource's and the item's. */
 static int modelIsKeptItem(const Model *model, const ModelKeptItem *kept, const ModelResource *resource,
                            const ModelItem *item)
 {
@@ -67,9 +60,6 @@ static int modelIsKeptItem(const Model *model, const ModelKeptItem *kept, const 
            DcStr_Equal(DC_TEXT_GET(kept->name), DcAtoms_Text(model->atoms, item->def->name));
 }
 
-/* The kept items' values, as legacy's DEV_InitDeviceDescriptionItem gives them back: each
-   non-static item of a row set through the setter from its text, as heard at the row's
-   time, and not due to be kept. config/group is the groups' to set (ModelInner_AllocateGroups). */
 void ModelRestore_Items(Model *model, ModelDevice *device, const ModelKeptDevice *kept, uint32_t nowMs)
 {
     const ModelResource *resource;
@@ -93,13 +83,12 @@ void ModelRestore_Items(Model *model, ModelDevice *device, const ModelKeptDevice
             {
                 item = &model->items[resource->firstItem + i];
 
-                /* one not kept is not read back: legacy's kept presence of true was set false on load */
                 if (!modelIsKeptItem(model, row, resource, item) || item->isStatic ||
                     item->def->name == model->names.configGroup || item->def->isNotKept)
                     continue;
 
                 /* a reference's row seeds its device's item, while that has none, which then
-                   keeps it in its own row */
+                   writes its own row */
                 isSeed = item->isReference;
 
                 if (isSeed)
@@ -147,9 +136,8 @@ void Model_RestoreGroups(Model *model, const ModelGroup *groups, uint32_t count)
         (void)ModelGroups_Add(&model->groups, &groups[i]);
 }
 
-/* A virtual sensor's items of prefix ("state/", "config/") from a row's JSON object, as
-   legacy's jsonToState and jsonToConfig read it: a key of an item the type has, an optional
-   one made, its value set; null, a key of no item, or a value the item does not take left. */
+/* A virtual sensor's items of prefix ("state/", "config/") from a row's JSON object, an
+   optional one made; null, a key of no item, or a value the item does not take skipped. */
 static void modelRestoreVirtualItems(Model *model, ModelVirtual *virtual, const char *json, const char *prefix)
 {
     char name[MODEL_ITEM_TEXT_MAX];
@@ -282,7 +270,7 @@ void Model_KeepVirtual(const Model *model, const ModelVirtual *virtual, ModelKep
             JsonWrite_Double(&write, item->real);
         else
         {
-            /* a text, or a time as legacy writes it, without its zone's Z */
+            /* a time without its zone's Z, as deCONZ v2 writes it */
             length = ModelItem_Text(item, text, sizeof(text));
 
             if (item->type == MODEL_ITEM_TIME && length > 0 && text[length - 1] == 'Z')
@@ -357,7 +345,7 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
 
     out->groupCount = ModelGroups_OfDevice(&model->groups, device->ieee, out->groups, MODEL_KEEP_GROUPS_MAX);
 
-    /* each light's nodes row and each sensor's sensors row, its name its attr/name now */
+    /* each light's nodes row and each sensor's sensors row, named by its attr/name */
     for (i = 0; i < device->resourceCount && out->restIdCount < MODEL_KEEP_SUB_MAX; i++)
     {
         resource = &model->resources[device->firstResource + i];
@@ -478,14 +466,13 @@ uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelK
             if (!item->isStoreDue || !Model_IsKeptType(model, item))
                 continue;
 
-            /* its row holds the same: legacy would write its time again after the delay, p4 does not */
             if (item->hasStored && !item->isChangedSinceKept)
             {
                 item->isStoreDue = 0;
                 continue;
             }
 
-            /* a changed state/ item waits until it changes after its delay, as legacy's does */
+            /* a changed state/ item waits until it changes after its delay */
             if (!isFlush && item->hasStored && DcAtoms_Text(model->atoms, item->def->name).text[0] == 's' &&
                 item->changedAtS - item->storedAtS < modelStoreDelayS(item))
                 continue;
@@ -494,8 +481,8 @@ uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelK
                 return out->count;
         }
 
-        /* a heard stamp is never due on its own, as legacy's lastseen: kept with its
-           resource's other rows, or at the stop */
+        /* a heard stamp is never due on its own: kept with its resource's other rows, or at
+           the stop */
         if (!isFlush && out->count == written)
             continue;
 
