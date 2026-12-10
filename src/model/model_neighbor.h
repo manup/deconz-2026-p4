@@ -20,13 +20,13 @@
 #include "zdp_codec.h"
 
 #define MODEL_NEIGHBOR_MAX DC_SIZES_NEIGHBOR_RECORDS  /* every table's records */
-#define MODEL_NEIGHBOR_COORDINATOR 0xffu        /* the owner of the coordinator's own table */
+#define MODEL_NEIGHBOR_COORDINATOR 0xffffu      /* the owner of the coordinator's own table */
 
 /* A record of a table: whose table (a device's index, or MODEL_NEIGHBOR_COORDINATOR), the
    neighbour and how its owner hears it. */
 typedef struct ModelNeighbor
 {
-    uint8_t owner;
+    uint16_t owner;
     uint8_t deviceType;                         /* ZdpCodecLqiRecord's */
     uint8_t rxOnWhenIdle;
     uint8_t relationship;
@@ -47,10 +47,10 @@ typedef struct ModelNeighbors
 void ModelNeighbors_Init(ModelNeighbors *neighbors);
 
 /* owner's table replaced by count records, read at wallMs; those beyond the room counted. */
-void ModelNeighbors_Replace(ModelNeighbors *neighbors, uint8_t owner, const ZdpCodecLqiRecord *records,
+void ModelNeighbors_Replace(ModelNeighbors *neighbors, uint16_t owner, const ZdpCodecLqiRecord *records,
                             uint32_t count, uint64_t wallMs);
 
 /* owner's table gone, as when its device leaves. */
-void ModelNeighbors_Forget(ModelNeighbors *neighbors, uint8_t owner);
+void ModelNeighbors_Forget(ModelNeighbors *neighbors, uint16_t owner);
 
 #endif /* MODEL_NEIGHBOR_H */

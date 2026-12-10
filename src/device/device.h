@@ -196,7 +196,7 @@ typedef struct DeviceNeighborRound
 {
     uint8_t isScheduled;            /* the network is up: nextAtMs holds */
     uint8_t isReading;              /* a table is being read: deadlineMs holds */
-    uint8_t owner;                  /* the one read: a device's index, or MODEL_NEIGHBOR_COORDINATOR */
+    uint16_t owner;                 /* the one read: a device's index, or MODEL_NEIGHBOR_COORDINATOR */
     uint8_t step;                   /* the ZDP sequence number and the tag's step of the page asked */
     uint8_t startIndex;
     uint8_t pages;

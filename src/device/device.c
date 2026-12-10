@@ -1069,7 +1069,7 @@ static void deviceOnLeft(Devices *devices, const NetLeft *left, uint32_t nowMs)
        removed before it rejoins */
     Device_Learn(devices, device->ieee);
     Device_ReleaseResources(devices, device);
-    ModelNeighbors_Forget(&model->neighbors, (uint8_t)Model_IndexOf(model, device));
+    ModelNeighbors_Forget(&model->neighbors, (uint16_t)Model_IndexOf(model, device));
     Dc_memset(device, 0, sizeof(*device));
     DeviceInterview_StartWaiting(devices, nowMs);
 }
@@ -1109,7 +1109,7 @@ DcStatus Device_Delete(Devices *devices, uint64_t ieee, uint32_t nowMs)
        kept as known: it is to join anew */
     Model_Tell(model, MODEL_EVENT_DELETED, device, ieee);
     Device_ReleaseResources(devices, device);
-    ModelNeighbors_Forget(&model->neighbors, (uint8_t)Model_IndexOf(model, device));
+    ModelNeighbors_Forget(&model->neighbors, (uint16_t)Model_IndexOf(model, device));
     Dc_memset(device, 0, sizeof(*device));
     DeviceInterview_StartWaiting(devices, nowMs);
     Device_SyncAll(devices);

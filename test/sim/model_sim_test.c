@@ -1702,7 +1702,7 @@ static void testRouterWithoutEndpoints(void)
 }
 
 /* The neighbour of owner's table at ieee; 0: none. */
-static const ModelNeighbor *testNeighborOf(uint8_t owner, uint64_t ieee)
+static const ModelNeighbor *testNeighborOf(uint16_t owner, uint64_t ieee)
 {
     uint32_t i;
 
@@ -1723,7 +1723,7 @@ static void testNeighborsRead(void)
     const ModelNeighbor *child;
     const ModelNeighbor *parent;
     const ModelDevice *device;
-    uint8_t plug;
+    uint16_t plug;
 
     testSetUp();
     testStartPlug();
@@ -1734,7 +1734,7 @@ static void testNeighborsRead(void)
     if (!device)
         return;
 
-    plug = (uint8_t)Model_IndexOf(&s_test.model, device);
+    plug = (uint16_t)Model_IndexOf(&s_test.model, device);
     testRunFor(DEVICE_NEIGHBORS_FIRST_MS);
     child = testNeighborOf(MODEL_NEIGHBOR_COORDINATOR, TEST_PLUG_IEEE);
     CHECK(child && child->networkAddress == device->networkAddress && child->deviceType == 1 &&

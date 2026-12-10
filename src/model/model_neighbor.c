@@ -16,7 +16,7 @@ void ModelNeighbors_Init(ModelNeighbors *neighbors)
     Dc_memset(neighbors, 0, sizeof(*neighbors));
 }
 
-void ModelNeighbors_Forget(ModelNeighbors *neighbors, uint8_t owner)
+void ModelNeighbors_Forget(ModelNeighbors *neighbors, uint16_t owner)
 {
     uint32_t kept = 0;
     uint32_t i;
@@ -33,7 +33,7 @@ void ModelNeighbors_Forget(ModelNeighbors *neighbors, uint8_t owner)
     neighbors->count = kept;
 }
 
-void ModelNeighbors_Replace(ModelNeighbors *neighbors, uint8_t owner, const ZdpCodecLqiRecord *records,
+void ModelNeighbors_Replace(ModelNeighbors *neighbors, uint16_t owner, const ZdpCodecLqiRecord *records,
                             uint32_t count, uint64_t wallMs)
 {
     ModelNeighbor *entry;

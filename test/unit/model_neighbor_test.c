@@ -17,7 +17,7 @@
 
 static ModelNeighbors s_neighbors;
 
-static uint32_t testCount(uint8_t owner)
+static uint32_t testCount(uint16_t owner)
 {
     uint32_t count = 0;
     uint32_t i;

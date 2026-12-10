@@ -97,7 +97,7 @@ static int deviceNext(Devices *devices)
 
         if (deviceIsRouter(device))
         {
-            round->owner = (uint8_t)(at - 1);
+            round->owner = (uint16_t)(at - 1);
             round->address = device->networkAddress;
             return 1;
         }
