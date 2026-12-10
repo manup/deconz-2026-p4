@@ -61,7 +61,7 @@ typedef struct ZdpCodecBindRecord
 } ZdpCodecBindRecord;
 
 /* A Mgmt_Bind_rsp (Figure 2-90): entries, start and count are 0 when the answer is too
-   short for them, as legacy deCONZ reads it. */
+   short for them, as deCONZ v2 reads it. */
 typedef struct ZdpCodecBindTable
 {
     uint8_t sequence;
@@ -116,8 +116,8 @@ uint32_t ZdpCodec_BindReq(uint8_t sequence, uint64_t srcIeee, uint8_t srcEndpoin
 /* Figure 2-29's Unbind_req: the same fields. */
 uint32_t ZdpCodec_UnbindReq(uint8_t sequence, uint64_t srcIeee, uint8_t srcEndpoint, uint16_t clusterId,
                             uint64_t dstIeee, uint8_t dstEndpoint, uint8_t *out, uint32_t cap);
-/* Both of a group (Figure 2-28's DstAddrMode 0x01), as legacy binds a groupcast binding:
-   the group's address, no endpoint; an Unbind_req has the same octets under its own cluster. */
+/* Both of a group (Figure 2-28's DstAddrMode 0x01), for a groupcast binding: the group's
+   address, no endpoint; an Unbind_req has the same octets under its own cluster. */
 uint32_t ZdpCodec_BindGroupReq(uint8_t sequence, uint64_t srcIeee, uint8_t srcEndpoint, uint16_t clusterId,
                                uint16_t group, uint8_t *out, uint32_t cap);
 /* Figure 2-34's Mgmt_Bind_req: the index the table is read from. */
@@ -136,10 +136,12 @@ DcStatus ZdpCodec_ParseHeader(const uint8_t *asdu, uint32_t length, ZdpCodecHead
    lengths disagree with its octets; DC_ERR_NO_SPACE when it holds more than the
    limits above. Nothing is written to out unless DC_OK. */
 DcStatus ZdpCodec_ParseNodeDesc(const uint8_t *asdu, uint32_t length, uint8_t out[ZDP_CODEC_NODE_DESC_LEN]);
+/* Figure 2-58's body: ActiveEPCount, then the endpoints. */
 DcStatus ZdpCodec_ParseActiveEp(const uint8_t *asdu, uint32_t length, uint8_t out[ZDP_CODEC_ENDPOINT_MAX],
                                 uint32_t *count);
+/* Figure 2-61's body: the length of the descriptor, then Table 2-40's fields. */
 DcStatus ZdpCodec_ParseSimpleDesc(const uint8_t *asdu, uint32_t length, ZdpSimpleDesc *out);
-/* Table 2-40's fields alone, end octets of them, as legacy keeps a simple descriptor in
+/* Table 2-40's fields alone, end octets of them, as deCONZ v2 keeps a simple descriptor in
    zll.db's device_descriptors; and written so, its length returned, 0 when cap is short. */
 DcStatus ZdpCodec_ParseSimpleBody(const uint8_t *body, uint32_t end, ZdpSimpleDesc *out);
 uint32_t ZdpCodec_PutSimpleBody(const ZdpSimpleDesc *desc, uint8_t *out, uint32_t cap);

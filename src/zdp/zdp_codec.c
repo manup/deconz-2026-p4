@@ -168,7 +168,6 @@ DcStatus ZdpCodec_ParseNodeDesc(const uint8_t *asdu, uint32_t length, uint8_t ou
     return DC_OK;
 }
 
-/* Figure 2-58's body: ActiveEPCount, then the endpoints. */
 DcStatus ZdpCodec_ParseActiveEp(const uint8_t *asdu, uint32_t length, uint8_t out[ZDP_CODEC_ENDPOINT_MAX],
                                 uint32_t *count)
 {
@@ -215,7 +214,6 @@ static int zdpCodecClusters(U_BStream *bs, uint8_t *count, uint16_t *clusters, D
     return 1;
 }
 
-/* Figure 2-61's body: the length of the descriptor, then Table 2-40's fields. */
 DcStatus ZdpCodec_ParseSimpleDesc(const uint8_t *asdu, uint32_t length, ZdpSimpleDesc *out)
 {
     U_BStream bs;
