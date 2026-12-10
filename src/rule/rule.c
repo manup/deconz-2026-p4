@@ -18,7 +18,7 @@
 #include "rule.h"
 
 #define RULE_TOKENS 256                     /* a rule's conditions, or its actions */
-#define RULE_TICK_S 1                       /* legacy's config/localtime tick */
+#define RULE_TICK_S 1                       /* deCONZ v2's config/localtime tick */
 
 /* a rule's two texts in the pool: its conditions' slot, its actions' the next */
 #define RULE_SLOT_CONDITIONS 0
@@ -36,7 +36,6 @@ static uint32_t ruleSlot(const Rules *rules, const Rule *rule, uint32_t which)
     return (uint32_t)(rule - rules->entries) * 2 + which;
 }
 
-/* the entry free, its texts too */
 static void ruleFree(Rules *rules, Rule *rule)
 {
     DcTextPool_Free(&rules->texts, ruleSlot(rules, rule, RULE_SLOT_CONDITIONS));
@@ -101,8 +100,8 @@ static int32_t ruleClock(const char *text, uint32_t length, const char *prefix)
     return DcTime_ClockSeconds(text + p, length - p);
 }
 
-/* an address as legacy's RuleCondition reads it: /sensors/<id>/<item>, /lights/…, /groups/…,
-   /config/localtime; 0 for another */
+/* an address as deCONZ v2's RuleCondition reads it: /sensors/<id>/<item>, /lights/…,
+   /groups/…, /config/localtime; 0 for another */
 static int ruleAddress(const char *address, uint32_t length, RuleItemRef *ref)
 {
     static const uint8_t resources[] = { 0, RULE_RESOURCE_SENSOR, RULE_RESOURCE_LIGHT, RULE_RESOURCE_GROUP };
@@ -126,14 +125,14 @@ static int ruleAddress(const char *address, uint32_t length, RuleItemRef *ref)
     Dc_memcpy(ref->uniqueId, named.uniqueId.text, named.uniqueId.length);
     Dc_memcpy(ref->name, named.item.text, named.item.length);
 
-    /* legacy's: an old illuminance is lux */
+    /* as deCONZ v2: an old illuminance is lux */
     if (Dc_streq(ref->name, "state/illuminance"))
         Dc_memcpy(ref->name, "state/lux", 10);
 
     return 1;
 }
 
-/* a condition from its object, as legacy's RuleCondition reads one; 0 for one it marks invalid */
+/* a condition from its object, as deCONZ v2's RuleCondition reads one; 0 for one it marks invalid */
 static int ruleCondition(JsonParse *json, JsonParseRef object, RuleCondition *out)
 {
     static const char *const ops[] = { "", "eq", "ne", "gt", "lt", "dx", "ddx", "stable", "in", "not in" };
@@ -246,7 +245,7 @@ static int ruleCondition(JsonParse *json, JsonParseRef object, RuleCondition *ou
         return out->op <= RULE_OP_LT;
     }
 
-    /* legacy's toInt: the whole string a whole number */
+    /* deCONZ v2's toInt: the whole string a whole number */
     number = 0;
     flag = value[0] == '-';
 
@@ -321,7 +320,6 @@ RuleRefusal Rules_CheckActions(JsonParse *json, JsonParseRef list, uint32_t *ind
         if (JsonParse_Member(json, object, "method") != JSON_PARSE_NONE)
             (void)JsonParse_String(json, JsonParse_Member(json, object, "method"), method, sizeof(method));
 
-        /* a webhook needs http_client, which is not built */
         isKnown = 0;
 
         for (r = 0; r < sizeof(resources) / sizeof(resources[0]) && address[0] == '/'; r++)
@@ -349,8 +347,8 @@ RuleRefusal Rules_CheckActions(JsonParse *json, JsonParseRef list, uint32_t *ind
     return RULE_REFUSED_NONE;
 }
 
-/* The rule's conditions read from text as legacy's load reads them, one it marks invalid left
-   out and the rule unreadable; text kept as its conditions. 0 when the pool has no room. */
+/* The rule's conditions read from text as deCONZ v2's load reads them, one it marks invalid
+   left out and the rule unreadable; text kept as its conditions. 0 when the pool has no room. */
 static int ruleReadConditions(Rules *rules, Rule *rule, DcStr text)
 {
     static char copy[RULE_TEXT_MAX];
@@ -409,7 +407,7 @@ uint16_t Rules_Make(Rules *rules, const RuleInput *input, DcStr owner, int64_t n
             rule = &rules->entries[i];
     }
 
-    /* the lowest id from 1 none holds, a deleted one's among them, as legacy draws it */
+    /* the lowest id from 1 none holds, a deleted one's among them */
     for (id = 1, isTaken = 1; id <= 0xffff && isTaken; id++)
     {
         isTaken = 0;
@@ -557,8 +555,8 @@ static int ruleSameRef(const RuleItemRef *a, const RuleItemRef *b)
     return a->resource == b->resource && a->id == b->id && Dc_streq(a->name, b->name);
 }
 
-/* 1 when an event of ref triggers the rule, as legacy's indexRuleTriggers indexes it: a dx's
-   item alone; a ddx's config/localtime alone; else any condition's item but stable's */
+/* 1 when an event of ref triggers the rule, as deCONZ v2's indexRuleTriggers indexes it: a
+   dx's item alone; a ddx's config/localtime alone; else any condition's item but stable's */
 static int ruleIsTriggeredBy(const Rule *rule, const RuleItemRef *ref)
 {
     uint32_t i;
@@ -606,8 +604,8 @@ static int ruleInWindow(const RuleCondition *c, uint32_t t)
     return 0;
 }
 
-/* legacy's evaluateRule: every condition holds for an event of ref (its number and previous),
-   at nowS, the tick before at previousS */
+/* deCONZ v2's evaluateRule: every condition holds for an event of ref (its number and
+   previous), at nowS, the tick before at previousS */
 static int ruleHolds(Rules *rules, Rule *rule, const RuleItemRef *ref, int64_t number, int64_t previous, int64_t nowS,
                      int64_t previousS)
 {
@@ -641,7 +639,6 @@ static int ruleHolds(Rules *rules, Rule *rule, const RuleItemRef *ref, int64_t n
         }
         else if (!rules->sink.item || !rules->sink.item(rules->sink.context, &c->ref, &item))
         {
-            /* legacy's: a rule of a resource there is not disabled */
             rule->isEnabled = 0;
             rule->isSaveDue = 1;
             return 0;
@@ -734,8 +731,8 @@ void Rules_OnItem(Rules *rules, const RuleItemRef *ref, int64_t number, int64_t 
     }
 }
 
-/* its actions run as legacy's triggerRule runs them: the owner's key put into each address; a
-   GET or a DELETE, or an answer other than 200, ends the rest */
+/* its actions run as deCONZ v2's triggerRule runs them: the owner's key put into each address;
+   a GET or a DELETE, or an answer other than 200, ends the rest */
 static void ruleFire(Rules *rules, Rule *rule, int64_t nowS)
 {
     static char copy[RULE_TEXT_MAX];
@@ -776,8 +773,8 @@ static void ruleFire(Rules *rules, Rule *rule, int64_t nowS)
             JsonWrite_Finish(&out, &written) != DC_OK)
             break;
 
-        /* its key the owner's, as legacy's, a resource it makes owned by it; a kept rule's owner is
-           not read, its address the action's own */
+        /* its key the owner's, as deCONZ v2's, a resource it makes owned by it; a kept rule's
+           owner is not read, its address the action's own */
         U_sstream_init(&ss, address, sizeof(address));
 
         if (rule->owner[0] != '\0')
