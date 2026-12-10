@@ -14,8 +14,8 @@
 /* What the supervisor and every component say to each other.
 
    Starting and stopping can take long (a database to load, an RCP to bring up),
-   longer than the actor service's response tracking allows a request (400 ms), so
-   both directions are notifications and the deadline is the supervisor's timer.
+   longer than the actor service's response tracking allows a request, so both
+   directions are notifications and the deadline is the supervisor's timer.
    A component answers each LIFECYCLE_M_START with STARTED or FAILED and each
    LIFECYCLE_M_STOP with STOPPED. One that fails while running reports FAILED, and
    the supervisor stops everything.

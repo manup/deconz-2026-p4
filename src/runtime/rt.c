@@ -37,9 +37,9 @@ typedef struct Rt
 ARENA_STORAGE(s_memory, RT_MEMORY_BYTES);
 static Rt s_rt;
 
-/* The service's allocator (vendor/actor_model/actor/service.h). It allocates its
-   queues at creation and grows its message pool to the most messages in flight at
-   once, then recycles them; nothing is returned before AM_Destroy. */
+/* The service's allocator. It allocates its queues at creation and grows its message
+   pool to the most messages in flight at once, then recycles them; nothing is returned
+   before AM_Destroy. */
 void *AM_Alloc(unsigned long size)
 {
     void *p;

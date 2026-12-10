@@ -18,10 +18,10 @@
    it again re-arms it, and stopping a timer that already expired is harmless.
    An owner that stops or re-arms a timer may still find one TIMER_M_EXPIRED of the
    old arming in its queue, so it tells them apart by the id: a state machine puts
-   its step counter into the id (supervisor.c).
+   its step counter into the id.
 
    The actor has its own queue and thread, which looks at the clock every
-   TIMER_TICK_MS, as u_threads has no timed wait yet. */
+   TIMER_TICK_MS, as u_threads has no timed wait. */
 
 #include <stdint.h>
 #include "actor/plugin.h"
