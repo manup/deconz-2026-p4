@@ -36,7 +36,6 @@ static DcLog s_log;
 static const char *const s_levelNames[] = { "ERROR", "WARN ", "INFO ", "DEBUG" };
 static const char *const s_componentNames[DC_LOG_COMP_COUNT] = { "app  ", "rt   ", "timer", "net  ", "store", "model", "http ", "rest ", "zcls " };
 
-/* value in decimal, zero-padded to at least width digits */
 static void logPutPadded(U_SStream *ss, uint64_t value, uint32_t width)
 {
     uint64_t rest = value;
