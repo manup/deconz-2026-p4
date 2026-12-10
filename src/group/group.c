@@ -47,7 +47,6 @@ static ModelRestId *groupLight(Groups *groups, uint16_t lightId)
     return 0;
 }
 
-/* the light of a device's endpoint */
 static ModelRestId *groupLightAt(Groups *groups, uint64_t ieee, uint8_t endpoint)
 {
     uint32_t i;
@@ -240,8 +239,7 @@ int Group_RemoveLight(Groups *groups, uint16_t lightId, uint16_t address)
     if (!light || !groupUnlist(groups, light, address))
         return 0;
 
-    /* it leaves the group's scenes, as legacy's deleteLightFromScenes; its Remove Group removes
-       them on the light */
+    /* it leaves the group's scenes; its Remove Group removes them on the light */
     for (i = 0; i < MODEL_SCENE_MAX; i++)
     {
         ModelScene *scene = &groups->model->scenes.scenes[i];
@@ -411,7 +409,7 @@ static int groupIsLive(Groups *groups, uint16_t address)
     return groupIsKept(groups, address) && found && !found->isDeleted;
 }
 
-/* A group a light has, which no row holds, made as legacy's foundGroup makes it. */
+/* A group a light has, which no row holds, made as deCONZ v2's foundGroup makes it. */
 static void groupFound(Groups *groups, uint16_t address)
 {
     ModelGroup made;
@@ -497,7 +495,7 @@ static void groupMembership(Groups *groups, ModelRestId *light, const uint8_t *p
             Dc_memset(&groups->removed[i], 0, sizeof(groups->removed[i]));
     }
 
-    /* a group it lists that the light does not hold: added again, as legacy re-adds it */
+    /* a group it lists that the light does not hold: added again */
     for (i = 0; i < light->groupCount; i++)
     {
         isHeld = 0;
@@ -661,8 +659,6 @@ ZclCodecTaken Group_OnIndication(Groups *groups, const NetDataIndication *indica
     return ZCL_CODEC_TAKEN;
 }
 
-/* The command's frame to the light, its group, as legacy's addTaskAddToGroup and its others
-   make it: Add Group with no name, Remove Group, Get Group Membership of every group. */
 static int groupSend(Groups *groups, const GroupOp *op, const ModelRestId *light, const ModelDevice *device)
 {
     NetDataRequest request;
@@ -692,7 +688,6 @@ static int groupSend(Groups *groups, const GroupOp *op, const ModelRestId *light
         length++;
     }
 
-    /* legacy's addTaskRemoveScene: the group and the scene */
     if (op->kind == GROUP_OP_REMOVE_SCENE)
     {
         payload[0] = (uint8_t)op->address;
@@ -901,8 +896,8 @@ static int groupIsReachable(const Groups *groups, const ModelDevice *device, uin
     return !device->isUnreachable && (!isSet || reachable != 0);
 }
 
-/* Each reachable member's state taken into the scene, as legacy's createScene and storeScene
-   take it; a member not reachable keeps what the scene had of it. */
+/* Each reachable member's state taken into the scene; a member not reachable keeps what the scene
+   had of it. */
 static void groupSceneTake(Groups *groups, ModelScene *scene)
 {
     const ModelRestId *light;
@@ -934,7 +929,7 @@ static void groupSceneTake(Groups *groups, ModelScene *scene)
         state->on = (uint8_t)(groupItem(groups, device, resource, "state/on", &isSet) != 0);
         value = groupItem(groups, device, resource, "state/bri", &isSet);
 
-        /* legacy's qMin(bri, 254) */
+        /* deCONZ v2's qMin(bri, 254) */
         if (value > 254)
             value = 254;
 
@@ -1001,8 +996,6 @@ static int groupSceneCast(Groups *groups, uint16_t address, uint8_t command, con
     return 1;
 }
 
-/* legacy's storeScene: an empty Add Scene for its transition time, in seconds from 1 s (Add
-   Scene), else in tenths (Enhanced Add Scene), then Store Scene */
 static int groupSceneSend(Groups *groups, const ModelScene *scene)
 {
     uint8_t payload[6];
@@ -1045,7 +1038,6 @@ uint8_t Group_SceneMake(Groups *groups, uint16_t address, uint8_t id, DcStr name
     if (!scene)
         return 0;
 
-    /* legacy's tr("Scene %1") */
     if (name.length == 0)
     {
         U_sstream_init(&ss, text, sizeof(text));
@@ -1082,7 +1074,6 @@ int Group_SceneStore(Groups *groups, uint16_t address, uint8_t id, int hasTt, ui
 
     groupSceneTake(groups, scene);
 
-    /* legacy's: every light's transition time the scene's */
     for (i = 0; i < scene->lightCount; i++)
         scene->lights[i].tt = scene->tt;
 
@@ -1123,7 +1114,7 @@ int Group_SceneDelete(Groups *groups, uint16_t address, uint8_t id)
     scene->isDeleted = 1;
     scene->isSaveDue = 1;
 
-    /* legacy's removeScene: queued to every member, reachable or not */
+    /* queued to every member, reachable or not */
     for (i = 0; i < groups->model->lights.count; i++)
     {
         if (!ModelRestId_HasGroup(&groups->model->lights.entries[i], address))
