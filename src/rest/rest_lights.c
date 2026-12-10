@@ -16,8 +16,7 @@
 #include "api_write.h"
 #include "zcl_spec.h"
 
-
-/* What a light's own member writes, beside rest_resource_json.h's. */
+/* What a light's own member writes, beside every resource's. */
 typedef enum RestLightKind
 {
     REST_LIGHT_ALERT = REST_RESOURCE_FACE,  /* state.alert, always "none" */
@@ -32,7 +31,7 @@ typedef enum RestLightKind
     REST_LIGHT_CT_LIMIT             /* ctmin and ctmax, an item's value at the top, of no attr event */
 } RestLightKind;
 
-/* One light: its members, and what of its items legacy writes in forms of its own. */
+/* One light: its members, and what of its items deCONZ v2 writes in forms of its own. */
 typedef struct RestLight
 {
     RestResource base;
@@ -61,7 +60,7 @@ static double restLightsRound(double value)
     return (double)(int64_t)(value + 0.5);
 }
 
-/* legacy's toXy: a colour point of 0 to 0xfeff as a fraction of 1, four decimals */
+/* deCONZ v2's toXy: a colour point of 0 to 0xfeff as a fraction of 1, four decimals */
 static void restLightsXy(const ModelItem *x, const ModelItem *y, JsonWrite *out)
 {
     double vx = (double)x->number;
@@ -79,9 +78,9 @@ static void restLightsXy(const ModelItem *x, const ModelItem *y, JsonWrite *out)
     JsonWrite_ArrayEnd(out);
 }
 
-/* An item's value as legacy's toVariant writes it, and its own forms of a few: the dim level
+/* An item's value as deCONZ v2's toVariant writes it, and its own forms of a few: the dim level
    in a hundredth, a startup value of all ones "previous". Those, and ctmin and ctmax (isNumber),
-   legacy reads by toNumber or toBool, which give an item not set 0 or false, not null. */
+   deCONZ v2 reads by toNumber or toBool, which give an item not set 0 or false, not null. */
 static void restLightsValue(const ModelItem *item, DcStr name, int isNumber, JsonWrite *out)
 {
     int64_t n = item->number;
@@ -109,7 +108,7 @@ static void restLightsValue(const ModelItem *item, DcStr name, int isNumber, Jso
         RestResource_Value(item, out);
 }
 
-/* An item of the light's: one legacy writes in a form of its own is held for it. */
+/* An item of the light's: one deCONZ v2 writes in a form of its own is held for it. */
 static void restLightsAddItem(RestLight *light, const ModelItem *slot, int isDevice)
 {
     const Model *model = light->base.model;
@@ -161,14 +160,14 @@ static void restLightsAddItem(RestLight *light, const ModelItem *slot, int isDev
     if (!RestResource_AddItem(&light->base, item, name, isDevice))
         return;
 
-    /* legacy's ctmin and ctmax beside capabilities.color.ct */
+    /* deCONZ v2's ctmin and ctmax beside capabilities.color.ct */
     if (DcStr_EqualText(name, "cap/color/ct/min"))
         RestResource_AddAt(&light->base, REST_LIGHT_CT_LIMIT, item, 1, "ctmin", 0, 0, 0);
     else if (DcStr_EqualText(name, "cap/color/ct/max"))
         RestResource_AddAt(&light->base, REST_LIGHT_CT_LIMIT, item, 1, "ctmax", 0, 0, 0);
 }
 
-/* legacy's own members beside the items */
+/* deCONZ v2's own members beside the items */
 static void restLightsAddOwn(RestLight *light)
 {
     RestResource *base = &light->base;
@@ -260,7 +259,6 @@ static void restLightsModes(const ModelItem *caps, JsonWrite *out)
     JsonWrite_ArrayEnd(out);
 }
 
-/* A light's item and its own members (RestResourceMember). */
 static void restLightsMember(const RestResource *resource, const RestResourceEntry *entry, JsonWrite *out)
 {
     const RestLight *light = (const RestLight *)resource->face;
@@ -395,7 +393,6 @@ int RestLights_Added(const Model *model, uint16_t id, JsonWrite *out)
     return 1;
 }
 
-/* a light of the list (RestResourceWriter) */
 static int restLightsListOne(const Model *model, uint16_t id, void *context, JsonWrite *out)
 {
     (void)context;
@@ -406,5 +403,3 @@ void RestLights_List(const Model *model, JsonWrite *out)
 {
     RestResource_List(model, MODEL_REST_KIND_LIGHTS, 0, restLightsListOne, 0, out);
 }
-
-

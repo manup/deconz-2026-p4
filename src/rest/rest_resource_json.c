@@ -78,7 +78,7 @@ void RestResource_AddAt(RestResource *resource, uint8_t kind, const ModelItem *i
         entry->depth = i;
 }
 
-/* An item's path as legacy's toApi makes it: attr/ dropped, cap/ capabilities. 0 when it
+/* An item's path as deCONZ v2's toApi makes it: attr/ dropped, cap/ capabilities. 0 when it
    has fewer than two parts or more than a path holds. */
 static int restResourcePath(DcStr name, RestResourceEntry *entry)
 {
@@ -255,7 +255,7 @@ static void restResourceMember(const RestResource *resource, const RestResourceE
 }
 
 /* 1 when entry is of part: every one for none; under its prefix for state and config;
-   for attr, legacy's attr event, an item at the top, its type and uniqueid. */
+   for attr, deCONZ v2's attr event, an item at the top, its type and uniqueid. */
 static int restResourceIsOf(const RestResource *resource, const RestResourceEntry *entry, const char *part)
 {
     if (entry->kind == REST_RESOURCE_ETAG && resource->isEtagLeftOut)
@@ -341,7 +341,7 @@ void RestResource_Event(const RestResource *resource, const char *r, const char 
     U_sstream_init(&ss, text, sizeof(text));
     U_sstream_put_ulonglong(&ss, resource->id);
 
-    /* legacy's keys in a QMap's order: attr, config, e, id, r, state, t, uniqueid */
+    /* deCONZ v2's keys in a QMap's order: attr, config, e, id, r, state, t, uniqueid */
     JsonWrite_ObjectBegin(out);
 
     if (isAttr || Dc_streq(part, "config"))
@@ -370,7 +370,6 @@ void RestResource_Event(const RestResource *resource, const char *r, const char 
     JsonWrite_ObjectEnd(out);
 }
 
-/* "id" and its text, of id */
 static void restResourceIdKey(uint16_t id, JsonWrite *out)
 {
     char text[REST_ID_TEXT_MAX];
@@ -382,7 +381,6 @@ static void restResourceIdKey(uint16_t id, JsonWrite *out)
     JsonWrite_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
 }
 
-/* "t" and "uniqueid" ending an event */
 static void restResourceEventEnd(DcStr uniqueId, JsonWrite *out)
 {
     JsonWrite_Key(out, DC_STR("t"));
@@ -494,7 +492,7 @@ void RestResource_List(const Model *model, ModelRestKind kind, RestResourceKeep 
         count++;
     }
 
-    /* by the id's text, as a QMap orders legacy's keys: 10 before 2 */
+    /* by the id's text, as a QMap orders deCONZ v2's keys: 10 before 2 */
     RestId_Sort(ids, count);
     JsonWrite_ObjectBegin(out);
 

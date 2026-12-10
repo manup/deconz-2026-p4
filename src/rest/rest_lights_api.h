@@ -12,7 +12,7 @@
 #define REST_LIGHTS_API_H
 
 /* The /lights resource's calls, answered from the model on the core thread, the rest
-   actor's: every light, a light (rest_lights.h writes their JSON). */
+   actor's: every light, a light. */
 
 #include "rest_api.h"
 

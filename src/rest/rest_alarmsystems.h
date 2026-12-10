@@ -11,8 +11,8 @@
 #ifndef REST_ALARMSYSTEMS_H
 #define REST_ALARMSYSTEMS_H
 
-/* /alarmsystems' objects as deCONZ v2's rest_alarmsystems.cpp writes them, from the alarm system
-   (alarm.h), each map in a QMap's order of its keys; its code never among them. */
+/* /alarmsystems' objects as deCONZ v2 writes them, from the alarm system, each map in a QMap's
+   order of its keys; its code never among them. */
 
 #include "alarm.h"
 #include "json_write.h"

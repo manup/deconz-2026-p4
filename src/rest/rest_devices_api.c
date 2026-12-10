@@ -19,7 +19,7 @@
 
 static RestDevicesCommands s_commands;         /* a POST's, read */
 
-/* A request refused whole (DeviceRefusal), as legacy's errors: the command refused and why. */
+/* A request refused whole (DeviceRefusal), as deCONZ v2's errors: the command refused and why. */
 static void restRefused(RestAnswer *answer, const RestRoute *route, DeviceRefusal refusal, uint32_t refused)
 {
     static const char *const why[] = {
@@ -165,9 +165,9 @@ static void restPosition(const RestCall *call, const RestDevicesRoute *path)
     JsonWrite_ArrayEnd(&answer->json);
 }
 
-/* DELETE /devices/<uniqueid>, p4's own: the device asked to
-   leave, deleted and its link key forgotten, or one the network alone knows forgotten
-   there; [{"success": {"id": <uniqueid>}}] as legacy answers its deletes. */
+/* DELETE /devices/<uniqueid>, p4's own: the device asked to leave, deleted and its link key
+   forgotten, or one the network alone knows forgotten there; [{"success": {"id": <uniqueid>}}]
+   as deCONZ v2 answers its deletes. */
 static void restDelete(const RestCall *call, const RestDevicesRoute *path)
 {
     RestAnswer *answer = call->answer;
@@ -256,7 +256,7 @@ RestCallResult RestDevicesApi_Call(const RestCall *call)
     }
     else if (path.kind == REST_DEVICES_DEVICE)
     {
-        /* legacy's getDevice: a device not known is a 404 of no body */
+        /* deCONZ v2's getDevice: a device not known is a 404 of no body */
         answer->status = 404;
         answer->isEmpty = !RestDevices_Device(CoreActor_Model(), RestDevices_Find(CoreActor_Model(), path.device),
                                               (uint32_t)Pl_MonotonicMs(), Pl_WallClockMs(), &answer->json);
@@ -302,7 +302,7 @@ RestCallResult RestDevicesApi_Call(const RestCall *call)
     }
     else
     {
-        /* /devices/requests, its WebSocket's path: a list of the open requests is not built */
+        /* /devices/requests, its WebSocket's path: no list of the open requests */
         RestApi_NotAvailableResource(answer, call->route);
     }
 

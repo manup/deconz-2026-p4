@@ -16,13 +16,13 @@
 #include "api_write.h"
 #include "rest_sensors.h"
 
-/* What a sensor's own member writes, beside rest_resource_json.h's. */
+/* What a sensor's own member writes, beside every resource's. */
 typedef enum RestSensorKind
 {
     REST_SENSOR_EP = REST_RESOURCE_FACE,    /* its endpoint */
-    REST_SENSOR_MODE,               /* a switch's mode, legacy's default 1 (scenes) */
+    REST_SENSOR_MODE,               /* a switch's mode, deCONZ v2's default 1 (scenes) */
     REST_SENSOR_LASTUPDATED,        /* state.lastupdated: its state items' last heard */
-    REST_SENSOR_ON,                 /* config.on, legacy's default true */
+    REST_SENSOR_ON,                 /* config.on, deCONZ v2's default true */
     REST_SENSOR_REACHABLE,          /* config.reachable, its device's state/reachable */
     REST_SENSOR_TEXT                /* a virtual sensor's name, model id, manufacturer or software version */
 } RestSensorKind;
@@ -64,7 +64,7 @@ static uint64_t restSensorHeardMs(const ModelItem *item, uint32_t nowMs, uint64_
     return wallMs - ago;
 }
 
-/* state.lastupdated as legacy writes it: the last of its state items heard, in UTC to the
+/* state.lastupdated as deCONZ v2 writes it: the last of its state items heard, in UTC to the
    millisecond, yyyy-MM-ddTHH:mm:ss.zzz; "none" when none was. */
 static void restSensorLastUpdated(const RestSensor *sensor, JsonWrite *out)
 {
@@ -76,7 +76,7 @@ static void restSensorLastUpdated(const RestSensor *sensor, JsonWrite *out)
     uint32_t ms;
     uint32_t i;
 
-    /* a virtual sensor's is its own item, as legacy's row keeps it */
+    /* a virtual sensor's is its own item, as deCONZ v2's row keeps it */
     for (i = 0; sensor->virtual && i < base->itemCount; i++)
     {
         item = &base->items[i];
@@ -115,7 +115,7 @@ static void restSensorLastUpdated(const RestSensor *sensor, JsonWrite *out)
     JsonWrite_String(out, DcStr_Make(text, DC_TIME_TEXT_LENGTH + 4));
 }
 
-/* An item of the sensor's, or of its device's (isDevice); the ones legacy writes in forms
+/* An item of the sensor's, or of its device's (isDevice); the ones deCONZ v2 writes in forms
    of its own held for them. */
 static void restSensorAddItem(RestSensor *sensor, const ModelItem *slot, int isDevice)
 {
@@ -133,7 +133,7 @@ static void restSensorAddItem(RestSensor *sensor, const ModelItem *slot, int isD
     if (isDevice && (!item->isSet || DcStr_EqualText(name, "state/reachable")))
         return;
 
-    /* legacy's mode is a switch's alone */
+    /* deCONZ v2's mode is a switch's alone */
     if (DcStr_EqualText(name, "attr/mode") && !sensor->isSwitch)
         return;
 
@@ -170,7 +170,7 @@ static const ModelItem *restSensorDeviceItem(const RestSensor *sensor, const cha
     return 0;
 }
 
-/* legacy's own members beside the items */
+/* deCONZ v2's own members beside the items */
 static void restSensorAddOwn(RestSensor *sensor)
 {
     RestResource *base = &sensor->base;
@@ -210,7 +210,6 @@ static void restSensorAddOwn(RestSensor *sensor)
         RestResource_AddAt(base, REST_SENSOR_REACHABLE, reachable, 2, "config", "reachable", 0, 0);
 }
 
-/* A sensor's item and its own members (RestResourceMember). */
 static void restSensorMember(const RestResource *resource, const RestResourceEntry *entry, JsonWrite *out)
 {
     const RestSensor *sensor = (const RestSensor *)resource->face;
@@ -367,7 +366,7 @@ void RestSensors_New(const Model *model, int isOpen, uint32_t round, uint64_t st
     uint32_t i;
     uint32_t k;
 
-    /* by the id's text, as a QMap orders legacy's keys; lastscan after every id */
+    /* by the id's text, as a QMap orders deCONZ v2's keys; lastscan after every id */
     if (round != s_search.round)
     {
         s_search.round = round;
@@ -426,7 +425,7 @@ typedef struct RestSensorsClocks
     uint64_t wallMs;
 } RestSensorsClocks;
 
-/* A sensor of the list, but one whose device has no model id, which legacy's getAllSensors
+/* A sensor of the list, but one whose device has no model id, which deCONZ v2's getAllSensors
    leaves out (RestResourceKeep). */
 static int restSensorsKeep(const Model *model, const ModelDevice *device, uint16_t id, void *context)
 {
@@ -441,7 +440,6 @@ static int restSensorsKeep(const Model *model, const ModelDevice *device, uint16
     return virtual && DC_TEXT_GET(virtual->modelId).length > 0;
 }
 
-/* a sensor of the list (RestResourceWriter) */
 static int restSensorsListOne(const Model *model, uint16_t id, void *context, JsonWrite *out)
 {
     const RestSensorsClocks *clocks = (const RestSensorsClocks *)context;

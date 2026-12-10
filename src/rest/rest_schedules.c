@@ -75,7 +75,7 @@ void RestSchedules_Write(const Schedules *schedules, const Schedule *schedule, J
 
     restSchedulesString(&json, "name", "", out);
 
-    /* a timer's start, legacy's starttime */
+    /* a timer's start, deCONZ v2's starttime */
     if (schedule->kind == SCHEDULE_TIMER)
     {
         DcTime_UtcText((uint64_t)schedule->startS * 1000u, time);

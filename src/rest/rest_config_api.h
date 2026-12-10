@@ -11,9 +11,8 @@
 #ifndef REST_CONFIG_API_H
 #define REST_CONFIG_API_H
 
-/* The /config resource's calls: GET /config, the keys a client needs of legacy's configToMap,
-   Home Assistant's bridgeid and websocketport among them, and PUT /config's permitjoin and
-   unlock, as legacy's putConfig takes them; its other keys are not built. */
+/* The /config resource's calls: GET /config, the keys a client needs of deCONZ v2's configToMap,
+   and PUT /config's permitjoin and unlock, as deCONZ v2's putConfig takes them. */
 
 #include "discovery_ssdp.h"
 #include "rest_api.h"
@@ -28,7 +27,7 @@ void RestConfigApi_Get(const ApiRoute *route, const ApiStateFound *found, const 
    radio's name. */
 void RestConfigApi_Init(uint16_t httpPort, DcStr version, DcStr deviceName);
 
-/* What a client on the LAN finds the gateway by (discovery_actor.h): the bridge id and the uuid
+/* What a client on the LAN finds the gateway by: the bridge id and the uuid
    as GET /config tells them, the uuid the one kept in zll.db, else one made of the bridge id; the
    name and the HTTP port. */
 void RestConfigApi_Identity(const Model *model, DiscoveryIdentity *out);
@@ -37,7 +36,7 @@ void RestConfigApi_Identity(const Model *model, DiscoveryIdentity *out);
    v2's basicConfigToMap: what a client finds a gateway by, no UTC and no whitelist. */
 void RestConfigApi_Basic(const RestReads *reads, JsonWrite *out);
 
-/* GET /api/<key> as legacy's getFullState: alarmsystems, config, and groups, lights,
+/* GET /api/<key> as deCONZ v2's getFullState: alarmsystems, config, and groups, lights,
    resourcelinks, rules, schedules and sensors, each an object of its resources, those p4 does not
    serve empty. */
 void RestConfigApi_FullState(const RestReads *reads, JsonWrite *out);

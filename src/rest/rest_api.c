@@ -113,7 +113,7 @@ void RestApi_WriteAnswers(RestAnswer *answer, const ApiWrite *write)
     {
         entry = &write->answers[i];
 
-        /* legacy's empty entry, and its success of none */
+        /* deCONZ v2's empty entry, and its success of none */
         if (entry->kind == API_WRITE_ANSWER_NONE_TAKEN || entry->kind == API_WRITE_ANSWER_NONE_SET)
         {
             JsonWrite_ObjectBegin(&answer->json);
@@ -150,7 +150,7 @@ void RestApi_WriteAnswers(RestAnswer *answer, const ApiWrite *write)
         JsonWrite_Key(&answer->json, DcStr_Bounded(entry->address, sizeof(entry->address)));
         JsonWrite_Raw(&answer->json, ApiWrite_AnswerValue(entry));
 
-        /* the successes legacy writes into this one */
+        /* the successes deCONZ v2 writes into this one */
         for (; i + 1 < write->answerCount && write->answers[i + 1].kind == API_WRITE_ANSWER_ALSO; i++)
         {
             JsonWrite_Key(&answer->json, DcStr_Bounded(write->answers[i + 1].address, sizeof(entry->address)));

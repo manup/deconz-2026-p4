@@ -13,13 +13,13 @@
 
 /* The /devices resource's calls, answered from the model on the core thread, the rest
    actor's: its listing, a device, a sub-device's commands and a request of them, an open
-   request read or cancelled (rest_devices.h writes their JSON). One per process: a POST's
-   commands are read into this module's own state. */
+   request read or cancelled. One per process: a POST's commands are read into this module's
+   own state. */
 
 #include <stdint.h>
 #include "rest_api.h"
 
-#define REST_DEVICES_STREAM_REQUESTS 1  /* the API site's sockets of handled requests (http_msg.h) */
+#define REST_DEVICES_STREAM_REQUESTS 1  /* the API site's sockets of handled requests */
 
 RestCallResult RestDevicesApi_Call(const RestCall *call);
 

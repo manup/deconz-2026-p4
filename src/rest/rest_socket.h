@@ -11,11 +11,10 @@
 #ifndef REST_SOCKET_H
 #define REST_SOCKET_H
 
-/* The kinds of event a socket of legacy's stream asks for beyond legacy's own, p4's: its
-   client sends a command, {"aps": true} for the APS events (rest_aps.h), {"graphics": true}
-   for the graphic files' changes (rest_graphics_api.h), false to stop, both in one if it
-   likes; each socket's kinds kept by its tag (http_msg.h), a command turning some on and
-   others off. Pure; the caller's struct. */
+/* The kinds of event a socket of deCONZ v2's stream asks for beyond deCONZ v2's own, p4's: its
+   client sends a command, {"aps": true} for the APS events, {"graphics": true} for the graphic
+   files' changes, false to stop, both in one if it likes; each socket's kinds kept by its tag,
+   a command turning some on and others off. Pure; the caller's struct. */
 
 #include <stdint.h>
 #include "dc_str.h"

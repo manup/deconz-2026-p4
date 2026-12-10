@@ -11,30 +11,10 @@
 #ifndef REST_GRAPHICS_API_H
 #define REST_GRAPHICS_API_H
 
-/* /graphics, p4's own: the graphic files' library (graphics_files.h), listed, each file
-   read, uploaded and removed.
-
-     GET    /graphics                 every file by its name: its size, its SHA-1, whether
-                                      shipped, whether uploaded (an upload before a shipped
-                                      file of its name); a style's file as
-                                      styles/<style>/<kind>/<name>, with its style
-     GET    /graphics/<kind>/<name>   the file, sent from where it lies, its SHA-1 its etag;
-                                      with ?style=<style> the style's file, else the
-                                      library's, for a style not known too
-     PUT    /graphics/<kind>/<name>   the body taken into a part file once its name, its
-                                      length and the uploads' total allow it, then checked
-                                      and put in place; 400, 413 or 507 before a byte is
-                                      written
-     DELETE /graphics/<kind>/<name>   the upload removed, a shipped file of its name shown
-                                      again; a file only shipped stays, 403
-
-   PUT and DELETE with ?style=<style> write and remove a style's file; a style not of the
-   form is refused, 400.
-
-   A file put or removed makes an event, {"e": "added" | "changed" | "deleted", "hash",
-   "id": its name, "r": "graphics", "style" of a style's file, "t": "event"}, which the
-   REST actor sends to the sockets that asked for graphics' events alone. On the core
-   thread, as every REST call. */
+/* /graphics, p4's own: the graphic files' library, listed, each file read, uploaded and
+   removed, a style's file by ?style=<style>. A file put or removed makes an event, which the
+   REST actor sends to the sockets that asked for graphics' events alone. On the core thread,
+   as every REST call. */
 
 #include <stdint.h>
 #include "rest_api.h"

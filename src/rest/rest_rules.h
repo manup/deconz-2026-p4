@@ -11,17 +11,15 @@
 #ifndef REST_RULES_H
 #define REST_RULES_H
 
-/* /rules' objects as legacy's rest_rules.cpp writes them, from the rules (rule.h). Pure. */
+/* /rules' objects as deCONZ v2 writes them, from the rules. Pure. */
 
 #include <stdint.h>
 #include "json_write.h"
 #include "rest_api.h"
 #include "rule.h"
 
-
-/* GET /rules/<id> as legacy's getRule: actions, conditions (each value as text), created,
-   etag, lasttriggered ("none" before one), name, owner (this run's rules': a kept row's is
-   never read), periodic, status, timestriggered. */
+/* GET /rules/<id> as deCONZ v2's getRule: actions, conditions (each value as text), created,
+   etag, lasttriggered ("none" before one), name, owner, periodic, status, timestriggered. */
 void RestRules_Write(const Rules *rules, const Rule *rule, JsonWrite *out);
 
 /* GET /rules: each rule by its id, a QMap's order of the ids' text; {} for none. */

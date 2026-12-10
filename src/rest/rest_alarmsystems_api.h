@@ -11,8 +11,7 @@
 #ifndef REST_ALARMSYSTEMS_API_H
 #define REST_ALARMSYSTEMS_API_H
 
-/* The /alarmsystems resource's calls, on the core thread, the rest actor's (rest_alarmsystems.h
-   writes their JSON, alarm.h keeps the system). */
+/* The /alarmsystems resource's calls, on the core thread, the rest actor's. */
 
 #include "rest_api.h"
 

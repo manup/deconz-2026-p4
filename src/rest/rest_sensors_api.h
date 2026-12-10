@@ -12,7 +12,7 @@
 #define REST_SENSORS_API_H
 
 /* The /sensors resource's calls, answered from the model on the core thread, the rest
-   actor's: every sensor, a sensor (rest_sensors.h writes their JSON). */
+   actor's: every sensor, a sensor. */
 
 #include "rest_api.h"
 

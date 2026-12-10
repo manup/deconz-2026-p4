@@ -17,7 +17,7 @@
 
 #define REST_RULES_TOKENS 160
 
-/* its conditions as legacy's getRule writes them: each value as text */
+/* its conditions as deCONZ v2's getRule writes them: each value as text */
 static void restRulesConditions(const Rules *rules, const Rule *rule, JsonWrite *out)
 {
     static char copy[RULE_TEXT_MAX];

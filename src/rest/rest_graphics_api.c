@@ -262,7 +262,7 @@ static void restGraphicsGet(RestAnswer *answer, const RestRoute *route, DcStr st
     answer->isEmpty = 1;
 }
 
-/* A verdict that refuses an upload: its status and legacy's error. */
+/* A verdict that refuses an upload: its status and deCONZ v2's error. */
 static void restGraphicsRefuse(RestAnswer *answer, const RestRoute *route, GraphicsFilesVerdict verdict,
                                GraphicsCheckVerdict check)
 {

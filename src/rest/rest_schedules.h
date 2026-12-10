@@ -11,15 +11,14 @@
 #ifndef REST_SCHEDULES_H
 #define REST_SCHEDULES_H
 
-/* /schedules' objects as legacy's rest_schedules.cpp writes them, from the schedules
-   (schedule.h). Pure. */
+/* /schedules' objects as deCONZ v2 writes them, from the schedules. Pure. */
 
 #include <stdint.h>
 #include "json_write.h"
 #include "rest_api.h"
 #include "schedule.h"
 
-/* GET /schedules/<id> as legacy's getScheduleAttributes: activation, autodelete, command,
+/* GET /schedules/<id> as deCONZ v2's getScheduleAttributes: activation, autodelete, command,
    created when it has one, description, etag, localtime when it has one, name, starttime of a
    timer, status, time. */
 void RestSchedules_Write(const Schedules *schedules, const Schedule *schedule, JsonWrite *out);

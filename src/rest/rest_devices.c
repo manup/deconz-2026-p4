@@ -17,7 +17,7 @@
 #include "model_uid.h"
 #include "rest_devices.h"
 
-#define REST_DEVICES_ENTRY_MAX 128      /* a sub-device's items: the corpus's most is 57 */
+#define REST_DEVICES_ENTRY_MAX 128      /* a sub-device's items */
 
 /* A sub-device's member: an attr/ item by its name, or a prefix's group of items. */
 typedef struct RestEntry
@@ -28,7 +28,7 @@ typedef struct RestEntry
     int isAttr;
 } RestEntry;
 
-/* the attr/ items legacy lifts to the device's top, from its first sub-device that has them */
+/* the attr/ items deCONZ v2 lifts to the device's top, from its first sub-device that has them */
 static const char *const s_top[] = { "lastannounced", "lastseen", "manufacturername", "modelid", "name", "swversion" };
 
 static int restIsTop(DcStr name)
@@ -258,7 +258,7 @@ static void restNeighbor(const ModelNeighbor *entry, JsonWrite *out)
     const char *word;
     U_SStream ss;
 
-    /* the keys in legacy's order, as JsonWrite takes them */
+    /* the keys in deCONZ v2's order, as JsonWrite takes them */
     JsonWrite_ObjectBegin(out);
     JsonWrite_Key(out, DC_STR("lqi"));
     JsonWrite_Int(out, entry->lqi);
@@ -466,7 +466,7 @@ static void restSubDevice(const Model *model, const ModelDevice *device, const M
                 slash = name.length;
         }
 
-        /* two parts alone, as legacy splits the suffix */
+        /* two parts alone, as deCONZ v2 splits the suffix */
         if (slash == 0 || slash >= name.length - 1)
             continue;
 
@@ -539,7 +539,7 @@ static const ModelItem *restTopItem(const Model *model, const ModelDevice *devic
     const ModelItem *item = 0;
     uint32_t r;
 
-    /* the first sub-device whose item is public, as legacy looks past one that is not */
+    /* the first sub-device whose item is public, as deCONZ v2 looks past one that is not */
     for (r = 0; r < device->resourceCount; r++)
     {
         item = Model_ItemOf(model, device, r, name);
@@ -551,8 +551,8 @@ static const ModelItem *restTopItem(const Model *model, const ModelDevice *devic
     return 0;
 }
 
-/* The top's keys, in a QMap's order as legacy's: of the device's own resource, of its first
-   sub-device that has the item (as legacy's toString of it), or its sub-devices. */
+/* The top's keys, in a QMap's order as deCONZ v2's: of the device's own resource, of its first
+   sub-device that has the item (as deCONZ v2's toString of it), or its sub-devices. */
 typedef enum RestTopFrom
 {
     REST_TOP_OWN = 0,
@@ -604,7 +604,7 @@ int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t n
             continue;
         }
 
-        /* the device's own: one it has no text of is left out, as when none of legacy's sub-devices has it */
+        /* the device's own: one it has no text of is left out, as when none of deCONZ v2's sub-devices has it */
         if (s_deviceTop[i].from == REST_TOP_OWN)
         {
             item = Model_DeviceItemOf(model, device, s_deviceTop[i].item);
@@ -623,7 +623,7 @@ int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t n
         if (!item || !item->isPublic)
             continue;
 
-        /* as legacy's toString of the item: "" when it has none */
+        /* as deCONZ v2's toString of the item: "" when it has none */
         JsonWrite_Key(out, DcStr_Bounded(s_deviceTop[i].key, 32));
 
         if (item->isSet && (item->type == MODEL_ITEM_STRING ||
@@ -637,7 +637,7 @@ int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t n
     return 1;
 }
 
-/* Two uniqueids the same, their hex of either case, as legacy reads a device's */
+/* Two uniqueids the same, their hex of either case, as deCONZ v2 reads a device's */
 static int restIsSameUid(DcStr a, DcStr b)
 {
     uint32_t i;
@@ -687,7 +687,6 @@ int RestDevices_SubDevice(const Model *model, const ModelDevice *device, DcStr s
     return 0;
 }
 
-/* a DDF value as JSON */
 static void restDdfValue(const DdfValue *value, JsonWrite *out)
 {
     if (value->kind == DDF_VALUE_BOOL)
@@ -887,7 +886,7 @@ void RestDevices_Handled(const Model *model, const ModelDevice *device, const De
     const ModelResource *resource;
     char uniqueId[MODEL_UID_MAX];
 
-    /* legacy's key order, as an event's: e, id, r, … t, …, uniqueid */
+    /* deCONZ v2's key order, as an event's: e, id, r, … t, …, uniqueid */
     JsonWrite_ObjectBegin(out);
     JsonWrite_Key(out, DC_STR("e"));
     JsonWrite_String(out, DC_STR("handled"));
@@ -1136,7 +1135,6 @@ static int restIsBefore(uint32_t a, uint32_t b)
     return DcStr_Compare(restDecimal(a, textA, sizeof(textA)), restDecimal(b, textB, sizeof(textB))) < 0;
 }
 
-/* values into order by their text, count of them */
 static void restSortByText(uint32_t *values, uint32_t count)
 {
     uint32_t value;

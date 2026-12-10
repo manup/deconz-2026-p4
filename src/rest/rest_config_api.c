@@ -21,7 +21,7 @@
 #include "rest_config_api.h"
 
 #define REST_CONFIG_VERSION_MAX 32
-#define REST_CONFIG_NAME "Phoscon-GW"   /* legacy's gateway name until one is set */
+#define REST_CONFIG_NAME "Phoscon-GW"   /* deCONZ v2's gateway name until one is set */
 
 #define REST_CONFIG_DEVICE_NAME_MAX 32
 #define REST_CONFIG_BRIDGE_ID_SIZE 17   /* 16 hex digits, and their end */
@@ -133,8 +133,8 @@ void RestConfigApi_Basic(const RestReads *reads, JsonWrite *out)
     JsonWrite_ObjectEnd(out);
 }
 
-/* GET /config, its keys in a QMap's order as deCONZ v2's: the WebSocket on the HTTP port, as p4
-   serves both on one; the whitelist without its keys, which deCONZ v2 lists to any key's holder. */
+/* GET /config, its keys in a QMap's order as deCONZ v2's: the WebSocket on the HTTP port, the
+   whitelist without its keys. */
 static void restConfig(const RestReads *reads, JsonWrite *out)
 {
     const NetInfo *network = &reads->state->devices->network;

@@ -11,9 +11,9 @@
 #ifndef REST_APS_H
 #define REST_APS_H
 
-/* The APS events of legacy's stream, p4's own and a draft for comment: a socket asks for them with {"aps": true}, and
-   only it gets them, at most REST_APS_PER_S a second, the rest dropped and counted.
-   Pure; the caller's struct. */
+/* The APS events on deCONZ v2's event stream, p4's own: a socket asks for them with {"aps": true},
+   and only it gets them, at most REST_APS_PER_S a second, the rest dropped and counted. Pure; the
+   caller's struct. */
 
 #include <stdint.h>
 #include "core_aps.h"

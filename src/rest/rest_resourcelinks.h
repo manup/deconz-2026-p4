@@ -11,8 +11,7 @@
 #ifndef REST_RESOURCELINKS_H
 #define REST_RESOURCELINKS_H
 
-/* /resourcelinks' objects as deCONZ v2's rest_resourcelinks.cpp writes them, from the model's
-   links (model_resourcelink.h). Pure. */
+/* /resourcelinks' objects as deCONZ v2 writes them, from the model's links. Pure. */
 
 #include "json_write.h"
 #include "model_resourcelink.h"

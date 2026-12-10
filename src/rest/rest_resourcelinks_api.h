@@ -11,8 +11,8 @@
 #ifndef REST_RESOURCELINKS_API_H
 #define REST_RESOURCELINKS_API_H
 
-/* The /resourcelinks resource's calls, on the core thread, the rest actor's (rest_resourcelinks.h
-   writes their JSON, the model keeps the links). */
+/* The /resourcelinks resource's calls, on the core thread, the rest actor's; the model keeps the
+   links. */
 
 #include "rest_api.h"
 

@@ -11,7 +11,6 @@
 #include "rest_groups.h"
 #include "rest_groups_api.h"
 
-
 void RestGroupsApi_Get(const ApiRoute *route, const ApiStateFound *found, const RestReads *reads, JsonWrite *out)
 {
     const Model *model = reads->state->model;

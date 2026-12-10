@@ -74,7 +74,7 @@ DcStatus RestKeys_Read(SqlDb *db, RestKeys *keys)
 
     Dc_memset(keys, 0, sizeof(*keys));
 
-    /* a zll.db legacy never wrote has no such table: no keys */
+    /* a zll.db deCONZ v2 never wrote has no such table: no keys */
     if (Sql_Prepare(db, "SELECT apikey, devicetype, createdate FROM auth", &statement) != DC_OK)
         return DC_OK;
 

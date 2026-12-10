@@ -42,7 +42,6 @@ int RestSocket_Command(DcStr text, uint8_t *on, uint8_t *off)
         if (ref == JSON_PARSE_NONE)
             continue;
 
-        /* true or false, nothing else */
         if (!JsonParse_Bool(&json, ref, &isOn))
             return 0;
 

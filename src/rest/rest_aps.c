@@ -77,7 +77,7 @@ static void restApsHex(JsonWrite *out, const char *key, uint32_t value)
 
 void RestAps_Event(const CoreAps *aps, uint32_t startMs, JsonWrite *out)
 {
-    /* the keys in legacy's order, as JsonWrite takes them */
+    /* the keys in deCONZ v2's order, as JsonWrite takes them */
     JsonWrite_ObjectBegin(out);
     JsonWrite_Key(out, DC_STR("at"));
     JsonWrite_Int(out, aps->atMs - startMs);

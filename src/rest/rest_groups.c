@@ -68,7 +68,7 @@ static void restGroupsIdList(DcStr text, JsonWrite *out)
     JsonWrite_ArrayEnd(out);
 }
 
-/* a group's scenes in its GET: legacy's id, lightcount, name and transitiontime, by their id */
+/* a group's scenes in its GET: deCONZ v2's id, lightcount, name and transitiontime, by their id */
 static void restGroupsSceneList(const Model *model, const ModelGroup *group, JsonWrite *out)
 {
     char text[REST_ID_TEXT_MAX];
@@ -189,7 +189,7 @@ static void restGroupsObject(const Model *model, const ModelGroup *group, uint16
     JsonWrite_Key(out, DC_STR("id"));
     JsonWrite_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
 
-    /* its lights: each that lists it, as legacy's groupToMap walks its nodes */
+    /* its lights: each that lists it, as deCONZ v2's groupToMap walks its nodes */
     JsonWrite_Key(out, DC_STR("lights"));
     JsonWrite_ArrayBegin(out);
 
@@ -321,7 +321,7 @@ int RestGroups_Event(const Model *model, uint16_t address, JsonWrite *out)
     int anyOn;
     int allOn;
 
-    /* legacy's All group is /groups/0, its id its address as groupToMap's */
+    /* deCONZ v2's All group is /groups/0, its id its address as groupToMap's */
     if (address == model->groups.allAddress)
         id = 0;
 
@@ -379,7 +379,7 @@ void RestGroups_Scenes(const Model *model, const ModelGroup *group, JsonWrite *o
 
     count = ModelScenes_Ids(&model->scenes, group->address, ids);
 
-    /* legacy's QVariantMap: its keys in the order of their text */
+    /* deCONZ v2's QVariantMap: its keys in the order of their text */
     for (i = 1; i < count; i++)
     {
         for (j = i; j > 0 && restGroupsTextBefore(ids[j], ids[j - 1]); j--)
@@ -442,7 +442,7 @@ void RestGroups_Scene(const Model *model, const ModelScene *scene, JsonWrite *ou
         JsonWrite_Key(out, DC_STR("bri"));
         JsonWrite_Int(out, light->bri);
 
-        /* its colour of a light that has one, as legacy's hasColor asks */
+        /* its colour of a light that has one, as deCONZ v2's hasColor asks */
         if (restGroupsLightItem(model, light->lightId, "state/colormode"))
         {
             JsonWrite_Key(out, DC_STR("colormode"));
@@ -474,7 +474,7 @@ void RestGroups_Scene(const Model *model, const ModelScene *scene, JsonWrite *ou
         JsonWrite_Key(out, DC_STR("transitiontime"));
         JsonWrite_Int(out, light->tt);
 
-        /* legacy's x and y, of 65535, at most 0.9961 */
+        /* deCONZ v2's x and y, of 65535, at most 0.9961 */
         if (restGroupsLightItem(model, light->lightId, "state/colormode") && Dc_streq(light->colormode, "xy"))
         {
             x = (double)light->x / 65535.0;

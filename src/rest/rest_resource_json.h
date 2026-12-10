@@ -11,12 +11,12 @@
 #ifndef REST_RESOURCE_JSON_H
 #define REST_RESOURCE_JSON_H
 
-/* A legacy REST resource's object, a light's or a sensor's, from its sub-device's items, as
-   legacy's lightToMap and sensorToMap write it: the items' paths as its toApi makes them
+/* A deCONZ v2 REST resource's object, a light's or a sensor's, from its sub-device's items, as
+   deCONZ v2's lightToMap and sensorToMap write it: the items' paths as its toApi makes them
    (attr/ at the top, cap/ as capabilities, the rest under their prefixes), sorted as a
    QMap orders its keys, written as nested objects; its etag a hash of all but it; its
-   changed event. A face (rest_lights.c) adds legacy's own members of its kind and writes
-   them. Pure: the model is the caller's, on the thread that owns it. */
+   changed event. A face, the lights' or the sensors', adds deCONZ v2's own members of its kind
+   and writes them. Pure: the model is the caller's, on the thread that owns it. */
 
 #include <stdint.h>
 #include "json_write.h"
@@ -25,7 +25,7 @@
 #include "model.h"
 
 #define REST_RESOURCE_DEPTH_MAX 5       /* a key's parts: cap/color/xy/blue_x is four */
-#define REST_RESOURCE_ENTRY_MAX 160     /* a resource's members: its items, the device's, legacy's own */
+#define REST_RESOURCE_ENTRY_MAX 160     /* a resource's members: its items, the device's, deCONZ v2's own */
 #define REST_RESOURCE_UNIQUEID_MAX 64   /* a uniqueid's text: a sub-device's, or a client's of a virtual sensor */
 #define REST_RESOURCE_SCRATCH_MAX 8192  /* a resource's JSON, its etag hashed from it */
 
@@ -54,7 +54,7 @@ typedef struct RestResource RestResource;
 /* A face's member of a kind of its own, written to out. */
 typedef void (*RestResourceMember)(const RestResource *resource, const RestResourceEntry *entry, JsonWrite *out);
 
-/* One resource's members, as legacy's QVariantMap orders them; the core thread's alone. */
+/* One resource's members, as deCONZ v2's QVariantMap orders them; the core thread's alone. */
 struct RestResource
 {
     const Model *model;
@@ -74,7 +74,6 @@ struct RestResource
     char scratch[REST_RESOURCE_SCRATCH_MAX];
 };
 
-
 /* resource begun for a light or a sensor: its REST id, and object, its sub-device or its
    virtual sensor. */
 void RestResource_Begin(RestResource *resource, const Model *model, uint16_t id, const ModelRestObject *object,
@@ -87,15 +86,14 @@ RestResourceEntry *RestResource_Add(RestResource *resource, uint8_t kind, const 
 void RestResource_AddAt(RestResource *resource, uint8_t kind, const ModelItem *item, uint32_t depth, const char *a,
                         const char *b, const char *c, const char *d);
 
-/* An item's member at its path as legacy's toApi makes it, named name: 0 when it has fewer
+/* An item's member at its path as deCONZ v2's toApi makes it, named name: 0 when it has fewer
    than two parts or more than a path holds, or, of the device's own (isDevice), when the
    resource has its path already. */
 RestResourceEntry *RestResource_AddItem(RestResource *resource, const ModelItem *item, DcStr name, int isDevice);
 
-/* 1 when the resource has an item of name. */
 int RestResource_HasItem(const RestResource *resource, const char *name);
 
-/* An item's value as legacy's toVariant writes it: "" for a string never set, null for any
+/* An item's value as deCONZ v2's toVariant writes it: "" for a string never set, null for any
    other never set. */
 void RestResource_Value(const ModelItem *item, JsonWrite *out);
 
@@ -103,15 +101,15 @@ void RestResource_Value(const ModelItem *item, JsonWrite *out);
 void RestResource_Finish(RestResource *resource);
 
 /* The members of part, as nested objects, the part's own prefix left out (offset): every
-   one for no part; under its prefix for state and config; for attr, legacy's attr event,
+   one for no part; under its prefix for state and config; for attr, deCONZ v2's attr event,
    an item at the top, its type and uniqueid. */
 void RestResource_Write(const RestResource *resource, const char *part, uint32_t offset, JsonWrite *out);
 
-/* The resource's changed event of legacy's stream, r "lights" or "sensors":
+/* The resource's changed event of deCONZ v2's stream, r "lights" or "sensors":
    {"e": "changed", "id", "r", part, "t": "event", "uniqueid"}. */
 void RestResource_Event(const RestResource *resource, const char *r, const char *part, JsonWrite *out);
 
-/* The resource's added event of legacy's stream, r "lights" or "sensors", the whole object
+/* The resource's added event of deCONZ v2's stream, r "lights" or "sensors", the whole object
    under key ("light" or "sensor"): {"e": "added", "id", key, "r", "t": "event", "uniqueid"},
    the keys in a QMap's order. */
 void RestResource_Added(const RestResource *resource, const char *r, const char *key, JsonWrite *out);
@@ -127,7 +125,7 @@ typedef int (*RestResourceKeep)(const Model *model, const ModelDevice *device, u
 typedef int (*RestResourceWriter)(const Model *model, uint16_t id, void *context, JsonWrite *out);
 
 /* Every one of kind, lights or sensors, that keep takes (every one for no keep), by its id, as a
-   QMap orders legacy's keys (10 before 2), each written by write with context; the virtual
+   QMap orders deCONZ v2's keys (10 before 2), each written by write with context; the virtual
    sensors among the sensors. */
 void RestResource_List(const Model *model, ModelRestKind kind, RestResourceKeep keep, RestResourceWriter write,
                        void *context, JsonWrite *out);

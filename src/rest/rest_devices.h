@@ -11,7 +11,7 @@
 #ifndef REST_DEVICES_H
 #define REST_DEVICES_H
 
-/* /devices' answers as legacy's rest_devices.cpp writes them, from the model. Pure: the model and the clocks are
+/* /devices' answers as deCONZ v2 writes them, from the model. Pure: the model and the clocks are
    the caller's, on the thread that owns the model. */
 
 #include <stdint.h>
@@ -50,7 +50,7 @@ typedef enum RestDevicesKind
     REST_DEVICES_ITEM_INTROSPECT = 9 /* GET /devices/<uniqueid>/<item>/introspect, the item's name of any parts */
 } RestDevicesKind;
 
-/* What a path under /devices names, as legacy's and this tree's extension have it; views into the path. */
+/* What a path under /devices names, deCONZ v2's and p4's own; views into the path. */
 typedef struct RestDevicesRoute
 {
     RestDevicesKind kind;
@@ -67,7 +67,7 @@ void RestDevices_Route(const RestRoute *route, HttpMethod method, RestDevicesRou
 /* GET /devices: every device's uniqueid. */
 void RestDevices_List(const Model *model, JsonWrite *out);
 
-/* GET /devices/<uniqueid> as legacy's getDevice: the device's names at the top, then each
+/* GET /devices/<uniqueid> as deCONZ v2's getDevice: the device's names at the top, then each
    sub-device's public items of two parts: an attr/ one by its name, any other under its
    prefix as {"lastupdated", "value"}; lastupdated when it was last heard, by the wall
    clock, nowMs the model's clock now and wallMs the wall's. 0 for no such device. */
@@ -76,27 +76,21 @@ int RestDevices_Device(const Model *model, const ModelDevice *device, uint32_t n
 /* The device of a uniqueid's text, a mac; 0 for none. */
 const ModelDevice *RestDevices_Find(const Model *model, DcStr uniqueId);
 
-/* GET /devices/<uniqueid>/neighbors, p4's own and a draft for comment: the neighbour table the
-   device's last read gave, {"lastread", "neighbors": [{"uniqueid", "nwk", "type",
-   "relationship", "rxonwhenidle", "lqi"}]}, lastread null and the list empty before the first
-   read. The coordinator's by its uniqueid, which /devices does not list. 0 when uniqueId is
-   neither. */
+/* GET /devices/<uniqueid>/neighbors, p4's own: the neighbour table the device's last read gave,
+   {"lastread", "neighbors": [{"uniqueid", "nwk", "type", "relationship", "rxonwhenidle", "lqi"}]},
+   lastread null and the list empty before the first read. The coordinator's by its uniqueid,
+   which /devices does not list. 0 when uniqueId is neither. */
 int RestDevices_Neighbors(const Model *model, DcStr uniqueId, JsonWrite *out);
 
 /* The IEEE address of uniqueId's device, or of the coordinator's uniqueid, which /devices does
    not list: what …/position places; 0 for neither. */
 uint64_t RestDevices_Placeable(const Model *model, DcStr uniqueId);
 
-/* GET /devices/<uniqueid>/position, p4's own and a draft for comment: the place on the web
-   app's map of ieee, a device or the coordinator (RestDevices_Placeable), kept in zll.db's
-   device_gui, {"pinned": true, "x", "y"} in the map's units, or {"pinned": false} where the
-   map places it itself. */
+/* GET /devices/<uniqueid>/position, p4's own: the place on the web app's map of ieee, a device
+   or the coordinator (RestDevices_Placeable), kept in zll.db's device_gui, {"pinned": true, "x",
+   "y"} in the map's units, or {"pinned": false} where the map places it itself. */
 void RestDevices_Position(const Model *model, uint64_t ieee, JsonWrite *out);
 
-/* A PUT of …/position read: {"x", "y"}, whole numbers within MODEL_KEEP_PIN_MAX, pins
-   it there, {"pinned": true} beside them too; {"pinned": false} lets it go. 1 and *out,
-   else 0 and *fault: the member at fault, "pinned", "x" or "y"; "" for an object that
-   holds none of them; 0 for a body that is no JSON object. */
 typedef struct RestDevicesPosition
 {
     int isPinned;
@@ -104,6 +98,10 @@ typedef struct RestDevicesPosition
     int32_t y;
 } RestDevicesPosition;
 
+/* A PUT of …/position read: {"x", "y"}, whole numbers within MODEL_KEEP_PIN_MAX, pins
+   it there, {"pinned": true} beside them too; {"pinned": false} lets it go. 1 and *out,
+   else 0 and *fault: the member at fault, "pinned", "x" or "y"; "" for an object that
+   holds none of them; 0 for a body that is no JSON object. */
 int RestDevices_ParsePosition(DcStr body, RestDevicesPosition *out, const char **fault);
 
 /* The index of device's sub-device whose uniqueid is subDevice; 1 and *index, or 0. */

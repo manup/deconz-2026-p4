@@ -12,7 +12,7 @@
 #define REST_API_H
 
 /* A call of the REST API: its request, route, body and answer; its one dispatch, and the answers
-   and errors every resource gives as legacy's errorToMap writes them. Pure. */
+   and errors every resource gives as deCONZ v2's errorToMap writes them. Pure. */
 
 #include <stdint.h>
 #include "dc_digest.h"
@@ -22,7 +22,7 @@
 #include "rest_route.h"
 #include "api_write.h"
 
-/* legacy's error types */
+/* deCONZ v2's error types */
 #define REST_ERR_UNAUTHORIZED 1
 #define REST_ERR_INVALID_JSON 2
 #define REST_ERR_RESOURCE_NOT_AVAILABLE 3
@@ -47,9 +47,9 @@
 #define REST_ERR_NOT_CONNECTED 950
 #define REST_ERR_BRIDGE_BUSY 951
 
-/* One call's answer: its status and its JSON, written into the room the actor gives. */
 #define REST_ANSWER_ETAG_MAX 48
 
+/* One call's answer: its status and its JSON, written into the room the actor gives. */
 typedef struct RestAnswer
 {
     uint16_t status;
@@ -78,8 +78,8 @@ typedef struct RestReads
     uint64_t searchStartMs;
 } RestReads;
 
-/* A request's body as the http actor holds it (http_msg.h): not read yet, of length, or
-   in its file; tag its connection's. */
+/* A request's body as the http actor holds it: not read yet, of length, or in its file; tag its
+   connection's. */
 typedef struct RestUpload
 {
     int isHeld;
@@ -105,24 +105,24 @@ typedef struct RestCall
 typedef enum RestCallResult
 {
     REST_CALL_ANSWERED = 0,
-    REST_CALL_NO_PATH = 1,          /* no path of it: legacy's resource not available */
-    REST_CALL_NO_METHOD = 2         /* a path of it without the method: legacy's method not available */
+    REST_CALL_NO_PATH = 1,          /* no path of it: resource not available */
+    REST_CALL_NO_METHOD = 2         /* a path of it without the method: method not available */
 } RestCallResult;
 
-/* [{"error": {"address", "description", "type"}}], as legacy's errorToMap */
+/* [{"error": {"address", "description", "type"}}], as deCONZ v2's errorToMap */
 void RestApi_Error(RestAnswer *answer, uint16_t status, uint32_t type, DcStr address, DcStr description);
-/* One {"error": …} of a list the caller writes, as legacy's errorToMap */
+/* One {"error": …} of a list the caller writes */
 void RestApi_ErrorEntry(JsonWrite *out, uint32_t type, DcStr address, DcStr description);
 
 /* "resource, <r>, not available" */
 void RestApi_NotAvailableResource(RestAnswer *answer, const RestRoute *route);
 
-/* A call no resource answered, as legacy's: "resource, <r>, not available" for a GET, of a
+/* A call no resource answered: "resource, <r>, not available" for a GET, of a
    path not known or one of other methods alone, else "method, <m>, not available for
    resource, <r>". */
 void RestApi_NotAvailable(RestAnswer *answer, const RestRoute *route, HttpMethod method, RestCallResult result);
 
-/* [{"success": {"id": id}}], as legacy answers what it made or removed */
+/* [{"success": {"id": id}}], the answer to what a call made or removed */
 void RestApi_SuccessId(RestAnswer *answer, uint32_t id);
 
 /* A write's answers as api_write gives them: its status, and its list of errors and successes,
@@ -132,9 +132,9 @@ void RestApi_WriteAnswers(RestAnswer *answer, const ApiWrite *write);
 typedef void (*RestApiGet)(const ApiRoute *route, const ApiStateFound *found, const RestReads *reads,
                            JsonWrite *out);
 
-/* A call of a resource of api_path's table: its path or its method not there, for legacy's not
-   available; a write carried out by api_write, its answers written; a GET of an object
-   ApiState_Find finds written by get, else legacy's not available. */
+/* A call of a resource of api_path's table: its path or its method not there, for the caller's
+   not available; a write carried out by api_write, its answers written; a GET of an object
+   ApiState_Find finds written by get, else resource not available. */
 RestCallResult RestApi_Call(const RestCall *call, RestApiGet get);
 
 /* One {"success": {address: …}} of a list the caller writes: the value the caller's, between
@@ -145,7 +145,7 @@ void RestApi_SuccessEnd(JsonWrite *out);
 #define REST_API_ETAG_LENGTH DC_FNV1A_HEX_LENGTH
 
 /* An etag of a resource's JSON, its etag left out, which changes whenever anything it shows
-   does (DcFnv1a_Hex), where legacy's is an MD5 of the time of its last change. */
+   does. */
 void RestApi_Etag(DcStr json, char out[REST_API_ETAG_LENGTH + 1]);
 
 #endif /* REST_API_H */

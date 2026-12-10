@@ -11,12 +11,10 @@
 #ifndef REST_KEYS_H
 #define REST_KEYS_H
 
-/* The REST API's keys, legacy deCONZ's `auth` table (authorisation.cpp,
-   rest_configuration.cpp's createUser): read whole at the start, a new one inserted, the
-   table made with legacy's columns when zll.db has none. A key is a credential: it is
-   compared here and written to the table, never logged nor read back out. Legacy writes
-   lastusedate on every request; p4 writes it with the key only (a deviation). The table and its reads are pure but for RestKeys_Read and _Write,
-   which run on the store's thread. */
+/* The REST API's keys, deCONZ v2's `auth` table: read whole at the start, a new one inserted,
+   the table made with deCONZ v2's columns when zll.db has none. A key is a credential: it is
+   compared here and written to the table, never logged nor read back out. The table and its
+   reads are pure but for RestKeys_Read and _Write, which run on the store's thread. */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -24,9 +22,9 @@
 #include "sql.h"
 
 #define REST_KEYS_MAX 256
-#define REST_KEY_TEXT_MAX 64            /* a key's text, terminated: legacy makes 10, a client may name one of 10 or more */
-#define REST_KEY_TYPE_MAX 64            /* its devicetype */
-#define REST_KEY_MADE_LENGTH 10         /* five random octets in upper-case hex, as legacy makes one */
+#define REST_KEY_TEXT_MAX 64            /* a key's text, terminated: a client may name its own */
+#define REST_KEY_TYPE_MAX 64            /* a key's devicetype */
+#define REST_KEY_MADE_LENGTH 10         /* five random octets in upper-case hex, as deCONZ v2 makes one */
 #define REST_KEY_DATE_MAX 24
 
 typedef struct RestKey
@@ -46,7 +44,7 @@ typedef struct RestKeys
 /* 1 when key is one of keys, whole and exactly. */
 int RestKeys_Has(const RestKeys *keys, DcStr key);
 
-/* A key made of five random octets, as legacy's createUser makes one: out holds
+/* A key made of five random octets, as deCONZ v2's createUser makes one: out holds
    REST_KEY_MADE_LENGTH + 1. */
 void RestKeys_Make(const uint8_t random[5], char *out);
 
@@ -57,7 +55,7 @@ DcStatus RestKeys_Add(RestKeys *keys, DcStr key, DcStr devicetype, DcStr created
 /* Every key of the auth table into keys, which it empties first; none when there is no
    table. On the store's thread. */
 DcStatus RestKeys_Read(SqlDb *db, RestKeys *keys);
-/* key inserted into the auth table, made with legacy's columns when there is none; one
+/* key inserted into the auth table, made with deCONZ v2's columns when there is none; one
    there already is left. On the store's thread. */
 DcStatus RestKeys_Write(SqlDb *db, const RestKey *key);
 

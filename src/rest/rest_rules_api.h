@@ -11,8 +11,7 @@
 #ifndef REST_RULES_API_H
 #define REST_RULES_API_H
 
-/* The /rules resource's calls, on the core thread, the rest actor's (rest_rules.h
-   writes their JSON, rule.h keeps the rules). */
+/* The /rules resource's calls, on the core thread, the rest actor's. */
 
 #include "rest_api.h"
 

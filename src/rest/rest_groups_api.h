@@ -11,8 +11,8 @@
 #ifndef REST_GROUPS_API_H
 #define REST_GROUPS_API_H
 
-/* The /groups resource's calls, answered from the model on the core thread, the rest actor's
-   (rest_groups.h writes their JSON). */
+/* The /groups resource's calls, answered from the model on the core thread, the rest
+   actor's. */
 
 #include "rest_api.h"
 

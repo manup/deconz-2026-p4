@@ -54,8 +54,8 @@
 #define REST_TOKENS_MAX 256
 #define REST_WRITES_MAX 8               /* keys made and not written yet */
 #define REST_EVENTS_MAX 32              /* events waiting for the slot lent for the next */
-#define REST_STREAM_LEGACY 2            /* legacy's event stream, a WebSocket on any other path (http_msg.h) */
-#define REST_EVENT_BYTES 4096u          /* one at most: a request's 8 targets with their values */
+#define REST_STREAM_LEGACY 2            /* deCONZ v2's event stream, a WebSocket on any other path */
+#define REST_EVENT_BYTES 4096u          /* one at most: a request's targets with their values */
 #define REST_CHANGES_MAX 64             /* lights' and sensors' parts changed, told once the frame is done */
 #define REST_RESOURCE_NAME_MAX 16
 #define REST_TOLD_MAX 128               /* lights' and sensors' parts whose last event is remembered */
@@ -96,7 +96,7 @@ typedef struct RestActor
 } RestActor;
 
 /* A light's or a sensor's parts changed while the core's message runs: their events
-   written once it is done, from the values it left, one a part, as legacy's event queue
+   written once it is done, from the values it left, one a part, as deCONZ v2's event queue
    tells them after the frame. */
 typedef struct RestChange
 {
@@ -126,8 +126,8 @@ typedef struct RestTold
 typedef struct RestEvent
 {
     uint32_t madeMs;
-    uint8_t stream;                 /* the sockets it goes to: the requests', or legacy's */
-    uint8_t wants;                  /* the kind a socket must take for it, 0 for none (http_msg.h) */
+    uint8_t stream;                 /* the sockets it goes to: the requests', or deCONZ v2's */
+    uint8_t wants;                  /* the kind a socket must take for it, 0 for none */
     uint32_t length;
     char text[REST_EVENT_BYTES];
 } RestEvent;
@@ -183,7 +183,7 @@ static void restWriteNext(void)
     }
 }
 
-/* legacy's local key: the Host is 127.0.0.1 or localhost, its port aside */
+/* deCONZ v2's local key: the Host is 127.0.0.1 or localhost, its port aside */
 static int restIsLocalHost(DcStr host)
 {
     uint32_t i;
@@ -196,7 +196,7 @@ static int restIsLocalHost(DcStr host)
     return DcStr_Equal(host, DC_STR("127.0.0.1")) || DcStr_Equal(host, DC_STR("localhost"));
 }
 
-/* POST /api, as legacy's createUser: devicetype required, a username of ten or more
+/* POST /api, as deCONZ v2's createUser: devicetype required, a username of ten or more
    characters taken as the key, else one made; a key known already answered again. */
 static void restCreateUser(const HttpMsgRequest *request, uint32_t bodyLength, RestAnswer *answer)
 {
@@ -208,7 +208,7 @@ static void restCreateUser(const HttpMsgRequest *request, uint32_t bodyLength, R
     JsonParseRef ref;
     DcStr key;
 
-    /* this host, or any while the gateway is unlocked, as legacy's link button */
+    /* this host, or any while the gateway is unlocked, as deCONZ v2's link button */
     if ((!request->isLocal || !restIsLocalHost(request->host)) && !CoreActor_IsUnlocked())
     {
         RestApi_Error(answer, 403, REST_ERR_LINK_BUTTON, DC_STR("/"), DC_STR("link button not pressed"));
@@ -390,7 +390,7 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
         return;
     }
 
-    /* GET /api/<key>: the whole state, as legacy's getFullState */
+    /* GET /api/<key>: the whole state, as deCONZ v2's getFullState */
     if (route.path.resource.length == 0 && Http_IsGet(request->method))
     {
         answer->status = 200;
@@ -487,8 +487,8 @@ static void restAnswerFile(const HttpMsgRequest *request, const RestAnswer *answ
 }
 
 /* A handshake: on a path of a resource's stream, /api/<key>/devices/requests, with a key
-   known, a socket of that stream; with a key not known, legacy's unauthorized user's
-   status. Any other path is legacy's event stream. */
+   known, a socket of that stream; with a key not known, deCONZ v2's unauthorized user's
+   status. Any other path is deCONZ v2's event stream. */
 static void restUpgrade(const HttpMsgRequest *request)
 {
     const RestRouteRow *resource;
@@ -501,7 +501,6 @@ static void restUpgrade(const HttpMsgRequest *request)
     if (route.kind == REST_ROUTE_RESOURCE && resource && resource->stream)
         stream = resource->stream(&route);
 
-    /* any other path, as legacy's on its WebSocket port, its event stream, needing no key */
     if (stream == 0)
         restAnswerOf(request, 101, HTTP_STORE_NONE, REST_STREAM_LEGACY);
     else if (!RestKeys_Has(&s_rest.keys, route.path.key))
@@ -518,7 +517,7 @@ static void restDropEvent(void)
 }
 
 /* The oldest APS event kept in the store and sent to the place lent, droppable, to the
-   legacy stream's sockets that asked for them. Made only while the store has room to
+   deCONZ v2 stream's sockets that asked for them. Made only while the store has room to
    spare beside it, for the answers and the events that must arrive. */
 static void restSendAps(void)
 {
@@ -656,7 +655,6 @@ static RestEvent *restNextEvent(JsonWrite *out, uint8_t stream)
     return entry;
 }
 
-/* 1 when an event of entry's stream with its text waits to be sent already. */
 static int restIsQueued(const RestEvent *entry, DcStr text)
 {
     const RestEvent *queued;
@@ -675,7 +673,7 @@ static int restIsQueued(const RestEvent *entry, DcStr text)
 }
 
 /* The event text written into entry queued, and sent when a place is lent; one the same as
-   an event still waiting left out, as legacy's event queue leaves it. */
+   an event still waiting left out, as deCONZ v2's event queue leaves it. */
 static void restQueueText(RestEvent *entry, DcStr text)
 {
     if (restIsQueued(entry, text))
@@ -687,7 +685,6 @@ static void restQueueText(RestEvent *entry, DcStr text)
     restSendEvent();
 }
 
-/* The event written into entry queued (restQueueText). */
 static void restQueueEvent(RestEvent *entry, JsonWrite *out)
 {
     DcStr text;
@@ -701,7 +698,7 @@ static void restQueueEvent(RestEvent *entry, JsonWrite *out)
     restQueueText(entry, text);
 }
 
-/* The graphic files' event a call made, queued to legacy's stream's sockets that asked
+/* The graphic files' event a call made, queued to deCONZ v2's stream's sockets that asked
    for graphics' events alone; dropped itself rather than push out an event that must
    arrive when the queue is full. */
 static void restTellGraphics(void)
@@ -786,7 +783,7 @@ static int restIsLastTold(RestToldKind kind, uint16_t id, uint8_t part, uint64_t
     return 0;
 }
 
-/* A light's or a sensor's changed event of part on legacy's stream, but one the same as its
+/* A light's or a sensor's changed event of part on deCONZ v2's stream, but one the same as its
    last. */
 static void restTellPart(int isLight, uint16_t id, uint8_t part)
 {
@@ -826,7 +823,7 @@ static void restTellPart(int isLight, uint16_t id, uint8_t part)
 }
 
 /* The groups of the light of id told their state, any_on and all_on, but one the same as its
-   last, as legacy's handleGroupEvent tells a group's at each of its lights' changes. */
+   last, as deCONZ v2's handleGroupEvent tells a group's at each of its lights' changes. */
 static void restTellGroups(uint16_t id)
 {
     const Model *model = CoreActor_Model();
@@ -925,8 +922,8 @@ static void restMarkChange(int isLight, uint16_t id, uint8_t part)
         restTellChanges();
 }
 
-/* A light's or a sensor's item set, as legacy's stream tells it: a sensor's state item on
-   every set, since each stamps its state.lastupdated, as legacy's DDF devices do; any other
+/* A light's or a sensor's item set, as deCONZ v2's stream tells it: a sensor's state item on
+   every set, since each stamps its state.lastupdated, as deCONZ v2's DDF devices do; any other
    when it changed. */
 static void restItemSet(const ModelEvent *event)
 {
@@ -942,7 +939,7 @@ static void restItemSet(const ModelEvent *event)
         restMarkChange(resource->isLight, resource->restId, REST_PART_ATTR);
 }
 
-/* A light's or a sensor's added or deleted event on legacy's stream, at once: a deleted
+/* A light's or a sensor's added or deleted event on deCONZ v2's stream, at once: a deleted
    one's sub-device is there only now. */
 static void restTellPresence(const ModelResource *resource, int isAdded)
 {
@@ -991,12 +988,12 @@ static void restOnAlarm(void *context, uint8_t parts)
     }
 }
 
-/* The model's events as legacy's stream tells them, once the core's message is done
+/* The model's events as deCONZ v2's stream tells them, once the core's message is done
    (restMarkChange): a light's or a sensor's item set (restItemSet), its object of that
    prefix (state, config or attr); a device unreachable or heard again, its lights' state and
-   its sensors' config, whose reachable is the device's. At once: a
-   device's lights and sensors made while joining is open, added, as legacy tells a DDF's
-   then; a device deleted, its lights and sensors deleted. */
+   its sensors' config, whose reachable is the device's. At once: a device's lights and
+   sensors made while joining is open, added, as deCONZ v2 tells a DDF's then; a device
+   deleted, its lights and sensors deleted. */
 static void restOnModelEvent(void *context, const ModelEvent *event)
 {
     const ModelDevice *device = event->device;

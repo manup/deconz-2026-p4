@@ -11,8 +11,7 @@
 #ifndef REST_SCHEDULES_API_H
 #define REST_SCHEDULES_API_H
 
-/* The /schedules resource's calls, on the core thread, the rest actor's (rest_schedules.h
-   writes their JSON, schedule.h keeps the schedules). */
+/* The /schedules resource's calls, on the core thread, the rest actor's. */
 
 #include "rest_api.h"
 

@@ -12,7 +12,7 @@
 #define REST_ROUTE_H
 
 /* A REST request's path: a key made, or a resource of a key, whose module reads the path's parts
-   after it (api_path.h). Pure; views into the path. */
+   after it. Pure; views into the path. */
 
 #include <stdint.h>
 #include "api_path.h"
