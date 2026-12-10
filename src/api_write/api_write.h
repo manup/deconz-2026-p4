@@ -16,6 +16,7 @@
    back. Pure. */
 
 #include <stdint.h>
+#include "dc_sizes.h"
 #include "dc_str.h"
 #include "device.h"
 #include "api_path.h"
@@ -26,7 +27,7 @@
 #include "schedule.h"
 #include "alarm.h"
 
-#define API_WRITE_ANSWERS_MAX 168    /* a write's answers: a group's lights each an error, and its other keys */
+#define API_WRITE_ANSWERS_MAX (DC_SIZES_DEVICES * 2 + 40)  /* a write's answers: a group's lights each an error, and its other keys */
 #define API_WRITE_ADDRESS_MAX 96
 #define API_WRITE_TEXT_MAX 320       /* an error's description, a success's value of a key's text escaped */
 #define API_WRITE_COMMANDS_MAX 8     /* on, bri, a loop stopped, a colour, a loop, an alert, a loop stopped, off */

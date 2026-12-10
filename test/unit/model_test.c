@@ -38,7 +38,7 @@
 #include "u_sstream.h"
 
 #define TEST_REQUEST_MAX 256
-#define TEST_EVENT_MAX 256
+#define TEST_EVENT_MAX (MODEL_DEVICE_MAX * 4)
 
 /* An event of the model or of the device layer, as the suite keeps them in one list:
    their types are numbered apart. */
@@ -326,7 +326,7 @@ static void testTableFull(void)
         testAnnounce(i);
 
     testAnnounce(MODEL_DEVICE_MAX);
-    CHECK(!testDevice(MODEL_DEVICE_MAX) && s_test.model.stats.tableRefused == 1, "the 65th device is refused, counted");
+    CHECK(!testDevice(MODEL_DEVICE_MAX) && s_test.model.stats.tableRefused == 1, "a device past the table is refused, counted");
     CHECK(s_test.events[s_test.eventCount - 1].type == MODEL_EVENT_TABLE_FULL &&
           s_test.events[s_test.eventCount - 1].ieee == testIeee(MODEL_DEVICE_MAX), "and told, by its address");
     CHECK(testRunningAgrees(), "the others still run as many at once as allowed");
@@ -493,7 +493,7 @@ static void testForeignFrames(void)
     Dc_memset(&confirm, 0, sizeof(confirm));
     confirm.tag = 0x0001;
     Device_OnConfirm(&s_test.devices, &confirm, s_test.nowMs);
-    confirm.tag = (uint16_t)((MODEL_DEVICE_MAX + 1) << 9);
+    confirm.tag = DeviceTag_Make(MODEL_DEVICE_MAX, DEVICE_TAG_INTERVIEW, 0);
     Device_OnConfirm(&s_test.devices, &confirm, s_test.nowMs);
     CHECK(s_test.model.stats.confirmsUnmatched == 2, "a confirm naming no device's slot is counted, not taken");
 

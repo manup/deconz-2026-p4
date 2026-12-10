@@ -18,12 +18,13 @@
    go out through the sink, on the device layer's budget, and their answers are taken here. */
 
 #include <stdint.h>
+#include "dc_sizes.h"
 #include "model.h"
 #include "net_types.h"
 #include "zcl_codec.h"
 
-#define GROUP_OPS_MAX 64                    /* commands to send: lights times their groups' changes */
-#define GROUP_REMOVED_MAX 64                /* a client's removals until seen done */
+#define GROUP_OPS_MAX DC_SIZES_DEVICES      /* commands to send: lights times their groups' changes */
+#define GROUP_REMOVED_MAX DC_SIZES_DEVICES  /* a client's removals until seen done */
 #define GROUP_PACE_MS 250u                  /* deCONZ v2's processGroupTasks timer */
 #define GROUP_RETRY_MS 10000u               /* an answer awaited this long: sent again */
 #define GROUP_TRIES_MAX 3u                  /* sent this often, then given up, counted */

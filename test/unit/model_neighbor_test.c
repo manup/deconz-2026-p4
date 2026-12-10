@@ -62,7 +62,7 @@ int main(void)
     CHECK(testCount(3) == 0 && s_neighbors.count == 1, "a device gone: its table forgotten");
 
     for (i = 0; i < MODEL_NEIGHBOR_MAX; i++)
-        ModelNeighbors_Replace(&s_neighbors, (uint8_t)(i % 200), records, 3, 0);
+        ModelNeighbors_Replace(&s_neighbors, (uint16_t)i, records, 3, 0);
 
     CHECK(s_neighbors.count == MODEL_NEIGHBOR_MAX && s_neighbors.dropped > 0, "past the room: counted, never overrun");
     return Harness_Finish("model_neighbor");

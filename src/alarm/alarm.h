@@ -104,7 +104,7 @@ typedef enum AlarmRowKind
 typedef struct AlarmRow
 {
     uint8_t kind;                           /* AlarmRowKind */
-    uint8_t index;                          /* which item or device, for Alarm_RowSaved */
+    uint16_t index;                         /* which item or device, for Alarm_RowSaved */
     char suffix[ALARM_SUFFIX_MAX];
     char value[ALARM_HASH_MAX + 1];         /* a number's decimal text, a string's own, the hash */
     uint32_t valueLength;

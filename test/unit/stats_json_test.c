@@ -213,7 +213,7 @@ static void testSnapshot(const char *fixture)
    places for latest events and one for each request the handlers may hold at once. */
 static void testLongest(void)
 {
-    static char json[256u * 1024];
+    static char json[MODEL_DEVICE_MAX * 4096u];
     static ModelItemDef def;
     StatsSnapshot snapshot;
     ModelDevice *device;

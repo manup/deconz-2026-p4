@@ -622,7 +622,7 @@ static void alarmRowItem(const AlarmSystem *alarm, uint32_t item, AlarmRow *row)
     U_SStream ss;
 
     row->kind = ALARM_ROW_ITEM;
-    row->index = (uint8_t)item;
+    row->index = (uint16_t)item;
     U_sstream_init(&ss, row->suffix, sizeof(row->suffix));
 
     if (item == ALARM_ITEM_NAME)
@@ -695,7 +695,7 @@ int Alarm_NextRow(const AlarmSystem *alarm, AlarmRow *out)
             if (device->isDeleted)
                 out->kind = ALARM_ROW_DEVICE_DELETED;
 
-            out->index = (uint8_t)i;
+            out->index = (uint16_t)i;
             Dc_memcpy(out->uniqueId, device->uniqueId, device->uniqueIdLength);
             out->flags = device->flags;
             return 1;

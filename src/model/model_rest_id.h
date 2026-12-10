@@ -16,10 +16,11 @@
    one's too, written in a new row. Pure; the caller's struct. */
 
 #include <stdint.h>
+#include "dc_sizes.h"
 #include "dc_str.h"
 
-#define MODEL_REST_ID_MAX 512               /* lights or sensors known: kept rows and new ones */
-#define MODEL_REST_ID_LIMIT 1024            /* ids drawn are below it; a kept one beyond is counted */
+#define MODEL_REST_ID_MAX DC_SIZES_REST_IDS  /* lights or sensors known: kept rows and new ones */
+#define MODEL_REST_ID_LIMIT (MODEL_REST_ID_MAX * 2)  /* ids drawn are below it; a kept one beyond is counted */
 #define MODEL_REST_GROUPS_MAX 16            /* a light's groups */
 #define MODEL_REST_NAME_MAX 32              /* the longest name of a light or a sensor, the REST API's */
 
