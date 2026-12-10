@@ -16,7 +16,7 @@ one not done yet **open**. 2026-11-17, the match 2026-11-23.
 | A frame from a node the core knows by no IEEE address finds no device (`DEV_GetDevice` by the source's IEEE) | The same: counted as unknown | `unit.model` heard device |
 | The coordinator's own node is no device (`DEV_DeadStateHandler`) | The same | `unit.model` heard device |
 | A device heard at another address is that device | The same: moved there, told as a new address | `unit.model` heard device |
-| No room: deCONZ v2's container has no bound | **Deviation:** 64 devices; the next is counted as refused, and the removal of bindings to unknown devices stops (`binding-parity.md`) | `unit.model` heard device, table full |
+| No room: deCONZ v2's container has no bound | **Deviation:** the memory configuration's devices; the next is counted as refused, and the removal of bindings to unknown devices stops (`binding-parity.md`) | `unit.model` heard device, table full |
 
 ## When it is asked
 

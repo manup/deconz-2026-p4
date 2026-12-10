@@ -42,7 +42,7 @@ The regions, each with its owner and the constant that sizes it:
 | the runtime's messages and allocations | any (the service's lock) | `RT_MEMORY_BYTES`, 2 MiB | used, peak, refused (`RtStats`) |
 | the DDFs and their scripts | the generic part before any actor runs, then each DDF on the core thread when a device first asks for it, read only after | `MAIN_DDF_ARENA_BYTES`, 8 MiB | used, peak, refused (`Arena`) |
 | a DDF script's scratch | core | `DEVICE_SCRATCH_BYTES`, 64 KiB | used, peak, refused (`Arena`) |
-| devices, sub-devices, items, learnt addresses | core | `MODEL_DEVICE_MAX` 64, `MODEL_RESOURCE_MAX` 256, `MODEL_ITEM_MAX` 2048, `DEVICE_LEARNED_MAX` 128 | used; peak new |
+| devices, sub-devices, items, learnt addresses | core | `MODEL_DEVICE_MAX`, `MODEL_RESOURCE_MAX`, `MODEL_ITEM_MAX`, `DEVICE_LEARNED_MAX`, the memory configuration's | used; peak new |
 | the atom table | its lock | `DcAtoms` pool and slots | `DcAtomStats` |
 | SQLite's heap | store | 8 MiB | used, peak (`SqlStats`) |
 | the stack's layers | net0 | `sizeof(Zb_Layers)`, 74 480 bytes | fixed: size only |
@@ -325,9 +325,9 @@ it in headless Chrome, light, dark and at 375 px, each page named by its address
   the generic items' descriptions give them (hundredths of a degree and of a percent,
   mired shown in kelvin, Wh in kWh), the battery last, one a sub-device repeats shown
   once, an alarm that went off in ochre and bold; a name it does not know is shown by
-  its name, so nothing p4 sends is lost. `unit.stats_json` writes all 64 devices at
+  its name, so nothing p4 sends is lost. `unit.stats_json` writes every device of the table at
   their longest, names of 32 octets (the ZCL's longest for a manufacturer and a
-  model), and holds them to a slot: 65 078 of 65 536 octets.
+  model), and holds eight such snapshots to the HTTP store.
 
 ### Where it grows: device state and control, from the DDFs
 

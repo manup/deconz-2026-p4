@@ -8,7 +8,13 @@ Data that crosses to another thread is copied into a message. Anything too big f
 
 ## Memory configurations
 
-A build is sized for one memory configuration, named by the RAM of the system it runs on: 32 MB, a board such as an ESP32-P4; 64 MB; 96 MB. Only the 64 MB one has its sizes yet.
+A build is sized for one memory configuration, named by the RAM of the system it runs on:
+
+| Configuration | For | Devices |
+| --- | --- | --- |
+| 32 MB | a board without Linux, such as an ESP32-P4, where p4 takes most of the RAM | 256 |
+| 64 MB | a small Linux system, whose kernel and services keep a share | 256 |
+| 96 MB | a Linux system with room for a large network | 512 |
 
 `-DDECONZ_SYSTEM_RAM_MB=<n>` picks the configuration when the build is configured, 64 by default. `src/base/dc_sizes_<n>mb.h` holds what the configuration chooses: how large a network may grow and the large shares. `src/base/dc_sizes.h` derives the rest the same way for every configuration, and each module takes its limits from them.
 
