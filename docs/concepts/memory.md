@@ -12,7 +12,7 @@ A build is sized for one memory configuration, named by the RAM of the system it
 
 | Configuration | For | Devices |
 | --- | --- | --- |
-| 32 MB | a board without Linux, such as an ESP32-P4, where p4 takes most of the RAM | 256 |
+| 32 MB | a board without Linux, such as an ESP32-P4, where p4 takes most of the RAM | 200 |
 | 64 MB | a small Linux system, whose kernel and services keep a share | 256 |
 | 96 MB | a Linux system with room for a large network | 512 |
 

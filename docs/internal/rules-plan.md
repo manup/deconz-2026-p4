@@ -98,7 +98,8 @@ Each a proposed row of `http-parity.md`; the owner's to settle in the golden rul
 2. **Sizes.** deCONZ v2's caps are 500 rules and 500 schedules, which it never enforces, 8
    conditions and 8 actions; a body has no bound. Proposed: 500 of each, each body 512
    octets at most (7 past it), the text in one pool, a full pool 502 (list full),
-   counted; checked against the budget with `memory-map.py`.
+   counted; checked against the budget with `memory-map.py`. Since 2026-12-10 the counts are
+   the memory configuration's (`docs/concepts/memory.md`), more rules than deCONZ v2's 500.
 3. **Webhooks** (an action of `http…`) need `http_client`, which is not built. Proposed:
    refused with 608 until it is.
 

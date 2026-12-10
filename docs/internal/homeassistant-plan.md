@@ -46,7 +46,7 @@ pydeconz looks at no HTTP status: an answer is checked by its content type
 | An alarm system's `devices`, a keypad's `state.panel` and `action`; `arm_away`, `arm_stay`, `arm_night`, `disarm` with `code0` | served (`alarm-plan.md`) | works |
 | The Daylight sensor's `state.status` | `null` until `lat` and `long` are set | a warning logged; its entity is off by default |
 | The service `deconz.configure`, any PUT; `device_refresh`, the full state again | served as each path is | works |
-| The network's size | the memory configuration's: 256 or 512 devices (`docs/concepts/memory.md`) | **fails** for a larger network |
+| The network's size | the memory configuration's: 200, 256 or 512 devices (`docs/concepts/memory.md`) | **fails** for a larger network |
 
 pydeconz keeps no optimistic state: Home Assistant shows a write only when its `changed`
 event comes over the WebSocket. Two things it does on any gateway: a scene made after the

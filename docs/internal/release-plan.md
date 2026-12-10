@@ -35,7 +35,7 @@ The gaps an app meets in its first hour, in the order they hurt.
    are not parsed from its frames once it is interviewed, so a change of firmware matches
    no new DDF. `productid` needs the compiled DDF to keep its product.
 4. **Size.** Each memory configuration states its network size (`docs/concepts/memory.md`):
-   256 devices at 32 and 64 MB, 512 at 96 MB, since 2026-12-10. The runtime is still 2 MiB in each,
+   200 devices at 32 MB, 256 at 64 MB, 512 at 96 MB, since 2026-12-10. The runtime is still 2 MiB in each,
    as sized for the bench. Run a full bench network for a day. The owner's channel 15 network (a copy of its
    zll.db run with `--dev=none`, 2026-11-30): 79 devices, of which 64 kept and 7 left
    out, so 21 of its 42 lights and 47 of its 101 sensors served; and 3505 API keys in

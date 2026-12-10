@@ -119,11 +119,10 @@ Each a proposed row of `http-parity.md` and `keep-parity.md`.
 
 ## 4. Sizes
 
-The owner, 2026-11-30: "lets go with 100 for now but make this a cmake compile time
-option". So the count is `MODEL_RESOURCELINKS_MAX`, 100 in the 64 MB configuration, deCONZ v2's cap.
-Since 2026-12-10 the build option is the memory configuration's, not one of its own: the owner
-asked for every size to be chosen in one place (`docs/concepts/memory.md`). The pool is sized
-from it.
+The count is `MODEL_RESOURCELINKS_MAX`, a build's choice: deCONZ v2's cap of 100 at first
+(2026-11-30), the memory configuration's since 2026-12-10, when the owner asked for every size
+to be chosen in one place (`docs/concepts/memory.md`) and for more links than 100: 256, 500
+and 1000 at 32, 64 and 96 MB. The pool is sized from it.
 
 The rest decided 2026-11-30 at the owner's word, "for the open question decide on your own,
 we can always raise the limits later":
