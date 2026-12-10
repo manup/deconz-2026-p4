@@ -22,7 +22,7 @@
 #include "dc_str.h"
 #include "sql.h"
 
-#define REST_KEYS_MAX DC_SIZES_KEYS
+#define REST_KEYS_MAX DC_SIZES_API_KEYS
 #define REST_KEY_TEXT_MAX 64            /* a key's text, terminated: a client may name its own */
 #define REST_KEY_TYPE_MAX 64            /* a key's devicetype */
 #define REST_KEY_MADE_LENGTH 10         /* five random octets in upper-case hex, as deCONZ v2 makes one */

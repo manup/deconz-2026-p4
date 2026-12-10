@@ -37,7 +37,7 @@ The gaps an app meets in its first hour, in the order they hurt.
 4. **Size.** The device table holds 64 devices (`MODEL_DEVICE_MAX`), the core queue 64
    messages, and the runtime 2 MiB: a deCONZ v2 installation with 150 devices does not fit.
    The DDF arena is sized for 150 since 2026-11-30 (§6 question 3).
-   Size them for a stated network size within each memory configuration (`docs/concepts/memory.md`),
+   Size them for a stated network size in each memory configuration (`docs/concepts/memory.md`),
    then run a full bench network for a day. The owner's channel 15 network (a copy of its
    zll.db run with `--dev=none`, 2026-11-30): 79 devices, of which 64 kept and 7 left
    out, so 21 of its 42 lights and 47 of its 101 sensors served; and 3505 API keys in

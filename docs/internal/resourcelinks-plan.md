@@ -120,9 +120,10 @@ Each a proposed row of `http-parity.md` and `keep-parity.md`.
 ## 4. Sizes
 
 The owner, 2026-11-30: "lets go with 100 for now but make this a cmake compile time
-option". So the count is `MODEL_RESOURCELINKS_MAX`, the memory configuration's since 2026-12-10
-(`docs/concepts/memory.md`), 100 in the 64 MB one, deCONZ v2's cap. The pool is sized from
-it.
+option". So the count is `MODEL_RESOURCELINKS_MAX`, 100 in the 64 MB configuration, deCONZ v2's cap.
+Since 2026-12-10 the build option is the memory configuration's, not one of its own: the owner
+asked for every size to be chosen in one place (`docs/concepts/memory.md`). The pool is sized
+from it.
 
 The rest decided 2026-11-30 at the owner's word, "for the open question decide on your own,
 we can always raise the limits later":
@@ -154,7 +155,7 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
 1. **The model's links**: `model_resourcelink.c`, the ids, the pool and the bounds
    (`unit.model_resourcelink`: made in deCONZ v2's order with its defaults, set, deleted, the
    lowest id never given twice in a run, rows taken back and refused, too long, full);
-   the count a build option and in the README; `modules/model.md`. The
+   the count in the memory configuration; `modules/model.md`. The
    model's figure shows none of its smaller parts, scenes neither, so it is unchanged.
 2. **Keep**: `model_keep_resourcelink.c`, the table in the schema; rows read by their ids'
    number, every id held, written whole and bound (`unit.model_keep` resource links: a row as

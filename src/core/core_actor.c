@@ -566,7 +566,6 @@ int CoreActor_DeleteResourceLink(uint16_t id)
 
 DC_STATIC_ASSERT(core_alarm_hash, ALARM_HASH_MAX < MODEL_KEEP_ALARM_CODE_MAX);
 DC_STATIC_ASSERT(core_alarm_uniqueid, ALARM_UNIQUEID_MAX < MODEL_KEEP_ALARM_UNIQUEID_MAX);
-DC_STATIC_ASSERT(core_alarm_devices, ALARM_DEVICES_MAX == MODEL_KEEP_ALARM_DEVICES_MAX);
 
 /* deCONZ v2's alarm system 1 taken back from its rows, or made where it has none, and begun; made
    and never written when nothing is kept in this run. The kept code's hash forgotten once the

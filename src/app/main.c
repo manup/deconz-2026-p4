@@ -41,7 +41,7 @@
 #include "args.h"
 #include "app_setup.h"
 
-#define MAIN_CORE_QUEUE_CAPACITY 64
+#define MAIN_CORE_QUEUE_CAPACITY DC_SIZES_CORE_QUEUE
 #define MAIN_POOL_BYTES (256u * 1024)   /* the service's message pool, beside the queues */
 
 /* Every queue is allocated whole at the start, AM_MAX_MESSAGE_SIZE a message, from the

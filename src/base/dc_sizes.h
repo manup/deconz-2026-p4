@@ -11,17 +11,22 @@
 #ifndef DC_SIZES_H
 #define DC_SIZES_H
 
-/* The sizes of one memory configuration, named by the system's RAM it is built for. */
+/* The sizes of the memory configuration a build is made for: DC_SIZES_HEADER names its header. */
 
-#if !defined(DC_SYSTEM_RAM_MB)
-#error "DC_SYSTEM_RAM_MB is not set"
-#elif DC_SYSTEM_RAM_MB == 64
-#include "dc_sizes_64mb.h"
-#else
-#error "DC_SYSTEM_RAM_MB names no memory configuration"
+#ifndef DC_SIZES_HEADER
+#error "DC_SIZES_HEADER names no memory configuration"
 #endif
 
-#define DC_SIZES_RESOURCES (DC_SIZES_DEVICES * 4)
-#define DC_SIZES_ITEMS (DC_SIZES_DEVICES * 32)
+#include DC_SIZES_HEADER
+
+#define DC_SIZES_SUB_DEVICES_PER_DEVICE 4
+#define DC_SIZES_ITEMS_PER_DEVICE 32
+#define DC_SIZES_NODES_PER_DEVICE 2
+#define DC_SIZES_NEIGHBOR_RECORDS_PER_DEVICE 8
+
+#define DC_SIZES_SUB_DEVICES (DC_SIZES_DEVICES * DC_SIZES_SUB_DEVICES_PER_DEVICE)
+#define DC_SIZES_ITEMS (DC_SIZES_DEVICES * DC_SIZES_ITEMS_PER_DEVICE)
+#define DC_SIZES_NODES (DC_SIZES_DEVICES * DC_SIZES_NODES_PER_DEVICE)
+#define DC_SIZES_NEIGHBOR_RECORDS (DC_SIZES_DEVICES * DC_SIZES_NEIGHBOR_RECORDS_PER_DEVICE)
 
 #endif /* DC_SIZES_H */

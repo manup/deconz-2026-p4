@@ -44,6 +44,8 @@ static uint32_t dcAtomSlot(const DcAtoms *atoms, DcStr text)
     return slot;
 }
 
+DC_STATIC_ASSERT(dc_atom_slots_fit_ids, DC_ATOM_SLOTS <= 65536 && (DC_ATOM_SLOTS & (DC_ATOM_SLOTS - 1)) == 0);
+
 DcStatus DcAtoms_Init(DcAtoms *atoms, uint8_t *pool, uint32_t poolSize, uint32_t *offsets, uint16_t *slots,
                       uint32_t slotCount, const DcAtomLock *lock)
 {

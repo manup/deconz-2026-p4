@@ -31,7 +31,7 @@
 
 #define MODEL_DEVICE_MAX DC_SIZES_DEVICES
 #define MODEL_ENDPOINT 0x01             /* the coordinator's own, which ZCL frames leave from */
-#define MODEL_RESOURCE_MAX DC_SIZES_RESOURCES  /* every device's sub-devices together */
+#define MODEL_RESOURCE_MAX DC_SIZES_SUB_DEVICES
 #define MODEL_ITEM_MAX DC_SIZES_ITEMS   /* their items */
 #define MODEL_CAPABILITY_RX_ON 0x08     /* the capability's receiver on when idle */
 #define MODEL_DEVICE_ITEM_MAX 16        /* the device's own items, a block each device slot */

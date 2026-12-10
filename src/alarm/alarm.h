@@ -17,12 +17,13 @@
    milliseconds of a monotonic clock. */
 
 #include <stdint.h>
+#include "dc_sizes.h"
 #include "dc_str.h"
 
 #define ALARM_ID 1
 #define ALARM_NAME_MAX 32                   /* in UTF-16 code units */
 #define ALARM_NAME_BYTES (ALARM_NAME_MAX * 3u)  /* a code unit's UTF-8 at most, a pair's four for two */
-#define ALARM_DEVICES_MAX 64
+#define ALARM_DEVICES_MAX DC_SIZES_ALARM_DEVICES
 #define ALARM_UNIQUEID_MAX 31               /* deCONZ v2's AS_MAX_UNIQUEID_LENGTH */
 #define ALARM_CODE_MIN 4
 #define ALARM_CODE_MAX 16

@@ -8,9 +8,9 @@ Data that crosses to another thread is copied into a message. Anything too big f
 
 ## Memory configurations
 
-A build is sized for one memory configuration, named by the RAM of the system it runs on: 32 MB, a board such as an ESP32-P4; 64 MB; 96 MB. The configuration sets the counts a network may reach (devices, groups, scenes, rules, schedules, resource links, API keys) and the large shares (the DDF arena, SQLite's heap, the runtime's memory, the HTTP answer store, the atoms). Every module takes its limits from it.
+A build is sized for one memory configuration, named by the RAM of the system it runs on: 32 MB, a board such as an ESP32-P4; 64 MB; 96 MB. Only the 64 MB one has its sizes yet.
 
-`-DDECONZ_SYSTEM_RAM_MB=<n>` picks the configuration when the build is configured, 64 by default. Each configuration's sizes are in `src/base/dc_sizes_<n>mb.h`, and only those are numbers: what follows from them is derived. The 64 MB configuration is the one built so far.
+`-DDECONZ_SYSTEM_RAM_MB=<n>` picks the configuration when the build is configured, 64 by default. `src/base/dc_sizes_<n>mb.h` holds what the configuration chooses: how large a network may grow and the large shares. `src/base/dc_sizes.h` derives the rest the same way for every configuration, and each module takes its limits from them.
 
 ## Memory sizes
 
@@ -63,7 +63,7 @@ The main shares report their size, use, peak and refusals to the web app's stats
 ## Rules
 
 - Reserve memory as static storage, sized by a constant. Never call `malloc`, and never put a large struct on the stack.
-- Size a new share from what fills it, with room to spare. If it grows with the network or matters to the budget, take its size from the memory configuration.
+- Size a new share from what fills it, with room to spare. If it grows with the network or with the memory a system has, take its size from the memory configuration.
 - Memory for one piece of work comes from an arena. Take a mark before it and rewind on every way out.
 - Lend memory to another thread for one piece of work, and don't touch it until it is given back.
 - When a share is full, refuse the new work and count it. Never overwrite what is in use.

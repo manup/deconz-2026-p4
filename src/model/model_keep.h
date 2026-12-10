@@ -39,7 +39,7 @@
 #define MODEL_KEEP_TYPE_MAX 32              /* a sub-device's type, which a sensors row holds */
 #define MODEL_KEEP_SUB_MAX 16               /* a device's sub-devices */
 #define MODEL_KEEP_GROUPS_MAX MODEL_GROUP_LIST_MAX   /* a device's own groups, written with it */
-#define MODEL_KEEP_NODE_MAX 128                     /* the IEEE addresses the network's tables name */
+#define MODEL_KEEP_NODE_MAX DC_SIZES_NODES          /* the IEEE addresses the network's tables name */
 #define MODEL_KEEP_NODE_DESC ZDP_NODE_DESC_REQ  /* device_descriptors.type: deCONZ v2 keeps the request's cluster */
 #define MODEL_KEEP_SIMPLE_DESC ZDP_SIMPLE_DESC_REQ
 #define MODEL_KEEP_ITEM_MAX DC_SIZES_ITEMS  /* every kept device's item rows */
@@ -189,7 +189,7 @@ typedef struct ModelKeptResourceLinks
 #define MODEL_KEEP_ALARM_ITEMS_MAX 16        /* system 1's ritems: its name, its mode, its delays */
 #define MODEL_KEEP_ALARM_SUFFIX_MAX 48
 #define MODEL_KEEP_ALARM_VALUE_MAX 128       /* a name of 32 code units' UTF-8, and room */
-#define MODEL_KEEP_ALARM_DEVICES_MAX 64
+#define MODEL_KEEP_ALARM_DEVICES_MAX DC_SIZES_ALARM_DEVICES
 #define MODEL_KEEP_ALARM_UNIQUEID_MAX 32
 #define MODEL_KEEP_ALARM_CODE_MAX 192        /* the code's hash, "$scrypt$…" */
 

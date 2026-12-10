@@ -16,9 +16,10 @@
    so a read cut short keeps the one before. Pure; the caller's struct. */
 
 #include <stdint.h>
+#include "dc_sizes.h"
 #include "zdp_codec.h"
 
-#define MODEL_NEIGHBOR_MAX 512                  /* every table's records */
+#define MODEL_NEIGHBOR_MAX DC_SIZES_NEIGHBOR_RECORDS  /* every table's records */
 #define MODEL_NEIGHBOR_COORDINATOR 0xffu        /* the owner of the coordinator's own table */
 
 /* A record of a table: whose table (a device's index, or MODEL_NEIGHBOR_COORDINATOR), the

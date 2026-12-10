@@ -32,7 +32,7 @@
 #define DEVICE_INTERVIEWS_AT_ONCE 4
 #define DEVICE_SCRATCH_BYTES (64 * 1024) /* what one DDF script makes in a run */
 #define DEVICE_BINDINGS_AT_ONCE 4        /* binding rounds running */
-#define DEVICE_LEARNED_MAX 128           /* IEEE addresses the network learnt that are no device of the table */
+#define DEVICE_LEARNED_MAX DC_SIZES_NODES  /* IEEE addresses the network learnt that are no device of the table */
 #define DEVICE_READ_BOOT_MS 8000         /* the first visit after the network is up */
 #define DEVICE_READ_TICK_MS 1000         /* from one device's visit to the next's */
 #define DEVICE_READ_VISIT_MS 10000       /* the tick moves on from a visit not done */

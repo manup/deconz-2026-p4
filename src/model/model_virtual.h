@@ -16,10 +16,11 @@
    type's specs, its id one of /sensors/<id>. Pure; the caller's struct. */
 
 #include <stdint.h>
+#include "dc_sizes.h"
 #include "dc_str.h"
 #include "model_item.h"
 
-#define MODEL_VIRTUAL_MAX 32                /* virtual sensors kept */
+#define MODEL_VIRTUAL_MAX DC_SIZES_VIRTUAL_SENSORS
 #define MODEL_VIRTUAL_TYPE_MAX 24           /* their types */
 #define MODEL_VIRTUAL_ITEM_MAX 16           /* a type's items, the optional ones too */
 #define MODEL_VIRTUAL_TEXT_MAX 32           /* a name, a model id, a manufacturer, a software version */

@@ -15,9 +15,6 @@
 #include "u_sstream_ex.h"
 
 
-/* what model_keep.h keeps fits the model's table and an atom's text */
-typedef char modelKeepFits[1 - 2 * (MODEL_KEEP_DEVICE_MAX != MODEL_DEVICE_MAX || MODEL_KEEP_NAME_MAX < DC_ATOM_LENGTH_MAX)];
-
 
 uint32_t Model_IndexOf(const Model *model, const ModelDevice *device)
 {

@@ -9,6 +9,11 @@ set(CMAKE_C_EXTENSIONS OFF)
 option(DECONZ_WERROR "Warnings are errors in src/ and test/" ON)
 set(DECONZ_SANITIZE "" CACHE STRING "Build everything with sanitizers: address (ASan and UBSan) or thread (TSan)")
 option(DECONZ_FUZZ "Link the fuzz targets with libFuzzer (needs LLVM clang) instead of the replay driver" OFF)
+set(DECONZ_SYSTEM_RAM_MB 64 CACHE STRING "The system's RAM in MB the sizes are built for: src/base/dc_sizes_<n>mb.h")
+
+if (NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/src/base/dc_sizes_${DECONZ_SYSTEM_RAM_MB}mb.h)
+    message(FATAL_ERROR "DECONZ_SYSTEM_RAM_MB=${DECONZ_SYSTEM_RAM_MB} names no src/base/dc_sizes_<n>mb.h")
+endif ()
 
 if (DECONZ_FUZZ AND NOT DECONZ_SANITIZE)
     set(DECONZ_SANITIZE address)
@@ -79,14 +84,7 @@ target_compile_definitions(sqlite3 PUBLIC SQLITE_ENABLE_MEMSYS5 SQLITE_OMIT_LOAD
 
 add_library(deconz_base STATIC src/base/dc_mem.c src/base/arena.c src/base/u_bstream_ex.c src/base/u_sstream_ex.c src/base/dc_str.c src/base/dc_atom.c src/base/dc_digest.c src/base/dc_time.c src/base/dc_text_pool.c)
 target_include_directories(deconz_base PUBLIC src/base)
-
-# the memory configuration, named by the system's RAM it is built for: src/base/dc_sizes_<n>mb.h
-set(DECONZ_SYSTEM_RAM_MB 64 CACHE STRING "the system's RAM in MB the sizes are built for")
-
-if (NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/src/base/dc_sizes_${DECONZ_SYSTEM_RAM_MB}mb.h)
-    message(FATAL_ERROR "DECONZ_SYSTEM_RAM_MB=${DECONZ_SYSTEM_RAM_MB} names no src/base/dc_sizes_<n>mb.h")
-endif ()
-target_compile_definitions(deconz_base PUBLIC DC_SYSTEM_RAM_MB=${DECONZ_SYSTEM_RAM_MB})
+target_compile_definitions(deconz_base PUBLIC DC_SIZES_HEADER="dc_sizes_${DECONZ_SYSTEM_RAM_MB}mb.h")
 target_link_libraries(deconz_base PUBLIC u_streams u_base64)
 deconz_target_rules(deconz_base)
 

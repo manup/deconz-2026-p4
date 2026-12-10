@@ -175,7 +175,7 @@ Measured on macOS 27 (arm64):
   and a sub-device's `meta`, buttons and button events are skipped (180 in the corpus).
 - **The core queue carries every indication now**, beside the supervisor's lifecycle
   messages, at 64 slots: a burst of reports could fill it, and a lifecycle message lost
-  fails the supervisor. To be sized within each memory configuration (`docs/concepts/memory.md`) as the model grows.
+  fails the supervisor. To be sized in each memory configuration (`docs/concepts/memory.md`) as the model grows.
 - **Items kept as deCONZ v2 keeps them, with three deviations** (2026-11-23,
   `keep-parity.md`): an unchanged item's row time is not written again; at the stop
   every item marked is written, its store delay or not; a string is written as UTF-8
@@ -198,7 +198,7 @@ Measured on macOS 27 (arm64):
   radio); not on an RCP yet, here or in phoscon_zbstack.
 - **The runtime's arena is sized for the bench**: 2 MiB, its peak 54 % in the bench's runs of
   2026-12-02 with 16 devices. It is sized again for a network of 150 devices
-  (`release-plan.md` §1.4), within each memory configuration (`docs/concepts/memory.md`).
+  (`release-plan.md` §1.4), in each memory configuration (`docs/concepts/memory.md`).
 - **The bench's defaults.** On this bench `deconz` is never started
   without `--appdata` and `--dev`: its defaults would open deCONZ v2's own
   zll.db in `~/Library/Application Support/dresden-elektronik/deCONZ` and the first
