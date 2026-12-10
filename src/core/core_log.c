@@ -478,8 +478,11 @@ void CoreLog_Coordinator(const Model *model)
     DcLog_LineEnd(&line);
 }
 
-void CoreLog_Kept(const Devices *devices, const ModelKept *kept, DcStatus status)
+void CoreLog_Kept(const Devices *devices, const ModelKept *kept, const Rules *rules, const Schedules *schedules,
+                  DcStatus status)
 {
+    uint32_t rulesLeft = kept->rules.dropped + rules->stats.full + rules->stats.tooLong;
+    uint32_t schedulesLeft = kept->schedules.dropped + schedules->stats.full + schedules->stats.tooLong;
     DcLogLine line;
 
     if (status != DC_OK)
@@ -504,6 +507,15 @@ void CoreLog_Kept(const Devices *devices, const ModelKept *kept, DcStatus status
     U_sstream_put_ulonglong(&line.ss, kept->dropped + kept->nodesDropped + kept->groupsDropped +
                                           kept->resourceLinks.dropped + devices->model->resourceLinks.stats.tooLong +
                                           devices->model->resourceLinks.stats.full);
+
+    if (rulesLeft != 0 || schedulesLeft != 0)
+    {
+        U_sstream_put_str(&line.ss, "; not taken back: ");
+        U_sstream_put_ulonglong(&line.ss, rulesLeft);
+        U_sstream_put_str(&line.ss, " rules, ");
+        U_sstream_put_ulonglong(&line.ss, schedulesLeft);
+        U_sstream_put_str(&line.ss, " schedules");
+    }
 
     if (devices->isNodesListed && !devices->isNodeMissed)
         U_sstream_put_str(&line.ss, "; every node known");

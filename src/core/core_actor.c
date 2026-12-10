@@ -1614,7 +1614,7 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
         if (status != DC_OK)
             coreActorRestoreAlarm(0, nowMs);
 
-        CoreLog_Kept(&s_coreActor.devices, &s_coreActor.kept, status);
+        CoreLog_Kept(&s_coreActor.devices, &s_coreActor.kept, &s_coreActor.rules, &s_coreActor.schedules, status);
         Lifecycle_Report(RT_ACTOR_MODEL, s_coreActor.startTag, LIFECYCLE_STARTED);
         return;
     }

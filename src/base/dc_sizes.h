@@ -11,7 +11,8 @@
 #ifndef DC_SIZES_H
 #define DC_SIZES_H
 
-/* The sizes of the memory configuration a build is made for: DC_SIZES_HEADER names its header. */
+/* The sizes of the memory configuration a build is made for, DC_SIZES_HEADER naming its header;
+   the limits of a text the layers share. */
 
 #ifndef DC_SIZES_HEADER
 #error "DC_SIZES_HEADER names no memory configuration"

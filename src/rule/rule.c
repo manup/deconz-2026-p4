@@ -355,7 +355,7 @@ RuleRefusal Rules_CheckActions(JsonParse *json, JsonParseRef list, uint32_t *ind
 }
 
 /* The rule's conditions read from text as deCONZ v2's load reads them, one it marks invalid
-   left out and the rule unreadable; text kept as its conditions. 0 when the pool has no room. */
+   left out and the rule unreadable; text kept as its conditions. 0 when it is not kept. */
 static int ruleReadConditions(Rules *rules, Rule *rule, DcStr text)
 {
     static char copy[RULE_TEXT_MAX];
