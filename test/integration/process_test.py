@@ -25,7 +25,7 @@ deleted by DELETE /devices/<uniqueid> leaves no row behind.
 Every run that starts the process names a data directory of the suite's own, --dev=none,
 and its web app and graphic files: the process never touches the bench's zll.db, an RCP
 or an installed tree from a suite. Its port is off, but in the one scenario that serves it,
-on loopback at a free port; a later option wins, so the legacy scenario's --http-port is
+on loopback at a free port; a later option wins, so the deconz_v2_options scenario's --http-port is
 overridden.
 
 Usage: process_test.py <deconz executable> <scratch directory> <scenario>
@@ -590,7 +590,7 @@ def main():
     if scenario == "sigint":
         return check_stop(executable, scratch, signal.SIGINT, [])
 
-    if scenario == "legacy":
+    if scenario == "deconz_v2_options":
         return check_stop(executable, scratch, signal.SIGTERM,
                           ["-platform", "minimal", "--http-port=80", "--ws-port=443", "--dbg-info=1"])
 

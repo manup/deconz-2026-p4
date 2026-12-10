@@ -625,7 +625,7 @@ DcStatus ZclCodec_NextAttribute(const uint8_t *payload, uint32_t length, int isR
 /* deCONZ v2's U_utf8_codepoint over the octets: 1 when it takes them all, a lead's following
    octets needing only not to be 0, nothing but 0 past the end; *firstNul is the offset
    of the first 0 octet, length when there is none. */
-static int zclCodecLegacyUtf8(const uint8_t *octets, uint32_t length, uint32_t *firstNul)
+static int zclCodecDeconzV2Utf8(const uint8_t *octets, uint32_t length, uint32_t *firstNul)
 {
     uint32_t at = 0;
     uint32_t n;
@@ -728,7 +728,7 @@ DcStatus ZclCodec_StringText(const uint8_t *octets, uint32_t length, char *out, 
     if (cap > 0)
         out[0] = '\0';
 
-    if (zclCodecLegacyUtf8(octets, length, &firstNul))
+    if (zclCodecDeconzV2Utf8(octets, length, &firstNul))
     {
         zclCodecPutUtf8(&ss, octets, firstNul);
     }

@@ -150,7 +150,7 @@ static void testSstreamPut(void)
     CHECK(Dc_streq(text, "0"), "and the status stays");
 }
 
-static void testSstreamLegacy(void)
+static void testSstreamDeconzV2(void)
 {
     char text[U_SSTREAM_MAC_ADDRESS_LEN + 1];
     U_SStream ss;
@@ -487,7 +487,7 @@ int main(void)
     testBstreamRead();
     testSstreamPut();
     testSstreamGet();
-    testSstreamLegacy();
+    testSstreamDeconzV2();
     testStr();
     testText();
     testAtoms();

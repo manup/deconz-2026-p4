@@ -29,7 +29,7 @@
 static ModelKept s_kept;
 
 /* zll.db's rows for the plug as deCONZ v2 left them on the bench, and the coordinator's */
-static const char s_legacyRows[] =
+static const char s_deconzV2Rows[] =
     "INSERT INTO devices (id, mac, timestamp, nwk) VALUES (1, '00:21:2e:ff:ff:0e:21:2e', 1794571063, 0);"
     "INSERT INTO devices (id, mac, timestamp, nwk) VALUES (5, 'f0:d1:b8:be:24:0a:d5:6a', 1794676427, 46861);"
     "INSERT INTO device_descriptors (device_id, endpoint, type, data, timestamp) VALUES "
@@ -72,7 +72,7 @@ static const ModelKeptDevice *testKept(uint64_t ieee)
     return 0;
 }
 
-static void testLegacyRows(SqlDb *db)
+static void testDeconzV2Rows(SqlDb *db)
 {
     static const uint8_t endpoint1[] = {0x01, 0x04, 0x01, 0x0a, 0x01, 0x01, 0x0a, 0x00, 0x00, 0x03, 0x00, 0x04,
                                         0x00, 0x05, 0x00, 0x06, 0x00, 0x05, 0x0b, 0x04, 0x0b, 0x02, 0x07, 0x10,
@@ -81,7 +81,7 @@ static void testLegacyRows(SqlDb *db)
     uint8_t data[160];
     uint32_t length = 0;
 
-    CHECK(ModelKeep_Create(db) == DC_OK && Sql_Exec(db, s_legacyRows) == DC_OK, "deCONZ v2's tables hold the plug");
+    CHECK(ModelKeep_Create(db) == DC_OK && Sql_Exec(db, s_deconzV2Rows) == DC_OK, "deCONZ v2's tables hold the plug");
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.count == 1 && s_kept.unreadable == 0,
           "one device read back: the coordinator's own row, at address 0, is none");
     plug = testKept(TEST_PLUG);
@@ -988,7 +988,7 @@ int main(void)
 
     if (db)
     {
-        testLegacyRows(db);
+        testDeconzV2Rows(db);
         testItemsWritten(db);
         testWriteBack(db);
         testNewDevice(db);

@@ -257,7 +257,7 @@ static void testXiaomiSpecial(const char *casesPath, const char *expectedPath)
     uint8_t value[1024];
     FILE *cases = fopen(casesPath, "r");
     FILE *answers = fopen(expectedPath, "r");
-    JsValue legacy;
+    JsValue deconzV2;
     TestFrame frame;
     DcAtom name = 0;
     uint32_t total = 0;
@@ -305,11 +305,11 @@ static void testXiaomiSpecial(const char *casesPath, const char *expectedPath)
             field++;
 
             if (DeviceParse_AttrValue((uint8_t)type, value, testHex(field, value, sizeof(value)), &s_scratch,
-                                      &legacy) != DC_OK)
-                legacy = Js_Undefined();
+                                      &deconzV2) != DC_OK)
+                deconzV2 = Js_Undefined();
 
             if (found == 1 && frame.id.type == JS_NUMBER && frame.id.number == tag &&
-                Js_StrictEquals(&frame.val, &legacy))
+                Js_StrictEquals(&frame.val, &deconzV2))
                 agreed++;
             else
                 printf("  differs: %s    deCONZ v2 %s\n", line, expected);

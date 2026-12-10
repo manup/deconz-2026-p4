@@ -164,7 +164,7 @@ DcStatus Pl_DataDir(char *out, uint32_t cap)
 {
     const char *home = getenv("HOME");
 #if !defined(__APPLE__)
-    static const char *const legacy[] = {
+    static const char *const deconzV2Dirs[] = {
         "/.local/share/data/dresden-elektronik/deCONZ", "/.local/share/dresden-elektronik/deCONZ", "/.local/share/deCONZ"
     };
     const char *xdg = getenv("XDG_DATA_HOME");
@@ -180,9 +180,9 @@ DcStatus Pl_DataDir(char *out, uint32_t cap)
 
     return DC_OK;
 #else
-    for (i = 0; i < sizeof(legacy) / sizeof(legacy[0]); i++)
+    for (i = 0; i < sizeof(deconzV2Dirs) / sizeof(deconzV2Dirs[0]); i++)
     {
-        if (plJoin(out, cap, home, legacy[i]) == DC_OK && plIsDir(out))
+        if (plJoin(out, cap, home, deconzV2Dirs[i]) == DC_OK && plIsDir(out))
             return DC_OK;
     }
 

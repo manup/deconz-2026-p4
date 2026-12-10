@@ -54,7 +54,7 @@
 #define REST_TOKENS_MAX 256
 #define REST_WRITES_MAX 8               /* keys made and not written yet */
 #define REST_EVENTS_MAX 32              /* events waiting for the slot lent for the next */
-#define REST_STREAM_LEGACY 2            /* deCONZ v2's event stream, a WebSocket on any other path */
+#define REST_STREAM_DECONZ_V2 2            /* deCONZ v2's event stream, a WebSocket on any other path */
 #define REST_EVENT_BYTES 4096u          /* one at most: a request's targets with their values */
 #define REST_CHANGES_MAX 64             /* lights' and sensors' parts changed, told once the frame is done */
 #define REST_RESOURCE_NAME_MAX 16
@@ -502,7 +502,7 @@ static void restUpgrade(const HttpMsgRequest *request)
         stream = resource->stream(&route);
 
     if (stream == 0)
-        restAnswerOf(request, 101, HTTP_STORE_NONE, REST_STREAM_LEGACY);
+        restAnswerOf(request, 101, HTTP_STORE_NONE, REST_STREAM_DECONZ_V2);
     else if (!RestKeys_Has(&s_rest.keys, route.path.key))
         restAnswerSite(request, 403, HTTP_STORE_NONE);
     else
@@ -568,7 +568,7 @@ static void restSendAps(void)
         return;
     }
 
-    HttpMsg_PutEvent(msg, s_rest.eventPlace, object, HTTP_MSG_EVENT_DROPPABLE, REST_STREAM_LEGACY, REST_SOCKET_APS);
+    HttpMsg_PutEvent(msg, s_rest.eventPlace, object, HTTP_MSG_EVENT_DROPPABLE, REST_STREAM_DECONZ_V2, REST_SOCKET_APS);
 
     if (Rt_Send(msg) != DC_OK)
     {
@@ -720,7 +720,7 @@ static void restTellGraphics(void)
         return;
     }
 
-    entry = restNextEvent(&unused, REST_STREAM_LEGACY);
+    entry = restNextEvent(&unused, REST_STREAM_DECONZ_V2);
     entry->wants = REST_SOCKET_GRAPHICS;
     Dc_memcpy(entry->text, made.text, made.length);
     restQueueText(entry, DcStr_Make(entry->text, made.length));
@@ -787,7 +787,7 @@ static int restIsLastTold(RestToldKind kind, uint16_t id, uint8_t part, uint64_t
    last. */
 static void restTellPart(int isLight, uint16_t id, uint8_t part)
 {
-    RestEvent *entry = restNextEvent(&s_eventOut, REST_STREAM_LEGACY);
+    RestEvent *entry = restNextEvent(&s_eventOut, REST_STREAM_DECONZ_V2);
     const char *name = "attr";
     RestToldKind kind;
     DcStr text;
@@ -834,7 +834,7 @@ static void restTellGroups(uint16_t id)
 
     for (i = 0; light && i < light->groupCount; i++)
     {
-        entry = restNextEvent(&s_eventOut, REST_STREAM_LEGACY);
+        entry = restNextEvent(&s_eventOut, REST_STREAM_DECONZ_V2);
 
         if (!RestGroups_Event(model, light->groups[i], &s_eventOut))
             continue;
@@ -943,7 +943,7 @@ static void restItemSet(const ModelEvent *event)
    one's sub-device is there only now. */
 static void restTellPresence(const ModelResource *resource, int isAdded)
 {
-    RestEvent *entry = restNextEvent(&s_eventOut, REST_STREAM_LEGACY);
+    RestEvent *entry = restNextEvent(&s_eventOut, REST_STREAM_DECONZ_V2);
     const Model *model = CoreActor_Model();
     const char *r = "sensors";
     ModelRestKind kind = MODEL_REST_KIND_SENSORS;
@@ -982,7 +982,7 @@ static void restOnAlarm(void *context, uint8_t parts)
         if ((parts & each[i]) == 0)
             continue;
 
-        entry = restNextEvent(&s_eventOut, REST_STREAM_LEGACY);
+        entry = restNextEvent(&s_eventOut, REST_STREAM_DECONZ_V2);
         RestAlarmSystems_Event(CoreActor_Alarm(), each[i], &s_eventOut);
         restQueueEvent(entry, &s_eventOut);
     }
@@ -1019,7 +1019,7 @@ static void restOnModelEvent(void *context, const ModelEvent *event)
 
     if (event->virtualId != 0 && event->type == MODEL_EVENT_DELETED)
     {
-        entry = restNextEvent(&s_eventOut, REST_STREAM_LEGACY);
+        entry = restNextEvent(&s_eventOut, REST_STREAM_DECONZ_V2);
 
         if (RestResource_Deleted(CoreActor_Model(), MODEL_REST_KIND_SENSORS, event->virtualId, "sensors",
                                  &s_eventOut))

@@ -184,13 +184,13 @@ static uint32_t testUnhex(const char *hex, uint8_t *out, uint32_t cap)
 
 /* deCONZ v2's answer as p4 writes it: its controls not escaped as \u00xx, its NaN and
    infinities as null. */
-static uint32_t testAsP4(const uint8_t *legacy, uint32_t length, char *out)
+static uint32_t testAsP4(const uint8_t *deconzV2, uint32_t length, char *out)
 {
     uint32_t at = 0;
     uint32_t i;
 
-    if ((length == 3 && memcmp(legacy, "nan", 3) == 0) || (length == 3 && memcmp(legacy, "inf", 3) == 0) ||
-        (length == 4 && memcmp(legacy, "-inf", 4) == 0))
+    if ((length == 3 && memcmp(deconzV2, "nan", 3) == 0) || (length == 3 && memcmp(deconzV2, "inf", 3) == 0) ||
+        (length == 4 && memcmp(deconzV2, "-inf", 4) == 0))
     {
         memcpy(out, "null", 4);
         return 4;
@@ -198,11 +198,11 @@ static uint32_t testAsP4(const uint8_t *legacy, uint32_t length, char *out)
 
     for (i = 0; i < length; i++)
     {
-        if (legacy[i] < 0x20)
-            at += (uint32_t)snprintf(out + at, 7, "\\u%04x", (unsigned)legacy[i]);
+        if (deconzV2[i] < 0x20)
+            at += (uint32_t)snprintf(out + at, 7, "\\u%04x", (unsigned)deconzV2[i]);
         else
         {
-            out[at] = (char)legacy[i];
+            out[at] = (char)deconzV2[i];
             at++;
         }
     }
@@ -297,7 +297,7 @@ static void testFixtures(const char *casesPath, const char *expectedPath)
 {
     static char line[TEST_TEXT_MAX];
     static char expectedLine[TEST_TEXT_MAX];
-    static uint8_t legacy[TEST_TEXT_MAX];
+    static uint8_t deconzV2[TEST_TEXT_MAX];
     static char wanted[TEST_TEXT_MAX];
     static char buffer[TEST_TEXT_MAX];
     static uint8_t octets[1024];
@@ -305,7 +305,7 @@ static void testFixtures(const char *casesPath, const char *expectedPath)
     FILE *answers = fopen(expectedPath, "r");
     uint32_t total = 0;
     uint32_t agreed = 0;
-    uint32_t legacyLength;
+    uint32_t deconzV2Length;
     uint32_t wantedLength;
     uint64_t bits;
     double value;
@@ -332,8 +332,8 @@ static void testFixtures(const char *casesPath, const char *expectedPath)
         *field = '\0';
         field++;
         *strchr(field, '\t') = '\0';
-        legacyLength = testUnhex(expectedLine, legacy, sizeof(legacy));
-        wantedLength = testAsP4(legacy, legacyLength, wanted);
+        deconzV2Length = testUnhex(expectedLine, deconzV2, sizeof(deconzV2));
+        wantedLength = testAsP4(deconzV2, deconzV2Length, wanted);
         JsonWrite_Init(&out, buffer, sizeof(buffer));
         isAgreed = 0;
 
@@ -346,7 +346,7 @@ static void testFixtures(const char *casesPath, const char *expectedPath)
         else if (strcmp(kind, "string") == 0)
             JsonWrite_String(&out, DcStr_Make((const char *)octets, testUnhex(field, octets, sizeof(octets))));
         else
-            isAgreed = testOneKeys(field, (const char *)legacy, legacyLength, buffer);
+            isAgreed = testOneKeys(field, (const char *)deconzV2, deconzV2Length, buffer);
 
         if (strcmp(kind, "keys") != 0)
             isAgreed = JsonWrite_Finish(&out, &text) == DC_OK && text.length == wantedLength &&

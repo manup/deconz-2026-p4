@@ -42,7 +42,7 @@ typedef struct AppArgs
     uint32_t baud;              /* --baudrate=<n>, deCONZ v2's, one of the RCP link's rates; 0: by the RCP's kind */
     int isHelp;                 /* --help */
     int isVersion;              /* --version */
-    uint32_t legacyIgnored;     /* deCONZ v2's options accepted and not used */
+    uint32_t deconzV2Ignored;     /* deCONZ v2's options accepted and not used */
 } AppArgs;
 
 /* DC_ERR_INVALID with *bad the index of the first argument refused. */

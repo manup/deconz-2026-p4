@@ -141,7 +141,7 @@ static void testBaud(void)
     uint32_t i;
     int isRefused = 1;
 
-    CHECK(testParse(3, argv) == DC_OK && s_args.baud == 57600 && s_args.legacyIgnored == 0,
+    CHECK(testParse(3, argv) == DC_OK && s_args.baud == 57600 && s_args.deconzV2Ignored == 0,
           "deCONZ v2's --baudrate is taken, a RaspBee I's 57600");
 
     one[0] = "deconz";
@@ -184,14 +184,14 @@ static void testPan(void)
     CHECK(isRefused, "a PAN is 0x and four hex digits, neither 0 nor the broadcast 0xffff");
 }
 
-static void testLegacy(void)
+static void testDeconzV2Options(void)
 {
     static const char *const argv[] = { "deCONZ", "-platform", "minimal", "--http-port=80", "--ws-port=443",
                                         "--dbg-info=1", "--dbg-aps=2", "--auto-connect=1", "--upnp=0" };
     static const char *const dangling[] = { "deCONZ", "-platform" };
 
     CHECK(testParse(9, argv) == DC_OK, "a deCONZ v2 service file's options are accepted");
-    CHECK(s_args.legacyIgnored == 5 && s_args.httpPort == 80 && s_args.upnp == 0,
+    CHECK(s_args.deconzV2Ignored == 5 && s_args.httpPort == 80 && s_args.upnp == 0,
           "and counted as ignored, -platform with its value; --http-port and --upnp taken");
     CHECK(testParse(2, dangling) == DC_ERR_INVALID, "-platform with no value is refused");
 }
@@ -225,7 +225,7 @@ int main(void)
     testHttp();
     testBaud();
     testPan();
-    testLegacy();
+    testDeconzV2Options();
     testRefused();
     testHelpVersion();
     return Harness_Finish("args");

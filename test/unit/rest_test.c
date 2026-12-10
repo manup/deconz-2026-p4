@@ -164,7 +164,7 @@ static void testWriteAnswers(void)
     entry->kind = API_WRITE_ANSWER_NONE_SET;
 }
 
-static void testLegacyAnswers(void)
+static void testDeconzV2Answers(void)
 {
     char room[512];
     RestAnswer answer;
@@ -390,7 +390,7 @@ int main(void)
     testIntrospectRoutes();
     testNeighborTables();
     testPositions();
-    testLegacyAnswers();
+    testDeconzV2Answers();
     testEtag();
     testCommands();
     return Harness_Finish("unit.rest");

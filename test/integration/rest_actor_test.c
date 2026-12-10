@@ -170,7 +170,7 @@ static int testSeed(const char *path)
     isSeeded = Sql_Init() == DC_OK && Sql_Open(path, &db) == DC_OK &&
                Sql_Exec(db, "CREATE TABLE auth (apikey TEXT PRIMARY KEY, devicetype TEXT, createdate TEXT, "
                             "lastusedate TEXT, useragent TEXT)") == DC_OK &&
-               Sql_Exec(db, "INSERT INTO auth VALUES ('" TEST_KEY "', 'legacy#client', '2025-01-01T00:00:00', "
+               Sql_Exec(db, "INSERT INTO auth VALUES ('" TEST_KEY "', 'deconzv2#client', '2025-01-01T00:00:00', "
                             "'2025-01-01T00:00:00', 'curl')") == DC_OK &&
                Sql_Exec(db, "CREATE TABLE resourcelinks (id TEXT PRIMARY KEY, json TEXT)") == DC_OK &&
                Sql_Exec(db, "INSERT INTO resourcelinks VALUES ('3', '{\"classid\": 2020, \"links\": "
@@ -1180,7 +1180,7 @@ static void testGroups(uint16_t port)
 }
 
 /* A socket on deCONZ v2's stream, its 101 read. */
-static int testLegacySocket(uint16_t port, PlSocket *socket)
+static int testDeconzV2Socket(uint16_t port, PlSocket *socket)
 {
     static const char request[] = "GET / HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                                   "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n";
@@ -1345,7 +1345,7 @@ static void testGraphicsStyleWrites(uint16_t port)
 
     testEtagOf(port, "/graphics/mark/light", library);
     testEtagOf(port, "/graphics/mark/light?style=cute", cute);
-    CHECK(testLegacySocket(port, &asked) && testSendText(&asked, "{\"graphics\": true}"), "a socket asks for graphics' events");
+    CHECK(testDeconzV2Socket(port, &asked) && testSendText(&asked, "{\"graphics\": true}"), "a socket asks for graphics' events");
     U_thread_msleep(100);
 
     n = testGraphicPutOf(request, TEST_KEY, "mark/light?style=cute", 36, 3);
@@ -1426,7 +1426,7 @@ static void testGraphics(uint16_t port)
     PlSocket other;
     uint32_t n;
 
-    CHECK(testLegacySocket(port, &asked) && testLegacySocket(port, &other), "two sockets on deCONZ v2's stream");
+    CHECK(testDeconzV2Socket(port, &asked) && testDeconzV2Socket(port, &other), "two sockets on deCONZ v2's stream");
     CHECK(testSendText(&asked, "{\"graphics\": true}"), "one asks for the graphic files' changes");
     U_thread_msleep(100);
 

@@ -549,7 +549,7 @@ int main(int argc, char **argv)
 
     DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP, "deCONZ prototype 4, version " DECONZ_VERSION);
 
-    if (args.legacyIgnored != 0)
+    if (args.deconzV2Ignored != 0)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_APP, "legacy deCONZ options given are not used yet");
 
     status = AppSetup_FromArgs(&args, &s_setup);

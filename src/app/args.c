@@ -16,7 +16,7 @@
 #define ARGS_PREFIX_MAX 32              /* the longest prefix an option is known by */
 
 /* deCONZ v2's options with a value that this tree does not use */
-static const char *const s_legacyOptions[] = {
+static const char *const s_deconzV2Options[] = {
     "--ws-port", "--auto-connect"
 };
 
@@ -135,16 +135,16 @@ static int argsNonEmpty(const char *value)
     return 1;
 }
 
-static int argsIsLegacy(const char *arg)
+static int argsIsDeconzV2Option(const char *arg)
 {
     uint32_t i;
 
     if (argsStartsWith(arg, "--dbg-"))
         return 1;
 
-    for (i = 0; i < sizeof(s_legacyOptions) / sizeof(s_legacyOptions[0]); i++)
+    for (i = 0; i < sizeof(s_deconzV2Options) / sizeof(s_deconzV2Options[0]); i++)
     {
-        if (argsValue(arg, s_legacyOptions[i]))
+        if (argsValue(arg, s_deconzV2Options[i]))
             return 1;
     }
 
@@ -250,13 +250,13 @@ static int argsOne(int argc, char **argv, int i, AppArgs *args)
 
     if (Dc_streq(arg, "-platform") && i + 1 < argc)
     {
-        args->legacyIgnored++;
+        args->deconzV2Ignored++;
         return 2;
     }
 
-    if (argsIsLegacy(arg))
+    if (argsIsDeconzV2Option(arg))
     {
-        args->legacyIgnored++;
+        args->deconzV2Ignored++;
         return 1;
     }
 
