@@ -6,7 +6,7 @@
 # style license a copy of which has been included with this distribution in
 # the LICENSE.txt file.
 
-"""The web app's page with sample values, before p4 serves it.
+"""The web app's page with sample values.
 
   python3 -I test/tools/webapp_preview.py [--port 3701] [--bind 127.0.0.1]
 
@@ -23,9 +23,10 @@ group's, and the coordinator's own loopback, which the page skips.
 A REST API of the controls' and the map's few calls, with the key PREVIEWKEY01 alone: a
 device with its name and its sub-devices' commands, GET /config's bridgeid, each router's
 neighbours (none read for the first 20 s, a router's for 40, as after p4's start), each
-device's place on the map and the coordinator's, kept while the preview runs, a device deleted, PUT /config's permitjoin, a command POSTed, which the sample's
-values then show as a light's reports would: on and off a second later, a brightness or
-a colour temperature in steps over three seconds.
+device's place on the map and the coordinator's, kept while the preview runs, a device
+deleted, PUT /config's permitjoin, a command POSTed, which the sample's values then show
+as a light's reports would: on and off a second later, a brightness or a colour
+temperature in steps over three seconds.
 
 The Plan page's calls: GET /api/<key>/graphics/<kind>/<name>, the tree's graphics/ files and
 the format page's examples, with ?style=<style> a drawing style's own file of graphics/styles/
@@ -210,7 +211,7 @@ for k, (*_, subs) in enumerate(FLAT_DEVICES + HOME_DEVICES, FLAT_FIRST):
 
 
 # the Plan page's made-up devices, like the bench's; the windows and the door bound to none,
-# drawn shut, at the owner's word
+# drawn shut
 PLAN = {
     "lights": {
         "1": {"name": "Repeater", "type": "Range extender", "state": {"reachable": True}},

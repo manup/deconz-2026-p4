@@ -14,7 +14,7 @@ suite holds the C to the rules, not to itself:
 
     python3 -I test/tools/item_rules.py test/fixtures/items/setvalue.txt > test/fixtures/items/setvalue-expected.txt
 
-Until 2026-11-23 the answers were legacy's `ResourceItem::setValue` under Qt 6.11.1
+Until 2026-11-23 the answers were deCONZ v2's `ResourceItem::setValue` under Qt 6.11.1
 (deCONZ commit d35ca41c35b50fef17766b0335b6978dc21815e8), made by a throwaway program
 outside this tree, `~/src/deconz/tmp/qt-oracle/setvalue.cpp`; the owner had Qt's
 conversions go that day. Of the 434 cases, 131 answer otherwise now: a string into a

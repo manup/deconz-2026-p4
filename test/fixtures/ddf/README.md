@@ -1,6 +1,6 @@
 # DDF fixtures
 
-Copies of legacy deCONZ's DDFs, unchanged, from `src/plugins/de_web/devices/` at
+Copies of deCONZ v2's DDFs, unchanged, from `src/plugins/de_web/devices/` at
 deCONZ commit d35ca41c35b50fef17766b0335b6978dc21815e8, for `unit.ddf_scan` (`docs/internal/testing.md`): the bench's
 plug and GU10 bulb, the Xiaomi temperature sensor, the SNZB-03 pair that only a
 matchexpr tells apart, a Draft, the constants they name, and nine generic items the plug's DDF takes

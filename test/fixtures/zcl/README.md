@@ -8,7 +8,7 @@ ill-formed UTF-8 (overlong forms, surrogates, leads past U+10FFFF, leads cut sho
 and the 120-octet limit. 400 random ones follow, from a fixed seed. `unit.zcl_codec`
 reads each with `ZclCodec_StringText` (`src/zcl/zcl_codec.h`).
 
-`strings-expected.txt` holds, line for line, what legacy deCONZ makes of each
+`strings-expected.txt` holds, line for line, what deCONZ v2 makes of each
 (deCONZ commit d35ca41c35b50fef17766b0335b6978dc21815e8): `none` where
 `ZclAttribute::readFromStream` (`src/lib/zcl.cpp`) refuses it, else `text`, a tab and
 the octets a DDF script's `Attr.val` holds, in hex: `ZclAttribute::toString`, through
@@ -21,11 +21,11 @@ throwaway program outside this tree made it: `~/src/deconz/tmp/qt-oracle/zclstri
         -framework QtCore -Wl,-rpath,"$HOME/Qt/6.11.1/macos/lib" zclstring.cpp -o zclstring && \
         ./zclstring ~/src/deconz-2026-p4/test/fixtures/zcl/strings.txt > strings-expected.txt
 
-**The Qt is the bench's 6.11.1**; legacy builds against Qt 5 by default, whose
+**The Qt is the bench's 6.11.1**; deCONZ v2 builds against Qt 5 by default, whose
 `fromUtf8` has not been measured here.
 
 What the answers say, in short:
-- Legacy's UTF-8 walk asks of a lead only that its following octets are not 0, so
+- deCONZ v2's UTF-8 walk asks of a lead only that its following octets are not 0, so
   `C5 44` (Latin-1 "Å", then "D") passes it, and Qt's `fromUtf8` then makes the lead a
   U+FFFD: Qt replaces the first octet of an ill-formed sequence and reads the next
   again, one U+FFFD an octet, not one for each maximal subpart as the Unicode Standard
@@ -45,7 +45,7 @@ up to 255 octets), then 300 random ones from a fixed seed, made by
 `~/src/deconz/tmp/qt-oracle/zcloctet-cases.py`. `unit.zcl_codec` reads each with
 `ZclCodec_OctetText` (`src/zcl/zcl_codec.h`).
 
-`octets-expected.txt` holds, line for line, what legacy makes of each (deCONZ commit
+`octets-expected.txt` holds, line for line, what deCONZ v2 makes of each (deCONZ commit
 d35ca41c): `ZclAttribute::readFromStream`'s octet string branch, `toString` with
 `U_sstream_is_valid_utf8` and its `U_sstream_utf8_codepoint` copied as they are, Qt 6.11.1's
 own `QString`, then `qPrintable` into `duk_push_string`, so up to its first NUL:
@@ -72,9 +72,9 @@ frame each type takes and which end the walk; then 300 random ones from a fixed 
 20261118, by `~/src/deconz/tmp/qt-oracle/xiaomitag-cases.py` (run with `python3 -I`).
 `unit.function_scripts` runs `xiaomi:special`'s script on each
 (`devices/generic/functions/xiaomi_special_report_tag.js`), and compares what it sets
-`Attr` to with legacy's answer, its value as `Attr.val` gives one of that type.
+`Attr` to with deCONZ v2's answer, its value as `Attr.val` gives one of that type.
 
-`xiaomi-expected.txt` holds, line for line, what legacy deCONZ finds (deCONZ commit
+`xiaomi-expected.txt` holds, line for line, what deCONZ v2 finds (deCONZ commit
 d35ca41c35b50fef17766b0335b6978dc21815e8, de_web ebb7216d7d254195d72eb2ad4a342ec791374af9):
 `none`, or the tag, its type and the octets its value took, in hex (`-` for none), a
 string's length octet included. A throwaway program outside this tree made it:

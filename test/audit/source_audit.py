@@ -44,9 +44,8 @@ FORBIDDEN_CALLS = {
     "exit", "abort", "atoi", "strtol",
 }
 
-# The layers in ranks, bottom up: a
-# layer may include its own headers and those of the ranks below it, and none of a peer
-# of its own rank. vendor/ headers are below every layer.
+# The layers in ranks, bottom up: a layer may include its own headers and those of the ranks
+# below it, and none of a peer of its own rank. vendor/ headers are below every layer.
 RANKS = [["base"], ["platform"], ["json"], ["log"], ["tls"], ["runtime"], ["http"], ["discovery"], ["graphics"], ["store"], ["zcl", "zdp"], ["model"], ["net"],
          ["js"], ["ddf"], ["api_path"], ["device", "zcl_server", "group", "schedule", "rule", "alarm"], ["api_state"], ["api_write"], ["core"],
          ["rest"], ["webapp"], ["app"]]

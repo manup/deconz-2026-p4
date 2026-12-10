@@ -15,8 +15,8 @@
    P4_KEY set, the page holds that REST key, as one pasted would be; with P4_EVAL set, that
    script runs in the page once it is up, P4_EVAL_WAIT ms (1200) before each shot, to show a
    control in use. With P4_WINDOW set, as 1470x800, the wide shots are of a window that size,
-   not grown to the page, and each says whether the page scrolls in it. Chrome is driven over its DevTools protocol with Node's own WebSocket: no
-   package. */
+   not grown to the page, and each says whether the page scrolls in it. Chrome is driven over
+   its DevTools protocol with Node's own WebSocket: no package. */
 
 import {spawn} from 'node:child_process';
 import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';

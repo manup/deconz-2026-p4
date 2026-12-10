@@ -1,7 +1,7 @@
 # JSON fixtures
 
 `cases.txt` holds the values p4's JSON writer (`src/json/json_write.h`) is compared with
-legacy's on, one a line: its kind, a tab, the value, a tab and what the case is.
+deCONZ v2's on, one a line: its kind, a tab, the value, a tab and what the case is.
 
 - `double`: the 64 bits of an IEEE 754 double in hex. Hand-picked cases come first:
   zero and -0, integers to 2^64, the powers of ten where notations change, the largest,
@@ -18,7 +18,7 @@ legacy's on, one a line: its kind, a tab, the value, a tab and what the case is.
 The random ones come from a fixed seed, 20261118, by
 `~/src/deconz/tmp/qt-oracle/jsonout-cases.py` (run with `python3 -I`).
 
-`expected.txt` holds, line for line, the octets legacy deCONZ writes for each, in hex
+`expected.txt` holds, line for line, the octets deCONZ v2 writes for each, in hex
 (de_web ebb7216d7d254195d72eb2ad4a342ec791374af9): `Json::serialize` (`json.cpp`) of a
 `QVariant` holding the double, the `QString` that `QString::fromUtf8` makes of the
 octets, or a `QVariantMap` with each key and the value 0. A throwaway program outside
@@ -30,8 +30,8 @@ bench:
         -framework QtCore -Wl,-rpath,"$HOME/Qt/6.11.1/macos/lib" jsonout.cpp -o jsonout && \
         ./jsonout ~/src/deconz-2026-p4/test/fixtures/json/cases.txt > expected.txt
 
-**The Qt is the bench's 6.11.1**, which the bench's legacy build links too
-(`~/src/deconz/build-p3`); legacy builds against Qt 5 by default, which has not been
+**The Qt is the bench's 6.11.1**, which the bench's deCONZ v2 build links too
+(`~/src/deconz/build-p3`); deCONZ v2 builds against Qt 5 by default, which has not been
 measured here.
 
 What the answers say, in short:
@@ -46,6 +46,6 @@ What the answers say, in short:
 - A map's keys come in the order of their UTF-16 code units: U+1F600 (`D83D DE00`)
   before U+E000 and U+FFFF; `"10"` before `"2"`.
 
-`unit.json_write` writes each case and requires legacy's octets, but where legacy writes
+`unit.json_write` writes each case and requires deCONZ v2's octets, but where deCONZ v2 writes
 what no parser takes: there it requires `\u00xx` for a control and `null` for NaN and
 the infinities (`docs/internal/http-parity.md`).
