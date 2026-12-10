@@ -11,18 +11,14 @@
 #ifndef STORE_H
 #define STORE_H
 
-/* The store actor: the only owner of the database connection.
+/* The store actor: the only owner of the database connection, knowing no table. An actor
+   lends it a job, which runs on the store's thread against the connection; the requester owns
+   the job and its context and must not touch them until STORE_M_JOB_DONE comes back.
 
-   It knows no table. An actor that keeps data lends the store a job, a function and
-   its context, which runs on the store's thread against the connection; each actor's
-   tables are its own code (net_state_db.c for a network's). The requester owns the
-   job and its context and must not touch them until STORE_M_JOB_DONE comes back.
-
-   The jobs that arrive together run in one transaction, each in a savepoint of its
-   own: a job that fails takes back only its own writes. STORE_M_JOB_DONE is sent
-   after the commit, so DC_OK means written; when the commit fails, every job of the
-   batch answers DC_ERR_IO. The store is the supervisor's first component, so it
-   starts before and stops after every actor that lends it jobs. */
+   The jobs that arrive together run in one transaction, each in a savepoint of its own: a
+   job that fails takes back only its own writes. STORE_M_JOB_DONE is sent after the commit,
+   so DC_OK means written; when the commit fails, every job of the batch answers DC_ERR_IO.
+   The store starts before and stops after every actor that lends it jobs. */
 
 #include <stdint.h>
 #include "actor/plugin.h"

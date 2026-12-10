@@ -11,13 +11,10 @@
 #ifndef SQL_H
 #define SQL_H
 
-/* The database seam: SQLite (vendor/sqlite3) behind this tree's own types, so it is
-   reached from one file only and stays replaceable.
-
-   SQLite allocates only from a static heap of SQL_HEAP_BYTES, given to it once
-   by Sql_Init. A connection is used by one thread at a time; in the application that
-   is the store actor's. Indices of bound parameters start at 1, of columns at 0, as
-   SQLite counts them. */
+/* The database seam: SQLite behind this tree's own types, reached from one file only.
+   SQLite allocates only from a static heap of SQL_HEAP_BYTES, given to it once by Sql_Init.
+   A connection is used by one thread at a time. Indices of bound parameters start at 1, of
+   columns at 0. */
 
 #include <stdint.h>
 #include "dc_status.h"

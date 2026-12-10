@@ -203,7 +203,7 @@ static void storeOnStart(uint16_t tag)
     Lifecycle_Report(RT_ACTOR_STORE, tag, LIFECYCLE_FAILED);
 }
 
-/* The store's part of the overview, on its own thread (stats.h). */
+/* The store's part of the overview, on its own thread. */
 static void storeReport(am_actor_id asker, uint16_t tag)
 {
     StatsReport report;
