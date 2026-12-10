@@ -150,9 +150,8 @@ int StatsJson_IsShown(DcStr name)
     return 0;
 }
 
-/* A shown item's value as the device gave it in this run; 0 for one not shown, not
-   heard, or of a type the table has no use for. */
-/* item the value of slot, its device's when slot is a reference */
+/* 1 when item, the value of slot (its device's when slot is a reference), is shown and was
+   heard in this run, of a type the table has a use for. */
 static int statsJsonIsValue(const Model *model, const ModelItem *slot, const ModelItem *item)
 {
     if (!item->isHeard || !item->def || (item->type != MODEL_ITEM_BOOL && item->type != MODEL_ITEM_INTEGER &&
