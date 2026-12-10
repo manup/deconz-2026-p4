@@ -25,7 +25,7 @@
 #include "net_types.h"
 
 #define NET_FLOW_CAPACITY 32
-#define NET_FLOW_TAG_RESERVED 0xFFFF        /* the stack's ZB_STACK_TAG_DEVICE_OBJECT, which net.c asserts */
+#define NET_FLOW_TAG_RESERVED 0xFFFF        /* the stack's ZB_STACK_TAG_DEVICE_OBJECT */
 #define NET_FLOW_TAG_PERMIT 0xFFFE          /* the network's own Mgmt_Permit_Joining_req, never a client's */
 #define NET_REQUEST_TIMEOUT_MS 30000        /* from taken to confirmed, retries and routing included */
 

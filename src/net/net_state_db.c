@@ -13,7 +13,7 @@
 
 DC_STATIC_ASSERT(net_state_key_octets, NET_KEY_OCTETS == SECURITY_KEY_OCTETS);
 
-/* prototype 3's schema, src/net_core/net_store.c there */
+/* prototype 3's schema */
 static const char s_schema[] =
     "CREATE TABLE IF NOT EXISTS net_network (net INTEGER, name TEXT, value INTEGER, data BLOB, PRIMARY KEY(net, name));"
     "CREATE TABLE IF NOT EXISTS net_key (net INTEGER, idx INTEGER, seq INTEGER, counter INTEGER, present INTEGER,"

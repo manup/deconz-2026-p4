@@ -11,31 +11,23 @@
 #ifndef NET_SAVE_H
 #define NET_SAVE_H
 
-/* When a network's state is to be written again, as a pure
-   decision between the state last written, confirmed by the store, and the one
-   captured now, and what a restart from what was written comes back to.
+/* When a network's state is to be written again, as a pure decision between the state
+   last written, confirmed by the store, and the one captured now, and what a restart from
+   what was written comes back to.
 
-   A restore moves every outgoing counter forward by the stack's bank
-   (ZB_STATE_COUNTER_BANK), so no counter may run that far past what was written:
-   a write is due once one moved by NET_SAVE_COUNTER_MARGIN, a quarter of the bank.
-   Before it, every start moves each network key's counter on by NET_START_COUNTER_JUMP
-   (NetSave_Jump), for the frames a run whose saves failed sent past what was written;
-   a restart comes back at the restart point, the jump and the bank past it. Link keys'
-   counters, moved only by joins and key exchanges, a few frames each, take the bank
-   alone.
-   A change to what the network is (its keys, link keys, children, addresses) is due
-   at once. Anything else that changed, the incoming frame-counter windows and the
-   one-octet sequence numbers, waits for NET_SAVE_IDLE_MS, which keeps a small card
-   from being written every second.
-
-   While saves fail, or the store hangs, the counters run on into the jump; past the
-   restart point a restart would go back behind frames sent. */
+   A restore moves every outgoing counter forward by the stack's bank, so no counter may
+   run that far past what was written: a write is due once one moved by
+   NET_SAVE_COUNTER_MARGIN. Before it, every start moves each network key's counter on by
+   NET_START_COUNTER_JUMP, for the frames a run whose saves failed sent past what was
+   written. Link keys' counters, moved only by joins and key exchanges, take the bank alone.
+   A change to what the network is (its keys, link keys, children, addresses) is due at
+   once; anything else waits for NET_SAVE_IDLE_MS, which keeps a small card from being
+   written every second. */
 
 #include <stdint.h>
 #include "net.h"
 
-/* covers the frames a run sends while its saves fail: some two hours at the 65 a minute
-   a network sent when another program held its database */
+/* covers the frames a run sends while its saves fail, some two hours of a busy network */
 #define NET_START_COUNTER_JUMP 8192
 #define NET_SAVE_COUNTER_MARGIN (ZB_STATE_COUNTER_BANK / 4)
 #define NET_SAVE_IDLE_MS 600000

@@ -112,7 +112,6 @@ static void netActorLogState(const NetInfo *info)
     DcLog_LineEnd(&line);
 }
 
-/* 0 when there is no client to tell, or no message to tell it with. */
 /* The levels a new network's energy scan measured and the channel it takes, for the log only. */
 static void netActorLogScan(const NetScan *scan)
 {
@@ -239,6 +238,7 @@ static DcStatus netActorKeeperCapture(void *context, NetSaved *out)
 
 static const NetKeeperCalls s_keeperCalls = { 0, netActorKeeperSubmit, netActorKeeperCapture };
 
+/* 0 when there is no client to tell, or no message to tell it with. */
 static struct am_message *netActorNewMessage(am_msg_id id)
 {
     struct am_message *msg;
@@ -647,8 +647,8 @@ static int netActorOnLifecycle(struct am_message *msg)
     return AM_CB_STATUS_OK;
 }
 
-/* Network 0's part of the overview, on its own thread (stats.h): the network itself,
-   the stack within it, is of a fixed size. */
+/* Network 0's part of the overview, on its own thread: the network itself, the stack
+   within it, is of a fixed size. */
 static void netActorReport(am_actor_id asker, uint16_t tag)
 {
     const NetStats *stats = Net_Stats(&s_netActor.net);

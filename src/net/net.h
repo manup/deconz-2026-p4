@@ -11,15 +11,11 @@
 #ifndef NET_H
 #define NET_H
 
-/* One Zigbee network: phoscon_zbstack's Zb_Stack, its lifecycle, the requests it
-   holds for its clients, and joining, which it opens on the coordinator and tells every
-   router of (net_permit.h); how long joining stays open, it alone tells its caller. It
-   owns the stack and the RCP and never sees devices.
-
-   It knows no actor, thread or clock: the caller turns it with the time, hands it
-   commands, and receives what happens through the sink, as this tree's own types
-   (net_types.h). The net actor (net_actor.c) does that on the network's thread; a
-   simulation does it beside the devices it simulates, on one thread.
+/* One Zigbee network: phoscon_zbstack's Zb_Stack, its lifecycle, the requests it holds for
+   its clients, and joining, which it opens on the coordinator and tells every router of.
+   It owns the stack and the RCP and never sees devices. It knows no actor, thread or clock:
+   the caller turns it with the time, hands it commands, and receives what happens through
+   the sink.
 
    The state machine (NetState):
 
@@ -28,11 +24,8 @@
        +--> SCANNING ----+  +--failed--> FAILED
      SCANNING, STARTING, UP, LOST, FAILED --stop--> STOPPING --stopped--> STOPPED
 
-   A new network with no channel named scans first: the stack measures the primary
-   channels (Zb_StackEnergyScan), NetChannel_Choose picks one, and the network forms
-   there; a scan that measured nothing leaves NET_CHANNEL_DEFAULT.
-
-   Every request Net_Request takes ends in exactly one NET_EVENT_CONFIRM. */
+   A new network with no channel named scans first and forms on the channel chosen; a scan
+   that measured nothing leaves NET_CHANNEL_DEFAULT. */
 
 #include <stdint.h>
 #include "zb_stack.h"
@@ -99,8 +92,7 @@ typedef struct NetEvent
     NetJoining joining;
 } NetEvent;
 
-/* A network as it is kept between runs (net_state_db.h): the stack's state and the
-   two items of configuration that must survive with it. */
+/* A network as it is kept between runs. */
 typedef struct NetSaved
 {
     uint32_t channel;
@@ -195,8 +187,8 @@ int Net_WaitsOnRcp(const Net *net);
    DC_ERR_STATE: the network is not running, DC_ERR_INVALID: the request is malformed;
    then nothing follows. */
 DcStatus Net_Request(Net *net, const NetDataRequest *request);
-/* Joining open for seconds on the coordinator and every router, 0 closing it
-   (net_permit.h), and a NET_EVENT_JOINING told; DC_ERR_INVALID past NET_PERMIT_SECONDS_MAX,
+/* Joining open for seconds on the coordinator and every router, 0 closing it, and a
+   NET_EVENT_JOINING told; DC_ERR_INVALID past NET_PERMIT_SECONDS_MAX,
    DC_ERR_STATE while the network is not up, DC_ERR_IO when the stack refuses: then joining
    is as it was, and nothing is told. */
 DcStatus Net_PermitJoin(Net *net, uint8_t seconds);

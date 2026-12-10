@@ -14,8 +14,8 @@
 /* The net actor's messages, and their encoding.
 
    All are notifications, specific to the net actor: a client checks that one comes
-   from it. A request takes longer than the actor service tracks a request (400 ms),
-   so a client pairs NET_M_DATA_REQUEST and NET_M_DATA_CONFIRM by its own tag; each
+   from it. A request takes longer than the actor service tracks a request, so a client
+   pairs NET_M_DATA_REQUEST and NET_M_DATA_CONFIRM by its own tag; each
    request gets exactly one confirm, also when it does not decode. Fields go in the
    order the comments list, with the actor service's typed writes; a reader that
    finds anything else answers DC_ERR_INVALID. */

@@ -12,13 +12,10 @@
 #define NET_RCP_H
 
 /* Finding an RCP when none is named, among the USB serial devices phoscon_zbstack's
-   locator lists, by deCONZ v2's rule (its device_enumerator.cpp): 1cf1:0030 is a
-   ConBee II; product "ConBee III" a ConBee III; an FTDI 0403:6015 a ConBee III when
-   its serial starts with "DE", else a ConBee I, whose bridge reports only its own
-   product name. A RaspBee sits on a UART and is never found this way; it is named
-   with --dev. The RCP is named by its serial number (usb-serial:<serial>), which
-   the stack finds again wherever the system puts it next. And phoscon_rcp's version,
-   read from the text its firmware answers. */
+   locator lists, by deCONZ v2's rule; a RaspBee sits on a UART and is never found this
+   way. The RCP is named by its serial number (usb-serial:<serial>), which the stack finds
+   again wherever the system puts it next. And phoscon_rcp's version, read from the text
+   its firmware answers. */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -50,7 +47,6 @@ DcStatus NetRcp_Find(NetRcp *rcp);
    for a path longer than NET_RCP_PATH_MAX - 1. */
 DcStatus NetRcp_Describe(const char *path, NetRcp *rcp);
 
-/* What a USB serial device is, by deCONZ v2's rule above. */
 NetRcpKind NetRcp_Classify(uint16_t vendorId, uint16_t productId, const char *product, const char *serial);
 uint32_t NetRcp_Baud(NetRcpKind kind);
 const char *NetRcp_Name(NetRcpKind kind);

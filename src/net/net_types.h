@@ -12,12 +12,12 @@
 #define NET_TYPES_H
 
 /* What a network and its clients exchange, in this tree's own types: no type of the
-   Zigbee stack crosses the net actor's messages (net_msg.h). Addressing modes and
-   endpoints are APS's (Zigbee R23.1 Table 2-2). */
+   Zigbee stack crosses the net actor's messages. Addressing modes and endpoints are APS's
+   (Zigbee R23.1 Table 2-2). */
 
 #include <stdint.h>
 
-/* The longest ASDU a request or an indication carries; net.c asserts it holds the stack's. */
+/* The longest ASDU a request or an indication carries, at least the stack's. */
 #define NET_ASDU_MAX 128
 
 #define NET_CLUSTER_MAX 16
@@ -56,7 +56,7 @@ typedef enum NetState
     NET_STATE_SCANNING = 7      /* a new network's channel is being chosen by an energy scan */
 } NetState;
 
-/* What became of a request: exactly one confirm per request taken (net_flow.h). */
+/* What became of a request: exactly one confirm per request taken. */
 typedef enum NetConfirmStatus
 {
     NET_CONFIRM_SUCCESS = 0,

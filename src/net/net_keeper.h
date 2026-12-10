@@ -11,24 +11,11 @@
 #ifndef NET_KEEPER_H
 #define NET_KEEPER_H
 
-/* What keeps a network between runs, on the net actor's side: its load at start,
-   its saves while it runs (net_save.h decides when), and the last one before it
-   stops. The jobs run on the store's thread (store.h) on buffers the keeper lends:
-   one being written, and the last one the store confirmed, which the policy compares
-   with; a buffer lent is not touched until its job is answered.
-
-   The state loaded is taken as written, as it is on disk; the one the network starts
-   from has its network keys' counters moved on by the jump (NetSave_Jump), and a
-   start whose counter has no room for it fails.
-
-   A save that fails is told once, and once more when one is written again. A network
-   key's counter that ran past what a restart from the state written comes back to is
-   told once until a save is written, from each capture, whatever waits to be sent. It
-   is watched once the run's first save is answered or out NET_KEEPER_SAVE_LATE_MS: a
-   start runs from that very point of what was loaded until then.
-
-   The keeper reaches the store and the network through calls the actor gives, and
-   says what is to be logged as NET_KEEPER_TELL_* bits, so a suite turns it alone. */
+/* What keeps a network between runs, on the net actor's side: its load at start, its
+   saves while it runs, and the last one before it stops. The jobs run on the store's
+   thread on buffers the keeper lends; a buffer lent is not touched until its job is
+   answered. The keeper reaches the store and the network through calls the actor gives,
+   and says what is to be logged as NET_KEEPER_TELL_* bits, so a suite turns it alone. */
 
 #include <stdint.h>
 #include "store.h"
@@ -40,16 +27,14 @@
    hangs is not waited for */
 #define NET_KEEPER_SAVE_LATE_MS 10000
 
-/* What there is to tell, for the actor's log. */
 #define NET_KEEPER_TELL_SAVE_FAILED 0x01    /* a save failed, failedStatus: told once until one is written */
 #define NET_KEEPER_TELL_SAVED_AGAIN 0x02
 #define NET_KEEPER_TELL_PASSED 0x04         /* a counter ran past what a restart comes back to */
 #define NET_KEEPER_TELL_FINAL_FAILED 0x08   /* the last save before the stop */
 
-/* What an answered job means for the actor. */
 typedef enum NetKeeperResult
 {
-    NET_KEEPER_NOTHING = 0,         /* a save that went on as before */
+    NET_KEEPER_NOTHING = 0,         /* nothing for the actor to do */
     NET_KEEPER_LOADED = 1,          /* NetKeeper_Loaded holds the network to come back */
     NET_KEEPER_NOTHING_SAVED = 2,   /* no network is kept: a new one is formed */
     NET_KEEPER_UNREADABLE = 3,      /* one is kept but cannot be read: none may be formed over it */
@@ -58,8 +43,6 @@ typedef enum NetKeeperResult
                                        jump: it cannot start, and none may be formed over it */
 } NetKeeperResult;
 
-/* The keeper's calls on the store and the network: the actor's give them to
-   Store_Submit and to Net_Capture; a suite's are its own. */
 typedef struct NetKeeperCalls
 {
     void *context;
@@ -67,7 +50,6 @@ typedef struct NetKeeperCalls
     DcStatus (*capture)(void *context, NetSaved *out);
 } NetKeeperCalls;
 
-/* Where the keeper's saves stand. */
 typedef enum NetKeeperSave
 {
     NET_KEEPER_IDLE = 0,            /* none with the store */
@@ -124,10 +106,10 @@ void NetKeeper_Tick(NetKeeper *keeper, uint32_t nowMs);
    anything else when it cannot be captured or the store refuses it, told, and the stop
    goes on at once. */
 DcStatus NetKeeper_SaveFinal(NetKeeper *keeper);
-/* An answered job of the keeper's; NET_KEEPER_NOTHING for one that is not. */
+/* What an answered job means for the actor; NET_KEEPER_NOTHING too for one not the keeper's. */
 NetKeeperResult NetKeeper_OnJobDone(NetKeeper *keeper, uint16_t tag, DcStatus status, uint32_t nowMs);
 
-/* What there is to tell since it was last taken, NET_KEEPER_TELL_* bits. */
+/* NET_KEEPER_TELL_* bits since they were last taken. */
 uint32_t NetKeeper_TakeTold(NetKeeper *keeper);
 
 #endif /* NET_KEEPER_H */

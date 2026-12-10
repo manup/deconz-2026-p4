@@ -11,17 +11,12 @@
 #ifndef NET_ACTOR_H
 #define NET_ACTOR_H
 
-/* Network 0's actor: a Net (net.h) on a thread and queue of its own, a component of
-   the supervisor (lifecycle.h), and its client's messages in and out (net_msg.h).
-
-   The thread serves its queue and turns the network every NET_ACTOR_TURN_MS: on a
-   RCP it waits on the RCP that long, as prototype 3's network did, and on a
-   radio of its own it sleeps. The Net lives on that thread only.
-
-   With a store, the network comes back as it was kept, or is formed anew when none
-   is kept, with a link-key seed the actor draws; one that is kept but cannot be read
-   fails the start rather than be replaced. A running network is saved as
-   net_save.h decides and once more before it stops (net_keeper.h). */
+/* Network 0's actor: a Net on a thread and queue of its own, a component of the
+   supervisor, and its client's messages in and out. The thread serves its queue and turns
+   the network every NET_ACTOR_TURN_MS, waiting on an RCP that long; the Net lives on that
+   thread only. With a store, the network comes back as it was kept, or is formed anew when
+   none is kept; one that is kept but cannot be read fails the start rather than be
+   replaced. */
 
 #include "actor/plugin.h"
 #include "dc_status.h"
@@ -33,7 +28,7 @@
 typedef struct NetActorConfig
 {
     am_actor_id client;         /* gets the network's messages, 0 for none; its requests are the only ones served */
-    int hasStore;               /* 1: the network is kept in the store (store.h), an earlier component */
+    int hasStore;               /* 1: the network is kept in the store, an earlier component */
     NetConfig net;              /* its path or radio must outlive the actor; saved is the actor's own */
 } NetActorConfig;
 
