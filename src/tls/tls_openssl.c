@@ -8,11 +8,10 @@
  *
  */
 
-/* tls.h on OpenSSL 4 or 3, opened at run time, as legacy deCONZ's
-   n_ssl_openssl.c opens it: no OpenSSL header is included, its objects are opaque here,
-   and the few constants used are OpenSSL 3's own values, which its ABI keeps and 4 keeps
-   too (4.1's headers compared on 2026-11-17). Only functions both have are used. Its
-   sessions run over two memory BIOs each, as legacy's do. */
+/* The TLS interface on OpenSSL 4 or 3, opened at run time: no OpenSSL header is included,
+   its objects are opaque here, and the few constants used are OpenSSL 3's own values, which
+   its ABI keeps and 4 keeps too. Only functions both have are used. A session runs over two
+   memory BIOs. */
 
 #include "tls.h"
 #include "dc_mem.h"
@@ -20,7 +19,7 @@
 #include "pl.h"
 #include "u_sstream.h"
 
-/* OpenSSL 3's and 4's values (ssl.h, prov_ssl.h, obj_mac.h, asn1.h, crypto.h) */
+/* OpenSSL 3's and 4's values */
 #define TLS_SSL_ERROR_WANT_READ 2
 #define TLS_SSL_ERROR_WANT_WRITE 3
 #define TLS_SSL_ERROR_ZERO_RETURN 6
@@ -324,7 +323,7 @@ static int tlsIsHostName(const char *name)
 }
 
 /* The host name as a subjectAltName too: OpenSSL 4, as browsers do, matches a host name
-   against that alone, no longer against the CN (legacy's certificate has the CN only) */
+   against that alone, not against the CN */
 static int tlsAddAltName(void *x509, const char *commonName)
 {
     char value[TLS_HOST_NAME_MAX + 8];
@@ -360,13 +359,13 @@ static DcStatus tlsSignedCertificate(void *key, const char *commonName, uint32_t
 
     *out = 0;
 
-    /* positive and not 0, as RFC 5280 4.1.2.2 asks */
     if (Pl_Entropy(octets, sizeof(octets)) != DC_OK)
         return DC_ERR_IO;
 
     for (i = 0; i < sizeof(octets); i++)
         serial = (serial << 8) | octets[i];
 
+    /* positive and not 0, as RFC 5280 4.1.2.2 asks */
     serial = (serial & 0x7fffffffffffffffull) | 1u;
     x509 = s_api.X509_new();
 
@@ -904,7 +903,7 @@ DcStatus Tls_Scrypt(DcStr password, DcStr salt, uint32_t n, uint32_t r, uint32_t
     if (!s_isLoaded || !s_api.EVP_PBE_scrypt)
         return DC_ERR_UNSUPPORTED;
 
-    /* maxMemory 0: OpenSSL's own bound, 32 MiB, past the 1 MiB deCONZ v2's parameters take */
+    /* maxMemory 0: OpenSSL's own bound, past what deCONZ v2's parameters take */
     if (s_api.EVP_PBE_scrypt(password.text, password.length, (const unsigned char *)salt.text, salt.length, n, r, p,
                              0, out, length) != 1)
     {
