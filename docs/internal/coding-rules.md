@@ -98,7 +98,9 @@ module's header aside. It is judged by a reader, never counted (2026-11-28).
   message carries; a field's or a constant's, what its name in its context does not tell
   (2026-11-28).
 - Lean: no restatement of the code, no number a constant holds, no claim the code does
-  not keep.
+  not keep. A module's header is its purpose and who owns what in a few lines; no history,
+  status or owner's quote, and no deCONZ v2 behaviour a parity document records
+  (2026-12-10).
 - No document of this tree or its sections named, nor a number the plan once gave a
   decision, a goal, an actor, an open need or a milestone: the reason in words
   (2026-11-18). A specification's section, an RFC's or a FIPS's, may be named, for now
