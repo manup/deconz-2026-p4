@@ -11,9 +11,8 @@
 #ifndef CJ_EX_H
 #define CJ_EX_H
 
-/* CJ's extra utilities (vendor/cj/extra/), which cj.h does not declare: this tree's
-   _ex module of the library, which is not edited. cj_ex.c compiles them into the
-   cj library, under its own warnings, as vendored code. */
+/* CJ's extra utilities, which cj.h does not declare; cj_ex.c compiles them into the
+   cj library as vendored code. */
 
 #include "cj.h"
 

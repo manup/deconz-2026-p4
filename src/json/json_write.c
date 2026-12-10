@@ -226,7 +226,7 @@ int JsonWrite_KeyCompare(DcStr a, DcStr b)
     return jsonUnitsCompare(&unitsA, &unitsB);
 }
 
-/* text between quotes, read as fromUtf8 reads it, escaped as legacy escapes it, any
+/* text between quotes, read as fromUtf8 reads it, escaped as deCONZ v2 escapes it, any
    other control as \u00xx. */
 static void jsonPutText(JsonWrite *out, DcStr text)
 {

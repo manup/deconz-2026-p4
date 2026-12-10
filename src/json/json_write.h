@@ -11,21 +11,12 @@
 #ifndef JSON_WRITE_H
 #define JSON_WRITE_H
 
-/* JSON written as legacy deCONZ's Json::serialize writes a QVariant (de_web json.cpp),
-   into the caller's buffer, for the REST API's answers and events and the http actor's
-   errors. Where legacy writes what no JSON parser takes, it does not.
-
-   - An object's keys come in legacy's order, the order a QMap keeps its QString keys
-     in, UTF-16 code unit by unit: the caller writes them so, and a key out of that order,
-     or one written twice, is refused.
-   - Text is read as Qt's fromUtf8 reads it: a leading byte order mark dropped, every
-     octet of an ill-formed sequence a U+FFFD. Legacy's escapes (\\ \" \b \f \n \r \t);
-     any other control as \u00xx, where legacy writes it as it is.
-   - A double in fixed notation with the fewest digits that read back as it, as
-     QByteArray::number(value, 'f', QLocale::FloatingPointShortest) writes it, -0 as 0;
-     NaN and the infinities as null, where legacy writes nan, inf and -inf.
-
-   A writer is the caller's struct; the first refusal ends the text and is kept. */
+/* JSON written as deCONZ v2's Json::serialize writes a QVariant, into the caller's buffer,
+   for the REST API's answers and events and the http actor's errors; where deCONZ v2
+   writes what no JSON parser takes, it does not. An object's keys come in the order a QMap
+   keeps its QString keys in, UTF-16 code unit by unit: the caller writes them so, and a
+   key out of that order, or one written twice, is refused. A writer is the caller's
+   struct; the first refusal ends the text and is kept. */
 
 #include <stdint.h>
 #include "dc_status.h"

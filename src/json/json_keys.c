@@ -13,7 +13,7 @@
 #include "pl.h"
 #include "json_keys.h"
 
-/* A key's value, and its text as legacy's QVariant::toString gives it: a bool's and a
+/* A key's value, and its text as deCONZ v2's QVariant::toString gives it: a bool's and a
    number's as written, a string's its text, "" for any other. */
 static int restBodyValue(JsonParse *json, JsonParseRef ref, JsonKey *key)
 {

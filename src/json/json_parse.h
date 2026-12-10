@@ -11,12 +11,11 @@
 #ifndef JSON_PARSE_H
 #define JSON_PARSE_H
 
-/* JSON parsed with CJ (vendor/cj), the DDFs' and the REST API's request bodies: a
-   document parsed into the caller's tokens, then members, elements, strings, numbers and
-   booleans looked up by token. Every token of a container names it as its parent, so an
-   element is a value token whose parent is the array. A string is copied unescaped, or
-   not at all when it does not fit; nothing here is cut short silently. The writer is
-   json_write.h. */
+/* JSON parsed with CJ, the DDFs' and the REST API's request bodies: a document parsed into
+   the caller's tokens, then members, elements, strings, numbers and booleans looked up by
+   token. Every token of a container names it as its parent, so an element is a value token
+   whose parent is the array. A string is copied unescaped, or not at all when it does not
+   fit; nothing here is cut short silently. */
 
 #include <stdint.h>
 #include "dc_status.h"

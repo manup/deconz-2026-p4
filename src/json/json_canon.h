@@ -11,7 +11,7 @@
 #ifndef JSON_CANON_H
 #define JSON_CANON_H
 
-/* A JSON value written again as legacy deCONZ's Json::serialize writes a QVariantMap: no space
+/* A JSON value written again as deCONZ v2's Json::serialize writes a QVariantMap: no space
    between tokens, every object's members in the order of their names' text; lists in their
    order; strings and numbers as they were written. Pure. */
 

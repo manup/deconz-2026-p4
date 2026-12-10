@@ -8,7 +8,7 @@
  *
  */
 
-/* The extra utilities expect cj.h ahead of them, as legacy deCONZ's cj_all.c gives it. */
+/* The extra utilities expect cj.h included ahead of them. */
 
 #include "cj_ex.h"
 #include "extra/cj_copy_ref_utf8.c"
