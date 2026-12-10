@@ -13,15 +13,9 @@
 
 /* A graphic file's structure checked of its octets fed in pieces, as they are read: a
    pure machine of the caller's struct, no buffer of the file. The web app's grph.js
-   checks the same of a whole file (checkStructure), and both refuse the same files.
-
-   A RIFF of form GRPH whose size is the file's; every chunk inside it, padded to an even
-   size; HEAD first, of a version known; no chunk twice, GRAPHICS_CHECK_CHUNKS_MAX at
-   most; every chunk known a count u32, a record size u32 no smaller than this version's,
-   and its records, 8 + count × size octets in all; STRS a count u32 and its texts, each a
-   u16 length and its octets, filling it exactly. A chunk not known is skipped. Its
-   references and its texts' UTF-8 are not checked: the renderer draws nothing for what it
-   does not find. The file's SHA-1 is taken beside it. */
+   checks the same of a whole file, and both refuse the same files. Its references and its
+   texts' UTF-8 are not checked: the renderer draws nothing for what it does not find. The
+   file's SHA-1 is taken beside it. */
 
 #include <stdint.h>
 #include "dc_digest.h"

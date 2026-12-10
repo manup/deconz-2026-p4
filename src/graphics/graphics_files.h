@@ -20,11 +20,9 @@
    bad one left out; then kept by the calls that put and remove an upload. Not an actor:
    its owner calls it on its own thread.
 
-   An upload comes as a part file, written by whoever took its body to
-   uploads/.part/in-<tag>.part: GraphicsFiles_Take says first whether it may come, by its
-   style, its name, its length and the uploads' total; GraphicsFiles_Put checks it, read
-   back in pieces, and moves it into place or removes it. The scan removes the part files
-   a run left behind. */
+   An upload comes as a part file, written by whoever took its body: GraphicsFiles_Take
+   says first whether it may come, GraphicsFiles_Put checks it and moves it into place or
+   removes it. */
 
 #include <stdint.h>
 #include "dc_status.h"

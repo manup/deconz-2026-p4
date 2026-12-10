@@ -380,7 +380,6 @@ static void graphicsScanRoot(GraphicsFiles *files, const char *root, int isUploa
     Pl_DirClose(&dir);
 }
 
-/* The part files a run left behind, removed. */
 static void graphicsRemoveParts(GraphicsFiles *files)
 {
     char dir[PL_PATH_MAX];
