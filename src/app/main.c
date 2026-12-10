@@ -41,7 +41,7 @@
 #include "app_setup.h"
 
 #define MAIN_CORE_QUEUE_CAPACITY 64
-#define MAIN_POOL_BYTES (256u * 1024)   /* the service's message pool, beside the queues: 30 KiB at its peak on the bench */
+#define MAIN_POOL_BYTES (256u * 1024)   /* the service's message pool, beside the queues */
 
 /* Every queue is allocated whole at the start, AM_MAX_MESSAGE_SIZE a message, from the
    runtime's memory: they must fit it with the message pool beside them, or the process
@@ -60,7 +60,7 @@ typedef struct Process
 static Process s_process;
 static AppSetup s_setup;
 static uint64_t s_startMs;                      /* the clock at the start, the web app's t counts from it */
-#define MAIN_DDF_ARENA_BYTES (8u * 1024 * 1024)    /* the generic part and 150 DDFs of 50 KB, legacy's 90th percentile */
+#define MAIN_DDF_ARENA_BYTES (8u * 1024 * 1024)    /* the generic part and 150 DDFs of 50 KB, deCONZ v2's 90th percentile */
 
 static DdfIndex s_ddf;
 static uint8_t s_atomPool[DC_ATOM_POOL_BYTES];
@@ -132,7 +132,6 @@ static void mainLogDdf(const char *root, uint32_t before)
     DcLog_LineEnd(&line);
 }
 
-/* The arena once the generic part is in it, before any DDF is compiled. */
 static void mainLogArena(void)
 {
     DcLogLine line;
@@ -170,7 +169,6 @@ static DcStatus mainMakeAtoms(void)
     return DcAtoms_Init(&s_atoms, s_atomPool, sizeof(s_atomPool), s_atomOffsets, s_atomSlots, DC_ATOM_SLOTS, &lock);
 }
 
-/* How full the atom table is once the DDFs are indexed. */
 static void mainLogAtoms(void)
 {
     DcAtomStats atoms;
@@ -368,7 +366,6 @@ static DcStatus mainStartWebapp(void)
     return status;
 }
 
-/* the OpenSSL found, by its name and version */
 static void mainLogOpenSsl(void)
 {
     DcLogLine line;

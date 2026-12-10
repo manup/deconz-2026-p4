@@ -40,7 +40,6 @@ static SupAction supDone(Sup *sup)
     return supAction(SUP_ACTION_DONE, 0, 0);
 }
 
-/* Stops component and then every one below it. */
 static SupAction supStopFrom(Sup *sup, uint32_t component)
 {
     return supCommand(sup, SUP_STATE_STOPPING, SUP_ACTION_STOP, component);

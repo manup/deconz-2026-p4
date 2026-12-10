@@ -11,12 +11,10 @@
 #ifndef ARGS_H
 #define ARGS_H
 
-/* The command line, in legacy deCONZ's form: `--name=value`.
-
-   Every option has a default (main.c states them), so `deconz` alone runs. The
-   options legacy deCONZ takes and this tree does not use yet are accepted and
-   counted, so a service file written for legacy deCONZ starts this one too; any
-   other is refused. Values point into argv. */
+/* The command line, in deCONZ v2's form: `--name=value`. Every option has a default, so
+   `deconz` alone runs. The options deCONZ v2 takes and this tree does not use are accepted
+   and counted, so a service file written for deCONZ v2 starts this one too; any other is
+   refused. Values point into argv. */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -24,7 +22,7 @@
 #define ARGS_CHANNEL_MIN 11
 #define ARGS_CHANNEL_MAX 26
 #define ARGS_PERMIT_MAX 254          /* 255 would be for ever (Mgmt_Permit_Joining_req) */
-#define ARGS_HTTP_PORT 8080          /* the REST API's and the web app's, legacy's compiled default */
+#define ARGS_HTTP_PORT 8080          /* the REST API's and the web app's, deCONZ v2's compiled default */
 #define ARGS_UPNP_MAX 255
 
 typedef struct AppArgs
@@ -41,10 +39,10 @@ typedef struct AppArgs
     uint16_t httpPort;          /* --http-port=<0..65535>; ARGS_HTTP_PORT by default, 0: no REST API, the web app not on it */
     const char *httpListen;     /* --http-listen=<address>, numeric; 0: every IPv4 and IPv6 address */
     uint8_t upnp;               /* --upnp=<n>, deCONZ v2's: 0 for no SSDP; 1 by default */
-    uint32_t baud;              /* --baudrate=<n>, legacy's, one of the RCP link's rates; 0: by the RCP's kind */
+    uint32_t baud;              /* --baudrate=<n>, deCONZ v2's, one of the RCP link's rates; 0: by the RCP's kind */
     int isHelp;                 /* --help */
     int isVersion;              /* --version */
-    uint32_t legacyIgnored;     /* legacy options accepted and not used yet */
+    uint32_t legacyIgnored;     /* deCONZ v2's options accepted and not used */
 } AppArgs;
 
 /* DC_ERR_INVALID with *bad the index of the first argument refused. */

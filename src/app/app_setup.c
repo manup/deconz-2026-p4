@@ -228,7 +228,7 @@ static void appWebapp(const AppArgs *args, AppSetup *setup)
         appLog(DC_LOG_LEVEL_INFO, "web app in ", setup->webappRoot, "");
 }
 
-/* The DDF directories: the one named, or legacy's; none known is no error, devices are not matched. */
+/* The DDF directories: the one named, or deCONZ v2's; none known is no error, devices are not matched. */
 static void appDdf(const AppArgs *args, AppSetup *setup)
 {
     DcStatus status = DC_ERR_NO_SPACE;
@@ -278,7 +278,7 @@ static void appLogNumber(const char *what, uint32_t number)
     DcLog_LineEnd(&line);
 }
 
-/* The web app and the REST API on --http-port, one port as legacy's.
+/* The web app and the REST API on --http-port, one port as deCONZ v2's.
    The page is the REST API's neighbour: /api and every path under it the API's, then the
    web app's /stats and its files, every other path the API's. */
 static void appHttp(const AppArgs *args, AppSetup *setup)
@@ -294,7 +294,7 @@ static void appHttp(const AppArgs *args, AppSetup *setup)
     http->sites[APP_SITE_API].handler = RT_ACTOR_REST;
     http->sites[APP_SITE_API].prefix = DC_STR("/api");
     http->sites[APP_SITE_API].isApi = 1;
-    http->sites[APP_SITE_API].eventSlots = 1;   /* legacy's events must all arrive: queued */
+    http->sites[APP_SITE_API].eventSlots = 1;   /* deCONZ v2's events must all arrive: queued */
     http->sites[APP_SITE_API].takesFile = RestGraphicsApi_TakesFile;
     http->sites[APP_SITE_API].fileBytesMax = GRAPHICS_FILE_BYTES_MAX;
     http->sites[APP_SITE_DISCOVERY].handler = RT_ACTOR_DISCOVERY;
@@ -322,7 +322,6 @@ static void appHttp(const AppArgs *args, AppSetup *setup)
     appWebapp(args, setup);
 }
 
-/* 1 for the loopback's address, IPv4's or IPv6's */
 static int appIsLoopback(const PlAddress *address)
 {
     static const uint8_t loopback6[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 };
@@ -426,7 +425,7 @@ DcStatus AppSetup_FromArgs(const AppArgs *args, AppSetup *setup)
     if (!setup->hasNetwork)
         return DC_OK;
 
-    /* legacy's --baudrate over the RCP's kind: a RaspBee's UART has none to tell */
+    /* deCONZ v2's --baudrate over the RCP's kind: a RaspBee's UART has none to tell */
     if (args->baud != 0)
     {
         setup->net.net.baud = args->baud;

@@ -15,7 +15,7 @@
 
 #define ARGS_PREFIX_MAX 32              /* the longest prefix an option is known by */
 
-/* legacy deCONZ's options with a value that this tree does not use yet */
+/* deCONZ v2's options with a value that this tree does not use */
 static const char *const s_legacyOptions[] = {
     "--ws-port", "--auto-connect"
 };
