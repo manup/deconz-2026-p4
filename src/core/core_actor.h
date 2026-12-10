@@ -11,11 +11,10 @@
 #ifndef CORE_ACTOR_H
 #define CORE_ACTOR_H
 
-/* The model's actor: a Model (model.h) on the core queue beside the supervisor, a
-   component of it (lifecycle.h), and network 0's client: the network's messages come
-   in (net_msg.h), its requests go out to it. One timer on the timer actor is armed
-   for the model's next deadline. What the model learns of a device is logged; no key
-   is ever among it. One per process: its state is a file-scope struct. */
+/* The model's actor: the Model on the core queue beside the supervisor, a component of
+   it, and network 0's client: the network's messages come in, its requests go out to it.
+   One timer on the timer actor is armed for the model's next deadline. What the model
+   learns of a device is logged; no key is ever among it. One per process. */
 
 #include "device.h"
 #include "actor/plugin.h"
@@ -109,8 +108,7 @@ int CoreActor_IsUnlocked(void);
 /* PUT /config's unlock for seconds from now; 0 locks it. */
 void CoreActor_Unlock(uint32_t seconds);
 
-/* Joining opened for a sensor search of seconds, as legacy's searchNewSensors: a new round begun,
-   unless one is still open. */
+/* Joining opened for a sensor search of seconds: a new round begun, unless one is still open. */
 DcStatus CoreActor_Search(uint8_t seconds);
 
 /* The schedules (schedule.h), and a client's calls of them, each its row written. */
@@ -149,11 +147,10 @@ DcStatus CoreActor_DeleteGroup(uint16_t address);
    result, MODEL_ITEM_REFUSED for no such item too. */
 ModelItemResult CoreActor_SetItem(uint64_t ieee, uint32_t resource, const char *name, const ModelValue *value);
 
-/* On the core queue, for the REST API's actor: a device deleted:
-   asked to leave, released, its rows deleted from zll.db in turn, and network 0 told to
-   forget its link key; one the network alone knows only forgotten there. DC_ERR_NOT_FOUND
-   for an IEEE address neither knows, DC_ERR_NO_SPACE while CORE_ACTOR_DELETES_MAX deletes
-   wait for the store. */
+/* On the core queue, for the REST API's actor: a device deleted: asked to leave, released,
+   its rows deleted from zll.db in turn, and network 0 told to forget its link key; one the
+   network alone knows only forgotten there. DC_ERR_NOT_FOUND for an IEEE address neither
+   knows, DC_ERR_NO_SPACE while too many deletes wait for the store. */
 DcStatus CoreActor_Delete(uint64_t ieee);
 /* On the core queue, for the REST API's actor: the device's place on the web app's map,
    kept with it in device_gui (model_keep.h), or none, written with its next save (one
@@ -183,15 +180,14 @@ typedef void (*CoreActorWatch)(void *context, const DeviceEvent *event);
 void CoreActor_Watch(CoreActorWatch watch, void *context);
 
 /* The model's every event, its items' changes among them, told to watch as the model tells
-   it, on the core queue: for the REST API's actor, which sends legacy's changed events.
+   it, on the core queue: for the REST API's actor, which sends deCONZ v2's changed events.
    One watcher; set before the runtime runs. */
 typedef void (*CoreActorModelWatch)(void *context, const ModelEvent *event);
 void CoreActor_WatchModel(CoreActorModelWatch watch, void *context);
 
-/* The APS indications the model receives and the requests it sends (core_aps.h), told to
-   watch on the core queue while they are wanted: for the REST API's actor, whose sockets
-   may ask for them. None is made while they are not.
-   One watcher; set before the runtime runs. */
+/* The APS indications the model receives and the requests it sends, told to watch on the
+   core queue while they are wanted: for the REST API's actor, whose sockets may ask for
+   them. None is made while they are not. One watcher; set before the runtime runs. */
 typedef void (*CoreActorApsWatch)(void *context, const CoreAps *aps);
 void CoreActor_WatchAps(CoreActorApsWatch watch, void *context);
 

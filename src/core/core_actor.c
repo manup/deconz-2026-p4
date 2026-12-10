@@ -85,9 +85,9 @@ typedef struct CoreActor
     ApiWrite actionWrite;    /* a rule's or a schedule's action while it is made */
     ApiWriteInputs actionInputs;
     CoreGateway gateway;            /* the unlock of PUT /config, a sensor search's rounds */
-    Schedules schedules;            /* legacy's schedules, fired on the core's deadline */
-    Rules rules;                    /* legacy's rules, on the model's events and the core's deadline */
-    AlarmSystem alarm;              /* deCONZ v2's alarm system 1, on the model's events and the core's deadline */
+    Schedules schedules;            /* fired on the core's deadline */
+    Rules rules;                    /* on the model's events and the core's deadline */
+    AlarmSystem alarm;              /* system 1, on the model's events and the core's deadline */
     uint8_t alarmPanel;             /* its panel status last logged */
     uint8_t groupOn[MODEL_GROUP_MAX];   /* a group's any_on (2) and all_on (4) last told its rules, 1 known */
     uint8_t isGroupSaveDue[MODEL_GROUP_MAX];
@@ -112,7 +112,7 @@ typedef struct CoreActor
     uint8_t isItemsDue[MODEL_DEVICE_MAX];   /* an item of it changed */
     uint64_t pinDueCoordinator;     /* the coordinator whose place changed; 0: none */
     int isRestored;                 /* the kept devices and sensors restored: the Daylight sensor may be made */
-    uint32_t daylightAtMs;          /* the Daylight sensor's next reckoning (core_daylight.h) */
+    uint32_t daylightAtMs;          /* the Daylight sensor's next reckoning */
     uint32_t sensorDeleteCount;
     uint16_t sensorDeletes[CORE_ACTOR_DELETES_MAX];    /* sensors deleted alone, virtual or a device's */
     int isFlushing;                 /* stopping: every item due is kept before the stop is reported */
@@ -290,7 +290,7 @@ static int coreActorRuleItem(void *context, const RuleItemRef *ref, RuleItem *ou
     out->hasItem = 1;
     coreActorRuleValue(item, out);
 
-    /* legacy's: a sensor switched off holds no condition but of its config/on */
+    /* a sensor switched off holds no condition but of its config/on */
     if (ref->resource == RULE_RESOURCE_SENSOR && on && on != item && on->isSet && on->number == 0)
         out->isSensorOff = 1;
 
@@ -459,7 +459,7 @@ static void coreActorRuleRow(CoreActorSave *save, const Rule *rule)
     save->hasRule = 1;
 }
 
-/* legacy's rules rows taken back, their owner never read */
+/* deCONZ v2's rules rows taken back, their owner never read */
 static void coreActorRestoreRules(void)
 {
     const ModelKeptRules *kept = &s_coreActor.kept.rules;
@@ -511,7 +511,7 @@ int CoreActor_DeleteRule(uint16_t id)
     return isDeleted;
 }
 
-/* legacy's schedules rows taken back, their times from now */
+/* deCONZ v2's schedules rows taken back, their times from now */
 static void coreActorRestoreSchedules(void)
 {
     const ModelKeptSchedules *kept = &s_coreActor.kept.schedules;
@@ -622,8 +622,7 @@ static void coreActorRestoreAlarm(int isKept, uint32_t nowMs)
 }
 
 /* The alarm system's panel status and seconds left mirrored onto each keypad added to it, its
-   items set as the keypad's own, as deCONZ v2's mirrorKeypadAlarmSystemState sets them; no frame is
-   sent. A keypad of neither item is left alone. */
+   items set as the keypad's own; no frame is sent. A keypad of neither item is left alone. */
 static void coreActorAlarmMirror(void)
 {
     const AlarmSystem *alarm = &s_coreActor.alarm;
@@ -659,8 +658,8 @@ static void coreActorAlarmMirror(void)
     }
 }
 
-/* a keypad's state/action set to text, as deCONZ v2 sets its ZHAAncillaryControl's of the
-   endpoint the command came from */
+/* a keypad's state/action set to text: its ZHAAncillaryControl's of the endpoint the command
+   came from */
 static void coreActorAceAction(const ModelDevice *device, uint8_t endpoint, const char *text)
 {
     const ModelResource *resource;
@@ -710,7 +709,7 @@ static int coreActorAcePanel(void *context, const ModelDevice *device, uint8_t *
 }
 
 /* zcl_server's: a keypad's Emergency, Fire or Panic, its state/action, and a trigger of the alarm
-   system as any other device's, where deCONZ v2 also takes an Arm night or away for one */
+   system as any other device's */
 static void coreActorAceAlarm(void *context, const ModelDevice *device, uint8_t endpoint, uint8_t command)
 {
     static const char *const names[] = { "emergency", "fire", "panic" };
@@ -941,7 +940,6 @@ static void coreActorOnDeviceEvent(void *context, const DeviceEvent *event)
         Model_UnhideSensors(&s_coreActor.model, Model_ByIeee(&s_coreActor.model, event->device->ieee)) > 0)
         coreActorSaveDue(event->device, 0, 1);
 
-    /* a zone's enrolment moved on, as legacy's when a sensor is probed and when its bindings are checked */
     if (event->device && (event->type == DEVICE_EVENT_INTERVIEWED || event->type == DEVICE_EVENT_BINDINGS_CHECKED))
         ZclServer_Enroll(&s_coreActor.zclServer, event->device, coreActorNowMs());
 
@@ -989,7 +987,6 @@ static void coreActorArm(uint32_t nowMs)
     int64_t scheduleAtS;
     int hasDeadline = Device_NextDeadline(&s_coreActor.devices, nowMs, &atMs);
 
-    /* the group behaviour's next command among the deadlines */
     if (s_coreActor.isRestored && Group_NextDeadline(&s_coreActor.groups, nowMs, &groupAtMs) &&
         (!hasDeadline || (int32_t)(groupAtMs - atMs) < 0))
     {
@@ -997,7 +994,7 @@ static void coreActorArm(uint32_t nowMs)
         hasDeadline = 1;
     }
 
-    /* the next schedule due among the deadlines, its wall time as the monotonic one */
+    /* a schedule's wall time as the monotonic one */
     if (s_coreActor.isRestored && Schedules_NextDeadline(&s_coreActor.schedules, &scheduleAtS))
     {
         int64_t inS = scheduleAtS - (int64_t)(Pl_WallClockMs() / 1000u);
@@ -1032,7 +1029,6 @@ static void coreActorArm(uint32_t nowMs)
         }
     }
 
-    /* the alarm system's next second among the deadlines */
     if (s_coreActor.alarm.isStarted && Alarm_NextDeadline(&s_coreActor.alarm, &groupAtMs) &&
         (!hasDeadline || (int32_t)(groupAtMs - atMs) < 0))
     {
@@ -1040,7 +1036,6 @@ static void coreActorArm(uint32_t nowMs)
         hasDeadline = 1;
     }
 
-    /* the Daylight sensor's reckoning among the deadlines */
     if (s_coreActor.isRestored && (!hasDeadline || (int32_t)(s_coreActor.daylightAtMs - atMs) < 0))
     {
         atMs = s_coreActor.daylightAtMs;
@@ -1137,7 +1132,6 @@ static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
         {
             Device_OnPolled(&s_coreActor.devices, &polled, nowMs);
 
-            /* deCONZ v2 moves a zone's enrolment on a poll while a search is open */
             if (CoreActor_PermitLeft() > 0)
                 ZclServer_Enroll(&s_coreActor.zclServer, Model_ByAddress(&s_coreActor.model, polled.networkAddress),
                                  nowMs);
@@ -1686,7 +1680,7 @@ static int coreActorOnLifecycle(struct am_message *msg)
     if (s_coreActor.isArmed)
         Timer_Stop(RT_ACTOR_MODEL, s_coreActor.timerId);
 
-    /* every item changed is kept, a state/ item's delay or not, as legacy's appAboutToQuit keeps them */
+    /* every item changed is kept, a state/ item's delay or not */
     s_coreActor.isArmed = 0;
     s_coreActor.isFlushing = 1;
     s_coreActor.stopTag = tag;
@@ -1759,7 +1753,7 @@ static int coreActorOnMessage(struct am_message *msg)
     if (s_coreActor.alarm.isStarted)
         Alarm_Turn(&s_coreActor.alarm, nowMs);
 
-    /* the Daylight sensor, once what was kept is restored, as legacy's daylightTimer */
+    /* the Daylight sensor, once what was kept is restored */
     if (s_coreActor.isRestored && (int32_t)(nowMs - s_coreActor.daylightAtMs) >= 0)
     {
         CoreDaylight_Turn(&s_coreActor.model, s_coreActor.model.wallMs);

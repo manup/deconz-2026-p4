@@ -11,21 +11,16 @@
 #ifndef CORE_DAYLIGHT_H
 #define CORE_DAYLIGHT_H
 
-/* The gateway's Daylight sensor, as legacy's
-   rest_configuration.cpp keeps it: made when none is, its uniqueid the coordinator's mac and
-   -01; every CORE_DAYLIGHT_EVERY_MS, while config/lat and config/long read as numbers
-   (config/configured), its state/sunrise and state/sunset of the day, state/daylight between
-   sunrise and sunset each moved by its offset, state/dark outside dawn and dusk moved the
-   same, state/status the day's phase; each set when it changed. The sun's times are suncalc's
-   (CoreDaylight_Times). */
+/* The gateway's Daylight sensor as deCONZ v2 keeps it: its state reckoned every
+   CORE_DAYLIGHT_EVERY_MS from the sun's times at config/lat and config/long. */
 
 #include <stdint.h>
 #include "model.h"
 
-#define CORE_DAYLIGHT_EVERY_MS 10000u      /* legacy's daylightTimer */
-#define CORE_DAYLIGHT_TIMES 14             /* the sun's times of a day: suncalc's */
+#define CORE_DAYLIGHT_EVERY_MS 10000u
+#define CORE_DAYLIGHT_TIMES 14
 
-/* legacy's phases of the day (daylight.h), state/status */
+/* deCONZ v2's phases of the day, state/status */
 #define CORE_DAYLIGHT_NADIR 100
 #define CORE_DAYLIGHT_NIGHT_END 110
 #define CORE_DAYLIGHT_NAUTICAL_DAWN 120
@@ -53,7 +48,7 @@ typedef struct CoreDaylightTime
 void CoreDaylight_Times(int64_t atMs, double lat, double lng, CoreDaylightTime out[CORE_DAYLIGHT_TIMES]);
 
 /* The Daylight sensor made when the model has none and knows its coordinator, then its state
-   reckoned at wallMs, as the description above says. */
+   reckoned at wallMs, each item set when it changed. */
 void CoreDaylight_Turn(Model *model, uint64_t wallMs);
 
 #endif /* CORE_DAYLIGHT_H */

@@ -9,7 +9,7 @@
  */
 
 /* The sun's times are a port of suncalc's getTimes (https://github.com/mourner/suncalc,
-   suncalc.js), as legacy's daylight.cpp ports it; suncalc is (c) 2011-2015, Vladimir
+   suncalc.js), as deCONZ v2's daylight.cpp ports it; suncalc is (c) 2011-2015, Vladimir
    Agafonkin, under the BSD 2-Clause licence, and its formulas are those of
    http://aa.quae.nl/en/reken/zonpositie.html. */
 
@@ -142,7 +142,7 @@ static ModelItem *coreDaylightItem(Model *model, ModelVirtual *daylight, const c
     return ModelVirtuals_Item(&model->virtuals, daylight, atom, 0);
 }
 
-/* An item set to a number or a bool only when it holds another, as legacy sets them. */
+/* An item set to a number or a bool only when it holds another, as deCONZ v2 sets them. */
 static void coreDaylightSet(Model *model, ModelVirtual *daylight, const char *name, uint8_t kind, double value)
 {
     ModelItem *item = coreDaylightItem(model, daylight, name);
@@ -192,7 +192,7 @@ static int coreDaylightNumber(const ModelItem *item, double *out)
     return text.length > 0 && Pl_ParseDecimal(text.text, text.length, out, &used) == DC_OK && used == text.length;
 }
 
-/* The Daylight sensor, made as legacy's rest_configuration.cpp makes it when none is. */
+/* The Daylight sensor, made as deCONZ v2 makes it when none is. */
 static ModelVirtual *coreDaylightSensor(Model *model)
 {
     char uniqueId[MODEL_UID_MAX];

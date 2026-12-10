@@ -12,13 +12,13 @@
 #define CORE_APS_H
 
 /* The APS indications the model receives and the requests it sends, as the web app's
-   network map shows them: an indication at once, a
-   request once its confirm says whether it was delivered. Pure; the caller's struct. */
+   network map shows them: an indication at once, a request once its confirm says whether
+   it was delivered. Pure; the caller's struct. */
 
 #include <stdint.h>
 #include "net_types.h"
 
-#define CORE_APS_PENDING_MAX 16         /* sent, their confirm awaited: the requests out are a handful */
+#define CORE_APS_PENDING_MAX 16         /* sent, their confirm awaited */
 
 typedef struct CoreAps
 {

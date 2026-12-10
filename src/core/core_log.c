@@ -162,7 +162,6 @@ static void coreLogItem(const Model *model, const ModelEvent *event)
 static const char *const s_changeResults[] = { "open", "finished", "failed", "refused", "cancelled", "replaced",
                                                  "gone" };
 
-/* A request's end: its id, its result, a refusal's status, and how many writes and reads it took. */
 static void coreLogRequest(const DeviceEvent *event)
 {
     const StateChange *change = &event->request->change;
@@ -284,7 +283,6 @@ static void coreLogBinding(const Devices *devices, const DeviceEvent *event)
     DcLog_LineEnd(&line);
 }
 
-/* A line of what happened to the device, at level. */
 static void coreLogDevice(const ModelDevice *device, DcLogLevel level, const char *what)
 {
     DcLogLine line;
@@ -490,7 +488,6 @@ void CoreLog_Kept(const Devices *devices, const ModelKept *kept, DcStatus status
         return;
     }
 
-    /* within a log line's 160 characters */
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
     U_sstream_put_str(&line.ss, "kept: ");
     U_sstream_put_ulonglong(&line.ss, kept->count);

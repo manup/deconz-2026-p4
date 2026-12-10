@@ -11,12 +11,9 @@
 #ifndef CORE_ALARM_H
 #define CORE_ALARM_H
 
-/* The alarm system's code hashed as deCONZ v2's crypto/scrypt.cpp hashes it, so that a code set by
-   either checks in the other: scrypt of N 1024, r 8 and p 16 (tls.h), its salt 16 random octets
-   written in base64url without padding and taken as that text, 64 octets out, kept as
-   "$scrypt$N=1024$r=8$p=16$<salt>$<hash>", the hash base64url without padding. A code is checked
-   by hashing it again with the kept text's parameters and comparing the whole text. Neither a
-   code nor a hash is logged here. The alarm module's sink. */
+/* The alarm module's sink: the alarm system's code hashed as deCONZ v2 hashes it, so that a
+   code set by either checks in the other, kept as "$scrypt$N=<n>$r=<r>$p=<p>$<salt>$<hash>".
+   Neither a code nor a hash is logged here. */
 
 #include <stdint.h>
 #include "dc_str.h"

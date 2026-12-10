@@ -11,9 +11,9 @@
 #ifndef CORE_GATEWAY_H
 #define CORE_GATEWAY_H
 
-/* The gateway's two windows legacy keeps beside joining: the unlock of PUT /config, which lets
-   any host make a key until it ends, and the rounds of a sensor search, which GET /sensors/new
-   tells (legacy's searchNewSensors). Pure: the caller's state and clocks. */
+/* The gateway's two windows deCONZ v2 keeps beside joining: the unlock of PUT /config, which
+   lets any host make a key until it ends, and the rounds of a sensor search, which GET
+   /sensors/new tells. Pure: the caller's state and clocks. */
 
 #include <stdint.h>
 
@@ -32,7 +32,7 @@ void CoreGateway_Unlock(CoreGateway *gateway, uint32_t seconds, uint32_t nowMs);
 int CoreGateway_IsUnlocked(const CoreGateway *gateway, uint32_t nowMs);
 
 /* A search opened joining, wasOpen whether joining was open before it: a new round begun at
-   wallMs, unless one is still open, as legacy keeps what it found while joining lasts. */
+   wallMs, unless one is still open. */
 void CoreGateway_Searched(CoreGateway *gateway, int wasOpen, uint64_t wallMs);
 
 /* The last search's round, 0 before any, and its start (*startMs unless startMs is 0). */
