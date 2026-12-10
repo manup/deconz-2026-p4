@@ -17,15 +17,14 @@
 
 #define API_WRITE_XY_MAX 0.9961           /* deCONZ v2's highest x or y of a light's body taken */
 
-#define API_WRITE_LOOP_SPEED 25           /* legacy's colour loop speed when none is given */
-#define API_WRITE_BRI_FROM_OFF 2          /* a light that moves with on/off switched on at it, legacy's */
+#define API_WRITE_LOOP_SPEED 25           /* deCONZ v2's colour loop speed when none is given */
+#define API_WRITE_BRI_FROM_OFF 2          /* a light that moves with on/off switched on at it, deCONZ v2's */
 
 static const ModelItem *apiWriteLightItem(const ApiWrite *write, const char *name)
 {
     return Model_Value(write->in->state.model, Model_ObjectItem(write->in->state.model, &write->object, name));
 }
 
-/* the light's command of name, as the device layer has it for its sub-device */
 static int apiWriteLightOffers(const ApiWrite *write, const char *name, DdfCommand *out)
 {
     return Device_CommandOf(write->in->state.devices, write->object.device, write->object.resource,
@@ -91,7 +90,6 @@ static DcStr apiWriteLightAddress(const ApiWrite *write, uint16_t id, const char
     return ApiWriteInner_ObjectAddress(write, "/lights/", id, "/state", key, out, cap);
 }
 
-/* a key's error of legacy's description "parameter, <key>, is not modifiable. <why>" */
 static void apiWriteLightNotModifiable(ApiWrite *write, uint16_t id, uint32_t type, const char *key, const char *why)
 {
     char address[API_WRITE_ADDRESS_MAX];
@@ -108,7 +106,6 @@ static void apiWriteLightBusy(ApiWrite *write, uint16_t id, const char *key)
                           API_WRITE_BUSY_TEXT, "", "", "");
 }
 
-/* transitiontime, a parameter of the light's last command when it takes one */
 static void apiWriteLightTransition(ApiWrite *write, const char *name, int hasTt, int64_t tt)
 {
     DdfCommand command;
@@ -174,7 +171,7 @@ static int apiWriteLightXy(ApiWrite *write, uint16_t id, const JsonKey *key, Api
     return xy != API_WRITE_XY_NONE;
 }
 
-/* the command a key of legacy's needs the light to be offered; 0 for a key every light takes */
+/* the command a key needs the light to be offered; 0 for a key every light takes */
 static const char *apiWriteLightNeeds(const char *name)
 {
     static const struct
@@ -197,8 +194,7 @@ static const char *apiWriteLightNeeds(const char *name)
     return 0;
 }
 
-/* A key's verdict as legacy's parameter check gives it: its value kept in *out when it is
-   good, its error in its place otherwise. */
+/* A key's value kept in *out when it is good, its error in its place otherwise. */
 static void apiWriteLightCheck(ApiWrite *write, uint16_t id, const JsonKey *key, ApiWriteLightKeys *out)
 {
     char address[API_WRITE_ADDRESS_MAX];
@@ -220,7 +216,6 @@ static void apiWriteLightCheck(ApiWrite *write, uint16_t id, const JsonKey *key,
         return;
     }
 
-    /* a key of legacy's that p4 has no command for yet is not available */
     if (!isTaken)
     {
         ApiWriteInner_Error(write, API_WRITE_ERR_PARAMETER_NOT_AVAILABLE, at, "parameter, ", name,
@@ -333,8 +328,6 @@ static void apiWriteLightKeys(ApiWrite *write, uint16_t id, ApiWriteLightKeys *o
                               "", "");
 }
 
-/* bri's command, legacy's 255 as 254 and below the command's range its least; refused while the
-   light is off unless its config/bri/execute_if_off says */
 static void apiWriteLightBri(ApiWrite *write, uint16_t id, const ApiWriteLightKeys *keys, int isOn)
 {
     char address[API_WRITE_ADDRESS_MAX];
@@ -362,8 +355,6 @@ static void apiWriteLightBri(ApiWrite *write, uint16_t id, const ApiWriteLightKe
     apiWriteLightTransition(write, "bri", keys->hasTt, keys->tt);
 }
 
-/* bri_inc's step from the brightness as it is to be, wrapped round when asked; its success the
-   brightness it gives, at state/bri as legacy's; a step of 0 stops a move */
 static void apiWriteLightBriInc(ApiWrite *write, uint16_t id, const ApiWriteLightKeys *keys, int isOn)
 {
     char address[API_WRITE_ADDRESS_MAX];
@@ -400,8 +391,6 @@ static void apiWriteLightBriInc(ApiWrite *write, uint16_t id, const ApiWriteLigh
     apiWriteLightTransition(write, "bri/step", keys->hasTt, keys->tt);
 }
 
-/* a colour's key refused while the light is off, unless its config/color/execute_if_off says,
-   or while its colour loop runs: legacy's two errors */
 static int apiWriteLightColorRefused(ApiWrite *write, uint16_t id, const char *key, int isOn, int isLoop)
 {
     if (!isOn && apiWriteLightNumber(write, "config/color/execute_if_off", 0) == 0)
@@ -431,7 +420,6 @@ static void apiWriteLightXyCommand(ApiWrite *write, uint16_t id, const ApiWriteL
     apiWriteLightTransition(write, "xy", keys->hasTt, keys->tt);
 }
 
-/* ct's command, clamped to the light's own range as legacy's, then to the command's */
 static void apiWriteLightCt(ApiWrite *write, uint16_t id, const ApiWriteLightKeys *keys)
 {
     char address[API_WRITE_ADDRESS_MAX];
@@ -460,8 +448,6 @@ static void apiWriteLightCt(ApiWrite *write, uint16_t id, const ApiWriteLightKey
     apiWriteLightTransition(write, "ct", keys->hasTt, keys->tt);
 }
 
-/* ct_inc's step; its success the colour temperature it gives, at state/ct as legacy's, within
-   0 to 0xfeff and then the light's range; a step of 0 stops a move */
 static void apiWriteLightCtInc(ApiWrite *write, uint16_t id, const ApiWriteLightKeys *keys)
 {
     char address[API_WRITE_ADDRESS_MAX];
@@ -492,8 +478,6 @@ static void apiWriteLightCtInc(ApiWrite *write, uint16_t id, const ApiWriteLight
     apiWriteLightTransition(write, "ct/step", keys->hasTt, keys->tt);
 }
 
-/* hue alone Enhanced Move to Hue, sat alone Move to Saturation, both Move to Hue and Saturation of
-   the hue's upper eight bits, as legacy's; a success each */
 static void apiWriteLightHs(ApiWrite *write, uint16_t id, const ApiWriteLightKeys *keys)
 {
     char address[API_WRITE_ADDRESS_MAX];
@@ -538,14 +522,12 @@ static void apiWriteLightHs(ApiWrite *write, uint16_t id, const ApiWriteLightKey
     apiWriteLightTransition(write, name, keys->hasTt, keys->tt);
 }
 
-/* the colour loop started or stopped; legacy's speed is of eight bits */
 static void apiWriteLightLoop(ApiWrite *write, int isActive, int64_t speed)
 {
     ApiWriteInner_Command(write, "colorloop", "speed", speed & 0xff);
     ApiWriteInner_Param(write, "active", Js_Bool(isActive));
 }
 
-/* one colour, xy before ct before ct_inc before hue and sat, as legacy's */
 static void apiWriteLightColor(ApiWrite *write, uint16_t id, const ApiWriteLightKeys *keys, int isOn, int isLoop)
 {
     if (keys->hasXy)
@@ -577,9 +559,7 @@ static void apiWriteLightColor(ApiWrite *write, uint16_t id, const ApiWriteLight
     }
 }
 
-/* effect none or colorloop: the loop stopped or started where the light can loop, legacy's
-   enhanced hue and colour loop capabilities; 1 when its command is asked, which alone changes
-   whether the loop runs, as legacy's setColorLoopActive */
+/* 1 when the loop's command is asked, which alone changes whether the loop runs */
 static int apiWriteLightEffect(ApiWrite *write, uint16_t id, const ApiWriteLightKeys *keys, int isOn, int isLoopOn)
 {
     char address[API_WRITE_ADDRESS_MAX];
@@ -593,7 +573,6 @@ static int apiWriteLightEffect(ApiWrite *write, uint16_t id, const ApiWriteLight
         return 0;
     }
 
-    /* none of a light without the loop capability is a success with nothing sent */
     if ((isLoopOn || (caps & ZCL_COLOR_CAPABILITY_COLOR_LOOP)) && !canLoop)
     {
         apiWriteLightBusy(write, id, "effect");
@@ -603,6 +582,7 @@ static int apiWriteLightEffect(ApiWrite *write, uint16_t id, const ApiWriteLight
     ApiWriteInner_SuccessText(write, apiWriteLightAddress(write, id, "effect", address, sizeof(address)),
                               DcStr_Bounded(keys->effect, 16));
 
+    /* none of a light without the loop capability: a success with nothing sent */
     if (!canLoop)
         return 0;
 
@@ -610,8 +590,6 @@ static int apiWriteLightEffect(ApiWrite *write, uint16_t id, const ApiWriteLight
     return 1;
 }
 
-/* alert: an identify for a time, or a Trigger Effect; nothing to verify, as legacy's state.alert
-   is written only */
 static void apiWriteLightAlertCommand(ApiWrite *write, uint16_t id, const ApiWriteLightKeys *keys)
 {
     char address[API_WRITE_ADDRESS_MAX];
@@ -635,9 +613,6 @@ static void apiWriteLightAlertCommand(ApiWrite *write, uint16_t id, const ApiWri
         ApiWriteInner_Command(write, name, "time", keys->alert->value);
 }
 
-/* the on or the off command, and its success, as legacy's: a light off that moves with on/off
-   and is given a brightness is switched on at its least, 2 at once, for bri to rise from;
-   one that switches off with an effect is given Off with Effect */
 static void apiWriteLightSwitch(ApiWrite *write, uint16_t id, const ApiWriteLightKeys *keys, int isOn, int wasOn)
 {
     char address[API_WRITE_ADDRESS_MAX];
@@ -665,7 +640,7 @@ static void apiWriteLightSwitch(ApiWrite *write, uint16_t id, const ApiWriteLigh
 }
 
 /* a success made busy at its key's address: bri_inc's and ct_inc's are at state/bri and
-   state/ct, their busy at their own, as legacy's */
+   state/ct, their busy at their own */
 static void apiWriteLightBusyAt(ApiWrite *write, uint16_t id, const ApiWriteLightKeys *keys, uint32_t index)
 {
     ApiWriteAnswer *answer = &write->answers[index];
@@ -685,8 +660,6 @@ static void apiWriteLightBusyAt(ApiWrite *write, uint16_t id, const ApiWriteLigh
         (void)apiWriteLightAddress(write, id, key, answer->address, sizeof(answer->address));
 }
 
-/* The good keys' commands in legacy's order: on, bri or bri_inc, effect none, a colour, effect
-   colorloop, alert, off. */
 static void apiWriteLightCommands(ApiWrite *write, uint16_t id, const ApiWriteLightKeys *keys)
 {
     const ModelItem *effect = apiWriteLightItem(write, "state/effect");
@@ -719,7 +692,7 @@ static void apiWriteLightCommands(ApiWrite *write, uint16_t id, const ApiWriteLi
 
     if (keys->hasOn && !keys->isTargetOn)
     {
-        /* a running loop stopped before the off, as legacy's */
+        /* a running loop stopped before the off, as deCONZ v2 does */
         if (isLoop && apiWriteLightHas(write, "colorloop"))
             apiWriteLightLoop(write, 0, keys->speed);
 
@@ -743,7 +716,6 @@ int ApiWriteLight_State(ApiWrite *write, uint16_t id, DcStr body)
 
     write->object.device = Model_ByRestId(in->state.model, MODEL_REST_KIND_LIGHTS, id, &write->object.resource);
 
-    /* no such light: legacy's not available, of the light's address */
     if (!write->object.device)
     {
         ApiWriteInner_Fault(write, 404, API_WRITE_ERR_RESOURCE_NOT_AVAILABLE, light, "resource, ", lightText,
@@ -767,7 +739,6 @@ int ApiWriteLight_State(ApiWrite *write, uint16_t id, DcStr body)
         return 1;
     }
 
-    /* a window covering's and a warning device's keys their own, as deCONZ v2 hands them on */
     type = DcAtoms_Text(in->state.model->atoms,
                         in->state.model->resources[write->object.device->firstResource + write->object.resource].type);
 
@@ -786,8 +757,6 @@ int ApiWriteLight_State(ApiWrite *write, uint16_t id, DcStr body)
     apiWriteLightKeys(write, id, &keys);
     apiWriteLightCommands(write, id, &keys);
 
-    /* every good key's command in one request; refused, or a pool full, each success is legacy's
-       bridge busy */
     if (write->commandCount > 0 && !write->isFull)
         requestId = in->sink->requestCommands(write->object.device->ieee, write->object.resource, write->commands,
                                               write->commandCount, &refusal);

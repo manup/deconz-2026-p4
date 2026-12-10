@@ -12,7 +12,6 @@
 #include "u_sstream_ex.h"
 #include "api_write_inner.h"
 
-/* "/groups/<id>/scenes/<sid><rest>" into out */
 static DcStr apiWriteSceneAddress(uint16_t id, uint8_t scene, const char *rest, char *out, uint32_t cap)
 {
     U_SStream ss;
@@ -26,7 +25,6 @@ static DcStr apiWriteSceneAddress(uint16_t id, uint8_t scene, const char *rest, 
     return DcStr_Make(out, U_sstream_pos(&ss));
 }
 
-/* legacy's "resource, /groups/<id>/scenes/<what>, already exists" at /groups/<id>/scenes */
 static void apiWriteSceneDuplicate(ApiWrite *write, DcStr address, const char *what)
 {
     char path[API_WRITE_TEXT_MAX];
@@ -39,13 +37,11 @@ static void apiWriteSceneDuplicate(ApiWrite *write, DcStr address, const char *w
     ApiWriteInner_Fault(write, 400, API_WRITE_ERR_DUPLICATE, address, "resource, ", path, ", already exists", "");
 }
 
-/* legacy's storeScene's refusal: bridge busy (951) "gateway busy" */
 static void apiWriteSceneBusy(ApiWrite *write, DcStr address)
 {
     ApiWriteInner_Fault(write, 503, API_WRITE_ERR_BRIDGE_BUSY, address, "gateway busy", "", "", "");
 }
 
-/* a new scene's key refused: invalid value at /groups/<id>/scenes/<key> */
 static int apiWriteNewSceneRefused(ApiWrite *write, uint16_t id, const JsonKey *key)
 {
     char address[API_WRITE_ADDRESS_MAX];
@@ -56,7 +52,7 @@ static int apiWriteNewSceneRefused(ApiWrite *write, uint16_t id, const JsonKey *
     return 0;
 }
 
-/* a new scene's name, trimmed, of legacy's length and no other's of the group, and its id,
+/* a new scene's name, trimmed, of deCONZ v2's length and no other's of the group, and its id,
    none another scene has: 1, or 0 and the fault */
 static int apiWriteNewSceneKeys(ApiWrite *write, const ModelGroup *group, uint16_t id, DcStr at, DcStr *name,
                                   uint8_t *sceneId)
@@ -144,8 +140,8 @@ int ApiWriteScene_Create(ApiWrite *write, uint16_t id, DcStr body)
     return 1;
 }
 
-/* the scene a recall's next or prev names: after the group's last recalled among its scenes, as
-   legacy's recallScene steps; 0 when it has none */
+/* the scene a recall's next or prev names: after the group's last recalled among its scenes; 0
+   when it has none */
 static int apiWriteSceneStep(const Model *model, const ModelGroup *group, int step, uint8_t *out)
 {
     uint8_t ids[MODEL_SCENE_MAX];
@@ -201,7 +197,6 @@ static int apiWriteSceneOf(const Model *model, const ModelGroup *group, const Ap
     return 1;
 }
 
-/* PUT …/scenes/<sid>/store: stored again, at a transitiontime of the body's when it has one */
 static void apiWriteSceneStore(ApiWrite *write, const ModelGroup *group, uint16_t id, uint8_t sceneId,
                                  DcStr at)
 {
@@ -227,7 +222,6 @@ static void apiWriteSceneStore(ApiWrite *write, const ModelGroup *group, uint16_
         ApiWriteInner_SuccessId(write, sceneId);
 }
 
-/* PUT …/scenes/<sid>: its name, trimmed, of legacy's length */
 static void apiWriteSceneName(ApiWrite *write, const ModelGroup *group, uint16_t id, uint8_t sceneId)
 {
     const JsonKey *key = JsonKeys_Find(&write->keys, "name");

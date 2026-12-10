@@ -15,9 +15,9 @@
 #include "u_sstream_ex.h"
 #include "api_write_inner.h"
 
-#define API_WRITE_GROUP_NAME_MAX 32       /* legacy's longest name of a group */
+#define API_WRITE_GROUP_NAME_MAX 32       /* deCONZ v2's longest name of a group */
 #define API_WRITE_GROUP_CT_INC_MAX 65534  /* deCONZ v2's widest ct_inc of a group */
-#define API_WRITE_GROUP_CT_MIN 153        /* a group's ct after ct_inc, as deCONZ v2 clips it */
+#define API_WRITE_GROUP_CT_MIN 153        /* a group's ct after ct_inc, as deCONZ v2 means to clip it */
 #define API_WRITE_GROUP_CT_MAX 500
 #define API_WRITE_GROUP_HUE_MAX 65278     /* deCONZ v2's MAX_ENHANCED_HUE_Z, the enhanced hue every device takes */
 #define API_WRITE_GROUP_HUE_DEGREE 182.04444   /* deCONZ v2's enhanced hue of a degree */
@@ -31,7 +31,6 @@ static DcStr apiWriteGroupAddress(uint16_t id, const char *key, char *out, uint3
     return ApiWriteInner_Address("/groups/", id, "/action", key, out, cap);
 }
 
-/* a key's fault alone, 400, at its address */
 static void apiWriteGroupFault(ApiWrite *write, uint16_t id, uint32_t type, const JsonKey *key, const char *a,
                                  const char *b, const char *c, const char *d)
 {
@@ -47,7 +46,6 @@ static void apiWriteGroupInvalid(ApiWrite *write, uint16_t id, const JsonKey *ke
                          key->name);
 }
 
-/* a group action's keys, read and checked */
 typedef struct ApiWriteGroupKeys
 {
     int hasOn;
@@ -76,7 +74,7 @@ typedef struct ApiWriteGroupKeys
 } ApiWriteGroupKeys;
 
 /* key, on or toggle: 0 and its fault when it is no bool; toggle on when none of the group's lights
-   is, as legacy's any_on decides */
+   is */
 static int apiWriteGroupOn(ApiWrite *write, const ModelGroup *group, uint16_t id, const JsonKey *key,
                              ApiWriteGroupKeys *out)
 {
@@ -160,7 +158,6 @@ static int apiWriteGroupNumber(ApiWrite *write, uint16_t id, const JsonKey *key,
     if (!apiWriteGroupIsRead(write, key->name))
         return 1;
 
-    /* a fraction rounded, as legacy's toUInt rounds a double */
     if (!ApiWriteInner_Whole(key, number->min, number->max, &value))
     {
         apiWriteGroupInvalid(write, id, key, key->text);
@@ -217,7 +214,7 @@ typedef enum ApiWriteGroupValue
     API_WRITE_GROUP_VALUE_NO_KEY = 2       /* no key of xy, wrap, alert, effect */
 } ApiWriteGroupValue;
 
-/* xy, wrap, alert or effect, as deCONZ v2's group reads them: a wrap of no bool none */
+/* xy, wrap, alert or effect: a wrap of no bool none */
 static ApiWriteGroupValue apiWriteGroupValue(ApiWrite *write, uint16_t id, const JsonKey *key,
                                              ApiWriteGroupKeys *out)
 {
@@ -261,7 +258,7 @@ static ApiWriteGroupValue apiWriteGroupValue(ApiWrite *write, uint16_t id, const
     return API_WRITE_GROUP_VALUE_FAULT;
 }
 
-/* ct_inc beside ct, which deCONZ v2 refuses, and a body that asks for no command; 1 when neither */
+/* refused: ct_inc beside ct, and a body that asks for no command; 1 when neither */
 static int apiWriteGroupTogether(ApiWrite *write, uint16_t id, DcStr at, const ApiWriteGroupKeys *keys)
 {
     char address[API_WRITE_ADDRESS_MAX];
@@ -285,7 +282,7 @@ static int apiWriteGroupTogether(ApiWrite *write, uint16_t id, DcStr at, const A
     return 1;
 }
 
-/* every key checked first, the first fault alone, as p4's groups do: 1 when all are good */
+/* every key checked first, the first fault alone: 1 when all are good */
 static int apiWriteGroupKeys(ApiWrite *write, const ModelGroup *group, uint16_t id, DcStr at,
                                ApiWriteGroupKeys *out)
 {
@@ -334,8 +331,8 @@ static int apiWriteGroupKeys(ApiWrite *write, const ModelGroup *group, uint16_t 
     return apiWriteGroupTogether(write, id, at, out);
 }
 
-/* bri_inc as deCONZ v2 sends it: with wrap, a step past either end of the group's lights turned
-   into a whole step the other way */
+/* bri_inc with wrap: a step past either end of the group's lights turned into a whole step the
+   other way */
 static int64_t apiWriteGroupBriInc(const Model *model, const ModelGroup *group, const ApiWriteGroupKeys *keys)
 {
     int64_t lowest = 0;
@@ -353,7 +350,6 @@ static int64_t apiWriteGroupBriInc(const Model *model, const ModelGroup *group, 
     return keys->briInc;
 }
 
-/* A command that changes a level or a colour, transitiontime its parameter when the action has one. */
 static void apiWriteGroupLevel(ApiWrite *write, const ApiWriteGroupKeys *keys, const char *name,
                                  const char *param, int64_t value)
 {
@@ -363,14 +359,11 @@ static void apiWriteGroupLevel(ApiWrite *write, const ApiWriteGroupKeys *keys, c
         ApiWriteInner_Transition(write, keys->tt);
 }
 
-/* hue as deCONZ v2's group sends it, within the enhanced hue every device takes */
 static int64_t apiWriteGroupHue(const ApiWriteGroupKeys *keys)
 {
     return ApiWriteInner_Clamp(keys->hue, 0, API_WRITE_GROUP_HUE_MAX);
 }
 
-/* hue alone Enhanced Move to Hue, sat alone Move to Saturation, both Move to Hue and Saturation of
-   the hue in degrees scaled to 254, as deCONZ v2's group; none beside xy or ct, as its */
 static void apiWriteGroupHs(ApiWrite *write, const ApiWriteGroupKeys *keys)
 {
     double hue = (double)apiWriteGroupHue(keys) / API_WRITE_GROUP_HUE_DEGREE / 360.0;
@@ -410,7 +403,6 @@ static void apiWriteGroupXy(ApiWrite *write, const ApiWriteGroupKeys *keys)
         ApiWriteInner_Transition(write, keys->tt);
 }
 
-/* a step, or a step of 0 that stops a move, as deCONZ v2's addTaskInc… of 0 */
 static void apiWriteGroupStep(ApiWrite *write, const ApiWriteGroupKeys *keys, const char *step, const char *stop,
                                 int64_t value)
 {
@@ -434,8 +426,7 @@ static void apiWriteGroupLoop(ApiWrite *write, const ApiWriteGroupKeys *keys)
     ApiWriteInner_Param(write, "active", Js_Bool(Dc_streq(keys->effect, "colorloop")));
 }
 
-/* the group's action as the keys leave it, as deCONZ v2's group keeps it: a bri_inc leaves its
-   brightness, ct_inc moves its colour temperature within 153 to 500 */
+/* the group's action as the keys leave it: a bri_inc leaves its brightness */
 static void apiWriteGroupSet(const ModelGroup *group, const ApiWriteGroupKeys *keys, ModelGroupAction *set)
 {
     int isOff = keys->hasOn && !keys->isOn;
@@ -484,8 +475,6 @@ static void apiWriteGroupSet(const ModelGroup *group, const ApiWriteGroupKeys *k
         set->isColorLoop = (uint8_t)Dc_streq(keys->effect, "colorloop");
 }
 
-/* The commands in deCONZ v2's order, on, bri, hue and sat, xy, ct_inc, bri_inc, ct, alert, effect,
-   with off last, as /lights sends it. */
 static void apiWriteGroupCommands(ApiWrite *write, const ApiWriteGroupKeys *keys, int64_t briInc)
 {
     int isOff = keys->hasOn && !keys->isOn;
@@ -493,7 +482,6 @@ static void apiWriteGroupCommands(ApiWrite *write, const ApiWriteGroupKeys *keys
     if (keys->hasOn && keys->isOn && !keys->hasBri)
         ApiWriteInner_Command(write, "on", 0, 0);
 
-    /* with on, Move to Level with On/Off, else Move to Level, as legacy's */
     if (keys->hasBri && !isOff && keys->hasOn)
         apiWriteGroupLevel(write, keys, "bri/on", "bri", keys->bri);
     else if (keys->hasBri && !isOff)
@@ -524,8 +512,6 @@ static void apiWriteGroupCommands(ApiWrite *write, const ApiWriteGroupKeys *keys
         ApiWriteInner_Command(write, "off", 0, 0);
 }
 
-/* each key's success, in deCONZ v2's order, with the values asked; ct_inc's at ct, with the group's
-   colour temperature it leaves */
 static void apiWriteGroupActed(ApiWrite *write, uint16_t id, const ApiWriteGroupKeys *keys, int64_t briInc,
                                  const ModelGroupAction *set)
 {
@@ -609,7 +595,6 @@ int ApiWriteGroup_Action(ApiWrite *write, uint16_t id, DcStr body)
     return 1;
 }
 
-/* a new group's keys, checked */
 typedef struct ApiWriteNewGroup
 {
     DcStr name;
@@ -618,7 +603,6 @@ typedef struct ApiWriteNewGroup
     DcStr uniqueId;
 } ApiWriteNewGroup;
 
-/* a new group's key of a value legacy's createGroup takes not */
 static int apiWriteNewGroupRefused(ApiWrite *write, const JsonKey *key)
 {
     ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, DC_STR("/groups"), "invalid value, ", key->text,
@@ -626,7 +610,7 @@ static int apiWriteNewGroupRefused(ApiWrite *write, const JsonKey *key)
     return 0;
 }
 
-/* type, a Room's class, uniqueid and the name required, each checked in legacy's order: 1, or 0
+/* type, a Room's class, uniqueid and the name required, each checked in deCONZ v2's order: 1, or 0
    and the first fault */
 static int apiWriteNewGroupKeys(ApiWrite *write, ApiWriteNewGroup *out)
 {
@@ -755,7 +739,7 @@ static int apiWriteGroupListText(ApiWrite *write, DcStr raw, char *out, uint32_t
     return 1;
 }
 
-/* What a PUT's lights did, as legacy's setGroupAttributes tells it. */
+/* What a PUT's lights did. */
 typedef enum ApiWriteLights
 {
     API_WRITE_LIGHTS_DONE = 0,            /* its success told */
@@ -824,7 +808,6 @@ static ApiWriteLights apiWriteGroupLights(ApiWrite *write, const ModelGroup *gro
     if (!isAll)
         return API_WRITE_LIGHTS_UNKNOWN;
 
-    /* the lights it had and the list does not name */
     for (i = 0; i < model->lights.count; i++)
     {
         isListed = 0;
@@ -928,7 +911,7 @@ int ApiWriteGroup_Set(ApiWrite *write, uint16_t id, DcStr body)
 
     key = JsonKeys_Find(&write->keys, "name");
 
-    /* legacy's success tells the name trimmed, as it is set */
+    /* the name trimmed in its success too, as deCONZ v2 tells it */
     if (key && sink->setGroupText(group->address, MODEL_GROUP_FIELD_NAME, DcStr_Trimmed(JsonKey_Text(key))))
         ApiWriteInner_SuccessText(write,
                                     ApiWriteInner_Address("/groups/", id, "/name", 0, address, sizeof(address)),

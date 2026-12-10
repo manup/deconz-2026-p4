@@ -30,7 +30,6 @@ static int apiWriteLightNameText(const JsonKey *key, char *out, uint32_t cap)
     return JsonParse_String(&json, 0, out, cap);
 }
 
-/* deCONZ v2's invalid value of a name at the light's address, name shown, 200 as it answers it */
 static void apiWriteLightNameInvalid(ApiWrite *write, uint16_t id, DcStr light, DcStr name)
 {
     char shown[API_WRITE_LIGHT_NAME_SHOWN + 1];
@@ -83,8 +82,6 @@ int ApiWriteLightName_Set(ApiWrite *write, uint16_t id, HttpMethod method, DcStr
 
     key = JsonKeys_Find(&write->keys, "name");
 
-    /* deCONZ v2's other keys, a Tuya covering's and powerup, are not served: its answer to a body
-       none of whose keys it takes */
     if (!key)
     {
         ApiWriteInner_Fault(write, 404, API_WRITE_ERR_METHOD_NOT_AVAILABLE, light, "method, ",
@@ -106,7 +103,6 @@ int ApiWriteLightName_Set(ApiWrite *write, uint16_t id, HttpMethod method, DcStr
         return 1;
     }
 
-    /* none: the light's id, as deCONZ v2 names it then */
     if (name.length == 0)
     {
         U_sstream_init(&ss, idText, sizeof(idText));
@@ -124,7 +120,7 @@ int ApiWriteLightName_Set(ApiWrite *write, uint16_t id, HttpMethod method, DcStr
         return 1;
     }
 
-    /* the name as the body wrote it, untrimmed, as deCONZ v2 echoes it */
+    /* the name untrimmed, as deCONZ v2 echoes it */
     ApiWriteInner_SuccessText(write,
                               ApiWriteInner_ObjectAddress(write, "/lights/", id, "/name", 0, successText,
                                                           sizeof(successText)),

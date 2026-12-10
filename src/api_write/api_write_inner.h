@@ -11,25 +11,25 @@
 #ifndef API_WRITE_INNER_H
 #define API_WRITE_INNER_H
 
-/* What the files of api_write share: a write begun, its answers as legacy writes them, a
+/* What the files of api_write share: a write begun, its answers as deCONZ v2 writes them, a
    body's keys and a command's parameters. Not for another module. */
 
 #include "api_write.h"
 
 #define API_WRITE_ID_TEXT_MAX 6           /* an id's decimal text, 65535 at most */
-#define API_WRITE_BRI_MAX 255             /* legacy's highest bri of a body */
-#define API_WRITE_BRI_LEVEL_MAX 254       /* a bri's command at most, legacy's 255 lowered to it */
-#define API_WRITE_GROUP_BRI_MIN 1         /* a group's bri command at least, as legacy's */
-#define API_WRITE_TT_MAX 0xfffe           /* a transitiontime at most, as legacy's */
-#define API_WRITE_CT_MIN_CREDIBLE 500     /* a light's ct minimum below it is believed, as legacy's */
+#define API_WRITE_BRI_MAX 255             /* deCONZ v2's highest bri of a body */
+#define API_WRITE_BRI_LEVEL_MAX 254       /* a bri's command at most, deCONZ v2's 255 lowered to it */
+#define API_WRITE_GROUP_BRI_MIN 1         /* a group's bri command at least, as deCONZ v2's */
+#define API_WRITE_TT_MAX 0xfffe           /* a transitiontime at most, as deCONZ v2's */
+#define API_WRITE_CT_MIN_CREDIBLE 500     /* a light's ct minimum below it is believed, as deCONZ v2's */
 #define API_WRITE_XY_TEXT_MAX 48          /* [x,y], each of a few decimals */
 #define API_WRITE_ITEMS_MAX 2             /* the items one key of a client sets at once: a startup xy's two */
 #define API_WRITE_SAT_MAX 254             /* a sat of a command at most, deCONZ v2's 255 lowered to it */
-#define API_WRITE_GROUP_UID_SHORT 11      /* legacy's two lengths of a group's uniqueid */
+#define API_WRITE_GROUP_UID_SHORT 11      /* deCONZ v2's two lengths of a group's uniqueid */
 #define API_WRITE_GROUP_UID_LONG 14
-#define API_WRITE_BUSY_TEXT "Internal error, 951"   /* legacy's text of ERR_BRIDGE_BUSY in an internal error */
+#define API_WRITE_BUSY_TEXT "Internal error, 951"   /* deCONZ v2's ERR_BRIDGE_BUSY text in an internal error */
 
-/* legacy's errorToMap types */
+/* deCONZ v2's errorToMap types */
 #define API_WRITE_ERR_INVALID_JSON 2
 #define API_WRITE_ERR_RESOURCE_NOT_AVAILABLE 3
 #define API_WRITE_ERR_METHOD_NOT_AVAILABLE 4
@@ -45,7 +45,7 @@
 #define API_WRITE_ERR_DEVICE_GROUP_TABLE_FULL 302
 #define API_WRITE_ERR_NOT_ALLOWED_SENSOR_TYPE 501
 #define API_WRITE_ERR_SENSOR_LIST_FULL 502
-#define API_WRITE_ERR_SCHEDULES_FULL 502      /* p4's, which legacy has not: its sensor list's type */
+#define API_WRITE_ERR_SCHEDULES_FULL 502      /* deCONZ v2 has none: its sensor list's type */
 #define API_WRITE_ERR_RULES_FULL 601
 #define API_WRITE_ERR_CONDITION 607
 #define API_WRITE_ERR_ACTION 608
@@ -53,7 +53,7 @@
 #define API_WRITE_ERR_NOT_CONNECTED 950
 #define API_WRITE_ERR_BRIDGE_BUSY 951
 
-/* The write begun of in: no answer yet, status 200. */
+/* The write begun of in: no answer, status 200. */
 void ApiWriteInner_Begin(ApiWrite *write, const ApiWriteInputs *in);
 
 /* An error at address, its description of part1 to part4 in turn. */
@@ -73,14 +73,14 @@ void ApiWriteInner_SuccessOf(ApiWrite *write, DcStr address, DcStr value, int is
 /* a success whose value is text, written as a JSON string */
 void ApiWriteInner_SuccessText(ApiWrite *write, DcStr address, DcStr text);
 
-/* [{"success": {"id": "<id>"}}]'s entry, as legacy answers what it made or removed. */
+/* [{"success": {"id": "<id>"}}]'s entry, as deCONZ v2 answers what it made or removed. */
 void ApiWriteInner_SuccessId(ApiWrite *write, uint32_t id);
 
 /* A rule's PUT that set no key, and a sensor's state of which none was taken. */
 void ApiWriteInner_NoneSet(ApiWrite *write);
 void ApiWriteInner_NoneTaken(ApiWrite *write);
 
-/* legacy's refusal of a command its queue does not take, internal error (901) "Internal error, 951",
+/* deCONZ v2's refusal of a command its queue does not take, internal error (901) "Internal error, 951",
    status 503: the write answered by it alone, or the answer at index replaced by it. */
 void ApiWriteInner_Busy(ApiWrite *write, DcStr address);
 void ApiWriteInner_BusyAt(ApiWrite *write, uint32_t index);
@@ -88,14 +88,14 @@ void ApiWriteInner_BusyAt(ApiWrite *write, uint32_t index);
 /* address of prefix, id and rest ("/lights/", 5, "/state/on") into out. */
 DcStr ApiWriteInner_Address(const char *prefix, uint32_t id, const char *rest, const char *key, char *out,
                               uint32_t cap);
-/* The same of the object written: its id as the path writes it, an id or a uniqueid, as legacy's
+/* The same of the object written: its id as the path writes it, an id or a uniqueid, as deCONZ v2's
    answers write req.path[3]; id when the write has no path. */
 DcStr ApiWriteInner_ObjectAddress(const ApiWrite *write, const char *prefix, uint32_t id, const char *rest,
                                   const char *key, char *out, uint32_t cap);
 
 int64_t ApiWriteInner_Clamp(int64_t value, int64_t min, int64_t max);
 
-/* A key's number rounded as legacy's toInt or toUInt of a JSON number rounds it, Qt 6's qRound64:
+/* A key's number rounded as deCONZ v2's toInt or toUInt of a JSON number rounds it, Qt 6's qRound64:
    1 and it in *value when that is in min to max; 0 for any other value. */
 int ApiWriteInner_Whole(const JsonKey *key, int64_t min, int64_t max, int64_t *value);
 
@@ -166,10 +166,8 @@ typedef enum ApiWriteSceneCall
     API_WRITE_SCENE_DELETE = 3            /* DELETE …/scenes/<sid> */
 } ApiWriteSceneCall;
 
-/* The writes, each of write->in, begun by ApiWrite_Call. */
-
-/* PUT /lights/<id>/state as legacy's setLightState: the good keys' commands in one
-   request. 0 for no such light. */
+/* PUT /lights/<id>/state as deCONZ v2's setLightState: the good keys' commands in one request; a
+   light not known answered 404 too. */
 int ApiWriteLight_State(ApiWrite *write, uint16_t id, DcStr body);
 
 /* PUT /lights/<id>/state of a window covering, as deCONZ v2's setWindowCoveringState: every key
@@ -191,43 +189,42 @@ int ApiWriteLightName_Set(ApiWrite *write, uint16_t id, HttpMethod method, DcStr
 int ApiWriteLightConfig_Set(ApiWrite *write, uint16_t id, DcStr body);
 
 /* PUT /groups/<id>/action as deCONZ v2's setGroupState: one groupcast, the group's
-   action set. 0 for no such group, or the All group, which p4 does not switch. */
+   action set. 0 for no such group, or the All group. */
 int ApiWriteGroup_Action(ApiWrite *write, uint16_t id, DcStr body);
 
-/* POST /groups as legacy's createGroup: its id. */
+/* POST /groups as deCONZ v2's createGroup: its id. */
 void ApiWriteGroup_Create(ApiWrite *write, DcStr body);
 
-/* PUT /groups/<id> as legacy's setGroupAttributes. 0 for no such group. */
+/* PUT /groups/<id> as deCONZ v2's setGroupAttributes. 0 for no such group. */
 int ApiWriteGroup_Set(ApiWrite *write, uint16_t id, DcStr body);
 
-/* DELETE /groups/<id> as legacy's deleteGroup: its lights removed from it. 0 for no such group,
-   legacy's All group among them. */
+/* DELETE /groups/<id> as deCONZ v2's deleteGroup: its lights removed from it. 0 for no such group,
+   deCONZ v2's All group among them. */
 int ApiWriteGroup_Delete(ApiWrite *write, uint16_t id);
 
-/* POST /groups/<id>/scenes as legacy's createScene: its id. 0 for no such group. */
+/* POST /groups/<id>/scenes as deCONZ v2's createScene: its id. 0 for no such group. */
 int ApiWriteScene_Create(ApiWrite *write, uint16_t id, DcStr body);
 
 /* The scene of route, its id, or for a recall next or prev, named, stored, recalled or
-   deleted as legacy's. 0 for no such group or scene. */
+   deleted as deCONZ v2's. 0 for no such group or scene. */
 int ApiWriteScene_Write(ApiWrite *write, const ApiRoute *route, ApiWriteSceneCall call, DcStr body);
 
-/* POST /rules as legacy's createRule, owner the key that makes it: its id. */
+/* POST /rules as deCONZ v2's createRule, owner the key that makes it: its id. */
 void ApiWriteRule_Create(ApiWrite *write, DcStr owner, DcStr body);
 
-/* PUT /rules/<id> as legacy's updateRule. 0 for no such rule. */
+/* PUT /rules/<id> as deCONZ v2's updateRule. 0 for no such rule. */
 int ApiWriteRule_Set(ApiWrite *write, uint16_t id, DcStr body);
 
 /* DELETE /rules/<id>: its id. 0 for no such rule. */
 int ApiWriteRule_Delete(ApiWrite *write, uint16_t id);
 
-/* POST /schedules as legacy's createSchedule: its id, or its refusal. */
+/* POST /schedules as deCONZ v2's createSchedule: its id, or its refusal. */
 void ApiWriteSchedule_Create(ApiWrite *write, DcStr body);
 
-/* PUT /schedules/<id> as legacy's setScheduleAttributes. 0 for no such
-   schedule. */
+/* PUT /schedules/<id> as deCONZ v2's setScheduleAttributes. 0 for no such schedule. */
 int ApiWriteSchedule_Set(ApiWrite *write, uint16_t id, DcStr body);
 
-/* DELETE /schedules/<id>: legacy's success of "/schedules/<id> deleted.". 0 for no such schedule. */
+/* DELETE /schedules/<id>: deCONZ v2's success of "/schedules/<id> deleted.". 0 for no such schedule. */
 int ApiWriteSchedule_Delete(ApiWrite *write, uint16_t id);
 
 /* POST /resourcelinks as deCONZ v2's createResourcelinks, owner the key that makes it: its id. */
@@ -240,29 +237,29 @@ int ApiWriteResourceLink_Set(ApiWrite *write, uint16_t id, DcStr body);
    link. */
 int ApiWriteResourceLink_Delete(ApiWrite *write, uint16_t id);
 
-/* PUT /config's permitjoin and unlock as legacy's putConfig takes them. */
+/* PUT /config's permitjoin and unlock as deCONZ v2's putConfig takes them. */
 void ApiWriteConfig_Put(ApiWrite *write, DcStr body);
 
-/* PUT /sensors/<id>/config as legacy's changeSensorConfig: each key its success or
-   its error. 0 for no such sensor. */
+/* PUT /sensors/<id>/config as deCONZ v2's changeSensorConfig: each key its success or its error. 0
+   for no such sensor. */
 int ApiWriteSensor_Config(ApiWrite *write, uint16_t id, DcStr body);
 
-/* PUT /sensors/<id> as legacy's changeSensor. 0 for no such sensor. */
+/* PUT /sensors/<id> as deCONZ v2's changeSensor. 0 for no such sensor. */
 int ApiWriteSensor_Set(ApiWrite *write, uint16_t id, DcStr body);
 
-/* PUT /sensors/<id>/state as legacy's changeSensorState. 0 for no such sensor. */
+/* PUT /sensors/<id>/state as deCONZ v2's changeSensorState. 0 for no such sensor. */
 int ApiWriteSensor_State(ApiWrite *write, uint16_t id, DcStr body);
 
-/* POST /sensors as legacy's createSensor, a CLIP sensor made, or of a body of no key its
+/* POST /sensors as deCONZ v2's createSensor, a CLIP sensor made, or of a body of no key its
    searchNewSensors. */
 void ApiWriteSensor_Create(ApiWrite *write, DcStr body);
 
-/* DELETE /sensors/<id> as legacy's deleteSensor. 0 for no such sensor. */
+/* DELETE /sensors/<id> as deCONZ v2's deleteSensor. 0 for no such sensor. */
 int ApiWriteSensor_Delete(ApiWrite *write, uint16_t id, DcStr body);
 
-/* deCONZ v2's /alarmsystems writes of system 1, each answering itself for another id, as
-   rest_alarmsystems.cpp does, its code never in an answer: PUT /alarmsystems/<id> (its name), its
-   config, an op of its four, a device put or deleted. Always 1. */
+/* deCONZ v2's /alarmsystems writes of system 1, each answering itself for another id, its code never
+   in an answer: PUT /alarmsystems/<id> (its name), its config, an op of its four, a device put or
+   deleted. Always 1. */
 int ApiWriteAlarm_Set(ApiWrite *write, const ApiRoute *route, DcStr body);
 int ApiWriteAlarm_Config(ApiWrite *write, const ApiRoute *route, DcStr body);
 int ApiWriteAlarm_Arm(ApiWrite *write, const ApiRoute *route, DcStr body);

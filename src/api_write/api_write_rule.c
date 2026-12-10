@@ -14,8 +14,7 @@
 #include "u_sstream_ex.h"
 #include "api_write_inner.h"
 
-
-/* a list's JSON as legacy writes it into text; 0 when it does not fit */
+/* a list's JSON as deCONZ v2 writes it into text; 0 when it does not fit */
 static int apiWriteRuleList(JsonParse *json, JsonParseRef list, char *text, DcStr *out)
 {
     JsonWrite write;
@@ -24,7 +23,6 @@ static int apiWriteRuleList(JsonParse *json, JsonParseRef list, char *text, DcSt
     return JsonCanon_Write(json, list, 0, 0, &write) == DC_OK && JsonWrite_Finish(&write, out) == DC_OK;
 }
 
-/* a value's JSON as the call wrote it into raw */
 static void apiWriteRuleRaw(JsonParse *json, JsonParseRef ref, char *raw, uint32_t *length)
 {
     DcStr extent = JsonParse_Extent(json, ref);
@@ -38,7 +36,7 @@ static void apiWriteRuleRaw(JsonParse *json, JsonParseRef ref, char *raw, uint32
     }
 }
 
-/* the first condition or action refused, as legacy's errorToMap names it; 1 when none is */
+/* the first condition or action refused, as deCONZ v2's errorToMap names it; 1 when none is */
 static int apiWriteRuleCheck(const Rules *rules, JsonParse *json, JsonParseRef actions, JsonParseRef conditions,
                                ApiWrite *write)
 {
@@ -153,7 +151,7 @@ static int apiWriteRuleStatus(JsonParse *json, ApiWriteRuleBody *out, ApiWrite *
 
     ref = JsonParse_Member(json, 0, "periodic");
 
-    /* legacy's misspelt parameter */
+    /* deCONZ v2's misspelt parameter */
     if (ref != JSON_PARSE_NONE && !JsonParse_Long(json, ref, &periodic))
     {
         ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, DC_STR("/rules/periodic"), "invalid value, ",
@@ -178,7 +176,7 @@ static int apiWriteRuleName(JsonParse *json, JsonParseRef ref, ApiWriteRuleBody 
     return 1;
 }
 
-/* the lists as legacy writes them into out; 0 when one does not fit */
+/* the lists as deCONZ v2 writes them into out; 0 when one does not fit */
 static int apiWriteRuleLists(JsonParse *json, JsonParseRef conditions, JsonParseRef actions, ApiWriteRuleBody *out)
 {
     if (conditions != JSON_PARSE_NONE && !apiWriteRuleList(json, conditions, out->conditions, &out->input.conditions))
@@ -207,7 +205,7 @@ static int apiWriteRuleReadMake(const Rules *rules, DcStr body, ApiWriteRuleBody
     conditions = JsonParse_Member(&json, 0, "conditions");
     actions = JsonParse_Member(&json, 0, "actions");
 
-    /* legacy's first errors, in its order */
+    /* deCONZ v2's first errors, in its order */
     if (JsonParse_Member(&json, 0, "name") == JSON_PARSE_NONE)
     {
         ApiWriteInner_Fault(write, 400, API_WRITE_ERR_MISSING_PARAMETER, DC_STR("/rules/name"),
@@ -266,7 +264,7 @@ static int apiWriteRuleReadSet(const Rules *rules, uint16_t id, DcStr body, ApiW
         return 0;
     }
 
-    /* a key legacy has not: not available */
+    /* a key deCONZ v2 has not: not available */
     for (name = JsonParse_NextMember(&json, 0, JSON_PARSE_NONE, &value); name != JSON_PARSE_NONE;
          name = JsonParse_NextMember(&json, 0, name, &value))
     {
@@ -310,14 +308,13 @@ static int apiWriteRuleReadSet(const Rules *rules, uint16_t id, DcStr body, ApiW
         return 0;
     }
 
-    /* legacy's: a PUT without status enables the rule */
+    /* a PUT without status enables the rule, as deCONZ v2's */
     out->input.isEnabled = !out->input.hasStatus || out->input.isEnabled;
     out->input.hasStatus = 1;
     return 1;
 }
 
-/* the PUT's success, as legacy's: one holding each key's value as given, in the order of actions,
-   conditions, name and status; periodic none */
+/* the PUT's one success holding each key's value as given; periodic none */
 static void apiWriteRuleSetAnswer(ApiWrite *write, uint16_t id, const ApiWriteRuleBody *body)
 {
     static const char *const keys[] = { "/actions", "/conditions", "/name", "/status" };
@@ -354,7 +351,6 @@ void ApiWriteRule_Create(ApiWrite *write, DcStr owner, DcStr body)
     if (!apiWriteRuleReadMake(in->state.rules, body, &write->rule, write))
         return;
 
-    /* its owner the key of the call that makes it, as legacy's */
     id = sink->makeRule(&write->rule.input, owner);
 
     if (id == 0)

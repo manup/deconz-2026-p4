@@ -14,7 +14,6 @@
 #include "zcl_spec.h"
 #include "api_write_inner.h"
 
-/* "/alarmsystems/1" and rest after it */
 static DcStr apiWriteAlarmAt(const char *rest, const char *key, char *out, uint32_t cap)
 {
     return ApiWriteInner_Address("/alarmsystems/", ALARM_ID, rest, key, out, cap);
@@ -57,7 +56,6 @@ static int apiWriteAlarmBody(ApiWrite *write, DcStr body)
     return 0;
 }
 
-/* deCONZ v2's errParameterNotAvailable of key */
 static void apiWriteAlarmNotAvailable(ApiWrite *write, const char *rest, const char *key)
 {
     char address[API_WRITE_ADDRESS_MAX];
@@ -155,14 +153,12 @@ static int apiWriteAlarmConfigKey(ApiWrite *write, const JsonKey *key)
         if (DcStr_Utf16Length(code) >= ALARM_CODE_MIN && DcStr_Utf16Length(code) <= ALARM_CODE_MAX)
             return 1;
 
-        /* the code is left out of the answer, where deCONZ v2 repeats it */
         ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE,
                             apiWriteAlarmAt("/config", "code0", address, sizeof(address)),
                             "invalid value for parameter, code0", "", "", "");
         return 0;
     }
 
-    /* armmode, configured and alarmsystemid not written, as deCONZ v2 refuses the first two */
     if (apiWriteAlarmDelay(key->name) == ALARM_DELAY_COUNT)
     {
         apiWriteAlarmNotAvailable(write, "/config", key->name);
@@ -190,8 +186,7 @@ int ApiWriteAlarm_Config(ApiWrite *write, const ApiRoute *route, DcStr body)
     if (apiWriteAlarmIsNone(write, route) || !apiWriteAlarmBody(write, body))
         return 1;
 
-    /* every key checked, then the code hashed, before any is set, where deCONZ v2 sets those
-       before a fault */
+    /* every key checked, then the code hashed, before any is set */
     for (i = 0; i < write->keys.count; i++)
     {
         if (!apiWriteAlarmConfigKey(write, &write->keys.keys[i]))
@@ -258,7 +253,6 @@ int ApiWriteAlarm_Arm(ApiWrite *write, const ApiRoute *route, DcStr body)
         return 1;
     }
 
-    /* the code is left out of the answer, where deCONZ v2 repeats it */
     if (write->in->sink->armAlarm(mode, apiWriteAlarmText(key, text, sizeof(text))) != ALARM_REFUSED_NONE)
     {
         ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, apiWriteAlarmAt("", "code0", address, sizeof(address)),
@@ -303,8 +297,7 @@ static void apiWriteAlarmDeviceFault(ApiWrite *write, const ApiRoute *route, uin
     ApiWriteInner_Fault(write, status, type, DC_STR("/alarmsystems/1"), text, "", "", "");
 }
 
-/* the sensor or the light of the route's uniqueid, a device's, as deCONZ v2's getSensorNodeForUniqueId
-   and getLightNodeForId find it; 0 for none */
+/* the sensor or the light of the route's uniqueid, a device's; 0 for none */
 static int apiWriteAlarmObject(const ApiWrite *write, const ApiRoute *route, ModelRestObject *out, int *isSensor)
 {
     const Model *model = write->in->state.model;
@@ -370,9 +363,8 @@ static uint32_t apiWriteAlarmMask(DcStr mask)
     return flags;
 }
 
-/* PUT …/device/<uniqueid>, as deCONZ v2's putAlarmSystemDevice: a keypad of IAS ACE by its body or
-   none, any other device by its arm mask. Its trigger is neither kept nor, in effect, checked: deCONZ
-   v2 refuses a device without one only when it has no flags, which an arm mask has given it. */
+/* PUT …/device/<uniqueid>: a keypad of IAS ACE by its body or none, any other device by its arm
+   mask; its trigger neither kept nor checked. */
 static void apiWriteAlarmPut(ApiWrite *write, const ApiRoute *route, DcStr body)
 {
     const JsonKey *mask;
@@ -393,8 +385,7 @@ static void apiWriteAlarmPut(ApiWrite *write, const ApiRoute *route, DcStr body)
 
     write->keys.count = 0;
 
-    /* any JSON, as deCONZ v2's Json::parse takes it, its keys an object's, none for any other or an
-       empty one: a keypad's body */
+    /* any JSON, its keys an object's, none for any other or an empty one: a keypad's body */
     if (JsonParse_Document(&json, body.text, body.length, write->tokens, API_WRITE_TOKENS) != DC_OK ||
         (JsonParse_IsObject(&json, 0) && JsonKeys_Read(&json, 0, &write->keys) != DC_OK))
     {

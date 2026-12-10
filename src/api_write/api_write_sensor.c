@@ -14,10 +14,9 @@
 #include "u_sstream_ex.h"
 #include "api_write_inner.h"
 
-#define API_WRITE_SENSOR_NAME_MAX 32      /* legacy's longest name of a sensor */
+#define API_WRITE_SENSOR_NAME_MAX 32      /* deCONZ v2's longest name of a sensor */
 #define API_WRITE_SENSOR_KEY_MAX (JSON_KEY_NAME_MAX + 8)
 
-/* "/sensors/<id>/<a><b>" into out, the id as the path writes it */
 static DcStr apiWriteSensorAddress(const ApiWrite *write, const char *a, const char *b, char *out,
                                      uint32_t cap)
 {
@@ -37,7 +36,6 @@ static DcStr apiWriteSensorAddress(const ApiWrite *write, const char *a, const c
     return DcStr_Make(out, U_sstream_pos(&ss));
 }
 
-/* One error: type at "/sensors/<id>/<prefix><key>", its description legacy's. */
 static void apiWriteSensorError(ApiWrite *write, uint32_t type, const char *prefix, const JsonKey *key)
 {
     char address[API_WRITE_ADDRESS_MAX];
@@ -55,7 +53,6 @@ static void apiWriteSensorError(ApiWrite *write, uint32_t type, const char *pref
         ApiWriteInner_Error(write, type, at, API_WRITE_BUSY_TEXT, "", "", "");
 }
 
-/* One error alone, 400. */
 static void apiWriteSensorFault(ApiWrite *write, uint32_t type, const char *prefix, const JsonKey *key)
 {
     write->answerCount = 0;
@@ -63,7 +60,6 @@ static void apiWriteSensorFault(ApiWrite *write, uint32_t type, const char *pref
     apiWriteSensorError(write, type, prefix, key);
 }
 
-/* key's value as JSON, as the body wrote it in kind */
 static DcStr apiWriteSensorValueJson(const JsonKey *key, char *out, uint32_t cap)
 {
     JsonWrite json;
@@ -86,7 +82,6 @@ static DcStr apiWriteSensorValueJson(const JsonKey *key, char *out, uint32_t cap
     return written;
 }
 
-/* One success: {"/sensors/<id>/<prefix><key>": its value as written}, joined into the one before. */
 static void apiWriteSensorSuccess(ApiWrite *write, const char *prefix, const JsonKey *key, int isAlso)
 {
     char address[API_WRITE_ADDRESS_MAX];
@@ -99,7 +94,8 @@ static void apiWriteSensorSuccess(ApiWrite *write, const char *prefix, const Jso
 static const ModelItem *apiWriteSensorItem(const ApiWrite *write, const char *name)
 {
     return Model_ObjectItem(write->in->state.model, &write->object, name);
-}/* key's value as the model takes it: 0 for a list, an object or null. */
+}
+
 static int apiWriteSensorValue(const JsonKey *key, ModelValue *out)
 {
     Dc_memset(out, 0, sizeof(*out));
@@ -155,7 +151,6 @@ static void apiWriteSensorLock(ApiWrite *write, const JsonKey *key)
         apiWriteSensorError(write, API_WRITE_ERR_ACTION, "config/", key);
 }
 
-/* One config key, its success or error. */
 static void apiWriteSensorConfigKey(ApiWrite *write, const JsonKey *key)
 {
     const ApiWriteSink *sink = write->in->sink;
@@ -221,8 +216,8 @@ static void apiWriteSensorConfigKey(ApiWrite *write, const JsonKey *key)
                             key->name, key->text, key->name);
 }
 
-/* a delete's success, its id as the path writes it, as legacy's req.path[3]: a sensor found by
-   it, so its text is an id or a uniqueid, nothing JSON escapes */
+/* a delete's success, its id as the path writes it: a sensor found by it, so its text is an id or
+   a uniqueid, nothing JSON escapes */
 static void apiWriteSensorSuccessId(ApiWrite *write, uint16_t id)
 {
     char text[API_WRITE_ADDRESS_MAX];
@@ -247,7 +242,7 @@ static int apiWriteSensorFind(ApiWrite *write, uint16_t id)
     write->id = id;
     return Model_SensorOf(write->in->state.model, id, &write->object);
 }
-/* legacy's invalid JSON (2) at the call's address, 400 */
+
 static void apiWriteSensorInvalidJson(ApiWrite *write, const char *part)
 {
     char address[API_WRITE_ADDRESS_MAX];
@@ -276,7 +271,7 @@ int ApiWriteSensor_Config(ApiWrite *write, uint16_t id, DcStr body)
     return 1;
 }
 
-/* PUT /sensors/<id>'s keys checked first, the first fault answered alone: a name of legacy's
+/* PUT /sensors/<id>'s keys checked first, the first fault answered alone: a name of deCONZ v2's
    length and config; mode and an attribute the sensor has not modifiable, any other not
    available. 1, its config in *config, or 0 */
 static int apiWriteSensorSetChecked(ApiWrite *write, const JsonKey **config)
@@ -320,7 +315,6 @@ static int apiWriteSensorSetChecked(ApiWrite *write, const JsonKey **config)
     return 1;
 }
 
-/* the sensor of id named as the body says, its success or its error */
 static void apiWriteSensorNamed(ApiWrite *write, uint16_t id)
 {
     const ApiWriteSink *sink = write->in->sink;
@@ -359,7 +353,6 @@ int ApiWriteSensor_Set(ApiWrite *write, uint16_t id, DcStr body)
 
     apiWriteSensorNamed(write, id);
 
-    /* config's keys, as PUT …/config takes them */
     if (config && JsonKeys_Parse(config->raw, &write->inner) == DC_OK)
     {
         for (i = 0; i < write->inner.count; i++)
@@ -414,7 +407,7 @@ static int apiWriteSensorStateChecked(ApiWrite *write)
 }
 
 /* the state keys set, of a virtual sensor each, of a device's buttonevent: one success holding each
-   set, as legacy writes it; the count set */
+   set, as deCONZ v2 writes it; the count set */
 static uint32_t apiWriteSensorStateSet(ApiWrite *write, uint16_t id)
 {
     const ApiWriteSink *sink = write->in->sink;
@@ -460,14 +453,13 @@ int ApiWriteSensor_State(ApiWrite *write, uint16_t id, DcStr body)
     if (!apiWriteSensorStateChecked(write))
         return 1;
 
-    /* none set: legacy's empty object */
     if (apiWriteSensorStateSet(write, id) == 0)
         ApiWriteInner_NoneTaken(write);
 
     return 1;
 }
 
-/* legacy's createSensor's: the keys a body may have, which of them are required, and the state
+/* deCONZ v2's createSensor's: the keys a body may have, which of them are required, and the state
    and config keys a new sensor takes */
 static const char *const s_createKeys[] = { "config", "manufacturername", "modelid", "name", "recycle", "state",
                                             "swversion", "type", "uniqueid" };
@@ -493,7 +485,7 @@ static int apiWriteSensorIsOneOf(const char *name, const char *const *names, uin
     return 0;
 }
 
-/* A new sensor's state or config keys checked against legacy's and the type's items: 0 and the
+/* A new sensor's state or config keys checked against deCONZ v2's and the type's items: 0 and the
    fault when one is refused. */
 static int apiWriteSensorCheckKeys(ApiWrite *write, const ModelVirtualSpec *spec, const char *prefix,
                                      const char *const *allowed, uint32_t allowedCount)
@@ -584,8 +576,6 @@ static int apiWriteSensorInner(ApiWrite *write, const char *key, int *has)
     return !inner || JsonKeys_Parse(inner->raw, &write->inner) == DC_OK;
 }
 
-
-/* the search of legacy's searchNewSensors: joining opened, its answer */
 static void apiWriteSensorSearch(ApiWrite *write)
 {
     char duration[16];
@@ -604,7 +594,7 @@ static void apiWriteSensorSearch(ApiWrite *write)
     ApiWriteInner_Success(write, DC_STR("/sensors/duration"), DcStr_Make(duration, U_sstream_pos(&ss)), 1);
 }
 
-/* a new sensor's keys: those required, none legacy's createSensor has not, a CLIP type the model
+/* a new sensor's keys: those required, none deCONZ v2's createSensor has not, a CLIP type the model
    knows and a uniqueid no sensor has; its type's spec, or 0 and the fault */
 static const ModelVirtualSpec *apiWriteSensorNewSpec(ApiWrite *write)
 {
@@ -712,7 +702,7 @@ void ApiWriteSensor_Create(ApiWrite *write, DcStr body)
 
     status = JsonKeys_Parse(body, &write->keys);
 
-    /* legacy searches when the body is no object of a key, whatever it is; a sensor of one */
+    /* a body that is no object of a key searches, whatever it is; one of a key makes a sensor */
     if (status == DC_ERR_INVALID)
     {
         apiWriteSensorSearch(write);
@@ -765,7 +755,6 @@ int ApiWriteSensor_Delete(ApiWrite *write, uint16_t id, DcStr body)
     if (!apiWriteSensorFind(write, id))
         return 0;
 
-    /* the body checked before anything is deleted, where legacy deletes first */
     if (DcStr_Trimmed(body).length > 0 && JsonKeys_Parse(body, &write->keys) == DC_OK)
         reset = JsonKeys_Find(&write->keys, "reset");
 

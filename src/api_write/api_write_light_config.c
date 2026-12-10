@@ -102,8 +102,6 @@ static DcStr apiWriteLightConfigAddress(const ApiWrite *write, uint16_t id, cons
     return ApiWriteInner_ObjectAddress(write, "/lights/", id, "/config", path, out, cap);
 }
 
-/* a key's error of verdict, deCONZ v2's: an invalid value of a key just below color names its
-   parameter color/<key> */
 static void apiWriteLightConfigError(ApiWrite *write, uint16_t id, ApiWriteItemVerdict verdict, const char *path,
                                      const JsonKey *key)
 {
@@ -121,7 +119,6 @@ static void apiWriteLightConfigError(ApiWrite *write, uint16_t id, ApiWriteItemV
                             key->name, key->text, parameter);
 }
 
-/* groups, deCONZ v2's: not modifiable, and then its success all the same */
 static void apiWriteLightConfigGroups(ApiWrite *write, uint16_t id, const JsonKey *key)
 {
     char address[API_WRITE_ADDRESS_MAX];
@@ -132,7 +129,6 @@ static void apiWriteLightConfigGroups(ApiWrite *write, uint16_t id, const JsonKe
     ApiWriteInner_Success(write, at, key->raw, 0);
 }
 
-/* the item "config/<path><suffix>" into out */
 static void apiWriteLightConfigItemName(const char *path, const char *suffix, char *out, uint32_t cap)
 {
     U_SStream ss;
@@ -164,7 +160,6 @@ static int apiWriteLightConfigHas(const ApiWrite *write, const ApiWriteLightConf
     return Model_ObjectItem(model, &write->object, name) != 0;
 }
 
-/* the leaf's one item, "config/<path>" and suffix, set to value */
 static void apiWriteLightConfigTarget(ApiWriteLightConfigValue *out, const char *path, const char *suffix, JsValue value)
 {
     apiWriteLightConfigItemName(path, suffix, out->names[out->count], API_WRITE_LIGHT_CONFIG_NAME_MAX);
@@ -173,7 +168,6 @@ static void apiWriteLightConfigTarget(ApiWriteLightConfigValue *out, const char 
     out->count++;
 }
 
-/* a number set to value, echoed as it, as deCONZ v2 echoes a level it took */
 static void apiWriteLightConfigNumber(ApiWriteLightConfigValue *out, const char *path, int64_t value)
 {
     U_SStream ss;
@@ -189,7 +183,6 @@ static int apiWriteLightConfigIsPrevious(const JsonKey *key)
     return key->value == JSON_KEY_STRING && Dc_streq(key->text, "previous");
 }
 
-/* a ct within the light's range, as deCONZ v2 clamps a startup ct */
 static int64_t apiWriteLightConfigCt(const ApiWrite *write, int64_t ct)
 {
     const Model *model = write->in->state.model;
@@ -236,7 +229,6 @@ static int apiWriteLightConfigXy(ApiWriteLightConfigValue *out, const JsonKey *k
     return 1;
 }
 
-/* a startup that is "previous": all ones in each of its items */
 static void apiWriteLightConfigPrevious(ApiWriteLightConfigValue *out, const ApiWriteLightConfigLeaf *leaf)
 {
     if (leaf->kind == API_WRITE_LIGHT_CONFIG_XY_STARTUP)
@@ -254,7 +246,6 @@ static void apiWriteLightConfigPrevious(ApiWriteLightConfigValue *out, const Api
     }
 }
 
-/* 1 for a startup's kind, which "previous" sets to all ones */
 static int apiWriteLightConfigTakesPrevious(uint8_t kind)
 {
     return kind == API_WRITE_LIGHT_CONFIG_LEVEL_STARTUP || kind == API_WRITE_LIGHT_CONFIG_ON_STARTUP ||
@@ -310,7 +301,6 @@ static int apiWriteLightConfigValue(const ApiWrite *write, const JsonKey *key, c
     return 1;
 }
 
-/* one leaf: its success, or deCONZ v2's error of it, the item asked of first as deCONZ v2's paramOk */
 static void apiWriteLightConfigSetLeaf(ApiWrite *write, uint16_t id, const JsonKey *key, const char *path,
                                     const ApiWriteLightConfigLeaf *leaf)
 {
@@ -330,7 +320,7 @@ static void apiWriteLightConfigSetLeaf(ApiWrite *write, uint16_t id, const JsonK
         return;
     }
 
-    /* a hidden item too, as deCONZ v2's lightNode->item() takes one */
+    /* a hidden item too */
     verdict = ApiWriteInner_SetObjectItems(write, value.targets, value.count, 1);
 
     if (verdict != API_WRITE_ITEM_SET)
@@ -345,13 +335,11 @@ static void apiWriteLightConfigSetLeaf(ApiWrite *write, uint16_t id, const JsonK
 static void apiWriteLightConfigKeys(ApiWrite *write, uint16_t id, JsonParse *json, const JsonKeys *keys,
                                     const char *prefix);
 
-/* 1 for a key name with a slash, a path of its own */
 static int apiWriteLightConfigIsNested(const char *name)
 {
     return DcStr_Contains(DcStr_Bounded(name, JSON_KEY_NAME_MAX), DC_STR("/"));
 }
 
-/* the object of key at path, its keys below it; deCONZ v2's invalid value when it is none */
 static void apiWriteLightConfigObject(ApiWrite *write, uint16_t id, JsonParse *json, const JsonKey *key,
                                       const char *path)
 {
@@ -371,8 +359,6 @@ static void apiWriteLightConfigObject(ApiWrite *write, uint16_t id, JsonParse *j
     apiWriteLightConfigKeys(write, id, json, &inner, prefix);
 }
 
-/* the keys of an object below prefix, in a QMap's order: each a leaf, an object of leaves, or
-   deCONZ v2's error; a name with a slash none, as deCONZ v2 compares each name whole */
 static void apiWriteLightConfigKeys(ApiWrite *write, uint16_t id, JsonParse *json, const JsonKeys *keys,
                                     const char *prefix)
 {

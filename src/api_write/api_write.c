@@ -230,7 +230,6 @@ int ApiWriteInner_Whole(const JsonKey *key, int64_t min, int64_t max, int64_t *v
     if (key->value != JSON_KEY_NUMBER)
         return 0;
 
-    /* a half away from zero, as Qt 6's qRound64 on every target */
     rounded = Pl_Floor(key->number + 0.5);
 
     if (key->number < 0.0)
@@ -316,7 +315,6 @@ DcStr ApiWrite_AnswerValue(const ApiWriteAnswer *answer)
     return DcStr_Bounded(answer->text, sizeof(answer->text));
 }
 
-/* a target's value as the model holds one a client set */
 static void apiWriteModelValue(const JsValue *value, ModelValue *out)
 {
     Dc_memset(out, 0, sizeof(*out));
@@ -334,7 +332,6 @@ static void apiWriteModelValue(const JsValue *value, ModelValue *out)
     }
 }
 
-/* a request's refusal as a client is told it */
 static ApiWriteItemVerdict apiWriteRefusalVerdict(DeviceRefusal refusal)
 {
     if (refusal == DEVICE_REFUSED_INVALID_VALUE)

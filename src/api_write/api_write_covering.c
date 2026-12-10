@@ -14,7 +14,6 @@
 #define API_WRITE_COVERING_PERCENT_MAX 100
 #define API_WRITE_COVERING_LEVEL_MAX 254    /* a bri or sat taken as a percent of it */
 
-/* a covering's keys, read and checked */
 typedef struct ApiWriteCoveringKeys
 {
     int hasStop;
@@ -130,7 +129,7 @@ static int apiWriteCoveringValue(const JsonKey *key, ApiWriteCoveringKeys *out)
     return 1;
 }
 
-/* every key checked, each fault listed at the state's address, as deCONZ v2's: 1 when none is */
+/* every key checked, each fault listed at the state's address: 1 when none is */
 static int apiWriteCoveringKeys(ApiWrite *write, DcStr state, ApiWriteCoveringKeys *out)
 {
     const ModelItem *item;
@@ -164,8 +163,6 @@ static int apiWriteCoveringKeys(ApiWrite *write, DcStr state, ApiWriteCoveringKe
     return 0;
 }
 
-/* The commands in deCONZ v2's order, one of stop, lift and open, then tilt and alert, and their
-   successes at the keys they come to. */
 static void apiWriteCoveringCommands(ApiWrite *write, uint16_t id, const ApiWriteCoveringKeys *keys)
 {
     char address[API_WRITE_ADDRESS_MAX];

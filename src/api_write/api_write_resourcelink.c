@@ -183,7 +183,7 @@ static int apiWriteResourceLinkRead(ApiWrite *write, DcStr body, DcStr at, int i
         return 0;
     }
 
-    /* more keys than the reader holds, or a name too long, as invalid JSON as every write of p4's */
+    /* more keys than the reader holds, or a name too long: invalid JSON */
     if (status == DC_OK && JsonParse_IsObject(&json, 0))
         status = JsonKeys_Read(&json, 0, &write->keys);
 
@@ -262,7 +262,6 @@ int ApiWriteResourceLink_Set(ApiWrite *write, uint16_t id, DcStr body)
     DcStr at;
     uint32_t i;
 
-    /* an unknown link before its body, as deCONZ v2 */
     if (!ModelResourceLinks_Find(&write->in->state.model->resourceLinks, id))
         return 0;
 
@@ -302,7 +301,6 @@ int ApiWriteResourceLink_Delete(ApiWrite *write, uint16_t id)
     if (!sink->deleteResourceLink(id))
         return 0;
 
-    /* deCONZ v2's success of a text alone */
     U_sstream_init(&ss, text, sizeof(text));
     U_sstream_put_str(&ss, "/resourcelinks/");
     U_sstream_put_ulonglong(&ss, id);

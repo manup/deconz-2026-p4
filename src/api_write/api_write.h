@@ -12,7 +12,7 @@
 #define API_WRITE_H
 
 /* What a call of the REST API does, for a client and for a rule's or a schedule's action alike:
-   every write but /devices', as legacy makes it, its effects through a sink and its answers given
+   every write but /devices', as deCONZ v2 makes it, its effects through a sink and its answers given
    back. Pure. */
 
 #include <stdint.h>
@@ -33,24 +33,22 @@
 #define API_WRITE_PARAMS_MAX (API_WRITE_COMMANDS_MAX * 2)   /* their parameters: xy's three the most */
 #define API_WRITE_TOKENS 256         /* a body read whole: a rule's conditions and actions, a list of ids */
 #define API_WRITE_NUMBER_MAX 352     /* a double in fixed notation, its longest */
-#define API_WRITE_SEARCH_S 60        /* legacy's gwNetworkOpenDuration: a search's joining */
+#define API_WRITE_SEARCH_S 60        /* deCONZ v2's gwNetworkOpenDuration: a search's joining */
 
-/* What one answer of a write tells. */
 typedef enum ApiWriteAnswerKind
 {
     API_WRITE_ANSWER_SUCCESS = 0,   /* a key set, its address and value; of no address, its value alone */
-    API_WRITE_ANSWER_ALSO,          /* a key set of the same change as the success before it, which legacy
-                                         tells in that one */
+    API_WRITE_ANSWER_ALSO,          /* a key set of the same change as the success before it, which
+                                       deCONZ v2 tells in that one */
     API_WRITE_ANSWER_ERROR,         /* a key or the write refused, its type and description */
-    API_WRITE_ANSWER_NONE_SET,      /* a rule's PUT that set no key: legacy's success of none */
-    API_WRITE_ANSWER_NONE_TAKEN     /* a sensor's state of which no key was set: legacy's empty entry */
+    API_WRITE_ANSWER_NONE_SET,      /* a rule's PUT that set no key: deCONZ v2's success of none */
+    API_WRITE_ANSWER_NONE_TAKEN     /* a sensor's state of which no key was set: deCONZ v2's empty entry */
 } ApiWriteAnswerKind;
 
-/* One answer of a write, in legacy's order. */
 typedef struct ApiWriteAnswer
 {
     uint8_t kind;                           /* ApiWriteAnswerKind */
-    uint32_t type;                          /* an error's, as legacy's errorToMap names it */
+    uint32_t type;                          /* an error's, as deCONZ v2's errorToMap names it */
     char address[API_WRITE_ADDRESS_MAX];  /* empty for a success of its value alone */
     char text[API_WRITE_TEXT_MAX];        /* an error's description; a success's value as JSON */
     DcStr valueView;                        /* a success's value held in the write or the body, in
@@ -59,7 +57,7 @@ typedef struct ApiWriteAnswer
 
 #define API_WRITE_RULE_RAW_MAX 400        /* a rule's name or status as the call wrote it */
 
-/* A rule call's body read: the rule it gives, its lists as legacy writes them, and a PUT's name and
+/* A rule call's body read: the rule it gives, its lists as deCONZ v2 writes them, and a PUT's name and
    status as written, of its success. */
 typedef struct ApiWriteRuleBody
 {
@@ -126,7 +124,7 @@ typedef struct ApiWriteSink
     DcStatus (*permitJoin)(uint8_t seconds);
     /* keys made from any host for seconds */
     void (*unlock)(uint32_t seconds);
-    /* joining opened for a search of seconds, as legacy's searchNewSensors */
+    /* joining opened for a search of seconds, as deCONZ v2's searchNewSensors */
     DcStatus (*search)(uint8_t seconds);
     /* a rule made: its id, 0 when refused */
     uint16_t (*makeRule)(const RuleInput *input, DcStr owner);
@@ -142,8 +140,8 @@ typedef struct ApiWriteSink
                                  ModelResourceLinkRefusal *refusal);
     ModelResourceLinkRefusal (*setResourceLink)(uint16_t id, const ModelResourceLinkInput *input);
     int (*deleteResourceLink)(uint16_t id);
-    /* the alarm system's calls (alarm.h): its name, 0 when refused; a delay; its code; a mode by its
-       code; a device put or removed by its IEEE address, 0 for none */
+    /* the alarm system's calls: its name, 0 when refused; a delay; its code; a mode by its code; a
+       device put or removed by its IEEE address, 0 for none */
     int (*setAlarmName)(DcStr name);
     void (*setAlarmDelay)(AlarmDelay delay, uint8_t seconds);
     AlarmRefusal (*setAlarmCode)(DcStr code);
@@ -152,8 +150,6 @@ typedef struct ApiWriteSink
     int (*removeAlarmDevice)(uint64_t ieee);
 } ApiWriteSink;
 
-/* What a write reads and where its effects go: the core's, the same for the REST API and for a
-   rule's or a schedule's action. */
 typedef struct ApiWriteInputs
 {
     ApiState state;
@@ -164,9 +160,9 @@ typedef struct ApiWriteInputs
 typedef struct ApiWrite
 {
     const ApiWriteInputs *in;
-    uint16_t status;                        /* legacy's answer's */
+    uint16_t status;                        /* the HTTP status deCONZ v2 answers */
     uint32_t answerCount;
-    ApiWriteAnswer answers[API_WRITE_ANSWERS_MAX];
+    ApiWriteAnswer answers[API_WRITE_ANSWERS_MAX];   /* in deCONZ v2's order */
     JsonKeys keys;
     JsonKeys inner;                         /* an object of the body's, a sensor's config or state */
     JsonParseToken tokens[MODEL_RESOURCELINK_TOKENS];   /* a body read whole, or a list of its: a resource
@@ -189,8 +185,9 @@ typedef struct ApiWrite
 } ApiWrite;
 
 /* The write of route by method carried out: 1, its answers and status in write. 0, nothing done,
-   for a GET, a method the path does not take, or an object not there but a light, whose state's
-   write answers its own 404. key: the owner of a rule POST /rules makes. */
+   for a GET, a method the path does not take, or an object not there but a light or an alarm
+   system, whose writes answer their own error. key: the owner of what a POST of /rules or
+   /resourcelinks makes. */
 int ApiWrite_Call(ApiWrite *write, const ApiWriteInputs *in,
                      const ApiRoute *route, HttpMethod method, DcStr key, DcStr body);
 
@@ -198,7 +195,7 @@ int ApiWrite_Call(ApiWrite *write, const ApiWriteInputs *in,
 DcStr ApiWrite_AnswerValue(const ApiWriteAnswer *answer);
 
 /* A rule's or a schedule's action, its address with /api/<key> or none, routed as REST routes a
-   call: 1 when legacy answers it 200, as its triggerRule asks to go on. */
+   call: 1 when deCONZ v2 answers it 200, as its triggerRule asks to go on. */
 int ApiWrite_Action(ApiWrite *write, const ApiWriteInputs *in,
                    DcStr address, DcStr method, DcStr body);
 

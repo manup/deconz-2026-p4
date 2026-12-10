@@ -12,10 +12,10 @@
 #include "u_sstream_ex.h"
 #include "api_write_inner.h"
 
-#define API_WRITE_PERMIT_MAX 254          /* one Mgmt_Permit_Joining_req's longest; deCONZ v2 opens again past it */
-#define API_WRITE_UNLOCK_MAX 600          /* legacy's MAX_UNLOCK_GATEWAY_TIME */
+#define API_WRITE_PERMIT_MAX 254          /* one Mgmt_Permit_Joining_req's longest */
+#define API_WRITE_UNLOCK_MAX 600          /* deCONZ v2's MAX_UNLOCK_GATEWAY_TIME */
 
-/* A key's seconds, 0 to max; else legacy's invalid value, the value as it was given, its first
+/* A key's seconds, 0 to max; else deCONZ v2's invalid value, the value as it was given, its first
    octets, the fault: 0. */
 static int apiWriteConfigSeconds(ApiWrite *write, JsonParse *json, JsonParseRef ref, const char *key, long max,
                                    long *seconds)
@@ -72,7 +72,6 @@ void ApiWriteConfig_Put(ApiWrite *write, DcStr body)
         return;
     }
 
-    /* legacy's toInt and >= 0; 254 at most here, which one permit holds */
     if (permit != JSON_PARSE_NONE &&
         !apiWriteConfigSeconds(write, &json, permit, "permitjoin", API_WRITE_PERMIT_MAX, &permitS))
         return;

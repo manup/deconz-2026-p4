@@ -12,7 +12,7 @@
 #include "u_sstream_ex.h"
 #include "api_write_inner.h"
 
-/* POST's refusal as legacy's errorToMap names it */
+/* POST's refusal as deCONZ v2's errorToMap names it */
 static void apiWriteScheduleFault(ApiWrite *write, const ScheduleFault *fault)
 {
     DcStr address = DC_STR("/schedules");
@@ -67,7 +67,6 @@ void ApiWriteSchedule_Create(ApiWrite *write, DcStr body)
         ApiWriteInner_SuccessId(write, id);
 }
 
-/* one key's error of a PUT, as legacy writes it */
 static void apiWriteScheduleKeyError(ApiWrite *write, const ScheduleKeyResult *result, DcStr address)
 {
     if (result->fault.refusal == SCHEDULE_REFUSED_JSON)
@@ -76,7 +75,6 @@ static void apiWriteScheduleKeyError(ApiWrite *write, const ScheduleKeyResult *r
         return;
     }
 
-    /* a time refused at /schedules, as legacy's */
     if (result->fault.refusal == SCHEDULE_REFUSED_TIME)
         address = DC_STR("/schedules");
 
@@ -136,7 +134,6 @@ int ApiWriteSchedule_Delete(ApiWrite *write, uint16_t id)
     if (!sink->deleteSchedule(id))
         return 0;
 
-    /* legacy's success of a text alone */
     U_sstream_init(&ss, text, sizeof(text));
     U_sstream_put_str(&ss, "/schedules/");
     U_sstream_put_ulonglong(&ss, id);

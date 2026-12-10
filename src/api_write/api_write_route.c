@@ -115,7 +115,6 @@ static int apiWriteRouteResourceLinkWrite(ApiWrite *write, const ApiRoute *route
     return ApiWriteResourceLink_Set(write, route->id, body);
 }
 
-/* a light's name, state or config, the light of its id or its uniqueid */
 static int apiWriteRouteLight(ApiWrite *write, const ApiRoute *route, HttpMethod method, DcStr body)
 {
     uint16_t id = Model_PathRestId(write->in->state.model, MODEL_REST_KIND_LIGHTS, route->idText);
@@ -173,7 +172,6 @@ int ApiWrite_Call(ApiWrite *write, const ApiWriteInputs *in, const ApiRoute *rou
         return apiWriteRouteResourceLinkWrite(write, route, method, key, body);
 
     case API_ROUTE_ALARMSYSTEMS:
-        /* deCONZ v2 makes no alarm system: 501, of no answer */
         write->status = 501;
         return 1;
 

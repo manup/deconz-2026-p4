@@ -56,7 +56,7 @@ static int64_t apiWriteWarningSeconds(int alert, int hasOntime, int64_t ontime)
     return s_alerts[alert].seconds;
 }
 
-/* 1 when the siren's DDF writes state/alert, which deCONZ v2 sends none and select through */
+/* 1 when the siren's DDF writes state/alert */
 static int apiWriteWarningIsWritten(const ApiWrite *write)
 {
     const ModelItem *item = Model_ObjectItem(write->in->state.model, &write->object, "state/alert");
@@ -64,7 +64,6 @@ static int apiWriteWarningIsWritten(const ApiWrite *write)
     return item && Device_IsItemWritten(write->in->state.devices, item);
 }
 
-/* none or select through the DDF's write of state/alert, its verdict's answer */
 static void apiWriteWarningByItem(ApiWrite *write, uint16_t id, int alert)
 {
     char address[API_WRITE_ADDRESS_MAX];
@@ -82,7 +81,6 @@ static void apiWriteWarningByItem(ApiWrite *write, uint16_t id, int alert)
         ApiWriteInner_ItemError(write, verdict, at, "alert", s_alerts[alert].name, "alert");
 }
 
-/* a Start Warning of alert; refused, deCONZ v2's bridge busy in its success's place, 200 */
 static void apiWriteWarningCommand(ApiWrite *write, uint16_t id, int alert, int64_t seconds)
 {
     char address[API_WRITE_ADDRESS_MAX];
@@ -131,7 +129,6 @@ void ApiWriteWarning_State(ApiWrite *write, uint16_t id, DcStr state)
         }
         else if (Dc_streq(key->name, "ontime"))
         {
-            /* an ontime of 0 none, as deCONZ v2 takes only one above it */
             if (ApiWriteInner_Whole(key, 0, API_WRITE_WARNING_ONTIME_MAX, &ontime))
                 hasOntime = ontime > 0;
             else
