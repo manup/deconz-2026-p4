@@ -12,9 +12,8 @@
 #define DDF_READER_H
 
 /* A DDF directory's files read through the platform's file calls: one file at a time, the
-   scripts of the file being compiled, and the tokens to parse it with. The scan's at the
-   start, the compile's when a device asks for its DDF. The caller's struct, large: static
-   storage; what it reads stays valid until its next read. */
+   scripts of the file being compiled, and the tokens to parse it with. The caller owns the
+   reader, large enough for static storage; what it reads stays valid until its next read. */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -23,7 +22,7 @@
 #include "json_parse.h"
 #include "pl.h"
 
-#define DDF_READER_FILE_MAX (64 * 1024)   /* the largest legacy DDF is 22 KB */
+#define DDF_READER_FILE_MAX (64 * 1024)   /* the largest deCONZ v2 DDF is 22 KB */
 
 typedef struct DdfReader
 {
@@ -38,7 +37,7 @@ typedef struct DdfReader
    a compile uses it. */
 typedef struct DdfReaderScripts
 {
-    DdfScriptReader scripts;        /* what the compile is given */
+    DdfScriptReader scripts;
     DdfReader *reader;
     const char *root;
 } DdfReaderScripts;
@@ -48,8 +47,7 @@ typedef struct DdfReaderScripts
 DcStatus DdfReader_File(DdfReader *reader, const char *root, const char *relative, const char **text,
                         uint32_t *length);
 
-/* Scripts read from root, each relative to its file's directory, as legacy reads one
-   (canonicalPath + "/" + script). */
+/* Scripts read from root, each relative to its file's directory. */
 void DdfReader_Scripts(DdfReaderScripts *scripts, DdfReader *reader, const char *root);
 
 #endif /* DDF_READER_H */

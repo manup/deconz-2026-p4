@@ -22,8 +22,8 @@ static int ddfEqualCaseless(const char *a, const char *b)
     return DcStr_EqualCaseless(DcStr_Bounded(a, DDF_POOL_BYTES), DcStr_Bounded(b, DDF_POOL_BYTES));
 }
 
-/* legacy's match of a manufacturer name (DDF_AtomLowerCaseStringHash): exactly, or but
-   for ASCII case when it is all ASCII; a name of other octets only exactly. */
+/* deCONZ v2's match of a manufacturer name: exactly, or but for ASCII case when it is all
+   ASCII; a name of other octets only exactly. */
 static int ddfSameManufacturer(DcStr a, DcStr b)
 {
     uint32_t i;
@@ -322,8 +322,8 @@ static int ddfHasCandidate(const DdfMatch *match, uint32_t entry)
     return 0;
 }
 
-/* Legacy's order: the first candidate, replaced by a later one when it is a Draft, or by a
-   user's over a system one. Untested, a candidate with a matchexpr is not chosen. */
+/* The first candidate, replaced by a later one while it is a Draft, or by a user's over a
+   system one. Untested, a candidate with a matchexpr is not chosen. */
 static void ddfChoose(const DdfIndex *index, DdfMatch *match, int isTested)
 {
     const DdfEntry *best;

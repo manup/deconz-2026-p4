@@ -28,13 +28,11 @@ static int ddfScanEndsWith(const char *name, const char *suffix)
     return DcStr_EndsWith(DcStr_Bounded(name, DDF_SCAN_NAME_MAX), DcStr_Bounded(suffix, DDF_SCAN_NAME_MAX));
 }
 
-/* out = root, then relative, joined by a separator (Pl_PathJoin); 0 when it does not fit. */
 static int ddfScanJoin(char *out, const char *root, const char *relative)
 {
     return Pl_PathJoin(out, PL_PATH_MAX, root, relative) == DC_OK;
 }
 
-/* A file of root's read; 0 when it cannot be read. */
 static int ddfScanRead(DdfScan *scan, const char *root, const char *relative, const char **text, uint32_t *length)
 {
     if (DdfReader_File(scan->reader, root, relative, text, length) != DC_OK)
@@ -46,7 +44,6 @@ static int ddfScanRead(DdfScan *scan, const char *root, const char *relative, co
     return 1;
 }
 
-/* What a compile met, into the scan's counts. */
 static void ddfScanTally(DdfScan *scan, const DdfCompileReport *report, const char *relative)
 {
     scan->stats.compileSkipped += report->skipped;

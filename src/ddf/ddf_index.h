@@ -11,27 +11,13 @@
 #ifndef DDF_INDEX_H
 #define DDF_INDEX_H
 
-/* Which DDF describes a device: the identity of every DDF read,
-   and the match of a device's manufacturer name and model to them, as legacy
-   deCONZ's DeviceDescriptions::get makes it.
-
-   A DDF names its devices as pairs, manufacturername[i] with modelid[i], a "$MF_"
-   constant standing for a manufacturer (generic/constants.json). A device matches a
-   pair whose model is its own and whose manufacturer is its own, exactly or but for
-   ASCII case when the name is all ASCII. Among the DDFs that match, of the statuses enabled, one in the user's
-   directory wins over the system's, and one that is not a Draft over a Draft;
-   otherwise the first read wins. A DDF with a "matchexpr" applies only when that
-   JavaScript is true of the device: the caller's test evaluates it as the DDF is found,
-   as legacy does, and one false or failing is no candidate; one true is a candidate
-   like any other. Without a test such a DDF is only reported, never chosen, and a
-   choice it might have changed is marked tentative. A DDF the caller cannot compile is
-   left out too, by its test or once it is chosen. Bundles (.ddb) are not read yet.
-
-   A pure module over the caller's struct, which is large: static storage. A pair's
-   manufacturer and model are atoms of the caller's table (dc_atom.h), the one the
-   model names its devices in; paths, matchexprs and constants live in its pool. Both
-   refuse rather than overwrite; limits are twice what the
-   legacy corpus needs (484 device DDFs, 1105 pairs, 22 KB the largest file). */
+/* Which DDF describes a device: the identity of every DDF read, and the match of a
+   device's manufacturer name and model to the pairs its DDFs name, manufacturername[i]
+   with modelid[i], a "$MF_" constant standing for a manufacturer. A pure module over the
+   caller's struct, large enough for static storage: a pair's manufacturer and model are
+   atoms of the caller's table, the one the model names its devices in; paths, matchexprs
+   and constants live in its pool. It refuses rather than overwrites; its limits are twice
+   what deCONZ v2's DDFs need (484 device DDFs, 1105 pairs). */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -45,7 +31,7 @@
 #define DDF_TOKEN_MAX 8192
 #define DDF_ID_MAX 64                   /* a manufacturer name or model, with its terminator */
 #define DDF_MATCHEXPR_MAX 256
-#define DDF_MATCH_MAX 16                /* candidates kept, as legacy keeps */
+#define DDF_MATCH_MAX 16                /* candidates kept */
 
 typedef enum DdfStatus
 {
@@ -57,7 +43,7 @@ typedef enum DdfStatus
 } DdfStatus;
 
 #define DDF_STATUS_BIT(status) (1u << (status))
-#define DDF_STATUS_DEFAULT DDF_STATUS_BIT(DDF_STATUS_GOLD)   /* legacy's ddf-filter: gold only */
+#define DDF_STATUS_DEFAULT DDF_STATUS_BIT(DDF_STATUS_GOLD)   /* deCONZ v2's ddf-filter: gold only */
 
 typedef enum DdfLocation
 {
@@ -152,7 +138,8 @@ DcStatus DdfIndex_AddFile(DdfIndex *index, const char *text, uint32_t length, co
 
 /* The DDFs for a device of manufacturer and model, atoms of the index's table: a pair
    of its model, and of its manufacturer or one equal to it but for case. test, when
-   not 0, evaluates the matchexprs. */
+   not 0, evaluates the matchexprs; without one, a DDF with a matchexpr is reported, never
+   chosen. */
 void DdfIndex_MatchAtoms(const DdfIndex *index, DcAtom manufacturer, DcAtom model, uint32_t statusMask,
                          DdfMatchTest test, void *context, DdfMatch *match);
 /* The chosen candidate, which the caller could not compile, left out and counted, and the

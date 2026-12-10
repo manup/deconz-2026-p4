@@ -11,8 +11,7 @@
 #ifndef DDF_COMMANDS_H
 #define DDF_COMMANDS_H
 
-/* The generic commands of this tree (devices/generic/commands/), built into the program by cmake/embed_files.cmake
-   as the web app's files are. */
+/* The generic commands built into the program, loaded ahead of a user's. */
 
 #include <stdint.h>
 #include "arena.h"
@@ -22,7 +21,7 @@
 const HttpFiles *DdfCommandFiles(void);
 
 /* Every built-in command into generic, before a user's of the same id takes its place
-   (DdfScan_Commands); how many were taken, a refusal's reason in *refusal. */
+   (DdfScan_Commands); how many were taken, the first refusal's reason in *refusal. */
 uint32_t DdfCommands_Load(DdfGeneric *generic, Arena *arena, cj_token *tokens, uint32_t tokenMax,
                           const char **refusal);
 

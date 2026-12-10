@@ -37,7 +37,7 @@ static const char *const s_ignoredKeys[] = {
     "doc:hdr", "md:changelogs", "md:info", "md:warning", "md:known_issues", "id", "cppsrc"
 };
 
-/* known, not used yet */
+/* known, not used */
 static const char *const s_skippedKeys[] = { "values", "meta", "buttons", "example", "virtual" };
 
 static int ddfRefuse(DdfCompiler *c, const char *why)
@@ -53,7 +53,6 @@ static uint32_t ddfLength(const char *text)
     return Dc_strnlen(text, 0xffffffffu);
 }
 
-/* The name token's text is key. */
 static int ddfKeyIs(const DdfCompiler *c, cj_size name, const char *key)
 {
     const cj_token *token = &c->json.ctx.tokens[name];
@@ -293,7 +292,7 @@ static int ddfFnOf(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
     if (!JsonParse_String(&c->json, ref, text, sizeof(text)))
         return ddfRefuse(c, "a function named by no string");
 
-    /* legacy's deprecated name of zcl:attr, which it still takes */
+    /* deCONZ v2's deprecated name of zcl:attr, which it still takes */
     if (Dc_streq(text, "zcl"))
     {
         f->fn = DDF_FN_ZCL_ATTR;
@@ -374,7 +373,6 @@ static int ddfNumToStr(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
     return 1;
 }
 
-/* A text member: copied, or the DDF refused. */
 /* A name as an atom; an empty one is none. */
 static int ddfAtomMember(DdfCompiler *c, cj_token_ref ref, DcAtom *out)
 {
@@ -396,7 +394,7 @@ static int ddfTextMember(DdfCompiler *c, cj_token_ref ref, const char **out)
 }
 
 /* A scripted function's members but its fn, as Param gives them: its eval and script among them, which a
-   legacy function may ask for by name, one taking no item without an eval. */
+   deCONZ v2 function may ask for by name, one taking no item without an eval. */
 static int ddfFields(DdfCompiler *c, cj_token_ref ref, DdfFunction *f)
 {
     DdfField fields[DDF_FIELD_MAX];
@@ -812,8 +810,8 @@ static int ddfItemMember(DdfCompiler *c, cj_size name, cj_token_ref value, DdfIt
     return 1;
 }
 
-/* What a DDF item does not state, from the generic item of its name (DDF_MergeGenericItems);
-   which functions it took, by bits: parse 1, read 2, write 4. */
+/* What a DDF item does not state, from the generic item of its name; which functions it
+   took, by bits: parse 1, read 2, write 4. */
 static uint32_t ddfMerge(DdfItem *item, const DdfItem *generic)
 {
     uint32_t taken = 0;
@@ -850,7 +848,7 @@ static uint32_t ddfMerge(DdfItem *item, const DdfItem *generic)
         }
 
         /* an ias:zonestatus without a mask takes its generic item's: the zone status bits the
-           item stands for, where legacy chooses them by the item's name */
+           item stands for, where deCONZ v2 chooses them by the item's name */
         if (item->parse.fn == DDF_FN_IAS_ZONESTATUS && !item->parse.mask && generic->parse.fn == DDF_FN_IAS_ZONESTATUS)
             item->parse.mask = generic->parse.mask;
 
@@ -874,7 +872,7 @@ static uint32_t ddfMerge(DdfItem *item, const DdfItem *generic)
 }
 
 /* A script a function took from a generic item, read relative to the DDF taking it, as
-   legacy's DDF_LoadScripts reads it after the merge. */
+   deCONZ v2 reads it after the merge. */
 static int ddfGenericScripts(DdfCompiler *c, DdfItem *item, uint32_t taken)
 {
     if ((taken & 1) && item->parse.script && !item->parse.program && !ddfFunctionProgram(c, &item->parse))
@@ -1424,7 +1422,7 @@ static int ddfSubDevice(DdfCompiler *c, cj_token_ref ref, DdfSubDevice *sub)
     return isOk;
 }
 
-/* 1 for a report as legacy takes one: an object with at, dt, min and max, each in range. */
+/* 1 for a report as deCONZ v2 takes one: an object with at, dt, min and max, each in range. */
 static int ddfReport(DdfCompiler *c, cj_token_ref ref, DdfReport *report)
 {
     cj_size at = ref + 1;
@@ -1466,7 +1464,7 @@ static int ddfReport(DdfCompiler *c, cj_token_ref ref, DdfReport *report)
         }
         else if (ddfKeyIs(c, name, "change"))
         {
-            /* legacy reads it as text to 32 bits (toString().toUInt()): a JSON number is no change to it */
+            /* deCONZ v2 reads it as text to 32 bits (toString().toUInt()): a JSON number is no change to it */
             report->hasChange = 1;
             isOk = (JsonParse_IsString(&c->json, name + 2) && ddfU32Text(c, name + 2, &report->change)) ||
                    ddfRefuse(c, "a reportable change that is no hex string of 32 bits");
@@ -1506,7 +1504,7 @@ static int ddfReports(DdfCompiler *c, cj_token_ref ref, DdfBinding *binding)
             continue;
         }
 
-        /* left out, as legacy leaves it out: the DDF stands */
+        /* left out of the binding: the DDF stands */
         c->report->refusal = refusal;
         c->report->droppedReports++;
     }
@@ -1625,7 +1623,6 @@ static int ddfBindings(DdfCompiler *c, cj_token_ref ref, DdfDevice *device)
 
     return 1;
 }
-
 
 /* The items a matchexpr names as R.item('name') or R.item("name"), each once: what the
    interview reads before the match. A name made at run time is not seen. */
@@ -1983,7 +1980,7 @@ DcStatus DdfGeneric_AddFile(DdfGeneric *generic, const char *text, uint32_t leng
     if (!ddfItem(&c, DDF_ROOT, &item))
         return ddfFail(&c, mark, refusedBefore);
 
-    /* a later location's item of the same id stands, as legacy's DDF load replaces it */
+    /* a later location's item of the same id stands */
     for (i = 0; i < generic->count && generic->items[i].name != item.name; i++)
     {
     }

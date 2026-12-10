@@ -11,14 +11,11 @@
 #ifndef DDF_LOAD_H
 #define DDF_LOAD_H
 
-/* The DDFs compiled when a device first asks for one, beside the index of them all
-   (ddf_index.h): an entry's file is read again from its location's root and compiled
-   (ddf_compile.h) when its text is still the one indexed. What is compiled stays until the
-   stop, as legacy keeps a DDF it loaded; a refusal stays too and is not tried again.
-
-   The caller's struct, of the thread that matches devices: its arena and reader are
-   written by each compile. The index, the generic items and the roots outlive it and do
-   not change while it is used. */
+/* The DDFs compiled when a device first asks for one, beside the index of them all: an
+   entry's file is read again from its location's root and compiled when its text is still
+   the one indexed. What is compiled stays until the stop; a refusal stays too and is not
+   tried again. Owned by the thread that matches devices: each compile writes its arena and
+   reader; the index, the generic items and the roots outlive it, unchanged. */
 
 #include <stdint.h>
 #include "arena.h"

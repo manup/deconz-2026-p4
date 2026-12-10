@@ -11,8 +11,8 @@
 #ifndef DDF_FUNCTIONS_H
 #define DDF_FUNCTIONS_H
 
-/* The function files of this tree (devices/generic/functions/), each a scripted DDF function and its scripts,
-   built into the program by cmake/embed_files.cmake as the generic commands are. */
+/* The function files built into the program, each a scripted DDF function and its scripts,
+   loaded ahead of a user's. */
 
 #include <stdint.h>
 #include "arena.h"
@@ -22,8 +22,8 @@
 const HttpFiles *DdfFunctionFiles(void);
 
 /* Every built-in function file into generic, its scripts read beside it, before a user's
-   of the same function takes its place (DdfScan_Functions); how many were taken, a
-   refusal's reason in *refusal. */
+   of the same function takes its place (DdfScan_Functions); how many were taken, the
+   first refusal's reason in *refusal. */
 uint32_t DdfFunctions_Load(DdfGeneric *generic, Arena *arena, cj_token *tokens, uint32_t tokenMax,
                            const char **refusal);
 

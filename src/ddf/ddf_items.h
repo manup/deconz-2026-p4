@@ -11,9 +11,8 @@
 #ifndef DDF_ITEMS_H
 #define DDF_ITEMS_H
 
-/* The generic items of this tree (devices/generic/items/),
-   p4's own copy of legacy's, built into the program by cmake/embed_files.cmake as the
-   generic commands are. */
+/* The generic items and resources built into the program, p4's own copy of deCONZ v2's,
+   loaded ahead of a user's. */
 
 #include <stdint.h>
 #include "arena.h"
@@ -21,13 +20,13 @@
 #include "http_files.h"
 
 const HttpFiles *DdfItemFiles(void);
-/* The generic resources (devices/generic/resources/): the device's own, device.json, and the
-   virtual sensors' types. */
+/* The generic resources: the device's own, device.json, and the virtual sensors' types. */
 const HttpFiles *DdfResourceFiles(void);
 
 /* Every built-in item into generic, before a user's of the same id takes its place
-   (DdfScan_Directory), then the device's own resource of them (DdfItems_LoadDevice); how
-   many items were taken, a refusal's reason, an item's or the resource's, in *refusal. */
+   (DdfScan_Directory), then the device's own resource and the virtual sensors' types; how
+   many items were taken, the first refusal's reason, an item's or a resource's, in
+   *refusal. */
 uint32_t DdfItems_Load(DdfGeneric *generic, Arena *arena, cj_token *tokens, uint32_t tokenMax,
                        const char **refusal);
 

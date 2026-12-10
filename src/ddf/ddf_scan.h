@@ -11,12 +11,10 @@
 #ifndef DDF_SCAN_H
 #define DDF_SCAN_H
 
-/* A DDF directory read at the start, through the caller's reader (ddf_reader.h): its
+/* A DDF directory read at the start, through the caller's reader: its
    generic/constants.json, its generic items, commands and function files compiled, and
-   every .json below it indexed (ddf_index.h), the names of each directory in byte order
-   so that "the first read" is the same on every system. generic/ holds items and
-   sub-devices, not devices, and is not indexed. A DDF is compiled later, when a device
-   asks for it (ddf_load.h). Bundles (.ddb) are counted, not read yet. */
+   every .json below it but generic/ indexed, the names of each directory in byte order so
+   that "the first read" is the same on every system. Bundles (.ddb) are counted, not read. */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -27,21 +25,21 @@
 #include "pl.h"
 
 #define DDF_SCAN_DEPTH 4                /* devices/<vendor>/<file>, with room */
-#define DDF_SCAN_NAMES 256              /* in one directory: legacy's largest holds 150 */
+#define DDF_SCAN_NAMES 256              /* in one directory: deCONZ v2's largest holds 150 */
 #define DDF_SCAN_NAME_MAX 96
 
 typedef struct DdfScanStats
 {
     uint32_t directories;
     uint32_t files;                 /* .json files read */
-    uint32_t bundles;               /* .ddb files, not read yet */
+    uint32_t bundles;               /* .ddb files, not read */
     uint32_t unreadable;            /* could not be read, or too large */
     uint32_t skipped;               /* too deep, a name too long, or a directory too full */
     uint32_t genericItems;          /* read by DdfScan_Items */
     uint32_t genericCommands;       /* read by DdfScan_Commands */
     uint32_t genericFunctions;      /* read by DdfScan_Functions */
     uint32_t genericRefused;        /* of their files, refused */
-    uint32_t compileSkipped;        /* parts of them known and not used yet */
+    uint32_t compileSkipped;        /* parts of them known and not used */
     uint32_t unknownKeys;
     uint32_t functionsUnknown;      /* items' functions neither native nor of a function file */
     uint32_t droppedReports;
@@ -72,7 +70,7 @@ DcStatus DdfScan_Constants(DdfScan *scan, DdfIndex *index, const char *root);
 DcStatus DdfScan_Directory(DdfScan *scan, DdfIndex *index, const char *root, DdfLocation location);
 
 /* The generic items of root/generic/items, each file one, in name order, into generic, each
-   taking the place of one of its id: the user's, read after the built-in ones (ddf_items.h).
+   taking the place of one of its id: the user's, read after the built-in ones.
    DC_ERR_NOT_FOUND only for a root too long. */
 DcStatus DdfScan_Items(DdfScan *scan, DdfGeneric *generic, Arena *arena, const char *root);
 
@@ -80,9 +78,9 @@ DcStatus DdfScan_Items(DdfScan *scan, DdfGeneric *generic, Arena *arena, const c
    generic: one of an id it has takes its place (DdfGeneric_AddCommandFile). Read before
    any request is taken; DC_ERR_NOT_FOUND only for a root too long. */
 DcStatus DdfScan_Commands(DdfScan *scan, DdfGeneric *generic, Arena *arena, const char *root);
+
 /* The user's function files, each .json of root's generic/functions/, taking the place of the
-   built-in one of its function's name, its
-   scripts read beside it. */
+   built-in one of its function's name, its scripts read beside it. */
 DcStatus DdfScan_Functions(DdfScan *scan, DdfGeneric *generic, Arena *arena, const char *root);
 
 #endif /* DDF_SCAN_H */
