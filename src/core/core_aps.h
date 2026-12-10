@@ -36,7 +36,7 @@ typedef struct CoreAps
 typedef struct CoreApsRequests
 {
     uint32_t count;
-    uint16_t tags[CORE_APS_PENDING_MAX];
+    uint32_t tags[CORE_APS_PENDING_MAX];
     CoreAps pending[CORE_APS_PENDING_MAX];
     uint32_t dropped;                   /* the oldest sent, let go for a newer when full */
 } CoreApsRequests;

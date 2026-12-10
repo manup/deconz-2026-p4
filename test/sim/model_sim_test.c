@@ -65,7 +65,7 @@
    TEST_TAG_ANSWER an answer to a device's frame */
 #define TEST_TAG_ANSWER 99
 
-static uint32_t testTagKind(uint16_t tag)
+static uint32_t testTagKind(uint32_t tag)
 {
     DeviceTagParts parts;
 

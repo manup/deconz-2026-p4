@@ -43,7 +43,7 @@ static int netMsgValidAddrMode(uint8_t mode)
 
 void NetMsg_PutDataRequest(struct am_message *msg, const NetDataRequest *request)
 {
-    AM_MessagePutU16(msg, request->tag);
+    AM_MessagePutU32(msg, request->tag);
     AM_MessagePutU8(msg, request->dstAddrMode);
     AM_MessagePutU16(msg, request->dstAddress);
     AM_MessagePutU64(msg, request->dstExtAddress);
@@ -58,7 +58,7 @@ void NetMsg_PutDataRequest(struct am_message *msg, const NetDataRequest *request
 
 DcStatus NetMsg_GetDataRequest(struct am_message *msg, NetDataRequest *request)
 {
-    request->tag = AM_MessageGetU16(msg);
+    request->tag = AM_MessageGetU32(msg);
     request->dstAddrMode = AM_MessageGetU8(msg);
     request->dstAddress = AM_MessageGetU16(msg);
     request->dstExtAddress = AM_MessageGetU64(msg);
@@ -144,7 +144,7 @@ DcStatus NetMsg_GetState(struct am_message *msg, NetInfo *info)
 
 void NetMsg_PutDataConfirm(struct am_message *msg, const NetDataConfirm *confirm)
 {
-    AM_MessagePutU16(msg, confirm->tag);
+    AM_MessagePutU32(msg, confirm->tag);
     AM_MessagePutU8(msg, confirm->status);
     AM_MessagePutU8(msg, confirm->apsStatus);
     AM_MessagePutU8(msg, confirm->stackStatus);
@@ -156,7 +156,7 @@ void NetMsg_PutDataConfirm(struct am_message *msg, const NetDataConfirm *confirm
 
 DcStatus NetMsg_GetDataConfirm(struct am_message *msg, NetDataConfirm *confirm)
 {
-    confirm->tag = AM_MessageGetU16(msg);
+    confirm->tag = AM_MessageGetU32(msg);
     confirm->status = AM_MessageGetU8(msg);
     confirm->apsStatus = AM_MessageGetU8(msg);
     confirm->stackStatus = AM_MessageGetU8(msg);

@@ -92,7 +92,7 @@ typedef struct NetInfo
 
 typedef struct NetDataRequest
 {
-    uint16_t tag;               /* the client's, given back in the confirm */
+    uint32_t tag;               /* the client's, given back in the confirm */
     uint8_t dstAddrMode;
     uint16_t dstAddress;
     uint64_t dstExtAddress;
@@ -108,7 +108,7 @@ typedef struct NetDataRequest
 
 typedef struct NetDataConfirm
 {
-    uint16_t tag;
+    uint32_t tag;
     uint8_t status;             /* NetConfirmStatus */
     uint8_t apsStatus;          /* Table 2-3 status when the stack reports one, 0 otherwise */
     uint8_t stackStatus;        /* the stack's ZbStatus, for the log */

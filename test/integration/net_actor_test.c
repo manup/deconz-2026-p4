@@ -82,7 +82,7 @@ static void testSendRequests(void)
 
     /* the tag alone: the rest is missing */
     msg = Rt_NewMessage(TEST_CLIENT, RT_ACTOR_NET0, NET_M_DATA_REQUEST);
-    Rt_Api()->msg_put_u16(msg, TEST_TAG_MALFORMED);
+    Rt_Api()->msg_put_u32(msg, TEST_TAG_MALFORMED);
     Rt_Send(msg);
 
     permit.tag = 3;

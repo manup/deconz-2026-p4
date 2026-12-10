@@ -9,8 +9,8 @@
  */
 
 /* src/device/device_tag: every machine's tag of every slot, kind and step read back as
-   made, and every answer's, each in its layout; every 16-bit tag read and made again the
-   same. */
+   made, and every answer's, each in its layout; every slot's tags, with every step and
+   kind, read and made again the same. */
 
 #include "harness.h"
 #include "device_tag.h"
@@ -22,13 +22,13 @@ static void testMachines(void)
     uint32_t device;
     uint32_t kind;
     uint32_t step;
-    uint16_t tag;
+    uint32_t tag;
 
     for (device = 0; device < DEVICE_TAG_DEVICE_MAX; device++)
     {
         for (kind = DEVICE_TAG_INTERVIEW; kind <= DEVICE_TAG_NEIGHBORS; kind++)
         {
-            for (step = 0; step < 300; step++)
+            for (step = 0; step < 130; step++)
             {
                 tag = DeviceTag_Make(device, (DeviceTagKind)kind, step);
                 DeviceTag_Read(tag, &parts);
@@ -42,9 +42,11 @@ static void testMachines(void)
     }
 
     CHECK(wrong == 0, "a machine's tag reads back its slot, kind and step, the step's low 6 bits");
-    CHECK(DeviceTag_Make(0, DEVICE_TAG_INTERVIEW, 0) == 0x0200 && DeviceTag_Make(2, DEVICE_TAG_READ, 5) == 0x0685 &&
-              DeviceTag_Make(63, DEVICE_TAG_CHANGE, 0x85) == 0x80c5 && DeviceTag_Make(0, DEVICE_TAG_NEIGHBORS, 1) == 0x0301,
-          "the layout: slot << 9, kind << 6 of five kinds, step");
+    CHECK(DeviceTag_Make(0, DEVICE_TAG_INTERVIEW, 0) == 0x00010000u &&
+              DeviceTag_Make(2, DEVICE_TAG_READ, 5) == 0x00030085u &&
+              DeviceTag_Make(511, DEVICE_TAG_CHANGE, 0x85) == 0x020000c5u &&
+              DeviceTag_Make(0, DEVICE_TAG_NEIGHBORS, 1) == 0x00010101u,
+          "the layout: slot << 16, kind << 6 of five kinds, step");
 }
 
 static void testAnswers(void)
@@ -62,40 +64,45 @@ static void testAnswers(void)
     }
 
     CHECK(wrong == 0, "an answer's tag reads back as an answer to its device");
-    CHECK(DeviceTag_Answer(5) == 0xfe05, "the layout: 0x7f << 9, the device's index");
+    CHECK(DeviceTag_Answer(5) == 0xffff0005u && DeviceTag_Answer(511) == 0xffff01ffu,
+          "the layout: 0xffff << 16, the device's index");
     DeviceTag_Read(0x0042, &parts);
     CHECK(!parts.isAnswer && parts.slot == 0, "a tag of no slot: no device");
 }
 
-static void testEveryTag(void)
+static void testEverySlot(void)
 {
     DeviceTagParts parts;
     uint32_t wrong = 0;
+    uint32_t slot;
+    uint32_t low;
     uint32_t tag;
-    uint16_t again;
+    uint32_t again;
 
-    for (tag = 0; tag <= 0xffffu; tag++)
+    for (slot = 1; slot <= DEVICE_TAG_ANSWER; slot++)
     {
-        DeviceTag_Read((uint16_t)tag, &parts);
-
-        if (parts.isAnswer)
+        for (low = 0; low < (DEVICE_TAG_NEIGHBORS + 1u) << 6; low++)
         {
-            again = DeviceTag_Answer(parts.slot - 1u);
+            tag = slot << 16 | low;
+            DeviceTag_Read(tag, &parts);
 
-            if ((uint32_t)again != tag)
+            if (parts.isAnswer)
+                again = DeviceTag_Answer(parts.slot - 1u);
+            else
+                again = DeviceTag_Make(parts.slot - 1u, parts.kind, parts.step);
+
+            if (again != tag)
                 wrong++;
         }
-        else if (parts.slot > 0 && DeviceTag_Make(parts.slot - 1u, parts.kind, parts.step) != tag)
-            wrong++;
     }
 
-    CHECK(wrong == 0, "any 16-bit tag read and made again is the same");
+    CHECK(wrong == 0, "every slot's tag of a kind and a step read and made again is the same");
 }
 
 int main(void)
 {
     testMachines();
     testAnswers();
-    testEveryTag();
+    testEverySlot();
     return Harness_Finish("unit.device_tag");
 }
