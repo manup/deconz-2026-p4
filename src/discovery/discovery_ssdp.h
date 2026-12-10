@@ -11,8 +11,8 @@
 #ifndef DISCOVERY_SSDP_H
 #define DISCOVERY_SSDP_H
 
-/* SSDP and the description a client finds the gateway by, as deCONZ v2's upnp.cpp writes them:
-   an M-SEARCH's targets, the answer to each, the NOTIFYs, /description.xml, and the address of
+/* SSDP and the description a client finds the gateway by, as deCONZ v2 writes them: an
+   M-SEARCH's targets, the answer to each, the NOTIFYs, /description.xml, and the address of
    the host's that a requester reaches. Pure: the caller's buffers. */
 
 #include <stdint.h>
@@ -21,11 +21,11 @@
 
 #define DISCOVERY_SSDP_PORT 1900
 #define DISCOVERY_SSDP_GROUP "239.255.255.250"
-#define DISCOVERY_SSDP_UUID_SIZE 37         /* 36 characters and the terminator */
+#define DISCOVERY_SSDP_UUID_SIZE 37         /* with the terminator */
 #define DISCOVERY_SSDP_NAME_MAX 32
-#define DISCOVERY_SSDP_DATAGRAM_MAX 512     /* an answer or a NOTIFY, some 330 octets */
+#define DISCOVERY_SSDP_DATAGRAM_MAX 512     /* an answer or a NOTIFY */
 #define DISCOVERY_SSDP_RECEIVE_MAX 1500     /* an M-SEARCH read whole: an Ethernet frame's payload */
-#define DISCOVERY_SSDP_DESCRIPTION_MAX 2048 /* /description.xml, some 1200 octets */
+#define DISCOVERY_SSDP_DESCRIPTION_MAX 2048
 
 /* the targets an M-SEARCH names, deCONZ v2's three, each answered apart */
 #define DISCOVERY_SSDP_ROOT 0x01            /* upnp:rootdevice */
@@ -33,7 +33,6 @@
 #define DISCOVERY_SSDP_BASIC 0x04           /* urn:schemas-upnp-org:device:basic:1 */
 #define DISCOVERY_SSDP_ALL 0x07             /* ssdp:all */
 
-/* What a client finds the gateway by. */
 typedef struct DiscoveryIdentity
 {
     uint64_t bridgeId;                      /* 0: not known yet, nothing told */

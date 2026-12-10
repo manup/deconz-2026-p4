@@ -238,7 +238,6 @@ uint32_t DiscoverySsdp_Description(const DiscoveryIdentity *identity, const PlAd
                            "        <url>hue_logo_0.png</url>\n"
                            "      </icon>\n"
                            "    </iconList>\n"
-                           /* its httpsPort only with HTTPS, which p4 does not serve; empty then, as deCONZ v2's */
                            "    <deconz:info>\n"
                            "    </deconz:info>\n"
                            "  </device>\n"
