@@ -11,23 +11,18 @@
 #ifndef JS_PARSE_H
 #define JS_PARSE_H
 
-/* A DDF script read into a tree: the ES5 program the DDFs write,
-   without functions, with automatic semicolon
-   insertion as 7.9 has it. `var`, `let` and `const` all declare as `var` does, which
-   is what legacy's rewrite of `let` amounts to. Anything else, a function or a
-   keyword the DDFs never use among it, is a syntax error, at its position.
-
-   The tree and its strings are in the caller's arena, made once, when the DDF is
-   compiled, and run as often as wanted (js_run.h). Nesting is limited, so no input can
-   exhaust the stack. */
+/* A DDF script read into a tree: the ES5 program the DDFs write, without functions, with
+   automatic semicolon insertion (7.9). `var`, `let` and `const` all declare as `var` does.
+   The tree and its strings are in the caller's arena, made once when the DDF is compiled
+   and run as often as wanted. Nesting is limited, so no input can exhaust the stack. */
 
 #include <stdint.h>
 #include "arena.h"
 #include "dc_status.h"
 #include "js_value.h"
 
-/* Nesting a compile takes and a run evaluates: the corpus needs 12; the limit fits the
-   core queue's 512 KiB of stack in the address build too (unit.js runs the deepest there). */
+/* Nesting a compile takes and a run evaluates; the limit fits the core queue's stack in
+   the address build too. */
 #define JS_DEPTH_MAX 64
 
 typedef enum JsNodeKind
@@ -84,7 +79,7 @@ typedef struct JsNode
 typedef struct JsProgram
 {
     const JsNode *body;
-    const char *source;             /* the program's own copy, for nothing but the log and a guard */
+    const char *source;             /* the program's own copy, for the log and a guard */
     uint32_t sourceLength;
 } JsProgram;
 

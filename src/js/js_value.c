@@ -517,7 +517,7 @@ int Js_StrictEquals(const JsValue *a, const JsValue *b)
         return a->object == b->object;
 
     case JS_HOST:
-        /* each R.item() is an object of its own, as legacy's new RItem is: its name copied is its identity */
+        /* each R.item() is an object of its own, as deCONZ v2's new RItem is: its name copied is its identity */
         return a->host == b->host && a->text == b->text;
 
     default:
@@ -525,9 +525,6 @@ int Js_StrictEquals(const JsValue *a, const JsValue *b)
     }
 }
 
-/* 11.9.3, step by step: the same type compares strictly; null and undefined match each
-   other only; a bool becomes its number; a number against a string compares numbers;
-   an object against a number or a string compares its primitive. */
 DcStatus Js_LooseEquals(Arena *arena, const JsValue *a, const JsValue *b, int *isEqual)
 {
     JsValue primitive;

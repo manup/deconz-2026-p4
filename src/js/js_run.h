@@ -11,19 +11,12 @@
 #ifndef JS_RUN_H
 #define JS_RUN_H
 
-/* A DDF script run, as legacy deCONZ runs one with duk_peval_string:
-   global, non-strict code, whose result is its completion value (ECMA-262 5.1 12),
-   undefined when it has none. Every name it declares is hoisted; one it assigns
-   without declaring becomes a global; nothing of it outlives the run.
-
-   The built-ins are those the DDFs use, with
-   legacy's own String.prototype.padStart. The host objects, Item, Attr, R and the
-   items R.item() names, and ZclFrame, are the host's to answer through JsHost; which
-   of them a run has depends on what it runs for, as in legacy. A command's run has
-   Param too, which legacy has not. An uncaught throw, an
-   error the language raises or a limit reached ends the run, with the error.
-
-   Everything a run makes is in the scratch arena, which the caller rewinds after. */
+/* A DDF script run as global, non-strict code, whose result is its completion value
+   (ECMA-262 5.1 12), undefined when it has none. Every name it declares is hoisted; one it
+   assigns without declaring becomes a global; nothing of it outlives the run. The built-ins
+   are those the DDFs use; the host objects are the host's to answer through JsHost. An
+   uncaught throw, an error the language raises or a limit reached ends the run, with the
+   error. Everything a run makes is in the scratch arena, which the caller rewinds after. */
 
 #include <stdint.h>
 #include "arena.h"
@@ -41,21 +34,19 @@ typedef struct JsHost
     int hasAttr;                    /* parse of an attribute */
     int hasFrame;                   /* parse of a frame */
     int hasParam;                   /* a command's: Param */
-    int32_t srcEp;                  /* 255 without an indication, as legacy sets it */
+    int32_t srcEp;                  /* 255 without an indication */
     int32_t clusterId;              /* 0xFFFF without one */
     double nowMs;                   /* the wall clock, for new Date() */
     uint32_t endpointCount;         /* R.endpoints */
     uint8_t endpoints[JS_ENDPOINTS_MAX];
 
-    /* An item's value: name 0 for Item itself, else an R.item()'s, which as in legacy is
-       the current item when the resource has none of that name. DC_ERR_NOT_FOUND, no item
-       at all (a matchexpr has no current one), is a ReferenceError; DC_ERR_INVALID, a
-       type the item cannot give (Double, Array), a TypeError; as legacy's getter throws.
+    /* An item's value: name 0 for Item itself, else an R.item()'s, the current item when
+       the resource has none of that name. DC_ERR_NOT_FOUND, no item at all, is a
+       ReferenceError; DC_ERR_INVALID, a type the item cannot give, a TypeError.
        DC_ERR_NO_SPACE, here and from every callback, ends the run as the arena's own. */
     DcStatus (*itemGet)(void *context, Arena *arena, const char *name, JsValue *out);
-    /* Given only a bool, a number or a string, the rest being a TypeError already.
-       DC_ERR_NOT_FOUND is a ReferenceError; DC_ERR_INVALID, a value the item does not
-       take, a TypeError; as legacy's setter throws. */
+    /* Given only a bool, a number or a string. DC_ERR_NOT_FOUND is a ReferenceError;
+       DC_ERR_INVALID, a value the item does not take, a TypeError. */
     DcStatus (*itemSet)(void *context, const char *name, const JsValue *value);
     /* Attr's members, val and id among them; DC_ERR_NOT_FOUND gives undefined. */
     DcStatus (*attrGet)(void *context, Arena *arena, const char *member, JsValue *out);
@@ -64,17 +55,14 @@ typedef struct JsHost
     /* ZclFrame's other members: cmd, payloadSize, isClCmd; DC_ERR_NOT_FOUND gives undefined. */
     DcStatus (*frameGet)(void *context, const char *member, JsValue *out);
     int (*hasCluster)(void *context, uint32_t endpoint, uint32_t cluster);
-    /* Param.<name>: a parameter's value; DC_ERR_NOT_FOUND gives undefined. It takes no
-       value: an assignment is ignored, as non-strict code ignores one to a property
-       without a setter. */
+    /* Param.<name>; DC_ERR_NOT_FOUND gives undefined. An assignment to it is ignored. */
     DcStatus (*paramGet)(void *context, Arena *arena, const char *name, JsValue *out);
 
-    /* A DDF function's own script, which legacy
-       has not: 0 in every other run, where these members are not there. */
-    /* Attr.<member> = value; 0: ignored, as legacy's Attr has no setter. */
+    /* A DDF function's own script only: 0 in every other run. */
+    /* Attr.<member> = value; 0: ignored. */
     DcStatus (*attrSet)(void *context, Arena *arena, const char *member, const JsValue *value);
     /* ZclFrame.length(offset, type): the octets of the payload's value of the ZCL type at
-       offset, as legacy's library reads one; 0 for one it does not read or that does not fit. */
+       offset; 0 for one it does not read or that does not fit. */
     uint32_t (*frameLength)(void *context, uint32_t offset, uint32_t type);
     /* ZclFrame.value(offset, type): that value as Attr.val gives a value of the type;
        DC_ERR_INVALID for one whose length is 0, a RangeError. */

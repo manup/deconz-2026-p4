@@ -15,7 +15,7 @@
 
 #define JS_KEY_MAX 64                   /* a property or member name looked up */
 #define JS_TEXT_MAX 32                  /* a number as text */
-#define JS_PADSTART_MAX 32              /* legacy's Utils.padStart throws for a longer maxLength */
+#define JS_PADSTART_MAX 32              /* deCONZ v2's Utils.padStart throws for a longer maxLength */
 #define JS_MS_PER_DAY 86400000.0
 #define JS_RADIX_FRACTION_DIGITS 20
 
@@ -219,7 +219,6 @@ static DcStatus jsHostMember(JsRun *run, const JsValue *base, const JsValue *nam
         if (!jsIs(name->text, name->length, "val"))
             break;
 
-        /* legacy's DJS_GetItemVal: no item is a ReferenceError, a type it does not give a TypeError */
         if (host->itemGet && base->host == JS_HOST_ITEM)
             status = host->itemGet(host->context, run->arena, 0, out);
         else if (host->itemGet)
@@ -495,7 +494,6 @@ DcStatus JsNative_Set(JsRun *run, const JsValue *base, const JsValue *key, const
         (base->host != JS_HOST_ITEM && base->host != JS_HOST_RITEM))
         return DC_OK;
 
-    /* legacy's DJS_SetItemVal: a bool, a number or a string, and an item to take it */
     if (value->type != JS_BOOL && value->type != JS_NUMBER && value->type != JS_STRING)
         return JsRun_Raise(run, JS_ERROR_TYPE, "failed to set Item.val");
 
@@ -799,9 +797,8 @@ static int32_t jsClampInt(double number)
     return (int32_t)number;
 }
 
-/* legacy's Utils.padStart, which String.prototype.padStart calls (device_js_duktape.cpp).
-   The polyfill hands it a fill always, so a fill that is given is a string or a TypeError,
-   undefined too; fill 0 is none given, a space. */
+/* deCONZ v2's Utils.padStart, which String.prototype.padStart calls: a fill that is given
+   is a string or a TypeError, undefined too; fill 0 is none given, a space. */
 static DcStatus jsPadStart(JsRun *run, const JsValue *text, const JsValue *length, const JsValue *fill, JsValue *out)
 {
     const char *filler = " ";
@@ -1361,13 +1358,12 @@ DcStatus JsNative_New(JsRun *run, const JsValue *callee, const JsValue *args, ui
     return DC_OK;
 }
 
-/* A new RItem each call, as legacy's: its own copy of the name tells it from every other. */
+/* A new RItem each call: its own copy of the name tells it from every other. */
 static DcStatus jsRItem(JsRun *run, const JsValue *args, uint32_t count, JsValue *out)
 {
     JsValue name;
     JsValue copy;
 
-    /* legacy's DJS_GetResourceItem: "suffix MUST be a string" */
     if (count == 0 || args[0].type != JS_STRING)
         return JsRun_Raise(run, JS_ERROR_TYPE, "R.item(suffix) suffix MUST be a string");
 

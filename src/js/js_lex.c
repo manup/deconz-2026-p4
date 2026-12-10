@@ -67,7 +67,6 @@ static int jsIsNamePart(char c)
     return jsIsNameStart(c) || jsIsDigit(c);
 }
 
-/* What is left at `at`, as bytes. */
 static uint32_t jsLeft(const JsLexer *lexer)
 {
     return lexer->length - lexer->at;
@@ -204,7 +203,7 @@ static void jsHexNumber(JsLexer *lexer, JsToken *token)
     token->number = value;
 }
 
-/* DecimalLiteral (7.8.3): digits, a point and digits, an exponent; strtod reads its value. */
+/* DecimalLiteral (7.8.3). */
 static void jsDecimalNumber(JsLexer *lexer, JsToken *token)
 {
     uint32_t start = lexer->at;

@@ -11,11 +11,11 @@
 #ifndef JS_LEX_H
 #define JS_LEX_H
 
-/* The tokens of the DDF JavaScript (ECMA-262 5.1 clause 7): what the
-   DDFs use and the keywords they must not, so that one is refused rather than read as
-   a name. Every token says whether a line ended before it, which is what automatic
-   semicolon insertion asks (7.9). A slash is always division: no DDF has a regular
-   expression. A string's escapes are kept as written; js_parse.c reads them out. */
+/* The tokens of the DDF JavaScript (ECMA-262 5.1 clause 7), and the keywords the DDFs
+   must not use, so that one is refused rather than read as a name. Every token says
+   whether a line ended before it, for automatic semicolon insertion (7.9). A slash is
+   always division: no DDF has a regular expression. A string's escapes are kept as
+   written. */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -31,7 +31,7 @@ typedef enum JsTokenType
     JS_TOK_ERROR
 } JsTokenType;
 
-/* Keywords, the ones the DDFs use first; those after JS_KW_UNSUPPORTED are refused. */
+/* Those after JS_KW_UNSUPPORTED are refused. */
 typedef enum JsKeyword
 {
     JS_KW_NONE = 0,
@@ -42,7 +42,6 @@ typedef enum JsKeyword
     JS_KW_INSTANCEOF, JS_KW_DELETE, JS_KW_VOID, JS_KW_THIS, JS_KW_WITH, JS_KW_CLASS, JS_KW_DEBUGGER
 } JsKeyword;
 
-/* Punctuators, by their own text. */
 typedef enum JsPunct
 {
     JS_P_NONE = 0,

@@ -11,10 +11,9 @@
 #ifndef JS_NATIVE_H
 #define JS_NATIVE_H
 
-/* The interpreter's inside, js_run.c's and the built-ins': one run's state, and what
-   the built-ins and host objects answer for property access, calls and `new`
-   (ECMA-262 5.1 15, as far as the DDFs' scripts call them). Not for
-   use beyond src/js/: js_run.h is the interface. */
+/* The interpreter's inside: one run's state, and what the built-ins and host objects
+   answer for property access, calls and `new` (ECMA-262 5.1 15). Not for use beyond the
+   interpreter's own modules. */
 
 #include <stdint.h>
 #include "js_run.h"

@@ -11,15 +11,10 @@
 #ifndef JS_VALUE_H
 #define JS_VALUE_H
 
-/* The values of the DDF JavaScript and ECMA-262 5.1's conversions
-   between them (clause 9), what the DDFs need of them: numbers are doubles, strings
-   are byte strings in the run's arena, objects and arrays live there too. A host
-   object (Item, Attr, R, an item R.item() named, ZclFrame) is a reference the host
-   answers for (js_run.h); a native is a built-in function or object by its id.
-
-   Every string a run makes is terminated, its length not counting the terminator. A
-   conversion that needs memory takes it from the run's arena and answers DC_ERR_NO_SPACE
-   when there is none. */
+/* The values of the DDF JavaScript and ECMA-262 5.1's conversions between them (clause 9):
+   numbers are doubles, strings are byte strings in the run's arena, objects and arrays live
+   there too. A host object is a reference the host answers for; a native is a built-in by
+   its id. Every string a run makes is terminated, its length not counting the terminator. */
 
 #include <stdint.h>
 #include "arena.h"
@@ -59,7 +54,7 @@ typedef struct JsValue
 {
     uint8_t type;                   /* JsType */
     uint8_t host;                   /* JsHostObject */
-    uint16_t native;                /* js_native.c's table */
+    uint16_t native;
     double number;                  /* a number, a bool as 0 or 1, a date */
     const char *text;               /* a string, terminated */
     uint32_t length;
@@ -74,12 +69,11 @@ typedef struct JsProperty
     JsValue value;
 } JsProperty;
 
-/* An object's properties in the order made, or an array's elements. */
 typedef struct JsObject
 {
     uint32_t count;
     uint32_t capacity;
-    JsProperty *properties;         /* an object's */
+    JsProperty *properties;         /* an object's, in the order made */
     JsValue *elements;              /* an array's */
 } JsObject;
 
@@ -129,11 +123,9 @@ uint32_t Js_NumberText(double number, char *out, uint32_t cap);
 DcStatus Js_LooseEquals(Arena *arena, const JsValue *a, const JsValue *b, int *isEqual);
 int Js_StrictEquals(const JsValue *a, const JsValue *b);
 
-/* A new string in arena: a copy of text, or two joined. */
 DcStatus Js_NewString(Arena *arena, const char *text, uint32_t length, JsValue *out);
 DcStatus Js_Concat(Arena *arena, const JsValue *a, const JsValue *b, JsValue *out);
 
-/* Objects and arrays in arena: made empty, a property set or found, an element pushed or set. */
 DcStatus Js_NewObject(Arena *arena, JsType type, JsValue *out);
 DcStatus Js_SetProperty(Arena *arena, JsObject *object, const char *key, uint32_t keyLength, const JsValue *value);
 const JsValue *Js_Property(const JsObject *object, const char *key, uint32_t keyLength);
