@@ -11,9 +11,8 @@
 #ifndef HTTP_CONN_H
 #define HTTP_CONN_H
 
-/* One HTTP connection as a pure state machine: octets
-   and the time in, requests and octets to send out. It knows no socket, so its caller
-   reads and writes them, and the suites drive it by hand.
+/* One HTTP connection as a pure state machine: octets and the time in, requests and
+   octets to send out. It knows no socket; its caller reads and writes them.
 
      HEAD      reading a request's head; also between requests, idle
      BODY      reading its body, of Content-Length octets
@@ -29,27 +28,19 @@
      DRAIN     a refusal sent of a request whose body was held or had begun: the rest of
                the body read and dropped until the client closes or it has all come, so
                that closing on octets unread resets no connection before the client reads
-               the answer; the caller shuts its side for writing on the way in
-               (wantsShutdown)
+               the answer
 
    Requests are answered in turn: the next one is read once the last answer is sent,
    so pipelined requests keep their order. A malformed request is answered here, with
    its status and no body, and the connection closed after it.
 
-   A state's deadline runs from the state's start, never restarted by an octet:
-   HTTP_CONN_HEAD_MS for a whole head, and between requests, HTTP_CONN_BODY_MS for a
-   body, HTTP_CONN_STREAM_MS for one streamed, HTTP_CONN_WRITE_MS to send an answer,
-   HTTP_CONN_DRAIN_MS to drain at most HTTP_CONN_DRAIN_MAX octets.
-   WAITING and HELD have none here: their caller arms its own (a 504). The answer's body is the caller's, sent from where it lies, and must
-   stay there until the connection leaves WRITING.
+   A state's deadline runs from the state's start, never restarted by an octet; WAITING and
+   HELD have none here: their caller arms its own. The answer's body is the caller's, sent
+   from where it lies, and must stay there until the connection leaves WRITING.
 
-   As a WebSocket it reads the client's frames, answers a ping and a close, and refuses
-   what RFC 6455 does not allow with a close of its code; a data message is read and
-   left, for no route here takes one yet. The caller sends a frame at a time, its
-   payload sent from where it lies until HttpConn_HoldsBody says no more; a pong, a
-   ping or a close waits for the frame being sent to end. A frame not sent in
-   HTTP_CONN_FRAME_MS closes the connection, its peer taken for gone; one idle
-   HTTP_CONN_PING_MS is sent a ping. */
+   As a WebSocket it answers a ping and a close, and refuses what RFC 6455 does not allow
+   with a close of its code. The caller sends a frame at a time; a pong, a ping or a close
+   waits for the frame being sent to end. */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -60,14 +51,14 @@
 #define HTTP_CONN_IN_MAX (16u * 1024)       /* a head and a body: a REST body larger is 413 */
 #define HTTP_CONN_TEXT_MAX 128u             /* a client's text frame passed on: a command on its socket */
 #define HTTP_CONN_OUT_MAX 2048u             /* an answer's head, and a 100 Continue */
-#define HTTP_CONN_HEAD_MS 10000u            /* legacy's idle timeout */
+#define HTTP_CONN_HEAD_MS 10000u            /* a whole head, and between requests: deCONZ v2's idle timeout */
 #define HTTP_CONN_BODY_MS 30000u
 #define HTTP_CONN_STREAM_MS 120000u         /* a MiB over a slow link */
 #define HTTP_CONN_WRITE_MS 30000u
 #define HTTP_CONN_FRAME_MS HTTP_CONN_WRITE_MS /* a WebSocket frame: a slow reader holds no other back */
-#define HTTP_CONN_PING_MS 30000u            /* a proxy closes an idle socket after 60 s, nginx's */
+#define HTTP_CONN_PING_MS 30000u            /* within a proxy's idle close, nginx's */
 #define HTTP_CONN_DRAIN_MS 2000u            /* nginx's lingering timeout, near enough */
-#define HTTP_CONN_DRAIN_MAX (4u * 1024 * 1024) /* past it the client is reset, as before */
+#define HTTP_CONN_DRAIN_MAX (4u * 1024 * 1024) /* past it the client is reset */
 
 typedef enum HttpConnState
 {
@@ -133,7 +124,6 @@ void HttpConn_Init(HttpConn *conn, uint64_t nowMs);
    or none fits, and then nothing is to be read now. */
 uint8_t *HttpConn_InSpace(HttpConn *conn, uint32_t *cap);
 
-/* count octets read into HttpConn_InSpace. */
 void HttpConn_Received(HttpConn *conn, uint32_t count, uint64_t nowMs);
 
 /* 1 and the client's text frame not taken yet, a view into conn that holds until the next
@@ -211,7 +201,6 @@ void HttpConn_Lost(HttpConn *conn);
 /* The octets to send next and their count, 0 for none. */
 const uint8_t *HttpConn_Pending(const HttpConn *conn, uint32_t *length);
 
-/* count of them sent. */
 void HttpConn_Sent(HttpConn *conn, uint32_t count, uint64_t nowMs);
 
 /* Ends a state past its deadline: a head or body not read in time is answered 408 and

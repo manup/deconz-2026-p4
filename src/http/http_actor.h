@@ -11,67 +11,16 @@
 #ifndef HTTP_ACTOR_H
 #define HTTP_ACTOR_H
 
-/* The http actor: HTTP/1.1 on a
-   thread and queue of its own, the io thread, a component of the supervisor
-   (lifecycle.h). The thread polls its sockets for HTTP_ACTOR_POLL_MS, then serves its
-   queue, so a message waits at most that long.
-
-   Each connection is an HttpConn (http_conn.h); the actor reads and writes its socket.
-   A GET or HEAD of a site's file is answered here, 304 when the client has
-   it; any other GET or HEAD goes to its site's handler as HTTP_M_REQUEST (http_msg.h)
-   with a body slot, the request's body in it. The answer's body is the handler's object
-   in the store (HttpActor_Store, http_store.h), of any length, sent from there in pieces
-   of HTTP_ACTOR_PIECE_BYTES and let go once sent. Another method is 405. A request that
-   finds every slot lent waits for one, oldest first, and is answered 503 when none is
-   let go in HTTP_ACTOR_WAIT_MS. Once at its handler, it is answered 504 when the answer
-   has not come in HTTP_ACTOR_ANSWER_MS.
-
-   A WebSocket handshake (RFC 6455) is checked here, 426 for another version and 400
-   for a bad key, and goes to the handler as an upgrade, which it takes with a 101. While
-   sockets are open, the handler is told it may send the next event, its object in the
-   store, to a place lent for it (http_msg.h), and the next is told once it comes. A
-   queued event goes to each socket's queue of HTTP_ACTOR_QUEUE_MAX, sent first; a
-   socket whose queue is full is closed with 1008. A droppable one goes only to the
-   sockets that take its kind, and is dropped where the queue is half full, never
-   closing a socket. A client's whole text frame of a socket goes to the handler, which
-   names the socket's kinds, at most one a socket in HTTP_ACTOR_TEXT_MS, a newer one
-   replacing one that waits, so no client floods the handler's queue; the handler is told
-   when the kinds any socket takes change.
-   A latest one is held at its place,
-   each socket skipping to the newest when it reads slowly (http_events.h), so no socket
-   holds another back; at most a site's eventSlots places are its events', and at that
-   cap the next is lent once a socket lets one go; of every site's together at most
-   HTTP_ACTOR_EVENTS_MAX. Frames are sent from the store in pieces, as answers are. A
-   socket that takes no frame in HTTP_CONN_FRAME_MS is gone.
-
-   A site is a handler with its root, its policy and its paths; a listener serves one
-   or more sites, so the web app and the REST API share one port.
-   Each request is a site's, by its path: the site whose own path it is, or under whose
-   prefix it lies; else, for a GET or HEAD, one with a file of that name under its root
-   (http_root.h), sent from there in pieces; else the one that takes every path
-   no other does, the REST API's, as legacy's port serves any path not a file. A WebSocket's
-   handshake is so too, its files left out: on the web app's path its, on any other
-   the REST API's, as legacy upgrades on any path. A path no site takes is 404. Every
-   answer carries its site's Content-Security-Policy. An API site's
-   every method goes to its handler with its body in the slot, OPTIONS is answered here
-   as legacy answers it, and every answer carries legacy's Access-Control-Allow-Origin;
-   a request is local only when its peer is the loopback and it names no proxy's
-   forwarding (http_view.h). Each site's events go to its own sockets from slots of its
-   own, lent to its handler, so no site's events wait for another's.
-
-   A site may name the paths whose bodies go to a file (takesFile): such a request's head
-   goes to the handler marked held, no body read, the connection's heads held for it
-   (http_conn.h). Taken with HTTP_MSG_TAKE and a file, the body is written to that new
-   file as it comes, synced, and the request sent to the handler again, its body in the
-   file; the handler owns the file from then on. Refused with any other status, or longer
-   than the site's fileBytesMax, 0 refusing every body, the answer is sent, the body drained
-   and the connection closed. At most
-   HTTP_ACTOR_FILES_AT_ONCE bodies go to files at once, 503 past them; a connection gone
-   before its body's end removes the file. An answer may name a file in place of an
-   object: sent from it in pieces, or 304 when the request names its etag.
-
-   A listener that cannot be bound is logged and left out: the process runs on without
-   it. Everything is in static storage; one per process. */
+/* The http actor: HTTP/1.1 and WebSocket on the io thread, a thread and queue of its own,
+   a component of the supervisor. Each connection is an HttpConn whose socket the actor
+   reads and writes. A site is a handler with its root, its policy and its paths; a listener
+   serves one or more sites, so the web app and the REST API share one port. A request goes
+   to the site whose path or prefix it names, else, for a GET or HEAD, to the site with a
+   file of that name under its root, else to the site that takes every other path; a path
+   no site takes is 404. Answers' bodies and events are the handlers' objects in the store, sent from
+   there in pieces; a body a handler takes into a file is its own from then on. A listener
+   that cannot be bound is logged and left out. Everything is in static storage; one per
+   process. */
 
 #include <stdint.h>
 #include "actor/plugin.h"
@@ -98,21 +47,20 @@
 #define HTTP_ACTOR_PIECE_BYTES 4096u        /* a connection's piece of an answer, copied out of the store */
 #define HTTP_ACTOR_FILES_AT_ONCE 2u         /* bodies going to files, held, streamed or at their handler */
 
-/* The store of the answers' bodies and the events (http_store.h): for 1 to 2 clients of a network of up
-   to 350 devices, whose full state is some 1 MB; a build may set it
-   larger (DECONZ_HTTP_STORE_BYTES). */
+/* The store of the answers' bodies and the events: for 1 to 2 clients of a network of up to
+   350 devices; a build may set it larger (DECONZ_HTTP_STORE_BYTES). */
 #ifndef HTTP_ACTOR_STORE_BYTES
 #define HTTP_ACTOR_STORE_BYTES (2u * 1024 * 1024)
 #endif
 
 typedef struct HttpActorSite
 {
-    const char *root;               /* a web root (http_root.h); 0 for none; must outlive the actor */
+    const char *root;               /* a web root; 0 for none; must outlive the actor */
     am_actor_id handler;            /* what its root does not answer; 0: 404 */
     DcStr path;                     /* the one its handler takes; empty: every path no other site takes */
     DcStr prefix;                   /* its handler's before any file: the prefix and every path under it; empty: none */
     DcStr securityPolicy;           /* empty: none; must outlive the actor */
-    int isApi;                      /* every method to the handler, with legacy's CORS headers */
+    int isApi;                      /* every method to the handler, with deCONZ v2's CORS headers */
     uint32_t eventSlots;            /* its latest events' places, at most HTTP_ACTOR_EVENT_SLOTS, which 0
                                        stands for; 1 is enough when all are queued */
     int (*takesFile)(uint8_t method, DcStr path); /* 1 for a request whose body goes to a file; 0: none does */

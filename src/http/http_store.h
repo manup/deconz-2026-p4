@@ -12,10 +12,9 @@
 #define HTTP_STORE_H
 
 /* The objects HTTP sends, answers and WebSocket events, of any length, in one store of
-   the caller's memory: written by a handler on its thread, read and
-   let go by the http actor on its own. An object is reached by its id, never by a
-   pointer, so the store may move it: the reader copies it out in pieces, as its socket
-   takes them.
+   the caller's memory: written by a handler on its thread, read and let go by the http
+   actor on its own. An object is reached by its id, never by a pointer, so the store may
+   move it: the reader copies it out in pieces, as its socket takes them.
 
    An object is chunks of HTTP_STORE_CHUNK octets, one after the other from the store's
    start. A writer is given all the room above the last object (HttpStore_Begin), writes

@@ -23,7 +23,7 @@
 #include "dc_status.h"
 #include "http_parse.h"
 
-#define HTTP_ANSWER_FIELD_MAX 10        /* legacy's OPTIONS answer has 8 beside the head's own */
+#define HTTP_ANSWER_FIELD_MAX 10        /* deCONZ v2's OPTIONS answer has 8 beside the head's own */
 
 typedef struct HttpAnswer
 {

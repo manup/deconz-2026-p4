@@ -47,7 +47,7 @@ static void httpStoreGather(HttpStore *store)
     uint32_t i;
     uint32_t j;
 
-    /* the live entries by their offset, an insertion sort of at most 64 */
+    /* the live entries by their offset, an insertion sort */
     for (i = 0; i < HTTP_STORE_OBJECTS_MAX; i++)
     {
         entry = &store->entries[i];

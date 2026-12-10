@@ -11,24 +11,15 @@
 #ifndef HTTP_PARSE_H
 #define HTTP_PARSE_H
 
-/* A request's head, as RFC 9112 asks a server to read it. Pure: octets in, a request out, every text a view into those octets, which
-   must outlive it.
-
-   Read: empty lines before the request line skipped; a line ended by CRLF or a lone LF;
-   the method, an origin-form target ("/path?query"), an absolute-form one
-   ("http://host/path", its path taken), "*" for OPTIONS; HTTP/1.0 or 1.1; up to
-   HTTP_HEADER_MAX fields, a name of token characters, optional white space around its
-   value. Content-Length of digits alone, given again only with the same value;
-   Transfer-Encoding chunked as the last coding. Refused, with the status to answer:
-   white space before a field's colon or a folded line (400, as the RFC asks against
-   request smuggling), both Content-Length and Transfer-Encoding (400), a coding other
-   than chunked (501), another major version (505), a head past its room or with more
-   fields (431). */
+/* A request's head, as RFC 9112 asks a server to read it. Pure: octets in, a request out,
+   every text a view into those octets, which must outlive it. White space before a field's
+   colon, a folded line, and both Content-Length and Transfer-Encoding are refused, as the
+   RFC asks against request smuggling. */
 
 #include <stdint.h>
 #include "dc_str.h"
 
-#define HTTP_HEAD_MAX 8192          /* legacy's 2048 is short behind a proxy that adds its own fields */
+#define HTTP_HEAD_MAX 8192          /* deCONZ v2's 2048 is short behind a proxy that adds its own fields */
 #define HTTP_HEADER_MAX 64
 
 typedef enum HttpMethod

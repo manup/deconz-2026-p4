@@ -11,12 +11,9 @@
 #ifndef HTTP_VIEW_H
 #define HTTP_VIEW_H
 
-/* Who a request's client is: local only when its peer is
-   the loopback and it names no proxy's forwarding, so a client behind a proxy on this
-   host is never taken for this host's own (legacy takes it so: authorisation.cpp, its
-   peerAddress). No proxy is trusted yet, so forwarding fields are never read for the
-   client's address; the public view of a trusted proxy's comes with
-   --http-trusted-proxy. Pure. */
+/* Who a request's client is: local only when its peer is the loopback and it names no
+   proxy's forwarding, so a client behind a proxy on this host is never taken for this
+   host's own. Pure. */
 
 #include "pl_net.h"
 #include "http_parse.h"

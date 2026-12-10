@@ -232,7 +232,6 @@ static int httpConnHeadDone(HttpConn *conn, uint64_t nowMs)
 {
     conn->stats.requests++;
 
-    /* chunked bodies come with the REST API's writes */
     if (conn->request.isChunked)
     {
         httpConnRefuse(conn, 501, nowMs);

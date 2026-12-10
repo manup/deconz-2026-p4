@@ -11,11 +11,10 @@
 #ifndef HTTP_WS_H
 #define HTTP_WS_H
 
-/* WebSocket's handshake key and frames, as RFC 6455 writes them. Pure: octets in, a frame's head or a key out, nothing kept.
-
-   Either side's frames are read and written, masked or not, so a test can play the
-   client; that a client's frame must be masked, and what a frame may follow, is the
-   connection's to say (http_conn.h). */
+/* WebSocket's handshake key and frames, as RFC 6455 writes them. Pure: octets in, a
+   frame's head or a key out, nothing kept. Either side's frames are read and written,
+   masked or not; that a client's frame must be masked, and what a frame may follow, is the
+   connection's to say. */
 
 #include <stdint.h>
 #include "dc_status.h"

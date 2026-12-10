@@ -64,7 +64,7 @@ typedef struct HttpClient
     int isSocket;
     uint8_t sites;                  /* its listener's, a bit each of the config's sites */
     uint8_t site;                   /* its request's, a socket's for good: an index of the config's sites */
-    uint8_t stream;                 /* a socket's, which its handler named in the 101 (http_msg.h) */
+    uint8_t stream;                 /* a socket's, which its handler named in the 101 */
     uint8_t kinds;                  /* a socket's kinds of event, as its handler named them; 0 when it opens */
     uint8_t hasText;                /* its client's latest text, waiting for HTTP_ACTOR_TEXT_MS to pass */
     uint32_t textLength;
@@ -140,7 +140,7 @@ static const HttpActorSite *httpSiteOf(am_actor_id src, uint8_t *index)
     return 0;
 }
 
-/* The fields every answer of a site carries: its policy, and an API's legacy CORS origin. */
+/* The fields every answer of a site carries: its policy, and an API's deCONZ v2 CORS origin. */
 static void httpSiteFields(const HttpClient *client, HttpAnswer *answer)
 {
     const HttpActorSite *site = httpSite(client);
@@ -741,8 +741,8 @@ static void httpHandshake(HttpClient *client, int isTaken, uint64_t nowMs)
     httpForward(client, nowMs);
 }
 
-/* An API's preflight, as legacy answers OPTIONS on any path (de_web_plugin.cpp): the
-   request's Origin, or *, and the connection closed after it. */
+/* An API's preflight, as deCONZ v2 answers OPTIONS on any path: the request's Origin, or *,
+   and the connection closed after it. */
 static void httpAnswerOptions(HttpClient *client, uint64_t nowMs)
 {
     static const char *const names[] = { "Pragma", "Access-Control-Max-Age", "Access-Control-Allow-Credentials",
@@ -1281,7 +1281,6 @@ static void httpAccept(PlSocket *listener, uint8_t sites, uint64_t nowMs)
     }
 }
 
-/* A slot lent for the next event of each site with a socket open and none out: to its handler. */
 /* A latest event's place, free: HTTP_ACTOR_NO_SLOT when every one is in use. */
 static uint32_t httpTakePlace(void)
 {
@@ -1751,7 +1750,7 @@ static uint32_t httpReplaced(void)
     return replaced;
 }
 
-/* The http actor's part of the overview, on its own thread (stats.h). */
+/* The http actor's part of the overview, on its own thread. */
 static void httpReport(am_actor_id asker, uint16_t tag)
 {
     HttpStoreStats store;
