@@ -11,19 +11,12 @@
 #ifndef SCHEDULE_H
 #define SCHEDULE_H
 
-/* Schedules as legacy's rest_schedules.cpp keeps and fires them:
-   a command, an address, a method and a body, run at a time:
-   - YYYY-MM-DDThh:mm:ss once;
-   - W<bbb>/Thh:mm:ss on the weekdays of bbb, Monday 64 to Sunday 1;
-   - PThh:mm:ss after a timer, R<nn>/PThh:mm:ss as often, R or R00 without end;
-   each with A hh:mm:ss a random delay of up to it added, drawn again at each firing; `time`
-   in UTC, `localtime` in the zone's local time, its offset at each time (DcTime_OffsetAt).
-   A schedule due is fired by its sink at its time; one late by SCHEDULE_LATE_S or more, as
-   after a stop, is not: a time once or a timer disabled (deleted with autodelete), a weekly
-   one left for its next day. A timer's next run counts from its last, where legacy's drifts.
-   Each schedule's object is kept as the JSON legacy keeps in its
-   schedules table, members in legacy's order (json_canon.h), in one pool of text.
-   Pure: the time is the caller's, in seconds since 1970. */
+/* Schedules as deCONZ v2 keeps and fires them: a command, an address, a method and a body,
+   run at a time once, on weekdays or after a timer, in UTC or in the zone's local time. A
+   schedule due is fired by its sink at its time; one late by SCHEDULE_LATE_S or more, as
+   after a stop, is not. Each schedule's object is kept as the JSON deCONZ v2 keeps in its
+   schedules table, in one pool of text. Pure: the time is the caller's, in seconds since
+   1970. */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -31,19 +24,19 @@
 #include "dc_text_pool.h"
 #include "dc_time.h"
 
-#define SCHEDULE_MAX 500                    /* legacy's cap, which it never enforces */
+#define SCHEDULE_MAX 500
 #define SCHEDULE_POOL_BYTES (128u * 1024u)  /* every schedule's JSON */
 #define SCHEDULE_TEXT_MAX 2048u             /* one schedule's JSON */
 #define SCHEDULE_BODY_MAX 512u              /* a command's body as it is written */
 #define SCHEDULE_NAME_MAX 32
 #define SCHEDULE_DESCRIPTION_MAX 64
-#define SCHEDULE_LATE_S 5                   /* legacy's: a time missed by this much is not fired */
-#define SCHEDULE_RANDOM_WEEKLY_MAX_S 43200  /* legacy's: a longer random delay is cut to it */
+#define SCHEDULE_LATE_S 5                   /* a time missed by this much is not fired */
+#define SCHEDULE_RANDOM_WEEKLY_MAX_S 43200  /* a weekly one's longer random delay is cut to it */
 
 typedef enum ScheduleKind
 {
     SCHEDULE_NONE = 0,
-    SCHEDULE_ONCE = 1,                      /* legacy's TypeAbsoluteTime */
+    SCHEDULE_ONCE = 1,                      /* deCONZ v2's TypeAbsoluteTime */
     SCHEDULE_WEEKLY = 2,                    /* TypeRecurringTime */
     SCHEDULE_TIMER = 3                      /* TypeTimer */
 } ScheduleKind;
@@ -65,7 +58,7 @@ typedef struct Schedule
     uint32_t randomMaxS;
     int64_t onceS;                          /* a time once: as written, read as UTC, before its zone */
     int64_t dueS;                           /* its next firing, UTC; 0: none */
-    int64_t startS;                         /* a timer's start, legacy's starttime */
+    int64_t startS;                         /* a timer's start, its starttime */
     int64_t firedS;                         /* its last firing, a weekly one's day */
 } Schedule;
 
@@ -101,8 +94,8 @@ typedef struct ScheduleKeyResult
     ScheduleFault fault;                    /* refusal SCHEDULE_REFUSED_NONE: set */
 } ScheduleKeyResult;
 
-/* A PUT's outcome: each key's in legacy's order; a body refused, or a time refused, which ends
-   the call there and sets nothing more; no room for the schedule's JSON. */
+/* A PUT's outcome: each key's in deCONZ v2's order; a body refused, or a time refused, which
+   ends the call there and sets nothing more; no room for the schedule's JSON. */
 typedef struct ScheduleSetResult
 {
     uint8_t isRefused;                      /* the body, or its time: the last key's fault */
@@ -113,8 +106,7 @@ typedef struct ScheduleSetResult
 
 typedef struct ScheduleSink
 {
-    /* a command run, as legacy's scheduleTimerFired hands it to the lights', groups' and
-       sensors' APIs: its address, its method and its body; 1 when it was answered 200 */
+    /* a command run: its address, its method and its body; 1 when it was answered 200 */
     int (*act)(void *context, DcStr address, DcStr method, DcStr body);
     DcTimeUtcOffset offset;                 /* the local zone */
     void *offsetContext;
@@ -144,19 +136,17 @@ void Schedules_Init(Schedules *schedules, const ScheduleSink *sink);
 
 const Schedule *Schedules_Find(const Schedules *schedules, uint16_t id);
 
-/* The schedule's JSON as legacy's schedules table keeps it. */
+/* The schedule's JSON as deCONZ v2's schedules table keeps it. */
 DcStr Schedules_Text(const Schedules *schedules, const Schedule *schedule);
 
-/* POST /schedules' body made a schedule as legacy's createSchedule makes one: the body checked
-   as jsonToSchedule checks it, name (at most 32, "Schedule <id>" without one, a name another
-   has given a suffix that is kept), description (at most 64), command, status, activation,
-   autodelete, time or localtime; its id the lowest from 1 that none holds, as legacy draws it.
-   Its id, or 0 and *fault. */
+/* POST /schedules' body made a schedule: the body checked as deCONZ v2's jsonToSchedule checks
+   it, name ("Schedule <id>" without one, a name another has given a suffix that is kept),
+   description, command, status, activation, autodelete, time or localtime; its id the lowest
+   from 1 that none holds. Its id, or 0 and *fault. */
 uint16_t Schedules_Make(Schedules *schedules, DcStr body, int64_t nowS, ScheduleFault *fault);
 
-/* PUT /schedules/<id>'s body set as legacy's setScheduleAttributes sets it: each key good set,
-   a key of a bad value refused; a time refused ends the call. 0 for no such schedule; else 1
-   and *out each key's outcome. */
+/* PUT /schedules/<id>'s body set: each key good set, a key of a bad value refused; a time
+   refused ends the call. 0 for no such schedule; else 1 and *out each key's outcome. */
 int Schedules_Set(Schedules *schedules, uint16_t id, DcStr body, int64_t nowS, ScheduleSetResult *out);
 
 /* DELETE /schedules/<id>: its row to be deleted. 0 for none. */
@@ -165,8 +155,8 @@ int Schedules_Delete(Schedules *schedules, uint16_t id);
 /* The schedule's row with the store: none due; a deleted one's entry free. */
 void Schedules_Saved(Schedules *schedules, Schedule *schedule);
 
-/* A row of legacy's schedules table taken back, its times from nowS as legacy's load makes
-   them; 0 for one it cannot read. */
+/* A row of deCONZ v2's schedules table taken back, its times from nowS; 0 for one it cannot
+   read. */
 int Schedules_Restore(Schedules *schedules, uint16_t id, DcStr json, int64_t nowS);
 
 /* Each schedule due at nowS fired, one late missed. */
@@ -175,7 +165,7 @@ void Schedules_Turn(Schedules *schedules, int64_t nowS);
 /* 1 and *atS when a schedule is due later: the soonest. */
 int Schedules_NextDeadline(const Schedules *schedules, int64_t *atS);
 
-/* The schedule's time text as legacy's object writes it: `time` the one given, a time once's
+/* The schedule's time text as the object writes it: `time` the one given, a time once's
    in UTC when only localtime was; `localtime` the one given, a time once's local one when
    only time was, empty for none. */
 void Schedules_TimeText(const Schedules *schedules, const Schedule *schedule, int isLocal, char *out, uint32_t cap);

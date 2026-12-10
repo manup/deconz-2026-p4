@@ -43,7 +43,6 @@ static uint32_t scheduleSlot(const Schedules *schedules, const Schedule *schedul
     return (uint32_t)(schedule - schedules->entries);
 }
 
-/* the entry free, its text too */
 static void scheduleFree(Schedules *schedules, Schedule *schedule)
 {
     DcTextPool_Free(&schedules->texts, scheduleSlot(schedules, schedule));
@@ -112,7 +111,7 @@ static uint32_t scheduleDigits(const char *text, uint32_t length, uint32_t *valu
     return i;
 }
 
-/* A time as legacy's jsonToSchedule reads it; 0 for one it does not take. */
+/* A time as deCONZ v2's jsonToSchedule reads it; 0 for one it does not take. */
 static int scheduleParseTime(const char *text, uint32_t length, int isLocal, ScheduleTime *out)
 {
     const char *random = 0;
@@ -228,7 +227,7 @@ static int64_t scheduleFromLocal(const Schedules *schedules, int64_t localS)
     return localS - scheduleOffset(schedules, utcS);
 }
 
-/* legacy's draw: 1 to max seconds, none of no max */
+/* deCONZ v2's draw: 1 to max seconds, none of no max */
 static uint32_t scheduleRandom(const Schedules *schedules, uint32_t maxS)
 {
     if (maxS == 0 || !schedules->sink.random)
@@ -255,7 +254,7 @@ static int64_t scheduleNextWeekly(const Schedules *schedules, const Schedule *sc
     for (d = 0; d <= 7; d++)
     {
         days = (dayStart + (int64_t)d * DC_TIME_DAY_S) / DC_TIME_DAY_S;
-        /* legacy's bit 1 << (7 - day) */
+        /* deCONZ v2's bit 1 << (7 - day) */
         weekday = DcTime_Weekday(days);
         atS = dayStart + (int64_t)d * DC_TIME_DAY_S + schedule->daySeconds + delayS;
 
@@ -306,7 +305,7 @@ static void scheduleSetTime(Schedules *schedules, Schedule *schedule, const Sche
     }
 }
 
-/* legacy's etag: a fresh one each change, 32 hex digits */
+/* deCONZ v2's etag: a fresh one each change, 32 hex digits */
 static void scheduleEtag(uint16_t id, int64_t nowS, uint32_t salt, char *out)
 {
     uint8_t seed[16];
@@ -335,7 +334,7 @@ static int scheduleRewrite(Schedules *schedules, Schedule *schedule, JsonParse *
     return scheduleKeepText(schedules, schedule, written);
 }
 
-/* The schedule's own JSON with members set, as legacy writes its jsonMap again. */
+/* The schedule's own JSON with members set, as deCONZ v2 writes its jsonMap again. */
 static int scheduleUpdate(Schedules *schedules, Schedule *schedule, const JsonCanonMember *members, uint32_t count)
 {
     static char copy[SCHEDULE_TEXT_MAX];
@@ -451,7 +450,7 @@ static int scheduleRead(Schedules *schedules, JsonParse *json, ScheduleTime *tim
     return 1;
 }
 
-/* the lowest id from 1 that none holds, as legacy's createSchedule draws one */
+/* the lowest id from 1 that none holds */
 static uint16_t scheduleFreeId(const Schedules *schedules)
 {
     uint32_t id;
@@ -521,7 +520,7 @@ uint16_t Schedules_Make(Schedules *schedules, DcStr body, int64_t nowS, Schedule
         return 0;
     }
 
-    /* its name: one given, a duplicate's suffix legacy's, " <schedules + 1>", kept; else
+    /* its name: one given, a duplicate's suffix deCONZ v2's, " <schedules + 1>", kept; else
        "Schedule <id>" */
     if (scheduleText(&json, 0, "name", SCHEDULE_NAME_MAX, description, sizeof(description)))
     {
@@ -552,7 +551,7 @@ uint16_t Schedules_Make(Schedules *schedules, DcStr body, int64_t nowS, Schedule
     members[count].raw = written;
     count++;
 
-    /* a description of the wrong type or length left out, as legacy ignores it */
+    /* a description of the wrong type or length left out */
     if (!scheduleText(&json, 0, "description", SCHEDULE_DESCRIPTION_MAX, description, sizeof(description)) &&
         JsonParse_Member(&json, 0, "description") != JSON_PARSE_NONE)
     {
@@ -682,8 +681,7 @@ static void scheduleKeyResult(ScheduleSetResult *out, const char *key, DcStr raw
     scheduleRefuse(&result->fault, refusal, text);
 }
 
-/* a schedule enabled again without a new time: its next firing from nowS, where legacy's fires
-   at once */
+/* a schedule enabled again without a new time: its next firing from nowS */
 static void scheduleRestart(Schedules *schedules, Schedule *schedule, int64_t nowS)
 {
     JsonParseToken tokens[SCHEDULE_TOKENS];
@@ -836,7 +834,7 @@ int Schedules_Set(Schedules *schedules, uint16_t id, DcStr body, int64_t nowS, S
         return 1;
     }
 
-    /* a new time, or enabled again: its next firing from now, as legacy sets it */
+    /* a new time, or enabled again: its next firing from now */
     if (hasTime)
         scheduleSetTime(schedules, schedule, &time, nowS);
     else if (schedule->isEnabled && schedule->dueS == 0)
@@ -849,7 +847,7 @@ int Schedules_Set(Schedules *schedules, uint16_t id, DcStr body, int64_t nowS, S
     return 1;
 }
 
-/* the schedule disabled, or deleted when it deletes itself, as legacy's last firing leaves it */
+/* the schedule disabled, or deleted when it deletes itself */
 static void scheduleEnd(Schedules *schedules, Schedule *schedule)
 {
     JsonCanonMember status;
@@ -869,8 +867,7 @@ static void scheduleEnd(Schedules *schedules, Schedule *schedule)
     (void)scheduleUpdate(schedules, schedule, &status, 1);
 }
 
-/* its command run, as legacy's scheduleTimerFired runs it: the body written again as legacy
-   serialises it */
+/* its command run, the body written again as deCONZ v2 serialises it */
 static void scheduleFire(Schedules *schedules, const Schedule *schedule)
 {
     static char copy[SCHEDULE_TEXT_MAX];
@@ -946,8 +943,8 @@ void Schedules_Turn(Schedules *schedules, int64_t nowS)
         if (schedule->remaining > 1)
             schedule->remaining--;
 
-        /* the next run from this one's time, not from now as legacy's drifts; its random delay
-           kept, as legacy's draws it again only for a weekly time */
+        /* the next run from this one's time, not from now; its random delay kept, drawn again
+           only for a weekly time */
         schedule->dueS += schedule->timeoutS;
     }
 }
@@ -991,7 +988,7 @@ void Schedules_TimeText(const Schedules *schedules, const Schedule *schedule, in
 
     out[0] = '\0';
 
-    /* a time once given in the other: written in this one, as legacy's jsonToSchedule fills it */
+    /* a time once given in the other: written in this one, as deCONZ v2's jsonToSchedule fills it */
     if (schedule->kind != SCHEDULE_ONCE || cap <= DC_TIME_TEXT_LENGTH)
         return;
 
