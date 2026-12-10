@@ -11,21 +11,18 @@
 #ifndef ALARM_H
 #define ALARM_H
 
-/* The alarm system as deCONZ v2's alarm_system.cpp runs it: armed in a mode by a code, it
-   counts down the mode's exit delay, arms, and while armed an added device of the mode's arm
-   mask starts the entry delay, then it is in alarm for the mode's trigger duration and armed
-   again. One system, id 1, as deCONZ v2's rows hold one; its devices by their IEEE address,
-   as deCONZ v2's table keeps them. Its code is kept as a hash the sink makes and checks.
-   Each change marks what it changed, for the caller's events and rows.
-   Pure: the time is the caller's, in milliseconds of a monotonic clock. */
+/* The alarm system as deCONZ v2 runs it: one system, id 1, its devices by their IEEE
+   address, its code kept as a hash the sink makes and checks. Each change marks what it
+   changed, for the caller's events and rows. Pure: the time is the caller's, in
+   milliseconds of a monotonic clock. */
 
 #include <stdint.h>
 #include "dc_str.h"
 
 #define ALARM_ID 1
-#define ALARM_NAME_MAX 32                   /* deCONZ v2's, in UTF-16 code units */
+#define ALARM_NAME_MAX 32                   /* in UTF-16 code units */
 #define ALARM_NAME_BYTES (ALARM_NAME_MAX * 3u)  /* a code unit's UTF-8 at most, a pair's four for two */
-#define ALARM_DEVICES_MAX 64                /* p4's: deCONZ v2's table has no bound */
+#define ALARM_DEVICES_MAX 64
 #define ALARM_UNIQUEID_MAX 31               /* deCONZ v2's AS_MAX_UNIQUEID_LENGTH */
 #define ALARM_CODE_MIN 4
 #define ALARM_CODE_MAX 16
@@ -103,7 +100,6 @@ typedef enum AlarmRowKind
     ALARM_ROW_DEVICE_DELETED
 } AlarmRowKind;
 
-/* A row due, as deCONZ v2 writes it. */
 typedef struct AlarmRow
 {
     uint8_t kind;                           /* AlarmRowKind */
@@ -117,8 +113,7 @@ typedef struct AlarmRow
 
 typedef struct AlarmSink
 {
-    /* code's hash as deCONZ v2 keeps it, of a salt drawn for it: its length in out, 0 when none
-       can be made */
+    /* code's hash, of a salt drawn for it: its length in out, 0 when none can be made */
     uint32_t (*hash)(void *context, DcStr code, char *out, uint32_t cap);
     /* 1 when code is hash's */
     int (*verify)(void *context, DcStr hash, DcStr code);
@@ -162,8 +157,8 @@ typedef struct AlarmSystem
     uint8_t hasCode;                        /* deCONZ v2's config/configured: a code is kept */
     uint8_t isStarted;
     uint8_t isUnkept;                       /* no row is written in this run */
-    uint8_t exitS;                          /* the mode's delays as they were when it was set, as deCONZ v2 */
-    uint8_t entryS;                         /* takes them only then */
+    uint8_t exitS;                          /* with entryS and triggerS, the mode's delays when it was set */
+    uint8_t entryS;
     uint8_t triggerS;
     uint8_t delays[ALARM_DELAY_COUNT];
     uint8_t name[DC_TEXT_SIZE(ALARM_NAME_BYTES)];
@@ -184,16 +179,15 @@ typedef struct AlarmSystem
 void Alarm_Init(AlarmSystem *alarm, const AlarmSink *sink);
 
 /* A row of deCONZ v2's alarm_systems_ritems taken back, before the start: 0 for a suffix it does
-   not keep or a value it cannot read, as deCONZ v2's load skips them. */
+   not keep or a value it cannot read. */
 int Alarm_RestoreItem(AlarmSystem *alarm, DcStr suffix, DcStr value);
 /* The code's secrets row taken back, its hash; 0 when it does not fit. */
 int Alarm_RestoreCode(AlarmSystem *alarm, DcStr hash);
 /* An alarm_systems_devices row taken back; 0 when it does not fit. */
 int Alarm_RestoreDevice(AlarmSystem *alarm, DcStr uniqueId, uint64_t ieee, uint32_t flags);
 
-/* The system begun at nowMs in its kept mode, armed at once when armed, as deCONZ v2 starts
-   one; a new one or one not kept named "default", a new one's alarm_systems row and name due,
-   as deCONZ v2 makes system 1. */
+/* The system begun at nowMs in its kept mode, armed at once when armed; a new one or one not
+   kept named "default", a new one's alarm_systems row and name due. */
 void Alarm_Start(AlarmSystem *alarm, AlarmStart start, uint32_t nowMs);
 
 /* IAS ACE's panel status of the system, deCONZ v2's state/armstate. */
@@ -202,7 +196,7 @@ uint8_t Alarm_Panel(const AlarmSystem *alarm);
 const char *Alarm_PanelName(uint8_t panel);
 /* The mode's name, as config/armmode writes it. */
 const char *Alarm_ModeName(AlarmMode mode);
-/* seconds_remaining as deCONZ v2's object writes it: in the delays, else 0. */
+/* seconds_remaining as the object writes it: in the delays, else 0. */
 uint8_t Alarm_SecondsShown(const AlarmSystem *alarm);
 /* A delay's name in config. */
 const char *Alarm_DelayName(AlarmDelay delay);
@@ -217,35 +211,33 @@ AlarmRefusal Alarm_SetCode(AlarmSystem *alarm, DcStr code);
 /* 1 when code is the system's. */
 int Alarm_IsCode(const AlarmSystem *alarm, DcStr code);
 
-/* The mode asked with code: the new mode's delays taken and its exit delay begun, as deCONZ v2's
-   when its config/armmode changes; the mode it has changes nothing. */
+/* The mode asked with code: the new mode's delays taken and its exit delay begun; the mode it
+   has changes nothing. */
 AlarmRefusal Alarm_Arm(AlarmSystem *alarm, AlarmMode mode, DcStr code, uint32_t nowMs);
 
-/* A device added by its IEEE address, or its entry's flags set, its first uniqueid kept, as
-   deCONZ v2's table puts one. */
+/* A device added by its IEEE address, or its entry's flags set, its first uniqueid kept. */
 AlarmRefusal Alarm_PutDevice(AlarmSystem *alarm, DcStr uniqueId, uint64_t ieee, uint32_t flags);
 /* The device of ieee removed, its entry free once its row is deleted, at once when nothing is
    kept; 0 for none. */
 int Alarm_RemoveDevice(AlarmSystem *alarm, uint64_t ieee);
 /* The device of ieee; 0 for none. */
 const AlarmDevice *Alarm_Device(const AlarmSystem *alarm, uint64_t ieee);
-/* The device's arm mask as deCONZ v2 writes it, "A", "S", "N" in that order, "none" for none. */
+/* The device's arm mask, "A", "S", "N" in that order, "none" for none. */
 const char *Alarm_ArmMask(uint32_t flags, char out[4]);
 
 /* A trigger of the device of ieee: armed in a mode its arm mask holds, the entry delay begun. */
 void Alarm_Trigger(AlarmSystem *alarm, uint64_t ieee, uint32_t nowMs);
 
-/* A keypad's Arm of mode with code, as deCONZ v2's handleArmCommand takes it: its Arm Response's
-   notification, the mode set, invalid code, already disarmed, or not ready from a device not
-   added. */
+/* A keypad's Arm of mode with code: its Arm Response's notification, the mode set, invalid
+   code, already disarmed, or not ready from a device not added. */
 uint8_t Alarm_KeypadArm(AlarmSystem *alarm, uint64_t ieee, AlarmMode mode, DcStr code, uint32_t nowMs);
 /* A keypad's Get Panel Status: 1 and its status and seconds left, or 0 for a device not added. */
 int Alarm_KeypadPanel(const AlarmSystem *alarm, uint64_t ieee, uint8_t *status, uint8_t *seconds);
-/* The name of an Arm Response's notification, as deCONZ v2 sets a keypad's state/action to it. */
+/* The name of an Arm Response's notification, as a keypad's state/action is set to it. */
 const char *Alarm_ArmResponseName(uint8_t notification);
 
 /* An item of the device of ieee set to value, isChanged when it changed: a trigger when it is
-   deCONZ v2's, a sensor's state/presence, state/open or state/vibration set true, any
+   one, a sensor's state/presence, state/open or state/vibration set true, any
    state/buttonevent, or a light's state/on turned true (Alarm_Trigger). */
 void Alarm_OnItem(AlarmSystem *alarm, uint64_t ieee, int isLight, DcStr name, double value, int isChanged,
                   uint32_t nowMs);

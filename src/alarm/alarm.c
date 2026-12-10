@@ -215,7 +215,7 @@ int Alarm_RestoreDevice(AlarmSystem *alarm, DcStr uniqueId, uint64_t ieee, uint3
     return 0;
 }
 
-/* the mode's delays taken, as deCONZ v2's updateTargetStateValues takes them when the mode is set */
+/* the mode's delays taken, as deCONZ v2 takes them, only when the mode is set */
 static void alarmTakeDelays(AlarmSystem *alarm)
 {
     uint8_t mode = alarm->mode % ALARM_MODE_COUNT;
@@ -542,9 +542,8 @@ static uint32_t alarmPhaseSeconds(const AlarmSystem *alarm)
     }
 }
 
-/* One second of the phase's timer told, as deCONZ v2's timer fires: a phase ends once its
-   seconds have passed, the delays counting down meanwhile as deCONZ v2 counts, a second short
-   of the time left after the tick. */
+/* One second of the phase's timer told: a phase ends once its seconds have passed, the delays
+   counting down meanwhile as deCONZ v2 counts, a second short of the time left after the tick. */
 static void alarmTick(AlarmSystem *alarm)
 {
     uint32_t seconds = alarmPhaseSeconds(alarm);
