@@ -11,18 +11,12 @@
 #ifndef DC_STR_H
 #define DC_STR_H
 
-/* Text as this tree passes and keeps it. Text is UTF-8.
-
-   A DcStr is a view: a pointer and a length, the text needing no terminator. Text is
-   passed as one, not as a pointer to be measured.
+/* Text as this tree passes and keeps it, in UTF-8. A DcStr is a view: a pointer and a
+   length, the text needing no terminator.
 
    A DcText field keeps text that changes, a group's name or an item's value, in a
-   uint8_t array of the caller's: its length in LEB128, the text, a terminator. Its
-   octets are no C string, and their type keeps them from being taken for one. A zeroed
-   field is the empty text. It is written only by DcText_Set, which refuses text that
-   does not fit rather than cut it, and read by DcText_Get, which reads a field it did
-   not write, or a broken one, as empty rather than past its end. Text that never
-   changes once made is an atom instead (dc_atom.h). */
+   uint8_t array of the caller's: its length in LEB128, the text, a terminator. A zeroed
+   field is the empty text. It is written only by DcText_Set and read only by DcText_Get. */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -58,8 +52,7 @@ int DcStr_EqualText(DcStr text, const char *other);
    are written for: every character that is no hex digit skipped, the digits paired from
    the last, a lone first digit an octet of its own. DC_ERR_NO_SPACE when more than cap. */
 DcStatus DcStr_HexOctets(DcStr text, uint8_t *out, uint32_t cap, uint32_t *written);
-/* Equal but for the case of ASCII letters. Legacy's manufacturer match folds only a
-   name that is all ASCII (DDF_AtomLowerCaseStringHash); that rule is the index's. */
+/* Equal but for the case of ASCII letters. */
 int DcStr_EqualCaseless(DcStr a, DcStr b);
 int DcStr_StartsWith(DcStr text, DcStr prefix);
 /* text without the white space at both ends, as QString::trimmed takes it: space and \t to \r. */

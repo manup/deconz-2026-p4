@@ -12,28 +12,26 @@
 #define DC_ATOM_H
 
 /* Atoms: text that never changes once made, kept once and named by a small id, as
-   legacy deCONZ's atom table keeps it (atom_table.c). An atom
-   is never removed, so an id stays valid for the table's life; adding text that is
-   there already gives its id. Id 0 is the empty text, which is also "none".
+   deCONZ v2's atom table keeps it. An atom is never removed, so an id stays valid for
+   the table's life; adding text that is there already gives its id. Id 0 is the empty
+   text, which is also "none".
 
-   The table is the caller's struct over the caller's storage, as an arena is: a pool
-   of the atoms' text, each kept as a DcText field (dc_str.h), an id's offset into it,
-   and the slots of an open hash of slotCount, a power of two; it holds at most
-   slotCount / 2 - 1 atoms, so a search always ends at an empty slot. It refuses when
-   full and counts it. The program's one table (DC_ATOM_SLOTS, DC_ATOM_POOL_BYTES) is
-   legacy's size, AT_Init(1 << 15).
+   The table is the caller's struct over the caller's storage: a pool of the atoms'
+   text, an id's offset into it, and the slots of an open hash of slotCount, a power of
+   two; it holds at most slotCount / 2 - 1 atoms, so a search always ends at an empty
+   slot.
 
    Threads: any thread may add, find and read the counters, each under the lock the
    owner gives, which the table calls and nothing else under. The text of an id is
    read without it: an atom's text and offset are written before its id is given out,
    and never again, and an id reaches another thread only in a message, whose queue
-   orders the two. An id the table never gave reads as the empty text. */
+   orders the two. */
 
 #include <stdint.h>
 #include "dc_status.h"
 #include "dc_str.h"
 
-#define DC_ATOM_LENGTH_MAX 255          /* a ZCL character string's; legacy's DDF strings are 118 at most */
+#define DC_ATOM_LENGTH_MAX 255          /* a ZCL character string's */
 #define DC_ATOM_SLOTS 65536
 #define DC_ATOM_POOL_BYTES (1024 * 1024)
 
@@ -77,7 +75,8 @@ DcStatus DcAtoms_Init(DcAtoms *atoms, uint8_t *pool, uint32_t poolSize, uint32_t
 DcStatus DcAtoms_Add(DcAtoms *atoms, DcStr text, DcAtom *out);
 /* The id of text when it is an atom, else DC_ERR_NOT_FOUND. */
 DcStatus DcAtoms_Find(DcAtoms *atoms, DcStr text, DcAtom *out);
-/* The atom's text, terminated, valid as long as the table. */
+/* The atom's text, terminated, valid as long as the table; the empty text for an id the
+   table never gave. */
 DcStr DcAtoms_Text(const DcAtoms *atoms, DcAtom atom);
 void DcAtoms_Stats(DcAtoms *atoms, DcAtomStats *out);
 

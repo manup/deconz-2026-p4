@@ -12,8 +12,7 @@
 #define DC_DIGEST_H
 
 /* Message digests, pure and without TLS: SHA-1 (FIPS 180-4 §6.1) for the WebSocket
-   handshake (RFC 6455 §4.2.2), which HTTP needs when no OpenSSL is found. The digests
-   legacy's authorisation uses join it here as the REST API needs them. A digest is
+   handshake (RFC 6455 §4.2.2), which HTTP needs when no OpenSSL is found. A digest is
    the caller's struct: Init, then Update with the octets in as many parts as they
    come, then Final, which writes the digest and leaves the struct to be made anew.
    FNV-1a (draft-eastlake-fnv) is a hash for tables and tags, never for security: it

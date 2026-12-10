@@ -11,8 +11,8 @@
 #ifndef U_BASE64_EX_H
 #define U_BASE64_EX_H
 
-/* Additions to u_base64 (vendor/u_base64) this tree needs, in the library's own
-   conventions: U_ names, unsigned sizes, int results; the library itself is not edited. */
+/* Additions to u_base64 this tree needs, in the library's own conventions: U_ names,
+   unsigned sizes, int results. */
 
 #include "u_base64.h"
 

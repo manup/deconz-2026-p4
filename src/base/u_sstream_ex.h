@@ -11,11 +11,9 @@
 #ifndef U_SSTREAM_EX_H
 #define U_SSTREAM_EX_H
 
-/* Additions to u_sstream (vendor/u_sstream) this tree needs, in the library's own
-   conventions: U_ names, unsigned sizes, a sticky status that a put which does not
-   fit sets, writing nothing of it; the library itself is not edited. Every put keeps the text
-   terminated. These are the primitives; a reading as Qt's or Duktape's is built on
-   them where it is needed, not here. */
+/* Additions to u_sstream this tree needs, in the library's own conventions: U_ names,
+   unsigned sizes, a sticky status that a put which does not fit sets, writing nothing of
+   it. Every put keeps the text terminated. */
 
 #include "u_sstream.h"
 
@@ -37,10 +35,10 @@ void U_sstream_put_hex_u64(U_SStream *ss, unsigned long long value, unsigned dig
    three, as CESU-8 and Duktape keep one; U+FFFD past U+10FFFF. */
 void U_sstream_put_utf8(U_SStream *ss, unsigned long codepoint);
 
-/* As legacy deCONZ's own u_sstream_ex.h has them, under its names and contracts. */
+/* As deCONZ v2 has them, under its names and contracts. */
 #define U_SSTREAM_MAC_ADDRESS_LEN 23    /* 00:11:22:33:44:55:66:77 */
 
-/* An IEEE address as legacy writes a mac: eight octets, the first the highest, in
+/* An IEEE address as deCONZ v2 writes a mac: eight octets, the first the highest, in
    lower case hex, colons between. */
 void U_sstream_put_mac_address(U_SStream *ss, unsigned long long mac);
 /* Up to two hex digits at the position, as an octet; the position moves past those

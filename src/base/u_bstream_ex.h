@@ -11,8 +11,8 @@
 #ifndef U_BSTREAM_EX_H
 #define U_BSTREAM_EX_H
 
-/* Additions to u_bstream (vendor/u_bstream) this tree needs, in the library's own
-   conventions: U_ names, unsigned long sizes; the library itself is not edited. */
+/* Additions to u_bstream this tree needs, in the library's own conventions: U_ names,
+   unsigned long sizes. */
 
 #include "u_bstream.h"
 
