@@ -12,10 +12,10 @@
 #define DEV_HEIMGARD_LOCK_H
 
 /* Heimgard's door lock SPL smart (HC-SLM-1), a Door Lock server, as a simulated device
-   (dev_device.h). Its DDF is deCONZ v2's devices/wattle/hc-slm-1_doorlock.json; no real one is
-   on the bench, so its descriptors are the DDF's and the stack's. Lock Door and Unlock Door
-   turn its Lock State at once, where the real motor takes seconds; its Lock Door Response is
-   not sent. The real one keeps its receiver on, as its DDF says; this one is a router. */
+   (dev_device.h). Its DDF is deCONZ v2's; no real one is on the bench, so its descriptors
+   are the DDF's and the stack's. Lock Door and Unlock Door turn its Lock State at once,
+   where the real motor takes seconds; its Lock Door Response is not sent. The real one
+   keeps its receiver on, as its DDF says; this one is a router. */
 
 #include "dev_device.h"
 

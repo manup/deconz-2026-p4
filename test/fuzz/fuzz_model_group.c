@@ -9,14 +9,14 @@
  */
 
 /* config/group's allocation over any text, default and groups there already, and
-   legacy's uniqueids and gids over any text.
+   deCONZ v2's uniqueids and gids over any text.
 
    Held: the text stays terminated within MODEL_GROUP_TEXT_MAX and holds at most
    MODEL_GROUP_LIST_MAX entries; no two groups that are not deleted share an address;
    a group made is at an id of 20000 to 24999 or at an id the text names; a second
    allocation over the first's text makes and changes nothing, unless the text names a
-   group twice, when the group's uniqueid moves between the two entries, as legacy's does. A uniqueid or gid read is
-   written back as it was read, but for case. */
+   group twice, when the group's uniqueid moves between the two entries, as deCONZ v2's
+   does. A uniqueid or gid read is written back as it was read, but for case. */
 
 #include <string.h>
 #include "fuzz.h"
@@ -60,7 +60,7 @@ static int fuzzNamed(const char *value, uint16_t address)
     return 0;
 }
 
-/* 1 when two entries that are numbers name one group, 0 among them, which legacy makes too */
+/* 1 when two entries that are numbers name one group, 0 among them, which deCONZ v2 makes too */
 static int fuzzHasTwice(const char *value)
 {
     uint16_t ids[MODEL_GROUP_LIST_MAX];
@@ -145,7 +145,7 @@ static void fuzzAllocate(FuzzInput *in)
                          fuzzNamed(value, s_groups.groups[i].address));
     }
 
-    /* an id twice moves its group's uniqueid between the two entries each time, as legacy's does */
+    /* an id twice moves its group's uniqueid between the two entries each time, as deCONZ v2's does */
     if (fuzzHasTwice(value))
         return;
 

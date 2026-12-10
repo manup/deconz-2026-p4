@@ -12,11 +12,10 @@
 #define DEV_IKEA_RODRET_H
 
 /* IKEA's RODRET wireless dimmer (E2201), a battery switch whose On/Off and Level commands
-   go to a group, as a simulated device (dev_device.h). Its DDF is legacy deCONZ's
-   devices/ikea/rodret_dimmer.json, whose fingerprint its endpoint follows; no real one is
-   on the bench, so its other descriptors are the stack's. The real one sleeps; this one
-   is an end device whose receiver stays on, as phoscon_zbstack's end device is, which is
-   enough for its bindings. */
+   go to a group, as a simulated device (dev_device.h). Its DDF is deCONZ v2's, whose
+   fingerprint its endpoint follows; no real one is on the bench, so its other descriptors
+   are the stack's. The real one sleeps; this one sleeps only when its start says so
+   (DevStart's sleepy). */
 
 #include "dev_device.h"
 

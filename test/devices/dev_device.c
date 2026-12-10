@@ -592,7 +592,7 @@ static void devHandleFrame(DevDevice *device, const Aps_Indication *indication)
         return;
     }
 
-    /* no profile speaks a manufacturer's own commands yet */
+    /* no profile speaks a manufacturer's own commands */
     if (frame.frameControl & DEV_ZCL_FC_MANUFACTURER)
     {
         device->stats.unsupported++;

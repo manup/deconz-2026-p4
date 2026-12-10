@@ -13,7 +13,7 @@
    Held: nothing is written past the buffer; a refusal is kept, and the text then never
    finishes; a finished text is terminated, well-formed UTF-8 without a raw control,
    and JSON that CJ parses whole, each of its primitives true, false, null or a number
-   in JSON's grammar. Legacy's own text for each value is unit.json_write's. */
+   in JSON's grammar. deCONZ v2's own text for each value is unit.json_write's. */
 
 #include <string.h>
 #include "fuzz.h"

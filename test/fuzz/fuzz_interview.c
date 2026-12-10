@@ -12,10 +12,9 @@
 
    Held: one request out at a time (a send always comes with a new step, one past the
    last); no state spends more than INTERVIEW_ATTEMPTS attempts; a read before the match
-   is one of those Basic's answer named; an event of another
-   step changes nothing but the stale count; a finished interview moves only on a
-   start; and the interview ends: from any point, deadlines alone fail it within a
-   bounded number of steps. */
+   is one of those Basic's answer named; an event of another step changes nothing but
+   the stale count; a finished interview moves only on a start; and the interview ends:
+   from any point, deadlines alone fail it within a bounded number of steps. */
 
 #include "dc_mem.h"
 #include "fuzz.h"

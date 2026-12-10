@@ -201,7 +201,7 @@ static void fuzzCheckItems(void)
             FUZZ_REQUIRE(DC_TEXT_GET(item->text).length < MODEL_ITEM_TEXT_MAX &&
                          DC_TEXT_GET(item->text).text[DC_TEXT_GET(item->text).length] == '\0');
 
-        /* a 32-bit int, as legacy's toInt keeps; state/power has no range in legacy's table */
+        /* a 32-bit int, as deCONZ v2's toInt keeps; state/power has no range in deCONZ v2's table */
         if (item->type == MODEL_ITEM_INTEGER)
             FUZZ_REQUIRE(item->number >= INT32_MIN && item->number <= INT32_MAX);
     }

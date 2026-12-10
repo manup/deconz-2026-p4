@@ -14,8 +14,8 @@
    that size); a head read whole has every view within it and its length within the
    input; any shorter part of that input is a head to wait for, and any longer one the
    same head: a head that comes in pieces is read as it is whole. A query's parameter
-   found is a value inside the query, of no "&". Half the inputs are
-   heads made of real pieces, some of them damaged, so replay reaches a whole head. */
+   found is a value inside the query, of no "&". Half the inputs are heads made of real
+   pieces, some of them damaged, so replay reaches a whole head. */
 
 #include <stdlib.h>
 #include <string.h>

@@ -17,8 +17,9 @@
    device's state is then kept in the file, in p4's own tables (net_state_db.h), and a
    later run comes back to it without a join, its outgoing counters a bank further on, so
    it is never rejected as a replay. A joiner asks for a link key of its own, as Zigbee
-   3.0 devices do (R23.1 4.7.3.8); --keep-joined-key makes it an older device that does not. The file holds the network key: keep it private.
-   Nothing printed holds a key. SIGINT or SIGTERM stops it, after a last save. */
+   3.0 devices do (R23.1 4.7.3.8); --keep-joined-key makes it an older device that does
+   not. The file holds the network key: keep it private. Nothing printed holds a key.
+   SIGINT or SIGTERM stops it, after a last save. */
 
 #include <signal.h>
 #include <stdio.h>

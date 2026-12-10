@@ -12,8 +12,8 @@
 #define DEV_LEDVANCE_PLUG_H
 
 /* The LEDVANCE PLUG EU EM T, a metering smart plug and a router, as a simulated device
-   (dev_device.h). Its DDF is legacy deCONZ's devices/ledvance/ledvance_plug_eu_em_t.json;
-   its descriptors are the bench's own plug's, as legacy deCONZ kept them. */
+   (dev_device.h). Its DDF is deCONZ v2's; its descriptors are the bench's own plug's, as
+   deCONZ v2 kept them. */
 
 #include "dev_device.h"
 

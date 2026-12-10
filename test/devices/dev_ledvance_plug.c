@@ -21,8 +21,8 @@
 #define DEV_CMD_TOGGLE 0x02
 #define DEV_CMD_IDENTIFY 0x00
 
-/* The plug's load when on, as the bench's plug carries an E14 bulb; not measured on the
-   real one yet, nor its ZCL version or StartUpOnOff. */
+/* The plug's load when on, as the bench's plug carries an E14 bulb: estimated, not measured
+   on the real one, as are its ZCL version and StartUpOnOff. */
 #define DEV_PLUG_VOLTAGE 230
 #define DEV_PLUG_CURRENT_MA 21
 #define DEV_PLUG_POWER 40               /* in tenths of a watt: the divisor below */
@@ -168,7 +168,7 @@ void Dev_LedvancePlug(DevProfile *profile)
     cluster->attributeCount = 1;
     devPlugU8(&cluster->attributes[0], 0x0000, DEV_ZCL_BITMAP8, 0x00);
 
-    /* advertised, so they answer as clusters it has; their attributes are not modelled yet */
+    /* advertised, so they answer as clusters it has; their attributes are not modelled */
     devPlugCluster(profile, DEV_CLUSTER_SCENES);
     devPlugCluster(profile, DEV_CLUSTER_DIAGNOSTICS);
     devPlugCluster(profile, 0xfc10);

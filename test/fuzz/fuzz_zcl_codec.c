@@ -19,7 +19,7 @@
    a Read Reporting Configuration Response, its records are no more than asked for and
    lie inside the payload record by record. The octets read as a character string give
    text that is well-formed UTF-8 without a NUL, within ZCL_CODEC_TEXT_MAX, or are
-   refused exactly when they are longer than legacy reads; read as an octet string, text
+   refused exactly when they are longer than deCONZ v2 reads; read as an octet string, text
    the same, within ZCL_CODEC_OCTET_TEXT_MAX, or "0x" and two hex digits an octet, or
    refused exactly when longer than its length octet holds. */
 

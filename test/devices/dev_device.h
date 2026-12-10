@@ -11,11 +11,10 @@
 #ifndef DEV_DEVICE_H
 #define DEV_DEVICE_H
 
-/* A simulated device: a phoscon_zbstack router or end device that
-   holds a real device's endpoints, clusters and attributes, taken from its DDF and from
-   what the real one sent, and answers ZCL as that device does.
+/* A simulated device: a phoscon_zbstack router or end device that holds a real device's
+   endpoints, clusters and attributes, taken from its DDF and from what the real one sent,
+   and answers ZCL as that device does, one profile per device (dev_*.c).
 
-   Throwaway by intent, one profile per device (dev_*.c); kept to the audits all the same.
    The ZCL here is written as bytes from the Cluster Library's tables and shares no code
    with src/, so a codec bug on one side cannot cancel out on the other. The same device
    runs on the sim's loopback radio (`radio`) or on an RCP (`path`). The caller owns the
