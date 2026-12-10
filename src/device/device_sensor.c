@@ -28,15 +28,15 @@ static ModelItem *deviceSensorItem(const Devices *devices, const ModelResource *
     return 0;
 }
 
-/* 1 for an item deCONZ v2 sets back to false after config/duration, while it is true. */
+/* 1 for an item set back to false after config/duration, while it is true. */
 static int deviceSensorIsTimed(const Devices *devices, const ModelItem *item)
 {
     return (item->def->name == devices->sensorNames.presence || item->def->name == devices->sensorNames.vibration) &&
            item->type == MODEL_ITEM_BOOL && item->number != 0;
 }
 
-/* item due back to false its sub-device's config/duration seconds after setAtMs, as deCONZ v2's
-   durationDue of lastSet: a duration of 0, or none, arms nothing and leaves an earlier one as it is */
+/* item due back to false its sub-device's config/duration seconds after setAtMs: a duration
+   of 0, or none, arms nothing and leaves an earlier one as it is */
 static void deviceSensorArm(Devices *devices, const ModelResource *resource, const ModelItem *item,
                             uint32_t setAtMs)
 {
@@ -165,9 +165,9 @@ int DeviceSensor_Deadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs
     return hasOne;
 }
 
-/* The resource's integer item of name moved by delta through the client's setter, as deCONZ v2
-   moves it, isClamped holding it within its range where deCONZ v2 clamps it; one the setter does
-   not take left as it was, and told; one never set not moved. */
+/* The resource's integer item of name moved by delta through the client's setter, isClamped
+   holding it within its range; one the setter does not take left as it was, and told; one
+   never set not moved. */
 static void deviceSensorMove(Devices *devices, ModelDevice *device, ModelResource *resource, DcAtom name,
                              int64_t delta, int isClamped)
 {

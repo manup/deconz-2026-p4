@@ -136,8 +136,8 @@ static void stateChangeSync(StateChange *change, uint32_t nowMs)
 }
 
 /* The values' wait is over: a target heard not at its value, or written and neither heard
-   nor answered, is written again, as legacy calls its function again; one the sends set,
-   heard not at its value, has them all sent again, and one not heard is only read. */
+   nor answered, is written again; one the sends set, heard not at its value, has them all
+   sent again, and one not heard is only read. */
 static void stateChangeAfterSync(StateChange *change, uint32_t nowMs)
 {
     StateChangeTarget *target;
@@ -281,7 +281,7 @@ static void stateChangeConfirmed(StateChange *change, uint32_t nowMs, StateChang
             return;
         }
 
-        /* sends alone, nothing to hear: done once confirmed, as legacy's tasks are */
+        /* sends alone, nothing to hear: done once confirmed */
         if (change->targetCount == 0)
         {
             stateChangeEnd(change, STATE_CHANGE_FINISHED, action);

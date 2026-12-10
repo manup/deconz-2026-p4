@@ -80,8 +80,6 @@ int Device_IsItemFromDevice(const Devices *devices, const ModelItem *item)
                    (ddf->read.fn != DDF_FN_ABSENT && ddf->read.fn != DDF_FN_NONE));
 }
 
-/* item set to value, to be kept as deCONZ v2's setValue marks every item set, at the wall clock's
-   time of its last change, and told; heard at nowMs from the device when isHeard. */
 static ModelItemResult deviceSet(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
                                  const ModelValue *value, int isHeard, uint32_t nowMs)
 {
@@ -195,10 +193,6 @@ static void deviceDefOf(const Devices *devices, const DdfItem *ddf, ModelItemDef
     }
 }
 
-/* An item a resource is made with: its definition, its item file's, else one its DDF item
-   makes for a name no file has, and what its DDF says of it. 0 when the definitions'
-   table is full. */
-/* A DDF's value as the model takes it. */
 static void deviceValueOf(const DdfValue *value, ModelValue *out)
 {
     Dc_memset(out, 0, sizeof(*out));
@@ -215,6 +209,9 @@ static void deviceValueOf(const DdfValue *value, ModelValue *out)
     }
 }
 
+/* An item a resource is made with: its definition, its item file's, else one its DDF item
+   makes for a name no file has, and what its DDF says of it. 0 when the definitions'
+   table is full. */
 static int deviceSpecOf(Devices *devices, const DdfItem *ddf, ModelItemSpec *spec)
 {
     ModelItemDef def;
@@ -397,8 +394,6 @@ DcStatus Device_SendAnswer(Devices *devices, const ModelDevice *device, NetDataR
     return Device_Send(devices, request);
 }
 
-/* The request to the network, counted while its confirm is out, as legacy counts its
-   unconfirmed APS requests. */
 DcStatus Device_Send(Devices *devices, const NetDataRequest *request)
 {
     Model *model = devices->model;
@@ -431,7 +426,6 @@ static int deviceIsLearned(const Devices *devices, uint64_t ieee)
     return 0;
 }
 
-/* A node known though the table holds no device of it; one that finds no room ends the removal of bindings to unknown nodes. */
 void Device_Learn(Devices *devices, uint64_t ieee)
 {
     if (ieee == 0 || deviceIsLearned(devices, ieee))
@@ -447,7 +441,6 @@ void Device_Learn(Devices *devices, uint64_t ieee)
     devices->learnedCount++;
 }
 
-/* The table's records to a device the network does not know, while every node is known. */
 uint8_t Device_UnknownMask(Devices *devices, const ZdpCodecBindTable *table)
 {
     Model *model = devices->model;
@@ -470,7 +463,6 @@ uint8_t Device_UnknownMask(Devices *devices, const ZdpCodecBindTable *table)
     return mask;
 }
 
-/* A device's resources and items out of the pools, the later ones moved down. */
 void Device_ReleaseResources(Devices *devices, ModelDevice *device)
 {
     Model *model = devices->model;
@@ -703,7 +695,7 @@ static void deviceOnState(Devices *devices, const NetInfo *info, uint32_t nowMs)
             DeviceBind_Start(devices, &model->devices[i], nowMs);
     }
 
-    /* a kept device not interviewed whole, as legacy's init state asks one its core can reach */
+    /* a kept device not interviewed whole */
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
     {
         ModelDevice *device = &model->devices[i];
@@ -759,7 +751,7 @@ static void deviceOnJoined(Devices *devices, const NetJoined *joined, uint32_t n
     Device_Tell(devices, DEVICE_EVENT_ANNOUNCED, device, device->ieee);
     DeviceInterview_Start(devices, device, nowMs);
 
-    /* as legacy's device starts over at an announcement: its bindings checked afresh, every report read back */
+    /* an announcement starts the device over: its bindings checked afresh, every report read back */
     if (device->resourceCount > 0)
         DeviceBind_Start(devices, device, nowMs);
 }
@@ -770,10 +762,9 @@ void Device_OnJoined(Devices *devices, const NetJoined *joined, uint32_t nowMs)
     Device_SyncAll(devices);
 }
 
-/* A frame or a poll from an address no device of the table holds, whose sender the network knows by its
-   IEEE address, ieee: a device it holds at another address, or one it does not hold yet, which enters
-   it, as a node legacy's core adds becomes a device. 0 for one the
-   network does not know either, ieee 0. */
+/* A frame or a poll from an address no device of the table holds, its sender's IEEE address
+   ieee: the device the table holds at another address, or one added; 0 for ieee 0, one the
+   network does not know either, for the coordinator, or when the table is full. */
 static ModelDevice *deviceHeard(Devices *devices, uint16_t address, uint64_t ieee)
 {
     Model *model = devices->model;
@@ -806,8 +797,7 @@ static ModelDevice *deviceHeard(Devices *devices, uint16_t address, uint64_t iee
     return device;
 }
 
-/* Heard, so awake: one not interviewed yet, or whose interview failed, is asked now, as legacy's init
-   state asks on an awake event. */
+/* Heard, so awake: one not interviewed yet, or whose interview failed, is asked now. */
 static void deviceAwake(Devices *devices, ModelDevice *device, uint32_t nowMs)
 {
     device->isHeard = 1;
@@ -852,9 +842,9 @@ static ZclCodecTaken deviceOnIndication(Devices *devices, const NetDataIndicatio
     deviceAwake(devices, device, nowMs);
     DeviceRead_Heard(devices, device, 0, nowMs);
 
-    /* legacy's rx() of a frame through the DDFs: a device profile frame is none */
     if (indication->profileId != ZDP_PROFILE)
         DeviceStamp_Device(devices, device, MODEL_STAMP_HEARD, nowMs);
+
     Dc_memset(&event, 0, sizeof(event));
     event.type = INTERVIEW_EV_ANSWER;
     event.nowMs = nowMs;
@@ -895,7 +885,7 @@ static ZclCodecTaken deviceOnIndication(Devices *devices, const NetDataIndicatio
 
     DeviceSensor_Arm(devices, device);
 
-    /* legacy's lastupdated, once a frame for each sub-device whose state/ items it set, changed or not */
+    /* state/lastupdated, once a frame for each sub-device whose state/ items it set, changed or not */
     for (r = 0; stateSet != 0 && r < device->resourceCount && r < 32; r++)
     {
         if ((stateSet & (1u << r)) != 0)
@@ -915,7 +905,6 @@ static ZclCodecTaken deviceOnIndication(Devices *devices, const NetDataIndicatio
     /* heard, it may be sent to: a sleeper's request goes now, before its reads */
     DeviceRequest_Turn(devices, device, nowMs);
 
-    /* legacy's awake for reads: an item marked awake set, or Power Configuration's frame */
     if (isAwake || (indication->profileId == ZCL_PROFILE_HA && indication->clusterId == ZCL_CLUSTER_POWER_CONFIGURATION))
         DeviceRead_Heard(devices, device, 1, nowMs);
 
@@ -948,7 +937,6 @@ static void deviceOnPolled(Devices *devices, const NetPolled *polled, uint32_t n
 
     model->stats.polls++;
 
-    /* legacy's rx() of a MAC Data Request, as handleMacDataRequest takes it */
     DeviceStamp_Device(devices, device, MODEL_STAMP_HEARD, nowMs);
 
     state = Device_StateOf(devices, device);
@@ -1007,8 +995,6 @@ static void deviceOnConfirm(Devices *devices, const NetDataConfirm *confirm, uin
         device->framesFailed++;
     }
 
-    /* legacy's idle state: more than MaxIdleApsConfirmErrors failed in a row, and the
-       device is not reachable; any confirm that went well starts the count again */
     if (confirm->status == NET_CONFIRM_SUCCESS)
         Device_StateOf(devices, device)->confirmsFailed = 0;
     else if (confirm->status == NET_CONFIRM_FAILED || confirm->status == NET_CONFIRM_TIMEOUT)
@@ -1079,8 +1065,8 @@ static void deviceOnLeft(Devices *devices, const NetLeft *left, uint32_t nowMs)
     if (deviceIsRunning(devices, device))
         devices->running--;
 
-    /* still known for the rest of the run, as legacy's core keeps the node: a binding to a
-       light that was reset is not removed before it rejoins */
+    /* still known for the rest of the run: a binding to a light that was reset is not
+       removed before it rejoins */
     Device_Learn(devices, device->ieee);
     Device_ReleaseResources(devices, device);
     ModelNeighbors_Forget(&model->neighbors, (uint8_t)Model_IndexOf(model, device));

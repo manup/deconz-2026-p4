@@ -141,7 +141,6 @@ void DeviceInterview_Handle(Devices *devices, ModelDevice *device, const Intervi
     }
 }
 
-/* An interview for device, now or once fewer run at once; none for one answered in full. */
 void DeviceInterview_Start(Devices *devices, ModelDevice *device, uint32_t nowMs)
 {
     InterviewEvent event;
@@ -193,7 +192,6 @@ int Model_ServesBasic(const ZdpSimpleDesc *desc)
     return 0;
 }
 
-/* A device profile answer to the current step; 0 when it is not that answer. */
 int DeviceInterview_ReadZdp(Devices *devices, ModelDevice *device, const NetDataIndication *indication, InterviewEvent *event)
 {
     Model *model = devices->model;
@@ -253,7 +251,6 @@ int DeviceInterview_ReadZdp(Devices *devices, ModelDevice *device, const NetData
     return 1;
 }
 
-/* A Basic string as legacy's attr/ item takes it: Item.val = Attr.val, which trims it. */
 static DcAtom deviceKeepString(Devices *devices, const ZclCodecRecord *record)
 {
     Model *model = devices->model;
@@ -265,7 +262,6 @@ static DcAtom deviceKeepString(Devices *devices, const ZclCodecRecord *record)
     return Model_Name(model, DcStr_Trimmed(DcStr_Bounded(text, sizeof(text))));
 }
 
-/* The Read Attributes Response of the Basic step; 0 when it is not that answer. */
 int DeviceInterview_ReadBasic(Devices *devices, ModelDevice *device, const NetDataIndication *indication,
                           InterviewEvent *event)
 {
@@ -307,7 +303,6 @@ int DeviceInterview_ReadBasic(Devices *devices, ModelDevice *device, const NetDa
 }
 
 /* A kept device's descriptors and names, as its interview would have left them. */
-
 static void deviceTakeKept(Devices *devices, ModelDevice *device, const ModelKeptDevice *kept)
 {
     Model *model = devices->model;
@@ -334,7 +329,7 @@ static void deviceTakeKept(Devices *devices, ModelDevice *device, const ModelKep
             device->basicEndpoint = kept->simple[i].endpoint;
     }
 
-    /* trimmed as Basic's are: p4 kept names untrimmed before 2026-11-16, legacy never did */
+    /* trimmed as Basic's are, whatever the row holds */
     device->manufacturer = Model_Name(model, DcStr_Trimmed(DC_TEXT_GET(kept->manufacturer)));
     device->model = Model_Name(model, DcStr_Trimmed(DC_TEXT_GET(kept->model)));
     device->otaVersion = kept->otaVersion;

@@ -28,13 +28,12 @@ int ItemRead_IsDue(const ModelItem *item, const DeviceItem *beside, uint32_t now
 
     fn = &beside->ddf->read;
 
-    /* legacy's getZclParam: a zcl:attr read names its attributes; a zcl:cmd read its cluster alone; a
-       scripted function's read is its file's, which the device layer asks for */
+    /* a zcl:attr read names its attributes; a zcl:cmd read its cluster alone; a scripted
+       function's read is its file's, which the device layer asks for */
     if (fn->fn != DDF_FN_SCRIPTED &&
         (!fn->hasCluster || (fn->fn != DDF_FN_ZCL_CMD && (fn->fn != DDF_FN_ZCL_ATTR || fn->atCount == 0))))
         return 0;
 
-    /* none, or 0: legacy's 30 s (device_ddf_init.cpp) */
     intervalMs = ITEM_READ_INTERVAL_DEFAULT_S * 1000u;
 
     if (beside->ddf->refreshInterval > 0)
@@ -218,7 +217,7 @@ void ItemRead_Handle(ItemRead *read, const ItemReadEvent *event, ItemReadAction 
             break;
         }
 
-        /* legacy counts a request not enqueued as an attempt, and waits the answer's time */
+        /* a read the network did not take costs an attempt, and waits the answer's time */
         read->queue[read->head].attempts++;
 
         if (read->queue[read->head].attempts >= ITEM_READ_ATTEMPTS)
@@ -233,7 +232,7 @@ void ItemRead_Handle(ItemRead *read, const ItemReadEvent *event, ItemReadAction 
         break;
 
     case ITEM_READ_EV_ANSWERED:
-        /* an answer ahead of its confirm is taken, as legacy's busy state takes it */
+        /* an answer ahead of its confirm is taken */
         if (read->state != ITEM_READ_SENT && read->state != ITEM_READ_ANSWER)
         {
             read->stale++;

@@ -33,8 +33,8 @@ static const ModelResource *deviceResourceOfItem(const Devices *devices, const M
     return 0;
 }
 
-/* An item's Read Attributes, as legacy's readZclAttribute sends it: to its function's
-   endpoint, the sub-device's when it names none, without an APS acknowledgement. */
+/* An item's Read Attributes: to its function's endpoint, the sub-device's when it names
+   none, without an APS acknowledgement. */
 static void deviceReadSend(Devices *devices, ModelDevice *device, const ItemReadAction *action, uint32_t nowMs)
 {
     Model *model = devices->model;
@@ -76,8 +76,8 @@ static void deviceReadSend(Devices *devices, ModelDevice *device, const ItemRead
 
     if (fn->fn == DDF_FN_ZCL_CMD)
     {
-        /* legacy's sendZclCommand: the function's frame, its payload the eval's hex text; a scripted
-           function's its file's frame and read script; none without the item's sub-device */
+        /* the function's frame, its payload the eval's hex text; a scripted function's its
+           file's frame and read script; none without the item's sub-device */
         if (!resource)
             status = DC_ERR_NOT_FOUND;
         else if (itemFn->fn == DDF_FN_SCRIPTED)
@@ -98,7 +98,7 @@ static void deviceReadSend(Devices *devices, ModelDevice *device, const ItemRead
                                                          NET_ASDU_MAX);
     }
 
-    /* an endpoint still not known is no read: as legacy's, which enqueues nothing */
+    /* an endpoint still not known is no read */
     if (request.dstEndpoint != DDF_EP_AUTO && request.dstEndpoint != DDF_EP_ANY && request.asduLength > 0 &&
         Device_Send(devices, &request) == DC_OK)
     {
@@ -155,8 +155,8 @@ void DeviceRead_Handle(Devices *devices, ModelDevice *device, const ItemReadEven
     deviceReadAct(devices, device, &action, event->nowMs);
 }
 
-/* A visit of the device's items due, while fewer requests wait than legacy allows and
-   none of its own runs; 1 when one started. */
+/* A visit of the device's items due, while fewer than DEVICE_REQUESTS_OUT_MAX requests
+   wait and none of its own runs; 1 when one started. */
 static int deviceReadVisit(Devices *devices, ModelDevice *device, uint32_t nowMs)
 {
     Model *model = devices->model;
@@ -195,8 +195,6 @@ static int deviceReadVisit(Devices *devices, ModelDevice *device, uint32_t nowMs
     return ItemRead_IsRunning(&state->read);
 }
 
-/* A response to the read waited for: of its cluster and sequence number, a Read
-   Attributes Response or a Default Response. Its value was set by the item's parse. */
 void DeviceRead_Answer(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
 {
     DeviceState *state = Device_StateOf(devices, device);
@@ -222,7 +220,7 @@ void DeviceRead_Answer(Devices *devices, ModelDevice *device, const NetDataIndic
     event.nowMs = nowMs;
     event.step = state->read.step;
 
-    /* legacy's response event: a cluster command server to client answers, its status taken as SUCCESS */
+    /* a cluster command server to client answers, its status taken as SUCCESS */
     if (header.frameControl & ZCL_FC_CLUSTER_SPECIFIC)
     {
         if (fn->fn != DDF_FN_ZCL_CMD || !(header.frameControl & ZCL_FC_SERVER_TO_CLIENT))
@@ -271,8 +269,6 @@ void DeviceRead_Confirm(Devices *devices, ModelDevice *device, const NetDataConf
     DeviceRead_Handle(devices, device, &event);
 }
 
-/* Heard: reachable again, and when the frame says it is awake, its items due read now,
-   as legacy's poll states take REventAwake. */
 void DeviceRead_Heard(Devices *devices, ModelDevice *device, int isAwake, uint32_t nowMs)
 {
     Model *model = devices->model;
@@ -291,9 +287,6 @@ void DeviceRead_Heard(Devices *devices, ModelDevice *device, int isAwake, uint32
         (void)deviceReadVisit(devices, device, nowMs);
 }
 
-/* The device tick: a device each DEVICE_READ_TICK_MS, round robin, one whose receiver is
-   on and that is reachable, as legacy's DT_PollNextIdleDevice visits them; a sleeper is
-   visited when it is awake. */
 void DeviceRead_Tick(Devices *devices, uint32_t nowMs)
 {
     Model *model = devices->model;

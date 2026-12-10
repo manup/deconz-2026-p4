@@ -11,34 +11,22 @@
 #ifndef ITEM_READ_H
 #define ITEM_READ_H
 
-/* A device's items read, as legacy deCONZ's poll states read them (device.cpp,
-   DEV_GetPollItems and DEV_Poll*StateHandler). A pure state machine, one per device, the caller's
-   struct; the device layer says which items are due, sends what it asks for and hands
-   back what came of it.
-
-   A visit: the items due, in the DDF's order, each read in turn with a Read Attributes
-   of its read function (zcl:attr). Its confirm is waited for ITEM_READ_CONFIRM_WITHIN_MS,
-   its answer then ITEM_READ_ANSWER_RX_ON_MS, or _RX_OFF_MS for a sleeper; an item whose
-   read fails, by its confirm, no confirm or no answer, is tried again, at most
-   ITEM_READ_ATTEMPTS times, and then left for its next interval. One the network did
-   not take is tried again after the answer's wait. The visit ends with its last item.
-
-   Where legacy goes on reading a device that answers nothing, each visit every item
-   three times, p4 backs off, as the owner asked of the binding rounds (2026-11-19:
-   "indeed this should be exponatial backoff"): a visit ends once an item is given up
-   and nothing in it was answered, and after such a visit the device's reads rest
-   ITEM_READ_REST_MS, twice as long after each that follows it, an hour at most; any
-   frame from the device ends the rest (ItemRead_Heard). */
+/* A device's items read in visits: the items due, in the DDF's order, each read in turn,
+   tried again at most ITEM_READ_ATTEMPTS times, then left for its next interval. A visit
+   that gives an item up with nothing answered rests the device's reads, longer after each
+   such visit in a row; any frame from the device ends the rest. A pure state machine, one
+   per device, the caller's struct; the device layer says which items are due, sends what
+   it asks for and hands back what came of it. */
 
 #include <stdint.h>
 #include "device_item.h"
 #include "model_item.h"
 
-#define ITEM_READ_QUEUE_MAX 32                 /* items a visit reads: the bench's most is 10 */
-#define ITEM_READ_ATTEMPTS 3                   /* legacy's MaxPollItemRetries */
-#define ITEM_READ_CONFIRM_WITHIN_MS 20000      /* MaxConfirmTimeout */
-#define ITEM_READ_ANSWER_RX_ON_MS 2000         /* RxOnWhenIdleResponseTime */
-#define ITEM_READ_ANSWER_RX_OFF_MS 8000        /* RxOffWhenIdleResponseTime */
+#define ITEM_READ_QUEUE_MAX 32
+#define ITEM_READ_ATTEMPTS 3
+#define ITEM_READ_CONFIRM_WITHIN_MS 20000
+#define ITEM_READ_ANSWER_RX_ON_MS 2000
+#define ITEM_READ_ANSWER_RX_OFF_MS 8000
 #define ITEM_READ_INTERVAL_DEFAULT_S 30        /* an item with a read function and no refresh.interval */
 #define ITEM_READ_REST_MS 5000                 /* after the first visit nothing answered */
 #define ITEM_READ_REST_MAX_MS 3600000u
@@ -119,8 +107,8 @@ typedef struct ItemRead
 void ItemRead_Init(ItemRead *read, int isRxOn);
 
 /* 1 when item, with what the device layer keeps beside it, is to be read at nowMs: its
-   DDF item's read function a zcl:attr one with a cluster and an attribute, not answered
-   as unsupported, and neither a value from the device nor an answer to its read within
+   DDF item's read function a zcl:attr one with a cluster and an attribute, a zcl:cmd one
+   with a cluster, or a scripted one, not answered as unsupported, and neither a value from the device nor an answer to its read within
    its refresh interval (ITEM_READ_INTERVAL_DEFAULT_S when it gives none): an answer
    whose value its script could not set waits its interval too, so it is not read on
    every visit. */

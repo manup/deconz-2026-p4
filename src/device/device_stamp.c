@@ -10,11 +10,9 @@
 
 #include "device_inner.h"
 
-/* A time item that stamp names, stamped with the wall clock: a heard one at most once its
-   interval, as legacy's lastseen at most once gwLightLastSeenInterval. Set from the device
-   for the per-item lastupdated REST writes; no event yet, so not logged. Due to be kept as
-   legacy's setter marks an item, but a heard one, which legacy keeps only with its
-   resource's other items (Model_StoreItems). */
+/* A time item that stamp names, stamped with the wall clock and set as from the device, a
+   heard one at most once its interval. Due to be kept, but a heard one, which is kept only
+   with its resource's other items. */
 static void deviceStamp(Devices *devices, ModelItem *item, ModelItemStamp stamp, uint32_t nowMs)
 {
     int64_t wallMs = (int64_t)devices->model->wallMs;

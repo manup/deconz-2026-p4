@@ -207,7 +207,6 @@ static void deviceBindHandle(Devices *devices, ModelDevice *device, const BindRo
         deviceBindSend(devices, device, &action, event->nowMs);
 }
 
-/* A deadline of the device's round, or it was heard: due rounds start while fewer run at once. */
 void DeviceBind_Tell(Devices *devices, ModelDevice *device, BindRoundEventType type, uint32_t nowMs)
 {
     DeviceState *state = Device_StateOf(devices, device);
@@ -221,7 +220,6 @@ void DeviceBind_Tell(Devices *devices, ModelDevice *device, BindRoundEventType t
     deviceBindHandle(devices, device, &event);
 }
 
-/* A first round for a device with resources, once the coordinator is known. */
 void DeviceBind_Start(Devices *devices, ModelDevice *device, uint32_t nowMs)
 {
     Model *model = devices->model;
@@ -235,7 +233,6 @@ void DeviceBind_Start(Devices *devices, ModelDevice *device, uint32_t nowMs)
     DeviceBind_Tell(devices, device, BIND_ROUND_EV_DEADLINE, nowMs);
 }
 
-/* An answer to the round's request; 0 when it is none. */
 int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
 {
     Model *model = devices->model;
@@ -266,7 +263,6 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndica
             event.table = &table;
             event.unknownMask = Device_UnknownMask(devices, &table);
         }
-        /* legacy takes any ZDP response of the sequence number for a Bind_rsp or an Unbind_rsp */
         else if (bind->state == BIND_ROUND_CREATE && (indication->clusterId & ZDP_RESPONSE) != 0 &&
                  ZdpCodec_ParseStatus(indication->asdu, indication->asduLength, &sequence, &event.status) == DC_OK &&
                  sequence == (uint8_t)bind->step)
@@ -296,10 +292,6 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndica
     payload = indication->asdu + header.payloadOffset;
     length = indication->asduLength - header.payloadOffset;
 
-    /* legacy takes a Read Reporting Configuration Response of any sequence number and
-       endpoint, and a Configure Reporting Response by its sequence number alone. p4 asks
-       the first for its cluster as well, or an On/Off record could pass for a Metering
-       one of the same attribute. */
     if (bind->state == BIND_ROUND_READ_CONFIG && header.command == ZCL_CMD_READ_REPORTING_CONFIGURATION_RESPONSE &&
         indication->clusterId == entry->ddf->cluster)
     {
@@ -316,7 +308,7 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndica
              payload[0] == ZCL_CMD_READ_REPORTING_CONFIGURATION && payload[1] != ZCL_STATUS_SUCCESS)
     {
         /* a device that cannot read its configuration back: no record is as the DDF has it,
-           so the reports are configured; legacy waits this out and fails every round */
+           so the reports are configured */
         event.type = BIND_ROUND_EV_CONFIG;
         event.manufacturerCode = bind->manufacturerCode;
     }

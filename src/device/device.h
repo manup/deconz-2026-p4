@@ -11,12 +11,11 @@
 #ifndef DEVICE_H
 #define DEVICE_H
 
-/* The devices' behaviour, on the model's data: a device that announces,
-   or is first heard, interviewed and matched to its DDF; its bindings made in rounds,
-   its items read as legacy's device tick polls them, its frames through its items' DDF
-   functions, its requests' state changes and commands. Turned by its caller with the
-   time, like Net: the network's events go in through the Device_On* calls, its requests
-   come out through its sink, Devices.sink. Pure: no actor, no thread, no clock. */
+/* The devices' behaviour on the model's data: interview and DDF match, binding rounds,
+   item reads, frames parsed by their items' DDF functions, requests' state changes and
+   commands. Turned by its caller with the time: the network's events go in through the
+   Device_On* calls, its requests come out through Devices.sink. No actor, no thread, no
+   clock. */
 
 #include <stdint.h>
 #include "zcl_codec.h"
@@ -30,26 +29,26 @@
 #include "item_read.h"
 #include "state_change.h"
 
-#define DEVICE_INTERVIEWS_AT_ONCE 4      /* well below the requests the network takes at once */
+#define DEVICE_INTERVIEWS_AT_ONCE 4
 #define DEVICE_SCRATCH_BYTES (64 * 1024) /* what one DDF script makes in a run */
-#define DEVICE_BINDINGS_AT_ONCE 4        /* rounds running: legacy waits while more requests than that are out */
+#define DEVICE_BINDINGS_AT_ONCE 4        /* binding rounds running */
 #define DEVICE_LEARNED_MAX 128           /* IEEE addresses the network learnt that are no device of the table */
-#define DEVICE_READ_BOOT_MS 8000         /* legacy's DEV_TICK_BOOT_TIME: the first visit after the network is up */
-#define DEVICE_READ_TICK_MS 1000         /* TICK_INTERVAL_IDLE: from one device's visit to the next's */
-#define DEVICE_READ_VISIT_MS 10000       /* TICK_INTERVAL_POLL_TIMOUT: the tick moves on from a visit not done */
-#define DEVICE_REQUESTS_OUT_MAX 4        /* no visit while as many requests wait for their confirm, as legacy */
+#define DEVICE_READ_BOOT_MS 8000         /* the first visit after the network is up */
+#define DEVICE_READ_TICK_MS 1000         /* from one device's visit to the next's */
+#define DEVICE_READ_VISIT_MS 10000       /* the tick moves on from a visit not done */
+#define DEVICE_REQUESTS_OUT_MAX 4        /* no visit while as many requests wait for their confirm */
 #define DEVICE_NEIGHBORS_FIRST_MS 30000  /* the first neighbour table read after the network is up */
-#define DEVICE_NEIGHBORS_EVERY_MS 60000  /* between two tables read: slow, and never stopping */
+#define DEVICE_NEIGHBORS_EVERY_MS 60000  /* between two tables read */
 #define DEVICE_NEIGHBORS_ANSWER_MS 10000 /* a page's answer awaited */
 #define DEVICE_NEIGHBORS_RECORD_MAX 64   /* one table's records gathered; a router lists up to some 30 */
 #define DEVICE_NEIGHBORS_PAGES_MAX 24    /* one table's pages asked */
-#define DEVICE_UNREACHABLE_AFTER 16      /* MaxIdleApsConfirmErrors: more confirms failed in a row, not reachable */
+#define DEVICE_UNREACHABLE_AFTER 16      /* more confirms failed in a row, not reachable */
 #define DEVICE_REQUEST_MAX 32            /* requests open, every device's */
-#define DEVICE_AWAKE_MS 8000             /* a sleeper heard within it is sent to, as legacy's reachable sleeper */
+#define DEVICE_AWAKE_MS 8000             /* a sleeper heard within it is sent to */
 #define DEVICE_SEND_PAYLOAD_MAX 64       /* a command's frame's payload: within an APS frame of 82 octets beside the ZCL head */
-#define DEVICE_REQUEST_COMMAND_MAX 8     /* commands in one request */
+#define DEVICE_REQUEST_COMMAND_MAX 8
 #define DEVICE_TRANSITION_SETTLE_MS 1000 /* a target judged so long after its move's transition */
-#define DEVICE_MATCH_READ_MAX 4          /* items the interview reads for a device's matchexprs: the corpus's most is 1 */
+#define DEVICE_MATCH_READ_MAX 4          /* items the interview reads for a device's matchexprs */
 
 /* An item's target, by its name, as a request gives it. */
 typedef struct DeviceTarget
@@ -64,8 +63,7 @@ typedef enum DeviceRefusal
     DEVICE_REFUSED_NO_DEVICE = 1,    /* none of the ieee, or one without resources */
     DEVICE_REFUSED_NO_RESOURCE = 2,  /* the device has no sub-device of the index */
     DEVICE_REFUSED_NO_ITEM = 3,      /* the sub-device has no item of the name */
-    DEVICE_REFUSED_NOT_WRITABLE = 4, /* its write is of a kind p4 does not send; it sends zcl:attr of one
-                                        attribute with a dt and an eval, zcl:cmd, and scripted ones */
+    DEVICE_REFUSED_NOT_WRITABLE = 4, /* its write is of a kind p4 does not send */
     DEVICE_REFUSED_INVALID_VALUE = 5, /* the item does not take the value, or its write makes no value of its dt */
     DEVICE_REFUSED_COUNT = 6,        /* none asked, or more targets or commands than a request holds */
     DEVICE_REFUSED_FULL = 7,         /* DEVICE_REQUEST_MAX open */
@@ -125,7 +123,7 @@ typedef enum DeviceEventType
     DEVICE_EVENT_REPORTING = 10,     /* device, binding, count: reports a Configure Reporting took */
     DEVICE_EVENT_BINDINGS_CHECKED = 11, /* device, count: a round done; count reports checked in it, each once */
     DEVICE_EVENT_BINDINGS_FAILED = 12,  /* device: a round failed after one that did not; tried again */
-    DEVICE_EVENT_UNBOUND = 13,       /* device, stray: a binding the DDF no longer names, removed */
+    DEVICE_EVENT_UNBOUND = 13,       /* device, stray: a binding the DDF does not name, removed */
     DEVICE_EVENT_UNBIND_REFUSED = 14, /* device, stray: the device would not remove it */
     DEVICE_EVENT_HEARD = 17,         /* device: added on its first frame, without an announcement; interviewed */
     DEVICE_EVENT_POLLED = 18,        /* device: its first poll in this run, an awake; the others are counted */
@@ -154,7 +152,7 @@ typedef struct DeviceEvent
    by its generic item's read function. */
 typedef struct DeviceMatchRead
 {
-    DcAtom name;                    /* attr/zonetype */
+    DcAtom name;
     uint8_t endpoint;               /* the first serving the cluster */
     uint16_t cluster;
     uint16_t attribute;
@@ -176,7 +174,7 @@ typedef struct DeviceState
     BindRound bind;                 /* its bindings, once it has resources */
     uint32_t bindFailures;          /* rounds failed in a row */
     int isPolled;                   /* polled in this run: told once */
-    ItemRead read;                  /* as legacy polls its items */
+    ItemRead read;
     uint32_t confirmsFailed;        /* in a row */
     uint32_t changeSending;         /* the request whose send is out, its slot + 1; 0: none */
     uint32_t changeStep;            /* every send of its requests counted: their tag's step */
@@ -191,9 +189,9 @@ typedef struct DeviceSink
     void *context;
 } DeviceSink;
 
-/* The round of neighbour tables: the coordinator's and
-   each reachable router's in turn, by Mgmt_Lqi_req, page by page, a table replaced in the
-   model once read whole (model_neighbor.h); the coordinator's by its APS loopback. */
+/* The round of neighbour tables, the coordinator's by its APS loopback and each reachable
+   router's in turn, read page by page by Mgmt_Lqi_req, a table replaced in the model once
+   read whole. */
 typedef struct DeviceNeighborRound
 {
     uint8_t isScheduled;            /* the network is up: nextAtMs holds */
@@ -249,8 +247,8 @@ typedef struct Devices
     uint32_t visiting;              /* the device the tick visits now, its index + 1; 0: none */
     uint32_t visitStartMs;
     uint32_t lastRequestId;
-    uint8_t zclSequence;            /* the last a read or a request's frame was sent with: one count, as legacy's
-                                       zclNextSequenceNumber, so no answer is taken for another's */
+    uint8_t zclSequence;            /* the last a read or a request's frame was sent with: one count, so no
+                                       answer is taken for another's */
     DeviceRequest requests[DEVICE_REQUEST_MAX];
     DeviceNeighborRound neighbors;
     ModelKeptDevice remade;         /* scratch: a device's kept state, its groups, while its resources are made again */
@@ -264,7 +262,6 @@ typedef struct Devices
 
 void Device_Init(Devices *devices, Model *model, const DeviceSink *sink);
 
-/* The device layer's event of type for the device, handed to its sink. */
 void Device_Tell(Devices *devices, DeviceEventType type, const ModelDevice *device, uint64_t ieee);
 
 /* A device of ieee added to the model's table, its state new; 0 when it is full. */
@@ -277,11 +274,9 @@ void Device_MakeResources(Devices *devices, ModelDevice *device, const ModelKept
 /* What of device is to be kept (Model_Keep), once it was interviewed: 1 and *out, or 0. */
 int Device_Keep(const Devices *devices, const ModelDevice *device, ModelKeptDevice *out);
 
-/* The state of the model's device. */
 DeviceState *Device_StateOf(Devices *devices, const ModelDevice *device);
 const DeviceState *Device_StateOfConst(const Devices *devices, const ModelDevice *device);
 
-/* What the device layer keeps beside the model's item, and its DDF item. */
 DeviceItem *Device_ItemOf(Devices *devices, const ModelItem *item);
 const DeviceItem *Device_ItemOfConst(const Devices *devices, const ModelItem *item);
 const DdfItem *Device_DdfItem(const Devices *devices, const ModelItem *item);
@@ -297,8 +292,7 @@ int Device_IsItemFromDevice(const Devices *devices, const ModelItem *item);
 /* The device's sub-device's item set to value by a client, as deCONZ v2's REST sets an item it
    keeps alone (a sensor's config/offset, its name): kept and told as one the device set, but
    not heard from it; an offset changed moves the sub-device's temperature and humidity at
-   once, as deCONZ v2's REST does. MODEL_ITEM_REFUSED for a value the item does not take, or a
-   reference. */
+   once. MODEL_ITEM_REFUSED for a value the item does not take, or a reference. */
 ModelItemResult Device_SetItem(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
                                const ModelValue *value);
 
@@ -307,10 +301,10 @@ ModelItemResult Device_SetItem(Devices *devices, ModelDevice *device, ModelResou
    change while it is used. */
 void Device_SetDdf(Devices *devices, DdfLoad *load, uint32_t statusMask);
 
-/* The generic commands a sub-device is offered, with its DDF's changes, and the generic items whose reads the interview takes before the match, each
-   item defined in the model (Model_DefineItem), and the device's own resource's
-   (Model_DefineDevice); generic outlives the model and does not change while it is used;
-   set before a device is added. */
+/* The generic commands a sub-device is offered, as its DDF changes them, and the generic
+   items whose reads the interview takes before the match, each item defined in the model
+   (Model_DefineItem), and the device's own resource's (Model_DefineDevice); generic outlives
+   the model and does not change while it is used; set before a device is added. */
 void Device_SetCommands(Devices *devices, const DdfGeneric *generic);
 
 /* The network's state: once it is up, its coordinator's address, which every unicast
@@ -323,10 +317,10 @@ void Device_OnJoined(Devices *devices, const NetJoined *joined, uint32_t nowMs);
    item's parse ran on it, else NOT_TAKEN. */
 ZclCodecTaken Device_OnIndication(Devices *devices, const NetDataIndication *indication, uint32_t nowMs);
 
-/* A device deleted: asked to leave by a ZDP Mgmt_Leave_req,
-   then released as one that leaves, its resources and requests ended, but not kept as known
-   for the rest of the run; DC_ERR_NOT_FOUND for one the model does not hold. Its rows and the
-   network's link key of it are the caller's to have deleted and forgotten. */
+/* A device deleted: asked to leave by a ZDP Mgmt_Leave_req, then released as one that
+   leaves, its resources and requests ended, but not kept as known for the rest of the run;
+   DC_ERR_NOT_FOUND for one the model does not hold. Its rows and the network's link key of
+   it are the caller's to have deleted and forgotten. */
 DcStatus Device_Delete(Devices *devices, uint64_t ieee, uint32_t nowMs);
 
 /* The next ZCL sequence number of a read or a request's frame, zcl_server's own among them. */
@@ -342,8 +336,8 @@ void Device_OnLeft(Devices *devices, const NetLeft *left, uint32_t nowMs);
 
 void Device_OnAddress(Devices *devices, const NetAddressChange *address);
 
-/* A child's poll: it is awake, as legacy takes a MAC Data Request (`handleMacDataRequest`), and what
-   waited for it, an interview or a binding round, goes on now. */
+/* A child's poll: it is awake, and what waited for it, an interview or a binding round,
+   goes on now. */
 void Device_OnPolled(Devices *devices, const NetPolled *polled, uint32_t nowMs);
 
 /* Every deadline due at nowMs. */
@@ -368,9 +362,9 @@ void Device_KnowAllNodes(Devices *devices);
 /* Nodes the network itself keeps, its children and link-key holders, known as learnt
    addresses are. */
 void Device_RestoreNodes(Devices *devices, const uint64_t *ieees, uint32_t count);
-/* 1 for a node known though the table holds no device of it (Device_Learn). */
+/* 1 for a node known though the table holds no device of it. */
 int Device_IsLearned(const Devices *devices, uint64_t ieee);
-/* Such a node no longer known: one deleted. */
+/* Such a node not known any more: one deleted. */
 void Device_Unlearn(Devices *devices, uint64_t ieee);
 
 /* A request of the device's sub-device of index resource: count targets set by its
@@ -382,10 +376,9 @@ uint32_t Device_Request(Devices *devices, uint64_t ieee, uint32_t resource, cons
                        uint32_t nowMs, DeviceRefusal *refusal, uint32_t *refused);
 
 /* A request of the device's sub-device of index resource: count commands, each with its
-   parameters, run in order. Every command checked before any is
-   sent: offered to the sub-device, its parameters known, given or defaulted and in range,
-   its targets' values computed, each from the items as they are to be, and its send's
-   payload. Their targets make one state change, a later command's target of an item
+   parameters, run in order. Every command checked before any is sent: offered to the
+   sub-device, its parameters known, given or defaulted and in range, its targets' values
+   computed, each from the items as they are to be, and its send's payload. Their targets make one state change, a later command's target of an item
    taking an earlier one's place; their sends go in order. An open request of commands
    that shares a target item or a send's cluster with it gives up its targets: replaced
    once its sends are out, else they still go and it ends once they are confirmed. As
@@ -400,14 +393,13 @@ typedef struct DeviceGroupMember
     uint32_t resource;
 } DeviceGroupMember;
 
-/* A group's commands, as deCONZ v2's setGroupState sends them: each a groupcast to address,
-   endpoint 0xff, the generic command's frame (devices/generic/commands), its parameters
-   checked and its payload made with the sub-device of the first of members the command is
-   offered to. A command none of them is offered is left out, as deCONZ v2's groupcast of it
-   is one no light acts on; one that is no generic command refused. Nothing is set of any light's items: what each member did is read
-   back (Device_ReadNow). Every command checked before any is sent; the refusal and the index
-   of the command refused, else DEVICE_REFUSED_NONE once each was sent; DEVICE_REFUSED_NO_DEVICE
-   when no member is a device with resources. */
+/* A group's commands: each a groupcast to address, endpoint 0xff, the generic command's
+   frame, its parameters checked and its payload made with the sub-device of the first of
+   members the command is offered to. A command none of them is offered is left out; one
+   that is no generic command refused. Nothing is set of any light's items: what each member
+   did is read back (Device_ReadNow). Every command checked before any is sent; the refusal
+   and the index of the command refused, else DEVICE_REFUSED_NONE once each was sent;
+   DEVICE_REFUSED_NO_DEVICE when no member is a device with resources. */
 DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, const DeviceGroupMember *members,
                                   uint32_t memberCount, const DeviceCommandIn *commands, uint32_t count,
                                   uint32_t *refused);

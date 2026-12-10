@@ -11,37 +11,24 @@
 #ifndef STATE_CHANGE_H
 #define STATE_CHANGE_H
 
-/* A state change: a sub-device's items set to their targets and seen to get there, as
-   legacy deCONZ's StateChange does it (state_change.cpp). A pure state machine, the
-   caller's struct; the device layer holds one for each request, sends what it asks for
-   when the device may be sent to, and hands back what came of it.
+/* A state change: a sub-device's items set to their targets and seen to get there. A pure
+   state machine, the caller's struct; the device layer holds one for each request, sends
+   what it asks for when the device may be sent to, and hands back what came of it.
 
-   Started to write (CALL), or to verify first (SYNC), as legacy's StateCallFunction and
-   StateWaitSync. A target's write sent, its confirm waited for, then the next; all
-   written, the values are waited for STATE_CHANGE_STATE_MS, a target heard not at its
-   value then written again, one not heard read (READ); all heard at their values, the
-   change is FINISHED. STATE_CHANGE_TIMEOUT_MS after its start it has FAILED.
-
-   A command's change has sends too: its frames, sent
-   in order before any target's write, its targets then only verified. A report may be
-   lost or late, and a toggle sent twice undoes itself: a target heard not at its value
-   is read back first, and only when the read's answer disagrees too are the sends sent
-   again, all of them, as legacy calls its function again; one not heard is read, never
-   sent for. A change of sends and no target, an identify or a stop, is FINISHED once its
-   last send is confirmed, as legacy's task is done once sent.
-
-   Where legacy does otherwise: a change has a deadline of its own, where legacy's is
-   seen at the device's next event; a target with no read function is verified by its
-   Write Attributes Response, where legacy's change fails unread; a write the device
-   answers with a status other than SUCCESS ends the change REFUSED, where legacy
-   writes it again until the change's timeout. */
+   Started to write (CALL) or to verify first (SYNC). Each target's write is sent and
+   confirmed in turn; then the values are waited for, a target heard not at its value
+   written again, one not heard read (READ); all heard at their values, the change is
+   FINISHED, else it has FAILED by its timeout. A command's change sends its frames first,
+   in order, its targets then only verified: one heard not at its value is read back
+   first, and only when the read disagrees too are the sends sent again, all of them; a
+   change of sends and no target is FINISHED once its last send is confirmed. */
 
 #include <stdint.h>
 
-#define STATE_CHANGE_TARGET_MAX 8           /* items of one change: legacy's routes set at most 6 */
-#define STATE_CHANGE_STATE_MS 5000          /* legacy's m_stateTimeoutMs */
-#define STATE_CHANGE_TIMEOUT_MS 180000      /* m_changeTimeoutMs */
-#define STATE_CHANGE_CONFIRM_WITHIN_MS 20000 /* a send's confirm, as a read's (MaxConfirmTimeout) */
+#define STATE_CHANGE_TARGET_MAX 8
+#define STATE_CHANGE_STATE_MS 5000          /* the values waited for */
+#define STATE_CHANGE_TIMEOUT_MS 180000      /* from the change's start to FAILED */
+#define STATE_CHANGE_CONFIRM_WITHIN_MS 20000 /* a send's confirm */
 #define STATE_CHANGE_SEND_MAX 8             /* a request's commands' frames */
 
 typedef enum StateChangeState
@@ -133,8 +120,8 @@ typedef struct StateChangeSpec
     uint8_t isReadable[STATE_CHANGE_TARGET_MAX];
     uint8_t isBySend[STATE_CHANGE_TARGET_MAX];
     uint32_t sendCount;
-    int isVerifyFirst;              /* legacy's StateWaitSync; else StateCallFunction */
-    uint32_t stateTimeoutMs;        /* 0: legacy's */
+    int isVerifyFirst;              /* started in SYNC; else in CALL */
+    uint32_t stateTimeoutMs;        /* 0: STATE_CHANGE_STATE_MS */
     uint32_t moveMs;                /* the values' wait after the sends, when longer: a move's transition */
     uint32_t changeMs;
 } StateChangeSpec;

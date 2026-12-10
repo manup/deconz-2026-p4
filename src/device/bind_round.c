@@ -22,7 +22,6 @@ static int bindRoundIsDue(uint32_t deadlineMs, uint32_t nowMs)
     return (int32_t)(nowMs - deadlineMs) >= 0;
 }
 
-/* a report's manufacturer code, 0 when the DDF states none, as legacy reads it */
 static uint16_t bindRoundMf(const DdfReport *report)
 {
     if (report->hasMf)
@@ -39,9 +38,9 @@ static uint32_t bindRoundAnswerWithin(const BindRound *bind)
     return BIND_ROUND_ANSWER_RX_OFF_MS;
 }
 
-/* The entry a DDF binding merges into, legacy's isSame: the same cluster and source
-   endpoint, and both unicast (every unicast destination being the coordinator) or both
-   groupcast of the same config.group index; bindingCount when none. */
+/* The entry a DDF binding merges into: the same cluster and source endpoint, and both
+   unicast (every unicast destination being the coordinator) or both groupcast of the same
+   config.group index; bindingCount when none. */
 static uint32_t bindRoundEntryOf(const BindRound *bind, const DdfBinding *ddf)
 {
     const DdfBinding *other;
@@ -87,7 +86,7 @@ static void bindRoundTakeReports(BindRound *bind, BindRoundEntry *entry, const D
     {
         b = &ddf->bindings[i];
 
-        /* legacy merges a groupcast binding's reports too, and never reads them */
+        /* a groupcast binding's reports are never read back */
         if (b->isGroupcast || bindRoundEntryOf(bind, b) != index)
             continue;
 
@@ -149,7 +148,6 @@ void BindRound_Init(BindRound *bind, const DdfDevice *ddf, uint64_t ieee, int is
         entry->configGroup = b->configGroup;
         entry->dstEndpoint = BIND_ROUND_COORDINATOR_ENDPOINT;
 
-        /* legacy reads a destination endpoint not stated as 0, and binds 0 to 0x01 */
         if (b->hasDstEp && b->dstEp != 0)
             entry->dstEndpoint = b->dstEp;
 
@@ -200,7 +198,7 @@ static void bindRoundSend(BindRound *bind, BindRoundState state, uint32_t nowMs,
     }
 }
 
-/* Back to legacy's DEV_BindingHandler: a round starts again at afterMs from now. */
+/* Back to READY: a round starts again at afterMs from now. */
 static void bindRoundReady(BindRound *bind, uint32_t nowMs, uint32_t afterMs, BindRoundAction *action)
 {
     bind->state = BIND_ROUND_READY;
@@ -244,9 +242,9 @@ static void bindRoundNextBinding(BindRound *bind, uint32_t nowMs, BindRoundActio
     bindRoundVerify(bind, nowMs, action);
 }
 
-/* DEV_ReadReportConfigurationHandler's entry: the binding's next reports to read back, of
-   one manufacturer code, at most ZCL_CODEC_REPORTING_MAX; in a later round only those not
-   read back for an hour. */
+/* The binding's next reports to read back, of one manufacturer code, at most
+   ZCL_CODEC_REPORTING_MAX; in a later round only those not read back within
+   BIND_ROUND_REPORT_FRESH_MS. */
 static void bindRoundReadConfig(BindRound *bind, uint32_t nowMs, BindRoundAction *action)
 {
     const BindRoundEntry *entry = &bind->bindings[bind->bindingIter];
@@ -277,7 +275,7 @@ static void bindRoundReadConfig(BindRound *bind, uint32_t nowMs, BindRoundAction
         bind->asked[bind->askedCount] = entry->firstReport + bind->reportIter;
         bind->askedCount++;
 
-        /* legacy leaves the loop before it counts the sixth, which the next frame asks again */
+        /* left before reportIter passes the last asked, which the next frame asks again */
         if (bind->askedCount == ZCL_CODEC_REPORTING_MAX)
             break;
     }
@@ -295,9 +293,8 @@ static void bindRoundReadConfig(BindRound *bind, uint32_t nowMs, BindRoundAction
         action->records[i].attributeId = bind->reports[bind->asked[i]].ddf->at;
 }
 
-/* DEV_ConfigureReportingHandler's entry: the reports from configIter to reportIter of the
-   manufacturer code last read, as the DDF has them; none left fails the round, as in
-   legacy, where nothing is sent then. */
+/* The reports from configIter to reportIter of the manufacturer code last read, as the DDF
+   has them; none left fails the round. */
 static void bindRoundConfigure(BindRound *bind, uint32_t nowMs, BindRoundAction *action)
 {
     const BindRoundEntry *entry = &bind->bindings[bind->bindingIter];
@@ -338,7 +335,7 @@ static void bindRoundConfigure(BindRound *bind, uint32_t nowMs, BindRoundAction 
     Dc_memcpy(action->records, records, count * sizeof(records[0]));
 }
 
-/* The round's end: the next is an hour away. */
+/* The round's end: the next is BIND_ROUND_CHECK_MS away. */
 static void bindRoundDone(BindRound *bind, uint32_t nowMs, BindRoundAction *action)
 {
     action->notes.isRoundDone = 1;
@@ -347,7 +344,7 @@ static void bindRoundDone(BindRound *bind, uint32_t nowMs, BindRoundAction *acti
     bindRoundReady(bind, nowMs, BIND_ROUND_CHECK_MS, action);
 }
 
-/* DEV_BindingTableVerifyHandler: the binding at bindingIter made when it is not in the
+/* The binding at bindingIter made when it is not in the
    table or was made too long ago, its reports read back when it is; after the last, a
    stray of a table read whole is removed, and else the round is done. */
 static void bindRoundVerify(BindRound *bind, uint32_t nowMs, BindRoundAction *action)
@@ -371,7 +368,6 @@ static void bindRoundVerify(BindRound *bind, uint32_t nowMs, BindRoundAction *ac
 
     entry = &bind->bindings[bind->bindingIter];
 
-    /* legacy's groupcast binding whose config/group names no group is passed over */
     if (entry->isGroupcast && entry->group == 0)
     {
         bindRoundNextBinding(bind, nowMs, action);
@@ -393,7 +389,7 @@ static void bindRoundVerify(BindRound *bind, uint32_t nowMs, BindRoundAction *ac
     bindRoundReadConfig(bind, nowMs, action);
 }
 
-/* DEV_BindingHandler on a tick: the table read first, unless the device has no Mgmt_Bind_req. */
+/* A round: the table read first, unless the device has no Mgmt_Bind_req. */
 static void bindRoundStartRound(BindRound *bind, uint32_t nowMs, BindRoundAction *action)
 {
     uint32_t i;
@@ -421,7 +417,7 @@ static void bindRoundStartRound(BindRound *bind, uint32_t nowMs, BindRoundAction
     bindRoundSend(bind, BIND_ROUND_READ_TABLE, nowMs, action);
 }
 
-/* A binding to the coordinator that the DDF does not name, kept for the end of the round. */
+/* A binding the DDF does not name, kept for the end of the round. */
 static void bindRoundStray(BindRound *bind, const ZdpCodecBindRecord *record)
 {
     BindRoundStray *stray;
@@ -467,8 +463,7 @@ static int bindRoundTakeUnicast(BindRound *bind, const ZdpCodecBindRecord *recor
 }
 
 /* A group record: bound when a groupcast binding of its cluster and endpoint names its
-   group; a stray when one names another, or none (legacy's DEV_BindingRemoveHandler);
-   else none of the DDF's business. */
+   group; a stray when one names another, or none; else none of the DDF's business. */
 static void bindRoundTakeGroup(BindRound *bind, const ZdpCodecBindRecord *record, uint32_t nowMs)
 {
     BindRoundEntry *entry;
@@ -498,7 +493,7 @@ static void bindRoundTakeGroup(BindRound *bind, const ZdpCodecBindRecord *record
 }
 
 /* A page of the table: each record of a binding of ours marks it bound now; one to the
-   coordinator that is none of ours is a stray. */
+   coordinator that is none of ours, to another group, or to a node not known is a stray. */
 static void bindRoundTable(BindRound *bind, const BindRoundEvent *event, BindRoundAction *action)
 {
     const ZdpCodecBindTable *table = event->table;
@@ -533,7 +528,7 @@ static void bindRoundTable(BindRound *bind, const BindRoundEvent *event, BindRou
             bindRoundStray(bind, record);
     }
 
-    /* the next page; one of no records ends the reading, where legacy would ask the same again */
+    /* the next page; one of no records ends the reading */
     if (table->count != 0 && (uint32_t)table->entries > (uint32_t)table->startIndex + table->count)
     {
         bind->startIndex = (uint8_t)(table->startIndex + table->count);
@@ -546,8 +541,8 @@ static void bindRoundTable(BindRound *bind, const BindRoundEvent *event, BindRou
     bindRoundVerify(bind, event->nowMs, action);
 }
 
-/* legacy's reportingConfigurationValid: every record asked came back SUCCESS, with the
-   DDF's manufacturer code, intervals and reportable change. */
+/* Every record asked came back SUCCESS, with the DDF's manufacturer code, intervals and
+   reportable change. */
 static int bindRoundConfigIsValid(const BindRound *bind, const BindRoundEvent *event)
 {
     const BindRoundEntry *entry = &bind->bindings[bind->bindingIter];
@@ -597,7 +592,7 @@ static void bindRoundConfig(BindRound *bind, const BindRoundEvent *event, BindRo
         return;
     }
 
-    /* every report marked busy is checked now, as legacy marks them, of any binding */
+    /* every report marked busy is checked now, of any binding */
     for (i = 0; i < bind->reportCount; i++)
     {
         if (!bind->reports[i].isBusy)
@@ -778,7 +773,6 @@ void BindRound_Handle(BindRound *bind, const BindRoundEvent *event, BindRoundAct
             break;
         }
 
-        /* legacy's core adds the binding to its table: it counts as bound from now */
         bind->bindings[bind->bindingIter].isBound = 1;
         bind->bindings[bind->bindingIter].boundAtMs = event->nowMs;
         action->notes.isBound = 1;
@@ -815,8 +809,7 @@ void BindRound_Handle(BindRound *bind, const BindRoundEvent *event, BindRoundAct
 
         action->notes.unbound = bind->strays[0];
 
-        /* legacy starts a round again at once, and reads the table anew; a refusal waits for
-           the next round rather than asking again each tick */
+        /* a round again at once, the table read anew; a refusal waits for the next round */
         if (event->status == ZDP_STATUS_SUCCESS)
         {
             action->notes.isUnbound = 1;

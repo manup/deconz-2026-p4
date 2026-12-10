@@ -128,8 +128,7 @@ DcStatus DeviceParse_AttrValue(uint8_t type, const uint8_t *value, uint32_t leng
     return DC_OK;
 }
 
-
-/* The item R.item(name) is: the sub-device's of that name, or else the item itself (DJS_GetItemIndexHelper). */
+/* The item R.item(name) is: the sub-device's of that name, or else the item itself. */
 static ModelItem *deviceRunItem(const DeviceRun *run, const char *name)
 {
     ModelItem *item;
@@ -205,7 +204,7 @@ DcStatus DeviceParse_Get(const ModelItem *item, Arena *arena, JsValue *out)
         text = DC_TEXT_GET(item->text);
         return Js_NewString(arena, text.text, text.length, out);
 
-    /* a time as its text, as legacy's toString; "" when it has none, as legacy's when unset */
+    /* a time as its text; "" when it has none */
     case MODEL_ITEM_TIME:
         if (!item->isSet || item->def->timeFormat == MODEL_TIME_NONE)
             return Js_NewString(arena, "", 0, out);
@@ -397,7 +396,7 @@ static DcStatus deviceScriptedParamGet(void *context, Arena *arena, const char *
     return DC_ERR_NOT_FOUND;
 }
 
-/* legacy's R.hasCluster(ep, cluster), the server side, which is all a DDF asks of it */
+/* R.hasCluster(ep, cluster): the server side, which is all a DDF asks of it */
 static int deviceHasCluster(void *context, uint32_t endpoint, uint32_t cluster)
 {
     const DeviceRun *run = (const DeviceRun *)context;
@@ -405,9 +404,8 @@ static int deviceHasCluster(void *context, uint32_t endpoint, uint32_t cluster)
     return cluster <= UINT16_MAX && Model_ServesAt(run->device, endpoint, (uint16_t)cluster);
 }
 
-/* R.item(name).val of a matchexpr: an item of the device's own resource, as legacy's
-   Device itself holds them; one whose source gives none (attr/zonetype of a device with no
-   zone type) is none, a ReferenceError, as legacy's Device lacks it. */
+/* R.item(name).val of a matchexpr: an item of the device's own resource; one whose source
+   gives none (attr/zonetype of a device with no zone type) is none, a ReferenceError. */
 static DcStatus deviceDeviceItemGet(void *context, Arena *arena, const char *name, JsValue *out)
 {
     const DeviceRun *run = (const DeviceRun *)context;
@@ -529,7 +527,7 @@ static void deviceRunScript(DeviceRun *run, const DdfFunction *fn)
     Arena_Rewind(&devices->scratch, mark);
 }
 
-/* The function's endpoint: its own, or the sub-device's for 0 (legacy's resolveAutoEndpoint); 0 when none. */
+/* The function's endpoint: its own, or the sub-device's for 0; 0 when none. */
 static uint8_t deviceEndpointOf(const ModelResource *resource, const DdfFunction *fn)
 {
     uint8_t endpoint = DDF_EP_AUTO;
@@ -559,7 +557,8 @@ static int deviceIsAttribute(const DdfFunction *fn, uint16_t attributeId)
     return 0;
 }
 
-/* The first frame's gate, before legacy's setParseFunction latches the item's function. */
+/* The gate of an item's first frame, stricter than the later ones': its command, or a Read
+   Attributes Response or a Report; its manufacturer code; its endpoint resolved. */
 static int devicePassesGate(const DeviceRun *run, const DdfFunction *fn, uint16_t manufacturer)
 {
     uint8_t command = run->header->command;
@@ -677,9 +676,8 @@ static uint16_t deviceZoneMask(const char *mask)
     return out;
 }
 
-/* legacy's parseIasZoneNotificationAndStatus: IAS Zone's status from the function's
-   endpoint, a Zone Status Change Notification's or ZoneStatus (0x0002) read or reported;
-   the item true when a bit its mask names is set. */
+/* IAS Zone's status from the function's endpoint, a Zone Status Change Notification's or
+   ZoneStatus read or reported; the item true when a bit its mask names is set. */
 static void deviceParseZoneStatus(DeviceRun *run, const DdfFunction *fn)
 {
     const ZclCodecHeader *header = run->header;
@@ -721,9 +719,8 @@ static void deviceParseZoneStatus(DeviceRun *run, const DdfFunction *fn)
     (void)deviceItemSet(run, 0, &value);     /* no name: the run's own item */
 }
 
-/* A scripted function: its file's parse script finds the item's value
-   in the frame, Param the function's fields, and sets Attr; the item's own eval then runs on that Attr, as
-   legacy's evalZclAttribute. */
+/* A scripted function: its file's parse script finds the item's value in the frame, Param
+   the function's fields, and sets Attr; the item's own eval then runs on that Attr. */
 static void deviceParseScripted(DeviceRun *run, const DdfFunction *fn)
 {
     Devices *devices = run->devices;
@@ -833,8 +830,7 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataI
                 continue;
             }
 
-            /* legacy's getZclParam: no cluster, or attributes read with none named, is no valid function;
-               zcl:cmd is parsed as zcl:attr is, legacy's parseZclAttribute taking both */
+            /* without a cluster no valid function; zcl:cmd is parsed as zcl:attr is */
             if (((fn->fn != DDF_FN_ZCL_ATTR && fn->fn != DDF_FN_ZCL_CMD) || !fn->hasCluster) &&
                 fn->fn != DDF_FN_SCRIPTED)
                 continue;
@@ -853,7 +849,7 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataI
                 continue;
             }
 
-            /* legacy's guard, param["eval"].toString().contains("Attr"); a script's text is its eval there too */
+            /* deCONZ v2 skips one without attributes whose eval, or script, names Attr */
             if (fn->atCount == 0 &&
                 DcStr_Contains(DcStr_Make(fn->program->source, fn->program->sourceLength), DC_STR("Attr")))
                 continue;
@@ -881,9 +877,8 @@ static DcStatus deviceWriteItemSet(void *context, const char *name, const JsValu
     return DC_OK;
 }
 
-/* The script's result as a value of type dt, as legacy's ZclAttribute::setValue takes the
-   QVariant: a number, or a bool as 0 or 1, for the integer types, a string for a
-   character string. */
+/* The script's result as a value of type dt: a number, or a bool as 0 or 1, for the integer
+   types, a string for a character string. */
 static DcStatus deviceWriteEncode(Devices *devices, uint8_t dt, const JsValue *result, uint8_t *out, uint32_t cap,
                                   uint32_t *length)
 {
@@ -1080,8 +1075,8 @@ DcStatus DeviceParse_CommandTarget(Devices *devices, ModelDevice *device, ModelR
     return status;
 }
 
-/* A scripted function's read or write script, Param the function's fields and what the run holds; its result
-   read as hex into out. */
+/* A scripted function's read or write script, Param the function's fields and what the run
+   holds; its result read as hex into out. */
 static DcStatus deviceScriptedText(DeviceRun *run, const JsProgram *program, uint8_t *out, uint32_t cap,
                                    uint32_t *length)
 {
@@ -1105,7 +1100,7 @@ static DcStatus deviceScriptedText(DeviceRun *run, const JsProgram *program, uin
     else if (status != DC_OK)
         run->model->stats.scriptErrors++;
 
-    /* undefined, legacy's write not made, is no payload */
+    /* undefined or null, no write made, is no payload */
     if (status == DC_OK && (result.type == JS_UNDEFINED || result.type == JS_NULL))
         return DC_ERR_INVALID;
 
@@ -1298,7 +1293,7 @@ DcStatus DeviceParse_CommandPayload(Devices *devices, ModelDevice *device, Model
     run.model = model;
     run.device = device;
     run.resource = resource;
-    /* its Item the first target, as legacy's write function sees the item at its target */
+    /* its Item the first target */
     run.item = &model->items[resource->firstItem + scope->sendItem];
     run.scope = scope;
     status = deviceCommandRun(&run, command->send.program, &result);

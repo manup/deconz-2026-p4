@@ -11,62 +11,27 @@
 #ifndef BIND_ROUND_H
 #define BIND_ROUND_H
 
-/* A device's bindings and reporting as its DDF states them, made and checked as legacy
-   deCONZ's binding sub-state machine does (device.cpp, DEV_BindingHandler and the states
-   after it). A pure state machine, one per device, the caller's struct; the model
-   sends what it asks for and hands back what came of it.
-
-   A round: the device's binding table is read (Mgmt_Bind_req, page by page), unless the
-   device or its DDF says it has no such command; then each binding in turn is made
-   (Bind_req) when the table lacks it or it was made more than 1800 s ago, and its
-   reports are read back (Read Reporting Configuration) and configured (Configure
-   Reporting) when they are not as the DDF has them. In the first round every report is
-   read back; in a later one only those not read back as valid for an hour. Last, as
-   legacy's DEV_BindingRemoveHandler, a binding the table holds and the DDF no longer
-   asks for is removed (Unbind_req), one at a time, each followed by a new round.
-   Rounds come an hour apart. One that fails is tried again BIND_ROUND_TICK_MS later,
-   and each that fails after it twice as long as the one before, up to the hour between
-   rounds (the owner, 2026-11-19: "indeed this should be exponatial backoff"), where
-   legacy tries again each tick: a device switched off is asked every 5 s no more. A
-   round done, or the device announcing itself again, starts the back-off over at the
-   tick; being heard does not, so a device that reports but refuses a step is not asked
-   each tick either. A device whose receiver sleeps starts a round only when it is
-   heard, as legacy starts one when it is awake.
-
-   The bindings are the DDF's, merged as legacy's Device::addBinding merges them (its
-   isSame): one a cluster and source endpoint, a unicast one apart from a groupcast one
-   and a groupcast one per config.group index; the reports of the later ones added to
-   the first by attribute; a destination endpoint not stated is the coordinator's 0x01.
-   A groupcast binding binds to the group config/group names at its index
-   (BindRound_SetGroups, model_group.h), is skipped while that names none, and has no
-   reports read or configured, as legacy reads them only for a unicast binding.
-
-   What is removed, from a table read whole in the round, so never on a device without
-   Mgmt_Bind_req:
-   - legacy's group binding of a cluster and source endpoint the DDF binds to a group,
-     to another group than config/group names (or to any while it names none);
-   - a binding of the device to the coordinator that no binding of
-     the DDF names by cluster, source and destination endpoint, as when an updated DDF
-     dropped it or moved its endpoint; legacy keeps those;
-   - legacy's binding to a device its core does not know: the model marks such a
-     record (the event's unknownMask) only while it knows every node of the network
-     (model.h), so a binding to another device it knows, a switch's to a light, stays. */
+/* A device's bindings and reporting as its DDF states them, made and checked in rounds:
+   its binding table read, each binding made and its reports read back and configured
+   where they are not as the DDF has them, then a binding the DDF does not ask for removed,
+   one a round. A pure state machine, one per device, the caller's struct; the caller sends
+   what it asks for and hands back what came of it. */
 
 #include <stdint.h>
 #include "ddf_compile.h"
 #include "zcl_codec.h"
 #include "zdp_codec.h"
 
-#define BIND_ROUND_MAX 16                       /* a device's bindings: the corpus's most is 13 */
-#define BIND_ROUND_REPORT_MAX 32                /* their reports: the corpus's most is 20 */
-#define BIND_ROUND_STRAY_MAX 8                  /* bindings to the coordinator the DDF no longer names, kept a round */
+#define BIND_ROUND_MAX 16
+#define BIND_ROUND_REPORT_MAX 32                /* a device's reports */
+#define BIND_ROUND_STRAY_MAX 8                  /* bindings the DDF does not name, held a round */
 #define BIND_ROUND_REMOVALS_MAX 16              /* between two rounds done: a device that keeps a stray does not loop */
-#define BIND_ROUND_CONFIRM_WITHIN_MS 31000      /* past NET_REQUEST_TIMEOUT_MS, as an interview waits */
-#define BIND_ROUND_ANSWER_RX_ON_MS 2000         /* legacy's RxOnWhenIdleResponseTime */
-#define BIND_ROUND_ANSWER_RX_OFF_MS 8000        /* RxOffWhenIdleResponseTime */
-#define BIND_ROUND_TICK_MS 5000                 /* legacy's device tick reaches a device each second times the devices */
+#define BIND_ROUND_CONFIRM_WITHIN_MS 31000      /* past NET_REQUEST_TIMEOUT_MS */
+#define BIND_ROUND_ANSWER_RX_ON_MS 2000
+#define BIND_ROUND_ANSWER_RX_OFF_MS 8000
+#define BIND_ROUND_TICK_MS 5000
 #define BIND_ROUND_BUSY_RETRY_MS 1000
-#define BIND_ROUND_CHECK_MS 3600000u            /* BindingAutoCheckInterval: from one round to the next */
+#define BIND_ROUND_CHECK_MS 3600000u            /* from one round to the next */
 #define BIND_ROUND_FRESH_MS 1800000u            /* a binding made longer ago is made again */
 #define BIND_ROUND_REPORT_FRESH_MS 3600000u     /* a report read back longer ago is read back again */
 #define BIND_ROUND_COORDINATOR_ENDPOINT 0x01
@@ -74,7 +39,7 @@
 typedef enum BindRoundState
 {
     BIND_ROUND_OFF = 0,             /* not started, or no binding to make */
-    BIND_ROUND_READY = 1,           /* legacy's DEV_BindingHandler: a round starts at the deadline */
+    BIND_ROUND_READY = 1,           /* a round starts at the deadline */
     BIND_ROUND_READ_TABLE = 2,      /* Mgmt_Bind_req of startIndex */
     BIND_ROUND_CREATE = 3,          /* Bind_req of the binding at bindingIter */
     BIND_ROUND_READ_CONFIG = 4,     /* Read Reporting Configuration of the records asked */
@@ -178,7 +143,7 @@ typedef struct BindRoundReport
 {
     const DdfReport *ddf;
     uint8_t isChecked;              /* read back as the DDF has it, at checkedAtMs */
-    uint8_t isBusy;                 /* asked and not read back as valid yet: legacy's MarkZclConfigureBusy */
+    uint8_t isBusy;                 /* asked and not read back as valid yet */
     uint32_t checkedAtMs;
 } BindRoundReport;
 
@@ -239,12 +204,11 @@ uint32_t BindRound_RetryMs(uint32_t failures);
 
 /* The bindings of ddf, merged; for the device of ieee, whose receiver isRxOn. OFF until started. */
 void BindRound_Init(BindRound *bind, const DdfDevice *ddf, uint64_t ieee, int isRxOn);
-/* The groups of config/group, entry by entry (model_group.h's ModelGroups_Parse): each
-   groupcast binding's at its index, 0 past the end. The model sets them once the
-   sub-device's config/group is allocated, and again whenever it changes. */
+/* The groups of config/group, entry by entry: each groupcast binding's at its index, 0 past
+   the end. */
 void BindRound_SetGroups(BindRound *bind, const uint16_t *groups, uint32_t count);
 /* A first round, due at once: after the interview, the device announced itself again, or
-   p4 started with it kept (model_keep.h). Every report is read back in it. isHeard: the
+   p4 started with it kept. Every report is read back in it. isHeard: the
    device was heard just now, so a sleeper's round starts too; a kept sleeper's waits
    until it is heard. Nothing starts without a binding or a coordinator. */
 void BindRound_Start(BindRound *bind, uint64_t coordinator, uint32_t nowMs, int isHeard);
@@ -253,7 +217,7 @@ void BindRound_Handle(BindRound *bind, const BindRoundEvent *event, BindRoundAct
 /* 1 while a deadline is armed, with it in *atMs. */
 int BindRound_Deadline(const BindRound *bind, uint32_t *atMs);
 /* The reports counted as checked since the round running started, each once: a busy
-   one a valid read of another marked checked (legacy's MarkZclConfigureBusy) as well. */
+   one a valid read of another marked checked as well. */
 uint32_t BindRound_CheckedInRound(const BindRound *bind);
 /* 1 while a round runs: a request is out or about to go. */
 int BindRound_IsRunning(const BindRound *bind);

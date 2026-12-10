@@ -39,8 +39,8 @@ static ModelItem *deviceRequestItem(Devices *devices, const DeviceRequest *reque
     return &model->items[deviceRequestResource(devices, request)->firstItem + request->items[target]];
 }
 
-/* Two items at the same value: their values as the log writes them, which is what a
-   QVariant's comparison in legacy's verifyItemChange comes to for the types items have. */
+/* Two items at the same value: of one type and the same text, which is what deCONZ v2's
+   verifyItemChange comes to for the types items have. */
 static int deviceItemEquals(const ModelItem *a, const ModelItem *b)
 {
     char textA[DEVICE_ITEM_TEXT_CAP];
@@ -109,7 +109,7 @@ static void deviceChangeEnd(Devices *devices, DeviceRequest *request, StateChang
     deviceChangeApply(devices, request, &event);
 }
 
-/* A command's frame, as legacy's ZCL_SendCommand sends one: without an APS acknowledgement. */
+/* A command's frame, without an APS acknowledgement. */
 static void deviceChangeSendFrame(Devices *devices, DeviceRequest *request, uint32_t index, uint32_t nowMs)
 {
     Model *model = devices->model;
@@ -144,8 +144,8 @@ static void deviceChangeSendFrame(Devices *devices, DeviceRequest *request, uint
     DeviceRequest_Event(devices, request, STATE_CHANGE_EV_NOT_SENT, nowMs);
 }
 
-/* A target's write, as legacy's ZCL_WriteAttribute sends one: APS acknowledged, to its
-   function's endpoint, the sub-device's when it names none; or its read, as a read's. */
+/* A target's write to its function's endpoint, the sub-device's when it names none, APS
+   acknowledged but a plain zcl:cmd's; or its read, as a read's. */
 static void deviceChangeSend(Devices *devices, DeviceRequest *request, const StateChangeAction *action, uint32_t nowMs)
 {
     Model *model = devices->model;
@@ -198,13 +198,13 @@ static void deviceChangeSend(Devices *devices, DeviceRequest *request, const Sta
 
     if (fn->fn == DDF_FN_ZCL_CMD)
     {
-        /* legacy's sendZclCommand, for a write and a read alike: the write's Item the copy at its target */
+        /* for a write and a read alike: the write's Item the copy at its target */
         if (action->type == STATE_CHANGE_ACT_WRITE)
             payloadItem = &request->targets[action->target];
 
         sequence = Device_NextSequence(devices);
 
-        /* a scripted function's write is acknowledged, as legacy's writes but zcl:cmd's are */
+        /* a scripted function's write is acknowledged, as every write but zcl:cmd's */
         if (itemFn->fn == DDF_FN_SCRIPTED && action->type == STATE_CHANGE_ACT_WRITE)
         {
             net.txOptions = NET_TX_OPTION_ACK;
@@ -297,9 +297,9 @@ static void deviceChangeApply(Devices *devices, DeviceRequest *request, const St
         deviceChangeSend(devices, request, &action, event->nowMs);
 }
 
-/* The network takes a frame for the device: it is up, fewer requests wait than legacy
-   allows, none of the device's own is out, and the device listens: its receiver on and
-   reachable, or a sleeper heard within DEVICE_AWAKE_MS. */
+/* The network takes a frame for the device: it is up, fewer than DEVICE_REQUESTS_OUT_MAX
+   requests wait, none of the device's own is out, and the device listens: its receiver on
+   and reachable, or a sleeper heard within DEVICE_AWAKE_MS. */
 static int deviceMaySend(const Devices *devices, const ModelDevice *device, uint32_t nowMs)
 {
     const DeviceState *state = Device_StateOfConst(devices, device);
@@ -314,7 +314,6 @@ static int deviceMaySend(const Devices *devices, const ModelDevice *device, uint
     return device->isHeard && nowMs - device->heardMs < DEVICE_AWAKE_MS;
 }
 
-/* The device's oldest request that wants to send, sent, when the device may be sent to. */
 void DeviceRequest_Turn(Devices *devices, ModelDevice *device, uint32_t nowMs)
 {
     Model *model = devices->model;
@@ -374,7 +373,6 @@ void DeviceRequest_Confirm(Devices *devices, ModelDevice *device, const NetDataC
     DeviceRequest_Turn(devices, device, nowMs);
 }
 
-/* The device's items set from it since a request looked last: each a verdict on its target. */
 void DeviceRequest_Heard(Devices *devices, ModelDevice *device, uint32_t nowMs)
 {
     Model *model = devices->model;
@@ -407,8 +405,6 @@ void DeviceRequest_Heard(Devices *devices, ModelDevice *device, uint32_t nowMs)
     }
 }
 
-/* A Write Attributes Response, or a Default Response to a Write Attributes, of a
-   target's cluster and its last write's sequence number: the device's status for it. */
 void DeviceRequest_Answer(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
 {
     Model *model = devices->model;
@@ -486,7 +482,6 @@ void DeviceRequest_Answer(Devices *devices, ModelDevice *device, const NetDataIn
     }
 }
 
-/* Every open request of the device ended with result. */
 void DeviceRequest_EndAll(Devices *devices, ModelDevice *device, StateChangeResult result, uint32_t nowMs)
 {
     Model *model = devices->model;
@@ -500,9 +495,8 @@ void DeviceRequest_EndAll(Devices *devices, ModelDevice *device, StateChangeResu
     }
 }
 
-/* An item a request may set: its write a zcl:attr of one attribute with a dt and an eval,
-   as legacy's writeZclAttribute takes no other; or a zcl:cmd of a cluster, whose eval, when
-   it has one, compiled (writeZclCommand). */
+/* An item a request may set: its write a zcl:attr of one attribute with a dt and an eval;
+   or a zcl:cmd of a cluster, whose eval, when it has one, compiled. */
 static int deviceIsWritable(const Devices *devices, const ModelItem *item)
 {
     const DdfFunction *fn = &Device_DdfItem(devices, item)->write;
@@ -1007,7 +1001,6 @@ static DeviceRefusal deviceCommandSend(Devices *devices, ModelDevice *device, Mo
     if (fn->hasMf)
         send->mf = fn->mf;
 
-    /* as legacy's ZCL_SendCommand: the cluster's own, no default response asked for, or the DDF's own */
     send->frameControl = ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_DISABLE_DEFAULT_RESPONSE;
 
     if (fn->hasMf && fn->mf != 0)
@@ -1020,9 +1013,9 @@ static DeviceRefusal deviceCommandSend(Devices *devices, ModelDevice *device, Mo
 }
 
 /* A move's targets judged once its transition is over: a parameter transitiontime, in
-   tenths of a second as legacy's, makes the wait after the sends the transition and a
-   second when that is longer than the state timeout, and the change's timeout as much
-   longer as two transitions, so that a move sent again is judged too. */
+   tenths of a second, makes the wait after the sends the transition and a second when
+   that is longer than the state timeout, and the change's timeout as much longer as two
+   transitions, so that a move sent again is judged too. */
 static void deviceTransitionWait(const Devices *devices, const DdfCommand *command, const JsValue *params,
                                  StateChangeSpec *spec)
 {
@@ -1114,7 +1107,7 @@ static DeviceRefusal deviceCommandsCheck(Devices *devices, ModelDevice *device, 
                 return DEVICE_REFUSED_NOT_WRITABLE;
 
             /* a later command's target of the same item takes the earlier's place; this
-           request's targets are what its later commands and its send see */
+               request's targets are what its later commands and its send see */
             for (t = 0; t < made->count && made->items[t] != index; t++)
             {
             }
@@ -1222,10 +1215,9 @@ static uint32_t deviceRequestMake(Devices *devices, uint64_t ieee, uint32_t reso
         return 0;
     }
 
-    /* an open request of the same items in the same order gives way, as legacy's equal state change;
-       of commands, one that moves the same state gives up what it would verify, as legacy's tasks
-       verify nothing to fight over: once its frames are out it is replaced, before that they
-       still go, in order, as legacy's queued tasks do */
+    /* an open request of the same items in the same order gives way; of commands, one that
+       moves the same state gives up what it would verify: once its frames are out it is
+       replaced, before that they still go, in order */
     for (i = 0; i < DEVICE_REQUEST_MAX; i++)
     {
         if (devices->requests[i].id == 0)
@@ -1257,7 +1249,7 @@ static uint32_t deviceRequestMake(Devices *devices, uint64_t ieee, uint32_t reso
         return 0;
     }
 
-    /* the longest of its written targets' timeouts, each its write function's or legacy's */
+    /* the longest of its written targets' timeouts, each its write function's or the default */
     for (t = 0; t < made.count; t++)
     {
         ddfItem = Device_DdfItem(devices, &model->items[resource->firstItem + made.items[t]]);

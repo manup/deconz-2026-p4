@@ -36,9 +36,6 @@ static DdfMatchVerdict deviceMatchTest(void *context, uint32_t entry)
     return DDF_MATCH_FALSE;
 }
 
-/* The DDFs asked for the device's manufacturer and model, when it named both, each
-   matchexpr evaluated against the device as it is now, and the one chosen compiled: one
-   that cannot be gives way to the next. */
 void DeviceMatch_Match(Devices *devices, ModelDevice *device)
 {
     DeviceState *state = Device_StateOf(devices, device);
@@ -59,8 +56,7 @@ void DeviceMatch_Match(Devices *devices, ModelDevice *device)
     state->isMatched = 1;
 }
 
-/* The first endpoint serving the cluster as a server, the hint's when it does, as legacy's
-   DEV_ResolveDestinationEndpoint resolves endpoint 0 without a frame control; 0: none. */
+/* The first endpoint serving the cluster as a server, the hint's when it does; 0: none. */
 static uint8_t deviceServerEndpoint(const ModelDevice *device, uint8_t hint, uint16_t cluster)
 {
     uint8_t endpoint = 0;
@@ -134,10 +130,6 @@ static void deviceAddMatchRead(Devices *devices, ModelDevice *device, DcAtom nam
         read->mf = fn->mf;
 }
 
-/* What the interview reads before the match: the
-   device's own zone type, when a matchexpr of a DDF of its manufacturer and model names
-   it, where it serves IAS Zone; those DDFs are compiled to tell. Its OTA version is not
-   read: it comes with its Query Next Image Request (DeviceMatch_OtaFrame). */
 void DeviceMatch_Reads(Devices *devices, ModelDevice *device)
 {
     Model *model = devices->model;
@@ -179,8 +171,6 @@ static void deviceTakeMatchValue(Devices *devices, ModelDevice *device, const De
     device->zoneTypeEndpoint = read->endpoint;
 }
 
-/* The answer to a read before the match: the attribute's value, or a refusal, which is
-   an answer too and leaves the item as it was. */
 int DeviceMatch_ReadItem(Devices *devices, ModelDevice *device, const NetDataIndication *indication,
                               InterviewEvent *event)
 {
@@ -226,7 +216,7 @@ int DeviceMatch_ReadItem(Devices *devices, ModelDevice *device, const NetDataInd
 }
 
 /* The values of the device's items heard, to be given to the same items of the same
-   sub-devices of its new resources, as legacy's reload reads them back from zll.db. */
+   sub-devices of its new resources. */
 static void deviceCarryItems(Devices *devices, const ModelDevice *device, ModelKeptDevice *remade)
 {
     Model *model = devices->model;
@@ -266,8 +256,8 @@ static void deviceCarryItems(Devices *devices, const ModelDevice *device, ModelK
     }
 }
 
-/* The DDF asked again, as legacy's REventDDFReload asks it when the OTA version of a device
-   with a DDF changed: another chosen, its resources are made again from it, its groups kept. */
+/* The DDF asked again: another chosen, its resources are made again from it, its groups
+   kept. */
 static void deviceRematch(Devices *devices, ModelDevice *device, uint32_t nowMs)
 {
     Model *model = devices->model;
@@ -319,9 +309,6 @@ static void deviceTakeOtaVersion(Devices *devices, ModelDevice *device, uint8_t 
         deviceRematch(devices, device, nowMs);
 }
 
-/* The device's OTA version from the frames that carry it, as legacy's de_otau takes it: a
-   Query Next Image Request, which zcl_server answers, or a Read Attributes Response of its
-   current file version; a version of 0 is none. 1 when the frame was one of them. */
 int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
 {
     ZclCodecRecord records[ZCL_CODEC_RECORD_MAX];

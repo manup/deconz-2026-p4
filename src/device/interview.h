@@ -11,20 +11,15 @@
 #ifndef INTERVIEW_H
 #define INTERVIEW_H
 
-/* What a new device is asked, in order: its node descriptor, its active endpoints,
-   each endpoint's simple descriptor, then the Basic cluster's manufacturer name and
-   model on the first endpoint that serves Basic, then each item its DDFs' matchexprs
-   read, as many as the Basic answer's event says.
-   A pure state machine, one per
-   device, the caller's struct; the model sends what it asks for and hands back what
-   came of it.
+/* What a new device is asked, in order: its node descriptor, its active endpoints, each
+   endpoint's simple descriptor, the Basic cluster's manufacturer name and model on the
+   first endpoint that serves Basic, then each item its DDFs' matchexprs read. A pure state
+   machine, one per device, the caller's struct; the caller sends what it asks for and
+   hands back what came of it.
 
-   Each step has one request out at a time. It waits for the request's confirm, which
-   the network gives within NET_REQUEST_TIMEOUT_MS, then for the answer; an answer may
-   come before its confirm. A failed confirm, a missing answer or an answer that says
-   it failed costs an attempt; a full network does not, the step is tried again
-   later. Every event names the step it belongs to, and one of an older step is
-   ignored and counted. */
+   One request is out at a time, its answer possibly before its confirm. A failed confirm,
+   a missing answer or an answer that says it failed costs an attempt; a full network does
+   not. An event of an older step is ignored and counted. */
 
 #include <stdint.h>
 

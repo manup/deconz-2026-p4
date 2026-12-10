@@ -11,22 +11,10 @@
 #ifndef DEVICE_INNER_H
 #define DEVICE_INNER_H
 
-/* What the device layer's files share, and no file of src/ outside the layer includes
-   (the source audit fails on one): one module, device.h its face, a file a concern:
-   - device.c: the network's events taken, each frame and confirm given to its concern,
-     the turn and its deadline, the nodes learnt;
-   - device_interview.c: a device asked what it is, or given back as zll.db kept it;
-   - device_match.c: its DDF chosen, and chosen again when its OTA version changes;
-   - device_bind.c: its bindings and reporting, in rounds;
-   - device_read.c: its items read, as legacy's device tick polls them;
-   - device_request.c: requests, their state changes and commands;
-   - device_parse.c: its frames through its items' DDF functions (device_parse.h);
-   - device_tag.c: the tag a request carries back in its confirm (device_tag.h);
-   - device_stamp.c: its time items stamped, each on the event its item file names;
-   - device_sensor.c: what deCONZ v2 does to a sensor's items by their names, apart from any
-     DDF: a presence or a vibration back to false after config/duration, an offset applied at once.
-   A function one file gives the others carries that file's name (DeviceBind_Start), the
-   main file's Device_. */
+/* What the device layer's files share, included by no file outside the layer: device.c
+   takes the network's events, hands each frame and confirm to its concern's file and keeps
+   the turn and the nodes learnt; device_sensor.c holds what deCONZ v2 does to a sensor's
+   items by their names, apart from any DDF. */
 
 #include <stdint.h>
 #include "dc_status.h"
@@ -36,7 +24,7 @@
 
 /* Each device's own items set from its fields (Model_SyncDevice), at the end of each of
    the layer's entry points that may change them, so that what reads the model between
-   them, REST among them, finds them current. */
+   them finds them current. */
 void Device_SyncAll(Devices *devices);
 /* The item of the device's sub-device set to value as the device set it: heard at nowMs, to be
    kept, and told; MODEL_ITEM_REFUSED for a value the item does not take, or a reference. */
@@ -44,16 +32,19 @@ ModelItemResult Device_SetHeard(Devices *devices, ModelDevice *device, ModelReso
                                 const ModelValue *value, uint32_t nowMs);
 /* Time passed deadline at nowMs, across the wrap of a 32-bit millisecond clock. */
 int Device_IsDue(uint32_t deadlineMs, uint32_t nowMs);
+/* The request to the network, counted while its confirm is out. */
 DcStatus Device_Send(Devices *devices, const NetDataRequest *request);
-/* A node known though the table holds no device of it; one that finds no room ends the removal of bindings to unknown nodes. */
+/* A node known though the table holds no device of it; one that finds no room ends the
+   removal of bindings to unknown nodes. */
 void Device_Learn(Devices *devices, uint64_t ieee);
-/* The table's records to a device the network does not know, while every node is known. */
+/* A bit for each of the table's first 8 records to a node the network does not know; 0
+   unless every node is known. */
 uint8_t Device_UnknownMask(Devices *devices, const ZdpCodecBindTable *table);
 /* A device's resources and items out of the pools, the later ones moved down. */
 void Device_ReleaseResources(Devices *devices, ModelDevice *device);
-/* A zcl:cmd frame's control, as legacy's ZCL_SendCommand sets it: a cluster command, client
-   to server, no Default Response, manufacturer specific when the function names a code;
-   the function's fc in its place when it has one. */
+/* A zcl:cmd frame's control: a cluster command, client to server, no Default Response,
+   manufacturer specific when the function names a code; the function's fc in its place
+   when it has one. */
 uint8_t Device_CommandControl(const DdfFunction *fn);
 /* What reads or writes for fn: its function file's frame for a scripted function, fn itself
    else; 0 when the file has none. */
@@ -75,21 +66,20 @@ int DeviceInterview_ReadBasic(Devices *devices, ModelDevice *device, const NetDa
 /* device_match.c */
 
 /* The DDFs asked for the device's manufacturer and model, when it named both, each
-   matchexpr evaluated against the device as it is now. */
+   matchexpr evaluated against the device as it is now, and the one chosen compiled: one
+   that cannot be gives way to the next. */
 void DeviceMatch_Match(Devices *devices, ModelDevice *device);
-/* What the interview reads before the match: the
-   device's own zone type, when a matchexpr of a DDF of its manufacturer and model names
-   it, where it serves IAS Zone. Its OTA version is not read: it comes with its Query Next
-   Image Request (DeviceMatch_OtaFrame). */
+/* What the interview reads before the match: the device's own zone type, when a matchexpr
+   of a DDF of its manufacturer and model names it, where it serves IAS Zone; those DDFs are
+   compiled to tell. */
 void DeviceMatch_Reads(Devices *devices, ModelDevice *device);
 /* The answer to a read before the match: the attribute's value, or a refusal, which is
    an answer too and leaves the item as it was. */
 int DeviceMatch_ReadItem(Devices *devices, ModelDevice *device, const NetDataIndication *indication,
                               InterviewEvent *event);
-/* The device's OTA version from the frames that carry it, as legacy's de_otau takes it: a
-   Query Next Image Request, which is answered, or a Read Attributes Response of its current
-   file version; a version of 0 is none. 1 when the frame was one of them. zcl_server
-   answers the request. */
+/* The device's OTA version from the frames that carry it: a Query Next Image Request, which
+   zcl_server answers, or a Read Attributes Response of its current file version; a version
+   of 0 is none. 1 when the frame was one of them. */
 int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs);
 
 /* device_bind.c */
@@ -109,12 +99,10 @@ void DeviceRead_Handle(Devices *devices, ModelDevice *device, const ItemReadEven
    Attributes Response or a Default Response. Its value was set by the item's parse. */
 void DeviceRead_Answer(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs);
 void DeviceRead_Confirm(Devices *devices, ModelDevice *device, const NetDataConfirm *confirm, uint32_t nowMs);
-/* Heard: reachable again, and when the frame says it is awake, its items due read now,
-   as legacy's poll states take REventAwake. */
+/* Heard: reachable again, and when the frame says it is awake, its items due read now. */
 void DeviceRead_Heard(Devices *devices, ModelDevice *device, int isAwake, uint32_t nowMs);
 /* The device tick: a device each DEVICE_READ_TICK_MS, round robin, one whose receiver is
-   on and that is reachable, as legacy's DT_PollNextIdleDevice visits them; a sleeper is
-   visited when it is awake. */
+   on and that is reachable; a sleeper is visited when it is awake. */
 void DeviceRead_Tick(Devices *devices, uint32_t nowMs);
 
 /* device_stamp.c */
@@ -127,8 +115,8 @@ void DeviceStamp_Device(Devices *devices, ModelDevice *device, ModelItemStamp st
 /* device_sensor.c */
 
 /* An item set from the device: a presence or a vibration set true is armed once the frame's
-   items are all set (DeviceSensor_Arm), as deCONZ v2 arms it on the item's event, a script
-   setting config/duration after it in the same frame. */
+   items are all set (DeviceSensor_Arm), so that a script setting config/duration after it
+   in the same frame counts. */
 void DeviceSensor_HeardTrue(Devices *devices, const ModelItem *item);
 /* The device's presences and vibrations set true since, each to be set back to false
    config/duration seconds after it was set, when that is above 0. */
@@ -141,12 +129,13 @@ void DeviceSensor_Turn(Devices *devices, uint32_t nowMs);
 /* 1 while one is armed, the earliest in *atMs. */
 int DeviceSensor_Deadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs);
 /* An item of the sub-device a client set (Device_SetItem): a config/offset changed moves its
-   state/temperature and state/humidity by as much at once, as deCONZ v2's REST does, the
-   humidity held within its range; a ZHAThermostat's moves nothing. */
+   state/temperature and state/humidity by as much at once, the humidity held within its
+   range; a ZHAThermostat's moves nothing. */
 void DeviceSensor_ClientSet(Devices *devices, ModelDevice *device, ModelResource *resource, const ModelItem *item,
                             int64_t previous);
 
-/* The neighbour tables' round (device_neighbors.c). */
+/* device_neighbors.c */
+
 void DeviceNeighbors_Start(Devices *devices, uint32_t nowMs);
 void DeviceNeighbors_Stop(Devices *devices);
 void DeviceNeighbors_Tick(Devices *devices, uint32_t nowMs);
