@@ -8,8 +8,10 @@
  *
  */
 
-/* O_NOFOLLOW is POSIX's, but macOS shows it only beside its own names */
 #define _POSIX_C_SOURCE 200809L
+/* realpath is XSI's, which glibc declares only when asked */
+#define _XOPEN_SOURCE 700
+/* O_NOFOLLOW is POSIX's, but macOS shows it only beside its own names */
 #define _DARWIN_C_SOURCE
 
 #include <dirent.h>
