@@ -1,5 +1,5 @@
-# The suites. Each level is a directory, each suite one
-# executable registered with ctest under its level's label.
+# The suites. Each level is a directory, each suite one executable registered with ctest under
+# its level's label.
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
@@ -180,7 +180,7 @@ deconz_target_rules(unit_ddf_compile)
 add_test(NAME unit.ddf_compile COMMAND unit_ddf_compile ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/ddf/ledvance/ledvance_plug_eu_em_t.json)
 set_tests_properties(unit.ddf_compile PROPERTIES LABELS unit TIMEOUT 30)
 
-# the interpreter held to legacy's Duktape (test/fixtures/js/README.md)
+# the interpreter held to deCONZ v2's Duktape
 add_executable(unit_js unit/js_test.c)
 target_link_libraries(unit_js PRIVATE deconz_harness deconz_js)
 deconz_target_rules(unit_js)
@@ -188,7 +188,7 @@ add_test(NAME unit.js COMMAND unit_js ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/js/ca
                                       ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/js/expected.txt)
 set_tests_properties(unit.js PROPERTIES LABELS unit TIMEOUT 30)
 
-# an item set as legacy's ResourceItem::setValue sets it under Qt (test/fixtures/items/README.md)
+# an item set as deCONZ v2's ResourceItem::setValue sets it under Qt
 add_executable(unit_model_item unit/model_item_test.c)
 target_link_libraries(unit_model_item PRIVATE deconz_harness deconz_model)
 deconz_target_rules(unit_model_item)
@@ -196,7 +196,7 @@ add_test(NAME unit.model_item COMMAND unit_model_item ${CMAKE_CURRENT_SOURCE_DIR
                                                       ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/items/setvalue-expected.txt)
 set_tests_properties(unit.model_item PROPERTIES LABELS unit TIMEOUT 30)
 
-# every script of legacy's DDFs, against the same scripted hosts as legacy's Duktape
+# every script of deCONZ v2's DDFs, against the same scripted hosts as deCONZ v2's Duktape
 add_executable(unit_js_corpus unit/js_corpus_test.c)
 target_link_libraries(unit_js_corpus PRIVATE deconz_harness deconz_js)
 deconz_target_rules(unit_js_corpus)
@@ -204,7 +204,7 @@ add_test(NAME unit.js_corpus COMMAND unit_js_corpus ${CMAKE_CURRENT_SOURCE_DIR}/
                                                     ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/js/corpus-expected.txt)
 set_tests_properties(unit.js_corpus PROPERTIES LABELS unit TIMEOUT 60)
 
-# the DDF scan reads real DDFs, test/fixtures/ddf (its README.md says from where)
+# the DDF scan reads real DDFs
 add_executable(unit_ddf_scan unit/ddf_scan_test.c)
 target_link_libraries(unit_ddf_scan PRIVATE deconz_harness deconz_ddf_builtin deconz_model)
 deconz_target_rules(unit_ddf_scan)
@@ -324,7 +324,7 @@ deconz_target_rules(integration_store)
 add_test(NAME integration.store COMMAND integration_store ${CMAKE_CURRENT_BINARY_DIR}/integration_store.db)
 set_tests_properties(integration.store PROPERTIES LABELS integration TIMEOUT 20)
 
-# Network 0 kept in the store across three runs of the process on one file, in order
+# Network 0 kept in the store across runs of the process on one file, in order
 add_executable(integration_net_store integration/net_store_test.c)
 target_link_libraries(integration_net_store PRIVATE deconz_harness deconz_app deconz_sim)
 deconz_target_rules(integration_net_store)

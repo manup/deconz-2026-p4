@@ -24,8 +24,7 @@ elseif (DECONZ_SANITIZE)
     message(FATAL_ERROR "DECONZ_SANITIZE is address, thread or empty")
 endif ()
 
-# The language rules of docs/internal/coding-rules.md §1, for our own targets only:
-# vendor/ is compiled as it is.
+# The language rules, for our own targets only: vendor/ is compiled as it is.
 function(deconz_target_rules target)
     if (MSVC)
         target_compile_options(${target} PRIVATE /W4 $<$<BOOL:${DECONZ_WERROR}>:/WX>)
@@ -77,7 +76,6 @@ target_include_directories(sqlite3 PUBLIC vendor/sqlite3)
 target_compile_definitions(sqlite3 PUBLIC SQLITE_ENABLE_MEMSYS5 SQLITE_OMIT_LOAD_EXTENSION SQLITE_DQS=0)
 
 # ---- src/: one library per layer, each linking only the layers below it
-# (docs/internal/architecture.md §1)
 
 add_library(deconz_base STATIC src/base/dc_mem.c src/base/arena.c src/base/u_bstream_ex.c src/base/u_sstream_ex.c src/base/dc_str.c src/base/dc_atom.c src/base/dc_digest.c src/base/dc_time.c src/base/dc_text_pool.c)
 target_include_directories(deconz_base PUBLIC src/base)
@@ -121,7 +119,7 @@ deconz_target_rules(deconz_runtime)
 add_library(deconz_http STATIC src/http/http_parse.c src/http/http_answer.c src/http/http_ws.c src/http/http_events.c src/http/http_store.c src/http/http_conn.c src/http/http_files.c src/http/http_root.c src/http/http_msg.c src/http/http_view.c src/http/http_actor.c)
 target_include_directories(deconz_http PUBLIC src/http)
 
-# the store of the answers' bodies, 2 MiB unless a build asks for more (http_actor.h)
+# the store of the answers' bodies, its default in http_actor.h
 set(DECONZ_HTTP_STORE_BYTES "" CACHE STRING "the http actor's store in octets; empty: 2 MiB")
 
 if (DECONZ_HTTP_STORE_BYTES)
@@ -130,12 +128,12 @@ endif ()
 target_link_libraries(deconz_http PUBLIC deconz_runtime deconz_json u_streams)
 deconz_target_rules(deconz_http)
 
-# SSDP and /description.xml, an actor of their own
 add_library(deconz_graphics STATIC src/graphics/graphics_check.c src/graphics/graphics_files.c)
 target_include_directories(deconz_graphics PUBLIC src/graphics)
 target_link_libraries(deconz_graphics PUBLIC deconz_platform deconz_base)
 deconz_target_rules(deconz_graphics)
 
+# SSDP and /description.xml, an actor of their own
 add_library(deconz_discovery STATIC src/discovery/discovery_ssdp.c src/discovery/discovery_msg.c src/discovery/discovery_actor.c)
 target_include_directories(deconz_discovery PUBLIC src/discovery)
 target_link_libraries(deconz_discovery PUBLIC deconz_http)
@@ -177,7 +175,7 @@ target_include_directories(deconz_model PUBLIC src/model)
 target_link_libraries(deconz_model PUBLIC deconz_zcl deconz_zdp deconz_store deconz_json)
 deconz_target_rules(deconz_model)
 
-# the resource links a build keeps, deCONZ v2's 100 unless it asks for another count (model_resourcelink.h)
+# the resource links a build keeps, deCONZ v2's count unless it asks for another (model_resourcelink.h)
 set(DECONZ_RESOURCELINKS_MAX "" CACHE STRING "the REST API's resource links at most; empty: 100")
 
 if (DECONZ_RESOURCELINKS_MAX)
