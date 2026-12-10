@@ -8,7 +8,7 @@ plan". Built 2026-11-30, as §7 says.
 
 At the start every DDF of both directories is indexed and compiled into the DDF arena,
 `MAIN_DDF_ARENA_BYTES`, 32 MiB of static storage. That reservation is what the budget
-counts (`coding-rules.md` §4). Measured on deCONZ v2's corpus, 2026-11-30:
+counts (`docs/concepts/memory.md`). Measured on deCONZ v2's corpus, 2026-11-30:
 
 | What | Bytes |
 | --- | --- |

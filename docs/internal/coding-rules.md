@@ -68,8 +68,7 @@ reader's review.
   suggest", `alarm-plan.md`).
 - An arena is marked where its lifetime begins and rewound where it ends.
 - Running out is a status (`DC_ERR_NO_SPACE`) and a counter, never a crash.
-- The whole application takes 32 MiB, 64 at most (2026-11-15); a small target takes sizes
-  of its own (2026-11-25), so a size or a limit is one named constant.
+- A size or a limit is one named constant.
 
 ## 5. Style
 

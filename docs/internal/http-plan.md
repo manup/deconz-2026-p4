@@ -78,7 +78,7 @@ What follows from it:
   owns a pool of body slots; a request message names the slot it lends, the rest actor
   writes the answer's JSON into it and gives it back with the answer, as `Store_Submit`
   lends a job. Two size classes, named constants: 32 slots of 16 KiB and 4 of 1 MiB,
-  4.5 MiB in all, within the memory budget (`coding-rules.md` §4). An answer that does not fit its
+  4.5 MiB in all, within the memory budget (`docs/concepts/memory.md`). An answer that does not fit its
   small slot is retried once in a large one; one that fits neither, or finds none free,
   is a 503 with deCONZ v2's error JSON, logged and counted. Never cut.
 - **The io thread polls**: `Pl_Poll` over the sockets with a 5 ms timeout, then drains
