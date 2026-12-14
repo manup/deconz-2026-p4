@@ -61,7 +61,7 @@ DcStatus ModelKeepInner_ReadRules(SqlDb *db, ModelKept *kept)
             continue;
         }
 
-        rules->held[value / 8u] |= (uint8_t)(1u << (value % 8u));
+        DcIdSet_Add(&rules->held, (uint16_t)value);
 
         if (rules->count == MODEL_KEEP_RULES_MAX)
         {
@@ -204,7 +204,7 @@ DcStatus ModelKeepInner_ReadSchedules(SqlDb *db, ModelKept *kept)
             continue;
         }
 
-        schedules->held[id / 8u] |= (uint8_t)(1u << (id % 8u));
+        DcIdSet_Add(&schedules->held, (uint16_t)id);
 
         if (schedules->count == MODEL_KEEP_SCHEDULES_MAX)
         {

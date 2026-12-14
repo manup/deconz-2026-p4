@@ -457,39 +457,23 @@ static int scheduleRead(Schedules *schedules, JsonParse *json, ScheduleTime *tim
     return 1;
 }
 
-/* the lowest id from 1 that none holds */
+/* the lowest id from 1 not given or read in this run; 0 for none */
 static uint16_t scheduleFreeId(const Schedules *schedules)
 {
     uint32_t id;
-    uint32_t i;
-    int isTaken;
 
     for (id = 1; id <= 0xffff; id++)
     {
-        isTaken = (schedules->held[id / 8u] >> (id % 8u)) & 1u;
-
-        for (i = 0; i < SCHEDULE_MAX && !isTaken; i++)
-            isTaken = schedules->entries[i].id == id;
-
-        if (!isTaken)
+        if (!DcIdSet_Has(&schedules->held, (uint16_t)id))
             return (uint16_t)id;
     }
 
     return 0;
 }
 
-void Schedules_HoldIds(Schedules *schedules, const uint8_t ids[DC_SIZES_ID_BYTES])
+void Schedules_HoldIds(Schedules *schedules, const DcIdSet *ids)
 {
-    uint16_t id;
-    uint32_t i;
-
-    Dc_memcpy(schedules->held, ids, sizeof(schedules->held));
-
-    for (i = 0; i < SCHEDULE_MAX; i++)
-    {
-        id = schedules->entries[i].id;
-        schedules->held[id / 8u] &= (uint8_t)~(1u << (id % 8u));
-    }
+    DcIdSet_AddAll(&schedules->held, ids);
 }
 
 uint16_t Schedules_Make(Schedules *schedules, DcStr body, int64_t nowS, ScheduleFault *fault)
@@ -606,6 +590,7 @@ uint16_t Schedules_Make(Schedules *schedules, DcStr body, int64_t nowS, Schedule
         return 0;
     }
 
+    DcIdSet_Add(&schedules->held, id);
     schedule->isEnabled = (uint8_t)isEnabled;
     schedule->isAutodelete = (uint8_t)isAutodelete;
     scheduleSetTime(schedules, schedule, &time, nowS);
@@ -654,6 +639,8 @@ int Schedules_Restore(Schedules *schedules, uint16_t id, DcStr text, int64_t now
         scheduleFree(schedules, schedule);
         return 0;
     }
+
+    DcIdSet_Add(&schedules->held, id);
 
     schedule->isEnabled = (uint8_t)isEnabled;
     schedule->isAutodelete = (uint8_t)isAutodelete;

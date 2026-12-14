@@ -32,17 +32,20 @@ int main(void)
 {
     ModelResourceLinkInput input;
     ModelResourceLinkRefusal refusal;
-    uint8_t held[MODEL_RESOURCELINK_IDS / 8];
+    DcIdSet held;
+    uint16_t id;
     JsonWrite out;
     DcStr text;
 
     ModelResourceLinks_Init(&s_links);
     CHECK(testListIs("{}"), "no links: {}");
 
-    Dc_memset(held, 0, sizeof(held));
-    held[0] = 0xfe;
-    held[1] = 0x03;
-    ModelResourceLinks_HoldIds(&s_links, held);
+    Dc_memset(&held, 0, sizeof(held));
+
+    for (id = 1; id <= 9; id++)
+        DcIdSet_Add(&held, id);
+
+    ModelResourceLinks_HoldIds(&s_links, &held);
     Dc_memset(&input, 0, sizeof(input));
     input.name = DC_STR("\"ten\"");
     (void)ModelResourceLinks_Make(&s_links, &input, DC_STR("KEY"), &refusal);

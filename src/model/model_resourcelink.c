@@ -26,22 +26,9 @@ static uint32_t modelResourceLinkSlot(const ModelResourceLinks *links, const Mod
     return (uint32_t)(link - links->entries);
 }
 
-static int modelResourceLinkIsHeld(const ModelResourceLinks *links, uint16_t id)
+void ModelResourceLinks_HoldIds(ModelResourceLinks *links, const DcIdSet *ids)
 {
-    return (links->held[id / 8u] >> (id % 8u)) & 1u;
-}
-
-static void modelResourceLinkHold(ModelResourceLinks *links, uint16_t id)
-{
-    links->held[id / 8u] |= (uint8_t)(1u << (id % 8u));
-}
-
-void ModelResourceLinks_HoldIds(ModelResourceLinks *links, const uint8_t held[MODEL_RESOURCELINK_IDS / 8])
-{
-    uint32_t i;
-
-    for (i = 0; i < MODEL_RESOURCELINK_IDS / 8; i++)
-        links->held[i] |= held[i];
+    DcIdSet_AddAll(&links->held, ids);
 }
 
 static ModelResourceLink *modelResourceLinkFind(ModelResourceLinks *links, uint16_t id)
@@ -87,7 +74,7 @@ static uint16_t modelResourceLinkFreeId(const ModelResourceLinks *links)
 
     for (id = 1; id < MODEL_RESOURCELINK_IDS; id++)
     {
-        if (!modelResourceLinkIsHeld(links, (uint16_t)id))
+        if (!DcIdSet_Has(&links->held, (uint16_t)id))
             return (uint16_t)id;
     }
 
@@ -158,7 +145,7 @@ uint16_t ModelResourceLinks_Make(ModelResourceLinks *links, const ModelResourceL
 
     link->id = id;
     link->isSaveDue = 1;
-    modelResourceLinkHold(links, id);
+    DcIdSet_Add(&links->held, id);
     return id;
 }
 
@@ -269,7 +256,7 @@ int ModelResourceLinks_Restore(ModelResourceLinks *links, uint16_t id, DcStr jso
     if (id == 0)
         return 0;
 
-    modelResourceLinkHold(links, id);
+    DcIdSet_Add(&links->held, id);
 
     if (modelResourceLinkFind(links, id))
     {

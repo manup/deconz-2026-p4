@@ -20,6 +20,7 @@
    since 1970. */
 
 #include <stdint.h>
+#include "dc_id_set.h"
 #include "dc_status.h"
 #include "dc_sizes.h"
 #include "dc_str.h"
@@ -169,7 +170,7 @@ typedef struct Rules
     int64_t tickS;                          /* the last tick's, of ddx, in and not in */
     RuleSink sink;
     RuleStats stats;
-    uint8_t held[DC_SIZES_ID_BYTES];        /* ids rows of zll.db hold that no rule took back */
+    DcIdSet held;                           /* ids given or read in this run */
 } Rules;
 
 void Rules_Init(Rules *rules, const RuleSink *sink);
@@ -189,7 +190,7 @@ RuleRefusal Rules_CheckConditions(const Rules *rules, JsonParse *json, JsonParse
 RuleRefusal Rules_CheckActions(JsonParse *json, JsonParseRef list, uint32_t *index);
 
 /* A rule made of input, which has every key but status and periodic, its id the lowest from 1
-   neither a rule nor a held row holds; owner the key that made it. Its id, or 0 when there is no entry, no id or no
+   not given or read in this run; owner the key that made it. Its id, or 0 when there is no entry, no id or no
    room for its texts. */
 uint16_t Rules_Make(Rules *rules, const RuleInput *input, DcStr owner, int64_t nowS);
 
@@ -206,9 +207,8 @@ void Rules_Saved(Rules *rules, Rule *rule);
 int Rules_Restore(Rules *rules, uint16_t id, DcStr name, DcStr created, DcStr status, int32_t periodicMs,
                   uint32_t timesTriggered, DcStr conditions, DcStr actions);
 
-/* ids, a bit for each, those rows of zll.db hold, after the rows taken back: the ones no rule
-   took back never given to a new rule, as deCONZ v2 takes back every row and never gives them. */
-void Rules_HoldIds(Rules *rules, const uint8_t ids[DC_SIZES_ID_BYTES]);
+/* The ids rows hold not given in this run, whether their rows are taken back or not. */
+void Rules_HoldIds(Rules *rules, const DcIdSet *ids);
 
 /* An item set: the rules it triggers whose conditions hold, to fire at the next turn. */
 void Rules_OnItem(Rules *rules, const RuleItemRef *ref, int64_t number, int64_t previous, int64_t nowS);

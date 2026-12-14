@@ -531,7 +531,8 @@ static void testSceneRows(SqlDb *db)
           "a deleted scene's row deleted, as deCONZ v2 deletes it");
 }
 
-/* a schedule's row: its id and its JSON as they were written; replaced, deleted */
+/* a schedule's row: its id and its JSON as they were written, every id that is a number held, a
+   dropped row's too; replaced, deleted */
 static void testScheduleRows(SqlDb *db)
 {
     static const char json[] = "{\"command\":{\"address\":\"/a\",\"body\":{},\"method\":\"PUT\"},\"name\":\"O'Neil\","
@@ -544,9 +545,14 @@ static void testScheduleRows(SqlDb *db)
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.schedules.count == 1 && s_kept.schedules.ids[0] == 3 &&
               s_kept.schedules.length[0] == sizeof(json) - 1 &&
               Dc_memcmp(s_kept.schedules.pool + s_kept.schedules.at[0], json, sizeof(json) - 1) == 0 &&
-              s_kept.schedules.held[0] == 1u << 3,
+              DcIdSet_Has(&s_kept.schedules.held, 3) && !DcIdSet_Has(&s_kept.schedules.held, 2),
           "read back: its id and its JSON as written, its id held");
-    CHECK(ModelKeep_WriteSchedule(db, 3, 0, 0, 1) == DC_OK && testCount(db, "SELECT count(*) FROM schedules") == 0,
+    CHECK(Sql_Exec(db, "INSERT INTO schedules (id, json) VALUES ('5', ''), ('x', '{}')") == DC_OK &&
+              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.schedules.count == 1 && s_kept.schedules.dropped == 2 &&
+              DcIdSet_Has(&s_kept.schedules.held, 5),
+          "a row of no JSON dropped, its id held; one of an id no number dropped");
+    CHECK(Sql_Exec(db, "DELETE FROM schedules WHERE id IN ('5', 'x')") == DC_OK &&
+              ModelKeep_WriteSchedule(db, 3, 0, 0, 1) == DC_OK && testCount(db, "SELECT count(*) FROM schedules") == 0,
           "deleted: its row deleted");
 }
 
@@ -570,7 +576,8 @@ static void testResourceLinkRows(SqlDb *db)
               Dc_memcmp(links->pool + links->at[0], phoscon, sizeof(phoscon) - 1) == 0 && links->unreadable == 3 && links->dropped == 0,
           "read by their ids' number, the JSON as written; ids x and 05 and a row of no JSON left out, counted "
           "unreadable");
-    CHECK((links->held[0] & 0x8c) == 0x8c && (links->held[1] & 0x04) == 0x04 && (links->held[0] & 0x20) == 0,
+    CHECK(DcIdSet_Has(&links->held, 2) && DcIdSet_Has(&links->held, 3) && DcIdSet_Has(&links->held, 7) &&
+              DcIdSet_Has(&links->held, 10) && !DcIdSet_Has(&links->held, 5),
           "every id that is a number held, 7's of no JSON among them; 05 not, being no id deCONZ v2 draws");
     CHECK(ModelKeep_WriteResourceLink(db, 2, DcStr_Make(quoted, sizeof(quoted) - 1), 0) == DC_OK &&
               testCount(db, "SELECT count(*) FROM resourcelinks WHERE id = '2' AND json = '{\"name\":\"O''Neil\"}'") == 1,
@@ -688,7 +695,8 @@ static void testRuleRows(SqlDb *db)
           "a new rule's row, its owner with it");
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.rules.count == 1 && s_kept.rules.rows[0].id == 2 &&
               Dc_streq(s_kept.rules.rows[0].name, "Switch") && Dc_streq(s_kept.rules.rows[0].status, "enabled") &&
-              s_kept.rules.rows[0].conditionsLength == strlen(row.conditions) && s_kept.rules.held[0] == 1u << 2,
+              s_kept.rules.rows[0].conditionsLength == strlen(row.conditions) && DcIdSet_Has(&s_kept.rules.held, 2) &&
+              !DcIdSet_Has(&s_kept.rules.held, 1),
           "read back: its columns but the owner, its id held");
     row.isNew = 0;
     row.owner = 0;

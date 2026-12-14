@@ -39,7 +39,7 @@ DcStatus ModelKeepInner_ReadResourceLinks(SqlDb *db, ModelKept *kept)
             continue;
         }
 
-        links->held[id / 8u] |= (uint8_t)(1u << (id % 8u));
+        DcIdSet_Add(&links->held, id);
 
         if (links->count == MODEL_RESOURCELINKS_MAX)
         {

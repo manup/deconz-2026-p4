@@ -22,7 +22,6 @@
 
 #define DC_SIZES_RULE_TEXT_MAX 4096u        /* a rule's conditions, or its actions, as JSON */
 #define DC_SIZES_SCHEDULE_TEXT_MAX 2048u    /* a schedule's JSON */
-#define DC_SIZES_ID_BYTES 8192u             /* a bit for each id of 16 bits */
 
 #define DC_SIZES_SUB_DEVICES_PER_DEVICE 4
 #define DC_SIZES_ITEMS_PER_DEVICE 32

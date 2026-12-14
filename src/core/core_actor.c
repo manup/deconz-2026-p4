@@ -467,6 +467,8 @@ static void coreActorRestoreRules(void)
     const ModelKeptRule *row;
     uint32_t i;
 
+    Rules_HoldIds(&s_coreActor.rules, &kept->held);
+
     for (i = 0; i < kept->count; i++)
     {
         row = &kept->rows[i];
@@ -476,8 +478,6 @@ static void coreActorRestoreRules(void)
                             DcStr_Make(kept->pool + row->conditionsAt, row->conditionsLength),
                             DcStr_Make(kept->pool + row->actionsAt, row->actionsLength));
     }
-
-    Rules_HoldIds(&s_coreActor.rules, kept->held);
 }
 
 const ApiWriteInputs *CoreActor_ActionInputs(void)
@@ -523,13 +523,13 @@ static void coreActorRestoreSchedules(void)
     DcStr row;
     uint32_t i;
 
+    Schedules_HoldIds(&s_coreActor.schedules, &kept->held);
+
     for (i = 0; i < kept->count; i++)
     {
         row = DcStr_Make(kept->pool + kept->at[i], kept->length[i]);
         (void)Schedules_Restore(&s_coreActor.schedules, kept->ids[i], row, nowS);
     }
-
-    Schedules_HoldIds(&s_coreActor.schedules, kept->held);
 }
 
 /* deCONZ v2's resourcelinks rows taken back, every id the table holds kept from being given */
@@ -538,7 +538,7 @@ static void coreActorRestoreResourceLinks(void)
     const ModelKeptResourceLinks *kept = &s_coreActor.kept.resourceLinks;
     uint32_t i;
 
-    ModelResourceLinks_HoldIds(&s_coreActor.model.resourceLinks, kept->held);
+    ModelResourceLinks_HoldIds(&s_coreActor.model.resourceLinks, &kept->held);
 
     for (i = 0; i < kept->count; i++)
         (void)ModelResourceLinks_Restore(&s_coreActor.model.resourceLinks, kept->ids[i],

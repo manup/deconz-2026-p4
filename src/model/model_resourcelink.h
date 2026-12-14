@@ -16,6 +16,7 @@
    once given or read is not given again in a run. Pure; the caller's struct. */
 
 #include <stdint.h>
+#include "dc_id_set.h"
 #include "dc_str.h"
 #include "dc_text_pool.h"
 #include "json_parse.h"
@@ -67,7 +68,7 @@ typedef struct ModelResourceLinks
     char pool[MODEL_RESOURCELINK_POOL_BYTES];
     DcTextSlot slots[MODEL_RESOURCELINKS_MAX];  /* each link's JSON, by its entry */
     DcTextPool texts;
-    uint8_t held[MODEL_RESOURCELINK_IDS / 8];   /* ids given or read in this run */
+    DcIdSet held;                               /* ids given or read in this run */
     char text[MODEL_RESOURCELINK_TEXT_MAX + 1]; /* a link's JSON while it is written, and its terminator */
     JsonParseToken tokens[MODEL_RESOURCELINK_TOKENS];
     ModelResourceLinkStats stats;
@@ -98,9 +99,8 @@ int ModelResourceLinks_Delete(ModelResourceLinks *links, uint16_t id);
 /* The link's row with the store: none due; a deleted one's entry free. */
 void ModelResourceLinks_Saved(ModelResourceLink *link);
 
-/* The ids rows hold, each bit of held an id, not given in this run, whether their rows are taken
-   back or not. */
-void ModelResourceLinks_HoldIds(ModelResourceLinks *links, const uint8_t held[MODEL_RESOURCELINK_IDS / 8]);
+/* The ids rows hold not given in this run, whether their rows are taken back or not. */
+void ModelResourceLinks_HoldIds(ModelResourceLinks *links, const DcIdSet *ids);
 
 /* A row of resourcelinks taken back, its id held, its JSON written in deCONZ v2's order,
    description "" where it is missing, null, a list or an object. 0, counted, for JSON that is no

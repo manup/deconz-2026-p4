@@ -121,7 +121,7 @@ static void testRestored(void)
 {
     ModelResourceLinkInput input = testInput("\"n\"", "1", "[]");
     ModelResourceLinkRefusal refusal;
-    uint8_t held[MODEL_RESOURCELINK_IDS / 8];
+    DcIdSet held;
 
     ModelResourceLinks_Init(&s_links);
     CHECK(ModelResourceLinks_Restore(&s_links, 1,
@@ -142,9 +142,9 @@ static void testRestored(void)
               !ModelResourceLinks_Find(&s_links, 6),
           "rows of bad JSON, of no object, of none, of a member twice: not taken back, counted");
 
-    Dc_memset(held, 0, sizeof(held));
-    held[0] = 0x80;
-    ModelResourceLinks_HoldIds(&s_links, held);
+    Dc_memset(&held, 0, sizeof(held));
+    DcIdSet_Add(&held, 7);
+    ModelResourceLinks_HoldIds(&s_links, &held);
     CHECK(ModelResourceLinks_Make(&s_links, &input, DC_STR("12345"), &refusal) == 8,
           "every id read held, a refused row's and one held alone among them: the next made is 8");
 }

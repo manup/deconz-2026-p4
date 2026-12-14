@@ -170,7 +170,7 @@ typedef struct ModelKeptSchedules
     char pool[MODEL_KEEP_SCHEDULES_POOL];
     uint32_t poolUsed;
     uint32_t dropped;                   /* beyond the rows or the pool, or an id not a number */
-    uint8_t held[DC_SIZES_ID_BYTES];    /* a bit for each id a row holds, read or dropped */
+    DcIdSet held;                       /* every id a row holds, read or dropped */
 } ModelKeptSchedules;
 
 /* resourcelinks rows, each its id and its JSON as it was written, by its id's number; every id
@@ -183,7 +183,7 @@ typedef struct ModelKeptResourceLinks
     uint32_t length[MODEL_RESOURCELINKS_MAX];
     char pool[MODEL_RESOURCELINK_POOL_BYTES];
     uint32_t poolUsed;
-    uint8_t held[MODEL_RESOURCELINK_IDS / 8];
+    DcIdSet held;
     uint32_t unreadable;                /* of an id not a number from 1 to 65535, or of no JSON */
     uint32_t dropped;                   /* beyond the rows or the pool, or past a link's length */
 } ModelKeptResourceLinks;
@@ -247,7 +247,7 @@ typedef struct ModelKeptRules
     char pool[MODEL_KEEP_RULES_POOL];
     uint32_t poolUsed;
     uint32_t dropped;
-    uint8_t held[DC_SIZES_ID_BYTES];    /* a bit for each id a row holds, read or dropped */
+    DcIdSet held;                       /* every id a row holds, read or dropped */
 } ModelKeptRules;
 
 typedef struct ModelKept

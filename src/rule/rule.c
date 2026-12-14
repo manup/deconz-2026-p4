@@ -401,26 +401,31 @@ static void ruleEtag(Rule *rule, int64_t nowS, uint32_t salt)
     seed[15] = 0;
     DcFnv1a_Hex(seed, sizeof(seed), rule->etag);
 }
-void Rules_HoldIds(Rules *rules, const uint8_t ids[DC_SIZES_ID_BYTES])
+
+void Rules_HoldIds(Rules *rules, const DcIdSet *ids)
 {
-    uint16_t id;
-    uint32_t i;
+    DcIdSet_AddAll(&rules->held, ids);
+}
 
-    Dc_memcpy(rules->held, ids, sizeof(rules->held));
+/* the lowest id from 1 not given or read in this run; 0 for none */
+static uint16_t ruleFreeId(const Rules *rules)
+{
+    uint32_t id;
 
-    for (i = 0; i < RULE_MAX; i++)
+    for (id = 1; id <= 0xffff; id++)
     {
-        id = rules->entries[i].id;
-        rules->held[id / 8u] &= (uint8_t)~(1u << (id % 8u));
+        if (!DcIdSet_Has(&rules->held, (uint16_t)id))
+            return (uint16_t)id;
     }
+
+    return 0;
 }
 
 uint16_t Rules_Make(Rules *rules, const RuleInput *input, DcStr owner, int64_t nowS)
 {
+    uint16_t id = ruleFreeId(rules);
     Rule *rule = 0;
-    uint32_t id;
     uint32_t i;
-    int isTaken;
 
     for (i = 0; i < RULE_MAX && !rule; i++)
     {
@@ -428,23 +433,14 @@ uint16_t Rules_Make(Rules *rules, const RuleInput *input, DcStr owner, int64_t n
             rule = &rules->entries[i];
     }
 
-    /* the lowest id from 1 none holds, a deleted one's among them */
-    for (id = 1, isTaken = 1; id <= 0xffff && isTaken; id++)
-    {
-        isTaken = (rules->held[id / 8u] >> (id % 8u)) & 1u;
-
-        for (i = 0; i < RULE_MAX && !isTaken; i++)
-            isTaken = rules->entries[i].id == id;
-    }
-
-    if (!rule || isTaken)
+    if (!rule || id == 0)
     {
         rules->stats.full++;
         return 0;
     }
 
     Dc_memset(rule, 0, sizeof(*rule));
-    rule->id = (uint16_t)(id - 1);
+    rule->id = id;
 
     if (!ruleReadConditions(rules, rule, input->conditions) ||
         !ruleKeepText(rules, rule, RULE_SLOT_ACTIONS, input->actions))
@@ -452,6 +448,8 @@ uint16_t Rules_Make(Rules *rules, const RuleInput *input, DcStr owner, int64_t n
         ruleFree(rules, rule);
         return 0;
     }
+
+    DcIdSet_Add(&rules->held, id);
 
     Dc_memcpy(rule->name, input->name, sizeof(rule->name));
 
@@ -496,6 +494,8 @@ int Rules_Restore(Rules *rules, uint16_t id, DcStr name, DcStr created, DcStr st
         ruleFree(rules, rule);
         return 0;
     }
+
+    DcIdSet_Add(&rules->held, id);
 
     Dc_memcpy(rule->name, name.text, name.length);
     Dc_memcpy(rule->created, created.text, created.length);
