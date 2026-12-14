@@ -84,7 +84,7 @@ The rules (`rule.h`) from deCONZ v2's `rules` table. 2026-11-27.
 | deCONZ v2 | p4 | Suite |
 | --- | --- | --- |
 | A row read: every column; `lasttriggered` and `timestriggered` not read back; no length limit | every column but `owner`, which holds a key and is never read; `timestriggered` read back; **deviation:** a row whose `conditions` or `actions` is `RULE_TEXT_MAX` (4096) bytes or longer is not taken back, counted (`RuleStats.tooLong`) and logged | `unit.model_keep` rules, `unit.rule` |
-| A deleted rule's id not given again until a restart, then free | the same; every id of the table that is a number held, a row's not taken back too, so no row is replaced | `unit.model_keep` rules, `unit.rule` |
+| A deleted rule's id not given again until a restart, then free; a row not taken back (no rid or name) holds no id, so a new rule's row replaces it | the same; **deviation:** every id of the table that is a number held, a row's not taken back too, so no row is replaced | `unit.model_keep` rules, `unit.rule` |
 | A row written by `REPLACE INTO rules`, every column, values spliced into the SQL | **deviation:** a new rule's row with its owner; a kept rule's updated without its owner, so a deCONZ v2 rule keeps it; values bound; `actions` and `conditions` as deCONZ v2 writes them (`json_canon.h`); a deleted rule's row deleted | `unit.model_keep` rules |
 
 ## A schedule's row
@@ -94,7 +94,7 @@ The schedules (`schedule.h`) from deCONZ v2's `schedules` table. 2026-11-27.
 | deCONZ v2 | p4 | Suite |
 | --- | --- | --- |
 | A row read: `id`, `json` read by `jsonToSchedule`, its times from the start; no length limit | the same; **deviation:** a `json` of `SCHEDULE_TEXT_MAX` (2048) bytes or longer is not taken back, counted (`ScheduleStats.tooLong`) and logged | `unit.model_keep` schedules, `unit.schedule` |
-| A deleted schedule's id not given again until a restart, then free | the same; every id of the table that is a number held, a row's not taken back too, so no row is replaced | `unit.model_keep` schedules, `unit.schedule` |
+| A deleted schedule's id not given again until a restart, then free; a row not taken back (no JSON, or JSON `jsonToSchedule` refuses) holds no id, so a new schedule's row replaces it | the same; **deviation:** every id of the table that is a number held, a row's not taken back too, so no row is replaced | `unit.model_keep` schedules, `unit.schedule` |
 | A row written: `REPLACE INTO schedules (id, json)`, the JSON its map serialised, a deleted one's row deleted; its values spliced into the SQL | the same, the JSON in deCONZ v2's order (`json_canon.h`); **deviation:** values bound, so a `'` in a name is kept | `unit.model_keep` schedules |
 
 ## A resource link's row
@@ -106,7 +106,7 @@ written by p4's own JSON (the owner, 2026-11-30, `resourcelinks-plan.md` §2). 2
 | --- | --- | --- |
 | The table made where it is not, `id TEXT PRIMARY KEY, json TEXT` | the same | `unit.model_keep` resource links |
 | A row read whole, served by its id as it is, an empty or NULL id's too; JSON that does not parse skipped; an empty or NULL `json` a link of `description` alone; `description` `""` where it is missing, null, a list or an object | read by the ids' number, the first `MODEL_RESOURCELINKS_MAX` served, written again in deCONZ v2's order; **deviations:** a row of an id that is no number from 1 to 65535, of no JSON object, of a member twice or past 4096 octets skipped, counted and left in the table | `unit.model_keep` resource links, `unit.model_resourcelink` |
-| A deleted link's id not given again until a restart, then free | the same; every id of the table that is a number held, a skipped row's too, so no row is replaced | `unit.model_keep` resource links, `unit.model_resourcelink` |
+| A deleted link's id not given again until a restart, then free; a skipped row holds no id, so a new link's row replaces it | the same; **deviation:** every id of the table that is a number held, a skipped row's too, so no row is replaced | `unit.model_keep` resource links, `unit.model_resourcelink` |
 | A row written by `REPLACE INTO resourcelinks (id, json)`, its owner in it; a deleted one's row deleted; values spliced into the SQL | the same; **deviation:** values bound, so a `'` in a name is kept | `unit.model_keep` resource links, `integration.rest_actor` |
 
 ## A scene's row

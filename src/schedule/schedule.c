@@ -457,20 +457,6 @@ static int scheduleRead(Schedules *schedules, JsonParse *json, ScheduleTime *tim
     return 1;
 }
 
-/* the lowest id from 1 not given or read in this run; 0 for none */
-static uint16_t scheduleFreeId(const Schedules *schedules)
-{
-    uint32_t id;
-
-    for (id = 1; id <= 0xffff; id++)
-    {
-        if (!DcIdSet_Has(&schedules->held, (uint16_t)id))
-            return (uint16_t)id;
-    }
-
-    return 0;
-}
-
 void Schedules_HoldIds(Schedules *schedules, const DcIdSet *ids)
 {
     DcIdSet_AddAll(&schedules->held, ids);
@@ -516,7 +502,7 @@ uint16_t Schedules_Make(Schedules *schedules, DcStr body, int64_t nowS, Schedule
             schedule = &schedules->entries[i];
     }
 
-    id = scheduleFreeId(schedules);
+    id = DcIdSet_FirstFree(&schedules->held);
 
     if (!schedule || id == 0)
     {

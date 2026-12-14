@@ -176,6 +176,18 @@ static int apiWriteRuleName(JsonParse *json, JsonParseRef ref, ApiWriteRuleBody 
     return 1;
 }
 
+/* 601 in deCONZ v2's words, of this build's RULE_MAX */
+static void apiWriteRulesFull(ApiWrite *write)
+{
+    char count[12];
+    U_SStream ss;
+
+    U_sstream_init(&ss, count, sizeof(count));
+    U_sstream_put_ulonglong(&ss, RULE_MAX);
+    ApiWriteInner_Fault(write, 400, API_WRITE_ERR_RULES_FULL, DC_STR("/rules/"),
+                          "The Rule Engine has reached its maximum capacity of ", count, " rules", "");
+}
+
 /* the lists as deCONZ v2 writes them into out; 0 when one does not fit */
 static int apiWriteRuleLists(JsonParse *json, JsonParseRef conditions, JsonParseRef actions, ApiWriteRuleBody *out)
 {
@@ -232,8 +244,7 @@ static int apiWriteRuleReadMake(const Rules *rules, DcStr body, ApiWriteRuleBody
 
     if (!apiWriteRuleLists(&json, conditions, actions, out))
     {
-        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_RULES_FULL, DC_STR("/rules/"),
-                              "The Rule Engine has reached its maximum capacity of 500 rules", "", "", "");
+        apiWriteRulesFull(write);
         return 0;
     }
 
@@ -354,8 +365,7 @@ void ApiWriteRule_Create(ApiWrite *write, DcStr owner, DcStr body)
     id = sink->makeRule(&write->rule.input, owner);
 
     if (id == 0)
-        ApiWriteInner_Fault(write, 400, API_WRITE_ERR_RULES_FULL, DC_STR("/rules/"),
-                              "The Rule Engine has reached its maximum capacity of 500 rules", "", "", "");
+        apiWriteRulesFull(write);
     else
         ApiWriteInner_SuccessId(write, id);
 }

@@ -698,6 +698,12 @@ static void testRuleRows(SqlDb *db)
               s_kept.rules.rows[0].conditionsLength == strlen(row.conditions) && DcIdSet_Has(&s_kept.rules.held, 2) &&
               !DcIdSet_Has(&s_kept.rules.held, 1),
           "read back: its columns but the owner, its id held");
+    CHECK(Sql_Exec(db, "INSERT INTO rules (rid, name, status) VALUES ('6', 'Long', 'enabled and more'), ('x', 'X', "
+                       "'enabled')") == DC_OK &&
+              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.rules.count == 1 && s_kept.rules.dropped == 2 &&
+              DcIdSet_Has(&s_kept.rules.held, 6),
+          "a row of a status too long dropped, its id held; one of an id no number dropped");
+    CHECK(Sql_Exec(db, "DELETE FROM rules WHERE rid IN ('6', 'x')") == DC_OK, "those rows gone");
     row.isNew = 0;
     row.owner = 0;
     row.status = "disabled";

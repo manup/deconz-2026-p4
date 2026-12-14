@@ -27,3 +27,16 @@ void DcIdSet_AddAll(DcIdSet *set, const DcIdSet *ids)
     for (i = 0; i < sizeof(set->bits); i++)
         set->bits[i] |= ids->bits[i];
 }
+
+uint16_t DcIdSet_FirstFree(const DcIdSet *set)
+{
+    uint32_t id;
+
+    for (id = 1; id < DC_ID_SET_IDS; id++)
+    {
+        if (!DcIdSet_Has(set, (uint16_t)id))
+            return (uint16_t)id;
+    }
+
+    return 0;
+}

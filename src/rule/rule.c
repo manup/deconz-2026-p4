@@ -407,23 +407,9 @@ void Rules_HoldIds(Rules *rules, const DcIdSet *ids)
     DcIdSet_AddAll(&rules->held, ids);
 }
 
-/* the lowest id from 1 not given or read in this run; 0 for none */
-static uint16_t ruleFreeId(const Rules *rules)
-{
-    uint32_t id;
-
-    for (id = 1; id <= 0xffff; id++)
-    {
-        if (!DcIdSet_Has(&rules->held, (uint16_t)id))
-            return (uint16_t)id;
-    }
-
-    return 0;
-}
-
 uint16_t Rules_Make(Rules *rules, const RuleInput *input, DcStr owner, int64_t nowS)
 {
-    uint16_t id = ruleFreeId(rules);
+    uint16_t id = DcIdSet_FirstFree(&rules->held);
     Rule *rule = 0;
     uint32_t i;
 

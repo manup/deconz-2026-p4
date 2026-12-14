@@ -26,7 +26,6 @@
 #define MODEL_RESOURCELINK_TEXT_MAX 4096u   /* one link's JSON */
 #define MODEL_RESOURCELINK_POOL_BYTES (MODEL_RESOURCELINKS_MAX * 1280u)
 #define MODEL_RESOURCELINK_TOKENS (MODEL_RESOURCELINK_TEXT_MAX + 1u)  /* cj's tokens of a link's JSON: one an octet at most */
-#define MODEL_RESOURCELINK_IDS 65536u
 
 typedef enum ModelResourceLinkRefusal
 {

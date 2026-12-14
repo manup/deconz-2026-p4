@@ -356,8 +356,8 @@ static void testKeptLong(void)
           "and fired, its action as written");
 }
 
-/* ids rows hold, a refused row's too, and ids given in the run: never given to a new rule, a
-   deleted one's not until a restart, as deCONZ v2's */
+/* ids rows hold, a refused row's too, and ids taken back or given in the run: never given to a new
+   rule, a deleted one's not until a restart, as deCONZ v2's */
 static void testHeldIds(void)
 {
     static const char body[] = "{\"name\": \"New\", \"conditions\": [{\"address\": \"/sensors/9/state/flag\", "
@@ -372,16 +372,15 @@ static void testHeldIds(void)
     testInit();
     Dc_memset(&held, 0, sizeof(held));
     DcIdSet_Add(&held, 1);
-    DcIdSet_Add(&held, 2);
     Rules_HoldIds(&s_rules, &held);
     CHECK(!Rules_Restore(&s_rules, 1, DC_STR("Long"), DC_STR(""), DC_STR("enabled"), 0, 0, kept,
                          testPadded(text, actions, sizeof(text))) &&
               Rules_Restore(&s_rules, 2, DC_STR("Kept"), DC_STR(""), DC_STR("enabled"), 0, 0, kept,
                             DcStr_Bounded(actions, sizeof(actions))),
           "row 1 too long, not taken back; row 2 taken back");
-    CHECK(testMake(body) == 3, "a new rule: neither 1 nor 2");
-    CHECK(Rules_Delete(&s_rules, 2), "row 2's rule deleted");
-    Rules_Saved(&s_rules, &s_rules.entries[0]);
+    CHECK(testMake(body) == 3, "a new rule: neither 1, held, nor 2, taken back");
+    CHECK(Rules_Delete(&s_rules, 3), "the new rule deleted");
+    Rules_Saved(&s_rules, &s_rules.entries[1]);
     CHECK(testMake(body) == 4, "its id not given again in the run");
 }
 

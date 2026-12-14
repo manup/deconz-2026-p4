@@ -259,8 +259,8 @@ static void testRestoreLong(void)
     CHECK(s_actCount == 1 && strcmp(s_acted, "PUT /a {}") == 0, "and fired at its time");
 }
 
-/* ids rows hold, a refused row's too, and ids given in the run: never given to a new schedule,
-   a deleted one's not until a restart, as deCONZ v2's */
+/* ids rows hold, a refused row's too, and ids taken back or given in the run: never given to a
+   new schedule, a deleted one's not until a restart, as deCONZ v2's */
 static void testHeldIds(void)
 {
     static const char body[] = "{\"command\": {\"address\": \"/a\", \"method\": \"PUT\", \"body\": {}}, "
@@ -274,14 +274,13 @@ static void testHeldIds(void)
     testInit();
     Dc_memset(&held, 0, sizeof(held));
     DcIdSet_Add(&held, 1);
-    DcIdSet_Add(&held, 2);
     Schedules_HoldIds(&s_schedules, &held);
     CHECK(!Schedules_Restore(&s_schedules, 1, testPadded(text, row, sizeof(text)), TEST_NOW) &&
               Schedules_Restore(&s_schedules, 2, DC_STR(row), TEST_NOW),
           "row 1 too long, not taken back; row 2 taken back");
-    CHECK(testMake(body, &fault) == 3, "a new schedule: neither 1 nor 2");
-    CHECK(Schedules_Delete(&s_schedules, 2), "row 2's schedule deleted");
-    Schedules_Saved(&s_schedules, &s_schedules.entries[0]);
+    CHECK(testMake(body, &fault) == 3, "a new schedule: neither 1, held, nor 2, taken back");
+    CHECK(Schedules_Delete(&s_schedules, 3), "the new schedule deleted");
+    Schedules_Saved(&s_schedules, &s_schedules.entries[1]);
     CHECK(testMake(body, &fault) == 4, "its id not given again in the run");
 }
 

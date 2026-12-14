@@ -13,7 +13,7 @@
 #include "json_write.h"
 #include "model_resourcelink.h"
 
-DC_STATIC_ASSERT(model_resourcelinks_ids, MODEL_RESOURCELINKS_MAX >= 1 && MODEL_RESOURCELINKS_MAX < MODEL_RESOURCELINK_IDS);
+DC_STATIC_ASSERT(model_resourcelinks_ids, MODEL_RESOURCELINKS_MAX >= 1 && MODEL_RESOURCELINKS_MAX < DC_ID_SET_IDS);
 
 void ModelResourceLinks_Init(ModelResourceLinks *links)
 {
@@ -67,20 +67,6 @@ static ModelResourceLink *modelResourceLinkFree(ModelResourceLinks *links)
     return 0;
 }
 
-/* the lowest id from 1 not given or read in this run; 0 for none */
-static uint16_t modelResourceLinkFreeId(const ModelResourceLinks *links)
-{
-    uint32_t id;
-
-    for (id = 1; id < MODEL_RESOURCELINK_IDS; id++)
-    {
-        if (!DcIdSet_Has(&links->held, (uint16_t)id))
-            return (uint16_t)id;
-    }
-
-    return 0;
-}
-
 /* text kept as the link's JSON in place of its own; FULL, its own kept, when the pool has no room */
 static ModelResourceLinkRefusal modelResourceLinkKeep(ModelResourceLinks *links, ModelResourceLink *link, DcStr text)
 {
@@ -107,7 +93,7 @@ uint16_t ModelResourceLinks_Make(ModelResourceLinks *links, const ModelResourceL
                                  ModelResourceLinkRefusal *refusal)
 {
     ModelResourceLink *link = modelResourceLinkFree(links);
-    uint16_t id = modelResourceLinkFreeId(links);
+    uint16_t id = DcIdSet_FirstFree(&links->held);
     JsonWrite out;
     DcStr text;
 
