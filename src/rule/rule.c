@@ -401,6 +401,20 @@ static void ruleEtag(Rule *rule, int64_t nowS, uint32_t salt)
     seed[15] = 0;
     DcFnv1a_Hex(seed, sizeof(seed), rule->etag);
 }
+void Rules_HoldIds(Rules *rules, const uint8_t ids[DC_SIZES_ID_BYTES])
+{
+    uint16_t id;
+    uint32_t i;
+
+    Dc_memcpy(rules->held, ids, sizeof(rules->held));
+
+    for (i = 0; i < RULE_MAX; i++)
+    {
+        id = rules->entries[i].id;
+        rules->held[id / 8u] &= (uint8_t)~(1u << (id % 8u));
+    }
+}
+
 uint16_t Rules_Make(Rules *rules, const RuleInput *input, DcStr owner, int64_t nowS)
 {
     Rule *rule = 0;
@@ -417,7 +431,7 @@ uint16_t Rules_Make(Rules *rules, const RuleInput *input, DcStr owner, int64_t n
     /* the lowest id from 1 none holds, a deleted one's among them */
     for (id = 1, isTaken = 1; id <= 0xffff && isTaken; id++)
     {
-        isTaken = 0;
+        isTaken = (rules->held[id / 8u] >> (id % 8u)) & 1u;
 
         for (i = 0; i < RULE_MAX && !isTaken; i++)
             isTaken = rules->entries[i].id == id;

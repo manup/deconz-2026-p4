@@ -459,7 +459,8 @@ static void coreActorRuleRow(CoreActorSave *save, const Rule *rule)
     save->hasRule = 1;
 }
 
-/* deCONZ v2's rules rows taken back, their owner never read */
+/* deCONZ v2's rules rows taken back, their owner never read; every id the table holds kept from
+   being given */
 static void coreActorRestoreRules(void)
 {
     const ModelKeptRules *kept = &s_coreActor.kept.rules;
@@ -475,6 +476,8 @@ static void coreActorRestoreRules(void)
                             DcStr_Make(kept->pool + row->conditionsAt, row->conditionsLength),
                             DcStr_Make(kept->pool + row->actionsAt, row->actionsLength));
     }
+
+    Rules_HoldIds(&s_coreActor.rules, kept->held);
 }
 
 const ApiWriteInputs *CoreActor_ActionInputs(void)
@@ -511,7 +514,8 @@ int CoreActor_DeleteRule(uint16_t id)
     return isDeleted;
 }
 
-/* deCONZ v2's schedules rows taken back, their times from now */
+/* deCONZ v2's schedules rows taken back, their times from now; every id the table holds kept
+   from being given */
 static void coreActorRestoreSchedules(void)
 {
     const ModelKeptSchedules *kept = &s_coreActor.kept.schedules;
@@ -524,6 +528,8 @@ static void coreActorRestoreSchedules(void)
         row = DcStr_Make(kept->pool + kept->at[i], kept->length[i]);
         (void)Schedules_Restore(&s_coreActor.schedules, kept->ids[i], row, nowS);
     }
+
+    Schedules_HoldIds(&s_coreActor.schedules, kept->held);
 }
 
 /* deCONZ v2's resourcelinks rows taken back, every id the table holds kept from being given */

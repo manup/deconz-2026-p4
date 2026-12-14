@@ -83,7 +83,7 @@ The rules (`rule.h`) from deCONZ v2's `rules` table. 2026-11-27.
 
 | deCONZ v2 | p4 | Suite |
 | --- | --- | --- |
-| A row read: every column; `lasttriggered` and `timestriggered` not read back; no length limit | every column but `owner`, which holds a key and is never read; `timestriggered` read back; **deviation:** a row whose `conditions` or `actions` is `RULE_TEXT_MAX` (4096) bytes or longer is not taken back, counted (`RuleStats.tooLong`) and logged; its id is free to a new rule, whose row then replaces it | `unit.model_keep` rules, `unit.rule` |
+| A row read: every column; `lasttriggered` and `timestriggered` not read back; no length limit | every column but `owner`, which holds a key and is never read; `timestriggered` read back; **deviation:** a row whose `conditions` or `actions` is `RULE_TEXT_MAX` (4096) bytes or longer is not taken back, counted (`RuleStats.tooLong`) and logged; its id, as every id the table holds, never given to a new rule | `unit.model_keep` rules, `unit.rule` |
 | A row written by `REPLACE INTO rules`, every column, values spliced into the SQL | **deviation:** a new rule's row with its owner; a kept rule's updated without its owner, so a deCONZ v2 rule keeps it; values bound; `actions` and `conditions` as deCONZ v2 writes them (`json_canon.h`); a deleted rule's row deleted | `unit.model_keep` rules |
 
 ## A schedule's row
@@ -92,7 +92,7 @@ The schedules (`schedule.h`) from deCONZ v2's `schedules` table. 2026-11-27.
 
 | deCONZ v2 | p4 | Suite |
 | --- | --- | --- |
-| A row read: `id`, `json` read by `jsonToSchedule`, its times from the start; no length limit | the same; **deviation:** a `json` of `SCHEDULE_TEXT_MAX` (2048) bytes or longer is not taken back, counted (`ScheduleStats.tooLong`) and logged; its id is free to a new schedule, whose row then replaces it | `unit.model_keep` schedules, `unit.schedule` |
+| A row read: `id`, `json` read by `jsonToSchedule`, its times from the start; no length limit | the same; **deviation:** a `json` of `SCHEDULE_TEXT_MAX` (2048) bytes or longer is not taken back, counted (`ScheduleStats.tooLong`) and logged; its id, as every id the table holds, never given to a new schedule | `unit.model_keep` schedules, `unit.schedule` |
 | A row written: `REPLACE INTO schedules (id, json)`, the JSON its map serialised, a deleted one's row deleted; its values spliced into the SQL | the same, the JSON in deCONZ v2's order (`json_canon.h`); **deviation:** values bound, so a `'` in a name is kept | `unit.model_keep` schedules |
 
 ## A resource link's row

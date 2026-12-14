@@ -259,6 +259,27 @@ static void testRestoreLong(void)
     CHECK(s_actCount == 1 && strcmp(s_acted, "PUT /a {}") == 0, "and fired at its time");
 }
 
+/* ids rows of zll.db hold: one not taken back never given to a new schedule; one a schedule
+   took back given again once it is deleted, as deCONZ v2's */
+static void testHeldIds(void)
+{
+    static const char body[] = "{\"command\": {\"address\": \"/a\", \"method\": \"PUT\", \"body\": {}}, "
+                               "\"time\": \"PT00:01:00\"}";
+    static const char row[] = "{\"autodelete\":false,\"command\":{\"address\":\"/a\",\"body\":{},\"method\":\"PUT\"},"
+                              "\"name\":\"Kept\",\"time\":\"PT00:00:30\"}";
+    static uint8_t held[DC_SIZES_ID_BYTES];
+    ScheduleFault fault;
+    testInit();
+    Dc_memset(held, 0, sizeof(held));
+    held[0] = (1u << 1) | (1u << 2);
+    CHECK(Schedules_Restore(&s_schedules, 2, DC_STR(row), TEST_NOW), "row 2 taken back, row 1 not");
+    Schedules_HoldIds(&s_schedules, held);
+    CHECK(testMake(body, &fault) == 3, "a new schedule: neither 1, a row not taken back, nor 2");
+    CHECK(Schedules_Delete(&s_schedules, 2), "row 2's schedule deleted");
+    Schedules_Saved(&s_schedules, &s_schedules.entries[0]);
+    CHECK(testMake(body, &fault) == 2, "and its id given again");
+}
+
 int main(void)
 {
     testRefused();
@@ -269,5 +290,6 @@ int main(void)
     testSet();
     testRestore();
     testRestoreLong();
+    testHeldIds();
     return Harness_Finish("unit.schedule");
 }

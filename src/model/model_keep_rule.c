@@ -54,8 +54,16 @@ DcStatus ModelKeepInner_ReadRules(SqlDb *db, ModelKept *kept)
         length = Sql_ColumnText(statement, 0, text, sizeof(text));
         value = U_strtou64(text, length, 10, &end, &err);
 
-        if (rules->count == MODEL_KEEP_RULES_MAX || length == 0 || length >= sizeof(text) || err != 0 ||
-            end != text + length || value == 0 || value > 0xffff)
+        if (length == 0 || length >= sizeof(text) || err != 0 || end != text + length || value == 0 ||
+            value > 0xffff)
+        {
+            rules->dropped++;
+            continue;
+        }
+
+        rules->held[value / 8u] |= (uint8_t)(1u << (value % 8u));
+
+        if (rules->count == MODEL_KEEP_RULES_MAX)
         {
             rules->dropped++;
             continue;
@@ -190,8 +198,15 @@ DcStatus ModelKeepInner_ReadSchedules(SqlDb *db, ModelKept *kept)
         id = U_strtou64(text, length, 10, &end, &err);
         room = MODEL_KEEP_SCHEDULES_POOL - schedules->poolUsed;
 
-        if (length == 0 || length >= sizeof(text) || err != 0 || end != text + length || id == 0 || id > 0xffff ||
-            schedules->count == MODEL_KEEP_SCHEDULES_MAX)
+        if (length == 0 || length >= sizeof(text) || err != 0 || end != text + length || id == 0 || id > 0xffff)
+        {
+            schedules->dropped++;
+            continue;
+        }
+
+        schedules->held[id / 8u] |= (uint8_t)(1u << (id % 8u));
+
+        if (schedules->count == MODEL_KEEP_SCHEDULES_MAX)
         {
             schedules->dropped++;
             continue;

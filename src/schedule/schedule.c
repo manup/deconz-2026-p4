@@ -466,7 +466,7 @@ static uint16_t scheduleFreeId(const Schedules *schedules)
 
     for (id = 1; id <= 0xffff; id++)
     {
-        isTaken = 0;
+        isTaken = (schedules->held[id / 8u] >> (id % 8u)) & 1u;
 
         for (i = 0; i < SCHEDULE_MAX && !isTaken; i++)
             isTaken = schedules->entries[i].id == id;
@@ -476,6 +476,20 @@ static uint16_t scheduleFreeId(const Schedules *schedules)
     }
 
     return 0;
+}
+
+void Schedules_HoldIds(Schedules *schedules, const uint8_t ids[DC_SIZES_ID_BYTES])
+{
+    uint16_t id;
+    uint32_t i;
+
+    Dc_memcpy(schedules->held, ids, sizeof(schedules->held));
+
+    for (i = 0; i < SCHEDULE_MAX; i++)
+    {
+        id = schedules->entries[i].id;
+        schedules->held[id / 8u] &= (uint8_t)~(1u << (id % 8u));
+    }
 }
 
 uint16_t Schedules_Make(Schedules *schedules, DcStr body, int64_t nowS, ScheduleFault *fault)

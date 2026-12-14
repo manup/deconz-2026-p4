@@ -132,6 +132,7 @@ typedef struct Schedules
     DcTextPool texts;
     ScheduleSink sink;
     ScheduleStats stats;
+    uint8_t held[DC_SIZES_ID_BYTES];        /* ids rows of zll.db hold that no schedule took back */
 } Schedules;
 
 void Schedules_Init(Schedules *schedules, const ScheduleSink *sink);
@@ -144,7 +145,7 @@ DcStr Schedules_Text(const Schedules *schedules, const Schedule *schedule);
 /* POST /schedules' body made a schedule: the body checked as deCONZ v2's jsonToSchedule checks
    it, name ("Schedule <id>" without one, a name another has given a suffix that is kept),
    description, command, status, activation, autodelete, time or localtime; its id the lowest
-   from 1 that none holds. Its id, or 0 and *fault. */
+   from 1 that neither a schedule nor a held row holds. Its id, or 0 and *fault. */
 uint16_t Schedules_Make(Schedules *schedules, DcStr body, int64_t nowS, ScheduleFault *fault);
 
 /* PUT /schedules/<id>'s body set: each key good set, a key of a bad value refused; a time
@@ -160,6 +161,11 @@ void Schedules_Saved(Schedules *schedules, Schedule *schedule);
 /* A row of deCONZ v2's schedules table taken back, its times from nowS; 0 for one it cannot
    read. */
 int Schedules_Restore(Schedules *schedules, uint16_t id, DcStr json, int64_t nowS);
+
+/* ids, a bit for each, those rows of zll.db hold, after the rows taken back: the ones no
+   schedule took back never given to a new schedule, as deCONZ v2 takes back every row and never
+   gives them. */
+void Schedules_HoldIds(Schedules *schedules, const uint8_t ids[DC_SIZES_ID_BYTES]);
 
 /* Each schedule due at nowS fired, one late missed. */
 void Schedules_Turn(Schedules *schedules, int64_t nowS);

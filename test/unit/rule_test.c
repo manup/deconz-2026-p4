@@ -314,6 +314,29 @@ static void testKept(void)
           "an item its sensor has not: no firing, the rule left enabled, its row not written");
 }
 
+/* ids rows of zll.db hold: one not taken back never given to a new rule; one a rule took back
+   given again once it is deleted, as deCONZ v2's */
+static void testHeldIds(void)
+{
+    static const char body[] = "{\"name\": \"New\", \"conditions\": [{\"address\": \"/sensors/9/state/flag\", "
+                               "\"operator\": \"dx\"}], \"actions\": [{\"address\": \"/lights/1/state\", "
+                               "\"method\": \"PUT\", \"body\": {}}]}";
+    static const char conditions[] = "[{\"address\":\"/sensors/9/state/flag\",\"operator\":\"dx\"}]";
+    static const char actions[] = "[{\"address\":\"/lights/1/state\",\"body\":{},\"method\":\"PUT\"}]";
+    static uint8_t held[DC_SIZES_ID_BYTES];
+    testInit();
+    Dc_memset(held, 0, sizeof(held));
+    held[0] = (1u << 1) | (1u << 2);
+    CHECK(Rules_Restore(&s_rules, 2, DC_STR("Kept"), DC_STR(""), DC_STR("enabled"), 0, 0,
+                        DcStr_Bounded(conditions, sizeof(conditions)), DcStr_Bounded(actions, sizeof(actions))),
+          "row 2 taken back, row 1 not");
+    Rules_HoldIds(&s_rules, held);
+    CHECK(testMake(body) == 3, "a new rule: neither 1, a row not taken back, nor 2");
+    CHECK(Rules_Delete(&s_rules, 2), "row 2's rule deleted");
+    Rules_Saved(&s_rules, &s_rules.entries[0]);
+    CHECK(testMake(body) == 2, "and its id given again");
+}
+
 /* json padded with spaces before its last character to length */
 static DcStr testPadded(char *out, const char *json, uint32_t length)
 {
@@ -364,5 +387,6 @@ int main(void)
     testActionsEnd();
     testKept();
     testKeptLong();
+    testHeldIds();
     return Harness_Finish("unit.rule");
 }

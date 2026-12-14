@@ -543,8 +543,9 @@ static void testScheduleRows(SqlDb *db)
           "written, a quote in its name bound, its row replaced");
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.schedules.count == 1 && s_kept.schedules.ids[0] == 3 &&
               s_kept.schedules.length[0] == sizeof(json) - 1 &&
-              Dc_memcmp(s_kept.schedules.pool + s_kept.schedules.at[0], json, sizeof(json) - 1) == 0,
-          "read back: its id and its JSON as written");
+              Dc_memcmp(s_kept.schedules.pool + s_kept.schedules.at[0], json, sizeof(json) - 1) == 0 &&
+              s_kept.schedules.held[0] == 1u << 3,
+          "read back: its id and its JSON as written, its id held");
     CHECK(ModelKeep_WriteSchedule(db, 3, 0, 0, 1) == DC_OK && testCount(db, "SELECT count(*) FROM schedules") == 0,
           "deleted: its row deleted");
 }
@@ -687,8 +688,8 @@ static void testRuleRows(SqlDb *db)
           "a new rule's row, its owner with it");
     CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.rules.count == 1 && s_kept.rules.rows[0].id == 2 &&
               Dc_streq(s_kept.rules.rows[0].name, "Switch") && Dc_streq(s_kept.rules.rows[0].status, "enabled") &&
-              s_kept.rules.rows[0].conditionsLength == strlen(row.conditions),
-          "read back: its columns but the owner");
+              s_kept.rules.rows[0].conditionsLength == strlen(row.conditions) && s_kept.rules.held[0] == 1u << 2,
+          "read back: its columns but the owner, its id held");
     row.isNew = 0;
     row.owner = 0;
     row.status = "disabled";
