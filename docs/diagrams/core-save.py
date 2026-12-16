@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Saving: the core actor lends the store one save at a time, the first device due, then the rest.
+"""Saving: core_db_sync lends the store one save at a time, the first device due, then the rest.
 
     python3 diagrams/core-save.py          # images/core-save.png
 Brief: core-save.brief.md
@@ -16,8 +16,9 @@ from figure import MX, S2, S3, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/core/core_actor.c', 'src/store/store.h', 'src/model/model_db.h']
-SYMBOLS = ['Store_Submit', 'STORE_M_JOB_DONE', 'MODEL_DB_ITEMS_WRITE_MAX', 'Device_ToDbDevice', 'Model_StoreItems']
+PATHS = ['src/core/core_db_sync.c', 'src/store/store.h', 'src/model/model_db.h']
+SYMBOLS = ['CoreDbSync_Next', 'Store_Submit', 'STORE_M_JOB_DONE', 'MODEL_DB_ITEMS_WRITE_MAX', 'Device_ToDbDevice',
+           'Model_StoreItems']
 
 
 def itemsPerSave():
@@ -38,7 +39,7 @@ SW, SH = 112, 58
 
 def build():
     f = figure.Fig(W, 640, 'SAVING, ONE AT A TIME',
-                   'the core actor lends the store one save; once it is answered, the next thing due goes')
+                   'core_db_sync lends the store one save; once it is answered, the next thing due goes')
     top = f.top + 30
     n = len(SLOTS)
     gap = (W - 2 * MX - n * SW) / float(n - 1)

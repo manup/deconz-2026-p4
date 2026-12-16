@@ -31,7 +31,7 @@
 <text class="f-id" x="682" y="277" text-anchor="middle">model_restore</text>
 <text class="f-sub" x="682" y="293" text-anchor="middle">picks what is due</text>
 <rect class="f-blk" x="456" y="254" width="132" height="52" rx="2"/>
-<text class="f-id" x="522" y="277" text-anchor="middle">core actor</text>
+<text class="f-id" x="522" y="277" text-anchor="middle">core_db_sync</text>
 <text class="f-sub" x="522" y="293" text-anchor="middle">lends it, one by one</text>
 <rect class="f-amb" x="296" y="254" width="132" height="52" rx="2"/>
 <text class="f-aid" x="362" y="277" text-anchor="middle">a save</text>

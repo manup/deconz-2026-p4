@@ -74,7 +74,7 @@ An entry can also be an id instead of "auto". The id names the group, and the gr
 
 At the start, the devices kept in zll.db are read back into the tables. While p4 runs, the core actor saves a device whenever the device layer's events say something about it changed. Before it stops, it writes whatever is still due.
 
-![Two rows between zll.db on the left and the tables on the right. On the left is a store-thread band, in the middle a core-queue band, and between them the two highlighted copies. The top row runs at the start, from zll.db to the tables. model_db reads deCONZ v2's rows into one copy holding every kept device. The device layer adds and matches each device, and model_restore gives the items their values back. The bottom row runs the other way, while p4 runs and at the stop. model_restore picks what is due, and the core actor lends it to the store one device at a time. model_db writes it to zll.db as deCONZ v2 would.](../images/model-db.png)
+![Two rows between zll.db on the left and the tables on the right. On the left is a store-thread band, in the middle a core-queue band, and between them the two highlighted copies. The top row runs at the start, from zll.db to the tables. model_db reads deCONZ v2's rows into one copy holding every kept device. The device layer adds and matches each device, and model_restore gives the items their values back. The bottom row runs the other way, while p4 runs and at the stop. model_restore picks what is due, and core_db_sync lends it to the store one device at a time. model_db writes it to zll.db as deCONZ v2 would.](../images/model-db.png)
 
 The tables never leave the core thread. Only the two copies cross to the store thread.
 

@@ -1,7 +1,7 @@
 # core-save
 
-Question:  How does the core actor keep what changed without the store's buffer being overwritten?
-Point:     It lends the store one save at a time: the first device due, its rows and up to 64
+Question:  How does the core keep what changed without the store's buffer being overwritten?
+Point:     core_db_sync lends the store one save at a time: the first device due, its rows and up to 64
            items, and only once that is answered the next; when no device is due, one of the other
            rows a save.
 Boxes:     device slots with their due marks; the save; the store; the other rows in their order

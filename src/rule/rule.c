@@ -878,3 +878,40 @@ int Rules_NextDeadline(const Rules *rules, int64_t nowS, int64_t *atS)
 
     return isTimed;
 }
+
+void Rules_ToDbRow(const Rules *rules, const Rule *rule, RuleDbRow *out)
+{
+    ModelDbRuleRow *row = &out->row;
+    DcStr conditions = Rules_Conditions(rules, rule);
+    DcStr actions = Rules_Actions(rules, rule);
+
+    Dc_memset(out, 0, sizeof(*out));
+    Dc_memcpy(out->name, rule->name, sizeof(out->name));
+    Dc_memcpy(out->created, rule->created, sizeof(out->created));
+    Dc_memcpy(out->etag, rule->etag, sizeof(out->etag));
+    Dc_memcpy(out->owner, rule->owner, sizeof(out->owner));
+    Dc_memcpy(out->conditions, conditions.text, conditions.length);
+    Dc_memcpy(out->actions, actions.text, actions.length);
+    Dc_memcpy(out->lastTriggered, "none", 5);
+
+    if (rule->lastTriggeredS != 0)
+        DcTime_UtcText((uint64_t)rule->lastTriggeredS * 1000u, out->lastTriggered);
+
+    row->id = rule->id;
+    row->isDeleted = rule->isDeleted;
+    row->isNew = rule->isNew;
+    row->name = out->name;
+    row->created = out->created;
+    row->etag = out->etag;
+    row->lastTriggered = out->lastTriggered;
+    row->owner = out->owner;
+    row->status = "enabled";
+
+    if (!rule->isEnabled)
+        row->status = "disabled";
+
+    row->timesTriggered = rule->timesTriggered;
+    row->periodicMs = rule->periodicMs;
+    row->actions = out->actions;
+    row->conditions = out->conditions;
+}

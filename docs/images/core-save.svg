@@ -1,6 +1,6 @@
 <svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="458" viewBox="-24 0 1120 458"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
 <text class="f-title" x="24" y="34">SAVING, ONE AT A TIME</text>
-<text class="f-lead" x="24" y="54">the core actor lends the store one save; once it is answered, the next thing due goes</text>
+<text class="f-lead" x="24" y="54">core_db_sync lends the store one save; once it is answered, the next thing due goes</text>
 <text class="f-lab" x="24" y="94">the devices</text>
 <text class="f-sub" x="111.464" y="94">in slot order, each marked due by the events about it</text>
 <path class="f-rule" d="M24 101 L1048 101"/>

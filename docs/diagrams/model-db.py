@@ -19,7 +19,7 @@ W = XR + EW + MX
 
 PATHS = ['src/model/model_db.c', 'src/model/model_db_group.c', 'src/model/model_db_rule.c',
          'src/model/model_db_sensor.c', 'src/model/model_restore.c', 'src/device/device_interview.c',
-         'src/device/device_parse.c', 'src/core/core_actor.c']
+         'src/device/device_parse.c', 'src/core/core_actor.c', 'src/core/core_db_sync.c']
 SYMBOLS = ['ModelDb_Read', 'ModelDb_Write', 'ModelDb_WriteItems', 'ModelRestore_Items',
            'Model_StoreItems', 'Model_ToDbDevice', 'Device_Restore']
 
@@ -52,7 +52,7 @@ def build():
 
     # while running: what is due goes out, one device at a time
     f.block(X[3], rb, BW, BH, 'model_restore', 'picks what is due', center=True)
-    f.block(X[2], rb, BW, BH, 'core actor', 'lends it, one by one', center=True)
+    f.block(X[2], rb, BW, BH, 'core_db_sync', 'lends it, one by one', center=True)
     f.block(X[1], rb, BW, BH, 'a save', 'one device\'s rows', 'amb', center=True)
     f.block(X[0], rb, BW, BH, 'model_db', 'writes as deCONZ v2', center=True)
     ym = rb + BH / 2.0

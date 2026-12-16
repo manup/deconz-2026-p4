@@ -28,6 +28,7 @@
 #include "dc_text_pool.h"
 #include "dc_time.h"
 #include "json_parse.h"
+#include "model_db.h"
 
 #define RULE_MAX DC_SIZES_RULES
 #define RULE_CONDITIONS_MAX 8
@@ -203,6 +204,22 @@ int Rules_Delete(Rules *rules, uint16_t id);
 
 /* The rule's row with the store: none due; a deleted one's entry free. */
 void Rules_Saved(Rules *rules, Rule *rule);
+
+/* A rule's row in zll.db's rules table as deCONZ v2 writes it, its texts copied out of the rules'
+   pool into the row's own. */
+typedef struct RuleDbRow
+{
+    ModelDbRuleRow row;
+    char name[RULE_NAME_MAX * 2 + 1];
+    char created[DC_TIME_TEXT_LENGTH + 1];
+    char etag[DC_FNV1A_HEX_LENGTH + 1];
+    char lastTriggered[DC_TIME_TEXT_LENGTH + 1];
+    char owner[RULE_OWNER_MAX];
+    char conditions[RULE_TEXT_MAX + 1];
+    char actions[RULE_TEXT_MAX + 1];
+} RuleDbRow;
+
+void Rules_ToDbRow(const Rules *rules, const Rule *rule, RuleDbRow *out);
 
 /* A row of deCONZ v2's rules table taken back: its columns but the owner, which is never read. */
 int Rules_Restore(Rules *rules, uint16_t id, DcStr name, DcStr created, DcStr status, int32_t periodicMs,

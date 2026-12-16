@@ -28,6 +28,8 @@ The REST and stats actors share the core thread, so they call in directly, witho
 
 **deleting**: the REST API deletes a device through the core actor. The device layer asks it to leave and lets it go, the store deletes its rows, and network 0 forgets its own link key.
 
+**core_db_sync**: what the core writes to zll.db and deletes from it: which rows are due, and one save at a time lent to the store, as [Saving](#saving) tells.
+
 **core_log**: the core actor's log lines, one for each thing the layers report: a device found, interviewed, bound, an item changed, a request ended.
 
 **core_daylight**: the gateway's Daylight sensor. The core makes it when deCONZ v2 left none, and every ten seconds sets its sunrise, sunset, daylight and dark from the sun's times at its configured place.
@@ -76,7 +78,7 @@ If the earliest deadline hasn't moved, the timer is left as it is. If no deadlin
 
 ### Saving
 
-When the layers change a device, the core actor marks it as due. It hands the store one save at a time and picks the next once the store answers. Due devices go first, then the other rows, such as rules and schedules.
+Saving is `core_db_sync`'s, a pure module the core actor turns. When the layers change a device, it marks the device as due. It hands the store one save at a time, one kind of row in each, and picks the next once the store answers. Due devices go first, then the other rows, such as rules and schedules. Deleted devices' rows are deleted in turn beside the saves.
 
 ![A row of device slots, some marked due, and below them one save, highlighted, lent to the store and answered; after the devices, the other rows, rule, schedule and the rest, one a save. The point: only one save is ever out, the first thing due.](../images/core-save.png)
 
@@ -121,10 +123,10 @@ A schedule waits until its time, runs its command, and then either waits for its
 ## Testing
 
 ```
-cd build && ctest -R integration.core_actor
+cd build && ctest -R 'integration.core_actor|unit.core_db_sync'
 ```
 
-The suite runs the actor twice on one database, with a scripted stand-in for network 0. The first run interviews a device and saves it; the second loads it back.
+The integration suite runs the actor twice on one database, with a scripted stand-in for network 0. The first run interviews a device and saves it; the second loads it back. The unit suite turns `core_db_sync` with a store of its own: the order of the rows, a refused row staying due, the deletes in turn, and the flush at the stop.
 
 ## Related docs
 
