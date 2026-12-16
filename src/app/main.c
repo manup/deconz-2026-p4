@@ -25,7 +25,7 @@
 #include "store.h"
 #include "net_actor.h"
 #include "core_actor.h"
-#include "openssl_load.h"
+#include "openssl.h"
 #include "discovery_actor.h"
 #include "http_actor.h"
 #include "stats_actor.h"

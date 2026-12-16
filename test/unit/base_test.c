@@ -271,8 +271,11 @@ static void testStr(void)
     CHECK(DcStr_IndexOf(DC_STR("$N=16$r=1$p=1"), 0, DC_STR("$")) == 0 &&
               DcStr_IndexOf(DC_STR("$N=16$r=1$p=1"), 1, DC_STR("$")) == 5 &&
               DcStr_IndexOf(DC_STR("$N=16$r=1$p=1"), 0, DC_STR("$x")) == 13 &&
-              DcStr_IndexOf(DC_STR("$N"), 5, DC_STR("$")) == 2,
-          "a word's first index at or after from; the text's length for none, and from past its end");
+              DcStr_IndexOf(DC_STR("$N"), 5, DC_STR("$")) == 2 && DcStr_IndexOf(DC_STR("$N"), 2, DC_STR("$")) == 2,
+          "a word's first index at or after from; the text's length for none, and from at or past its end");
+    CHECK(DcStr_IndexOf(DC_STR("ab$"), 0, DC_STR("$")) == 2 && DcStr_IndexOf(DC_STR("ab"), 0, DC_STR("abc")) == 2 &&
+              DcStr_IndexOf(DC_STR("ab"), 1, DC_STR("")) == 1,
+          "a match at the last index; a word longer than the text not found; an empty word at from");
     CHECK(DcStr_Compare(DC_STR("a.json"), DC_STR("b.json")) < 0 && DcStr_Compare(DC_STR("ab"), DC_STR("a")) > 0 &&
           DcStr_Compare(DC_STR("a"), DC_STR("ab")) < 0 && DcStr_Compare(DC_STR("ab"), DC_STR("ab")) == 0 &&
           DcStr_Compare(DC_STR("\xc3"), DC_STR("z")) > 0, "texts ordered as strcmp orders them, octets unsigned");

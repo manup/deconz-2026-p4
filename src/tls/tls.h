@@ -11,17 +11,16 @@
 #ifndef TLS_H
 #define TLS_H
 
-/* TLS behind one interface, so the backend can be switched, on the OpenSSL openssl_load opened.
-   A session holds no socket: the caller moves octets between it and its socket with
-   Tls_PutReceived and Tls_TakeOutgoing, so nothing here waits. After every call, whatever it answered, the
-   caller sends what Tls_Outgoing reports: a handshake that answers DC_OK may have just
+/* TLS behind one interface, today on the OpenSSL that Openssl_Init opened (openssl.h). A session
+   holds no socket: the caller moves octets between it and its socket with Tls_PutReceived and
+   Tls_TakeOutgoing, so nothing here waits. After every call, whatever it answered, the caller
+   sends what Tls_Outgoing reports: a handshake that answers DC_OK may have just
    written its last message (TLS 1.3's client Finished, a server's session tickets).
    Contexts are made and sessions opened from one thread at a time; a session is used by
    one thread. OpenSSL allocates for itself. */
 
 #include <stdint.h>
 #include "dc_status.h"
-#include "dc_str.h"
 
 #define TLS_PEM_MAX (64 * 1024)         /* a certificate, a key or the certificates to trust, read whole */
 #define TLS_ERROR_TEXT_MAX 160
@@ -90,6 +89,5 @@ DcStatus Tls_TakeOutgoing(TlsSession *session, uint8_t *out, uint32_t cap, uint3
 /* A close_notify for the peer, into what Tls_TakeOutgoing gives. */
 DcStatus Tls_Shutdown(TlsSession *session);
 void Tls_SessionClose(TlsSession *session);
-
 
 #endif /* TLS_H */

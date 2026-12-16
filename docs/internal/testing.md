@@ -38,9 +38,9 @@ own: `unit.pl_net` uses the clock and real sockets, on one thread. A suite that 
 socket binds the loopback only, 127.0.0.1 or ::1, at a port the system picks (port 0,
 read back), never a fixed port or the any address, so suites run side by side and
 beside a running `deconz`.
-`unit.tls` needs an OpenSSL 4 or 3 on the system (`tls_openssl.c` lists where it looks)
-and fails without one. CMake registers it once more for each major it finds,
-`unit.tls.openssl3` and `unit.tls.openssl4`, each given its libssl and libcrypto by
+`unit.tls` and `unit.crypto` need an OpenSSL 4 or 3 on the system (`openssl.c` lists where it
+looks); `unit.tls` fails without one. CMake registers both once more for each major it finds,
+`unit.tls.openssl3`, `unit.tls.openssl4`, `unit.crypto.openssl3` and `unit.crypto.openssl4`, each given its libssl and libcrypto by
 path, so both are tested where both are (on the bench, Homebrew's `openssl@3` and
 `openssl@4`): two suites fewer where none is found beside the one `unit.tls`
 opens than on the bench. Each makes its certificates in its own directory under the

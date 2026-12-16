@@ -8,9 +8,9 @@
  *
  */
 
-#include "crypto_scrypt.h"
+#include "crypto.h"
 #include "dc_mem.h"
-#include "openssl_load.h"
+#include "openssl.h"
 #include "pl.h"
 #include "u_base64.h"
 #include "u_sstream_ex.h"
@@ -19,7 +19,7 @@
    86 characters, and the room the encoder asks beyond them */
 #define CRYPTO_SCRYPT_SALT_TEXT_MAX 64u
 #define CRYPTO_SCRYPT_KEY_TEXT_MAX 96u
-#define CRYPTO_SCRYPT_PARAMETER_MAX 100000000u  /* a parameter's value read, as deCONZ v2's atoi reads no more */
+#define CRYPTO_SCRYPT_PARAMETER_MAX 100000000u  /* a parameter read above it: the hash refused */
 
 DcStatus Crypto_Scrypt(DcStr password, DcStr salt, uint32_t n, uint32_t r, uint32_t p, uint8_t *out, uint32_t length)
 {
@@ -31,7 +31,10 @@ DcStatus Crypto_Scrypt(DcStr password, DcStr salt, uint32_t n, uint32_t r, uint3
     /* maxMemory 0: OpenSSL's own bound, past what deCONZ v2's parameters take */
     if (api->EVP_PBE_scrypt(password.text, password.length, (const unsigned char *)salt.text, salt.length, n, r, p, 0,
                             out, length) != 1)
+    {
+        api->ERR_clear_error();
         return DC_ERR_INVALID;
+    }
 
     return DC_OK;
 }
@@ -85,7 +88,7 @@ uint32_t Crypto_ScryptHash(DcStr password, DcStr salt, uint32_t n, uint32_t r, u
     return U_sstream_pos(&ss);
 }
 
-uint32_t Crypto_ScryptHashNew(DcStr password, uint32_t saltOctets, uint32_t n, uint32_t r, uint32_t p, char *out,
+uint32_t Crypto_ScryptHashRandomSalt(DcStr password, uint32_t saltOctets, uint32_t n, uint32_t r, uint32_t p, char *out,
                               uint32_t cap)
 {
     uint8_t random[CRYPTO_SCRYPT_SALT_OCTETS_MAX];
@@ -103,7 +106,8 @@ uint32_t Crypto_ScryptHashNew(DcStr password, uint32_t saltOctets, uint32_t n, u
     return Crypto_ScryptHash(password, DcStr_Make(salt, length), n, r, p, out, cap);
 }
 
-/* the digits after the mark in hash, as atoi reads them: none, or past CRYPTO_SCRYPT_PARAMETER_MAX, 0 */
+/* the decimal digits right after the first mark in hash, *after their first index; 0 for no mark,
+   no digit, or a value over CRYPTO_SCRYPT_PARAMETER_MAX */
 static uint32_t cryptoParameter(DcStr hash, DcStr mark, uint32_t *after)
 {
     uint32_t at = DcStr_IndexOf(hash, 0, mark) + mark.length;
@@ -127,7 +131,7 @@ static uint32_t cryptoParameter(DcStr hash, DcStr mark, uint32_t *after)
 int Crypto_ScryptVerify(DcStr hash, DcStr password)
 {
     char again[CRYPTO_SCRYPT_TEXT_MAX];
-    uint32_t afterP;
+    uint32_t after;
     uint32_t salt;
     uint32_t saltEnd;
     uint32_t length;
@@ -138,12 +142,12 @@ int Crypto_ScryptVerify(DcStr hash, DcStr password)
     if (password.length == 0 || hash.length >= sizeof(again) || !DcStr_Contains(hash, DC_STR("$scrypt")))
         return 0;
 
-    n = cryptoParameter(hash, DC_STR("$N="), &afterP);
-    r = cryptoParameter(hash, DC_STR("$r="), &afterP);
-    p = cryptoParameter(hash, DC_STR("$p="), &afterP);
+    n = cryptoParameter(hash, DC_STR("$N="), &after);
+    r = cryptoParameter(hash, DC_STR("$r="), &after);
+    p = cryptoParameter(hash, DC_STR("$p="), &after);
 
-    /* the salt between the two dollars after p's */
-    salt = DcStr_IndexOf(hash, afterP, DC_STR("$"));
+    /* the salt between the two dollars after p's digits */
+    salt = DcStr_IndexOf(hash, after, DC_STR("$"));
     saltEnd = DcStr_IndexOf(hash, salt + 1, DC_STR("$"));
 
     if (n == 0 || r == 0 || p == 0 || salt >= hash.length || saltEnd >= hash.length || saltEnd == salt + 1)

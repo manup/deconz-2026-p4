@@ -8,12 +8,12 @@
  *
  */
 
-/* The TLS interface on the OpenSSL openssl_load opened: its objects are opaque here, and the few
+/* The TLS interface on the OpenSSL that Openssl_Init opened: its objects are opaque here, and the few
    constants used are OpenSSL 3's own values, which its ABI keeps and 4 keeps too. A session runs
    over two memory BIOs. */
 
 #include "tls.h"
-#include "openssl_load.h"
+#include "openssl.h"
 #include "dc_mem.h"
 #include "dc_str.h"
 #include "pl.h"
@@ -35,10 +35,7 @@
 #define TLS_SECONDS_A_DAY 86400l
 #define TLS_HOST_NAME_MAX 253
 
-
-
 static uint8_t s_pem[TLS_PEM_MAX];      /* a file read whole: contexts are made from one thread at a time */
-
 
 /* The newest failure in this thread's queue, which says the most: the queue is drained to it */
 static unsigned long tlsTakeError(void)

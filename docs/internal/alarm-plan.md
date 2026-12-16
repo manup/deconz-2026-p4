@@ -66,8 +66,8 @@ Home Assistant's deCONZ integration.
 - **Its device table** is kept by the device's IEEE address as deCONZ v2 keeps it, loaded
   from `alarm_systems_devices` and written back row by row. deCONZ v2's has no bound; p4's
   holds 64 devices, a PUT past them refused with 503, 901.
-- **The code** through the OpenSSL p4 already opens at run time (`src/tls/`), its scrypt
-  derivation by the same functions deCONZ v2 calls, so a code set by deCONZ v2 checks in p4
+- **The code** through the OpenSSL p4 already opens at run time (`src/openssl/`), its scrypt
+  derivation (`src/crypto/`) by the same functions deCONZ v2 calls, so a code set by deCONZ v2 checks in p4
   and one set by p4 checks in deCONZ v2. p4 opens OpenSSL 3 or 4 alone; on a host with only
   1.1.1, which deCONZ v2 takes, p4 sets and checks no code. Without OpenSSL, `configured`
   stays as the `secrets` row says and every arm is refused, as in deCONZ v2. Neither the code
@@ -130,9 +130,9 @@ first. The bench has no keypad.
 2. **The machine.** `src/alarm/`: the arm operations with the code, `PUT` of name and
    config, `code0` set and checked through scrypt, the delays on the core's time, `changed`
    events, the rows written as deCONZ v2 writes them.
-   - Suites: `unit.alarm` (the machine's transitions on a clock of its own), `unit.crypto_scrypt`
-     (deCONZ v2's text of a code, made by Python's hashlib of the same salt, and checked),
-     `unit.tls` (RFC 7914's vector of deCONZ v2's parameters, on each OpenSSL),
+   - Suites: `unit.alarm` (the machine's transitions on a clock of its own), `unit.crypto`
+     (RFC 7914's vector of deCONZ v2's parameters, and deCONZ v2's text of a code, made by
+     Python's hashlib of the same salt, and checked; on each OpenSSL),
      `unit.rest_alarmsystems`, `integration.rest_actor` (armed through the actors and the
      timer).
    - Bench: the code set to `0000`, the plugin's own; armed away by REST with delays of 5 s,

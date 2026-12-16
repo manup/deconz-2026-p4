@@ -14,7 +14,7 @@
 <text class="f-sub" x="426" y="189">the web app's page and stats</text>
 <rect class="f-blk" x="80" y="206" width="660" height="44" rx="2"/>
 <text class="f-id" x="92" y="225">core</text>
-<text class="f-sub" x="92" y="241">the model's actor</text>
+<text class="f-sub" x="92" y="241">the model and the behaviours, and their actor</text>
 <rect class="f-blk" x="80" y="258" width="660" height="44" rx="2"/>
 <text class="f-id" x="92" y="277">api_write</text>
 <text class="f-sub" x="92" y="293">deCONZ v2's writes: a client's, a rule's, a schedule's</text>
@@ -62,21 +62,27 @@
 <text class="f-sub" x="537.333" y="605">the DDFs' JavaScript</text>
 <rect class="f-keep" x="768" y="570" width="308" height="44" rx="2"/>
 <text class="f-id" x="780" y="596.5">sqlite3</text>
-<rect class="f-blk" x="80" y="622" width="326" height="44" rx="2"/>
+<rect class="f-blk" x="80" y="622" width="214.667" height="44" rx="2"/>
 <text class="f-id" x="92" y="641">runtime</text>
 <text class="f-sub" x="92" y="657">actors, threads, timers</text>
-<rect class="f-blk" x="414" y="622" width="326" height="44" rx="2"/>
-<text class="f-id" x="426" y="641">json</text>
-<text class="f-sub" x="426" y="657">JSON out</text>
+<rect class="f-blk" x="302.667" y="622" width="214.667" height="44" rx="2"/>
+<text class="f-id" x="314.667" y="641">json</text>
+<text class="f-sub" x="314.667" y="657">JSON out</text>
+<rect class="f-blk" x="525.333" y="622" width="214.667" height="44" rx="2"/>
+<text class="f-id" x="537.333" y="641">crypto</text>
+<text class="f-sub" x="537.333" y="657">scrypt, an alarm code's hash</text>
 <rect class="f-keep" x="768" y="622" width="308" height="44" rx="2"/>
 <text class="f-id" x="780" y="641">actor_model</text>
 <text class="f-sub" x="780" y="657">the actor service</text>
-<rect class="f-blk" x="80" y="674" width="326" height="44" rx="2"/>
+<rect class="f-blk" x="80" y="674" width="214.667" height="44" rx="2"/>
 <text class="f-id" x="92" y="693">log</text>
 <text class="f-sub" x="92" y="709">the process log</text>
-<rect class="f-blk" x="414" y="674" width="326" height="44" rx="2"/>
-<text class="f-id" x="426" y="693">graphics</text>
-<text class="f-sub" x="426" y="709">graphic files: checked, a library</text>
+<rect class="f-blk" x="302.667" y="674" width="214.667" height="44" rx="2"/>
+<text class="f-id" x="314.667" y="693">graphics</text>
+<text class="f-sub" x="314.667" y="709">graphic files: checked, a library</text>
+<rect class="f-blk" x="525.333" y="674" width="214.667" height="44" rx="2"/>
+<text class="f-id" x="537.333" y="693">openssl</text>
+<text class="f-sub" x="537.333" y="709">OpenSSL, opened at run time</text>
 <rect class="f-tag" x="80" y="734" width="47.304" height="24" rx="1"/>
 <text class="f-id" x="88" y="750.5">pl.h</text>
 <rect class="f-tag" x="131.304" y="734" width="78.608" height="24" rx="1"/>

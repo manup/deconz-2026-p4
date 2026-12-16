@@ -10,7 +10,7 @@
 
 #include "core_actor.h"
 #include "core.h"
-#include "crypto_scrypt.h"
+#include "crypto.h"
 #include "core_log.h"
 #include "dc_log.h"
 #include "dc_mem.h"
@@ -142,7 +142,7 @@ static DcStatus coreActorUtcOffset(void *context, int64_t utcS, int32_t *offsetS
 static uint32_t coreActorAlarmHash(void *context, DcStr code, char *out, uint32_t cap)
 {
     (void)context;
-    return Crypto_ScryptHashNew(code, CORE_ACTOR_ALARM_SALT_OCTETS, CORE_ACTOR_ALARM_SCRYPT_N,
+    return Crypto_ScryptHashRandomSalt(code, CORE_ACTOR_ALARM_SALT_OCTETS, CORE_ACTOR_ALARM_SCRYPT_N,
                                 CORE_ACTOR_ALARM_SCRYPT_R, CORE_ACTOR_ALARM_SCRYPT_P, out, cap);
 }
 

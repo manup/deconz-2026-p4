@@ -59,7 +59,7 @@ The core's load, restore and writes of zll.db are a pure module of the core, `co
 by the core actor as `net_db_sync` is by net's; moving `model_db` into the `db` layer stays step 6
 (the owner, 2026-12-16).
 
-scrypt is no TLS: OpenSSL's loading is `openssl` (`openssl_load.c`), the one pair of libssl and
+scrypt is no TLS: OpenSSL's loading is `openssl` (`openssl.c`), the one pair of libssl and
 libcrypto opened at run time and the table of their functions; `tls` keeps TLS on it, and
 `crypto` holds scrypt and deCONZ v2's `$scrypt$` hash of an alarm code, which was `core_alarm.c`
 (the owner, 2026-12-16).

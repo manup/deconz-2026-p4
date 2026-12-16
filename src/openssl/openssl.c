@@ -8,11 +8,11 @@
  *
  */
 
-#include "openssl_load.h"
+#include "openssl.h"
 #include "dc_mem.h"
 #include "pl.h"
 
-#define OPENSSL_VERSION_TEXT 0              /* OpenSSL_version's type of the version's text */
+#define OPENSSL_VERSION 0                   /* OpenSSL_version's type of the version's text, OpenSSL's own name */
 #define OPENSSL_VERSION_3 0x30000000ul
 #define OPENSSL_VERSION_5 0x50000000ul
 
@@ -49,10 +49,13 @@ static const OpensslPlace s_places[] = {
 #endif
 };
 
-static OpensslApi s_api;
-static PlLibrary s_ssl;
-static PlLibrary s_crypto;
-static int s_isLoaded;
+static struct
+{
+    OpensslApi api;
+    PlLibrary ssl;
+    PlLibrary crypto;
+    int isLoaded;
+} s_openssl;
 
 static int opensslLoad(const PlLibrary *library, const char *name, void *member, uint32_t size)
 {
@@ -65,34 +68,39 @@ static int opensslLoad(const PlLibrary *library, const char *name, void *member,
     return 1;
 }
 
-#define OPENSSL_LOAD(library, member) opensslLoad(library, #member, &s_api.member, (uint32_t)sizeof(s_api.member))
+#define OPENSSL_LOAD(library, member) \
+    opensslLoad(library, #member, &s_openssl.api.member, (uint32_t)sizeof(s_openssl.api.member))
 
 static int opensslLoadCrypto(const PlLibrary *c)
 {
-    return OPENSSL_LOAD(c, OpenSSL_version_num) && OPENSSL_LOAD(c, OpenSSL_version) && OPENSSL_LOAD(c, ERR_get_error) &&
-           OPENSSL_LOAD(c, ERR_clear_error) && OPENSSL_LOAD(c, ERR_error_string_n) && OPENSSL_LOAD(c, BIO_s_mem) &&
-           OPENSSL_LOAD(c, BIO_new) && OPENSSL_LOAD(c, BIO_new_mem_buf) && OPENSSL_LOAD(c, BIO_free) && OPENSSL_LOAD(c, BIO_read) &&
-           OPENSSL_LOAD(c, BIO_write) && OPENSSL_LOAD(c, BIO_ctrl_pending) && OPENSSL_LOAD(c, EVP_PKEY_CTX_new_id) &&
+    return OPENSSL_LOAD(c, OpenSSL_version_num) && OPENSSL_LOAD(c, OpenSSL_version) &&
+           OPENSSL_LOAD(c, ERR_get_error) && OPENSSL_LOAD(c, ERR_clear_error) && OPENSSL_LOAD(c, ERR_error_string_n) &&
+           OPENSSL_LOAD(c, BIO_s_mem) && OPENSSL_LOAD(c, BIO_new) && OPENSSL_LOAD(c, BIO_new_mem_buf) &&
+           OPENSSL_LOAD(c, BIO_free) && OPENSSL_LOAD(c, BIO_read) && OPENSSL_LOAD(c, BIO_write) &&
+           OPENSSL_LOAD(c, BIO_ctrl_pending) && OPENSSL_LOAD(c, EVP_PKEY_CTX_new_id) &&
            OPENSSL_LOAD(c, EVP_PKEY_keygen_init) && OPENSSL_LOAD(c, EVP_PKEY_CTX_set_rsa_keygen_bits) &&
            OPENSSL_LOAD(c, EVP_PKEY_keygen) && OPENSSL_LOAD(c, EVP_PKEY_CTX_free) && OPENSSL_LOAD(c, EVP_PKEY_free) &&
-           OPENSSL_LOAD(c, EVP_sha256) && OPENSSL_LOAD(c, X509_new) && OPENSSL_LOAD(c, X509_free) && OPENSSL_LOAD(c, X509_set_version) &&
-           OPENSSL_LOAD(c, X509_get_serialNumber) && OPENSSL_LOAD(c, ASN1_INTEGER_set_uint64) && OPENSSL_LOAD(c, X509_gmtime_adj) &&
-           OPENSSL_LOAD(c, X509_getm_notBefore) && OPENSSL_LOAD(c, X509_getm_notAfter) && OPENSSL_LOAD(c, X509_set_pubkey) &&
-           OPENSSL_LOAD(c, X509_NAME_new) && OPENSSL_LOAD(c, X509_NAME_free) && OPENSSL_LOAD(c, X509_NAME_add_entry_by_txt) &&
-           OPENSSL_LOAD(c, X509_set_subject_name) && OPENSSL_LOAD(c, X509_set_issuer_name) &&
-           OPENSSL_LOAD(c, X509V3_EXT_conf_nid) && OPENSSL_LOAD(c, X509_add_ext) && OPENSSL_LOAD(c, X509_EXTENSION_free) &&
-           OPENSSL_LOAD(c, X509_sign) && OPENSSL_LOAD(c, X509_STORE_add_cert) &&
-           OPENSSL_LOAD(c, PEM_write_bio_X509) && OPENSSL_LOAD(c, PEM_write_bio_PrivateKey) && OPENSSL_LOAD(c, PEM_read_bio_X509) &&
+           OPENSSL_LOAD(c, EVP_sha256) && OPENSSL_LOAD(c, X509_new) && OPENSSL_LOAD(c, X509_free) &&
+           OPENSSL_LOAD(c, X509_set_version) && OPENSSL_LOAD(c, X509_get_serialNumber) &&
+           OPENSSL_LOAD(c, ASN1_INTEGER_set_uint64) && OPENSSL_LOAD(c, X509_gmtime_adj) &&
+           OPENSSL_LOAD(c, X509_getm_notBefore) && OPENSSL_LOAD(c, X509_getm_notAfter) &&
+           OPENSSL_LOAD(c, X509_set_pubkey) && OPENSSL_LOAD(c, X509_NAME_new) && OPENSSL_LOAD(c, X509_NAME_free) &&
+           OPENSSL_LOAD(c, X509_NAME_add_entry_by_txt) && OPENSSL_LOAD(c, X509_set_subject_name) &&
+           OPENSSL_LOAD(c, X509_set_issuer_name) && OPENSSL_LOAD(c, X509V3_EXT_conf_nid) &&
+           OPENSSL_LOAD(c, X509_add_ext) && OPENSSL_LOAD(c, X509_EXTENSION_free) && OPENSSL_LOAD(c, X509_sign) &&
+           OPENSSL_LOAD(c, X509_STORE_add_cert) && OPENSSL_LOAD(c, PEM_write_bio_X509) &&
+           OPENSSL_LOAD(c, PEM_write_bio_PrivateKey) && OPENSSL_LOAD(c, PEM_read_bio_X509) &&
            OPENSSL_LOAD(c, PEM_read_bio_PrivateKey);
 }
 
 static int opensslLoadSsl(const PlLibrary *s)
 {
     return OPENSSL_LOAD(s, TLS_server_method) && OPENSSL_LOAD(s, TLS_client_method) && OPENSSL_LOAD(s, SSL_CTX_new) &&
-           OPENSSL_LOAD(s, SSL_CTX_free) && OPENSSL_LOAD(s, SSL_CTX_ctrl) && OPENSSL_LOAD(s, SSL_CTX_use_certificate) &&
-           OPENSSL_LOAD(s, SSL_CTX_use_PrivateKey) && OPENSSL_LOAD(s, SSL_CTX_check_private_key) &&
-           OPENSSL_LOAD(s, SSL_CTX_set_verify) && OPENSSL_LOAD(s, SSL_CTX_get_cert_store) && OPENSSL_LOAD(s, SSL_new) &&
-           OPENSSL_LOAD(s, SSL_free) && OPENSSL_LOAD(s, SSL_set_bio) && OPENSSL_LOAD(s, SSL_set_accept_state) &&
+           OPENSSL_LOAD(s, SSL_CTX_free) && OPENSSL_LOAD(s, SSL_CTX_ctrl) &&
+           OPENSSL_LOAD(s, SSL_CTX_use_certificate) && OPENSSL_LOAD(s, SSL_CTX_use_PrivateKey) &&
+           OPENSSL_LOAD(s, SSL_CTX_check_private_key) && OPENSSL_LOAD(s, SSL_CTX_set_verify) &&
+           OPENSSL_LOAD(s, SSL_CTX_get_cert_store) && OPENSSL_LOAD(s, SSL_new) && OPENSSL_LOAD(s, SSL_free) &&
+           OPENSSL_LOAD(s, SSL_set_bio) && OPENSSL_LOAD(s, SSL_set_accept_state) &&
            OPENSSL_LOAD(s, SSL_set_connect_state) && OPENSSL_LOAD(s, SSL_ctrl) && OPENSSL_LOAD(s, SSL_set1_host) &&
            OPENSSL_LOAD(s, SSL_do_handshake) && OPENSSL_LOAD(s, SSL_is_init_finished) && OPENSSL_LOAD(s, SSL_read) &&
            OPENSSL_LOAD(s, SSL_write) && OPENSSL_LOAD(s, SSL_get_error) && OPENSSL_LOAD(s, SSL_shutdown);
@@ -102,33 +110,33 @@ DcStatus Openssl_InitFrom(const char *sslPath, const char *cryptoPath)
 {
     unsigned long version;
 
-    if (s_isLoaded)
+    if (s_openssl.isLoaded)
         return DC_OK;
 
-    if (Pl_LibraryOpen(&s_crypto, cryptoPath) != DC_OK)
+    if (Pl_LibraryOpen(&s_openssl.crypto, cryptoPath) != DC_OK)
         return DC_ERR_UNSUPPORTED;
 
-    if (Pl_LibraryOpen(&s_ssl, sslPath) != DC_OK)
+    if (Pl_LibraryOpen(&s_openssl.ssl, sslPath) != DC_OK)
     {
-        Pl_LibraryClose(&s_crypto);
+        Pl_LibraryClose(&s_openssl.crypto);
         return DC_ERR_UNSUPPORTED;
     }
 
-    if (opensslLoadCrypto(&s_crypto) && opensslLoadSsl(&s_ssl))
+    if (opensslLoadCrypto(&s_openssl.crypto) && opensslLoadSsl(&s_openssl.ssl))
     {
-        version = s_api.OpenSSL_version_num();
+        version = s_openssl.api.OpenSSL_version_num();
 
         if (version >= OPENSSL_VERSION_3 && version < OPENSSL_VERSION_5)
         {
-            (void)OPENSSL_LOAD(&s_crypto, EVP_PBE_scrypt);
-            s_isLoaded = 1;
+            (void)OPENSSL_LOAD(&s_openssl.crypto, EVP_PBE_scrypt);
+            s_openssl.isLoaded = 1;
             return DC_OK;
         }
     }
 
-    Dc_memset(&s_api, 0, sizeof(s_api));
-    Pl_LibraryClose(&s_ssl);
-    Pl_LibraryClose(&s_crypto);
+    Dc_memset(&s_openssl.api, 0, sizeof(s_openssl.api));
+    Pl_LibraryClose(&s_openssl.ssl);
+    Pl_LibraryClose(&s_openssl.crypto);
     return DC_ERR_UNSUPPORTED;
 }
 
@@ -147,16 +155,16 @@ DcStatus Openssl_Init(void)
 
 const OpensslApi *Openssl_Api(void)
 {
-    if (!s_isLoaded)
+    if (!s_openssl.isLoaded)
         return 0;
 
-    return &s_api;
+    return &s_openssl.api;
 }
 
 const char *Openssl_Version(void)
 {
-    if (!s_isLoaded)
+    if (!s_openssl.isLoaded)
         return "none";
 
-    return s_api.OpenSSL_version(OPENSSL_VERSION_TEXT);
+    return s_openssl.api.OpenSSL_version(OPENSSL_VERSION);
 }

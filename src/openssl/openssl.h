@@ -8,8 +8,8 @@
  *
  */
 
-#ifndef OPENSSL_LOAD_H
-#define OPENSSL_LOAD_H
+#ifndef OPENSSL_H
+#define OPENSSL_H
 
 /* OpenSSL 4 or 3, opened at run time: libssl and the libcrypto beside it as one pair, so that
    both come from one installation, and the functions this tree calls of them in one table. No
@@ -65,7 +65,7 @@ typedef struct OpensslApi
                                     int length, void *callback, void *user);
     void *(*PEM_read_bio_X509)(void *bio, void **x509, void *callback, void *user);
     void *(*PEM_read_bio_PrivateKey)(void *bio, void **key, void *callback, void *user);
-    /* optional: a libcrypto without it still serves TLS; its size_t an unsigned long, as above */
+    /* optional: a libcrypto without it still serves TLS; its size_t parameters taken as unsigned long */
     int (*EVP_PBE_scrypt)(const char *password, unsigned long passwordLength, const unsigned char *salt,
                           unsigned long saltLength, uint64_t n, uint64_t r, uint64_t p, uint64_t maxMemory,
                           unsigned char *key, unsigned long keyLength);
@@ -110,4 +110,4 @@ const OpensslApi *Openssl_Api(void);
 /* The open OpenSSL's name and version, "OpenSSL 4.1.0 23 Oct 2026", or "none". */
 const char *Openssl_Version(void);
 
-#endif /* OPENSSL_LOAD_H */
+#endif /* OPENSSL_H */

@@ -20,7 +20,7 @@
 <text class="f-id" x="350.201" y="285" text-anchor="middle">model and devices</text>
 <text class="f-sub" x="350.201" y="300" text-anchor="middle">14.3 MiB</text>
 <rect class="f-amb" x="676.402" y="264" width="2.85996" height="46" rx="0"/>
-<rect class="f-blk" x="679.262" y="264" width="13.0524" height="46" rx="0"/>
+<rect class="f-blk" x="679.261" y="264" width="13.0524" height="46" rx="0"/>
 <rect class="f-blk" x="692.314" y="264" width="37.2273" height="46" rx="0"/>
 <rect class="f-band" x="729.541" y="264" width="2.85996" height="46" rx="0"/>
 <rect class="f-tag" x="729.541" y="264" width="2.85996" height="46" rx="0"/>
@@ -31,7 +31,7 @@
 <rect class="f-amb" x="869.679" y="264" width="91.5186" height="46" rx="0"/>
 <rect class="f-blk" x="961.198" y="264" width="57.1991" height="46" rx="0"/>
 <rect class="f-blk" x="1018.4" y="264" width="32.4974" height="46" rx="0"/>
-<rect class="f-blk" x="1050.89" y="264" width="45.1058" height="46" rx="0"/>
+<rect class="f-blk" x="1050.89" y="264" width="45.1059" height="46" rx="0"/>
 <path class="f-rule" d="M677.832 310 L677.832 318"/>
 <text class="f-lab" x="673.832" y="330" text-anchor="end">script scratch</text>
 <text class="f-sub" x="673.832" y="344" text-anchor="end">64 KiB</text>
@@ -59,7 +59,7 @@
 <path class="f-br" d="M26 258 V252 H690.314 V258"/>
 <text class="f-sub" x="358.157" y="248" text-anchor="middle">core thread</text>
 <path class="f-br" d="M694.314 258 V252 H867.679 V258"/>
-<text class="f-sub" x="780.997" y="248" text-anchor="middle">io thread</text>
+<text class="f-sub" x="780.996" y="248" text-anchor="middle">io thread</text>
 <path class="f-br" d="M1020.4 258 V252 H1048.89 V258"/>
 <text class="f-sub" x="1034.65" y="248" text-anchor="middle">start-up</text>
 <path class="f-br" d="M871.679 258 V252 H1016.4 V258"/>

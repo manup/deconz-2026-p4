@@ -60,7 +60,8 @@ DcStr DcStr_Trimmed(DcStr text);
 int DcStr_EndsWith(DcStr text, DcStr suffix);
 /* 1 when word is in text, as QString::contains finds it; the empty word is everywhere. */
 int DcStr_Contains(DcStr text, DcStr word);
-/* Where word first is in text at or after from; text.length when it is not. */
+/* Where word first is in text at or after from; text.length when it is not. An empty word is at
+   from, but at text.length that index also means "not found": DcStr_Contains asks no index of it. */
 uint32_t DcStr_IndexOf(DcStr text, uint32_t from, DcStr word);
 /* Their order octet by octet, a prefix first, as strcmp orders terminated strings: <0, 0, >0. */
 int DcStr_Compare(DcStr a, DcStr b);

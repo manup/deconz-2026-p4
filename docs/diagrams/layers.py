@@ -25,7 +25,7 @@ RULE = 56                      # the platform line: the air, the rule with its c
 ROWS = [
     ([('app', 'the process: its options, its setup, the supervisor')], []),
     ([('rest', 'the REST API'), ('webapp', 'the web app\'s page and stats')], []),
-    ([('core', 'the model\'s actor')], []),
+    ([('core', 'the model and the behaviours, and their actor')], []),
     ([('api_write', 'deCONZ v2\'s writes: a client\'s, a rule\'s, a schedule\'s')], []),
     ([('api_state', 'what the API reads: the object a path names')], []),
     ([('device', 'what devices do: interview, bind, read, ask')], []),
@@ -36,8 +36,10 @@ ROWS = [
      [('phoscon_zbstack', 'the Zigbee stack'), ('cj', 'JSON reader')]),
     ([('store', 'the database'), ('http', 'HTTP and WebSockets'), ('js', 'the DDFs\' JavaScript')],
      [('sqlite3', None)]),
-    ([('runtime', 'actors, threads, timers'), ('json', 'JSON out')], [('actor_model', 'the actor service')]),
-    ([('log', 'the process log'), ('graphics', 'graphic files: checked, a library')], []),
+    ([('runtime', 'actors, threads, timers'), ('json', 'JSON out'), ('crypto', 'scrypt, an alarm code\'s hash')],
+     [('actor_model', 'the actor service')]),
+    ([('log', 'the process log'), ('graphics', 'graphic files: checked, a library'),
+      ('openssl', 'OpenSSL, opened at run time')], []),
 ]
 PLATFORM = [('pl_posix', 'Linux %s macOS %s the BSDs' % (D, D), 'blk'),
             ('pl_win32', 'Windows: a stub', 'owe')]

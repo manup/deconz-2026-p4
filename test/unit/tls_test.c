@@ -19,7 +19,7 @@
 #include "harness.h"
 #include "pl.h"
 #include "tls.h"
-#include "openssl_load.h"
+#include "openssl.h"
 
 #define TEST_ROUNDS 64
 #define TEST_BITS 2048                  /* deCONZ v2 makes 4096; the suite's own need not take that long */
