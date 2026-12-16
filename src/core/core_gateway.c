@@ -10,6 +10,24 @@
 
 #include "core_gateway.h"
 
+void CoreGateway_Permitted(CoreGateway *gateway, uint32_t seconds, uint32_t nowMs)
+{
+    gateway->isPermitting = seconds != 0;
+    gateway->permitUntilMs = nowMs + seconds * 1000u;
+}
+
+uint32_t CoreGateway_PermitLeft(const CoreGateway *gateway, uint32_t nowMs)
+{
+    uint32_t left;
+
+    /* the end compared across the wrap of the millisecond clock */
+    if (!gateway->isPermitting || (int32_t)(nowMs - gateway->permitUntilMs) >= 0)
+        return 0;
+
+    left = gateway->permitUntilMs - nowMs;
+    return (left + 999u) / 1000u;
+}
+
 void CoreGateway_Unlock(CoreGateway *gateway, uint32_t seconds, uint32_t nowMs)
 {
     gateway->isUnlocked = seconds > 0;

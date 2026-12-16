@@ -11,19 +11,27 @@
 #ifndef CORE_GATEWAY_H
 #define CORE_GATEWAY_H
 
-/* The gateway's two windows deCONZ v2 keeps beside joining: the unlock of PUT /config, which
-   lets any host make a key until it ends, and the rounds of a sensor search, which GET
-   /sensors/new tells. Pure: the caller's state and clocks. */
+/* The gateway's windows: joining open as network 0 last reported it (NET_M_JOINING), the unlock
+   of PUT /config, which lets any host make a key until it ends, and the rounds of a sensor search,
+   which GET /sensors/new reports. Pure: the caller's state and clocks. */
 
 #include <stdint.h>
 
 typedef struct CoreGateway
 {
+    uint8_t isPermitting;
+    uint32_t permitUntilMs;                 /* by the monotonic clock */
     uint8_t isUnlocked;
     uint32_t unlockedUntilMs;               /* by the monotonic clock */
     uint32_t searchRound;                   /* 0 before any search */
     uint64_t searchStartMs;                 /* by the wall clock, the round's start */
 } CoreGateway;
+
+/* Network 0 reported joining open for seconds from nowMs; 0: closed. */
+void CoreGateway_Permitted(CoreGateway *gateway, uint32_t seconds, uint32_t nowMs);
+
+/* The seconds joining stays open at nowMs, rounded up; 0 when closed or past its end. */
+uint32_t CoreGateway_PermitLeft(const CoreGateway *gateway, uint32_t nowMs);
 
 /* Unlocked for seconds from nowMs; 0 locks it. */
 void CoreGateway_Unlock(CoreGateway *gateway, uint32_t seconds, uint32_t nowMs);

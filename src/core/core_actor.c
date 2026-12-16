@@ -64,8 +64,6 @@ typedef struct CoreActor
     CoreActorWatchers watchers;     /* each 0: none */
     int isApsWanted;
     CoreApsRequests apsRequests;   /* the APS requests sent while wanted, their confirms awaited */
-    int isPermitting;               /* joining open, as network 0 last told, until permitUntilMs */
-    uint32_t permitUntilMs;
 } CoreActor;
 
 static CoreActor s_coreActor;
@@ -683,10 +681,7 @@ static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
         status = NetMsg_GetJoining(msg, &joining);
 
         if (status == DC_OK)
-        {
-            s_coreActor.isPermitting = joining.seconds != 0;
-            s_coreActor.permitUntilMs = nowMs + (uint32_t)joining.seconds * 1000u;
-        }
+            CoreGateway_Permitted(&s_coreActor.gateway, joining.seconds, nowMs);
     }
     else
     {
@@ -1215,15 +1210,7 @@ static DcStatus coreActorPermitJoin(uint8_t seconds)
 
 uint32_t CoreActor_PermitLeft(void)
 {
-    uint32_t nowMs = coreActorNowMs();
-    uint32_t left;
-
-    /* past its end, across the wrap of the millisecond clock */
-    if (!s_coreActor.isPermitting || (int32_t)(nowMs - s_coreActor.permitUntilMs) >= 0)
-        return 0;
-
-    left = s_coreActor.permitUntilMs - nowMs;
-    return (left + 999u) / 1000u;
+    return CoreGateway_PermitLeft(&s_coreActor.gateway, coreActorNowMs());
 }
 
 static void coreActorUnlock(uint32_t seconds)

@@ -8,8 +8,9 @@
  *
  */
 
-/* src/core/core_gateway: PUT /config's unlock and its end, and a sensor search's rounds, a new
-   one only when joining was closed, as deCONZ v2's searchNewSensors keeps what it found. */
+/* src/core/core_gateway: the joining window network 0 reports and the seconds it has left, PUT
+   /config's unlock and its end, and a sensor search's rounds, a new one only when joining was
+   closed, as deCONZ v2's searchNewSensors keeps what it found. */
 
 #include "harness.h"
 #include "dc_mem.h"
@@ -27,6 +28,21 @@ static void testUnlock(void)
           "unlocked for its seconds, across the clock's wrap");
     CoreGateway_Unlock(&s_gateway, 0, 0xfffff000u);
     CHECK(!CoreGateway_IsUnlocked(&s_gateway, 0xfffff000u), "0 locks it");
+}
+
+static void testPermit(void)
+{
+    Dc_memset(&s_gateway, 0, sizeof(s_gateway));
+    CHECK(CoreGateway_PermitLeft(&s_gateway, 0) == 0, "closed at the start");
+    CoreGateway_Permitted(&s_gateway, 60, 0xfffff000u);
+    CHECK(CoreGateway_PermitLeft(&s_gateway, 0xfffff000u) == 60 &&
+              CoreGateway_PermitLeft(&s_gateway, 0xfffff001u) == 60,
+          "open 60 s, a part of a second rounded up");
+    CHECK(CoreGateway_PermitLeft(&s_gateway, 0xfffff000u + 59000u) == 1,
+          "one second left after the millisecond clock wrapped");
+    CHECK(CoreGateway_PermitLeft(&s_gateway, 0xfffff000u + 60000u) == 0, "0 at its end");
+    CoreGateway_Permitted(&s_gateway, 0, 1000);
+    CHECK(CoreGateway_PermitLeft(&s_gateway, 1000) == 0, "0 seconds closes it");
 }
 
 static void testSearch(void)
@@ -48,6 +64,7 @@ static void testSearch(void)
 int main(void)
 {
     testUnlock();
+    testPermit();
     testSearch();
     return Harness_Finish("unit.core_gateway");
 }
