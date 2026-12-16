@@ -80,9 +80,9 @@ If the earliest deadline hasn't moved, the timer is left as it is. If no deadlin
 
 ### Saving
 
-Saving is done by `core_db_sync`, a module without a thread that the core actor calls. When the layers change a device, it marks the device as changed. It keeps at most one save job with the store, and submits the next once the store answers. A save job writes one `CoreDbRow`: a device's row and its items' rows, or one rule, schedule, resource link, alarm row, scene, group, coordinator pin, sensor delete or virtual sensor. Changed devices go first, then the other rows. Beside it, at most one device-delete job deletes a deleted device's rows, one device at a time.
+Saving is done by `core_db_sync`, a module without a thread that the core actor calls. When the layers change a device, it marks the device as changed; every other row is marked due by the module that owns it. It keeps at most one save job with the store, and submits the next once the store answers. A save job writes one `CoreDbRow`: a queued delete of a device's or a sensor's rows, a device's row and its items' rows, or one rule, schedule, resource link, alarm row, scene, group, coordinator pin or virtual sensor. A queued delete goes first; then a changed device and one of the other rows take turns. Nothing is written in a run whose load of zll.db failed.
 
-![A row of device slots, some marked changed, and below them one save job, highlighted, submitted to the store and answered; after the devices, the other rows, rule, schedule and the rest, one per save job. The point: only one save job is with the store at a time, the first changed row.](../images/core-save.png)
+![A row of device slots, some marked changed, and below them one save job, highlighted, submitted to the store and answered; below it the other rows, rule, schedule and the rest, one per save job, taking turns with the devices. The point: only one save job is with the store at a time.](../images/core-save.png)
 
 A save job writes at most `MODEL_DB_ITEMS_WRITE_MAX` items of a device. A device with more changed items stays marked, and its next save job writes the rest.
 

@@ -14,8 +14,6 @@
 #include "model_inner.h"
 #include "u_sstream_ex.h"
 
-
-
 uint32_t Model_IndexOf(const Model *model, const ModelDevice *device)
 {
     return (uint32_t)(device - model->devices);
@@ -32,6 +30,48 @@ ModelDevice *Model_ByIeee(Model *model, uint64_t ieee)
     }
 
     return 0;
+}
+
+int Model_IsPinInRange(int32_t x, int32_t y)
+{
+    if (x < -MODEL_DB_PIN_MAX || x > MODEL_DB_PIN_MAX)
+        return 0;
+
+    return y >= -MODEL_DB_PIN_MAX && y <= MODEL_DB_PIN_MAX;
+}
+
+void Model_PinDevice(ModelDevice *device, int isPinned, int32_t x, int32_t y)
+{
+    device->isPinned = isPinned != 0;
+    device->pinX = 0;
+    device->pinY = 0;
+
+    if (!isPinned)
+        return;
+
+    device->pinX = x;
+    device->pinY = y;
+}
+
+void Model_PinCoordinator(Model *model, uint64_t ieee, int isPinned, int32_t x, int32_t y)
+{
+    ModelCoordinatorPin *pin = &model->coordinatorPin;
+
+    Dc_memset(pin, 0, sizeof(*pin));
+    pin->ieee = ieee;
+    pin->isPinned = isPinned != 0;
+    pin->isSaveDue = 1;
+
+    if (!isPinned)
+        return;
+
+    pin->x = x;
+    pin->y = y;
+}
+
+void Model_CoordinatorPinSaved(Model *model)
+{
+    model->coordinatorPin.isSaveDue = 0;
 }
 
 ModelDevice *Model_ByAddress(Model *model, uint16_t networkAddress)

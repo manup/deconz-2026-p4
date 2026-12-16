@@ -154,6 +154,19 @@ ModelSceneLight *ModelScene_Light(ModelScene *scene, uint16_t lightId)
     return light;
 }
 
+ModelScene *ModelScenes_NextSaveDue(ModelScenes *scenes)
+{
+    uint32_t i;
+
+    for (i = 0; i < MODEL_SCENE_MAX; i++)
+    {
+        if (scenes->scenes[i].group != 0 && scenes->scenes[i].isSaveDue)
+            return &scenes->scenes[i];
+    }
+
+    return 0;
+}
+
 void ModelScenes_Saved(ModelScene *scene)
 {
     scene->isSaveDue = 0;

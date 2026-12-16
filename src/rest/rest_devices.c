@@ -156,9 +156,10 @@ uint64_t RestDevices_Placeable(const Model *model, DcStr uniqueId)
 void RestDevices_Position(const Model *model, uint64_t ieee, JsonWrite *out)
 {
     const ModelDevice *device = Model_DeviceOf(model, ieee);
-    int isPinned = ieee != 0 && model->pinnedCoordinator == ieee;
-    int32_t x = model->coordinatorPinX;
-    int32_t y = model->coordinatorPinY;
+    const ModelCoordinatorPin *pin = &model->coordinatorPin;
+    int isPinned = pin->isPinned && pin->ieee == ieee;
+    int32_t x = pin->x;
+    int32_t y = pin->y;
 
     if (device)
     {

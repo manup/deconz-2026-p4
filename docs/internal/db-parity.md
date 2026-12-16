@@ -12,6 +12,13 @@ The owner, 2026-11-23: "the dev_resource_items and resource_items tables should 
 further and are the more modern approach (this was previously somewhat in nodes, sensors
 tables)".
 
+## The load at the start
+
+| deCONZ v2 | p4 | Held by |
+| --- | --- | --- |
+| Not compared | A load the store refuses or that fails (zll.db not read) leaves the run without zll.db: no row is written or deleted, so none p4 could not read is overwritten, and alarm system 1 starts as new without its rows written (2026-12-17) | `unit.core_db_sync` load failed |
+| — | Rows changed while the load runs are written once it succeeded, never before | `unit.core_db_sync` before the load |
+
 ## A sub-device's items, written
 
 | deCONZ v2 | p4 | Held by |

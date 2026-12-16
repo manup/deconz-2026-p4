@@ -136,6 +136,41 @@ void Model_RestoreGroups(Model *model, const ModelGroup *groups, uint32_t count)
         (void)ModelGroups_Add(&model->groups, &groups[i]);
 }
 
+static void modelRestoreResourceLinks(Model *model, const ModelDbResourceLinks *loaded)
+{
+    uint32_t i;
+
+    ModelResourceLinks_HoldIds(&model->resourceLinks, &loaded->held);
+
+    for (i = 0; i < loaded->count; i++)
+        (void)ModelResourceLinks_Restore(&model->resourceLinks, loaded->ids[i],
+                                         DcStr_Make(loaded->pool + loaded->at[i], loaded->length[i]));
+}
+
+static void modelRestoreCoordinatorPin(Model *model, const ModelDbLoaded *loaded)
+{
+    ModelCoordinatorPin *pin = &model->coordinatorPin;
+
+    Dc_memset(pin, 0, sizeof(*pin));
+    pin->ieee = loaded->pinnedCoordinator;
+    pin->isPinned = loaded->pinnedCoordinator != 0;
+    pin->x = loaded->coordinatorPinX;
+    pin->y = loaded->coordinatorPinY;
+}
+
+void Model_RestoreDb(Model *model, const ModelDbLoaded *loaded)
+{
+    Model_RestoreGroups(model, loaded->groups, loaded->groupCount);
+    model->scenes = loaded->scenes;
+    Model_RestoreRestIds(model, &loaded->lights, &loaded->sensors);
+    Model_RestoreVirtuals(model, loaded->virtuals, loaded->virtualCount);
+    modelRestoreResourceLinks(model, &loaded->resourceLinks);
+    model->groups.allAddress = loaded->allGroup;
+    model->dbBridgeId = loaded->bridgeId;
+    modelRestoreCoordinatorPin(model, loaded);
+    Dc_memcpy(model->dbUuid, loaded->uuid, sizeof(model->dbUuid));
+}
+
 /* A virtual sensor's items of prefix ("state/", "config/") from a row's JSON object, an
    optional one made; null, a key of no item, or a value the item does not take skipped. */
 static void modelRestoreVirtualItems(Model *model, ModelVirtual *virtual, const char *json, const char *prefix)

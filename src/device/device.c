@@ -1302,3 +1302,12 @@ void Device_KnowAllNodes(Devices *devices)
 {
     devices->isNodesListed = 1;
 }
+
+void Device_RestoreDb(Devices *devices, const ModelDbLoaded *loaded, uint32_t nowMs)
+{
+    Device_Restore(devices, loaded->devices, loaded->count, nowMs);
+    Device_RestoreNodes(devices, loaded->nodes, loaded->nodeCount);
+
+    if (ModelDb_IsEveryNodeRead(loaded))
+        Device_KnowAllNodes(devices);
+}

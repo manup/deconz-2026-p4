@@ -95,7 +95,6 @@ typedef struct Core
     AlarmSystem alarm;
     CoreGateway gateway;
     CoreDbSync dbSync;
-    CoreDbAlarmRestored alarmRestored;      /* Core_Restore's report, for the caller to log after it */
     ApiWrite actionWrite;                   /* a rule's or a schedule's action while api_write makes it */
     ApiWriteSink writeSink;                 /* the core's write calls, context this Core */
     ApiWriteInputs inputs;                  /* what api_write reads, and writeSink */
@@ -123,14 +122,10 @@ void Core_OnPolled(Core *core, const NetPolled *polled);
 void Core_OnState(Core *core, const NetInfo *info);
 void Core_OnJoining(Core *core, const NetJoining *joining);
 
-/* Submits the load of zll.db (CoreDbSync_Load); the store's refusal when it took none, after which
-   the caller calls Core_Restore. */
-DcStatus Core_Load(Core *core);
-/* What the load read restored into the core, or without a load alarm system 1 started alone;
-   alarmRestored holds what the alarm system's restore reports. */
-void Core_Restore(Core *core);
-/* The store's answer to a job of the core's; after the load's, Core_Restore has run. */
-CoreDbSyncResult Core_OnJobDone(Core *core, uint16_t tag, DcStatus status);
+/* The store's refusal of the load restores at once, without zll.db, into *report. */
+DcStatus Core_Load(Core *core, CoreDbLoadReport *report);
+/* After the load's answer the restore has run, into *report. */
+CoreDbSyncResult Core_OnJobDone(Core *core, uint16_t tag, DcStatus status, CoreDbLoadReport *report);
 
 /* After each of the caller's messages: the device layer, groups, schedules, rules, the alarm system
    and the Daylight sensor turned at the clock set, as far as each is due. */
@@ -155,7 +150,7 @@ uint32_t Core_RequestCommands(Core *core, uint64_t ieee, uint32_t resource, cons
 DcStatus Core_Cancel(Core *core, uint32_t id);
 /* The device asked to leave and released, its rows deleted from zll.db in turn, and network 0 told
    to forget its link key; one the network alone knows only forgotten there. DC_ERR_NOT_FOUND for
-   an IEEE address neither knows, DC_ERR_NO_SPACE while CORE_DB_SYNC_DELETES_MAX deletes wait. */
+   an IEEE address neither knows, DC_ERR_NO_SPACE while CORE_DB_SYNC_QUEUED_DELETES_MAX deletes wait. */
 DcStatus Core_Delete(Core *core, uint64_t ieee);
 /* The device's place on the web app's map, or none, written with its next save; the coordinator's,
    by the network's own IEEE address, in its own row. DC_ERR_NOT_FOUND for no such device,

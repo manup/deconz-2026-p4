@@ -77,6 +77,7 @@ uint32_t ModelScenes_Ids(const ModelScenes *scenes, uint16_t group, uint8_t ids[
 uint8_t ModelScenes_FreeId(const ModelScenes *scenes, uint16_t group);
 
 /* The scene's row with the store: none due; a deleted one's entry free. */
+ModelScene *ModelScenes_NextSaveDue(ModelScenes *scenes);
 void ModelScenes_Saved(ModelScene *scene);
 
 /* The light of lightId taken out of every scene of the group; the count of scenes it was in. */

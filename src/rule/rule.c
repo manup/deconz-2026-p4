@@ -505,6 +505,19 @@ int Rules_Delete(Rules *rules, uint16_t id)
     return 1;
 }
 
+Rule *Rules_NextSaveDue(Rules *rules)
+{
+    uint32_t i;
+
+    for (i = 0; i < RULE_MAX; i++)
+    {
+        if (rules->entries[i].id != 0 && rules->entries[i].isSaveDue)
+            return &rules->entries[i];
+    }
+
+    return 0;
+}
+
 void Rules_Saved(Rules *rules, Rule *rule)
 {
     rule->isSaveDue = 0;
@@ -914,4 +927,22 @@ void Rules_ToDbRow(const Rules *rules, const Rule *rule, RuleDbRow *out)
     row->periodicMs = rule->periodicMs;
     row->actions = out->actions;
     row->conditions = out->conditions;
+}
+
+void Rules_RestoreDb(Rules *rules, const ModelDbRules *loaded)
+{
+    const ModelDbRule *row;
+    uint32_t i;
+
+    Rules_HoldIds(rules, &loaded->held);
+
+    for (i = 0; i < loaded->count; i++)
+    {
+        row = &loaded->rows[i];
+        (void)Rules_Restore(rules, row->id, DcStr_Bounded(row->name, sizeof(row->name)),
+                            DcStr_Bounded(row->created, sizeof(row->created)),
+                            DcStr_Bounded(row->status, sizeof(row->status)), row->periodicMs, row->timesTriggered,
+                            DcStr_Make(loaded->pool + row->conditionsAt, row->conditionsLength),
+                            DcStr_Make(loaded->pool + row->actionsAt, row->actionsLength));
+    }
 }

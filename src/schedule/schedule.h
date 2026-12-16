@@ -25,6 +25,7 @@
 #include "dc_str.h"
 #include "dc_text_pool.h"
 #include "dc_time.h"
+#include "model_db.h"
 
 #define SCHEDULE_MAX DC_SIZES_SCHEDULES
 #define SCHEDULE_POOL_BYTES DC_SIZES_SCHEDULE_TEXT_BYTES  /* every schedule's JSON */
@@ -156,6 +157,7 @@ int Schedules_Set(Schedules *schedules, uint16_t id, DcStr body, int64_t nowS, S
 /* DELETE /schedules/<id>: its row to be deleted. 0 for none. */
 int Schedules_Delete(Schedules *schedules, uint16_t id);
 
+Schedule *Schedules_NextSaveDue(Schedules *schedules);
 /* The schedule's row with the store: none due; a deleted one's entry free. */
 void Schedules_Saved(Schedules *schedules, Schedule *schedule);
 
@@ -165,6 +167,9 @@ int Schedules_Restore(Schedules *schedules, uint16_t id, DcStr json, int64_t now
 
 /* The ids rows hold not given in this run, whether their rows are taken back or not. */
 void Schedules_HoldIds(Schedules *schedules, const DcIdSet *ids);
+
+/* Every schedules row zll.db kept, its times from nowS. */
+void Schedules_RestoreDb(Schedules *schedules, const ModelDbSchedules *loaded, int64_t nowS);
 
 /* Each schedule due at nowS fired, one late missed. */
 void Schedules_Turn(Schedules *schedules, int64_t nowS);

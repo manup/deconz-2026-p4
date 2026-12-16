@@ -431,9 +431,8 @@ static void groupFound(Groups *groups, uint16_t address)
     U_sstream_put_ulonglong(&ss, address);
     (void)DC_TEXT_SET(made.name, DcStr_Make(name, U_sstream_pos(&ss)));
     (void)DC_TEXT_SET(made.type, DC_STR("LightGroup"));
-
-    if (ModelGroups_Add(&groups->model->groups, &made) && groups->sink.groupMade)
-        groups->sink.groupMade(groups->sink.context, address);
+    made.isSaveDue = 1;
+    (void)ModelGroups_Add(&groups->model->groups, &made);
 }
 
 /* A Get Group Membership Response: what the light has learnt, what it lost added again. */

@@ -100,13 +100,7 @@ static void coreLightGroupsChanged(void *context, uint16_t lightId)
         device = Model_DeviceOf(&core->model, light->ieee);
 
     if (device)
-        CoreDbSync_DeviceChanged(&core->dbSync, device);
-}
-
-/* group's: a group's row to write: one a light had and no row held, or one a client made or changed */
-static void coreGroupChanged(void *context, uint16_t address)
-{
-    CoreDbSync_GroupChanged(&((Core *)context)->dbSync, address);
+        CoreDbSync_MarkDeviceRowDue(&core->dbSync, device);
 }
 
 /* group's: a light read back after its group's action, its state items each read at its next visit */
@@ -277,7 +271,7 @@ static void coreOnDeviceEvent(void *context, const DeviceEvent *event)
     /* a sensor a client deleted alone comes back with a new id as its device announces again */
     if (event->device && event->type == DEVICE_EVENT_ANNOUNCED &&
         Model_UnhideSensors(&core->model, Model_ByIeee(&core->model, event->device->ieee)) > 0)
-        CoreDbSync_DeviceChanged(&core->dbSync, event->device);
+        CoreDbSync_MarkDeviceRowDue(&core->dbSync, event->device);
 
     if (event->device && (event->type == DEVICE_EVENT_INTERVIEWED || event->type == DEVICE_EVENT_BINDINGS_CHECKED))
         ZclServer_Enroll(&core->zclServer, event->device, core->clock.monotonicMs);
@@ -354,7 +348,7 @@ static uint16_t coreMakeGroup(void *context, DcStr name, DcStr type, DcStr class
     if (!ModelGroups_Add(&core->model.groups, &group))
         return 0;
 
-    CoreDbSync_GroupChanged(&core->dbSync, address);
+    ModelGroups_MarkSaveDue(&core->model.groups, address);
     return address;
 }
 
@@ -365,7 +359,7 @@ static int coreSetGroupText(void *context, uint16_t address, ModelGroupField fie
     if (!ModelGroups_SetText(&core->model.groups, address, field, text))
         return 0;
 
-    CoreDbSync_GroupChanged(&core->dbSync, address);
+    ModelGroups_MarkSaveDue(&core->model.groups, address);
     return 1;
 }
 
@@ -378,7 +372,7 @@ static int coreSetGroupHidden(void *context, uint16_t address, int isHidden)
         return 0;
 
     group->isHidden = (uint8_t)(isHidden != 0);
-    CoreDbSync_GroupChanged(&core->dbSync, address);
+    ModelGroups_MarkSaveDue(&core->model.groups, address);
     return 1;
 }
 
@@ -402,7 +396,7 @@ static DcStatus coreDeleteGroup(void *context, uint16_t address)
 
     Group_RemoveGroup(&core->groups, address);
     group->isDeleted = 1;
-    CoreDbSync_GroupChanged(&core->dbSync, address);
+    ModelGroups_MarkSaveDue(&core->model.groups, address);
     return DC_OK;
 }
 
@@ -721,7 +715,7 @@ void Core_Init(Core *core, const CoreSink *sink, DdfLoad *load, uint32_t ddfStat
     RuleSink ruleSink;
     AlarmSink alarmSink;
     CoreDbSyncCalls dbCalls;
-    CoreDbSources dbSources;
+    CoreDbOwners dbOwners;
 
     Dc_memset(core, 0, sizeof(*core));
     core->sink = *sink;
@@ -745,7 +739,6 @@ void Core_Init(Core *core, const CoreSink *sink, DdfLoad *load, uint32_t ddfStat
     groupSink.send = coreSendAnswer;
     groupSink.nextSequence = coreNextSequence;
     groupSink.lightChanged = coreLightGroupsChanged;
-    groupSink.groupMade = coreGroupChanged;
     groupSink.readBack = coreReadBack;
     groupSink.stateChanged = coreGroupStateChanged;
     groupSink.context = core;
@@ -783,12 +776,12 @@ void Core_Init(Core *core, const CoreSink *sink, DdfLoad *load, uint32_t ddfStat
     Device_SetCommands(&core->devices, generic);
     dbCalls.submit = coreSubmit;
     dbCalls.context = core;
-    dbSources.model = &core->model;
-    dbSources.devices = &core->devices;
-    dbSources.rules = &core->rules;
-    dbSources.schedules = &core->schedules;
-    dbSources.alarm = &core->alarm;
-    CoreDbSync_Init(&core->dbSync, &dbCalls, &dbSources);
+    dbOwners.model = &core->model;
+    dbOwners.devices = &core->devices;
+    dbOwners.rules = &core->rules;
+    dbOwners.schedules = &core->schedules;
+    dbOwners.alarm = &core->alarm;
+    CoreDbSync_Init(&core->dbSync, &dbCalls, &dbOwners);
 }
 
 void Core_SetClock(Core *core, const CoreClock *clock)
@@ -846,26 +839,33 @@ void Core_OnJoining(Core *core, const NetJoining *joining)
     CoreGateway_Permitted(&core->gateway, joining->seconds, core->clock.monotonicMs);
 }
 
-DcStatus Core_Load(Core *core)
+static void coreRestore(Core *core, CoreDbLoadReport *report)
 {
-    return CoreDbSync_Load(&core->dbSync);
+    uint32_t nowMs = core->clock.monotonicMs;
+
+    CoreDbSync_Restore(&core->dbSync, nowMs, coreWallS(core), report);
+    Alarm_Start(&core->alarm, report->alarmStart, nowMs);
+    report->alarmRowsNotRestored += core->alarm.stats.unreadable;
+    core->isRestored = 1;
+    CoreKeypad_ShowPanel(&core->devices, &core->alarm);
 }
 
-void Core_Restore(Core *core)
+DcStatus Core_Load(Core *core, CoreDbLoadReport *report)
 {
-    core->isRestored = CoreDbSync_Restore(&core->dbSync, core->clock.monotonicMs, &core->alarmRestored);
+    DcStatus status = CoreDbSync_Load(&core->dbSync);
 
-    /* each restored keypad shows the alarm system's panel status, as deCONZ v2 sets it at its start */
-    if (core->isRestored)
-        CoreKeypad_ShowPanel(&core->devices, &core->alarm);
+    if (status != DC_OK)
+        coreRestore(core, report);
+
+    return status;
 }
 
-CoreDbSyncResult Core_OnJobDone(Core *core, uint16_t tag, DcStatus status)
+CoreDbSyncResult Core_OnJobDone(Core *core, uint16_t tag, DcStatus status, CoreDbLoadReport *report)
 {
     CoreDbSyncResult result = CoreDbSync_OnJobDone(&core->dbSync, tag, status);
 
     if (result == CORE_DB_SYNC_LOADED || result == CORE_DB_SYNC_LOAD_FAILED)
-        Core_Restore(core);
+        coreRestore(core, report);
 
     return result;
 }
@@ -992,40 +992,19 @@ DcStatus Core_Pin(Core *core, uint64_t ieee, int isPinned, int32_t x, int32_t y)
     Model *model = &core->model;
     ModelDevice *device = Model_ByIeee(model, ieee);
 
-    if (!device && (ieee == 0 || ieee != model->coordinator))
-        return DC_ERR_NOT_FOUND;
-
-    if (isPinned && (x < -MODEL_DB_PIN_MAX || x > MODEL_DB_PIN_MAX || y < -MODEL_DB_PIN_MAX || y > MODEL_DB_PIN_MAX))
+    if (isPinned && !Model_IsPinInRange(x, y))
         return DC_ERR_INVALID;
 
-    /* the coordinator, no device of the model: its place kept apart, in its own row */
-    if (!device)
+    if (device)
     {
-        model->pinnedCoordinator = 0;
-        model->coordinatorPinX = 0;
-        model->coordinatorPinY = 0;
-
-        if (isPinned)
-        {
-            model->pinnedCoordinator = ieee;
-            model->coordinatorPinX = x;
-            model->coordinatorPinY = y;
-        }
-
-        CoreDbSync_CoordinatorPinChanged(&core->dbSync, ieee);
+        Model_PinDevice(device, isPinned, x, y);
+        CoreDbSync_MarkDeviceRowDue(&core->dbSync, device);
         return DC_OK;
     }
 
-    device->isPinned = isPinned != 0;
-    device->pinX = 0;
-    device->pinY = 0;
+    if (ieee == 0 || ieee != model->coordinator)
+        return DC_ERR_NOT_FOUND;
 
-    if (isPinned)
-    {
-        device->pinX = x;
-        device->pinY = y;
-    }
-
-    CoreDbSync_DeviceChanged(&core->dbSync, device);
+    Model_PinCoordinator(model, ieee, isPinned, x, y);
     return DC_OK;
 }

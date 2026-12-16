@@ -2,7 +2,7 @@
 <text class="f-title" x="24" y="34">SAVING, ONE AT A TIME</text>
 <text class="f-lead" x="24" y="54">core_db_sync submits one save job; once the store answers it, the next changed row goes</text>
 <text class="f-lab" x="24" y="94">the devices</text>
-<text class="f-sub" x="111.464" y="94">in slot order, each marked changed by the events about it</text>
+<text class="f-sub" x="111.464" y="94">in slot order from the last one saved, each marked changed by the events about it</text>
 <path class="f-rule" d="M24 101 L1048 101"/>
 <rect class="f-blk" x="24" y="112" width="112" height="58" rx="2"/>
 <text class="f-id" x="34" y="132">device A</text>
@@ -20,7 +20,7 @@
 <rect class="f-gap" x="936" y="112" width="112" height="58" rx="2"/>
 <rect class="f-amb" x="224" y="232" width="300" height="56" rx="2"/>
 <text class="f-aid" x="236" y="257">the save</text>
-<text class="f-asub" x="236" y="273">one device's rows, up to 64 items, with the store</text>
+<text class="f-asub" x="236" y="273">a device's rows, up to 64 items, or one other row</text>
 <rect class="f-tag" x="684" y="232" width="364" height="56" rx="2"/>
 <text class="f-id" x="696" y="257">store</text>
 <text class="f-sub" x="696" y="273">runs it on its thread</text>
@@ -29,9 +29,9 @@
 <text class="f-msg" x="534" y="242">Store_Submit</text>
 <text class="f-msg" x="534" y="290">STORE_M_JOB_DONE</text>
 <path class="f-out" d="M80 171 L80 260 L222 260" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="88" y="196">the first changed</text>
-<text class="f-lab" x="24" y="332">then the other rows</text>
-<text class="f-sub" x="169.256" y="332">one a save job, once no device is changed, in this order</text>
+<text class="f-sub" x="88" y="196">the next changed</text>
+<text class="f-lab" x="24" y="332">the other rows</text>
+<text class="f-sub" x="133.136" y="332">one a save job, in turn with a device's, the first due in this order</text>
 <path class="f-rule" d="M24 339 L1048 339"/>
 <rect class="f-blk" x="24" y="348" width="121" height="34" rx="2"/>
 <text class="f-id" x="84.5" y="369.5" text-anchor="middle">rule</text>
@@ -48,8 +48,8 @@
 <rect class="f-blk" x="798" y="348" width="121" height="34" rx="2"/>
 <text class="f-id" x="858.5" y="369.5" text-anchor="middle">coordinator</text>
 <rect class="f-blk" x="927" y="348" width="121" height="34" rx="2"/>
-<text class="f-id" x="987.5" y="369.5" text-anchor="middle">sensor</text>
-<text class="f-sub" x="24" y="408">At the stop every item is marked changed and a state item's store delay is skipped; the stop is reported once the last save is answered.</text>
+<text class="f-id" x="987.5" y="369.5" text-anchor="middle">virtual sensor</text>
+<text class="f-sub" x="24" y="408">A queued delete goes before both. At the stop every item is marked changed and a state item's store delay is skipped; the stop is reported once the last save is answered.</text>
 <g class="mo-core-save-still"><rect class="f-pass" x="84" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="106" y="158.5" text-anchor="middle">items</text></g>
 <g class="mo-core-save-still"></g>
 <g class="mo-core-save-still"><rect class="f-pass" x="294.571" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="316.571" y="158.5" text-anchor="middle">rows</text><rect class="f-pass" x="344.571" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="366.571" y="158.5" text-anchor="middle">items</text></g>
@@ -62,16 +62,16 @@
 <g class="mo-core-save mo-core-save-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-core-save mo-core-save-4"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-core-save mo-core-save-5"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-core-save mo-core-save-6"><rect class="f-now" x="294.571" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="316.571" y="158.5" text-anchor="middle">rows</text><rect class="f-now" x="344.571" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="366.571" y="158.5" text-anchor="middle">items</text></g>
-<g class="mo-core-save mo-core-save-7"><rect class="f-pass" x="605.143" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="627.143" y="158.5" text-anchor="middle">items</text></g>
+<g class="mo-core-save mo-core-save-6"><rect class="f-now" x="24" y="348" width="121" height="34" rx="2"/><text class="f-aid" x="84.5" y="369.5" text-anchor="middle">rule</text></g>
+<g class="mo-core-save mo-core-save-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-core-save mo-core-save-8"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-core-save mo-core-save-9"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-core-save mo-core-save-10"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-core-save mo-core-save-11"><rect class="f-now" x="605.143" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="627.143" y="158.5" text-anchor="middle">items</text></g>
+<g class="mo-core-save mo-core-save-9"><rect class="f-now" x="294.571" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="316.571" y="158.5" text-anchor="middle">rows</text><rect class="f-now" x="344.571" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="366.571" y="158.5" text-anchor="middle">items</text></g>
+<g class="mo-core-save mo-core-save-10"><rect class="f-pass" x="605.143" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="627.143" y="158.5" text-anchor="middle">items</text></g>
+<g class="mo-core-save mo-core-save-11"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-core-save mo-core-save-12"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-core-save mo-core-save-13"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-core-save mo-core-save-14"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-core-save mo-core-save-15"><rect class="f-now" x="24" y="348" width="121" height="34" rx="2"/><text class="f-aid" x="84.5" y="369.5" text-anchor="middle">rule</text></g>
+<g class="mo-core-save mo-core-save-14"><rect class="f-now" x="605.143" y="148" width="44" height="14" rx="3"/><text class="f-bit" style="fill: var(--on-amber)" x="627.143" y="158.5" text-anchor="middle">items</text></g>
+<g class="mo-core-save mo-core-save-15"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-core-save mo-core-save-16"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-core-save mo-core-save-17"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <rect class="f-pass" x="27" y="433" width="12" height="12" rx="2"/>
@@ -110,16 +110,16 @@ figure.diagram .mo-core-save-17 { animation-name: mo-core-save-17; }
 @keyframes mo-core-save-3 { 0.000% { opacity: 0; transform: translate(80px, 171px) } 4.333% { opacity: 0; transform: translate(80px, 171px) } 5.000% { opacity: 1; transform: translate(80px, 171px) } 6.926% { opacity: 1; transform: translate(80px, 260px) } 10.000% { opacity: 1; transform: translate(222px, 260px) } 10.667% { opacity: 0; transform: translate(222px, 260px) } 100.000% { opacity: 0; transform: translate(222px, 260px) } }
 @keyframes mo-core-save-4 { 0.000% { opacity: 0; transform: translate(525px, 248px) } 10.167% { opacity: 0; transform: translate(525px, 248px) } 10.833% { opacity: 1; transform: translate(525px, 248px) } 14.167% { opacity: 1; transform: translate(682px, 248px) } 14.833% { opacity: 0; transform: translate(682px, 248px) } 100.000% { opacity: 0; transform: translate(682px, 248px) } }
 @keyframes mo-core-save-5 { 0.000% { opacity: 0; transform: translate(683px, 272px) } 17.667% { opacity: 0; transform: translate(683px, 272px) } 18.333% { opacity: 1; transform: translate(683px, 272px) } 21.667% { opacity: 1; transform: translate(526px, 272px) } 22.333% { opacity: 0; transform: translate(526px, 272px) } 100.000% { opacity: 0; transform: translate(526px, 272px) } }
-@keyframes mo-core-save-6 { 0.000% { opacity: 0 } 23.333% { opacity: 0 } 23.334% { opacity: 1 } 30.000% { opacity: 1 } 30.001% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-core-save-7 { 0.000% { opacity: 0 } 23.333% { opacity: 0 } 23.334% { opacity: 1 } 43.333% { opacity: 1 } 43.334% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-core-save-8 { 0.000% { opacity: 0; transform: translate(340.571px, 171px) } 24.333% { opacity: 0; transform: translate(340.571px, 171px) } 25.000% { opacity: 1; transform: translate(340.571px, 171px) } 27.218% { opacity: 1; transform: translate(340.571px, 212px) } 29.026% { opacity: 1; transform: translate(374px, 212px) } 30.000% { opacity: 1; transform: translate(374px, 230px) } 30.667% { opacity: 0; transform: translate(374px, 230px) } 100.000% { opacity: 0; transform: translate(374px, 230px) } }
-@keyframes mo-core-save-9 { 0.000% { opacity: 0; transform: translate(525px, 248px) } 30.167% { opacity: 0; transform: translate(525px, 248px) } 30.833% { opacity: 1; transform: translate(525px, 248px) } 34.167% { opacity: 1; transform: translate(682px, 248px) } 34.833% { opacity: 0; transform: translate(682px, 248px) } 100.000% { opacity: 0; transform: translate(682px, 248px) } }
-@keyframes mo-core-save-10 { 0.000% { opacity: 0; transform: translate(683px, 272px) } 37.667% { opacity: 0; transform: translate(683px, 272px) } 38.333% { opacity: 1; transform: translate(683px, 272px) } 41.667% { opacity: 1; transform: translate(526px, 272px) } 42.333% { opacity: 0; transform: translate(526px, 272px) } 100.000% { opacity: 0; transform: translate(526px, 272px) } }
-@keyframes mo-core-save-11 { 0.000% { opacity: 0 } 43.333% { opacity: 0 } 43.334% { opacity: 1 } 50.000% { opacity: 1 } 50.001% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-core-save-12 { 0.000% { opacity: 0; transform: translate(601.143px, 171px) } 44.333% { opacity: 0; transform: translate(601.143px, 171px) } 45.000% { opacity: 1; transform: translate(601.143px, 171px) } 45.716% { opacity: 1; transform: translate(601.143px, 212px) } 49.685% { opacity: 1; transform: translate(374px, 212px) } 50.000% { opacity: 1; transform: translate(374px, 230px) } 50.667% { opacity: 0; transform: translate(374px, 230px) } 100.000% { opacity: 0; transform: translate(374px, 230px) } }
-@keyframes mo-core-save-13 { 0.000% { opacity: 0; transform: translate(525px, 248px) } 50.167% { opacity: 0; transform: translate(525px, 248px) } 50.833% { opacity: 1; transform: translate(525px, 248px) } 54.167% { opacity: 1; transform: translate(682px, 248px) } 54.833% { opacity: 0; transform: translate(682px, 248px) } 100.000% { opacity: 0; transform: translate(682px, 248px) } }
-@keyframes mo-core-save-14 { 0.000% { opacity: 0; transform: translate(683px, 272px) } 57.667% { opacity: 0; transform: translate(683px, 272px) } 58.333% { opacity: 1; transform: translate(683px, 272px) } 61.667% { opacity: 1; transform: translate(526px, 272px) } 62.333% { opacity: 0; transform: translate(526px, 272px) } 100.000% { opacity: 0; transform: translate(526px, 272px) } }
-@keyframes mo-core-save-15 { 0.000% { opacity: 0 } 62.583% { opacity: 0 } 64.083% { opacity: 1 } 75.917% { opacity: 1 } 77.417% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-core-save-16 { 0.000% { opacity: 0; transform: translate(525px, 248px) } 65.167% { opacity: 0; transform: translate(525px, 248px) } 65.833% { opacity: 1; transform: translate(525px, 248px) } 69.167% { opacity: 1; transform: translate(682px, 248px) } 69.833% { opacity: 0; transform: translate(682px, 248px) } 100.000% { opacity: 0; transform: translate(682px, 248px) } }
-@keyframes mo-core-save-17 { 0.000% { opacity: 0; transform: translate(683px, 272px) } 71.833% { opacity: 0; transform: translate(683px, 272px) } 72.500% { opacity: 1; transform: translate(683px, 272px) } 75.833% { opacity: 1; transform: translate(526px, 272px) } 76.500% { opacity: 0; transform: translate(526px, 272px) } 100.000% { opacity: 0; transform: translate(526px, 272px) } }</style>
+@keyframes mo-core-save-6 { 0.000% { opacity: 0 } 22.583% { opacity: 0 } 24.083% { opacity: 1 } 39.250% { opacity: 1 } 40.750% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-save-7 { 0.000% { opacity: 0; transform: translate(525px, 248px) } 25.167% { opacity: 0; transform: translate(525px, 248px) } 25.833% { opacity: 1; transform: translate(525px, 248px) } 29.167% { opacity: 1; transform: translate(682px, 248px) } 29.833% { opacity: 0; transform: translate(682px, 248px) } 100.000% { opacity: 0; transform: translate(682px, 248px) } }
+@keyframes mo-core-save-8 { 0.000% { opacity: 0; transform: translate(683px, 272px) } 31.833% { opacity: 0; transform: translate(683px, 272px) } 32.500% { opacity: 1; transform: translate(683px, 272px) } 35.833% { opacity: 1; transform: translate(526px, 272px) } 36.500% { opacity: 0; transform: translate(526px, 272px) } 100.000% { opacity: 0; transform: translate(526px, 272px) } }
+@keyframes mo-core-save-9 { 0.000% { opacity: 0 } 40.000% { opacity: 0 } 40.001% { opacity: 1 } 46.667% { opacity: 1 } 46.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-save-10 { 0.000% { opacity: 0 } 40.000% { opacity: 0 } 40.001% { opacity: 1 } 60.000% { opacity: 1 } 60.001% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-save-11 { 0.000% { opacity: 0; transform: translate(340.571px, 171px) } 41.000% { opacity: 0; transform: translate(340.571px, 171px) } 41.667% { opacity: 1; transform: translate(340.571px, 171px) } 43.885% { opacity: 1; transform: translate(340.571px, 212px) } 45.693% { opacity: 1; transform: translate(374px, 212px) } 46.667% { opacity: 1; transform: translate(374px, 230px) } 47.333% { opacity: 0; transform: translate(374px, 230px) } 100.000% { opacity: 0; transform: translate(374px, 230px) } }
+@keyframes mo-core-save-12 { 0.000% { opacity: 0; transform: translate(525px, 248px) } 46.833% { opacity: 0; transform: translate(525px, 248px) } 47.500% { opacity: 1; transform: translate(525px, 248px) } 50.833% { opacity: 1; transform: translate(682px, 248px) } 51.500% { opacity: 0; transform: translate(682px, 248px) } 100.000% { opacity: 0; transform: translate(682px, 248px) } }
+@keyframes mo-core-save-13 { 0.000% { opacity: 0; transform: translate(683px, 272px) } 54.333% { opacity: 0; transform: translate(683px, 272px) } 55.000% { opacity: 1; transform: translate(683px, 272px) } 58.333% { opacity: 1; transform: translate(526px, 272px) } 59.000% { opacity: 0; transform: translate(526px, 272px) } 100.000% { opacity: 0; transform: translate(526px, 272px) } }
+@keyframes mo-core-save-14 { 0.000% { opacity: 0 } 60.000% { opacity: 0 } 60.001% { opacity: 1 } 66.667% { opacity: 1 } 66.668% { opacity: 0 } 100.000% { opacity: 0 } }
+@keyframes mo-core-save-15 { 0.000% { opacity: 0; transform: translate(601.143px, 171px) } 61.000% { opacity: 0; transform: translate(601.143px, 171px) } 61.667% { opacity: 1; transform: translate(601.143px, 171px) } 62.383% { opacity: 1; transform: translate(601.143px, 212px) } 66.352% { opacity: 1; transform: translate(374px, 212px) } 66.667% { opacity: 1; transform: translate(374px, 230px) } 67.333% { opacity: 0; transform: translate(374px, 230px) } 100.000% { opacity: 0; transform: translate(374px, 230px) } }
+@keyframes mo-core-save-16 { 0.000% { opacity: 0; transform: translate(525px, 248px) } 66.833% { opacity: 0; transform: translate(525px, 248px) } 67.500% { opacity: 1; transform: translate(525px, 248px) } 70.833% { opacity: 1; transform: translate(682px, 248px) } 71.500% { opacity: 0; transform: translate(682px, 248px) } 100.000% { opacity: 0; transform: translate(682px, 248px) } }
+@keyframes mo-core-save-17 { 0.000% { opacity: 0; transform: translate(683px, 272px) } 74.333% { opacity: 0; transform: translate(683px, 272px) } 75.000% { opacity: 1; transform: translate(683px, 272px) } 78.333% { opacity: 1; transform: translate(526px, 272px) } 79.000% { opacity: 0; transform: translate(526px, 272px) } 100.000% { opacity: 0; transform: translate(526px, 272px) } }</style>
 </svg>

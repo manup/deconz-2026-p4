@@ -58,6 +58,7 @@ typedef struct ModelGroup
     uint8_t type[DC_TEXT_SIZE(MODEL_GROUP_TYPE_MAX)];   /* LightGroup, Room, Luminaire, Lightsource */
     uint8_t className[DC_TEXT_SIZE(MODEL_GROUP_TYPE_MAX)];   /* a Room's class: Living room, Other, … */
     uint8_t isHidden;
+    uint8_t isSaveDue;
     uint8_t lightSequence[DC_TEXT_SIZE(MODEL_GROUP_LIST_TEXT_MAX)];   /* Phoscon's lists */
     uint8_t multiDeviceIds[DC_TEXT_SIZE(MODEL_GROUP_LIST_TEXT_MAX)];
     uint8_t deviceMembership[DC_TEXT_SIZE(MODEL_GROUP_LIST_TEXT_MAX)];
@@ -97,6 +98,10 @@ uint16_t ModelGroups_FreeAddress(const ModelGroups *groups);
 
 /* field of the group of address set to text; 0 for none, or a text too long. */
 int ModelGroups_SetText(ModelGroups *groups, uint16_t address, ModelGroupField field, DcStr text);
+void ModelGroups_MarkSaveDue(ModelGroups *groups, uint16_t address);
+ModelGroup *ModelGroups_NextSaveDue(ModelGroups *groups);
+void ModelGroups_Saved(ModelGroup *group);
+
 /* A group read back from zll.db; 0 when there is no room. */
 int ModelGroups_Add(ModelGroups *groups, const ModelGroup *group);
 

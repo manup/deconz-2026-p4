@@ -223,6 +223,19 @@ int ModelResourceLinks_Delete(ModelResourceLinks *links, uint16_t id)
     return 1;
 }
 
+ModelResourceLink *ModelResourceLinks_NextSaveDue(ModelResourceLinks *links)
+{
+    uint32_t i;
+
+    for (i = 0; i < MODEL_RESOURCELINKS_MAX; i++)
+    {
+        if (links->entries[i].id != 0 && links->entries[i].isSaveDue)
+            return &links->entries[i];
+    }
+
+    return 0;
+}
+
 void ModelResourceLinks_Saved(ModelResourceLink *link)
 {
     link->isSaveDue = 0;

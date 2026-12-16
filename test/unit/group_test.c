@@ -28,7 +28,6 @@ static Groups s_groups;
 static NetDataRequest s_sent[12];
 static uint32_t s_sentCount;
 static uint32_t s_changed;
-static uint16_t s_made;
 
 static void testNoEvent(void *context, const ModelEvent *event)
 {
@@ -96,12 +95,6 @@ static void testStateChanged(void *context, uint16_t address, GroupStateItem ite
     s_stateToldCount++;
 }
 
-static void testMade(void *context, uint16_t address)
-{
-    (void)context;
-    s_made = address;
-}
-
 static ModelItemDef s_stateDefs[3];
 
 static ModelItemSpec s_ownSpecs[1];
@@ -160,7 +153,6 @@ static void testInit(int isHeard, const char *groups)
     sink.send = testSend;
     sink.nextSequence = testSequence;
     sink.lightChanged = testChanged;
-    sink.groupMade = testMade;
     sink.readBack = testReadBack;
     sink.stateChanged = testStateChanged;
     s_readBackCount = 0;
@@ -169,7 +161,6 @@ static void testInit(int isHeard, const char *groups)
     Group_Init(&s_groups, &s_model, &sink);
     s_sentCount = 0;
     s_changed = 0;
-    s_made = 0;
 }
 
 /* the light's answer: a Groups cluster command, server to client */
@@ -254,7 +245,8 @@ static void testMembership(void)
     CHECK(s_sentCount == 1 && s_sent[0].asdu[2] == 0x02 && s_sent[0].asdu[3] == 0x00,
           "a light heard lately: asked its membership first, of every group");
     CHECK(testAnswer(0x02, membership, sizeof(membership)) == ZCL_CODEC_TAKEN && testLight()->groupCount == 3 &&
-              s_groups.stats.learnt == 2 && s_made == 9 && ModelGroups_ByAddress(&s_model.groups, 9) &&
+              s_groups.stats.learnt == 2 && ModelGroups_ByAddress(&s_model.groups, 9) &&
+              ModelGroups_ByAddress(&s_model.groups, 9)->isSaveDue &&
               DcStr_EqualText(DC_TEXT_GET(ModelGroups_ByAddress(&s_model.groups, 9)->name), "Group 9"),
           "its answer: the groups it has learnt, one no row has made as deCONZ v2's Group 9");
     Group_Turn(&s_groups, 2000 + GROUP_PACE_MS);
@@ -501,7 +493,7 @@ static void testAllGroup(void)
     s_model.groups.allAddress = 0xfff0;
     Group_Turn(&s_groups, 2000);
     CHECK(testAnswer(0x02, membership, sizeof(membership)) == ZCL_CODEC_TAKEN && s_groups.stats.learnt == 0 &&
-              s_made == 0 && !ModelGroups_ByAddress(&s_model.groups, 0xfff0),
+              !ModelGroups_NextSaveDue(&s_model.groups) && !ModelGroups_ByAddress(&s_model.groups, 0xfff0),
           "the All group held: not learnt, no row made");
     Group_Turn(&s_groups, 2000 + GROUP_PACE_MS);
     CHECK(s_sentCount == 1, "the All group and a deleted group listed, not held: neither added again");
@@ -517,7 +509,8 @@ static void testAllGroupLeftAlone(void)
     testInit(1, "8");
     s_model.groups.allAddress = 0xfff0;
     Group_Turn(&s_groups, 2000);
-    CHECK(testAnswer(0x02, listed, sizeof(listed)) == ZCL_CODEC_TAKEN && s_groups.stats.learnt == 0 && s_made == 0 &&
+    CHECK(testAnswer(0x02, listed, sizeof(listed)) == ZCL_CODEC_TAKEN && s_groups.stats.learnt == 0 &&
+              !ModelGroups_NextSaveDue(&s_model.groups) &&
               testLight()->groupCount == 1 && testLight()->groups[0] == 8,
           "the All group listed by a light that does not hold it: not learnt");
 

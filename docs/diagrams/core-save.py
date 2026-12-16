@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Saving: core_db_sync submits one save job at a time, the first device due, then the rest.
+"""Saving: core_db_sync submits one save job at a time, a device's rows and another row in turn.
 
     python3 diagrams/core-save.py          # images/core-save.png
 Brief: core-save.brief.md
@@ -33,7 +33,7 @@ def itemsPerSave():
 # each device slot: (name, rows due, items due)
 SLOTS = [('A', False, True), ('B', False, False), ('C', True, True), ('D', False, False),
          ('E', False, True), ('', False, False), ('F', False, False), ('', False, False)]
-ROWS = ['rule', 'schedule', 'resource link', 'alarm', 'scene', 'group', 'coordinator', 'sensor']
+ROWS = ['rule', 'schedule', 'resource link', 'alarm', 'scene', 'group', 'coordinator', 'virtual sensor']
 SW, SH = 112, 58
 
 
@@ -44,7 +44,7 @@ def build():
     n = len(SLOTS)
     gap = (W - 2 * MX - n * SW) / float(n - 1)
     xs = [MX + i * (SW + gap) for i in range(n)]
-    f.group(MX, top - 14, W - 2 * MX, 'the devices', 'in slot order, each marked changed by the events about it')
+    f.group(MX, top - 14, W - 2 * MX, 'the devices', 'in slot order from the last one saved, each marked changed by the events about it')
 
     def due(i, rows, items, lit=False):
         x, y = xs[i], top + 4
@@ -66,7 +66,7 @@ def build():
     # the save, the store, the answer
     ly0 = top + SH + 66
     lx, lw = MX + 200, 300
-    f.block(lx, ly0, lw, 56, 'the save', "one device's rows, up to %d items, with the store" % itemsPerSave(), 'amb')
+    f.block(lx, ly0, lw, 56, 'the save', "a device's rows, up to %d items, or one other row" % itemsPerSave(), 'amb')
     stx = lx + lw + 160
     stw = W - MX - stx
     f.block(stx, ly0, stw, 56, 'store', 'runs it on its thread', 'tag')
@@ -78,24 +78,24 @@ def build():
     f.text(lx + lw + 10, ly0 + 58, 'STORE_M_JOB_DONE', 'f-msg')
     pick = [(xs[0] + SW / 2.0, top + SH + 5), (xs[0] + SW / 2.0, ly0 + 28), (lx - 2, ly0 + 28)]
     f.arrow(pick)
-    f.text(xs[0] + SW / 2.0 + S2, top + SH + 30, 'the first changed', 'f-sub')
+    f.text(xs[0] + SW / 2.0 + S2, top + SH + 30, 'the next changed', 'f-sub')
 
-    # once no device is due: the other rows, one a save
+    # the other rows, one a save, in turn with the devices
     ry = ly0 + 56 + 58
-    f.group(MX, ry - 14, W - 2 * MX, 'then the other rows', 'one a save job, once no device is changed, in this order')
+    f.group(MX, ry - 14, W - 2 * MX, 'the other rows', 'one a save job, in turn with a device\'s, the first due in this order')
     rn = len(ROWS)
     rw = (W - 2 * MX - (rn - 1) * 8) / float(rn)
     rxs = [MX + i * (rw + 8) for i in range(rn)]
     for x, name in zip(rxs, ROWS):
         f.block(x, ry + 2, rw, 34, name, None, 'blk', center=True)
-    f.text(MX, ry + 62, 'At the stop every item is marked changed and a state item\'s store delay is skipped; the stop is reported once the '
-           'last save is answered.', 'f-sub')
+    f.text(MX, ry + 62, 'A queued delete goes before both. At the stop every item is marked changed and a state item\'s store delay is '
+           'skipped; the stop is reported once the last save is answered.', 'f-sub')
 
     m = motion.Motion(f, 'core-save', period=12)
     for i, (name, rows, items) in enumerate(SLOTS):
         if name:
             m.still(due(i, rows, items))
-    # the played run: A, then C, then E, then a rule's row
+    # the played run: A, a rule's row, C, then E
     order = [i for i, s in enumerate(SLOTS) if s[1] or s[2]]
     t = 0.4
     cleared = set()
@@ -113,11 +113,13 @@ def build():
         m.travel(back, t + 1.8, t + 2.2)
         cleared.add(i)
         t += 2.4
-    # no device due: a rule's row
-    m.at(t, t + 1.6, motion.rect(rxs[0], ry + 2, rw, 34, 'f-now') +
-         motion.text(rxs[0] + rw / 2.0, ry + 23.5, ROWS[0], 'f-aid', 'middle'))
-    m.travel(lend, t + 0.3, t + 0.7)
-    m.travel(back, t + 1.1, t + 1.5)
+        if step == 0:
+            # a device's save answered: a rule's row next
+            m.at(t, t + 2.0, motion.rect(rxs[0], ry + 2, rw, 34, 'f-now') +
+                 motion.text(rxs[0] + rw / 2.0, ry + 23.5, ROWS[0], 'f-aid', 'middle'))
+            m.travel(lend, t + 0.3, t + 0.7)
+            m.travel(back, t + 1.1, t + 1.5)
+            t += 2.0
 
     lg = f.legend(ry + 96, [('pass', 'changed: its row, its items'), ('amb', 'the save job, with the store until answered'),
                             ('back', 'its answer')])

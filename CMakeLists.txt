@@ -197,12 +197,12 @@ deconz_target_rules(deconz_rule)
 
 add_library(deconz_schedule STATIC src/schedule/schedule.c)
 target_include_directories(deconz_schedule PUBLIC src/schedule)
-target_link_libraries(deconz_schedule PUBLIC deconz_json deconz_base)
+target_link_libraries(deconz_schedule PUBLIC deconz_model deconz_json deconz_base)
 deconz_target_rules(deconz_schedule)
 
 add_library(deconz_alarm STATIC src/alarm/alarm.c)
 target_include_directories(deconz_alarm PUBLIC src/alarm)
-target_link_libraries(deconz_alarm PUBLIC deconz_zcl deconz_base)
+target_link_libraries(deconz_alarm PUBLIC deconz_model deconz_zcl deconz_base)
 deconz_target_rules(deconz_alarm)
 
 add_library(deconz_group STATIC src/group/group.c)

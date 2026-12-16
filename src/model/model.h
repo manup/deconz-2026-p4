@@ -231,6 +231,15 @@ typedef struct ModelStats
     uint32_t defaultNotSent;        /* one due to a sender the model does not know, which has no slot to send from */
 } ModelStats;
 
+typedef struct ModelCoordinatorPin
+{
+    uint64_t ieee;
+    uint8_t isPinned;
+    uint8_t isSaveDue;
+    int32_t x;
+    int32_t y;
+} ModelCoordinatorPin;
+
 typedef struct Model
 {
     ModelSink sink;
@@ -238,10 +247,7 @@ typedef struct Model
     ModelNames names;
     uint64_t coordinator;           /* the network's own IEEE address, once it is up; 0 before */
     uint64_t dbBridgeId;            /* deCONZ v2's bridge id kept in zll.db; 0: none */
-    uint64_t pinnedCoordinator;     /* the coordinator put on the web app's map by its user, at the
-                                       place below; 0: none */
-    int32_t coordinatorPinX;        /* in the map's units */
-    int32_t coordinatorPinY;
+    ModelCoordinatorPin coordinatorPin;
     char dbUuid[MODEL_UUID_SIZE]; /* deCONZ v2's gateway uuid kept in zll.db; empty: none */
     uint32_t defCount;
     ModelItemDef defs[MODEL_ITEM_DEF_MAX];
@@ -284,9 +290,17 @@ typedef struct ModelItemsDue
 uint32_t Model_CopyItemsDue(Model *model, const ModelDevice *device, int isFlush, ModelDbItems *out, ModelItemsDue *due);
 void Model_ItemsStored(Model *model, const ModelDbItems *rows, const ModelItemsDue *due);
 
+int Model_IsPinInRange(int32_t x, int32_t y);
+void Model_PinDevice(ModelDevice *device, int isPinned, int32_t x, int32_t y);
+void Model_PinCoordinator(Model *model, uint64_t ieee, int isPinned, int32_t x, int32_t y);
+void Model_CoordinatorPinSaved(Model *model);
+
+/* What zll.db kept of the model: groups, scenes, REST ids, virtual sensors, resource links,
+   config2 and the coordinator's pin; before the devices are restored. */
+void Model_RestoreDb(Model *model, const ModelDbLoaded *loaded);
+
 /* The device's own cascaded items an earlier run kept, before its resources are made. */
 void Model_RestoreOwn(Model *model, ModelDevice *device, const ModelDbDevice *kept);
-/* The groups zll.db kept, before the devices are restored. */
 void Model_RestoreGroups(Model *model, const ModelGroup *groups, uint32_t count);
 /* The virtual sensors zll.db kept, after Model_RestoreRestIds: each of a type the model knows
    made at its id, its items from its row's JSON; one of a type not known counted. */

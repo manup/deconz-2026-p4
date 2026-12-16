@@ -80,6 +80,8 @@ ModelItem *ModelVirtuals_Item(ModelVirtuals *virtuals, ModelVirtual *virtual, Dc
 
 /* The virtual sensor of id, or of uniqueid in either case; 0 for none. */
 ModelVirtual *ModelVirtuals_ById(ModelVirtuals *virtuals, uint16_t id);
+ModelVirtual *ModelVirtuals_NextSaveDue(ModelVirtuals *virtuals);
+void ModelVirtuals_Saved(ModelVirtual *virtual);
 const ModelVirtual *ModelVirtuals_ByIdConst(const ModelVirtuals *virtuals, uint16_t id);
 const ModelVirtual *ModelVirtuals_ByUniqueId(const ModelVirtuals *virtuals, DcStr uniqueId);
 

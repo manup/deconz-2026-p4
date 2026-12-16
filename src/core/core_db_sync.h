@@ -11,13 +11,8 @@
 #ifndef CORE_DB_SYNC_H
 #define CORE_DB_SYNC_H
 
-/* The core's reads and writes of zll.db. At the start it submits ModelDb_Read as a store job and
-   copies the result into the model, the device layer, the rules, the schedules and the alarm
-   system. While running it marks which rows changed and keeps at most one save job (writing
-   saveRow) and one device-delete job (deleting deviceDeletes[0]'s rows) with the store. The store
-   thread writes loaded and reads saveRow and deviceDeletes[0] until it answers STORE_M_JOB_DONE;
-   none of them is touched before. The tables in CoreDbSources are the caller's; store jobs go
-   through calls.submit, so a unit test drives it without the store thread. */
+/* The store thread writes loaded and reads saveRow from a job's submit until its STORE_M_JOB_DONE;
+   neither is touched in between. */
 
 #include <stdint.h>
 #include "store.h"
@@ -29,33 +24,40 @@
 
 #define CORE_DB_SYNC_TAG_LOAD 1
 #define CORE_DB_SYNC_TAG_SAVE 2
-#define CORE_DB_SYNC_TAG_DEVICE_DELETE 3
-#define CORE_DB_SYNC_DELETES_MAX 8          /* entries of sensorDeletes and of deviceDeletes */
+#define CORE_DB_SYNC_QUEUED_DELETES_MAX 8
+
+typedef enum CoreDbLoad
+{
+    CORE_DB_LOAD_NOT_SUBMITTED = 0,
+    CORE_DB_LOAD_LOADING,
+    CORE_DB_LOAD_LOADED,
+    CORE_DB_LOAD_FAILED
+} CoreDbLoad;
 
 typedef enum CoreDbRowKind
 {
     CORE_DB_ROW_NONE = 0,
-    CORE_DB_ROW_DEVICE = 1,                 /* its devices row and the rows of its items */
-    CORE_DB_ROW_RULE = 2,
-    CORE_DB_ROW_SCHEDULE = 3,
-    CORE_DB_ROW_RESOURCE_LINK = 4,
-    CORE_DB_ROW_ALARM = 5,
-    CORE_DB_ROW_SCENE = 6,
-    CORE_DB_ROW_GROUP = 7,
-    CORE_DB_ROW_COORDINATOR_PIN = 8,
-    CORE_DB_ROW_SENSOR_DELETE = 9,          /* the sensors row of a sensor a client deleted */
-    CORE_DB_ROW_VIRTUAL = 10
+    CORE_DB_ROW_DEVICE_DELETE,
+    CORE_DB_ROW_SENSOR_DELETE,
+    CORE_DB_ROW_DEVICE_AND_ITEMS,
+    CORE_DB_ROW_RULE,
+    CORE_DB_ROW_SCHEDULE,
+    CORE_DB_ROW_RESOURCE_LINK,
+    CORE_DB_ROW_ALARM,
+    CORE_DB_ROW_SCENE,
+    CORE_DB_ROW_GROUP,
+    CORE_DB_ROW_COORDINATOR_PIN,
+    CORE_DB_ROW_VIRTUAL_SENSOR
 } CoreDbRowKind;
 
 typedef struct CoreDbDeviceRows
 {
-    int hasDevice;                          /* 0: only the items' rows are written */
+    int hasDeviceRow;
     ModelDbDevice device;
     ModelDbItems items;
     ModelItemsDue due;
 } CoreDbDeviceRows;
 
-/* a row of schedules or of resourcelinks: its JSON text, or its delete */
 typedef struct CoreDbJsonRow
 {
     uint16_t id;
@@ -64,47 +66,33 @@ typedef struct CoreDbJsonRow
     char text[MODEL_RESOURCELINK_TEXT_MAX];
 } CoreDbJsonRow;
 
-typedef struct CoreDbAlarmRow
-{
-    AlarmRow alarm;
-    ModelDbAlarmRow row;                    /* its text pointers point into alarm */
-} CoreDbAlarmRow;
-
-typedef struct CoreDbPinRow
-{
-    uint64_t ieee;                          /* the coordinator's IEEE address */
-    uint8_t isPinned;
-    int32_t x;
-    int32_t y;
-} CoreDbPinRow;
-
 typedef struct CoreDbRow
 {
     CoreDbRowKind kind;
     union
     {
+        uint64_t deviceDeleteIeee;
+        uint16_t sensorDeleteId;
         CoreDbDeviceRows device;
         RuleDbRow rule;
-        CoreDbJsonRow json;                 /* CORE_DB_ROW_SCHEDULE, CORE_DB_ROW_RESOURCE_LINK */
-        CoreDbAlarmRow alarm;
+        CoreDbJsonRow schedule;
+        CoreDbJsonRow resourceLink;
+        AlarmRow alarm;
         ModelScene scene;
         ModelGroup group;
-        CoreDbPinRow pin;
-        uint16_t sensorId;
-        ModelDbVirtualWrite virtual;
+        ModelCoordinatorPin coordinatorPin;
+        ModelDbVirtualWrite virtualSensor;
     } as;
 } CoreDbRow;
 
-/* The caller's model, devices, rules, schedules and alarm system: the restore writes into them,
-   the saves copy rows from them; they outlive the CoreDbSync. */
-typedef struct CoreDbSources
+typedef struct CoreDbOwners
 {
     Model *model;
     Devices *devices;
     Rules *rules;
     Schedules *schedules;
     AlarmSystem *alarm;
-} CoreDbSources;
+} CoreDbOwners;
 
 typedef struct CoreDbSyncCalls
 {
@@ -114,100 +102,83 @@ typedef struct CoreDbSyncCalls
 
 typedef enum CoreDbSyncResult
 {
-    CORE_DB_SYNC_NOTHING = 0,               /* the answer matches no job this CoreDbSync has with the store */
-    CORE_DB_SYNC_LOADED = 1,                /* loaded holds zll.db's rows: call CoreDbSync_Restore */
-    CORE_DB_SYNC_LOAD_FAILED = 2,           /* call CoreDbSync_Restore: it only starts the alarm system */
-    CORE_DB_SYNC_SAVED = 3,
-    CORE_DB_SYNC_SAVE_FAILED = 4,           /* the row is not submitted again until it changes again */
-    CORE_DB_SYNC_DELETED = 5,
-    CORE_DB_SYNC_DELETE_FAILED = 6
+    CORE_DB_SYNC_NOT_ITS_JOB = 0,
+    CORE_DB_SYNC_LOADED,
+    CORE_DB_SYNC_LOAD_FAILED,
+    CORE_DB_SYNC_SAVED,
+    CORE_DB_SYNC_SAVE_FAILED,
+    CORE_DB_SYNC_DELETE_FAILED
 } CoreDbSyncResult;
 
 typedef struct CoreDbSyncStats
 {
     uint32_t saves;
     uint32_t savesFailed;
+    uint32_t submitsRefused;
+    uint32_t answersNotItsJob;
 } CoreDbSyncStats;
 
-/* What the alarm system's restore reports, for the caller to log. */
-typedef struct CoreDbAlarmRestored
+typedef struct CoreDbLoadReport
 {
-    AlarmStart start;
-    uint32_t unrestored;                    /* alarm rows ModelDb_Read dropped or Alarm_Restore* refused */
-} CoreDbAlarmRestored;
+    CoreDbLoad load;
+    AlarmStart alarmStart;
+    uint32_t devices;
+    uint32_t devicesToInterview;
+    int isEveryNodeKnown;
+    uint32_t groups;
+    uint32_t nodes;
+    uint32_t unreadable;
+    uint32_t noRoom;
+    uint32_t rulesNotRestored;
+    uint32_t schedulesNotRestored;
+    uint32_t alarmRowsNotRestored;
+} CoreDbLoadReport;
 
 typedef struct CoreDbSync
 {
     CoreDbSyncCalls calls;
-    CoreDbSources sources;
+    CoreDbOwners owners;
+    CoreDbLoad load;
     StoreJob loadJob;
-    ModelDbLoaded loaded;                   /* the store thread writes it while isLoading */
-    int isLoading;
-    int isLoaded;                           /* ModelDb_Read answered DC_OK */
-    int canWrite;                           /* the store accepted the load job: saves are submitted in this run */
-    int isFlushing;
+    ModelDbLoaded loaded;
     StoreJob saveJob;
-    int isSaving;                           /* the store thread reads saveRow */
+    int isSaving;
+    int isFlushing;
+    int isDeviceTurn;
+    uint32_t nextDeviceIndex;
     CoreDbRow saveRow;
-    StoreJob deviceDeleteJob;
-    int isDeviceDeleting;                   /* the store thread deletes deviceDeletes[0]'s rows */
     uint32_t deviceDeleteCount;
-    uint64_t deviceDeletes[CORE_DB_SYNC_DELETES_MAX];
+    uint64_t deviceDeletes[CORE_DB_SYNC_QUEUED_DELETES_MAX];
     uint32_t sensorDeleteCount;
-    uint16_t sensorDeletes[CORE_DB_SYNC_DELETES_MAX];   /* REST sensor ids, oldest first */
-    uint8_t isDeviceChanged[MODEL_DEVICE_MAX];  /* by the model's device index: its devices row */
-    uint8_t isItemsChanged[MODEL_DEVICE_MAX];   /* by the model's device index: one of its items */
-    uint8_t isGroupChanged[MODEL_GROUP_MAX];    /* by index in the model's groups */
-    uint64_t coordinatorPinChanged;         /* the coordinator whose map position changed; 0: none */
+    uint16_t sensorDeletes[CORE_DB_SYNC_QUEUED_DELETES_MAX];
+    uint8_t isDeviceRowDue[MODEL_DEVICE_MAX];
+    uint8_t isItemRowsDue[MODEL_DEVICE_MAX];
     CoreDbSyncStats stats;
 } CoreDbSync;
 
-void CoreDbSync_Init(CoreDbSync *sync, const CoreDbSyncCalls *calls, const CoreDbSources *sources);
+void CoreDbSync_Init(CoreDbSync *sync, const CoreDbSyncCalls *calls, const CoreDbOwners *owners);
 
-/* Submits ModelDb_Read; CoreDbSync_OnJobDone then answers CORE_DB_SYNC_LOADED or
-   CORE_DB_SYNC_LOAD_FAILED. When the store refuses the job, its status is returned and no row
-   is written in this run. */
 DcStatus CoreDbSync_Load(CoreDbSync *sync);
 
-/* After CORE_DB_SYNC_LOADED: copies loaded into the model's groups, scenes, REST ids, virtual
-   sensors, resource links and its fields of config2 and the coordinator pin, into the schedules,
-   the rules (after the REST ids, which their conditions by uniqueid look up) and the alarm system,
-   which it starts, and last into the device layer's devices and node list, which look up the
-   groups and REST ids restored before them; 1. Without a successful load it only starts the
-   alarm system, as ALARM_START_NO_DB; 0. */
-int CoreDbSync_Restore(CoreDbSync *sync, uint32_t nowMs, CoreDbAlarmRestored *alarm);
+/* After the load's answer, or the store's refusal of it: each owner restores its rows, groups and
+   REST ids before the rules, which look them up, and the devices last. loaded is cleared then. */
+void CoreDbSync_Restore(CoreDbSync *sync, uint32_t nowMs, int64_t wallS, CoreDbLoadReport *report);
 
-/* Marks a device's devices row or item rows as changed, from the events that change them.
-   MODEL_EVENT_DELETED marks nothing. */
 void CoreDbSync_OnModelEvent(CoreDbSync *sync, const ModelEvent *event);
 void CoreDbSync_OnDeviceEvent(CoreDbSync *sync, const DeviceEvent *event);
+void CoreDbSync_MarkDeviceRowDue(CoreDbSync *sync, const ModelDevice *device);
 
-/* Marks a device's devices row as changed, for a change no event reports. */
-void CoreDbSync_DeviceChanged(CoreDbSync *sync, const ModelDevice *device);
-void CoreDbSync_GroupChanged(CoreDbSync *sync, uint16_t address);
-/* Marks the coordinator's map position as changed; it is stored in a row of its own. */
-void CoreDbSync_CoordinatorPinChanged(CoreDbSync *sync, uint64_t ieee);
-
-/* 1 while sensorDeletes, or deviceDeletes, has a free entry. */
 int CoreDbSync_CanDeleteSensor(const CoreDbSync *sync);
 int CoreDbSync_CanDeleteDevice(const CoreDbSync *sync);
-/* Queues the deletion of the sensors row of id; DC_ERR_NO_SPACE when sensorDeletes is full. */
 DcStatus CoreDbSync_DeleteSensor(CoreDbSync *sync, uint16_t id);
-/* Queues the deletion of every row of the device and unmarks its changes;
-   DC_ERR_NO_SPACE when deviceDeletes is full. */
 DcStatus CoreDbSync_DeleteDevice(CoreDbSync *sync, const ModelDevice *device);
 
-/* Submits the next queued device delete, unless one is with the store, and the next changed row
-   into saveRow, unless a save is with the store. A changed device goes first, then a rule, a
-   schedule, a resource link, the alarm system, a scene, a group, the coordinator's map position,
-   a queued sensor delete, a virtual sensor. DC_ERR_NO_SPACE when the store refused the job; the
-   row stays marked and is submitted on a later call. */
+/* Submits the next due row once the load succeeded and no save is with the store: a queued
+   delete first, then a device's rows and another owner's row in turn. */
 DcStatus CoreDbSync_Next(CoreDbSync *sync);
 
-/* For the stop: marks every device's items as changed, and from now on writes a state/ item
-   without waiting for its store delay. */
+/* For the stop: every device's items due, a state/ item without waiting for its store delay. */
 void CoreDbSync_Flush(CoreDbSync *sync);
-/* 1 after CoreDbSync_Flush once no save job is with the store. */
 int CoreDbSync_IsFlushed(const CoreDbSync *sync);
 
 CoreDbSyncResult CoreDbSync_OnJobDone(CoreDbSync *sync, uint16_t tag, DcStatus status);

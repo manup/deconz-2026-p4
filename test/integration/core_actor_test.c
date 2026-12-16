@@ -502,11 +502,12 @@ int main(int argc, char **argv)
     CHECK(s_test.leftClosed == 0, "and closed when the network tells it closed");
 
     if (isSecond)
-        CHECK(model->pinnedCoordinator == TEST_COORDINATOR_IEEE && model->coordinatorPinX == TEST_PIN_X &&
-                  model->coordinatorPinY == TEST_PIN_Y,
+        CHECK(model->coordinatorPin.isPinned && model->coordinatorPin.ieee == TEST_COORDINATOR_IEEE &&
+                  model->coordinatorPin.x == TEST_PIN_X && model->coordinatorPin.y == TEST_PIN_Y,
               "the coordinator's place, kept by the first run, read back");
     else
-        CHECK(s_test.pinned == DC_OK && model->pinnedCoordinator == TEST_COORDINATOR_IEEE,
+        CHECK(s_test.pinned == DC_OK && model->coordinatorPin.isPinned &&
+                  model->coordinatorPin.ieee == TEST_COORDINATOR_IEEE,
               "the coordinator, no device of the model, put on the map by its address");
 
     testKept(argv[2]);

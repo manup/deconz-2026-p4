@@ -1289,3 +1289,11 @@ DcStatus ModelDb_WriteCoordinatorPin(SqlDb *db, uint64_t ieee, int isPinned, int
 
     return status;
 }
+
+int ModelDb_IsEveryNodeRead(const ModelDbLoaded *loaded)
+{
+    if (loaded->dropped != 0 || loaded->unreadable != 0)
+        return 0;
+
+    return loaded->nodesDropped == 0;
+}

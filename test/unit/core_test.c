@@ -10,8 +10,8 @@
 
 /* src/core/core: the Core driven without threads, its clock set by hand and its sink the suite's.
    A joined device is sent ZDP_NODE_DESC_REQ through CoreSink.send; zll.db's load goes out through
-   CoreSink.submit, its answer restores the core, a refused one starts the alarm system as
-   ALARM_START_NO_DB; a group made through the core's write sink is submitted by Core_SaveNext;
+   CoreSink.submit, its answer restores the core, a refused one restores it without zll.db, the
+   alarm system as ALARM_START_NO_DB; a group made through the core's write sink is submitted by Core_SaveNext;
    permit join is refused while the network is lost; a delete is told through CoreSink.deleting
    and CoreSink.forget; a client's arm with a code the system lacks is told through
    CoreSink.refused; the flush at the stop ends once the last save is answered. */
@@ -193,8 +193,10 @@ static void testInit(void)
 /* the load submitted and answered DC_OK with nothing in it; submits reset to 0 */
 static void testLoaded(void)
 {
-    (void)Core_Load(&s_test.core);
-    (void)Core_OnJobDone(&s_test.core, CORE_DB_SYNC_TAG_LOAD, DC_OK);
+    CoreDbLoadReport report;
+
+    (void)Core_Load(&s_test.core, &report);
+    (void)Core_OnJobDone(&s_test.core, CORE_DB_SYNC_TAG_LOAD, DC_OK, &report);
     s_test.submits = 0;
 }
 
@@ -224,14 +226,15 @@ static void testJoinAsks(void)
 
 static void testLoadAndDaylight(void)
 {
+    CoreDbLoadReport report;
     uint32_t atMs;
 
     testInit();
-    CHECK(Core_Load(&s_test.core) == DC_OK && s_test.submits == 1 && s_test.tags[0] == CORE_DB_SYNC_TAG_LOAD,
+    CHECK(Core_Load(&s_test.core, &report) == DC_OK && s_test.submits == 1 && s_test.tags[0] == CORE_DB_SYNC_TAG_LOAD,
           "Core_Load submits the load job through CoreSink.submit");
     CHECK(!s_test.core.isRestored, "nothing restored before its answer");
-    CHECK(Core_OnJobDone(&s_test.core, CORE_DB_SYNC_TAG_LOAD, DC_OK) == CORE_DB_SYNC_LOADED &&
-              s_test.core.isRestored && s_test.core.alarm.isStarted,
+    CHECK(Core_OnJobDone(&s_test.core, CORE_DB_SYNC_TAG_LOAD, DC_OK, &report) == CORE_DB_SYNC_LOADED &&
+              s_test.core.isRestored && s_test.core.alarm.isStarted && report.load == CORE_DB_LOAD_LOADED,
           "its answer restores the core and starts the alarm system");
     CHECK(Core_NextDeadline(&s_test.core, &atMs) && (int32_t)(atMs - 1000u) <= 0,
           "the Daylight sensor's deadline is due at once after the restore");
@@ -242,12 +245,13 @@ static void testLoadAndDaylight(void)
 
 static void testLoadRefused(void)
 {
+    CoreDbLoadReport report;
+
     testInit();
     s_test.isRefusing = 1;
-    CHECK(Core_Load(&s_test.core) == DC_ERR_NO_SPACE, "a load job the store refuses: its refusal returned");
-    Core_Restore(&s_test.core);
-    CHECK(!s_test.core.isRestored && s_test.core.alarmRestored.start == ALARM_START_NO_DB,
-          "Core_Restore then starts only the alarm system, as ALARM_START_NO_DB");
+    CHECK(Core_Load(&s_test.core, &report) == DC_ERR_NO_SPACE, "a load job the store refuses: its refusal returned");
+    CHECK(s_test.core.isRestored && s_test.core.alarm.isStarted && report.alarmStart == ALARM_START_NO_DB,
+          "and the core restored at once without zll.db, the alarm system started as ALARM_START_NO_DB");
 }
 
 static void testWriteThenSave(void)
@@ -267,7 +271,7 @@ static void testWriteThenSave(void)
     /* the new alarm system's rows are submitted first */
     for (i = 0; i < TEST_JOBS_MAX && s_test.core.dbSync.saveRow.kind != CORE_DB_ROW_GROUP; i++)
     {
-        (void)Core_OnJobDone(&s_test.core, CORE_DB_SYNC_TAG_SAVE, DC_OK);
+        (void)Core_OnJobDone(&s_test.core, CORE_DB_SYNC_TAG_SAVE, DC_OK, 0);
         (void)Core_SaveNext(&s_test.core);
     }
 
@@ -275,7 +279,7 @@ static void testWriteThenSave(void)
           "Core_SaveNext submits the group's row, after the alarm system's");
     Core_Flush(&s_test.core);
     CHECK(!Core_IsFlushed(&s_test.core), "after Core_Flush, not flushed while a save is with the store");
-    (void)Core_OnJobDone(&s_test.core, CORE_DB_SYNC_TAG_SAVE, DC_OK);
+    (void)Core_OnJobDone(&s_test.core, CORE_DB_SYNC_TAG_SAVE, DC_OK, 0);
     CHECK(Core_IsFlushed(&s_test.core), "flushed once it is answered");
 }
 

@@ -256,27 +256,11 @@ static void coreActorReadClock(void)
     Core_SetClock(&s_coreActor.core, &clock);
 }
 
-/* Logs the alarm rows the restore could not restore, and whether the alarm system runs without
-   zll.db. Sets alarmPanel to the started system's panel status, so that coreActorAlarmChanged logs
-   only a later change. */
-static void coreActorLogAlarmRestored(void)
+static void coreActorStarted(const CoreDbLoadReport *report)
 {
-    const CoreDbAlarmRestored *restored = &s_coreActor.core.alarmRestored;
-    DcLogLine line;
-
     s_coreActor.alarmPanel = Alarm_Panel(&s_coreActor.core.alarm);
-
-    if (restored->unrestored > 0)
-    {
-        DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
-        U_sstream_put_str(&line.ss, "alarm system 1: rows not restored: ");
-        U_sstream_put_ulonglong(&line.ss, restored->unrestored);
-        DcLog_LineEnd(&line);
-    }
-
-    if (restored->start == ALARM_START_NO_DB)
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL,
-                   "alarm system 1: made as new, zll.db not loaded: its rows are not written");
+    CoreLog_DbLoaded(report);
+    Lifecycle_Report(RT_ACTOR_MODEL, s_coreActor.startTag, LIFECYCLE_STARTED);
 }
 
 static void coreActorStopTimer(void)
@@ -338,27 +322,48 @@ static void coreActorFlushed(void)
     Lifecycle_Report(RT_ACTOR_MODEL, s_coreActor.stopTag, LIFECYCLE_STOPPED);
 }
 
-/* The store's answer to the load, a save or a device delete. */
 static void coreActorOnJobDone(uint16_t tag, DcStatus status)
 {
-    CoreDbSyncResult result = Core_OnJobDone(&s_coreActor.core, tag, status);
+    CoreDbLoadReport report;
+    CoreDbSyncResult result = Core_OnJobDone(&s_coreActor.core, tag, status, &report);
 
-    if (result == CORE_DB_SYNC_LOADED || result == CORE_DB_SYNC_LOAD_FAILED)
+    switch (result)
     {
-        coreActorLogAlarmRestored();
-        CoreLog_DbLoaded(&s_coreActor.core.devices, &s_coreActor.core.dbSync.loaded, &s_coreActor.core.rules,
-                         &s_coreActor.core.schedules, status);
-        Lifecycle_Report(RT_ACTOR_MODEL, s_coreActor.startTag, LIFECYCLE_STARTED);
-        return;
-    }
-
-    if (result == CORE_DB_SYNC_NOTHING)
-        return;
-
-    if (result == CORE_DB_SYNC_DELETE_FAILED)
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a deleted device's rows could not be deleted from zll.db");
-    else if (result == CORE_DB_SYNC_SAVE_FAILED)
+    case CORE_DB_SYNC_LOADED:
+    case CORE_DB_SYNC_LOAD_FAILED:
+        coreActorStarted(&report);
+        break;
+    case CORE_DB_SYNC_DELETE_FAILED:
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a deleted device's or sensor's rows could not be deleted from zll.db");
+        break;
+    case CORE_DB_SYNC_SAVE_FAILED:
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a row could not be written to zll.db");
+        break;
+    case CORE_DB_SYNC_SAVED:
+    case CORE_DB_SYNC_NOT_ITS_JOB:
+        break;
+    }
+}
+
+static void coreActorOnStart(uint16_t tag)
+{
+    CoreDbLoadReport report;
+
+    s_coreActor.startTag = tag;
+
+    if (Core_Load(&s_coreActor.core, &report) == DC_OK)
+        return;
+
+    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "the store refused the load job");
+    coreActorStarted(&report);
+}
+
+static void coreActorOnStop(uint16_t tag)
+{
+    coreActorStopTimer();
+    s_coreActor.isStopping = 1;
+    s_coreActor.stopTag = tag;
+    Core_Flush(&s_coreActor.core);
 }
 
 static int coreActorOnLifecycle(struct am_message *msg)
@@ -368,30 +373,17 @@ static int coreActorOnLifecycle(struct am_message *msg)
     if (Lifecycle_ReadCommand(msg, &tag) != DC_OK)
         return AM_CB_STATUS_INVALID;
 
-    /* zll.db's devices first, so that they are known before the network comes up */
-    if (msg->id == LIFECYCLE_M_START)
+    switch (msg->id)
     {
-        s_coreActor.startTag = tag;
-
-        if (Core_Load(&s_coreActor.core) != DC_OK)
-        {
-            DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL,
-                       "the store refused the load job: zll.db is neither read nor written in this run");
-            Core_Restore(&s_coreActor.core);
-            coreActorLogAlarmRestored();
-            Lifecycle_Report(RT_ACTOR_MODEL, tag, LIFECYCLE_STARTED);
-        }
-
+    case LIFECYCLE_M_START:
+        coreActorOnStart(tag);
         return AM_CB_STATUS_OK;
+    case LIFECYCLE_M_STOP:
+        coreActorOnStop(tag);
+        return AM_CB_STATUS_OK;
+    default:
+        return AM_CB_STATUS_UNSUPPORTED;
     }
-
-    coreActorStopTimer();
-    s_coreActor.isStopping = 1;
-    s_coreActor.stopTag = tag;
-    Core_Flush(&s_coreActor.core);
-    coreActorSaveNext();
-    coreActorFlushed();
-    return AM_CB_STATUS_OK;
 }
 
 /* A refused arming would leave the core without its deadlines: it is logged, and the next message
@@ -537,10 +529,11 @@ static int coreActorOnMessage(struct am_message *msg)
 
     coreActorReadClock();
 
-    if (msg->src == RT_ACTOR_SUPERVISOR && (msg->id == LIFECYCLE_M_START || msg->id == LIFECYCLE_M_STOP))
-        return coreActorOnLifecycle(msg);
-
-    if (msg->src == RT_ACTOR_TIMER && Timer_IsExpired(msg, &timerId))
+    if (msg->src == RT_ACTOR_SUPERVISOR)
+    {
+        status = coreActorOnLifecycle(msg);
+    }
+    else if (msg->src == RT_ACTOR_TIMER && Timer_IsExpired(msg, &timerId))
     {
         if (timerId == s_coreActor.timerId)
             s_coreActor.isArmed = 0;

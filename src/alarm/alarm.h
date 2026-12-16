@@ -19,6 +19,7 @@
 #include <stdint.h>
 #include "dc_sizes.h"
 #include "dc_str.h"
+#include "model_db.h"
 
 #define ALARM_ID 1
 #define ALARM_NAME_MAX 32                   /* in UTF-16 code units */
@@ -91,19 +92,9 @@ typedef struct AlarmDevice
     char uniqueId[ALARM_UNIQUEID_MAX + 1];
 } AlarmDevice;
 
-typedef enum AlarmRowKind
-{
-    ALARM_ROW_NONE = 0,
-    ALARM_ROW_SYSTEM,                       /* the alarm_systems row */
-    ALARM_ROW_ITEM,                         /* an alarm_systems_ritems row: suffix and value */
-    ALARM_ROW_CODE,                         /* the secrets row: value the hash */
-    ALARM_ROW_DEVICE,                       /* an alarm_systems_devices row: uniqueId and flags */
-    ALARM_ROW_DEVICE_DELETED
-} AlarmRowKind;
-
 typedef struct AlarmRow
 {
-    uint8_t kind;                           /* AlarmRowKind */
+    uint8_t kind;                           /* ModelDbAlarmRowKind */
     uint16_t index;                         /* which item or device, for Alarm_RowSaved */
     char suffix[ALARM_SUFFIX_MAX];
     char value[ALARM_HASH_MAX + 1];         /* a number's decimal text, a string's own, the hash */
@@ -188,6 +179,9 @@ int Alarm_RestoreCode(AlarmSystem *alarm, DcStr hash);
 /* An alarm_systems_devices row taken back; 0 when it does not fit. */
 int Alarm_RestoreDevice(AlarmSystem *alarm, DcStr uniqueId, uint64_t ieee, uint32_t flags);
 
+/* The rows zll.db kept, before the start; how many it could not take back. */
+uint32_t Alarm_RestoreDb(AlarmSystem *alarm, const ModelDbAlarm *loaded);
+
 /* The system begun at nowMs in its kept mode, armed at once when armed; a new one or one not
    kept named "default", a new one's alarm_systems row and name due. */
 void Alarm_Start(AlarmSystem *alarm, AlarmStart start, uint32_t nowMs);
@@ -254,5 +248,7 @@ int Alarm_NextDeadline(const AlarmSystem *alarm, uint32_t *atMs);
 int Alarm_NextRow(const AlarmSystem *alarm, AlarmRow *out);
 /* The row's due mark cleared: it is with the store; a deleted device's entry freed. */
 void Alarm_RowSaved(AlarmSystem *alarm, const AlarmRow *row);
+/* out's texts point into row. */
+void Alarm_ToDbRow(const AlarmRow *row, ModelDbAlarmRow *out);
 
 #endif /* ALARM_H */

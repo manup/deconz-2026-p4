@@ -651,6 +651,19 @@ int Schedules_Delete(Schedules *schedules, uint16_t id)
     return 1;
 }
 
+Schedule *Schedules_NextSaveDue(Schedules *schedules)
+{
+    uint32_t i;
+
+    for (i = 0; i < SCHEDULE_MAX; i++)
+    {
+        if (schedules->entries[i].id != 0 && schedules->entries[i].isSaveDue)
+            return &schedules->entries[i];
+    }
+
+    return 0;
+}
+
 void Schedules_Saved(Schedules *schedules, Schedule *schedule)
 {
     schedule->isSaveDue = 0;
@@ -994,4 +1007,15 @@ void Schedules_TimeText(const Schedules *schedules, const Schedule *schedule, in
         atS = schedule->onceS + scheduleOffset(schedules, schedule->onceS);
 
     DcTime_UtcText((uint64_t)atS * 1000u, out);
+}
+
+void Schedules_RestoreDb(Schedules *schedules, const ModelDbSchedules *loaded, int64_t nowS)
+{
+    uint32_t i;
+
+    Schedules_HoldIds(schedules, &loaded->held);
+
+    for (i = 0; i < loaded->count; i++)
+        (void)Schedules_Restore(schedules, loaded->ids[i], DcStr_Make(loaded->pool + loaded->at[i], loaded->length[i]),
+                                nowS);
 }

@@ -202,6 +202,7 @@ int Rules_Set(Rules *rules, uint16_t id, const RuleInput *input, int64_t nowS);
 /* DELETE /rules/<id>: its row to be deleted. 0 for none. */
 int Rules_Delete(Rules *rules, uint16_t id);
 
+Rule *Rules_NextSaveDue(Rules *rules);
 /* The rule's row with the store: none due; a deleted one's entry free. */
 void Rules_Saved(Rules *rules, Rule *rule);
 
@@ -227,6 +228,9 @@ int Rules_Restore(Rules *rules, uint16_t id, DcStr name, DcStr created, DcStr st
 
 /* The ids rows hold not given in this run, whether their rows are taken back or not. */
 void Rules_HoldIds(Rules *rules, const DcIdSet *ids);
+
+/* Every rules row zll.db kept, after the REST ids, which conditions by uniqueid look up. */
+void Rules_RestoreDb(Rules *rules, const ModelDbRules *loaded);
 
 /* An item set: the rules it triggers whose conditions hold, to fire at the next turn. */
 void Rules_OnItem(Rules *rules, const RuleItemRef *ref, int64_t number, int64_t previous, int64_t nowS);

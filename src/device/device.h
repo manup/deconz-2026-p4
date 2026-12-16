@@ -367,6 +367,10 @@ void Device_KnowAllNodes(Devices *devices);
 /* Nodes the network itself keeps, its children and link-key holders, known as learnt
    addresses are. */
 void Device_RestoreNodes(Devices *devices, const uint64_t *ieees, uint32_t count);
+
+/* The devices and nodes zll.db kept, after the model's groups and REST ids; every node known
+   when no device or node row was left out. */
+void Device_RestoreDb(Devices *devices, const ModelDbLoaded *loaded, uint32_t nowMs);
 /* 1 for a node known though the table holds no device of it. */
 int Device_IsLearned(const Devices *devices, uint64_t ieee);
 /* Such a node not known any more: one deleted. */

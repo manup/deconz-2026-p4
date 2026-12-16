@@ -335,13 +335,11 @@ static void testPositions(void)
     }
 
     testPlace(coordinator, "{\"pinned\":false}");
-    s_model.pinnedCoordinator = coordinator;
-    s_model.coordinatorPinX = 300;
-    s_model.coordinatorPinY = -150;
+    Model_PinCoordinator(&s_model, coordinator, 1, 300, -150);
     testPlace(coordinator, "{\"pinned\":true,\"x\":300,\"y\":-150}");
-    s_model.pinnedCoordinator = 0x00212EFFFF001234u;
+    Model_PinCoordinator(&s_model, 0x00212EFFFF001234u, 1, 300, -150);
     testPlace(coordinator, "{\"pinned\":false}");
-    s_model.pinnedCoordinator = 0;
+    Model_PinCoordinator(&s_model, coordinator, 0, 0, 0);
 
     CHECK(testPosition("{\"x\": -120, \"y\": 45}", &position, &fault) && position.isPinned && position.x == -120 &&
               position.y == 45,

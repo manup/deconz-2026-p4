@@ -478,46 +478,59 @@ void CoreLog_Coordinator(const Model *model)
     DcLog_LineEnd(&line);
 }
 
-void CoreLog_DbLoaded(const Devices *devices, const ModelDbLoaded *loaded, const Rules *rules,
-                      const Schedules *schedules, DcStatus status)
+static void coreLogAlarmRestored(const CoreDbLoadReport *report)
 {
-    uint32_t rulesLeft = loaded->rules.dropped + rules->stats.full + rules->stats.tooLong;
-    uint32_t schedulesLeft = loaded->schedules.dropped + schedules->stats.full + schedules->stats.tooLong;
     DcLogLine line;
 
-    if (status != DC_OK)
+    if (report->alarmRowsNotRestored > 0)
     {
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "the kept devices could not be read: none is known yet");
+        DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
+        U_sstream_put_str(&line.ss, "alarm system 1: rows not restored: ");
+        U_sstream_put_ulonglong(&line.ss, report->alarmRowsNotRestored);
+        DcLog_LineEnd(&line);
+    }
+
+    if (report->alarmStart == ALARM_START_NO_DB)
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL,
+                   "alarm system 1: made as new, zll.db not loaded: its rows are not written");
+}
+
+void CoreLog_DbLoaded(const CoreDbLoadReport *report)
+{
+    DcLogLine line;
+
+    coreLogAlarmRestored(report);
+
+    if (report->load != CORE_DB_LOAD_LOADED)
+    {
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "zll.db not loaded: no kept device is known, no row is written");
         return;
     }
 
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
     U_sstream_put_str(&line.ss, "kept: ");
-    U_sstream_put_ulonglong(&line.ss, loaded->count);
+    U_sstream_put_ulonglong(&line.ss, report->devices);
     U_sstream_put_str(&line.ss, " devices (");
-    U_sstream_put_ulonglong(&line.ss, devices->model->stats.devicesRestoredPart);
+    U_sstream_put_ulonglong(&line.ss, report->devicesToInterview);
     U_sstream_put_str(&line.ss, " to interview), ");
-    U_sstream_put_ulonglong(&line.ss, loaded->groupCount);
+    U_sstream_put_ulonglong(&line.ss, report->groups);
     U_sstream_put_str(&line.ss, " groups, ");
-    U_sstream_put_ulonglong(&line.ss, loaded->nodeCount);
+    U_sstream_put_ulonglong(&line.ss, report->nodes);
     U_sstream_put_str(&line.ss, " network nodes; unreadable ");
-    U_sstream_put_ulonglong(&line.ss, loaded->unreadable + loaded->rulesUnreadable + loaded->resourceLinks.unreadable +
-                                          devices->model->resourceLinks.stats.unreadable);
+    U_sstream_put_ulonglong(&line.ss, report->unreadable);
     U_sstream_put_str(&line.ss, ", no room ");
-    U_sstream_put_ulonglong(&line.ss, loaded->dropped + loaded->nodesDropped + loaded->groupsDropped +
-                                          loaded->resourceLinks.dropped + devices->model->resourceLinks.stats.tooLong +
-                                          devices->model->resourceLinks.stats.full);
+    U_sstream_put_ulonglong(&line.ss, report->noRoom);
 
-    if (rulesLeft != 0 || schedulesLeft != 0)
+    if (report->rulesNotRestored != 0 || report->schedulesNotRestored != 0)
     {
         U_sstream_put_str(&line.ss, "; not taken back: ");
-        U_sstream_put_ulonglong(&line.ss, rulesLeft);
+        U_sstream_put_ulonglong(&line.ss, report->rulesNotRestored);
         U_sstream_put_str(&line.ss, " rules, ");
-        U_sstream_put_ulonglong(&line.ss, schedulesLeft);
+        U_sstream_put_ulonglong(&line.ss, report->schedulesNotRestored);
         U_sstream_put_str(&line.ss, " schedules");
     }
 
-    if (devices->isNodesListed && !devices->isNodeMissed)
+    if (report->isEveryNodeKnown)
         U_sstream_put_str(&line.ss, "; every node known");
 
     DcLog_LineEnd(&line);

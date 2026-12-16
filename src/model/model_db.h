@@ -371,4 +371,7 @@ DcStatus ModelDb_DeleteSensor(SqlDb *db, uint16_t id);
    of a sub-device kept already. Its own cascaded ones a row each of dev_resource_items. */
 DcStatus ModelDb_WriteItems(SqlDb *db, const ModelDbItems *items);
 
+/* No devices or nodes row was left out of loaded. */
+int ModelDb_IsEveryNodeRead(const ModelDbLoaded *loaded);
+
 #endif /* MODEL_DB_H */

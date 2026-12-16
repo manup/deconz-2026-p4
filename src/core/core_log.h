@@ -16,9 +16,8 @@
 
 #include <stdint.h>
 #include "dc_status.h"
+#include "core_db_sync.h"
 #include "device.h"
-#include "rule.h"
-#include "schedule.h"
 #include "zcl_server.h"
 
 /* The model's refusals of text logged so far, so that each new count is logged once, and
@@ -35,8 +34,7 @@ void CoreLog_ModelEvent(const Devices *devices, const ModelEvent *event);
 void CoreLog_DeviceEvent(const Devices *devices, const DeviceEvent *event);
 void CoreLog_DefaultResponse(const ZclServerEvent *event);   /* a device's first of a status in the run */
 void CoreLog_Coordinator(const Model *model);                /* binding rounds start once it is known */
-void CoreLog_DbLoaded(const Devices *devices, const ModelDbLoaded *loaded, const Rules *rules,
-                      const Schedules *schedules, DcStatus status);
+void CoreLog_DbLoaded(const CoreDbLoadReport *report);
 void CoreLog_Refusals(const Model *model, CoreLogRefusals *logged);
 /* Each DDF tried since: one refused, or compiled with a script or function it lacks. */
 void CoreLog_Compiles(const DdfLoad *load, CoreLogRefusals *logged);

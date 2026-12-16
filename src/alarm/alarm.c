@@ -13,6 +13,7 @@
 #include "u_sstream_ex.h"
 #include "zcl_spec.h"
 #include "alarm.h"
+#include "model_uid.h"
 
 /* The items kept as alarm_systems_ritems rows, a bit each of itemsDue: the name, the mode, then
    the delays in AlarmDelay's order. */
@@ -227,6 +228,36 @@ static void alarmTakeDelays(AlarmSystem *alarm)
 
     if (mode != ALARM_MODE_DISARMED)
         alarm->triggerS = alarm->delays[s_triggerDuration[mode]];
+}
+
+uint32_t Alarm_RestoreDb(AlarmSystem *alarm, const ModelDbAlarm *loaded)
+{
+    uint32_t unrestored = loaded->dropped;
+    DcStr uniqueId;
+    uint64_t ieee;
+    uint32_t i;
+
+    for (i = 0; i < loaded->itemCount; i++)
+        (void)Alarm_RestoreItem(alarm, DcStr_Bounded(loaded->items[i].suffix, sizeof(loaded->items[i].suffix)),
+                                DcStr_Make(loaded->items[i].value, loaded->items[i].valueLength));
+
+    for (i = 0; i < loaded->deviceCount; i++)
+    {
+        uniqueId = DcStr_Bounded(loaded->devices[i].uniqueId, sizeof(loaded->devices[i].uniqueId));
+
+        if (ModelUid_DeviceOf(uniqueId, &ieee) != DC_OK)
+            unrestored++;
+        else
+            (void)Alarm_RestoreDevice(alarm, uniqueId, ieee, loaded->devices[i].flags);
+    }
+
+    if (loaded->codeLength == 0)
+        return unrestored;
+
+    if (!Alarm_RestoreCode(alarm, DcStr_Make(loaded->code, loaded->codeLength)))
+        unrestored++;
+
+    return unrestored;
 }
 
 void Alarm_Start(AlarmSystem *alarm, AlarmStart start, uint32_t nowMs)
@@ -622,7 +653,7 @@ static void alarmRowItem(const AlarmSystem *alarm, uint32_t item, AlarmRow *row)
 {
     U_SStream ss;
 
-    row->kind = ALARM_ROW_ITEM;
+    row->kind = MODEL_DB_ALARM_ITEM;
     row->index = (uint16_t)item;
     U_sstream_init(&ss, row->suffix, sizeof(row->suffix));
 
@@ -661,7 +692,7 @@ int Alarm_NextRow(const AlarmSystem *alarm, AlarmRow *out)
 
     if (alarm->isRowDue)
     {
-        out->kind = ALARM_ROW_SYSTEM;
+        out->kind = MODEL_DB_ALARM_SYSTEM;
         return 1;
     }
 
@@ -676,7 +707,7 @@ int Alarm_NextRow(const AlarmSystem *alarm, AlarmRow *out)
 
     if (alarm->isCodeDue)
     {
-        out->kind = ALARM_ROW_CODE;
+        out->kind = MODEL_DB_ALARM_CODE;
         alarmRowText(out, DcStr_Make(alarm->hash, alarm->hashLength));
         return 1;
     }
@@ -691,10 +722,10 @@ int Alarm_NextRow(const AlarmSystem *alarm, AlarmRow *out)
             if (device->ieee == 0 || !device->isSaveDue || device->isDeleted != (pass == 0))
                 continue;
 
-            out->kind = ALARM_ROW_DEVICE;
+            out->kind = MODEL_DB_ALARM_DEVICE;
 
             if (device->isDeleted)
-                out->kind = ALARM_ROW_DEVICE_DELETED;
+                out->kind = MODEL_DB_ALARM_DEVICE_DELETED;
 
             out->index = (uint16_t)i;
             Dc_memcpy(out->uniqueId, device->uniqueId, device->uniqueIdLength);
@@ -712,20 +743,20 @@ void Alarm_RowSaved(AlarmSystem *alarm, const AlarmRow *row)
 
     switch (row->kind)
     {
-    case ALARM_ROW_SYSTEM:
+    case MODEL_DB_ALARM_SYSTEM:
         alarm->isRowDue = 0;
         break;
 
-    case ALARM_ROW_ITEM:
+    case MODEL_DB_ALARM_ITEM:
         alarm->itemsDue &= ~(1u << row->index);
         break;
 
-    case ALARM_ROW_CODE:
+    case MODEL_DB_ALARM_CODE:
         alarm->isCodeDue = 0;
         break;
 
-    case ALARM_ROW_DEVICE:
-    case ALARM_ROW_DEVICE_DELETED:
+    case MODEL_DB_ALARM_DEVICE:
+    case MODEL_DB_ALARM_DEVICE_DELETED:
         device = &alarm->devices[row->index % ALARM_DEVICES_MAX];
         device->isSaveDue = 0;
 
@@ -737,4 +768,13 @@ void Alarm_RowSaved(AlarmSystem *alarm, const AlarmRow *row)
     default:
         break;
     }
+}
+
+void Alarm_ToDbRow(const AlarmRow *row, ModelDbAlarmRow *out)
+{
+    out->kind = row->kind;
+    out->suffix = row->suffix;
+    out->value = row->value;
+    out->uniqueId = row->uniqueId;
+    out->flags = row->flags;
 }

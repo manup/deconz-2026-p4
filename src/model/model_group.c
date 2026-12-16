@@ -29,6 +29,32 @@ void ModelGroups_Init(ModelGroups *groups)
     Dc_memset(groups, 0, sizeof(*groups));
 }
 
+void ModelGroups_MarkSaveDue(ModelGroups *groups, uint16_t address)
+{
+    ModelGroup *group = ModelGroups_ByAddress(groups, address);
+
+    if (group)
+        group->isSaveDue = 1;
+}
+
+void ModelGroups_Saved(ModelGroup *group)
+{
+    group->isSaveDue = 0;
+}
+
+ModelGroup *ModelGroups_NextSaveDue(ModelGroups *groups)
+{
+    uint32_t i;
+
+    for (i = 0; i < groups->count; i++)
+    {
+        if (groups->groups[i].isSaveDue)
+            return &groups->groups[i];
+    }
+
+    return 0;
+}
+
 int ModelGroups_Add(ModelGroups *groups, const ModelGroup *group)
 {
     if (groups->count >= MODEL_GROUP_MAX)

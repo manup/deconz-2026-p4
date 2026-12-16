@@ -96,6 +96,7 @@ ModelResourceLinkRefusal ModelResourceLinks_Set(ModelResourceLinks *links, uint1
 int ModelResourceLinks_Delete(ModelResourceLinks *links, uint16_t id);
 
 /* The link's row with the store: none due; a deleted one's entry free. */
+ModelResourceLink *ModelResourceLinks_NextSaveDue(ModelResourceLinks *links);
 void ModelResourceLinks_Saved(ModelResourceLink *link);
 
 /* The ids rows hold not given in this run, whether their rows are taken back or not. */

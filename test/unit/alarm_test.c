@@ -83,7 +83,7 @@ static DcStr testText(const char *text)
 
 static int testRowIs(const AlarmRow *row, const char *suffix, const char *value)
 {
-    return row->kind == ALARM_ROW_ITEM && strcmp(row->suffix, suffix) == 0 && strcmp(row->value, value) == 0;
+    return row->kind == MODEL_DB_ALARM_ITEM && strcmp(row->suffix, suffix) == 0 && strcmp(row->value, value) == 0;
 }
 
 static void testDefaults(void)
@@ -100,7 +100,7 @@ static void testDefaults(void)
     CHECK(Alarm_Panel(&s_alarm) == ZCL_IAS_ACE_PANEL_STATUS_DISARMED && strcmp(Alarm_PanelName(Alarm_Panel(&s_alarm)), "disarmed") == 0,
           "a new system disarmed, not not_ready");
     CHECK(DcStr_EqualText(Alarm_Name(&s_alarm), "default"), "named default");
-    CHECK(Alarm_NextRow(&s_alarm, &row) && row.kind == ALARM_ROW_SYSTEM, "its alarm_systems row first");
+    CHECK(Alarm_NextRow(&s_alarm, &row) && row.kind == MODEL_DB_ALARM_SYSTEM, "its alarm_systems row first");
     Alarm_RowSaved(&s_alarm, &row);
     CHECK(Alarm_NextRow(&s_alarm, &row) && testRowIs(&row, "attr/name", "default"), "then its name");
     Alarm_RowSaved(&s_alarm, &row);
@@ -159,7 +159,7 @@ static void testSet(void)
     Alarm_SetDelay(&s_alarm, ALARM_DELAY_ARMED_STAY_EXIT, 5);
     CHECK(s_parts == 0, "the same value again: no change, no event");
 
-    CHECK(Alarm_NextRow(&s_alarm, &row) && row.kind == ALARM_ROW_ITEM && strcmp(row.suffix, "attr/name") == 0,
+    CHECK(Alarm_NextRow(&s_alarm, &row) && row.kind == MODEL_DB_ALARM_ITEM && strcmp(row.suffix, "attr/name") == 0,
           "the name's row");
     Alarm_RowSaved(&s_alarm, &row);
     CHECK(Alarm_NextRow(&s_alarm, &row) && testRowIs(&row, "config/armed_stay_exit_delay", "5"),
@@ -178,7 +178,7 @@ static void testSet(void)
     CHECK(Alarm_SetCode(&s_alarm, testText("5678")) == ALARM_REFUSED_NONE && s_parts == 0 &&
               Alarm_IsCode(&s_alarm, testText("5678")) && !Alarm_IsCode(&s_alarm, testText("1234")),
           "a new code: configured already, no event; the old one no more");
-    CHECK(Alarm_NextRow(&s_alarm, &row) && row.kind == ALARM_ROW_CODE && strcmp(row.value, "H:5678") == 0,
+    CHECK(Alarm_NextRow(&s_alarm, &row) && row.kind == MODEL_DB_ALARM_CODE && strcmp(row.value, "H:5678") == 0,
           "the code's row, its hash");
 }
 
@@ -269,10 +269,10 @@ static void testTrigger(void)
               !Alarm_RemoveDevice(&s_alarm, TEST_IEEE),
           "removed, once");
 
-    while (Alarm_NextRow(&s_alarm, &row) && row.kind != ALARM_ROW_DEVICE_DELETED)
+    while (Alarm_NextRow(&s_alarm, &row) && row.kind != MODEL_DB_ALARM_DEVICE_DELETED)
         Alarm_RowSaved(&s_alarm, &row);
 
-    CHECK(row.kind == ALARM_ROW_DEVICE_DELETED && strcmp(row.uniqueId, "00:15:8d:00:01:02:03:04-01-0406") == 0,
+    CHECK(row.kind == MODEL_DB_ALARM_DEVICE_DELETED && strcmp(row.uniqueId, "00:15:8d:00:01:02:03:04-01-0406") == 0,
           "its row to delete, by its uniqueid");
     Alarm_RowSaved(&s_alarm, &row);
     CHECK(!Alarm_NextRow(&s_alarm, &row) && s_alarm.devices[0].ieee == 0, "its entry freed once saved");
@@ -370,13 +370,13 @@ static void testEdges(void)
     (void)Alarm_RemoveDevice(&s_alarm, TEST_IEEE + 1);
     (void)Alarm_RemoveDevice(&s_alarm, TEST_IEEE);
     (void)Alarm_PutDevice(&s_alarm, testText("b"), TEST_IEEE, ALARM_FLAG_ARMED_STAY);
-    CHECK(Alarm_NextRow(&s_alarm, &row) && row.kind == ALARM_ROW_DEVICE_DELETED && strcmp(row.uniqueId, "a") == 0,
+    CHECK(Alarm_NextRow(&s_alarm, &row) && row.kind == MODEL_DB_ALARM_DEVICE_DELETED && strcmp(row.uniqueId, "a") == 0,
           "removed and added again before the delete is written: the deletes first");
     Alarm_RowSaved(&s_alarm, &row);
-    CHECK(Alarm_NextRow(&s_alarm, &row) && row.kind == ALARM_ROW_DEVICE_DELETED && strcmp(row.uniqueId, "b") == 0,
+    CHECK(Alarm_NextRow(&s_alarm, &row) && row.kind == MODEL_DB_ALARM_DEVICE_DELETED && strcmp(row.uniqueId, "b") == 0,
           "its own old row's delete");
     Alarm_RowSaved(&s_alarm, &row);
-    CHECK(Alarm_NextRow(&s_alarm, &row) && row.kind == ALARM_ROW_DEVICE && strcmp(row.uniqueId, "b") == 0 &&
+    CHECK(Alarm_NextRow(&s_alarm, &row) && row.kind == MODEL_DB_ALARM_DEVICE && strcmp(row.uniqueId, "b") == 0 &&
               row.flags == ALARM_FLAG_ARMED_STAY,
           "then its new row, which stays");
 
