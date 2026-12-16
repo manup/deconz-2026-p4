@@ -31,7 +31,6 @@ void Device_SyncAll(Devices *devices);
 ModelItemResult Device_SetHeard(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
                                 const ModelValue *value, uint32_t nowMs);
 /* Time passed deadline at nowMs, across the wrap of a 32-bit millisecond clock. */
-int Device_IsDue(uint32_t deadlineMs, uint32_t nowMs);
 /* The request to the network, counted while its confirm is out. */
 DcStatus Device_Send(Devices *devices, const NetDataRequest *request);
 /* A node known though the table holds no device of it; one that finds no room ends the
@@ -127,7 +126,7 @@ void DeviceSensor_Restored(Devices *devices, ModelDevice *device, uint32_t nowMs
    state/lastupdated stamped. */
 void DeviceSensor_Turn(Devices *devices, uint32_t nowMs);
 /* 1 while one is armed, the earliest in *atMs. */
-int DeviceSensor_Deadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs);
+int DeviceSensor_Deadline(const Devices *devices, uint32_t *atMs);
 /* An item of the sub-device a client set (Device_SetItem): a config/offset changed moves its
    state/temperature and state/humidity by as much at once, the humidity held within its
    range; a ZHAThermostat's moves nothing. */

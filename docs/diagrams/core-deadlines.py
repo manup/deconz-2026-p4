@@ -15,8 +15,8 @@ from figure import MX, S2, S3, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/core/core_actor.c', 'src/core/core.c', 'src/core/core_deadline.c', 'src/core/core_daylight.h', 'src/runtime/timer.h']
-SYMBOLS = ['CoreDeadline_KeepEarlier', 'CoreDeadline_FromWall', 'Device_NextDeadline', 'Group_NextDeadline', 'Schedules_NextDeadline', 'Rules_NextDeadline',
+PATHS = ['src/core/core_actor.c', 'src/core/core.c', 'src/base/dc_deadline.c', 'src/core/core_daylight.h', 'src/runtime/timer.h']
+SYMBOLS = ['DcDeadline_KeepEarlier', 'DcDeadline_MonotonicOfWallSecond', 'Device_NextDeadline', 'Group_NextDeadline', 'Schedules_NextDeadline', 'Rules_NextDeadline',
            'Alarm_NextDeadline', 'CORE_DAYLIGHT_EVERY_MS', 'Timer_Start', 'Timer_Stop']
 
 BH = 46

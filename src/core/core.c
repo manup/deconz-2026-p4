@@ -11,13 +11,13 @@
 #include "core.h"
 #include "api_state.h"
 #include "core_daylight.h"
-#include "core_deadline.h"
+#include "dc_deadline.h"
 #include "core_keypad.h"
 #include "dc_mem.h"
 
 #define CORE_READ_BACK_MS 1000u             /* a group's lights read back this long after its transition */
 
-static int64_t coreNowS(const Core *core)
+static int64_t coreWallS(const Core *core)
 {
     return (int64_t)(core->clock.wallMs / 1000u);
 }
@@ -142,7 +142,7 @@ static void coreGroupStateChanged(void *context, uint16_t address, GroupStateIte
     else
         Dc_memcpy(ref.name, "state/any_on", sizeof("state/any_on"));
 
-    Rules_OnItem(&core->rules, &ref, value, previous, coreNowS(core));
+    Rules_OnItem(&core->rules, &ref, value, previous, coreWallS(core));
 }
 
 /* a rule's or a schedule's action, as api_write makes it and gives it to its behaviour */
@@ -211,7 +211,7 @@ static void coreRuleEvent(Core *core, const ModelEvent *event)
 {
     RuleItemRef ref;
     DcStr name = DcAtoms_Text(core->model.atoms, event->item->def->name);
-    int64_t nowS = coreNowS(core);
+    int64_t wallS = coreWallS(core);
 
     if (name.length >= sizeof(ref.name))
         return;
@@ -232,14 +232,14 @@ static void coreRuleEvent(Core *core, const ModelEvent *event)
     if (ref.id == 0)
         return;
 
-    Rules_OnItem(&core->rules, &ref, event->item->number, event->previous, nowS);
+    Rules_OnItem(&core->rules, &ref, event->item->number, event->previous, wallS);
 
     if (ref.resource == RULE_RESOURCE_SENSOR && DcStr_StartsWith(name, DC_STR("state/")) &&
         !DcStr_EqualText(name, "state/lastupdated"))
     {
         Dc_memset(ref.name, 0, sizeof(ref.name));
         Dc_memcpy(ref.name, "state/lastupdated", sizeof("state/lastupdated"));
-        Rules_OnItem(&core->rules, &ref, (int64_t)core->clock.wallMs, 0, nowS);
+        Rules_OnItem(&core->rules, &ref, (int64_t)core->clock.wallMs, 0, wallS);
         Dc_memset(ref.name, 0, sizeof(ref.name));
         Dc_memcpy(ref.name, name.text, name.length);
     }
@@ -565,14 +565,14 @@ static uint16_t coreMakeRule(void *context, const RuleInput *input, DcStr owner)
 {
     Core *core = (Core *)context;
 
-    return Rules_Make(&core->rules, input, owner, coreNowS(core));
+    return Rules_Make(&core->rules, input, owner, coreWallS(core));
 }
 
 static int coreSetRule(void *context, uint16_t id, const RuleInput *input)
 {
     Core *core = (Core *)context;
 
-    return Rules_Set(&core->rules, id, input, coreNowS(core));
+    return Rules_Set(&core->rules, id, input, coreWallS(core));
 }
 
 static int coreDeleteRule(void *context, uint16_t id)
@@ -584,14 +584,14 @@ static uint16_t coreMakeSchedule(void *context, DcStr body, ScheduleFault *fault
 {
     Core *core = (Core *)context;
 
-    return Schedules_Make(&core->schedules, body, coreNowS(core), fault);
+    return Schedules_Make(&core->schedules, body, coreWallS(core), fault);
 }
 
 static int coreSetSchedule(void *context, uint16_t id, DcStr body, ScheduleSetResult *out)
 {
     Core *core = (Core *)context;
 
-    return Schedules_Set(&core->schedules, id, body, coreNowS(core), out);
+    return Schedules_Set(&core->schedules, id, body, coreWallS(core), out);
 }
 
 static int coreDeleteSchedule(void *context, uint16_t id)
@@ -880,15 +880,15 @@ void Core_Turn(Core *core)
         Group_Turn(&core->groups, nowMs);
 
     if (core->isRestored)
-        Schedules_Turn(&core->schedules, coreNowS(core));
+        Schedules_Turn(&core->schedules, coreWallS(core));
 
     if (core->isRestored)
-        Rules_Turn(&core->rules, coreNowS(core));
+        Rules_Turn(&core->rules, coreWallS(core));
 
     if (core->alarm.isStarted)
         Alarm_Turn(&core->alarm, nowMs);
 
-    if (core->isRestored && (int32_t)(nowMs - core->daylightAtMs) >= 0)
+    if (core->isRestored && DcDeadline_IsReached(core->daylightAtMs, nowMs))
     {
         CoreDaylight_Turn(&core->model, core->clock.wallMs);
         core->daylightAtMs = nowMs + CORE_DAYLIGHT_EVERY_MS;
@@ -898,28 +898,28 @@ void Core_Turn(Core *core)
 int Core_NextDeadline(const Core *core, uint32_t *atMs)
 {
     uint32_t nowMs = core->clock.monotonicMs;
-    int64_t nowS = coreNowS(core);
-    CoreDeadline deadline = { 0, 0 };
+    int64_t wallS = coreWallS(core);
+    DcDeadline deadline = { 0, 0 };
     uint32_t behaviourAtMs;
     int64_t behaviourAtS;
 
-    if (Device_NextDeadline(&core->devices, nowMs, &behaviourAtMs))
-        CoreDeadline_KeepEarlier(&deadline, behaviourAtMs);
+    if (Device_NextDeadline(&core->devices, &behaviourAtMs))
+        DcDeadline_KeepEarlier(&deadline, behaviourAtMs);
 
     if (core->isRestored && Group_NextDeadline(&core->groups, nowMs, &behaviourAtMs))
-        CoreDeadline_KeepEarlier(&deadline, behaviourAtMs);
+        DcDeadline_KeepEarlier(&deadline, behaviourAtMs);
 
     if (core->isRestored && Schedules_NextDeadline(&core->schedules, &behaviourAtS))
-        CoreDeadline_KeepEarlier(&deadline, CoreDeadline_FromWall(behaviourAtS, nowS, nowMs));
+        DcDeadline_KeepEarlier(&deadline, DcDeadline_MonotonicOfWallSecond(behaviourAtS, core->clock.wallMs, nowMs));
 
-    if (core->isRestored && Rules_NextDeadline(&core->rules, nowS, &behaviourAtS))
-        CoreDeadline_KeepEarlier(&deadline, CoreDeadline_FromWall(behaviourAtS, nowS, nowMs));
+    if (core->isRestored && Rules_NextDeadline(&core->rules, wallS, &behaviourAtS))
+        DcDeadline_KeepEarlier(&deadline, DcDeadline_MonotonicOfWallSecond(behaviourAtS, core->clock.wallMs, nowMs));
 
     if (core->alarm.isStarted && Alarm_NextDeadline(&core->alarm, &behaviourAtMs))
-        CoreDeadline_KeepEarlier(&deadline, behaviourAtMs);
+        DcDeadline_KeepEarlier(&deadline, behaviourAtMs);
 
     if (core->isRestored)
-        CoreDeadline_KeepEarlier(&deadline, core->daylightAtMs);
+        DcDeadline_KeepEarlier(&deadline, core->daylightAtMs);
 
     *atMs = deadline.atMs;
     return deadline.isSet;

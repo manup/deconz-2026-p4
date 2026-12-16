@@ -8,6 +8,7 @@
  *
  */
 
+#include "dc_deadline.h"
 #include "dc_mem.h"
 #include "u_sstream_ex.h"
 #include "zcl_spec.h"
@@ -594,7 +595,7 @@ void Alarm_Turn(AlarmSystem *alarm, uint32_t nowMs)
 {
     uint32_t atMs;
 
-    while (Alarm_NextDeadline(alarm, &atMs) && (int32_t)(nowMs - atMs) >= 0)
+    while (Alarm_NextDeadline(alarm, &atMs) && DcDeadline_IsReached(atMs, nowMs))
     {
         alarm->ticks++;
         alarmTick(alarm);

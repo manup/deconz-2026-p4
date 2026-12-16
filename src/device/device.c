@@ -9,6 +9,7 @@
  */
 
 
+#include "dc_deadline.h"
 #include "dc_mem.h"
 #include "device.h"
 #include "device_inner.h"
@@ -402,11 +403,6 @@ int Device_ToDbDevice(const Devices *devices, const ModelDevice *device, ModelDb
         return 0;
 
     return Model_ToDbDevice(devices->model, device, out);
-}
-
-int Device_IsDue(uint32_t deadlineMs, uint32_t nowMs)
-{
-    return (int32_t)(nowMs - deadlineMs) >= 0;
 }
 
 uint8_t Device_NextSequence(Devices *devices)
@@ -1180,10 +1176,10 @@ static void deviceTurn(Devices *devices, uint32_t nowMs)
         device = &model->devices[i];
 
         state = Device_StateOf(devices, device);
-        if (device->isUsed && BindRound_Deadline(&state->bind, &atMs) && Device_IsDue(atMs, nowMs))
+        if (device->isUsed && BindRound_Deadline(&state->bind, &atMs) && DcDeadline_IsReached(atMs, nowMs))
             DeviceBind_Tell(devices, device, BIND_ROUND_EV_DEADLINE, nowMs);
 
-        if (device->isUsed && ItemRead_Deadline(&state->read, &atMs) && Device_IsDue(atMs, nowMs))
+        if (device->isUsed && ItemRead_Deadline(&state->read, &atMs) && DcDeadline_IsReached(atMs, nowMs))
         {
             Dc_memset(&readEvent, 0, sizeof(readEvent));
             readEvent.type = ITEM_READ_EV_DEADLINE;
@@ -1191,7 +1187,7 @@ static void deviceTurn(Devices *devices, uint32_t nowMs)
             DeviceRead_Handle(devices, device, &readEvent);
         }
 
-        if (!device->isUsed || !Interview_Deadline(&state->interview, &atMs) || !Device_IsDue(atMs, nowMs))
+        if (!device->isUsed || !Interview_Deadline(&state->interview, &atMs) || !DcDeadline_IsReached(atMs, nowMs))
             continue;
 
         Dc_memset(&event, 0, sizeof(event));
@@ -1205,7 +1201,7 @@ static void deviceTurn(Devices *devices, uint32_t nowMs)
     {
         DeviceRequest *request = &devices->requests[i];
 
-        if (request->id != 0 && StateChange_Deadline(&request->change, &atMs) && Device_IsDue(atMs, nowMs))
+        if (request->id != 0 && StateChange_Deadline(&request->change, &atMs) && DcDeadline_IsReached(atMs, nowMs))
             DeviceRequest_Event(devices, request, STATE_CHANGE_EV_DEADLINE, nowMs);
     }
 
@@ -1223,76 +1219,51 @@ void Device_Turn(Devices *devices, uint32_t nowMs)
     Device_SyncAll(devices);
 }
 
-int Device_NextDeadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs)
+int Device_NextDeadline(const Devices *devices, uint32_t *atMs)
 {
     const Model *model = devices->model;
-    uint32_t earliest = 0;
+    const DeviceState *state;
+    DcDeadline earliest = { 0, 0 };
     uint32_t deadline;
-    int hasOne = 0;
     uint32_t i;
 
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
     {
-        if (model->devices[i].isUsed && BindRound_Deadline(&devices->states[i].bind, &deadline))
-        {
-            if (!hasOne || (int32_t)(deadline - nowMs) < (int32_t)(earliest - nowMs))
-                earliest = deadline;
-
-            hasOne = 1;
-        }
-
-        if (model->devices[i].isUsed && ItemRead_Deadline(&devices->states[i].read, &deadline))
-        {
-            if (!hasOne || (int32_t)(deadline - nowMs) < (int32_t)(earliest - nowMs))
-                earliest = deadline;
-
-            hasOne = 1;
-        }
-
-        if (!model->devices[i].isUsed || !Interview_Deadline(&devices->states[i].interview, &deadline))
+        if (!model->devices[i].isUsed)
             continue;
 
-        if (!hasOne || (int32_t)(deadline - nowMs) < (int32_t)(earliest - nowMs))
-            earliest = deadline;
+        state = &devices->states[i];
 
-        hasOne = 1;
+        if (BindRound_Deadline(&state->bind, &deadline))
+            DcDeadline_KeepEarlier(&earliest, deadline);
+
+        if (ItemRead_Deadline(&state->read, &deadline))
+            DcDeadline_KeepEarlier(&earliest, deadline);
+
+        if (Interview_Deadline(&state->interview, &deadline))
+            DcDeadline_KeepEarlier(&earliest, deadline);
     }
 
     for (i = 0; i < DEVICE_REQUEST_MAX; i++)
     {
-        if (devices->requests[i].id == 0 || !StateChange_Deadline(&devices->requests[i].change, &deadline))
+        if (devices->requests[i].id == 0)
             continue;
 
-        if (!hasOne || (int32_t)(deadline - nowMs) < (int32_t)(earliest - nowMs))
-            earliest = deadline;
-
-        hasOne = 1;
+        if (StateChange_Deadline(&devices->requests[i].change, &deadline))
+            DcDeadline_KeepEarlier(&earliest, deadline);
     }
 
-    if (devices->hasReadTick && (!hasOne || (int32_t)(devices->nextVisitMs - nowMs) < (int32_t)(earliest - nowMs)))
-    {
-        earliest = devices->nextVisitMs;
-        hasOne = 1;
-    }
+    if (devices->hasReadTick)
+        DcDeadline_KeepEarlier(&earliest, devices->nextVisitMs);
 
-    if (DeviceNeighbors_Deadline(devices, &deadline) &&
-        (!hasOne || (int32_t)(deadline - nowMs) < (int32_t)(earliest - nowMs)))
-    {
-        earliest = deadline;
-        hasOne = 1;
-    }
+    if (DeviceNeighbors_Deadline(devices, &deadline))
+        DcDeadline_KeepEarlier(&earliest, deadline);
 
-    if (DeviceSensor_Deadline(devices, nowMs, &deadline) &&
-        (!hasOne || (int32_t)(deadline - nowMs) < (int32_t)(earliest - nowMs)))
-    {
-        earliest = deadline;
-        hasOne = 1;
-    }
+    if (DeviceSensor_Deadline(devices, &deadline))
+        DcDeadline_KeepEarlier(&earliest, deadline);
 
-    if (hasOne)
-        *atMs = earliest;
-
-    return hasOne;
+    *atMs = earliest.atMs;
+    return earliest.isSet;
 }
 
 int Device_IsLearned(const Devices *devices, uint64_t ieee)

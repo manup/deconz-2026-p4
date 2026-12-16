@@ -8,6 +8,7 @@
  *
  */
 
+#include "dc_deadline.h"
 #include "dc_mem.h"
 #include "u_sstream_ex.h"
 #include "zcl_spec.h"
@@ -759,7 +760,7 @@ void Group_Turn(Groups *groups, uint32_t nowMs)
 
         if (op->kind == GROUP_OP_READ_BACK)
         {
-            if ((int32_t)(nowMs - op->sentAtMs) < 0)
+            if (!DcDeadline_IsReached(op->sentAtMs, nowMs))
                 continue;
 
             light = groupLight(groups, op->lightId);

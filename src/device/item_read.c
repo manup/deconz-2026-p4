@@ -8,6 +8,7 @@
  *
  */
 
+#include "dc_deadline.h"
 #include "dc_mem.h"
 #include "item_read.h"
 
@@ -137,7 +138,7 @@ void ItemRead_Visit(ItemRead *read, const uint32_t *items, uint32_t count, uint3
     action->type = ITEM_READ_ACT_NONE;
 
     if (read->state != ITEM_READ_IDLE || count == 0 ||
-        (read->quiet > 0 && (int32_t)(nowMs - read->restUntilMs) < 0))
+        (read->quiet > 0 && !DcDeadline_IsReached(read->restUntilMs, nowMs)))
         return;
 
     read->head = 0;
@@ -179,7 +180,7 @@ void ItemRead_Handle(ItemRead *read, const ItemReadEvent *event, ItemReadAction 
     switch (event->type)
     {
     case ITEM_READ_EV_DEADLINE:
-        if ((int32_t)(event->nowMs - read->deadlineMs) < 0)
+        if (!DcDeadline_IsReached(read->deadlineMs, event->nowMs))
             break;
 
         if (read->state == ITEM_READ_WAIT)

@@ -8,13 +8,9 @@
  *
  */
 
+#include "dc_deadline.h"
 #include "dc_mem.h"
 #include "state_change.h"
-
-static int stateChangeIsDue(uint32_t deadlineMs, uint32_t nowMs)
-{
-    return (int32_t)(nowMs - deadlineMs) >= 0;
-}
 
 void StateChange_Start(StateChange *change, const StateChangeSpec *spec, uint32_t nowMs)
 {
@@ -320,7 +316,7 @@ static void stateChangeNotSent(StateChange *change)
 
 static void stateChangeDeadline(StateChange *change, uint32_t nowMs, StateChangeAction *action)
 {
-    if (stateChangeIsDue(change->endMs, nowMs))
+    if (DcDeadline_IsReached(change->endMs, nowMs))
     {
         stateChangeEnd(change, STATE_CHANGE_FAILED, action);
         return;
@@ -328,13 +324,13 @@ static void stateChangeDeadline(StateChange *change, uint32_t nowMs, StateChange
 
     if ((change->state == STATE_CHANGE_WRITING || change->state == STATE_CHANGE_READING ||
          change->state == STATE_CHANGE_SENDING) &&
-        stateChangeIsDue(change->deadlineMs, nowMs))
+        DcDeadline_IsReached(change->deadlineMs, nowMs))
     {
         stateChangeNotSent(change);
         return;
     }
 
-    if (change->state == STATE_CHANGE_SYNC && stateChangeIsDue(change->deadlineMs, nowMs))
+    if (change->state == STATE_CHANGE_SYNC && DcDeadline_IsReached(change->deadlineMs, nowMs))
         stateChangeAfterSync(change, nowMs);
 }
 
@@ -467,7 +463,7 @@ int StateChange_Deadline(const StateChange *change, uint32_t *atMs)
     *atMs = change->endMs;
 
     if (change->state != STATE_CHANGE_CALL && change->state != STATE_CHANGE_READ &&
-        (int32_t)(change->deadlineMs - change->endMs) < 0)
+        !DcDeadline_IsReached(change->endMs, change->deadlineMs))
         *atMs = change->deadlineMs;
 
     return 1;

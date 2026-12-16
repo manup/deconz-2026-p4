@@ -8,6 +8,7 @@
  *
  */
 
+#include "dc_deadline.h"
 #include "dc_mem.h"
 #include "net_permit.h"
 
@@ -52,7 +53,7 @@ int NetPermit_Due(NetPermit *permit, uint32_t nowMs, uint8_t *seconds, uint8_t *
     }
 
     /* past its end, across the wrap of the millisecond clock */
-    if ((int32_t)(nowMs - permit->untilMs) >= 0)
+    if (DcDeadline_IsReached(permit->untilMs, nowMs))
     {
         permit->state = NET_PERMIT_CLOSED;
         permit->isDue = 0;

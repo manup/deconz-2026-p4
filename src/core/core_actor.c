@@ -12,6 +12,7 @@
 #include "core.h"
 #include "crypto.h"
 #include "core_log.h"
+#include "dc_deadline.h"
 #include "dc_log.h"
 #include "dc_mem.h"
 #include "lifecycle.h"
@@ -298,7 +299,7 @@ static void coreActorArmTimer(void)
     if (s_coreActor.isArmed && s_coreActor.armedAtMs == atMs)
         return;
 
-    if ((int32_t)(atMs - nowMs) > 0)
+    if (!DcDeadline_IsReached(atMs, nowMs))
         inMs = atMs - nowMs;
 
     s_coreActor.timerId++;

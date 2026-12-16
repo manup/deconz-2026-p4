@@ -8,6 +8,7 @@
  *
  */
 
+#include "dc_deadline.h"
 #include "dc_mem.h"
 #include "device_inner.h"
 
@@ -125,7 +126,7 @@ void DeviceSensor_Turn(Devices *devices, uint32_t nowMs)
                 item = &model->items[resource->firstItem + i];
                 own = Device_ItemOf(devices, item);
 
-                if (!own->hasDurationDue || !Device_IsDue(own->durationDueMs, nowMs))
+                if (!own->hasDurationDue || !DcDeadline_IsReached(own->durationDueMs, nowMs))
                     continue;
 
                 own->hasDurationDue = 0;
@@ -143,26 +144,19 @@ void DeviceSensor_Turn(Devices *devices, uint32_t nowMs)
     }
 }
 
-int DeviceSensor_Deadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs)
+int DeviceSensor_Deadline(const Devices *devices, uint32_t *atMs)
 {
-    const DeviceItem *own;
-    int hasOne = 0;
+    DcDeadline earliest = { 0, 0 };
     uint32_t i;
 
     for (i = 0; i < devices->model->itemCount; i++)
     {
-        own = &devices->items[i];
-
-        if (!own->hasDurationDue)
-            continue;
-
-        if (!hasOne || (int32_t)(own->durationDueMs - nowMs) < (int32_t)(*atMs - nowMs))
-            *atMs = own->durationDueMs;
-
-        hasOne = 1;
+        if (devices->items[i].hasDurationDue)
+            DcDeadline_KeepEarlier(&earliest, devices->items[i].durationDueMs);
     }
 
-    return hasOne;
+    *atMs = earliest.atMs;
+    return earliest.isSet;
 }
 
 /* The resource's integer item of name moved by delta through the client's setter, isClamped

@@ -350,7 +350,7 @@ void Device_Turn(Devices *devices, uint32_t nowMs);
 
 /* 1 while some interview, binding round or read waits for a deadline, or the network is
    up and the next visit is due, the earliest in *atMs. */
-int Device_NextDeadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs);
+int Device_NextDeadline(const Devices *devices, uint32_t *atMs);
 
 /* The devices an earlier run kept: each one known without an interview, matched and
    given its resources when what it holds allows, and its first binding round started

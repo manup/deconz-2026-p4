@@ -9,17 +9,13 @@
  */
 
 #include "bind_round.h"
+#include "dc_deadline.h"
 #include "dc_mem.h"
 
 /* Time passed since sinceMs at nowMs, across the wrap of a 32-bit millisecond clock. */
 static uint32_t bindRoundAge(uint32_t sinceMs, uint32_t nowMs)
 {
     return nowMs - sinceMs;
-}
-
-static int bindRoundIsDue(uint32_t deadlineMs, uint32_t nowMs)
-{
-    return (int32_t)(nowMs - deadlineMs) >= 0;
 }
 
 static uint16_t bindRoundMf(const DdfReport *report)
@@ -674,7 +670,7 @@ static void bindRoundReadyEvent(BindRound *bind, const BindRoundEvent *event, Bi
     switch (event->type)
     {
     case BIND_ROUND_EV_DEADLINE:
-        if (!bindRoundIsDue(bind->deadlineMs, event->nowMs) || bind->isWaitingOnAwake)
+        if (!DcDeadline_IsReached(bind->deadlineMs, event->nowMs) || bind->isWaitingOnAwake)
             break;
 
         if (!bind->isRxOn && !bind->isAwake)
@@ -846,7 +842,7 @@ uint32_t BindRound_CheckedInRound(const BindRound *bind)
 
     for (i = 0; i < bind->reportCount; i++)
     {
-        if (bind->reports[i].isChecked && bindRoundIsDue(bind->roundStartMs, bind->reports[i].checkedAtMs))
+        if (bind->reports[i].isChecked && DcDeadline_IsReached(bind->roundStartMs, bind->reports[i].checkedAtMs))
             count++;
     }
 

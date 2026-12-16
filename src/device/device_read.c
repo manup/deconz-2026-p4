@@ -9,6 +9,7 @@
  */
 
 
+#include "dc_deadline.h"
 #include "dc_mem.h"
 #include "device.h"
 #include "device_inner.h"
@@ -293,7 +294,7 @@ void DeviceRead_Tick(Devices *devices, uint32_t nowMs)
     ModelDevice *device;
     uint32_t i;
 
-    if (!devices->hasReadTick || !Device_IsDue(devices->nextVisitMs, nowMs))
+    if (!devices->hasReadTick || !DcDeadline_IsReached(devices->nextVisitMs, nowMs))
         return;
 
     devices->nextVisitMs = nowMs + DEVICE_READ_TICK_MS;

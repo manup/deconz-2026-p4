@@ -562,11 +562,11 @@ static void testDeadlines(void)
     uint32_t i;
 
     testInit();
-    CHECK(!Device_NextDeadline(&s_test.devices, s_test.nowMs, &atMs), "an idle model has no deadline");
+    CHECK(!Device_NextDeadline(&s_test.devices, &atMs), "an idle model has no deadline");
     testAnnounce(0);
     s_test.nowMs += 500;
     testAnnounce(1);
-    CHECK(Device_NextDeadline(&s_test.devices, s_test.nowMs, &atMs) && atMs == 1000 + INTERVIEW_CONFIRM_WITHIN_MS,
+    CHECK(Device_NextDeadline(&s_test.devices, &atMs) && atMs == 1000 + INTERVIEW_CONFIRM_WITHIN_MS,
           "the earliest of two deadlines is the next");
 
     for (i = 0; i < INTERVIEW_ATTEMPTS; i++)
@@ -3390,7 +3390,7 @@ static void testDurationReset(void)
     setAtMs = s_test.nowMs;
     CHECK(presence->number == 1 && testMotionOwn(1, "state/presence")->hasDurationDue &&
               testMotionOwn(1, "state/presence")->durationDueMs == setAtMs + 60000u &&
-              Device_NextDeadline(&s_test.devices, s_test.nowMs, &atMs) && atMs == setAtMs + 60000u,
+              Device_NextDeadline(&s_test.devices, &atMs) && atMs == setAtMs + 60000u,
           "a presence set true is due back 60 s after, among the layer's deadlines");
 
     testTurnAfter(30000);
@@ -3524,7 +3524,7 @@ static void testDurationWraps(void)
 
     testZoneStatus(1, 0, 0x0001);
     CHECK(testMotionOwn(1, "state/presence")->durationDueMs == 49999u &&
-              Device_NextDeadline(&s_test.devices, s_test.nowMs, &atMs) && atMs == 49999u,
+              Device_NextDeadline(&s_test.devices, &atMs) && atMs == 49999u,
           "set true 10 s before the clock wraps: due 50 s after it, the layer's next deadline");
     testTurnAfter(20000);
     CHECK(presence->number == 1 && s_test.nowMs == 9999u, "true past the wrap");

@@ -8,6 +8,7 @@
  *
  */
 
+#include "dc_deadline.h"
 #include "dc_mem.h"
 #include "device_inner.h"
 #include "device_tag.h"
@@ -145,13 +146,13 @@ void DeviceNeighbors_Tick(Devices *devices, uint32_t nowMs)
 
     if (round->isReading)
     {
-        if (Device_IsDue(round->deadlineMs, nowMs))
+        if (DcDeadline_IsReached(round->deadlineMs, nowMs))
             deviceFinishRound(devices, 0, nowMs);
 
         return;
     }
 
-    if (!Device_IsDue(round->nextAtMs, nowMs))
+    if (!DcDeadline_IsReached(round->nextAtMs, nowMs))
         return;
 
     if (devices->requestsOut >= DEVICE_REQUESTS_OUT_MAX)
