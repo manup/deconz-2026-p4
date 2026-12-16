@@ -29,7 +29,7 @@ static struct
     Rules rules;
     Schedules schedules;
     AlarmSystem alarm;
-    ApiState state;                 /* what the rules' idOf and item read */
+    ApiState state;                 /* what the rules' idOf reads */
     CoreDbSync sync;
     int isRefusing;                 /* testSubmit returns DC_ERR_NO_SPACE */
     uint32_t submits;

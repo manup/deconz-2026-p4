@@ -51,6 +51,10 @@ static void testKeptAndNew(void)
     drawn = ModelRestIds_Assign(&s_lights, TEST_BULB, 0x01, 1, 0x0006);
     CHECK(drawn && drawn->id == 5, "a uniqueid with a cluster is another light");
     CHECK(ModelRestIds_Assign(&s_lights, TEST_BULB, 0x01, 0, 0)->id == 2, "asked again, the same");
+    CHECK(ModelRestIds_IdOf(&s_lights, TEST_BULB, 0x01, 1, 0x0006) == 5 &&
+              ModelRestIds_IdOf(&s_lights, TEST_BULB, 0x01, 0, 0) == 2 &&
+              ModelRestIds_IdOf(&s_lights, TEST_BULB, 0x03, 0, 0) == 0,
+          "ModelRestIds_IdOf: the id of a sub-device's uniqueid parts, with or without a cluster; 0 for none");
     CHECK(!ModelRestIds_ById(&s_lights, 9), "an id no light has");
 }
 

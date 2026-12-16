@@ -205,7 +205,6 @@ int CoreDbSync_Restore(CoreDbSync *sync, uint32_t nowMs, CoreDbAlarmRestored *al
     Model_RestoreGroups(model, loaded->groups, loaded->groupCount);
     model->scenes = loaded->scenes;
 
-    /* before the rules, whose conditions by uniqueid look up these ids */
     Model_RestoreRestIds(model, &loaded->lights, &loaded->sensors);
     Model_RestoreVirtuals(model, loaded->virtuals, loaded->virtualCount);
     coreDbSyncRestoreSchedules(sync);

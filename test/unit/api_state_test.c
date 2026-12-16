@@ -126,6 +126,13 @@ static void testRuleLookups(const ApiState *state, uint16_t sensor)
     Dc_memcpy(ref.name, "state/any_on", 13);
     CHECK(ApiState_RuleItem(state, &ref, &item) == 1 && item.hasItem && item.isSet && item.number == 0,
           "group 3's state/any_on, 0 without lights");
+    Dc_memcpy(ref.name, "state/all_on", 13);
+    CHECK(ApiState_RuleItem(state, &ref, &item) == 1 && item.hasItem && item.number == 0,
+          "group 3's state/all_on, 0 without lights");
+    s_model.groups.allAddress = 3;
+    ref.id = 0;
+    CHECK(ApiState_RuleItem(state, &ref, &item) == 1 && item.hasItem, "group id 0 reads the All group, here address 3");
+    s_model.groups.allAddress = 0;
     ref.id = 9;
     CHECK(ApiState_RuleItem(state, &ref, &item) == 0, "a group address no group has: 0");
 }

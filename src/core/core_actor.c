@@ -193,9 +193,9 @@ static void coreActorRuleEvent(const ModelEvent *event)
         Group_OnLightState(&s_coreActor.groups, ref.id);
 }
 
-/* group's: a group's state/any_on or state/all_on changed, told the rules; the All group's as
-   group 0, as deCONZ v2's rules name it */
-static void coreActorGroupStateChanged(void *context, uint16_t address, int isAllOn, int value, int previous)
+/* group's: a group's state/any_on or state/all_on changed, handed to Rules_OnItem; the All group
+   as group id 0, as deCONZ v2's rules name it */
+static void coreActorGroupStateChanged(void *context, uint16_t address, GroupStateItem item, int value, int previous)
 {
     RuleItemRef ref;
 
@@ -207,12 +207,12 @@ static void coreActorGroupStateChanged(void *context, uint16_t address, int isAl
     if (address == s_coreActor.model.groups.allAddress)
         ref.id = 0;
 
-    if (isAllOn)
+    if (item == GROUP_STATE_ALL_ON)
         Dc_memcpy(ref.name, "state/all_on", sizeof("state/all_on"));
     else
         Dc_memcpy(ref.name, "state/any_on", sizeof("state/any_on"));
 
-    Rules_OnItem(&s_coreActor.rules, &ref, value, previous, (int64_t)(s_coreActor.model.wallMs / 1000u));
+    Rules_OnItem(&s_coreActor.rules, &ref, value, previous, (int64_t)(Pl_WallClockMs() / 1000u));
 }
 
 const ApiWriteInputs *CoreActor_ActionInputs(void)
@@ -321,8 +321,8 @@ static void coreActorAlarmEvent(const ModelEvent *event, uint32_t nowMs)
                  event->type == MODEL_EVENT_ITEM_CHANGED, nowMs);
 }
 
-/* the alarm system's parts changed: its events, its keypads' mirror, and its panel status logged
-   when it moved */
+/* alarm's: the system's parts changed (ALARM_PART_*): CoreKeypad_ShowPanel on a state change, its
+   panel status logged when it moved, and the watchers' alarm callback */
 static void coreActorAlarmChanged(void *context, uint8_t parts)
 {
     uint8_t panel = Alarm_Panel(&s_coreActor.alarm);

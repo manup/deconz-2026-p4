@@ -128,7 +128,7 @@ A schedule waits until its time, runs its command, and then either waits for its
 cd build && ctest -R 'integration.core_actor|unit.core_db_sync|unit.core_keypad'
 ```
 
-The integration suite runs the actor twice on one database, with a scripted stand-in for network 0. The first run interviews a device and saves it; the second loads it back. The unit suite calls `core_db_sync` with a stand-in for the store that accepts or refuses each job: the load, the order the rows are written in, a refused row staying marked, the delete queues, and the flush at the stop.
+The integration suite runs the actor twice on one database, with a scripted stand-in for network 0. The first run interviews a device and saves it; the second loads it back. `unit.core_db_sync` calls `core_db_sync` with a stand-in for the store that accepts or refuses each job: the load and restore, the order the rows are written in, a refused row staying marked, the delete queues, and the flush at the stop. `unit.core_keypad` sets a keypad's items through `core_keypad` and checks them in the model.
 
 ## Related docs
 

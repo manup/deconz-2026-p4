@@ -19,10 +19,11 @@ static int modelRestIdIsUsed(const ModelRestIds *ids, uint32_t id)
     return (ids->used[id / 8] & (uint8_t)(1u << (id % 8))) != 0;
 }
 
-static ModelRestId *modelRestIdFind(ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int hasCluster,
-                                    uint16_t cluster)
+/* the index of the entry of the sub-device in ids->entries; ids->count for none */
+static uint32_t modelRestIdIndexOf(const ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int hasCluster,
+                                   uint16_t cluster)
 {
-    ModelRestId *entry;
+    const ModelRestId *entry;
     uint32_t i;
 
     for (i = 0; i < ids->count; i++)
@@ -31,10 +32,10 @@ static ModelRestId *modelRestIdFind(ModelRestIds *ids, uint64_t ieee, uint8_t en
 
         if (entry->ieee == ieee && entry->endpoint == endpoint && entry->hasCluster == (uint8_t)(hasCluster != 0) &&
             (!hasCluster || entry->cluster == cluster))
-            return entry;
+            break;
     }
 
-    return 0;
+    return i;
 }
 
 static ModelRestId *modelRestIdAdd(ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int hasCluster,
@@ -101,7 +102,7 @@ int ModelRestIds_Load(ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int ha
     ModelRestId *entry;
 
     /* a uniqueid kept twice, as deCONZ v2's upper-case rows beside lower-case ones: the first */
-    if (id == 0 || modelRestIdFind(ids, ieee, endpoint, hasCluster, cluster))
+    if (id == 0 || modelRestIdIndexOf(ids, ieee, endpoint, hasCluster, cluster) < ids->count)
         return 0;
 
     entry = modelRestIdAdd(ids, ieee, endpoint, hasCluster, cluster, id);
@@ -146,11 +147,12 @@ uint16_t ModelRestIds_Draw(ModelRestIds *ids)
 ModelRestId *ModelRestIds_Assign(ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int hasCluster,
                                  uint16_t cluster)
 {
-    ModelRestId *entry = modelRestIdFind(ids, ieee, endpoint, hasCluster, cluster);
+    uint32_t index = modelRestIdIndexOf(ids, ieee, endpoint, hasCluster, cluster);
+    ModelRestId *entry;
     uint32_t id;
 
-    if (entry)
-        return entry;
+    if (index < ids->count)
+        return &ids->entries[index];
 
     id = modelRestIdNext(ids);
 
@@ -325,17 +327,10 @@ int ModelRestId_ParseAddress(DcStr address, ModelRestAddress *out)
 
 uint16_t ModelRestIds_IdOf(const ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int hasCluster, uint16_t cluster)
 {
-    const ModelRestId *entry;
-    uint32_t i;
+    uint32_t index = modelRestIdIndexOf(ids, ieee, endpoint, hasCluster, cluster);
 
-    for (i = 0; i < ids->count; i++)
-    {
-        entry = &ids->entries[i];
+    if (index == ids->count)
+        return 0;
 
-        if (entry->ieee == ieee && entry->endpoint == endpoint && entry->hasCluster == (uint8_t)(hasCluster != 0) &&
-            (!hasCluster || entry->cluster == cluster))
-            return entry->id;
-    }
-
-    return 0;
+    return ids->entries[index].id;
 }

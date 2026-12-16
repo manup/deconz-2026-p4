@@ -77,18 +77,18 @@ static void testReadBack(void *context, uint16_t lightId)
     }
 }
 
-/* the stateChanged calls since testInit: address, isAllOn, value, previous each */
+/* the stateChanged calls since testInit: address, item, value, previous each */
 static int32_t s_stateTold[4][4];
 static uint32_t s_stateToldCount;
 
-static void testStateChanged(void *context, uint16_t address, int isAllOn, int value, int previous)
+static void testStateChanged(void *context, uint16_t address, GroupStateItem item, int value, int previous)
 {
     (void)context;
 
     if (s_stateToldCount < 4)
     {
         s_stateTold[s_stateToldCount][0] = address;
-        s_stateTold[s_stateToldCount][1] = isAllOn;
+        s_stateTold[s_stateToldCount][1] = (int32_t)item;
         s_stateTold[s_stateToldCount][2] = value;
         s_stateTold[s_stateToldCount][3] = previous;
     }
@@ -463,9 +463,10 @@ static void testState(void)
     CHECK(Group_State(&s_model, 5, &anyOn, &allOn) && anyOn && allOn,
           "its light on and reachable by its device's item: any_on and all_on");
     Group_OnLightState(&s_groups, 3);
-    CHECK(s_stateToldCount == 2 && s_stateTold[0][0] == 5 && s_stateTold[0][1] == 0 && s_stateTold[0][2] == 1 &&
-              s_stateTold[0][3] == 0 && s_stateTold[1][1] == 1 && s_stateTold[1][2] == 1,
-          "Group_OnLightState tells group 5's any_on 1 and all_on 1, never told before");
+    CHECK(s_stateToldCount == 2 && s_stateTold[0][0] == 5 && s_stateTold[0][1] == GROUP_STATE_ANY_ON &&
+              s_stateTold[0][2] == 1 && s_stateTold[0][3] == 0 && s_stateTold[1][0] == 5 &&
+              s_stateTold[1][1] == GROUP_STATE_ALL_ON && s_stateTold[1][2] == 1 && s_stateTold[1][3] == 0,
+          "Group_OnLightState tells group 5's any_on 1, then its all_on 1, each previous 0");
     Group_OnLightState(&s_groups, 3);
     CHECK(s_stateToldCount == 2, "again with nothing changed: told nothing");
     CHECK(!Group_BriRange(&s_model, 5, &lowest, &highest), "no brightness told: no range");
@@ -478,8 +479,10 @@ static void testState(void)
     Model_SyncDevice(&s_model, device);
     CHECK(Group_State(&s_model, 5, &anyOn, &allOn) && !anyOn && !allOn, "the device unreachable: neither");
     Group_OnLightState(&s_groups, 3);
-    CHECK(s_stateToldCount == 4 && s_stateTold[2][2] == 0 && s_stateTold[2][3] == 1 && s_stateTold[3][2] == 0,
-          "Group_OnLightState tells any_on and all_on 0, each previous 1");
+    CHECK(s_stateToldCount == 4 && s_stateTold[2][0] == 5 && s_stateTold[2][1] == GROUP_STATE_ANY_ON &&
+              s_stateTold[2][2] == 0 && s_stateTold[2][3] == 1 && s_stateTold[3][0] == 5 &&
+              s_stateTold[3][1] == GROUP_STATE_ALL_ON && s_stateTold[3][2] == 0 && s_stateTold[3][3] == 1,
+          "Group_OnLightState tells group 5's any_on 0, then its all_on 0, each previous 1");
     CHECK(!Group_BriRange(&s_model, 5, &lowest, &highest), "nor a range");
 }
 

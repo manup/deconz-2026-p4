@@ -58,6 +58,12 @@ typedef struct GroupOp
     uint32_t sentAtMs;                      /* a read back's: when it is due */
 } GroupOp;
 
+typedef enum GroupStateItem
+{
+    GROUP_STATE_ANY_ON = 0,
+    GROUP_STATE_ALL_ON = 1
+} GroupStateItem;
+
 typedef struct GroupSink
 {
     /* DC_OK when the request went to the network, on the device layer's budget */
@@ -66,9 +72,9 @@ typedef struct GroupSink
     void (*lightChanged)(void *context, uint16_t lightId);  /* its groups changed: its row to be written */
     void (*groupMade)(void *context, uint16_t address);     /* a group learnt from a light: its row to be written */
     void (*readBack)(void *context, uint16_t lightId);      /* its state items read at its next visit */
-    /* the group's state/any_on (isAllOn 0) or state/all_on (isAllOn 1) is now value, previous its
-       value last told; 0 too when it was never told */
-    void (*stateChanged)(void *context, uint16_t address, int isAllOn, int value, int previous);
+    /* the group's item (state/any_on or state/all_on) is now value; previous is the value told
+       before, 0 the first time */
+    void (*stateChanged)(void *context, uint16_t address, GroupStateItem item, int value, int previous);
     void *context;
 } GroupSink;
 

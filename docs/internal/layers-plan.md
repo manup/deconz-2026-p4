@@ -59,11 +59,11 @@ The core's load, restore and writes of zll.db are a pure module of the core, `co
 by the core actor as `net_db_sync` is by net's; moving `model_db` into the `db` layer stays step 6
 (the owner, 2026-12-16).
 
-What the core held for the rules and the alarm system goes where it belongs (the owner, 2026-12-16,
-on a review's proposal): a rule condition's item and the id of a uniqueid are read through
-`api_state` (`ApiState_RuleItem`, `ApiState_RuleIdOf`); a group's `any_on`/`all_on` change is
-noticed by `group`; the alarm system's panel status on the keypads is a module of the core beside
-the actor.
+The core actor's code for the rules and the alarm system moved out (the owner, 2026-12-16, on a
+review's proposal): a rule condition's item and the id of a uniqueid are read through `api_state`
+(`ApiState_RuleItem`, `ApiState_RuleIdOf`); a group's `any_on`/`all_on` change is detected by
+`group` (`Group_OnLightState`); the alarm system's panel status on the keypads and the keypads'
+IAS ACE Arm, Emergency, Fire and Panic commands are `core_keypad`, a module beside the actor.
 
 ## 2. Rules
 

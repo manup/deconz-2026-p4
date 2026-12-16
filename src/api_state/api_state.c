@@ -135,7 +135,7 @@ int ApiState_RuleItem(const ApiState *state, const RuleItemRef *ref, RuleItem *o
 
 uint16_t ApiState_RuleIdOf(const ApiState *state, uint8_t resource, const char *uniqueId)
 {
-    const ModelVirtual *virtual;
+    const ModelVirtual *virtual = 0;
     const ModelRestIds *ids = &state->model->sensors;
     uint64_t ieee;
     uint8_t endpoint;
@@ -145,9 +145,10 @@ uint16_t ApiState_RuleIdOf(const ApiState *state, uint8_t resource, const char *
     if (resource == RULE_RESOURCE_LIGHT)
         ids = &state->model->lights;
 
-    virtual = ModelVirtuals_ByUniqueId(&state->model->virtuals, DcStr_Bounded(uniqueId, RULE_UNIQUEID_MAX));
+    if (resource == RULE_RESOURCE_SENSOR)
+        virtual = ModelVirtuals_ByUniqueId(&state->model->virtuals, DcStr_Bounded(uniqueId, RULE_UNIQUEID_MAX));
 
-    if (resource == RULE_RESOURCE_SENSOR && virtual)
+    if (virtual)
         return virtual->id;
 
     if (ModelUid_ParseSubDevice(uniqueId, &ieee, &endpoint, &hasCluster, &cluster) != DC_OK)
