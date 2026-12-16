@@ -30,8 +30,8 @@ static void testKeptAndNew(void)
 
     ModelRestIds_Init(&s_lights, MODEL_REST_ID_LOWEST_FREE);
     ModelRestIds_Use(&s_lights, 1);      /* a deleted row's */
-    CHECK(ModelRestIds_Keep(&s_lights, TEST_PLUG, 0x01, 0, 0, 3, DC_STR("Kitchen")) == 1, "a row kept");
-    CHECK(ModelRestIds_Keep(&s_lights, TEST_PLUG, 0x01, 0, 0, 5, DC_STR("Again")) == 0,
+    CHECK(ModelRestIds_Load(&s_lights, TEST_PLUG, 0x01, 0, 0, 3, DC_STR("Kitchen")) == 1, "a row kept");
+    CHECK(ModelRestIds_Load(&s_lights, TEST_PLUG, 0x01, 0, 0, 5, DC_STR("Again")) == 0,
           "a uniqueid kept twice: the first row");
 
     light = ModelRestIds_ById(&s_lights, 3);

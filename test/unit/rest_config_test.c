@@ -85,13 +85,13 @@ static void testConfig(void)
     s_model.coordinator = 0;
     (void)HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/config", "", 200, 0);
     CHECK(strstr(s_rest.json, "\"bridgeid\":\"0000000000000000\"") != 0, "no coordinator yet and none kept: zeros");
-    s_model.keptBridgeId = 0x00212EFFFF0E212Eu;
+    s_model.dbBridgeId = 0x00212EFFFF0E212Eu;
     (void)HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/config", "", 200, 0);
     CHECK(strstr(s_rest.json, "\"bridgeid\":\"00212EFFFF0E212E\"") != 0, "no coordinator yet: the id kept");
     s_model.coordinator = TEST_COORDINATOR;
     (void)HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/config", "", 200, 0);
     CHECK(strstr(s_rest.json, "\"bridgeid\":\"00212EFFFF0012AB\"") != 0, "the coordinator's before the id kept");
-    s_model.keptBridgeId = 0;
+    s_model.dbBridgeId = 0;
 
     Dc_memset(&s_devices.network.firmware, 0, sizeof(s_devices.network.firmware));
     (void)HarnessRest_Answers(&s_rest, HTTP_METHOD_GET, "/config", "", 200, 0);
@@ -160,7 +160,7 @@ static void testIdentity(void)
     DiscoveryIdentity identity;
 
     s_model.coordinator = 0;
-    s_model.keptBridgeId = 0;
+    s_model.dbBridgeId = 0;
     RestConfigApi_Identity(&s_model, &identity);
     CHECK(identity.bridgeId == 0 && strcmp(identity.name, "Phoscon-GW") == 0 && identity.httpPort == 8080,
           "neither coordinator nor id kept: no bridge id; the name and the port");
@@ -168,8 +168,8 @@ static void testIdentity(void)
     RestConfigApi_Identity(&s_model, &identity);
     CHECK(strcmp(identity.uuid, "00212eff-ff00-8000-8000-0000000012ab") == 0, "no uuid kept: one made of the bridge id");
     s_model.coordinator = 0;
-    s_model.keptBridgeId = 0x00212EFFFF0E212Eu;
-    memcpy(s_model.keptUuid, "4238efb5-566d-481b-a0db-a9e972c9f4c3", MODEL_UUID_SIZE);
+    s_model.dbBridgeId = 0x00212EFFFF0E212Eu;
+    memcpy(s_model.dbUuid, "4238efb5-566d-481b-a0db-a9e972c9f4c3", MODEL_UUID_SIZE);
     RestConfigApi_Identity(&s_model, &identity);
     CHECK(identity.bridgeId == 0x00212EFFFF0E212Eu && strcmp(identity.uuid, "4238efb5-566d-481b-a0db-a9e972c9f4c3") == 0,
           "the id and the uuid kept");
@@ -180,8 +180,8 @@ static void testIdentity(void)
     CHECK(strstr(s_rest.json, "\"timezone\":") && strstr(s_rest.json, "\"uuid\":\"4238efb5-566d-481b-a0db-a9e972c9f4c3\","
                                                             "\"websocketnotifyall\"") != 0,
           "/config tells the uuid kept, in its key's place");
-    s_model.keptBridgeId = 0;
-    s_model.keptUuid[0] = '\0';
+    s_model.dbBridgeId = 0;
+    s_model.dbUuid[0] = '\0';
 }
 
 int main(void)

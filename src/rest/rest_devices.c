@@ -182,12 +182,12 @@ void RestDevices_Position(const Model *model, uint64_t ieee, JsonWrite *out)
     JsonWrite_ObjectEnd(out);
 }
 
-/* A whole number within MODEL_KEEP_PIN_MAX; 1 and *value, else 0. */
+/* A whole number within MODEL_DB_PIN_MAX; 1 and *value, else 0. */
 static int restCoordinate(JsonParse *json, JsonParseRef ref, int32_t *value)
 {
     long number;
 
-    if (!JsonParse_Long(json, ref, &number) || number < -MODEL_KEEP_PIN_MAX || number > MODEL_KEEP_PIN_MAX)
+    if (!JsonParse_Long(json, ref, &number) || number < -MODEL_DB_PIN_MAX || number > MODEL_DB_PIN_MAX)
         return 0;
 
     *value = (int32_t)number;

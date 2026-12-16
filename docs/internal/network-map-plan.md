@@ -115,7 +115,7 @@ The owner, 2026-11-26:
   node position which we could use for that. also it would be good to not shorten node
   names with ... when clicking in a empty area on the map a selected node should be
   deselected". So a device's node dragged is pinned where it is dropped, the others laid
-  out around it, kept in `device_gui` (`keep-parity.md`) through p4's own
+  out around it, kept in `device_gui` (`db-parity.md`) through p4's own
   `…/devices/<uniqueid>/position` (`http-parity.md`); the panel's Place automatically
   lets it go. deCONZ v2's GUI never reads `flags`, so a bit of it marks a pin, and a node its
   GUI moves is placed by the map again. The coordinator stayed at the centre, as it is no
@@ -181,7 +181,7 @@ The owner, 2026-11-26:
   to proper place". So the coordinator is dragged, pinned and let go as a device is, on the
   map and on the plan's gateway mark, by `…/devices/<its uniqueid>/position`
   (`http-parity.md`), its place kept in its own `devices` row's `device_gui` row
-  (`keep-parity.md`). Pinned, it is where its user put it, the rings about it; let go, at
+  (`db-parity.md`). Pinned, it is where its user put it, the rings about it; let go, at
   the gateway mark, else the map's centre. `/devices` still does not list it, as deCONZ v2's
   does not.
 

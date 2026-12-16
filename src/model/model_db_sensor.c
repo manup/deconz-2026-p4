@@ -8,17 +8,17 @@
  *
  */
 
-#include "model_keep.h"
-#include "model_keep_inner.h"
+#include "model_db.h"
+#include "model_db_inner.h"
 #include "dc_mem.h"
 #include "json_parse.h"
 #include "json_write.h"
 #include "u_sstream_ex.h"
 
-#define MODEL_KEEP_MERGE_MAX 32             /* a virtual sensor's row's state or config keys */
-#define MODEL_KEEP_MERGE_TOKENS 160         /* their JSON's tokens */
+#define MODEL_DB_MERGE_MAX 32               /* a virtual sensor's row's state or config keys */
+#define MODEL_DB_MERGE_TOKENS 160           /* their JSON's tokens */
 
-int ModelKeepInner_HasSensorColumns(SqlDb *db, int write)
+int ModelDbInner_HasSensorColumns(SqlDb *db, int write)
 {
     SqlStatement *statement;
     const char *sql = "SELECT sid, name, uniqueid, deletedState FROM sensors LIMIT 0";
@@ -35,32 +35,32 @@ int ModelKeepInner_HasSensorColumns(SqlDb *db, int write)
 }
 
 /* 1 for a virtual sensor's type: a CLIP sensor's or the Daylight sensor's */
-static int modelKeepIsVirtualType(const char *type)
+static int modelDbIsVirtualType(const char *type)
 {
-    return DcStr_StartsWith(DcStr_Bounded(type, MODEL_KEEP_TYPE_MAX), DC_STR("CLIP")) || Dc_streq(type, "Daylight");
+    return DcStr_StartsWith(DcStr_Bounded(type, MODEL_DB_TYPE_MAX), DC_STR("CLIP")) || Dc_streq(type, "Daylight");
 }
 
 /* A text column into a DcText field; 0 when it does not fit, the row then left out. */
-static int modelKeepTextColumn(SqlStatement *statement, uint32_t column, uint8_t *field, uint32_t size)
+static int modelDbTextColumn(SqlStatement *statement, uint32_t column, uint8_t *field, uint32_t size)
 {
-    char text[MODEL_KEEP_TEXT_MAX + 1];
+    char text[MODEL_DB_TEXT_MAX + 1];
     uint32_t length = Sql_ColumnText(statement, column, text, sizeof(text));
 
     return length < sizeof(text) && DcText_Set(field, size, DcStr_Make(text, length)) == DC_OK;
 }
 
-DcStatus ModelKeepInner_ReadVirtuals(SqlDb *db, ModelKept *kept)
+DcStatus ModelDbInner_ReadVirtuals(SqlDb *db, ModelDbLoaded *loaded)
 {
-    ModelKeptVirtual *virtual;
+    ModelDbVirtual *virtual;
     SqlStatement *statement;
-    char text[MODEL_KEEP_TEXT_MAX];
+    char text[MODEL_DB_TEXT_MAX];
     unsigned long long id;
     const char *end;
     uint32_t length;
     SqlStep step;
     int err;
 
-    if (!ModelKeepInner_HasSensorColumns(db, 1))
+    if (!ModelDbInner_HasSensorColumns(db, 1))
         return DC_OK;
 
     if (Sql_Prepare(db, "SELECT sid, type, name, modelid, manufacturername, swversion, uniqueid, state, config FROM "
@@ -75,33 +75,33 @@ DcStatus ModelKeepInner_ReadVirtuals(SqlDb *db, ModelKept *kept)
         length = Sql_ColumnText(statement, 0, text, sizeof(text));
         id = U_strtou64(text, length, 10, &end, &err);
 
-        if (kept->virtualCount == MODEL_VIRTUAL_MAX || length == 0 || err != 0 || end != text + length || id == 0 ||
+        if (loaded->virtualCount == MODEL_VIRTUAL_MAX || length == 0 || err != 0 || end != text + length || id == 0 ||
             id > 0xffff)
         {
-            kept->virtualsDropped++;
+            loaded->virtualsDropped++;
             step = Sql_Step(statement);
             continue;
         }
 
-        virtual = &kept->virtuals[kept->virtualCount];
+        virtual = &loaded->virtuals[loaded->virtualCount];
         Dc_memset(virtual, 0, sizeof(*virtual));
         virtual->id = (uint16_t)id;
 
-        if (!modelKeepTextColumn(statement, 1, virtual->type, sizeof(virtual->type)) ||
-            !modelKeepTextColumn(statement, 2, virtual->name, sizeof(virtual->name)) ||
-            !modelKeepTextColumn(statement, 3, virtual->modelId, sizeof(virtual->modelId)) ||
-            !modelKeepTextColumn(statement, 4, virtual->manufacturer, sizeof(virtual->manufacturer)) ||
-            !modelKeepTextColumn(statement, 5, virtual->swVersion, sizeof(virtual->swVersion)) ||
-            !modelKeepTextColumn(statement, 6, virtual->uniqueId, sizeof(virtual->uniqueId)) ||
+        if (!modelDbTextColumn(statement, 1, virtual->type, sizeof(virtual->type)) ||
+            !modelDbTextColumn(statement, 2, virtual->name, sizeof(virtual->name)) ||
+            !modelDbTextColumn(statement, 3, virtual->modelId, sizeof(virtual->modelId)) ||
+            !modelDbTextColumn(statement, 4, virtual->manufacturer, sizeof(virtual->manufacturer)) ||
+            !modelDbTextColumn(statement, 5, virtual->swVersion, sizeof(virtual->swVersion)) ||
+            !modelDbTextColumn(statement, 6, virtual->uniqueId, sizeof(virtual->uniqueId)) ||
             Sql_ColumnText(statement, 7, virtual->state, sizeof(virtual->state)) >= sizeof(virtual->state) ||
             Sql_ColumnText(statement, 8, virtual->config, sizeof(virtual->config)) >= sizeof(virtual->config))
         {
-            kept->virtualsDropped++;
+            loaded->virtualsDropped++;
             step = Sql_Step(statement);
             continue;
         }
 
-        kept->virtualCount++;
+        loaded->virtualCount++;
         step = Sql_Step(statement);
     }
 
@@ -113,11 +113,11 @@ DcStatus ModelKeepInner_ReadVirtuals(SqlDb *db, ModelKept *kept)
     return DC_OK;
 }
 
-DcStatus ModelKeepInner_ReadSensors(SqlDb *db, ModelKept *kept)
+DcStatus ModelDbInner_ReadSensors(SqlDb *db, ModelDbLoaded *loaded)
 {
-    char type[MODEL_KEEP_TYPE_MAX + 1];
-    char uniqueId[MODEL_KEEP_TEXT_MAX];
-    char text[MODEL_KEEP_TEXT_MAX];
+    char type[MODEL_DB_TYPE_MAX + 1];
+    char uniqueId[MODEL_DB_TEXT_MAX];
+    char text[MODEL_DB_TEXT_MAX];
     char name[MODEL_REST_NAME_MAX + 2];
     SqlStatement *statement;
     unsigned long long id;
@@ -130,7 +130,7 @@ DcStatus ModelKeepInner_ReadSensors(SqlDb *db, ModelKept *kept)
     SqlStep step;
     int err;
 
-    if (!ModelKeepInner_HasSensorColumns(db, 0))
+    if (!ModelDbInner_HasSensorColumns(db, 0))
         return DC_OK;
 
     if (Sql_Prepare(db, "SELECT sid, uniqueid, deletedState, name, type FROM sensors", &statement) != DC_OK)
@@ -149,7 +149,7 @@ DcStatus ModelKeepInner_ReadSensors(SqlDb *db, ModelKept *kept)
             continue;
         }
 
-        ModelRestIds_Use(&kept->sensors, (uint32_t)id);
+        ModelRestIds_Use(&loaded->sensors, (uint32_t)id);
         (void)Sql_ColumnText(statement, 1, uniqueId, sizeof(uniqueId));
         (void)Sql_ColumnText(statement, 2, text, sizeof(text));
         length = Sql_ColumnText(statement, 3, name, sizeof(name));
@@ -161,9 +161,9 @@ DcStatus ModelKeepInner_ReadSensors(SqlDb *db, ModelKept *kept)
 
         /* a virtual sensor's is no sub-device's, whatever its uniqueid looks like (the Daylight
            sensor's is the gateway's mac and -01) */
-        if (Dc_streq(text, "normal") && !modelKeepIsVirtualType(type) &&
+        if (Dc_streq(text, "normal") && !modelDbIsVirtualType(type) &&
             ModelUid_ParseSubDevice(uniqueId, &ieee, &endpoint, &hasCluster, &cluster) == DC_OK)
-            (void)ModelRestIds_Keep(&kept->sensors, ieee, endpoint, hasCluster, cluster, (uint16_t)id,
+            (void)ModelRestIds_Load(&loaded->sensors, ieee, endpoint, hasCluster, cluster, (uint16_t)id,
                                     DcStr_Make(name, length));
 
         step = Sql_Step(statement);
@@ -177,7 +177,7 @@ DcStatus ModelKeepInner_ReadSensors(SqlDb *db, ModelKept *kept)
     return DC_OK;
 }
 
-DcStatus ModelKeepInner_WriteSensor(SqlDb *db, const ModelKeptDevice *device, const ModelKeptRestId *sensor)
+DcStatus ModelDbInner_WriteSensor(SqlDb *db, const ModelDbDevice *device, const ModelDbRestId *sensor)
 {
     char uniqueId[MODEL_UID_MAX];
     char id[8];
@@ -208,7 +208,7 @@ DcStatus ModelKeepInner_WriteSensor(SqlDb *db, const ModelKeptDevice *device, co
     Sql_BindText(statement, 5, DC_TEXT_GET(device->manufacturer).text);
     Sql_BindText(statement, 6, uniqueId);
 
-    if (ModelKeepInner_StepDone(statement) != DC_OK)
+    if (ModelDbInner_StepDone(statement) != DC_OK)
         return DC_ERR_IO;
 
     /* its name, a client's rename */
@@ -221,18 +221,18 @@ DcStatus ModelKeepInner_WriteSensor(SqlDb *db, const ModelKeptDevice *device, co
 
     Sql_BindText(statement, 1, uniqueId);
     Sql_BindText(statement, 2, name);
-    return ModelKeepInner_StepDone(statement);
+    return ModelDbInner_StepDone(statement);
 }
 
 /* A row's JSON object, merged: each member it has kept as written but where an item of the
    write takes its key, the write's items of isConfig added, all in a QMap's order of their
    keys. 0 when it does not fit out. */
-static int modelKeepMergeJson(const char *json, const ModelKeptVirtualWrite *virtual, int isConfig, char *out,
-                              uint32_t cap)
+static int modelDbMergeJson(const char *json, const ModelDbVirtualWrite *virtual, int isConfig, char *out,
+                            uint32_t cap)
 {
-    JsonParseToken tokens[MODEL_KEEP_MERGE_TOKENS];
-    DcStr keys[MODEL_KEEP_MERGE_MAX];
-    DcStr values[MODEL_KEEP_MERGE_MAX];
+    JsonParseToken tokens[MODEL_DB_MERGE_TOKENS];
+    DcStr keys[MODEL_DB_MERGE_MAX];
+    DcStr values[MODEL_DB_MERGE_MAX];
     JsonParseRef key = JSON_PARSE_NONE;
     JsonParseRef value;
     JsonParse parse;
@@ -243,11 +243,11 @@ static int modelKeepMergeJson(const char *json, const ModelKeptVirtualWrite *vir
     uint32_t i;
     uint32_t j;
 
-    if (json[0] != '\0' && JsonParse_Document(&parse, json, Dc_strnlen(json, MODEL_KEEP_VIRTUAL_JSON_MAX), tokens,
-                                              MODEL_KEEP_MERGE_TOKENS) == DC_OK &&
+    if (json[0] != '\0' && JsonParse_Document(&parse, json, Dc_strnlen(json, MODEL_DB_VIRTUAL_JSON_MAX), tokens,
+                                              MODEL_DB_MERGE_TOKENS) == DC_OK &&
         JsonParse_IsObject(&parse, 0))
     {
-        while ((key = JsonParse_NextMember(&parse, 0, key, &value)) != JSON_PARSE_NONE && count < MODEL_KEEP_MERGE_MAX)
+        while ((key = JsonParse_NextMember(&parse, 0, key, &value)) != JSON_PARSE_NONE && count < MODEL_DB_MERGE_MAX)
         {
             keys[count] = JsonParse_Raw(&parse, key);
             values[count] = JsonParse_Extent(&parse, value);
@@ -260,17 +260,17 @@ static int modelKeepMergeJson(const char *json, const ModelKeptVirtualWrite *vir
         if (virtual->items[i].isConfig != (uint8_t)(isConfig != 0))
             continue;
 
-        text = DcStr_Bounded(virtual->items[i].key, MODEL_KEEP_VIRTUAL_KEY_MAX);
+        text = DcStr_Bounded(virtual->items[i].key, MODEL_DB_VIRTUAL_KEY_MAX);
 
         for (j = 0; j < count && !DcStr_Equal(keys[j], text); j++)
         {
         }
 
-        if (j == MODEL_KEEP_MERGE_MAX)
+        if (j == MODEL_DB_MERGE_MAX)
             return 0;
 
         keys[j] = text;
-        values[j] = DcStr_Bounded(virtual->items[i].json, MODEL_KEEP_VIRTUAL_VALUE_MAX);
+        values[j] = DcStr_Bounded(virtual->items[i].json, MODEL_DB_VIRTUAL_VALUE_MAX);
 
         if (j == count)
             count++;
@@ -302,17 +302,17 @@ static int modelKeepMergeJson(const char *json, const ModelKeptVirtualWrite *vir
     return JsonWrite_Finish(&write, &text) == DC_OK;
 }
 
-DcStatus ModelKeep_WriteVirtual(SqlDb *db, const ModelKeptVirtualWrite *virtual)
+DcStatus ModelDb_WriteVirtual(SqlDb *db, const ModelDbVirtualWrite *virtual)
 {
-    char before[2][MODEL_KEEP_VIRTUAL_JSON_MAX];
-    char after[2][MODEL_KEEP_VIRTUAL_JSON_MAX];
+    char before[2][MODEL_DB_VIRTUAL_JSON_MAX];
+    char after[2][MODEL_DB_VIRTUAL_JSON_MAX];
     char id[8];
     SqlStatement *statement;
     U_SStream ss;
     SqlStep step;
     int isRow;
 
-    if (!ModelKeepInner_HasSensorColumns(db, 1))
+    if (!ModelDbInner_HasSensorColumns(db, 1))
         return DC_OK;
 
     U_sstream_init(&ss, id, sizeof(id));
@@ -337,8 +337,8 @@ DcStatus ModelKeep_WriteVirtual(SqlDb *db, const ModelKeptVirtualWrite *virtual)
 
     Sql_Finalize(statement);
 
-    if (!modelKeepMergeJson(before[0], virtual, 0, after[0], sizeof(after[0])) ||
-        !modelKeepMergeJson(before[1], virtual, 1, after[1], sizeof(after[1])))
+    if (!modelDbMergeJson(before[0], virtual, 0, after[0], sizeof(after[0])) ||
+        !modelDbMergeJson(before[1], virtual, 1, after[1], sizeof(after[1])))
         return DC_ERR_NO_SPACE;
 
     if (isRow)
@@ -370,16 +370,16 @@ DcStatus ModelKeep_WriteVirtual(SqlDb *db, const ModelKeptVirtualWrite *virtual)
         Sql_BindText(statement, 9, DC_TEXT_GET(virtual->swVersion).text);
     }
 
-    return ModelKeepInner_StepDone(statement);
+    return ModelDbInner_StepDone(statement);
 }
 
-DcStatus ModelKeep_DeleteSensor(SqlDb *db, uint16_t id)
+DcStatus ModelDb_DeleteSensor(SqlDb *db, uint16_t id)
 {
     char text[8];
     SqlStatement *statement;
     U_SStream ss;
 
-    if (!ModelKeepInner_HasSensorColumns(db, 0))
+    if (!ModelDbInner_HasSensorColumns(db, 0))
         return DC_OK;
 
     U_sstream_init(&ss, text, sizeof(text));
@@ -389,5 +389,5 @@ DcStatus ModelKeep_DeleteSensor(SqlDb *db, uint16_t id)
         return DC_ERR_IO;
 
     Sql_BindText(statement, 1, text);
-    return ModelKeepInner_StepDone(statement);
+    return ModelDbInner_StepDone(statement);
 }

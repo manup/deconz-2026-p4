@@ -14,9 +14,9 @@ from figure import S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/net/net_actor.c', 'src/net/net_keeper.c', 'src/net/net.c', 'src/store/store.h']
+PATHS = ['src/net/net_actor.c', 'src/net/net_db_sync.c', 'src/net/net.c', 'src/store/store.h']
 SYMBOLS = ['LIFECYCLE_M_START', 'LIFECYCLE_M_STOP', 'LIFECYCLE_STARTED', 'LIFECYCLE_STOPPED',
-           'NetKeeper_Load', 'NetKeeper_SaveSoon', 'NetKeeper_SaveFinal', 'Net_Start', 'Net_Stop',
+           'NetDbSync_Load', 'NetDbSync_SaveSoon', 'NetDbSync_SaveFinal', 'Net_Start', 'Net_Stop',
            'NET_M_STATE', 'NET_CONFIRM_STOPPED', 'NET_STATE_UP', 'NET_STATE_STOPPED']
 
 

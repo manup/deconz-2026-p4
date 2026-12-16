@@ -52,7 +52,7 @@ warning devices and door locks have state setters of their own beside the light'
 
 Each with its suites, green in the three builds, and its parity rows.
 
-1. Ids: read, kept, a new light's drawn and written (`unit.model_keep`, `sim.model`).
+1. Ids: read, kept, a new light's drawn and written (`unit.model_db`, `sim.model`).
 2. `GET /lights` and `GET /lights/<id>` (`unit.rest`, `integration.rest_actor`).
 3. `PUT /lights/<id>/state` for `on`, `bri`, `ct`, `toggle`, `transitiontime`; deCONZ v2's
    answers per key (`unit.rest`, `sim.model` commands).
@@ -71,7 +71,7 @@ checked before step 4 is built, as a partial `/config` a client refuses is worse
 
 ## 4. Where it stands, 2026-11-25
 
-Steps 1 to 3 are built on `feature/lights` (`keep-parity.md`, `http-parity.md` /lights):
+Steps 1 to 3 are built on `feature/lights` (`db-parity.md`, `http-parity.md` /lights):
 deCONZ v2's ids read, drawn and written; `GET /lights` and `GET /lights/<id>`; `PUT …/state`
 for `on`, `bri`, `ct` and `transitiontime`. deCONZ v2's `setLightState` has no `toggle`, so it
 is not among them. Step 4 waits for the owner.
@@ -129,5 +129,5 @@ a group's `action`.
 
 The rename of step 6 built 2026-12-01, for the web app's panel: `PUT /lights/<id>` with `name`, as
 deCONZ v2's `setLightAttributes` answers it, the name kept in the light's `attr/name` row and its
-`nodes` row, which deCONZ v2 reads (`keep-parity.md`); its `powerup`, `reverse` and `calibration`
+`nodes` row, which deCONZ v2 reads (`db-parity.md`); its `powerup`, `reverse` and `calibration`
 not served (`http-parity.md` /lights).

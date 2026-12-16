@@ -17,11 +17,11 @@ BW, BH = 168, 52
 C0, C1, C2, C3 = 40, 270, 500, 740
 W = C3 + BW + MX + 16
 
-PATHS = ['src/net/net.c', 'src/net/net_actor.c', 'src/net/net_keeper.c']
+PATHS = ['src/net/net.c', 'src/net/net_actor.c', 'src/net/net_db_sync.c']
 SYMBOLS = ['NET_STATE_SCANNING', 'NET_STATE_STARTING', 'NET_STATE_UP', 'NET_STATE_LOST',
            'NET_STATE_FAILED', 'NET_STATE_STOPPING', 'NET_STATE_STOPPED',
-           'NET_KEEPER_LOADED', 'NET_KEEPER_NOTHING_SAVED', 'NET_KEEPER_UNREADABLE',
-           'NetKeeper_SaveFinal']
+           'NET_DB_SYNC_LOADED', 'NET_DB_SYNC_NOTHING_SAVED', 'NET_DB_SYNC_UNREADABLE',
+           'NetDbSync_SaveFinal']
 
 
 def mid(x):

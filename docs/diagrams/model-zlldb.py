@@ -14,9 +14,9 @@ from figure import MX, S2, S3, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/model/model_keep.c', 'src/model/model_keep.h', 'src/model/model_keep_alarm.c',
-         'src/model/model_keep_config.c', 'src/net/net_state_db.c', 'src/rest/rest_keys.c', 'src/store/store.h']
-SYMBOLS = ['ModelKeep_Read', 'ModelKeep_Write', 'Store_Submit']
+PATHS = ['src/model/model_db.c', 'src/model/model_db.h', 'src/model/model_db_alarm.c',
+         'src/model/model_db_config.c', 'src/net/net_state_db.c', 'src/rest/rest_keys.c', 'src/store/store.h']
+SYMBOLS = ['ModelDb_Read', 'ModelDb_Write', 'Store_Submit']
 
 CH, CG = 26, 6                       # a table's chip, the gap between two
 
@@ -44,7 +44,7 @@ def build():
     c2x = c1x + c1w + 40
     c2w = W - MX - c2x
 
-    f.group(c1x, top, c1w, 'the core actor', "its saves, written by model_keep: deCONZ v2's tables")
+    f.group(c1x, top, c1w, 'the core actor', "its saves, written by model_db: deCONZ v2's tables")
     y = top + 24
     groups = [('a device', ['devices', 'device_descriptors', 'sub_devices', 'resource_items',
                             'dev_resource_items', 'zcl_values', 'device_gui']),
@@ -64,7 +64,7 @@ def build():
         x, yy, cw = nb[n]
         f.rect(x, yy, cw, CH, 'f-amb', rx=2)
         f.text(x + S2 + 2, yy + CH / 2.0 + 4, n, 'f-aid')
-    f.text(c2x, ny + 20, 'model_keep reads the three lit ones too:', 'f-sub')
+    f.text(c2x, ny + 20, 'model_db reads the three lit ones too:', 'f-sub')
     f.text(c2x, ny + 34, 'their IEEE addresses only, never a key column', 'f-sub')
 
     ay = ny + 70

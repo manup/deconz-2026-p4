@@ -15,10 +15,10 @@ from figure import S4  # noqa: E402
 W = 1072
 
 PATHS = ['src/core/core_actor.c', 'src/store/store.h', 'src/runtime/lifecycle.h', 'src/app/sup.h',
-         'src/app/app_setup.c', 'src/model/model_keep.h']
+         'src/app/app_setup.c', 'src/model/model_db.h']
 SYMBOLS = ['LIFECYCLE_M_START', 'LIFECYCLE_M_STOP', 'LIFECYCLE_STARTED', 'LIFECYCLE_STOPPED',
-           'Store_Submit', 'STORE_M_JOB_DONE', 'ModelKeep_Read', 'ModelKeep_Write',
-           'ModelKeep_WriteItems', 'Device_Restore', 'NET_M_STATE', 'NET_STATE_UP']
+           'Store_Submit', 'STORE_M_JOB_DONE', 'ModelDb_Read', 'ModelDb_Write',
+           'ModelDb_WriteItems', 'Device_Restore', 'NET_M_STATE', 'NET_STATE_UP']
 
 
 def build():

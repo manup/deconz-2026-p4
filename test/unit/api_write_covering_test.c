@@ -165,8 +165,8 @@ static void testModel(void)
     testSpecs(1, s_siren, sizeof(s_siren) / sizeof(s_siren[0]));
     ModelRestIds_Init(&lights, MODEL_REST_ID_LOWEST_FREE);
     ModelRestIds_Init(&sensors, MODEL_REST_ID_AFTER_LARGEST);
-    (void)ModelRestIds_Keep(&lights, TEST_COVERING, 0x01, 0, 0, 3, DC_STR("Blind"));
-    (void)ModelRestIds_Keep(&lights, TEST_SIREN, 0x01, 0, 0, 4, DC_STR("Siren"));
+    (void)ModelRestIds_Load(&lights, TEST_COVERING, 0x01, 0, 0, 3, DC_STR("Blind"));
+    (void)ModelRestIds_Load(&lights, TEST_SIREN, 0x01, 0, 0, 4, DC_STR("Siren"));
     Model_RestoreRestIds(&s_model, &lights, &sensors);
     (void)testLight(TEST_COVERING, "Window covering device", 0, sizeof(s_covering) / sizeof(s_covering[0]));
     (void)testLight(TEST_SIREN, "Warning device", 1, sizeof(s_siren) / sizeof(s_siren[0]));

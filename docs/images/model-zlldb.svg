@@ -2,7 +2,7 @@
 <text class="f-title" x="24" y="34">ZLL.DB</text>
 <text class="f-lead" x="24" y="54">one file, deCONZ v2's tables and p4's own; each table has one writer, all through the store</text>
 <text class="f-lab" x="24" y="98">the core actor</text>
-<text class="f-sub" x="133.136" y="98">its saves, written by model_keep: deCONZ v2's tables</text>
+<text class="f-sub" x="133.136" y="98">its saves, written by model_db: deCONZ v2's tables</text>
 <path class="f-rule" d="M24 105 L624 105"/>
 <text class="f-sub" x="24" y="134">a device</text>
 <rect class="f-blk" x="24" y="142" width="70.568" height="26" rx="2"/>
@@ -65,7 +65,7 @@
 <text class="f-aid" x="954.272" y="159">net_keypair</text>
 <rect class="f-amb" x="664" y="174" width="85.016" height="26" rx="2"/>
 <text class="f-aid" x="674" y="191">net_child</text>
-<text class="f-sub" x="664" y="220">model_keep reads the three lit ones too:</text>
+<text class="f-sub" x="664" y="220">model_db reads the three lit ones too:</text>
 <text class="f-sub" x="664" y="234">their IEEE addresses only, never a key column</text>
 <text class="f-lab" x="664" y="270">the REST actor</text>
 <text class="f-sub" x="773.136" y="270">rest_keys.c</text>

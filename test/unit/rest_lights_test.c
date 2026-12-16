@@ -104,7 +104,7 @@ static void testModel(void)
     /* the second's row kept at 10; the first gets the lowest free, 2 */
     ModelRestIds_Init(&kept, MODEL_REST_ID_LOWEST_FREE);
     ModelRestIds_Use(&kept, 1);
-    (void)ModelRestIds_Keep(&kept, TEST_LAMP, 0x0c, 0, 0, 10, DC_STR("Hall"));
+    (void)ModelRestIds_Load(&kept, TEST_LAMP, 0x0c, 0, 0, 10, DC_STR("Hall"));
     ModelRestIds_Init(&sensors, MODEL_REST_ID_AFTER_LARGEST);
     Model_RestoreRestIds(&s_model, &kept, &sensors);
     device = Model_Add(&s_model, TEST_LAMP);
@@ -273,7 +273,7 @@ static ModelItemDef s_cascadeDefs[4];
 static ModelItemSpec s_ownSpecs[2];
 static ModelItemSpec s_lightSpecs[2];
 static ModelItemSpec s_sensorSpecs[2];
-static ModelKeptItem s_keptRows[1];
+static ModelDbItem s_keptRows[1];
 
 static const ModelItemDef *testDefine(Model *model, uint32_t i, const char *name, const char *datatype)
 {
@@ -292,7 +292,7 @@ static void testCascade(void)
 {
     static const uint8_t sources[2] = { MODEL_SOURCE_REACHABLE, MODEL_SOURCE_NONE };
     ModelResourceSpec resources[2];
-    ModelKeptDevice kept;
+    ModelDbDevice kept;
     ModelGroupList first;
     ModelSink sink;
     ModelDevice *device;

@@ -8,14 +8,14 @@
  *
  */
 
-#include "model_keep.h"
-#include "model_keep_inner.h"
+#include "model_db.h"
+#include "model_db_inner.h"
 #include "dc_mem.h"
 #include "json_parse.h"
 #include "json_write.h"
 #include "u_sstream_ex.h"
 
-static void modelKeepGroupText(SqlStatement *statement, uint32_t column, uint8_t *field, uint32_t size)
+static void modelDbGroupText(SqlStatement *statement, uint32_t column, uint8_t *field, uint32_t size)
 {
     char text[MODEL_GROUP_LIST_TEXT_MAX + 1];
     uint32_t length = Sql_ColumnText(statement, column, text, sizeof(text));
@@ -25,22 +25,22 @@ static void modelKeepGroupText(SqlStatement *statement, uint32_t column, uint8_t
 }
 
 /* a group's row: a gid in hex, a name, and only "deleted" a state that counts */
-static void modelKeepTakeGroup(ModelKept *kept, SqlStatement *statement)
+static void modelDbTakeGroup(ModelDbLoaded *loaded, SqlStatement *statement)
 {
     char name[MODEL_GROUP_NAME_MAX + 1];
-    char text[MODEL_KEEP_TEXT_MAX];
+    char text[MODEL_DB_TEXT_MAX];
     ModelGroup *group;
     uint16_t address = 0;
     uint32_t length;
     int isGid;
 
-    if (kept->groupCount >= MODEL_GROUP_MAX)
+    if (loaded->groupCount >= MODEL_GROUP_MAX)
     {
-        kept->groupsDropped++;
+        loaded->groupsDropped++;
         return;
     }
 
-    group = &kept->groups[kept->groupCount];
+    group = &loaded->groups[loaded->groupCount];
     Dc_memset(group, 0, sizeof(*group));
     length = Sql_ColumnText(statement, 0, text, sizeof(text));
     isGid = length < sizeof(text) && ModelGroups_ParseGid(text, &address);
@@ -49,7 +49,7 @@ static void modelKeepTakeGroup(ModelKept *kept, SqlStatement *statement)
     /* a group without a name skipped, as deCONZ v2's load skips it */
     if (!isGid || length == 0 || length >= sizeof(name) || DC_TEXT_SET(group->name, DcStr_Make(name, length)) != DC_OK)
     {
-        kept->unreadable++;
+        loaded->unreadable++;
         return;
     }
 
@@ -62,16 +62,16 @@ static void modelKeepTakeGroup(ModelKept *kept, SqlStatement *statement)
         (void)DC_TEXT_SET(group->uniqueId, DcStr_Make(text, length));
 
     /* the columns of its REST face, a text too long left out */
-    modelKeepGroupText(statement, 4, group->type, sizeof(group->type));
-    modelKeepGroupText(statement, 5, group->className, sizeof(group->className));
+    modelDbGroupText(statement, 4, group->type, sizeof(group->type));
+    modelDbGroupText(statement, 5, group->className, sizeof(group->className));
     group->isHidden = (uint8_t)Sql_ColumnIsText(statement, 6, "true");
-    modelKeepGroupText(statement, 7, group->lightSequence, sizeof(group->lightSequence));
-    modelKeepGroupText(statement, 8, group->multiDeviceIds, sizeof(group->multiDeviceIds));
-    modelKeepGroupText(statement, 9, group->deviceMembership, sizeof(group->deviceMembership));
-    kept->groupCount++;
+    modelDbGroupText(statement, 7, group->lightSequence, sizeof(group->lightSequence));
+    modelDbGroupText(statement, 8, group->multiDeviceIds, sizeof(group->multiDeviceIds));
+    modelDbGroupText(statement, 9, group->deviceMembership, sizeof(group->deviceMembership));
+    loaded->groupCount++;
 }
 
-DcStatus ModelKeepInner_ReadGroups(SqlDb *db, ModelKept *kept)
+DcStatus ModelDbInner_ReadGroups(SqlDb *db, ModelDbLoaded *loaded)
 {
     SqlStatement *statement;
     SqlStep step;
@@ -86,7 +86,7 @@ DcStatus ModelKeepInner_ReadGroups(SqlDb *db, ModelKept *kept)
 
     while (step == SQL_STEP_ROW)
     {
-        modelKeepTakeGroup(kept, statement);
+        modelDbTakeGroup(loaded, statement);
         step = Sql_Step(statement);
     }
 
@@ -98,10 +98,10 @@ DcStatus ModelKeepInner_ReadGroups(SqlDb *db, ModelKept *kept)
     return DC_OK;
 }
 
-#define MODEL_KEEP_SCENE_TOKENS (MODEL_SCENE_LIGHTS_MAX * 28 + 2)   /* a scene's lights: twelve keys each */
-#define MODEL_KEEP_SCENE_JSON_MAX (MODEL_SCENE_LIGHTS_MAX * 200)     /* its lights' text */
+#define MODEL_DB_SCENE_TOKENS (MODEL_SCENE_LIGHTS_MAX * 28 + 2)     /* a scene's lights: twelve keys each */
+#define MODEL_DB_SCENE_JSON_MAX (MODEL_SCENE_LIGHTS_MAX * 200)       /* its lights' text */
 
-static int modelKeepSceneNumber(JsonParse *json, JsonParseRef object, const char *key, long max, long *out)
+static int modelDbSceneNumber(JsonParse *json, JsonParseRef object, const char *key, long max, long *out)
 {
     JsonParseRef ref = JsonParse_Member(json, object, key);
 
@@ -110,9 +110,9 @@ static int modelKeepSceneNumber(JsonParse *json, JsonParseRef object, const char
 }
 
 /* a scene's lights from its row's text; 0 for text it cannot read */
-static int modelKeepSceneLights(ModelScene *scene, const char *text, uint32_t length)
+static int modelDbSceneLights(ModelScene *scene, const char *text, uint32_t length)
 {
-    JsonParseToken tokens[MODEL_KEEP_SCENE_TOKENS];
+    JsonParseToken tokens[MODEL_DB_SCENE_TOKENS];
     ModelSceneLight *light;
     JsonParseRef object;
     JsonParseRef ref;
@@ -126,7 +126,7 @@ static int modelKeepSceneLights(ModelScene *scene, const char *text, uint32_t le
     int err;
     uint32_t i;
 
-    if (JsonParse_Document(&json, text, length, tokens, MODEL_KEEP_SCENE_TOKENS) != DC_OK || !JsonParse_IsArray(&json, 0))
+    if (JsonParse_Document(&json, text, length, tokens, MODEL_DB_SCENE_TOKENS) != DC_OK || !JsonParse_IsArray(&json, 0))
         return 0;
 
     for (i = 0; i < JsonParse_Count(&json, 0) && scene->lightCount < MODEL_SCENE_LIGHTS_MAX; i++)
@@ -163,42 +163,42 @@ static int modelKeepSceneLights(ModelScene *scene, const char *text, uint32_t le
         if (ref != JSON_PARSE_NONE && JsonParse_Bool(&json, ref, &flag))
             light->isColorloop = (uint8_t)(flag != 0);
 
-        if (!modelKeepSceneNumber(&json, object, "bri", 255, &value))
+        if (!modelDbSceneNumber(&json, object, "bri", 255, &value))
             return 0;
 
         light->bri = (uint8_t)value;
 
-        if (!modelKeepSceneNumber(&json, object, "tt", 0xffff, &value))
+        if (!modelDbSceneNumber(&json, object, "tt", 0xffff, &value))
             return 0;
 
         light->tt = (uint16_t)value;
 
-        if (!modelKeepSceneNumber(&json, object, "x", 0xffff, &value))
+        if (!modelDbSceneNumber(&json, object, "x", 0xffff, &value))
             return 0;
 
         light->x = (uint16_t)value;
 
-        if (!modelKeepSceneNumber(&json, object, "y", 0xffff, &value))
+        if (!modelDbSceneNumber(&json, object, "y", 0xffff, &value))
             return 0;
 
         light->y = (uint16_t)value;
 
-        if (!modelKeepSceneNumber(&json, object, "ehue", 0xffff, &value))
+        if (!modelDbSceneNumber(&json, object, "ehue", 0xffff, &value))
             return 0;
 
         light->ehue = (uint16_t)value;
 
-        if (!modelKeepSceneNumber(&json, object, "sat", 255, &value))
+        if (!modelDbSceneNumber(&json, object, "sat", 255, &value))
             return 0;
 
         light->sat = (uint8_t)value;
 
-        if (!modelKeepSceneNumber(&json, object, "ct", 0xffff, &value))
+        if (!modelDbSceneNumber(&json, object, "ct", 0xffff, &value))
             return 0;
 
         light->ct = (uint16_t)value;
 
-        if (!modelKeepSceneNumber(&json, object, "clTime", 0xffff, &value))
+        if (!modelDbSceneNumber(&json, object, "clTime", 0xffff, &value))
             return 0;
 
         light->colorloopTime = (uint16_t)value;
@@ -207,10 +207,10 @@ static int modelKeepSceneLights(ModelScene *scene, const char *text, uint32_t le
     return 1;
 }
 
-DcStatus ModelKeepInner_ReadScenes(SqlDb *db, ModelKept *kept)
+DcStatus ModelDbInner_ReadScenes(SqlDb *db, ModelDbLoaded *loaded)
 {
-    static char lights[MODEL_KEEP_SCENE_JSON_MAX];
-    char text[MODEL_KEEP_TEXT_MAX];
+    static char lights[MODEL_DB_SCENE_JSON_MAX];
+    char text[MODEL_DB_TEXT_MAX];
     char name[MODEL_SCENE_NAME_MAX + 2];
     SqlStatement *statement;
     ModelScene *scene;
@@ -222,7 +222,7 @@ DcStatus ModelKeepInner_ReadScenes(SqlDb *db, ModelKept *kept)
     SqlStep step;
     int err = 0;
 
-    if (!ModelKeepInner_HasTable(db, "scenes"))
+    if (!ModelDbInner_HasTable(db, "scenes"))
         return DC_OK;
 
     if (Sql_Prepare(db, "SELECT gid, sid, name, transitiontime, lights FROM scenes", &statement) != DC_OK)
@@ -236,7 +236,7 @@ DcStatus ModelKeepInner_ReadScenes(SqlDb *db, ModelKept *kept)
 
         if (length >= sizeof(text) || !ModelGroups_ParseGid(text, &group))
         {
-            kept->unreadable++;
+            loaded->unreadable++;
             continue;
         }
 
@@ -252,11 +252,11 @@ DcStatus ModelKeepInner_ReadScenes(SqlDb *db, ModelKept *kept)
 
         if (value > 255 || err != 0 || nameLength >= sizeof(name))
         {
-            kept->unreadable++;
+            loaded->unreadable++;
             continue;
         }
 
-        scene = ModelScenes_Add(&kept->scenes, group, (uint8_t)value);
+        scene = ModelScenes_Add(&loaded->scenes, group, (uint8_t)value);
 
         if (!scene)
             continue;
@@ -270,10 +270,10 @@ DcStatus ModelKeepInner_ReadScenes(SqlDb *db, ModelKept *kept)
 
         length = Sql_ColumnText(statement, 4, lights, sizeof(lights));
 
-        if (length >= sizeof(lights) || (length > 0 && !modelKeepSceneLights(scene, lights, length)))
+        if (length >= sizeof(lights) || (length > 0 && !modelDbSceneLights(scene, lights, length)))
         {
             Dc_memset(scene, 0, sizeof(*scene));
-            kept->unreadable++;
+            loaded->unreadable++;
         }
     }
 
@@ -285,7 +285,7 @@ DcStatus ModelKeepInner_ReadScenes(SqlDb *db, ModelKept *kept)
     return DC_OK;
 }
 
-uint32_t ModelKeep_SceneLights(const ModelScene *scene, char *out, uint32_t cap)
+uint32_t ModelDb_SceneLights(const ModelScene *scene, char *out, uint32_t cap)
 {
     const ModelSceneLight *light;
     JsonWrite json;
@@ -365,9 +365,9 @@ uint32_t ModelKeep_SceneLights(const ModelScene *scene, char *out, uint32_t cap)
     return text.length;
 }
 
-DcStatus ModelKeep_WriteScene(SqlDb *db, const ModelScene *scene)
+DcStatus ModelDb_WriteScene(SqlDb *db, const ModelScene *scene)
 {
-    static char lights[MODEL_KEEP_SCENE_JSON_MAX];
+    static char lights[MODEL_DB_SCENE_JSON_MAX];
     SqlStatement *statement;
     char gsid[9];
     char gid[7];
@@ -395,10 +395,10 @@ DcStatus ModelKeep_WriteScene(SqlDb *db, const ModelScene *scene)
             return DC_ERR_IO;
 
         Sql_BindText(statement, 1, gsid);
-        return ModelKeepInner_StepDone(statement);
+        return ModelDbInner_StepDone(statement);
     }
 
-    if (ModelKeep_SceneLights(scene, lights, sizeof(lights)) == 0 ||
+    if (ModelDb_SceneLights(scene, lights, sizeof(lights)) == 0 ||
         Sql_Prepare(db, "REPLACE INTO scenes (gsid, gid, sid, name, transitiontime, lights) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
                     &statement) != DC_OK)
         return DC_ERR_IO;
@@ -409,10 +409,10 @@ DcStatus ModelKeep_WriteScene(SqlDb *db, const ModelScene *scene)
     Sql_BindText(statement, 4, DC_TEXT_GET(scene->name).text);
     Sql_BindText(statement, 5, tt);
     Sql_BindText(statement, 6, lights);
-    return ModelKeepInner_StepDone(statement);
+    return ModelDbInner_StepDone(statement);
 }
 
-DcStatus ModelKeep_WriteGroupRow(SqlDb *db, const ModelGroup *group)
+DcStatus ModelDb_WriteGroupRow(SqlDb *db, const ModelGroup *group)
 {
     SqlStatement *statement;
     char gid[7];
@@ -461,21 +461,21 @@ DcStatus ModelKeep_WriteGroupRow(SqlDb *db, const ModelGroup *group)
     Sql_BindText(statement, 9, className.text);
     Sql_BindText(statement, 10, DC_TEXT_GET(group->uniqueId).text);
 
-    if (ModelKeepInner_StepDone(statement) != DC_OK)
+    if (ModelDbInner_StepDone(statement) != DC_OK)
         return DC_ERR_IO;
 
     /* a deleted group's scenes deleted with it */
-    if (!group->isDeleted || !ModelKeepInner_HasTable(db, "scenes"))
+    if (!group->isDeleted || !ModelDbInner_HasTable(db, "scenes"))
         return DC_OK;
 
     if (Sql_Prepare(db, "DELETE FROM scenes WHERE gid = ?1", &statement) != DC_OK)
         return DC_ERR_IO;
 
     Sql_BindText(statement, 1, gid);
-    return ModelKeepInner_StepDone(statement);
+    return ModelDbInner_StepDone(statement);
 }
 
-DcStatus ModelKeepInner_WriteGroup(SqlDb *db, const ModelGroup *group)
+DcStatus ModelDbInner_WriteGroup(SqlDb *db, const ModelGroup *group)
 {
     SqlStatement *statement;
     char gid[7];
@@ -497,7 +497,7 @@ DcStatus ModelKeepInner_WriteGroup(SqlDb *db, const ModelGroup *group)
     Sql_BindText(statement, 2, DC_TEXT_GET(group->name).text);
     Sql_BindText(statement, 3, DC_TEXT_GET(group->uniqueId).text);
 
-    if (ModelKeepInner_StepDone(statement) != DC_OK)
+    if (ModelDbInner_StepDone(statement) != DC_OK)
         return DC_ERR_IO;
 
     if (Sql_Prepare(db, "UPDATE groups SET state = 'normal', name = ?2 WHERE gid = ?1 AND state = 'deleted'",
@@ -507,7 +507,7 @@ DcStatus ModelKeepInner_WriteGroup(SqlDb *db, const ModelGroup *group)
     Sql_BindText(statement, 1, gid);
     Sql_BindText(statement, 2, DC_TEXT_GET(group->name).text);
 
-    if (ModelKeepInner_StepDone(statement) != DC_OK)
+    if (ModelDbInner_StepDone(statement) != DC_OK)
         return DC_ERR_IO;
 
     if (Sql_Prepare(db, "UPDATE groups SET uniqueid = ?2 WHERE gid = ?1 AND uniqueid IS NOT ?2", &statement) != DC_OK)
@@ -515,5 +515,5 @@ DcStatus ModelKeepInner_WriteGroup(SqlDb *db, const ModelGroup *group)
 
     Sql_BindText(statement, 1, gid);
     Sql_BindText(statement, 2, DC_TEXT_GET(group->uniqueId).text);
-    return ModelKeepInner_StepDone(statement);
+    return ModelDbInner_StepDone(statement);
 }

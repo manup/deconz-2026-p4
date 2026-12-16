@@ -74,8 +74,8 @@ As `layers-plan.md` §1 lays it out:
   `rest_config_api.c` writes them into the full state.
 - **The core** restores the links at the start, as `coreActorRestoreSchedules`, and hands
   the rows due to the store with the schedules'.
-- **Keep**: `model_keep_resourcelink.c`, `ModelKeptResourceLinks` in `ModelKept`, the table
-  in `model_keep.c`'s schema, `CREATE TABLE IF NOT EXISTS` as deCONZ v2 makes it, values
+- **Keep**: `model_db_resourcelink.c`, `ModelDbResourceLinks` in `ModelDbLoaded`, the table
+  in `model_db.c`'s schema, `CREATE TABLE IF NOT EXISTS` as deCONZ v2 makes it, values
   bound.
 
 **A link's `owner` is an API key**, the one of the path that made it, inside `json`, kept
@@ -97,7 +97,7 @@ group, a rule or a sensor they name is deleted, as deCONZ v2.
 
 ## 3. deCONZ v2's bugs: kept or not
 
-Each a proposed row of `http-parity.md` and `keep-parity.md`.
+Each a proposed row of `http-parity.md` and `db-parity.md`.
 
 | deCONZ v2 | Proposed |
 | --- | --- |
@@ -149,15 +149,15 @@ issue". A desktop build's count is proposed at 1000, the pool then 1.25 MiB.
 ## 5. Steps
 
 Each with its suites, green in the three builds, and its rows in `http-parity.md`,
-`keep-parity.md` and `status.md`. Steps 1 to 4 *built 2026-11-30* on `feature/resourcelinks`.
+`db-parity.md` and `status.md`. Steps 1 to 4 *built 2026-11-30* on `feature/resourcelinks`.
 
 1. **The model's links**: `model_resourcelink.c`, the ids, the pool and the bounds
    (`unit.model_resourcelink`: made in deCONZ v2's order with its defaults, set, deleted, the
    lowest id never given twice in a run, rows taken back and refused, too long, full);
    the count in the memory configuration; `modules/model.md`. The
    model's figure shows none of its smaller parts, scenes neither, so it is unchanged.
-2. **Keep**: `model_keep_resourcelink.c`, the table in the schema; rows read by their ids'
-   number, every id held, written whole and bound (`unit.model_keep` resource links: a row as
+2. **Keep**: `model_db_resourcelink.c`, the table in the schema; rows read by their ids'
+   number, every id held, written whole and bound (`unit.model_db` resource links: a row as
    Phoscon's app writes it, ids `x` and `05`, a row of no JSON, a quote, a delete).
 3. **The calls**: `api_path`'s routes, `api_write_resourcelink.c` reading a body into the
    values the model takes (`JsonKeys_Read` of a parsed object, its own tokens for a link's

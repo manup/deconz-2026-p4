@@ -84,5 +84,5 @@ This runs the codec's unit test, and its fuzz target on fixed inputs. The cluste
 - [device](device.md): the module that sends and reads every frame.
 - [zdp](zdp.md): the device profile's frames.
 - [Zigbee frames, in and out](../flows/zigbee.md): a frame's way through p4 in both directions.
-- [Interview parity](../internal/interview-parity.md), [binding parity](../internal/binding-parity.md), [read parity](../internal/read-parity.md), [state change parity](../internal/state-change-parity.md), [keep parity](../internal/keep-parity.md): how the frames are meant to match deCONZ v2.
+- [Interview parity](../internal/interview-parity.md), [binding parity](../internal/binding-parity.md), [read parity](../internal/read-parity.md), [state change parity](../internal/state-change-parity.md), [db parity](../internal/db-parity.md): how the frames are meant to match deCONZ v2.
 - The headers: `zcl_codec.h` and `zcl_spec.h` in `src/zcl`.

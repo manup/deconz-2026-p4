@@ -8,14 +8,14 @@
  *
  */
 
-#include "model_keep.h"
-#include "model_keep_inner.h"
+#include "model_db.h"
+#include "model_db_inner.h"
 #include "dc_mem.h"
 #include "zcl_spec.h"
 #include "u_sstream_ex.h"
 
-#define MODEL_KEEP_MAC_LEN (MODEL_UID_MAC_MAX - 1)
-#define MODEL_KEEP_BLOB_MAX 160             /* a simple descriptor of ZDP_CODEC_CLUSTER_MAX clusters each way */
+#define MODEL_DB_MAC_LEN (MODEL_UID_MAC_MAX - 1)
+#define MODEL_DB_BLOB_MAX 160               /* a simple descriptor of ZDP_CODEC_CLUSTER_MAX clusters each way */
 
 /* deCONZ v2's tables as it creates them: the stored schema of a zll.db it made */
 static const char s_schema[] =
@@ -59,12 +59,12 @@ static const char s_schema[] =
     "uniqueid TEXT, swversion TEXT, state TEXT, config TEXT, fingerprint TEXT, deletedState TEXT, mode TEXT, lastseen "
     "TEXT, lastannounced TEXT);";
 
-DcStatus ModelKeep_Create(SqlDb *db)
+DcStatus ModelDb_Create(SqlDb *db)
 {
     return Sql_Exec(db, s_schema);
 }
 
-DcStatus ModelKeepInner_StepDone(SqlStatement *statement)
+DcStatus ModelDbInner_StepDone(SqlStatement *statement)
 {
     SqlStep step = Sql_Step(statement);
 
@@ -77,16 +77,16 @@ DcStatus ModelKeepInner_StepDone(SqlStatement *statement)
 }
 
 /* A descriptor row of the device: the node descriptor or a simple one. */
-static void modelKeepTakeDescriptor(ModelKept *kept, ModelKeptDevice *device, uint32_t endpoint, uint32_t type,
-                                    const uint8_t *data, uint32_t length)
+static void modelDbTakeDescriptor(ModelDbLoaded *loaded, ModelDbDevice *device, uint32_t endpoint, uint32_t type,
+                                  const uint8_t *data, uint32_t length)
 {
     ZdpSimpleDesc desc;
 
-    if (type == MODEL_KEEP_NODE_DESC && endpoint == 0)
+    if (type == MODEL_DB_NODE_DESC && endpoint == 0)
     {
         if (length != ZDP_CODEC_NODE_DESC_LEN)
         {
-            kept->unreadable++;
+            loaded->unreadable++;
             return;
         }
 
@@ -95,13 +95,13 @@ static void modelKeepTakeDescriptor(ModelKept *kept, ModelKeptDevice *device, ui
         return;
     }
 
-    if (type != MODEL_KEEP_SIMPLE_DESC)
+    if (type != MODEL_DB_SIMPLE_DESC)
         return;
 
-    if (length > MODEL_KEEP_BLOB_MAX || ZdpCodec_ParseSimpleBody(data, length, &desc) != DC_OK ||
+    if (length > MODEL_DB_BLOB_MAX || ZdpCodec_ParseSimpleBody(data, length, &desc) != DC_OK ||
         desc.endpoint != endpoint)
     {
-        kept->unreadable++;
+        loaded->unreadable++;
         return;
     }
 
@@ -114,7 +114,7 @@ static void modelKeepTakeDescriptor(ModelKept *kept, ModelKeptDevice *device, ui
 
     if (device->simpleCount >= ZDP_CODEC_ENDPOINT_MAX)
     {
-        kept->unreadable++;
+        loaded->unreadable++;
         return;
     }
 
@@ -122,9 +122,9 @@ static void modelKeepTakeDescriptor(ModelKept *kept, ModelKeptDevice *device, ui
     device->simpleCount++;
 }
 
-static DcStatus modelKeepReadDescriptors(SqlDb *db, ModelKept *kept, ModelKeptDevice *device, int64_t id)
+static DcStatus modelDbReadDescriptors(SqlDb *db, ModelDbLoaded *loaded, ModelDbDevice *device, int64_t id)
 {
-    uint8_t data[MODEL_KEEP_BLOB_MAX];
+    uint8_t data[MODEL_DB_BLOB_MAX];
     SqlStatement *statement;
     SqlStep step;
     uint32_t length;
@@ -139,8 +139,8 @@ static DcStatus modelKeepReadDescriptors(SqlDb *db, ModelKept *kept, ModelKeptDe
     while (step == SQL_STEP_ROW)
     {
         length = Sql_ColumnBlob(statement, 2, data, sizeof(data));
-        modelKeepTakeDescriptor(kept, device, (uint32_t)Sql_ColumnInt64(statement, 0),
-                                (uint32_t)Sql_ColumnInt64(statement, 1), data, length);
+        modelDbTakeDescriptor(loaded, device, (uint32_t)Sql_ColumnInt64(statement, 0),
+                              (uint32_t)Sql_ColumnInt64(statement, 1), data, length);
         step = Sql_Step(statement);
     }
 
@@ -154,9 +154,9 @@ static DcStatus modelKeepReadDescriptors(SqlDb *db, ModelKept *kept, ModelKeptDe
 
 /* The first non-empty value the query gives for each column, as manufacturer and model;
    ?1 is bound to pattern. */
-static DcStatus modelKeepReadNames(SqlDb *db, const char *sql, const char *pattern, ModelKeptDevice *device)
+static DcStatus modelDbReadNames(SqlDb *db, const char *sql, const char *pattern, ModelDbDevice *device)
 {
-    char name[MODEL_KEEP_NAME_MAX + 1];
+    char name[MODEL_DB_NAME_MAX + 1];
     SqlStatement *statement;
     SqlStep step;
     uint32_t length;
@@ -191,7 +191,7 @@ static DcStatus modelKeepReadNames(SqlDb *db, const char *sql, const char *patte
     return DC_OK;
 }
 
-int ModelKeepInner_HasTable(SqlDb *db, const char *name)
+int ModelDbInner_HasTable(SqlDb *db, const char *name)
 {
     SqlStatement *statement;
     SqlStep step;
@@ -207,24 +207,24 @@ int ModelKeepInner_HasTable(SqlDb *db, const char *name)
 
 /* Its sub-devices' items: each row's value as text and its time, a sub-device by its
    uniqueid. A row that does not fit is counted. */
-static DcStatus modelKeepReadItems(SqlDb *db, ModelKept *kept, ModelKeptDevice *device, const char *mac)
+static DcStatus modelDbReadItems(SqlDb *db, ModelDbLoaded *loaded, ModelDbDevice *device, const char *mac)
 {
-    char pattern[MODEL_KEEP_MAC_LEN + 3];
+    char pattern[MODEL_DB_MAC_LEN + 3];
     char uniqueId[MODEL_UID_MAX];
-    char name[MODEL_KEEP_ITEM_NAME_MAX];
-    char value[MODEL_KEEP_ITEM_VALUE_MAX];
+    char name[MODEL_DB_ITEM_NAME_MAX];
+    char value[MODEL_DB_ITEM_VALUE_MAX];
     SqlStatement *statement;
-    ModelKeptItem *item;
+    ModelDbItem *item;
     SqlStep step;
     uint64_t ieee;
     uint32_t nameLength;
     uint32_t valueLength;
     int hasCluster;
 
-    Dc_memcpy(pattern, mac, MODEL_KEEP_MAC_LEN);
-    pattern[MODEL_KEEP_MAC_LEN] = '-';
-    pattern[MODEL_KEEP_MAC_LEN + 1] = '%';
-    pattern[MODEL_KEEP_MAC_LEN + 2] = '\0';
+    Dc_memcpy(pattern, mac, MODEL_DB_MAC_LEN);
+    pattern[MODEL_DB_MAC_LEN] = '-';
+    pattern[MODEL_DB_MAC_LEN + 1] = '%';
+    pattern[MODEL_DB_MAC_LEN + 2] = '\0';
 
     if (Sql_Prepare(db,
                     "SELECT s.uniqueid, r.item, CAST(r.value AS TEXT), r.timestamp FROM resource_items r JOIN "
@@ -234,20 +234,20 @@ static DcStatus modelKeepReadItems(SqlDb *db, ModelKept *kept, ModelKeptDevice *
 
     Sql_BindText(statement, 1, pattern);
     step = Sql_Step(statement);
-    device->items = &kept->items[kept->itemCount];
+    device->items = &loaded->items[loaded->itemCount];
 
     while (step == SQL_STEP_ROW)
     {
         (void)Sql_ColumnText(statement, 0, uniqueId, sizeof(uniqueId));
         nameLength = Sql_ColumnText(statement, 1, name, sizeof(name));
         valueLength = Sql_ColumnText(statement, 2, value, sizeof(value));
-        item = &kept->items[kept->itemCount];
+        item = &loaded->items[loaded->itemCount];
 
-        if (kept->itemCount >= MODEL_KEEP_ITEM_MAX || nameLength >= sizeof(name) || valueLength >= sizeof(value) ||
+        if (loaded->itemCount >= MODEL_DB_ITEM_MAX || nameLength >= sizeof(name) || valueLength >= sizeof(value) ||
             ModelUid_ParseSubDevice(uniqueId, &ieee, &item->endpoint, &hasCluster, &item->cluster) != DC_OK ||
             ieee != device->ieee)
         {
-            kept->itemsDropped++;
+            loaded->itemsDropped++;
             step = Sql_Step(statement);
             continue;
         }
@@ -256,7 +256,7 @@ static DcStatus modelKeepReadItems(SqlDb *db, ModelKept *kept, ModelKeptDevice *
         item->timestampS = Sql_ColumnInt64(statement, 3);
         (void)DC_TEXT_SET(item->name, DcStr_Make(name, nameLength));
         (void)DC_TEXT_SET(item->value, DcStr_Make(value, valueLength));
-        kept->itemCount++;
+        loaded->itemCount++;
         device->itemCount++;
         step = Sql_Step(statement);
     }
@@ -272,7 +272,7 @@ static DcStatus modelKeepReadItems(SqlDb *db, ModelKept *kept, ModelKeptDevice *
 /* Its OTA version and IAS zone type from zcl_values where dev_resource_items has none: of
    any endpoint, the last row's; none when a row is no integer. A file without the table has
    none. */
-static DcStatus modelKeepReadZclValues(SqlDb *db, ModelKeptDevice *device, int64_t id)
+static DcStatus modelDbReadZclValues(SqlDb *db, ModelDbDevice *device, int64_t id)
 {
     SqlStatement *statement;
     SqlStep step;
@@ -280,7 +280,7 @@ static DcStatus modelKeepReadZclValues(SqlDb *db, ModelKeptDevice *device, int64
     int isRead[2] = { 1, 1 };
     uint32_t which;
 
-    if (!ModelKeepInner_HasTable(db, "zcl_values") || (device->hasOtaVersion && device->hasZoneType))
+    if (!ModelDbInner_HasTable(db, "zcl_values") || (device->hasOtaVersion && device->hasZoneType))
         return DC_OK;
 
     if (Sql_Prepare(db,
@@ -319,7 +319,7 @@ static DcStatus modelKeepReadZclValues(SqlDb *db, ModelKeptDevice *device, int64
 
 /* The device's own attr/otaversion and attr/zonetype from dev_resource_items: a value in
    decimal; one that is no integer is none. */
-static DcStatus modelKeepReadDeviceItems(SqlDb *db, ModelKeptDevice *device, int64_t id)
+static DcStatus modelDbReadDeviceItems(SqlDb *db, ModelDbDevice *device, int64_t id)
 {
     SqlStatement *statement;
     SqlStep step;
@@ -362,12 +362,12 @@ static DcStatus modelKeepReadDeviceItems(SqlDb *db, ModelKeptDevice *device, int
 }
 
 /* Its own cascaded items, their values as text and their times. */
-static DcStatus modelKeepReadOwn(SqlDb *db, ModelKeptDevice *device, int64_t id)
+static DcStatus modelDbReadOwn(SqlDb *db, ModelDbDevice *device, int64_t id)
 {
-    char name[MODEL_KEEP_ITEM_NAME_MAX];
-    char value[MODEL_KEEP_ITEM_VALUE_MAX];
+    char name[MODEL_DB_ITEM_NAME_MAX];
+    char value[MODEL_DB_ITEM_VALUE_MAX];
     SqlStatement *statement;
-    ModelKeptItem *own;
+    ModelDbItem *own;
     uint32_t nameLength;
     uint32_t valueLength;
     SqlStep step;
@@ -381,7 +381,7 @@ static DcStatus modelKeepReadOwn(SqlDb *db, ModelKeptDevice *device, int64_t id)
     Sql_BindInt64(statement, 1, id);
     step = Sql_Step(statement);
 
-    while (step == SQL_STEP_ROW && device->ownCount < MODEL_KEEP_OWN_MAX)
+    while (step == SQL_STEP_ROW && device->ownCount < MODEL_DB_OWN_MAX)
     {
         nameLength = Sql_ColumnText(statement, 0, name, sizeof(name));
         valueLength = Sql_ColumnText(statement, 1, value, sizeof(value));
@@ -408,7 +408,7 @@ static DcStatus modelKeepReadOwn(SqlDb *db, ModelKeptDevice *device, int64_t id)
 }
 
 /* Its place on the map: a device_gui row with p4's bit, its scene's coordinates whole and in range. */
-static DcStatus modelKeepReadPin(SqlDb *db, int64_t id, uint8_t *isPinned, int32_t *pinX, int32_t *pinY)
+static DcStatus modelDbReadPin(SqlDb *db, int64_t id, uint8_t *isPinned, int32_t *pinX, int32_t *pinY)
 {
     SqlStatement *statement;
     SqlStep step;
@@ -421,12 +421,12 @@ static DcStatus modelKeepReadPin(SqlDb *db, int64_t id, uint8_t *isPinned, int32
     Sql_BindInt64(statement, 1, id);
     step = Sql_Step(statement);
 
-    if (step == SQL_STEP_ROW && (Sql_ColumnInt64(statement, 0) & MODEL_KEEP_GUI_PINNED) != 0)
+    if (step == SQL_STEP_ROW && (Sql_ColumnInt64(statement, 0) & MODEL_DB_GUI_PINNED) != 0)
     {
         x = Sql_ColumnInt64(statement, 1);
         y = Sql_ColumnInt64(statement, 2);
 
-        if (x >= -MODEL_KEEP_PIN_MAX && x <= MODEL_KEEP_PIN_MAX && y >= -MODEL_KEEP_PIN_MAX && y <= MODEL_KEEP_PIN_MAX)
+        if (x >= -MODEL_DB_PIN_MAX && x <= MODEL_DB_PIN_MAX && y >= -MODEL_DB_PIN_MAX && y <= MODEL_DB_PIN_MAX)
         {
             *isPinned = 1;
             *pinX = (int32_t)x;
@@ -445,16 +445,16 @@ static DcStatus modelKeepReadPin(SqlDb *db, int64_t id, uint8_t *isPinned, int32
 /* The coordinator's place on the map: the device_gui row with p4's bit of the devices row of
    the network's own IEEE address, net_network's, so an older stick's row is never taken for
    it; none while the network keeps no address. */
-static DcStatus modelKeepReadCoordinatorPin(SqlDb *db, ModelKept *kept)
+static DcStatus modelDbReadCoordinatorPin(SqlDb *db, ModelDbLoaded *loaded)
 {
-    char mac[MODEL_KEEP_MAC_LEN + 1];
+    char mac[MODEL_DB_MAC_LEN + 1];
     SqlStatement *statement;
     SqlStep step;
     uint64_t ieee = 0;
     uint8_t isPinned = 0;
     int64_t id = 0;
 
-    if (!ModelKeepInner_HasTable(db, "net_network"))
+    if (!ModelDbInner_HasTable(db, "net_network"))
         return DC_OK;
 
     if (Sql_Prepare(db, "SELECT value FROM net_network WHERE net = 0 AND name = 'ieee'", &statement) != DC_OK)
@@ -492,64 +492,64 @@ static DcStatus modelKeepReadCoordinatorPin(SqlDb *db, ModelKept *kept)
     if (id == 0)
         return DC_OK;
 
-    if (modelKeepReadPin(db, id, &isPinned, &kept->coordinatorPinX, &kept->coordinatorPinY) != DC_OK)
+    if (modelDbReadPin(db, id, &isPinned, &loaded->coordinatorPinX, &loaded->coordinatorPinY) != DC_OK)
         return DC_ERR_IO;
 
     if (isPinned)
-        kept->pinnedCoordinator = ieee;
+        loaded->pinnedCoordinator = ieee;
 
     return DC_OK;
 }
 
 /* Its manufacturer and model: its sub-devices' items, else the older tables of lights and
    sensors, each row by a uniqueid that starts with the mac. */
-static DcStatus modelKeepReadStrings(SqlDb *db, ModelKeptDevice *device, const char *mac)
+static DcStatus modelDbReadStrings(SqlDb *db, ModelDbDevice *device, const char *mac)
 {
-    char pattern[MODEL_KEEP_MAC_LEN + 3];
+    char pattern[MODEL_DB_MAC_LEN + 3];
     DcStatus status;
 
-    Dc_memcpy(pattern, mac, MODEL_KEEP_MAC_LEN);
-    pattern[MODEL_KEEP_MAC_LEN] = '-';
-    pattern[MODEL_KEEP_MAC_LEN + 1] = '%';
-    pattern[MODEL_KEEP_MAC_LEN + 2] = '\0';
+    Dc_memcpy(pattern, mac, MODEL_DB_MAC_LEN);
+    pattern[MODEL_DB_MAC_LEN] = '-';
+    pattern[MODEL_DB_MAC_LEN + 1] = '%';
+    pattern[MODEL_DB_MAC_LEN + 2] = '\0';
 
-    status = modelKeepReadNames(db,
-                                "SELECT max(CASE WHEN r.item = 'attr/manufacturername' THEN r.value END), "
-                                "max(CASE WHEN r.item = 'attr/modelid' THEN r.value END) FROM resource_items r "
-                                "JOIN sub_devices s ON s.id = r.sub_device_id WHERE s.uniqueid LIKE ?1 GROUP BY s.id "
-                                "ORDER BY s.id",
-                                pattern, device);
-
-    if (status == DC_OK && (DC_TEXT_GET(device->manufacturer).length == 0 || DC_TEXT_GET(device->model).length == 0) &&
-        ModelKeepInner_HasTable(db, "nodes"))
-        status = modelKeepReadNames(db, "SELECT manufacturername, modelid FROM nodes WHERE mac LIKE ?1", pattern,
-                                    device);
+    status = modelDbReadNames(db,
+                              "SELECT max(CASE WHEN r.item = 'attr/manufacturername' THEN r.value END), "
+                              "max(CASE WHEN r.item = 'attr/modelid' THEN r.value END) FROM resource_items r "
+                              "JOIN sub_devices s ON s.id = r.sub_device_id WHERE s.uniqueid LIKE ?1 GROUP BY s.id "
+                              "ORDER BY s.id",
+                              pattern, device);
 
     if (status == DC_OK && (DC_TEXT_GET(device->manufacturer).length == 0 || DC_TEXT_GET(device->model).length == 0) &&
-        ModelKeepInner_HasTable(db, "sensors"))
-        status = modelKeepReadNames(db, "SELECT manufacturername, modelid FROM sensors WHERE uniqueid LIKE ?1",
-                                    pattern, device);
+        ModelDbInner_HasTable(db, "nodes"))
+        status = modelDbReadNames(db, "SELECT manufacturername, modelid FROM nodes WHERE mac LIKE ?1", pattern,
+                                  device);
+
+    if (status == DC_OK && (DC_TEXT_GET(device->manufacturer).length == 0 || DC_TEXT_GET(device->model).length == 0) &&
+        ModelDbInner_HasTable(db, "sensors"))
+        status = modelDbReadNames(db, "SELECT manufacturername, modelid FROM sensors WHERE uniqueid LIKE ?1",
+                                  pattern, device);
 
     return status;
 }
 
 /* Each sub-device's config/group, by its uniqueid. */
-static DcStatus modelKeepReadConfigGroups(SqlDb *db, ModelKept *kept, ModelKeptDevice *device, const char *mac)
+static DcStatus modelDbReadConfigGroups(SqlDb *db, ModelDbLoaded *loaded, ModelDbDevice *device, const char *mac)
 {
-    char pattern[MODEL_KEEP_MAC_LEN + 3];
-    char uniqueId[MODEL_KEEP_TEXT_MAX];
-    char value[MODEL_KEEP_TEXT_MAX];
+    char pattern[MODEL_DB_MAC_LEN + 3];
+    char uniqueId[MODEL_DB_TEXT_MAX];
+    char value[MODEL_DB_TEXT_MAX];
     SqlStatement *statement;
-    ModelKeptSub *sub;
+    ModelDbSub *sub;
     SqlStep step;
     uint64_t ieee;
     uint32_t length;
     int hasCluster;
 
-    Dc_memcpy(pattern, mac, MODEL_KEEP_MAC_LEN);
-    pattern[MODEL_KEEP_MAC_LEN] = '-';
-    pattern[MODEL_KEEP_MAC_LEN + 1] = '%';
-    pattern[MODEL_KEEP_MAC_LEN + 2] = '\0';
+    Dc_memcpy(pattern, mac, MODEL_DB_MAC_LEN);
+    pattern[MODEL_DB_MAC_LEN] = '-';
+    pattern[MODEL_DB_MAC_LEN + 1] = '%';
+    pattern[MODEL_DB_MAC_LEN + 2] = '\0';
 
     if (Sql_Prepare(db,
                     "SELECT s.uniqueid, r.value FROM resource_items r JOIN sub_devices s ON s.id = r.sub_device_id "
@@ -567,11 +567,11 @@ static DcStatus modelKeepReadConfigGroups(SqlDb *db, ModelKept *kept, ModelKeptD
         sub = &device->subs[device->subCount];
         step = Sql_Step(statement);
 
-        if (device->subCount >= MODEL_KEEP_SUB_MAX || length >= MODEL_GROUP_TEXT_MAX ||
+        if (device->subCount >= MODEL_DB_SUB_MAX || length >= MODEL_GROUP_TEXT_MAX ||
             ModelUid_ParseSubDevice(uniqueId, &ieee, &sub->endpoint, &hasCluster, &sub->cluster) != DC_OK ||
             ieee != device->ieee)
         {
-            kept->unreadable++;
+            loaded->unreadable++;
             continue;
         }
 
@@ -589,7 +589,7 @@ static DcStatus modelKeepReadConfigGroups(SqlDb *db, ModelKept *kept, ModelKeptD
 }
 
 /* 1 when nodes has the columns a light's row is read and written by. */
-static int modelKeepHasLightColumns(SqlDb *db)
+static int modelDbHasLightColumns(SqlDb *db)
 {
     SqlStatement *statement;
 
@@ -604,11 +604,11 @@ static int modelKeepHasLightColumns(SqlDb *db)
 
 /* The lights of nodes: every row's id, whatever its state, never drawn again; a row not
    deleted kept with its name, by its uniqueid. */
-static DcStatus modelKeepReadLights(SqlDb *db, ModelKept *kept)
+static DcStatus modelDbReadLights(SqlDb *db, ModelDbLoaded *loaded)
 {
     char groups[MODEL_REST_GROUPS_MAX * 6 + 1];
-    char mac[MODEL_KEEP_TEXT_MAX];
-    char text[MODEL_KEEP_TEXT_MAX];
+    char mac[MODEL_DB_TEXT_MAX];
+    char text[MODEL_DB_TEXT_MAX];
     char name[MODEL_REST_NAME_MAX + 2];
     SqlStatement *statement;
     unsigned long long id;
@@ -621,7 +621,7 @@ static DcStatus modelKeepReadLights(SqlDb *db, ModelKept *kept)
     SqlStep step;
     int err;
 
-    if (!modelKeepHasLightColumns(db))
+    if (!modelDbHasLightColumns(db))
         return DC_OK;
 
     if (Sql_Prepare(db, "SELECT mac, id, state, name, groups FROM nodes", &statement) != DC_OK)
@@ -641,7 +641,7 @@ static DcStatus modelKeepReadLights(SqlDb *db, ModelKept *kept)
             continue;
         }
 
-        ModelRestIds_Use(&kept->lights, (uint32_t)id);
+        ModelRestIds_Use(&loaded->lights, (uint32_t)id);
         (void)Sql_ColumnText(statement, 2, text, sizeof(text));
         length = Sql_ColumnText(statement, 3, name, sizeof(name));
 
@@ -651,14 +651,14 @@ static DcStatus modelKeepReadLights(SqlDb *db, ModelKept *kept)
 
         if (!Dc_streq(text, "deleted") &&
             ModelUid_ParseSubDevice(mac, &ieee, &endpoint, &hasCluster, &cluster) == DC_OK &&
-            ModelRestIds_Keep(&kept->lights, ieee, endpoint, hasCluster, cluster, (uint16_t)id,
+            ModelRestIds_Load(&loaded->lights, ieee, endpoint, hasCluster, cluster, (uint16_t)id,
                               DcStr_Make(name, length)))
         {
             /* its groups, decimal ids */
             length = Sql_ColumnText(statement, 4, groups, sizeof(groups));
 
             if (length < sizeof(groups))
-                ModelRestIds_SetGroupsText(&kept->lights, (uint16_t)id, DcStr_Make(groups, length));
+                ModelRestIds_SetGroupsText(&loaded->lights, (uint16_t)id, DcStr_Make(groups, length));
         }
 
         step = Sql_Step(statement);
@@ -673,13 +673,13 @@ static DcStatus modelKeepReadLights(SqlDb *db, ModelKept *kept)
 }
 
 /* The IEEE addresses of the nodes the network's own tables keep, where it has them. */
-static DcStatus modelKeepReadNodes(SqlDb *db, ModelKept *kept)
+static DcStatus modelDbReadNodes(SqlDb *db, ModelDbLoaded *loaded)
 {
     SqlStatement *statement;
     SqlStep step;
     int64_t ieee;
 
-    if (!ModelKeepInner_HasTable(db, "net_child") || !ModelKeepInner_HasTable(db, "net_keypair"))
+    if (!ModelDbInner_HasTable(db, "net_child") || !ModelDbInner_HasTable(db, "net_keypair"))
         return DC_OK;
 
     if (Sql_Prepare(db, "SELECT ieee FROM net_child UNION SELECT ieee FROM net_keypair", &statement) != DC_OK)
@@ -695,14 +695,14 @@ static DcStatus modelKeepReadNodes(SqlDb *db, ModelKept *kept)
         if (ieee == 0)
             continue;
 
-        if (kept->nodeCount >= MODEL_KEEP_NODE_MAX)
+        if (loaded->nodeCount >= MODEL_DB_NODE_MAX)
         {
-            kept->nodesDropped++;
+            loaded->nodesDropped++;
             continue;
         }
 
-        kept->nodes[kept->nodeCount] = (uint64_t)ieee;
-        kept->nodeCount++;
+        loaded->nodes[loaded->nodeCount] = (uint64_t)ieee;
+        loaded->nodeCount++;
     }
 
     Sql_Finalize(statement);
@@ -713,10 +713,10 @@ static DcStatus modelKeepReadNodes(SqlDb *db, ModelKept *kept)
     return DC_OK;
 }
 
-DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
+DcStatus ModelDb_Read(SqlDb *db, ModelDbLoaded *out)
 {
-    char mac[MODEL_KEEP_TEXT_MAX];
-    ModelKeptDevice *device;
+    char mac[MODEL_DB_TEXT_MAX];
+    ModelDbDevice *device;
     SqlStatement *statement;
     DcStatus status = DC_OK;
     SqlStep step;
@@ -727,7 +727,7 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
     Dc_memset(out, 0, sizeof(*out));
     ModelRestIds_Init(&out->sensors, MODEL_REST_ID_AFTER_LARGEST);
 
-    if (ModelKeep_Create(db) != DC_OK)
+    if (ModelDb_Create(db) != DC_OK)
         return DC_ERR_IO;
 
     if (Sql_Prepare(db, "SELECT id, mac, nwk FROM devices WHERE nwk IS NOT NULL AND nwk != 0 ORDER BY id",
@@ -749,7 +749,7 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
             continue;
         }
 
-        if (out->count >= MODEL_KEEP_DEVICE_MAX)
+        if (out->count >= MODEL_DB_DEVICE_MAX)
         {
             out->dropped++;
             continue;
@@ -759,28 +759,28 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
         Dc_memset(device, 0, sizeof(*device));
         device->ieee = ieee;
         device->networkAddress = (uint16_t)nwk;
-        status = modelKeepReadDescriptors(db, out, device, id);
+        status = modelDbReadDescriptors(db, out, device, id);
 
         if (status == DC_OK)
-            status = modelKeepReadStrings(db, device, mac);
+            status = modelDbReadStrings(db, device, mac);
 
         if (status == DC_OK)
-            status = modelKeepReadConfigGroups(db, out, device, mac);
+            status = modelDbReadConfigGroups(db, out, device, mac);
 
         if (status == DC_OK)
-            status = modelKeepReadItems(db, out, device, mac);
+            status = modelDbReadItems(db, out, device, mac);
 
         if (status == DC_OK)
-            status = modelKeepReadDeviceItems(db, device, id);
+            status = modelDbReadDeviceItems(db, device, id);
 
         if (status == DC_OK)
-            status = modelKeepReadOwn(db, device, id);
+            status = modelDbReadOwn(db, device, id);
 
         if (status == DC_OK)
-            status = modelKeepReadZclValues(db, device, id);
+            status = modelDbReadZclValues(db, device, id);
 
         if (status == DC_OK)
-            status = modelKeepReadPin(db, id, &device->isPinned, &device->pinX, &device->pinY);
+            status = modelDbReadPin(db, id, &device->isPinned, &device->pinX, &device->pinY);
 
         out->count++;
     }
@@ -791,49 +791,49 @@ DcStatus ModelKeep_Read(SqlDb *db, ModelKept *out)
         status = DC_ERR_IO;
 
     if (status == DC_OK)
-        status = ModelKeepInner_ReadGroups(db, out);
+        status = ModelDbInner_ReadGroups(db, out);
 
     if (status == DC_OK)
-        status = ModelKeepInner_ReadConfig(db, out);
+        status = ModelDbInner_ReadConfig(db, out);
 
     if (status == DC_OK)
-        status = modelKeepReadCoordinatorPin(db, out);
+        status = modelDbReadCoordinatorPin(db, out);
 
     if (status == DC_OK)
-        status = ModelKeepInner_ReadScenes(db, out);
+        status = ModelDbInner_ReadScenes(db, out);
 
     if (status == DC_OK)
-        status = ModelKeepInner_ReadSchedules(db, out);
+        status = ModelDbInner_ReadSchedules(db, out);
 
     if (status == DC_OK)
-        status = ModelKeepInner_ReadRules(db, out);
+        status = ModelDbInner_ReadRules(db, out);
 
     if (status == DC_OK)
-        status = ModelKeepInner_ReadResourceLinks(db, out);
+        status = ModelDbInner_ReadResourceLinks(db, out);
 
     if (status == DC_OK)
-        status = ModelKeepInner_ReadAlarm(db, out);
+        status = ModelDbInner_ReadAlarm(db, out);
 
     if (status == DC_OK)
-        status = modelKeepReadNodes(db, out);
+        status = modelDbReadNodes(db, out);
 
     if (status == DC_OK)
-        status = modelKeepReadLights(db, out);
+        status = modelDbReadLights(db, out);
 
     if (status == DC_OK)
-        status = ModelKeepInner_ReadSensors(db, out);
+        status = ModelDbInner_ReadSensors(db, out);
 
     if (status == DC_OK)
-        status = ModelKeepInner_ReadRuleSensors(db, out);
+        status = ModelDbInner_ReadRuleSensors(db, out);
 
     if (status == DC_OK)
-        status = ModelKeepInner_ReadVirtuals(db, out);
+        status = ModelDbInner_ReadVirtuals(db, out);
 
     return status;
 }
 
 /* a row inserted with the clock's time, else only its address updated */
-static DcStatus modelKeepWriteRow(SqlDb *db, const char *mac, uint16_t networkAddress)
+static DcStatus modelDbWriteRow(SqlDb *db, const char *mac, uint16_t networkAddress)
 {
     SqlStatement *statement;
 
@@ -844,7 +844,7 @@ static DcStatus modelKeepWriteRow(SqlDb *db, const char *mac, uint16_t networkAd
     Sql_BindText(statement, 1, mac);
     Sql_BindInt64(statement, 2, networkAddress);
 
-    if (ModelKeepInner_StepDone(statement) != DC_OK)
+    if (ModelDbInner_StepDone(statement) != DC_OK)
         return DC_ERR_IO;
 
     if (Sql_Prepare(db,
@@ -855,12 +855,12 @@ static DcStatus modelKeepWriteRow(SqlDb *db, const char *mac, uint16_t networkAd
 
     Sql_BindText(statement, 1, mac);
     Sql_BindInt64(statement, 2, networkAddress);
-    return ModelKeepInner_StepDone(statement);
+    return ModelDbInner_StepDone(statement);
 }
 
 /* nothing when the row holds the same, else updated in place, else inserted */
-static DcStatus modelKeepWriteDescriptor(SqlDb *db, const char *mac, uint32_t endpoint, uint32_t type,
-                                         const uint8_t *data, uint32_t length)
+static DcStatus modelDbWriteDescriptor(SqlDb *db, const char *mac, uint32_t endpoint, uint32_t type,
+                                       const uint8_t *data, uint32_t length)
 {
     SqlStatement *statement;
 
@@ -876,7 +876,7 @@ static DcStatus modelKeepWriteDescriptor(SqlDb *db, const char *mac, uint32_t en
     Sql_BindInt64(statement, 3, type);
     Sql_BindBlob(statement, 4, data, length);
 
-    if (ModelKeepInner_StepDone(statement) != DC_OK)
+    if (ModelDbInner_StepDone(statement) != DC_OK)
         return DC_ERR_IO;
 
     if (Sql_Prepare(db,
@@ -890,12 +890,12 @@ static DcStatus modelKeepWriteDescriptor(SqlDb *db, const char *mac, uint32_t en
     Sql_BindInt64(statement, 2, endpoint);
     Sql_BindInt64(statement, 3, type);
     Sql_BindBlob(statement, 4, data, length);
-    return ModelKeepInner_StepDone(statement);
+    return ModelDbInner_StepDone(statement);
 }
 
 /* An item of the device's own, as a row of dev_resource_items: its value in decimal, its
    time in milliseconds; none when it holds the same. */
-static DcStatus modelKeepWriteDeviceItem(SqlDb *db, const char *mac, const char *item, int64_t value)
+static DcStatus modelDbWriteDeviceItem(SqlDb *db, const char *mac, const char *item, int64_t value)
 {
     SqlStatement *statement;
     char text[DC_INT_TEXT_MAX];
@@ -914,13 +914,13 @@ static DcStatus modelKeepWriteDeviceItem(SqlDb *db, const char *mac, const char 
     Sql_BindText(statement, 1, mac);
     Sql_BindText(statement, 2, item);
     Sql_BindText(statement, 3, text);
-    return ModelKeepInner_StepDone(statement);
+    return ModelDbInner_StepDone(statement);
 }
 
 /* A value of the device's in zcl_values: a row inserted when the last of its endpoint,
    cluster and attribute holds another, never updated. */
-static DcStatus modelKeepWriteZclValue(SqlDb *db, const char *mac, uint32_t endpoint, uint32_t cluster,
-                                       uint32_t attribute, int64_t data)
+static DcStatus modelDbWriteZclValue(SqlDb *db, const char *mac, uint32_t endpoint, uint32_t cluster,
+                                     uint32_t attribute, int64_t data)
 {
     SqlStatement *statement;
 
@@ -937,13 +937,13 @@ static DcStatus modelKeepWriteZclValue(SqlDb *db, const char *mac, uint32_t endp
     Sql_BindInt64(statement, 3, cluster);
     Sql_BindInt64(statement, 4, attribute);
     Sql_BindInt64(statement, 5, data);
-    return ModelKeepInner_StepDone(statement);
+    return ModelDbInner_StepDone(statement);
 }
 
 /* Its device_gui row: inserted where it has none, at 0, 0 unless placed; else p4's bit set
    or cleared, and the coordinates only of a place; written only when that changes
    something. */
-static DcStatus modelKeepWritePin(SqlDb *db, const char *mac, int isPinned, int32_t x, int32_t y)
+static DcStatus modelDbWritePin(SqlDb *db, const char *mac, int isPinned, int32_t x, int32_t y)
 {
     SqlStatement *statement;
 
@@ -961,19 +961,19 @@ static DcStatus modelKeepWritePin(SqlDb *db, const char *mac, int isPinned, int3
     Sql_BindInt64(statement, 2, 0);
     Sql_BindInt64(statement, 3, 0);
     Sql_BindInt64(statement, 4, 0);
-    Sql_BindInt64(statement, 5, MODEL_KEEP_GUI_PINNED);
+    Sql_BindInt64(statement, 5, MODEL_DB_GUI_PINNED);
 
     if (isPinned)
     {
-        Sql_BindInt64(statement, 2, MODEL_KEEP_GUI_PINNED);
+        Sql_BindInt64(statement, 2, MODEL_DB_GUI_PINNED);
         Sql_BindInt64(statement, 3, x);
         Sql_BindInt64(statement, 4, y);
     }
 
-    return ModelKeepInner_StepDone(statement);
+    return ModelDbInner_StepDone(statement);
 }
 
-static DcStatus modelKeepWriteSub(SqlDb *db, const char *mac, const char *uniqueId)
+static DcStatus modelDbWriteSub(SqlDb *db, const char *mac, const char *uniqueId)
 {
     SqlStatement *statement;
 
@@ -985,12 +985,12 @@ static DcStatus modelKeepWriteSub(SqlDb *db, const char *mac, const char *unique
 
     Sql_BindText(statement, 1, mac);
     Sql_BindText(statement, 2, uniqueId);
-    return ModelKeepInner_StepDone(statement);
+    return ModelDbInner_StepDone(statement);
 }
 
 /* A light's nodes row, where none is or where a deleted one is: one there is never replaced,
    but its name made the light's and its groups updated. */
-static DcStatus modelKeepWriteLight(SqlDb *db, const ModelKeptDevice *device, const ModelRestId *light)
+static DcStatus modelDbWriteLight(SqlDb *db, const ModelDbDevice *device, const ModelRestId *light)
 {
     char groups[MODEL_REST_GROUPS_MAX * 6 + 1];
     uint32_t i;
@@ -1024,7 +1024,7 @@ static DcStatus modelKeepWriteLight(SqlDb *db, const ModelKeptDevice *device, co
     Sql_BindText(statement, 5, DC_TEXT_GET(device->model).text);
     Sql_BindText(statement, 6, DC_TEXT_GET(device->manufacturer).text);
 
-    if (ModelKeepInner_StepDone(statement) != DC_OK)
+    if (ModelDbInner_StepDone(statement) != DC_OK)
         return DC_ERR_IO;
 
     /* its name, a client's rename */
@@ -1036,7 +1036,7 @@ static DcStatus modelKeepWriteLight(SqlDb *db, const ModelKeptDevice *device, co
         Sql_BindText(statement, 1, uniqueId);
         Sql_BindText(statement, 2, name);
 
-        if (ModelKeepInner_StepDone(statement) != DC_OK)
+        if (ModelDbInner_StepDone(statement) != DC_OK)
             return DC_ERR_IO;
     }
 
@@ -1059,11 +1059,11 @@ static DcStatus modelKeepWriteLight(SqlDb *db, const ModelKeptDevice *device, co
 
     Sql_BindText(statement, 1, uniqueId);
     Sql_BindText(statement, 2, groups);
-    return ModelKeepInner_StepDone(statement);
+    return ModelDbInner_StepDone(statement);
 }
 
 /* An item of a sub-device, written only when its value changed, an empty one never. */
-static DcStatus modelKeepWriteItem(SqlDb *db, const char *uniqueId, const char *item, const char *value)
+static DcStatus modelDbWriteItem(SqlDb *db, const char *uniqueId, const char *item, const char *value)
 {
     SqlStatement *statement;
 
@@ -1081,15 +1081,15 @@ static DcStatus modelKeepWriteItem(SqlDb *db, const char *uniqueId, const char *
     Sql_BindText(statement, 1, uniqueId);
     Sql_BindText(statement, 2, item);
     Sql_BindText(statement, 3, value);
-    return ModelKeepInner_StepDone(statement);
+    return ModelDbInner_StepDone(statement);
 }
 
-DcStatus ModelKeep_WriteItems(SqlDb *db, const ModelKeptItems *items)
+DcStatus ModelDb_WriteItems(SqlDb *db, const ModelDbItems *items)
 {
     char uniqueId[MODEL_UID_MAX];
-    char mac[MODEL_KEEP_MAC_LEN + 1];
+    char mac[MODEL_DB_MAC_LEN + 1];
     SqlStatement *statement;
-    const ModelKeptItem *item;
+    const ModelDbItem *item;
     DcStatus status = DC_OK;
     uint32_t i;
 
@@ -1108,7 +1108,7 @@ DcStatus ModelKeep_WriteItems(SqlDb *db, const ModelKeptItems *items)
         Sql_BindText(statement, 2, (const char *)DC_TEXT_GET(item->name).text);
         Sql_BindText(statement, 3, (const char *)DC_TEXT_GET(item->value).text);
         Sql_BindInt64(statement, 4, item->timestampS);
-        status = ModelKeepInner_StepDone(statement);
+        status = ModelDbInner_StepDone(statement);
     }
 
     /* the device's own cascaded items, a row each, its time in milliseconds */
@@ -1128,13 +1128,13 @@ DcStatus ModelKeep_WriteItems(SqlDb *db, const ModelKeptItems *items)
         Sql_BindText(statement, 2, (const char *)DC_TEXT_GET(item->name).text);
         Sql_BindText(statement, 3, (const char *)DC_TEXT_GET(item->value).text);
         Sql_BindInt64(statement, 4, item->timestampS);
-        status = ModelKeepInner_StepDone(statement);
+        status = ModelDbInner_StepDone(statement);
     }
 
     return status;
 }
 
-DcStatus ModelKeep_Delete(SqlDb *db, uint64_t ieee)
+DcStatus ModelDb_Delete(SqlDb *db, uint64_t ieee)
 {
     static const char *const sql[] = {
         ("DELETE FROM resource_items WHERE sub_device_id IN (SELECT sub_devices.id FROM sub_devices JOIN devices ON "
@@ -1146,14 +1146,14 @@ DcStatus ModelKeep_Delete(SqlDb *db, uint64_t ieee)
         "DELETE FROM zcl_values WHERE device_id IN (SELECT id FROM devices WHERE mac = ?1)",
         "DELETE FROM devices WHERE mac = ?1",
     };
-    char mac[MODEL_KEEP_MAC_LEN + 1];
-    char pattern[MODEL_KEEP_MAC_LEN + 3];
+    char mac[MODEL_DB_MAC_LEN + 1];
+    char pattern[MODEL_DB_MAC_LEN + 3];
     SqlStatement *statement;
     DcStatus status;
     uint32_t i;
 
     ModelUid_Mac(ieee, mac);
-    status = ModelKeep_Create(db);
+    status = ModelDb_Create(db);
 
     for (i = 0; i < sizeof(sql) / sizeof(sql[0]) && status == DC_OK; i++)
     {
@@ -1161,58 +1161,58 @@ DcStatus ModelKeep_Delete(SqlDb *db, uint64_t ieee)
             return DC_ERR_IO;
 
         Sql_BindText(statement, 1, mac);
-        status = ModelKeepInner_StepDone(statement);
+        status = ModelDbInner_StepDone(statement);
     }
 
     /* its lights' rows, by a uniqueid that starts with the mac, of either case */
-    Dc_memcpy(pattern, mac, MODEL_KEEP_MAC_LEN);
-    pattern[MODEL_KEEP_MAC_LEN] = '-';
-    pattern[MODEL_KEEP_MAC_LEN + 1] = '%';
-    pattern[MODEL_KEEP_MAC_LEN + 2] = '\0';
+    Dc_memcpy(pattern, mac, MODEL_DB_MAC_LEN);
+    pattern[MODEL_DB_MAC_LEN] = '-';
+    pattern[MODEL_DB_MAC_LEN + 1] = '%';
+    pattern[MODEL_DB_MAC_LEN + 2] = '\0';
 
-    if (status == DC_OK && modelKeepHasLightColumns(db))
+    if (status == DC_OK && modelDbHasLightColumns(db))
     {
         if (Sql_Prepare(db, "UPDATE nodes SET state = 'deleted' WHERE mac LIKE ?1 AND state != 'deleted'", &statement) !=
             DC_OK)
             return DC_ERR_IO;
 
         Sql_BindText(statement, 1, pattern);
-        status = ModelKeepInner_StepDone(statement);
+        status = ModelDbInner_StepDone(statement);
     }
 
     /* its sensors' rows */
-    if (status == DC_OK && ModelKeepInner_HasSensorColumns(db, 0))
+    if (status == DC_OK && ModelDbInner_HasSensorColumns(db, 0))
     {
         if (Sql_Prepare(db, "DELETE FROM sensors WHERE uniqueid LIKE ?1", &statement) != DC_OK)
             return DC_ERR_IO;
 
         Sql_BindText(statement, 1, pattern);
-        status = ModelKeepInner_StepDone(statement);
+        status = ModelDbInner_StepDone(statement);
     }
 
     return status;
 }
 
-DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device)
+DcStatus ModelDb_Write(SqlDb *db, const ModelDbDevice *device)
 {
     char uniqueId[MODEL_UID_MAX];
-    char mac[MODEL_KEEP_MAC_LEN + 1];
-    uint8_t data[MODEL_KEEP_BLOB_MAX];
+    char mac[MODEL_DB_MAC_LEN + 1];
+    uint8_t data[MODEL_DB_BLOB_MAX];
     DcStatus status;
     uint32_t length;
     uint32_t i;
 
     ModelUid_Mac(device->ieee, mac);
-    status = ModelKeep_Create(db);
+    status = ModelDb_Create(db);
 
     if (status == DC_OK)
-        status = modelKeepWriteRow(db, mac, device->networkAddress);
+        status = modelDbWriteRow(db, mac, device->networkAddress);
 
     if (status == DC_OK)
-        status = modelKeepWritePin(db, mac, device->isPinned, device->pinX, device->pinY);
+        status = modelDbWritePin(db, mac, device->isPinned, device->pinX, device->pinY);
 
     if (status == DC_OK && device->hasNodeDesc)
-        status = modelKeepWriteDescriptor(db, mac, 0, MODEL_KEEP_NODE_DESC, device->nodeDesc, ZDP_CODEC_NODE_DESC_LEN);
+        status = modelDbWriteDescriptor(db, mac, 0, MODEL_DB_NODE_DESC, device->nodeDesc, ZDP_CODEC_NODE_DESC_LEN);
 
     for (i = 0; i < device->simpleCount && status == DC_OK; i++)
     {
@@ -1221,71 +1221,71 @@ DcStatus ModelKeep_Write(SqlDb *db, const ModelKeptDevice *device)
         if (length == 0)
             return DC_ERR_INVALID;
 
-        status = modelKeepWriteDescriptor(db, mac, device->simple[i].endpoint, MODEL_KEEP_SIMPLE_DESC, data, length);
+        status = modelDbWriteDescriptor(db, mac, device->simple[i].endpoint, MODEL_DB_SIMPLE_DESC, data, length);
     }
 
     for (i = 0; i < device->subCount && status == DC_OK; i++)
     {
         ModelUid_SubDevice(device->ieee, device->subs[i].endpoint, device->subs[i].hasCluster, device->subs[i].cluster, uniqueId);
-        status = modelKeepWriteSub(db, mac, uniqueId);
+        status = modelDbWriteSub(db, mac, uniqueId);
 
         if (status == DC_OK)
-            status = modelKeepWriteItem(db, uniqueId, "attr/manufacturername", DC_TEXT_GET(device->manufacturer).text);
+            status = modelDbWriteItem(db, uniqueId, "attr/manufacturername", DC_TEXT_GET(device->manufacturer).text);
 
         if (status == DC_OK)
-            status = modelKeepWriteItem(db, uniqueId, "attr/modelid", DC_TEXT_GET(device->model).text);
+            status = modelDbWriteItem(db, uniqueId, "attr/modelid", DC_TEXT_GET(device->model).text);
 
         if (status == DC_OK)
-            status = modelKeepWriteItem(db, uniqueId, "config/group", DC_TEXT_GET(device->subs[i].configGroup).text);
+            status = modelDbWriteItem(db, uniqueId, "config/group", DC_TEXT_GET(device->subs[i].configGroup).text);
     }
 
     for (i = 0; i < device->groupCount && status == DC_OK; i++)
-        status = ModelKeepInner_WriteGroup(db, &device->groups[i]);
+        status = ModelDbInner_WriteGroup(db, &device->groups[i]);
 
     for (i = 0; i < device->restIdCount && status == DC_OK; i++)
     {
-        if (device->restIds[i].isLight && modelKeepHasLightColumns(db))
-            status = modelKeepWriteLight(db, device, &device->restIds[i].entry);
-        else if (!device->restIds[i].isLight && ModelKeepInner_HasSensorColumns(db, 1))
-            status = ModelKeepInner_WriteSensor(db, device, &device->restIds[i]);
+        if (device->restIds[i].isLight && modelDbHasLightColumns(db))
+            status = modelDbWriteLight(db, device, &device->restIds[i].entry);
+        else if (!device->restIds[i].isLight && ModelDbInner_HasSensorColumns(db, 1))
+            status = ModelDbInner_WriteSensor(db, device, &device->restIds[i]);
     }
 
     /* only a value read in this run, and none of 0, which deCONZ v2's load takes for none */
     if (status == DC_OK && device->zoneTypeEndpoint != 0 && device->zoneType != 0)
-        status = modelKeepWriteDeviceItem(db, mac, "attr/zonetype", device->zoneType);
+        status = modelDbWriteDeviceItem(db, mac, "attr/zonetype", device->zoneType);
 
     /* in zcl_values too, deCONZ v2's only place for them */
     if (status == DC_OK && device->zoneTypeEndpoint != 0 && device->zoneType != 0)
-        status = modelKeepWriteZclValue(db, mac, device->zoneTypeEndpoint, ZCL_CLUSTER_IAS_ZONE,
-                                        ZCL_ATTR_IAS_ZONE_ZONE_TYPE, device->zoneType);
+        status = modelDbWriteZclValue(db, mac, device->zoneTypeEndpoint, ZCL_CLUSTER_IAS_ZONE,
+                                      ZCL_ATTR_IAS_ZONE_ZONE_TYPE, device->zoneType);
 
     if (status == DC_OK && device->otaVersionEndpoint != 0 && device->otaVersion != 0)
-        status = modelKeepWriteDeviceItem(db, mac, "attr/otaversion", device->otaVersion);
+        status = modelDbWriteDeviceItem(db, mac, "attr/otaversion", device->otaVersion);
 
     /* in zcl_values too, deCONZ v2's only place for them */
     if (status == DC_OK && device->otaVersionEndpoint != 0 && device->otaVersion != 0)
-        status = modelKeepWriteZclValue(db, mac, device->otaVersionEndpoint, ZCL_CLUSTER_OTA_UPGRADE,
-                                        ZCL_ATTR_OTA_CURRENT_FILE_VERSION, device->otaVersion);
+        status = modelDbWriteZclValue(db, mac, device->otaVersionEndpoint, ZCL_CLUSTER_OTA_UPGRADE,
+                                      ZCL_ATTR_OTA_CURRENT_FILE_VERSION, device->otaVersion);
 
     return status;
 }
 
-DcStatus ModelKeep_WriteCoordinatorPin(SqlDb *db, uint64_t ieee, int isPinned, int32_t x, int32_t y)
+DcStatus ModelDb_WriteCoordinatorPin(SqlDb *db, uint64_t ieee, int isPinned, int32_t x, int32_t y)
 {
-    char mac[MODEL_KEEP_MAC_LEN + 1];
+    char mac[MODEL_DB_MAC_LEN + 1];
     DcStatus status;
 
     if (ieee == 0)
         return DC_ERR_INVALID;
 
     ModelUid_Mac(ieee, mac);
-    status = ModelKeep_Create(db);
+    status = ModelDb_Create(db);
 
     if (status == DC_OK)
-        status = modelKeepWriteRow(db, mac, 0);
+        status = modelDbWriteRow(db, mac, 0);
 
     if (status == DC_OK)
-        status = modelKeepWritePin(db, mac, isPinned, x, y);
+        status = modelDbWritePin(db, mac, isPinned, x, y);
 
     return status;
 }

@@ -113,7 +113,7 @@ typedef struct ModelItem
     uint32_t heardCount;            /* times set from the device in this run: a state change sees each */
     uint8_t isRestored;             /* its value read back from zll.db, not heard since; heardAtMs its row's time */
     uint8_t isStoreDue;             /* set since it was kept */
-    uint8_t isChangedSinceKept;     /* to another value: its row holds another */
+    uint8_t isChangedSinceSaved;    /* to another value: its row holds another */
     uint8_t hasStored;              /* storedAtS is its row's time */
     int64_t changedAtS;             /* the wall clock's seconds at its last change */
     int64_t setAtS;                 /* at its last set, a change or not */

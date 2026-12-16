@@ -8,15 +8,15 @@
  *
  */
 
-#include "model_keep.h"
-#include "model_keep_inner.h"
+#include "model_db.h"
+#include "model_db_inner.h"
 #include "dc_mem.h"
 
-#define MODEL_KEEP_ALARM_CODE_ID "as_1_code0"   /* the secrets row of system 1's code */
+#define MODEL_DB_ALARM_CODE_ID "as_1_code0"     /* the secrets row of system 1's code */
 
-static DcStatus modelKeepReadAlarmItems(SqlDb *db, ModelKeptAlarm *alarm)
+static DcStatus modelDbReadAlarmItems(SqlDb *db, ModelDbAlarm *alarm)
 {
-    ModelKeptAlarmItem *item;
+    ModelDbAlarmItem *item;
     SqlStatement *statement;
     uint32_t length;
     SqlStep step;
@@ -26,7 +26,7 @@ static DcStatus modelKeepReadAlarmItems(SqlDb *db, ModelKeptAlarm *alarm)
 
     for (step = Sql_Step(statement); step == SQL_STEP_ROW; step = Sql_Step(statement))
     {
-        if (alarm->itemCount == MODEL_KEEP_ALARM_ITEMS_MAX)
+        if (alarm->itemCount == MODEL_DB_ALARM_ITEMS_MAX)
         {
             alarm->dropped++;
             continue;
@@ -53,9 +53,9 @@ static DcStatus modelKeepReadAlarmItems(SqlDb *db, ModelKeptAlarm *alarm)
     return DC_OK;
 }
 
-static DcStatus modelKeepReadAlarmDevices(SqlDb *db, ModelKeptAlarm *alarm)
+static DcStatus modelDbReadAlarmDevices(SqlDb *db, ModelDbAlarm *alarm)
 {
-    ModelKeptAlarmDevice *device;
+    ModelDbAlarmDevice *device;
     SqlStatement *statement;
     uint32_t length;
     SqlStep step;
@@ -65,7 +65,7 @@ static DcStatus modelKeepReadAlarmDevices(SqlDb *db, ModelKeptAlarm *alarm)
 
     for (step = Sql_Step(statement); step == SQL_STEP_ROW; step = Sql_Step(statement))
     {
-        if (alarm->deviceCount == MODEL_KEEP_ALARM_DEVICES_MAX)
+        if (alarm->deviceCount == MODEL_DB_ALARM_DEVICES_MAX)
         {
             alarm->dropped++;
             continue;
@@ -93,7 +93,7 @@ static DcStatus modelKeepReadAlarmDevices(SqlDb *db, ModelKeptAlarm *alarm)
 }
 
 /* the code's hash, read by its uniqueid to be checked and never shown */
-static DcStatus modelKeepReadAlarmCode(SqlDb *db, ModelKeptAlarm *alarm)
+static DcStatus modelDbReadAlarmCode(SqlDb *db, ModelDbAlarm *alarm)
 {
     SqlStatement *statement;
     uint32_t length;
@@ -102,7 +102,7 @@ static DcStatus modelKeepReadAlarmCode(SqlDb *db, ModelKeptAlarm *alarm)
     if (Sql_Prepare(db, "SELECT secret FROM secrets WHERE uniqueid = ?1", &statement) != DC_OK)
         return DC_ERR_IO;
 
-    Sql_BindText(statement, 1, MODEL_KEEP_ALARM_CODE_ID);
+    Sql_BindText(statement, 1, MODEL_DB_ALARM_CODE_ID);
     step = Sql_Step(statement);
 
     if (step == SQL_STEP_ROW)
@@ -125,26 +125,26 @@ static DcStatus modelKeepReadAlarmCode(SqlDb *db, ModelKeptAlarm *alarm)
     return DC_OK;
 }
 
-DcStatus ModelKeepInner_ReadAlarm(SqlDb *db, ModelKept *kept)
+DcStatus ModelDbInner_ReadAlarm(SqlDb *db, ModelDbLoaded *loaded)
 {
-    ModelKeptAlarm *alarm = &kept->alarm;
+    ModelDbAlarm *alarm = &loaded->alarm;
     DcStatus status = DC_OK;
 
-    if (ModelKeepInner_HasTable(db, "alarm_systems_ritems"))
-        status = modelKeepReadAlarmItems(db, alarm);
+    if (ModelDbInner_HasTable(db, "alarm_systems_ritems"))
+        status = modelDbReadAlarmItems(db, alarm);
 
-    if (status == DC_OK && ModelKeepInner_HasTable(db, "alarm_systems_devices"))
-        status = modelKeepReadAlarmDevices(db, alarm);
+    if (status == DC_OK && ModelDbInner_HasTable(db, "alarm_systems_devices"))
+        status = modelDbReadAlarmDevices(db, alarm);
 
-    if (status == DC_OK && ModelKeepInner_HasTable(db, "secrets"))
-        status = modelKeepReadAlarmCode(db, alarm);
+    if (status == DC_OK && ModelDbInner_HasTable(db, "secrets"))
+        status = modelDbReadAlarmCode(db, alarm);
 
     return status;
 }
 
 /* a row's statement and its values bound: the suffix's or the uniqueid's first, then the value or the
    flags */
-static DcStatus modelKeepAlarmStatement(SqlDb *db, const ModelKeepAlarmRow *row, SqlStatement **statement)
+static DcStatus modelDbAlarmStatement(SqlDb *db, const ModelDbAlarmRow *row, SqlStatement **statement)
 {
     static const char *const sql[] = {
         "",
@@ -157,7 +157,7 @@ static DcStatus modelKeepAlarmStatement(SqlDb *db, const ModelKeepAlarmRow *row,
         "DELETE FROM alarm_systems_devices WHERE uniqueid = ?1",
     };
 
-    if (row->kind < MODEL_KEEP_ALARM_SYSTEM || row->kind > MODEL_KEEP_ALARM_DEVICE_DELETED)
+    if (row->kind < MODEL_DB_ALARM_SYSTEM || row->kind > MODEL_DB_ALARM_DEVICE_DELETED)
         return DC_ERR_INVALID;
 
     if (Sql_Prepare(db, sql[row->kind], statement) != DC_OK)
@@ -165,22 +165,22 @@ static DcStatus modelKeepAlarmStatement(SqlDb *db, const ModelKeepAlarmRow *row,
 
     switch (row->kind)
     {
-    case MODEL_KEEP_ALARM_ITEM:
+    case MODEL_DB_ALARM_ITEM:
         Sql_BindText(*statement, 1, row->suffix);
         Sql_BindText(*statement, 2, row->value);
         break;
 
-    case MODEL_KEEP_ALARM_CODE:
-        Sql_BindText(*statement, 1, MODEL_KEEP_ALARM_CODE_ID);
+    case MODEL_DB_ALARM_CODE:
+        Sql_BindText(*statement, 1, MODEL_DB_ALARM_CODE_ID);
         Sql_BindText(*statement, 2, row->value);
         break;
 
-    case MODEL_KEEP_ALARM_DEVICE:
+    case MODEL_DB_ALARM_DEVICE:
         Sql_BindText(*statement, 1, row->uniqueId);
         Sql_BindInt64(*statement, 2, row->flags);
         break;
 
-    case MODEL_KEEP_ALARM_DEVICE_DELETED:
+    case MODEL_DB_ALARM_DEVICE_DELETED:
         Sql_BindText(*statement, 1, row->uniqueId);
         break;
 
@@ -191,13 +191,13 @@ static DcStatus modelKeepAlarmStatement(SqlDb *db, const ModelKeepAlarmRow *row,
     return DC_OK;
 }
 
-DcStatus ModelKeep_WriteAlarm(SqlDb *db, const ModelKeepAlarmRow *row)
+DcStatus ModelDb_WriteAlarm(SqlDb *db, const ModelDbAlarmRow *row)
 {
     SqlStatement *statement;
-    DcStatus status = modelKeepAlarmStatement(db, row, &statement);
+    DcStatus status = modelDbAlarmStatement(db, row, &statement);
 
     if (status != DC_OK)
         return status;
 
-    return ModelKeepInner_StepDone(statement);
+    return ModelDbInner_StepDone(statement);
 }

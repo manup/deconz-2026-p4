@@ -9,16 +9,16 @@
  */
 
 #include "dc_mem.h"
-#include "model_keep.h"
-#include "model_keep_inner.h"
+#include "model_db.h"
+#include "model_db_inner.h"
 #include "u_sstream_ex.h"
 
-#define MODEL_KEEP_BRIDGE_ID_DIGITS 16
-#define MODEL_KEEP_UUID_LENGTH (MODEL_UUID_SIZE - 1)
+#define MODEL_DB_BRIDGE_ID_DIGITS 16
+#define MODEL_DB_UUID_LENGTH (MODEL_UUID_SIZE - 1)
 
 /* config2's value of key into out, its length in *length: 0 when there is no such row or it does
    not fit; DC_ERR_IO when the read failed */
-static DcStatus modelKeepConfigValue(SqlDb *db, const char *key, char *out, uint32_t cap, uint32_t *length)
+static DcStatus modelDbConfigValue(SqlDb *db, const char *key, char *out, uint32_t cap, uint32_t *length)
 {
     SqlStatement *statement;
     SqlStep step;
@@ -48,7 +48,7 @@ static DcStatus modelKeepConfigValue(SqlDb *db, const char *key, char *out, uint
 }
 
 /* text of length as a number in base, all of it; 0 when it is none */
-static uint64_t modelKeepConfigNumber(const char *text, uint32_t length, unsigned base)
+static uint64_t modelDbConfigNumber(const char *text, uint32_t length, unsigned base)
 {
     unsigned long long value;
     const char *end;
@@ -64,7 +64,7 @@ static uint64_t modelKeepConfigNumber(const char *text, uint32_t length, unsigne
 
 /* a uuid's 36 characters, hex digits and its four dashes, kept into out; braces around it, as
    deCONZ v2 may keep it, left out; out empty when it is none */
-static void modelKeepConfigUuid(const char *text, uint32_t length, char *out)
+static void modelDbConfigUuid(const char *text, uint32_t length, char *out)
 {
     uint32_t i;
     char c;
@@ -72,13 +72,13 @@ static void modelKeepConfigUuid(const char *text, uint32_t length, char *out)
 
     out[0] = '\0';
 
-    if (length == MODEL_KEEP_UUID_LENGTH + 2 && text[0] == '{' && text[length - 1] == '}')
+    if (length == MODEL_DB_UUID_LENGTH + 2 && text[0] == '{' && text[length - 1] == '}')
     {
         text++;
         length -= 2;
     }
 
-    if (length != MODEL_KEEP_UUID_LENGTH)
+    if (length != MODEL_DB_UUID_LENGTH)
         return;
 
     for (i = 0; i < length; i++)
@@ -95,32 +95,32 @@ static void modelKeepConfigUuid(const char *text, uint32_t length, char *out)
     out[length] = '\0';
 }
 
-DcStatus ModelKeepInner_ReadConfig(SqlDb *db, ModelKept *kept)
+DcStatus ModelDbInner_ReadConfig(SqlDb *db, ModelDbLoaded *loaded)
 {
-    char text[MODEL_KEEP_TEXT_MAX];
+    char text[MODEL_DB_TEXT_MAX];
     uint64_t allGroup;
     uint32_t length;
 
-    if (!ModelKeepInner_HasTable(db, "config2"))
+    if (!ModelDbInner_HasTable(db, "config2"))
         return DC_OK;
 
-    if (modelKeepConfigValue(db, "group0", text, sizeof(text), &length) != DC_OK)
+    if (modelDbConfigValue(db, "group0", text, sizeof(text), &length) != DC_OK)
         return DC_ERR_IO;
 
-    allGroup = modelKeepConfigNumber(text, length, 10);
+    allGroup = modelDbConfigNumber(text, length, 10);
 
     if (allGroup > 0 && allGroup < 0xfff8)
-        kept->allGroup = (uint16_t)allGroup;
+        loaded->allGroup = (uint16_t)allGroup;
 
-    if (modelKeepConfigValue(db, "bridgeid", text, sizeof(text), &length) != DC_OK)
+    if (modelDbConfigValue(db, "bridgeid", text, sizeof(text), &length) != DC_OK)
         return DC_ERR_IO;
 
-    if (length == MODEL_KEEP_BRIDGE_ID_DIGITS)
-        kept->bridgeId = modelKeepConfigNumber(text, length, 16);
+    if (length == MODEL_DB_BRIDGE_ID_DIGITS)
+        loaded->bridgeId = modelDbConfigNumber(text, length, 16);
 
-    if (modelKeepConfigValue(db, "uuid", text, sizeof(text), &length) != DC_OK)
+    if (modelDbConfigValue(db, "uuid", text, sizeof(text), &length) != DC_OK)
         return DC_ERR_IO;
 
-    modelKeepConfigUuid(text, length, kept->uuid);
+    modelDbConfigUuid(text, length, loaded->uuid);
     return DC_OK;
 }

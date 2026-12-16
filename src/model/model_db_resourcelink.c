@@ -8,14 +8,14 @@
  *
  */
 
-#include "model_keep.h"
-#include "model_keep_inner.h"
+#include "model_db.h"
+#include "model_db_inner.h"
 #include "dc_mem.h"
 #include "u_sstream_ex.h"
 
-DcStatus ModelKeepInner_ReadResourceLinks(SqlDb *db, ModelKept *kept)
+DcStatus ModelDbInner_ReadResourceLinks(SqlDb *db, ModelDbLoaded *loaded)
 {
-    ModelKeptResourceLinks *links = &kept->resourceLinks;
+    ModelDbResourceLinks *links = &loaded->resourceLinks;
     char text[8];
     SqlStatement *statement;
     uint32_t length;
@@ -23,7 +23,7 @@ DcStatus ModelKeepInner_ReadResourceLinks(SqlDb *db, ModelKept *kept)
     uint16_t id;
     SqlStep step;
 
-    if (!ModelKeepInner_HasTable(db, "resourcelinks"))
+    if (!ModelDbInner_HasTable(db, "resourcelinks"))
         return DC_OK;
 
     if (Sql_Prepare(db, "SELECT id, json FROM resourcelinks ORDER BY CAST(id AS INTEGER)", &statement) != DC_OK)
@@ -81,7 +81,7 @@ DcStatus ModelKeepInner_ReadResourceLinks(SqlDb *db, ModelKept *kept)
     return DC_OK;
 }
 
-DcStatus ModelKeep_WriteResourceLink(SqlDb *db, uint16_t id, DcStr json, int isDeleted)
+DcStatus ModelDb_WriteResourceLink(SqlDb *db, uint16_t id, DcStr json, int isDeleted)
 {
     static char text[MODEL_RESOURCELINK_TEXT_MAX + 1];
     SqlStatement *statement;
@@ -97,7 +97,7 @@ DcStatus ModelKeep_WriteResourceLink(SqlDb *db, uint16_t id, DcStr json, int isD
             return DC_ERR_IO;
 
         Sql_BindText(statement, 1, key);
-        return ModelKeepInner_StepDone(statement);
+        return ModelDbInner_StepDone(statement);
     }
 
     if (json.length >= sizeof(text) ||
@@ -108,5 +108,5 @@ DcStatus ModelKeep_WriteResourceLink(SqlDb *db, uint16_t id, DcStr json, int isD
     text[json.length] = '\0';
     Sql_BindText(statement, 1, key);
     Sql_BindText(statement, 2, text);
-    return ModelKeepInner_StepDone(statement);
+    return ModelDbInner_StepDone(statement);
 }

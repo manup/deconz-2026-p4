@@ -21,7 +21,7 @@
 #include "model_item.h"
 #include "zcl_codec.h"
 #include "zdp_codec.h"
-#include "model_keep.h"
+#include "model_db.h"
 #include "model_neighbor.h"
 #include "model_virtual.h"
 #include "model_scene.h"
@@ -187,7 +187,7 @@ typedef struct ModelStats
     uint32_t ddfsRematched;         /* devices given another DDF when their OTA version changed */
     uint32_t resourcesRefused;      /* no room in the pools */
     uint32_t definitionsRefused;    /* no room in the item definitions' table */
-    uint32_t keptRefused;           /* kept items' rows whose value their item does not take */
+    uint32_t loadedRefused;         /* kept items' rows whose value their item does not take */
     uint32_t framesMalformed;       /* a ZCL frame from a device with resources, cut short */
     uint32_t attributesMalformed;   /* a record that ended its frame early */
     uint32_t scriptRuns;
@@ -206,7 +206,7 @@ typedef struct ModelStats
     uint32_t devicesRestored;
     uint32_t devicesRestoredPart;   /* of those, without what a match needs: interviewed, a sleeper when heard */
     uint32_t devicesHeard;          /* added on a first frame, not an announcement */
-    uint32_t devicesKeptHeard;      /* kept, and heard in this run before the load was done: this run's stands */
+    uint32_t devicesLoadedHeard;    /* kept, and heard in this run before the load was done: this run's stands */
     uint32_t polls;                 /* a child's MAC Data Requests, each an awake */
     uint32_t pollsUnknown;          /* from a child neither the model nor the network knows by its IEEE */
     uint32_t readsSent;             /* an item's Read Attributes the network took */
@@ -237,12 +237,12 @@ typedef struct Model
     DcAtoms *atoms;                 /* the process's, the DDF index's too */
     ModelNames names;
     uint64_t coordinator;           /* the network's own IEEE address, once it is up; 0 before */
-    uint64_t keptBridgeId;          /* deCONZ v2's bridge id kept in zll.db; 0: none */
+    uint64_t dbBridgeId;            /* deCONZ v2's bridge id kept in zll.db; 0: none */
     uint64_t pinnedCoordinator;     /* the coordinator put on the web app's map by its user, at the
                                        place below; 0: none */
     int32_t coordinatorPinX;        /* in the map's units */
     int32_t coordinatorPinY;
-    char keptUuid[MODEL_UUID_SIZE]; /* deCONZ v2's gateway uuid kept in zll.db; empty: none */
+    char dbUuid[MODEL_UUID_SIZE]; /* deCONZ v2's gateway uuid kept in zll.db; empty: none */
     uint32_t defCount;
     ModelItemDef defs[MODEL_ITEM_DEF_MAX];
     ModelDevice devices[MODEL_DEVICE_MAX];
@@ -274,16 +274,16 @@ void Model_SetWallClock(Model *model, uint64_t wallMs);
 /* The device's items due to be kept into out, each then not due: one set since it was kept
    whose row is missing or holds another value, a state/ item only when it changed its store
    delay or more after its row's time unless isFlush (the stop). Their count, at most
-   MODEL_KEEP_ITEMS_WRITE_MAX, the rest still due. */
-uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelKeptItems *out);
+   MODEL_DB_ITEMS_WRITE_MAX, the rest still due. */
+uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelDbItems *out);
 
 /* The device's own cascaded items an earlier run kept, before its resources are made. */
-void Model_RestoreOwn(Model *model, ModelDevice *device, const ModelKeptDevice *kept);
+void Model_RestoreOwn(Model *model, ModelDevice *device, const ModelDbDevice *kept);
 /* The groups zll.db kept, before the devices are restored. */
 void Model_RestoreGroups(Model *model, const ModelGroup *groups, uint32_t count);
 /* The virtual sensors zll.db kept, after Model_RestoreRestIds: each of a type the model knows
    made at its id, its items from its row's JSON; one of a type not known counted. */
-void Model_RestoreVirtuals(Model *model, const ModelKeptVirtual *kept, uint32_t count);
+void Model_RestoreVirtuals(Model *model, const ModelDbVirtual *kept, uint32_t count);
 /* The virtual sensor of id's item of name set to value by a client, an optional item of its
    type made; a state item stamping each item stamped "state" (state/lastupdated) at the wall
    clock; told as an item event of virtualId, the sensor to be kept. MODEL_ITEM_REFUSED for no
@@ -304,12 +304,12 @@ uint16_t Model_HideSensor(Model *model, ModelDevice *device, uint32_t resource);
 uint32_t Model_UnhideSensors(Model *model, ModelDevice *device);
 /* What of a virtual sensor is to be written to its row: its names, and each of its items as
    a key of state or config and its value as JSON, null for one never set. */
-void Model_KeepVirtual(const Model *model, const ModelVirtual *virtual, ModelKeptVirtualWrite *out);
+void Model_ToDbVirtualWrite(const Model *model, const ModelVirtual *virtual, ModelDbVirtualWrite *out);
 /* The lights and sensors zll.db kept, and every id their rows hold, before the devices are
    restored. */
 void Model_RestoreRestIds(Model *model, const ModelRestIds *lights, const ModelRestIds *sensors);
 /* What of device is to be kept: 1 and *out, or 0 while it has no node descriptor. */
-int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *out);
+int Model_ToDbDevice(const Model *model, const ModelDevice *device, ModelDbDevice *out);
 
 /* A device's slot in the table. */
 uint32_t Model_IndexOf(const Model *model, const ModelDevice *device);
@@ -336,10 +336,10 @@ const ModelItemDef *Model_ItemDef(const Model *model, DcAtom name);
    which the groupcast bindings take. 1 when made; 0 when it has them already, or the pools
    are full, counted. */
 int Model_MakeResources(Model *model, ModelDevice *device, const ModelResourceSpec *specs, uint32_t count,
-                        const ModelKeptDevice *kept, uint32_t nowMs, ModelGroupList *first);
+                        const ModelDbDevice *kept, uint32_t nowMs, ModelGroupList *first);
 /* 1 when the item is kept in a row of its own: of a type written as text, and not one its
    definition leaves unkept, at all or at its value; config/group is the device save's. */
-int Model_IsKeptType(const Model *model, const ModelItem *item);
+int Model_HasOwnRow(const Model *model, const ModelItem *item);
 
 const ModelDevice *Model_DeviceOf(const Model *model, uint64_t ieee);
 

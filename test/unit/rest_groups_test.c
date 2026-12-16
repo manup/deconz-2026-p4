@@ -63,9 +63,9 @@ static void testModel(void)
 
     ModelRestIds_Init(&lights, MODEL_REST_ID_LOWEST_FREE);
     ModelRestIds_Init(&sensors, MODEL_REST_ID_AFTER_LARGEST);
-    (void)ModelRestIds_Keep(&lights, 0x000B57FFFE265680u, 1, 0, 0, 3, DC_STR("Desk"));
+    (void)ModelRestIds_Load(&lights, 0x000B57FFFE265680u, 1, 0, 0, 3, DC_STR("Desk"));
     ModelRestIds_SetGroupsText(&lights, 3, DC_STR("5,65520"));
-    (void)ModelRestIds_Keep(&lights, 0x000B57FFFE265681u, 1, 0, 0, 4, DC_STR("Hall"));
+    (void)ModelRestIds_Load(&lights, 0x000B57FFFE265681u, 1, 0, 0, 4, DC_STR("Hall"));
     ModelRestIds_SetGroupsText(&lights, 4, DC_STR("65520"));
     Model_RestoreRestIds(&s_model, &lights, &sensors);
 }

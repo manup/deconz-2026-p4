@@ -66,7 +66,7 @@ Each found, with its evidence, by a read of deCONZ v2's REST plugin; where it go
 | derived | dark, daylight from lightlevel and its thresholds; presence, vibration back after `config/duration`; temperature, humidity moved by a client's `config/offset` | `rest_sensors.cpp:2133,2343,2893` | behaviour: a sensor's; the last two built 2026-12-02 in `device` (`device_sensor.c`) |
 | the alarm system | armstate onto keypads; presence, vibration, open, buttonevent, on as triggers | `alarm_system_event_handler.cpp:135,161` | behaviour: `alarm` |
 | rules | a sensor with `config/on` false triggers none; localtime's comparisons; `ddx` | `rest_rules.cpp:1023,1057,1146` | behaviour: `rule` |
-| the store's pacing | by prefix, 600 or 1800 s | `database.cpp:7308` | behaviour: `keep` |
+| the store's pacing | by prefix, 600 or 1800 s | `database.cpp:7308` | behaviour: `db` |
 | the lights' and groups' shapes | effects, gradient styles as names; groups' fields | `rest_lights.cpp:400-485`, `rest_groups.cpp:1879` | REST's resource modules |
 | deCONZ v2 only | the history API, polling by name, Z added on load, `attr/id`'s deCONZ v2 value | `database.cpp:2693`, `poll_manager.cpp:95-442` | drop |
 | deCONZ v2's API version 1 | top-level ctmin and ctmax beside `capabilities.color.ct` | `rest_lights.cpp:374-380` | kept, as G4 asks of version 1 (2026-11-29) |
@@ -99,7 +99,7 @@ The other values the rules see, checked the same day:
   text is.
 - **Kept rows**: the bench's zll.db, read only, its 117 `resource_items` rows of 29 items:
   none refused, but for its 20 times (lastseen, lastannounced, lastupdated), not served
-  until 2026-11-24 and each read since. A row refused is counted (`keptRefused`).
+  until 2026-11-24 and each read since. A row refused is counted (`loadedRefused`).
 - **Requests**: a `/devices` write's values go through the same setter, so a string into a
   Bool or a number, a bool into an integer, a value past a datatype or a range is refused
   there now, where deCONZ v2's Qt took it.
@@ -207,7 +207,7 @@ and where it goes:
 | --- | --- | --- | --- |
 | `device_parse.c`, a matchexpr's `R.item()` | `attr/manufacturername`, `modelid`, `uniqueid`, `extaddress`, `nwkaddress`, `otaversion`, `zonetype`, `ddf_policy`, `ddf_hash`, `state/reachable`, `cap/sleeper` | the device's identity read before it has resources, as deCONZ v2's `Device` holds them | done 2026-11-24: the device's own resource (§6), its items named by `devices/generic/resources/device.json`, which `R.item()` reads |
 | `model_restore.c`, what is kept | `state/presence`, `attr/mode` in scenes mode, `config/group` | not kept, or the device save's | done 2026-11-24: presence and attr/mode by their files' `keep` and `keep.except` (§4); `config/group` stays the group behaviour's, found by name, kept with the device (step 6) |
-| `model_keep.c`, the device's rows | `attr/manufacturername`, `modelid`, `config/group`, `attr/zonetype`, `otaversion` | the rows deCONZ v2's device save writes | step 6, with the move to `keep`; from the same `device` key |
+| `model_db.c`, the device's rows | `attr/manufacturername`, `modelid`, `config/group`, `attr/zonetype`, `otaversion` | the rows deCONZ v2's device save writes | step 6, with the move to `db`; from the same `device` key |
 | `model.c`, atoms | `config/group`, `attr/zonetype`, `attr/otaversion` | found once for the above | goes with them; `config/group` stays a behaviour's (`group`) |
 | `rest_devices.c` | `attr/id`, `state/lastupdated` skipped; `attr/lastannounced`, `lastseen`, `name`, `swversion` at the top | deCONZ v2's `/devices` shape | stays: REST's resource module (§2), finding them |
 | `stats_json.c` | 30 `state/` and `config/` items | what the page's device table shows | stays: the page's choice, finding them |
@@ -283,7 +283,7 @@ light's own is what its kept row last held.
 | How | the device layer writes the device's value into each sub-device's item of that name when it changes | the sub-device's item has no value of its own: every read of it reads the device's |
 | A sub-device that does not list it | has none, as in deCONZ v2 | has it all the same, from its device |
 | Kept in zll.db | a row per sub-device, as deCONZ v2 writes | the device's own row only (`dev_resource_items`) |
-| Readers to change | none | every one that walks a sub-device's items by index (about ten files: REST, the keep, the parse, the page's stats) through one accessor |
+| Readers to change | none | every one that walks a sub-device's items by index (about ten files: REST, the db, the parse, the page's stats) through one accessor |
 | An event of a change | one per sub-device, each its own item's | the device's one change, told for each sub-device that shows it |
 
 **Proposed: the cascade, as the owner wishes**, in four parts:

@@ -8,7 +8,7 @@
  *
  */
 
-/* src/model/model_keep: rows deCONZ v2 wrote, of the bench's LEDVANCE plug, read back as
+/* src/model/model_db: rows deCONZ v2 wrote, of the bench's LEDVANCE plug, read back as
    the model's interview would have them, and written back the same without a row more; the
    coordinator's row left out; a changed address updated in place; a new device written as
    deCONZ v2 writes one; names from deCONZ v2's older tables, a newer descriptor row of an
@@ -20,13 +20,13 @@
 
 #include <string.h>
 #include "harness.h"
-#include "model_keep.h"
+#include "model_db.h"
 #include "dc_mem.h"
 
 #define TEST_PLUG 0xF0D1B8BE240AD56Au
 #define TEST_BULB 0x000B57FFFE13053Fu
 
-static ModelKept s_kept;
+static ModelDbLoaded s_loaded;
 
 /* zll.db's rows for the plug as deCONZ v2 left them on the bench, and the coordinator's */
 static const char s_deconzV2Rows[] =
@@ -59,14 +59,14 @@ static int64_t testCount(SqlDb *db, const char *sql)
     return count;
 }
 
-static const ModelKeptDevice *testKept(uint64_t ieee)
+static const ModelDbDevice *testKept(uint64_t ieee)
 {
     uint32_t i;
 
-    for (i = 0; i < s_kept.count; i++)
+    for (i = 0; i < s_loaded.count; i++)
     {
-        if (s_kept.devices[i].ieee == ieee)
-            return &s_kept.devices[i];
+        if (s_loaded.devices[i].ieee == ieee)
+            return &s_loaded.devices[i];
     }
 
     return 0;
@@ -77,12 +77,12 @@ static void testDeconzV2Rows(SqlDb *db)
     static const uint8_t endpoint1[] = {0x01, 0x04, 0x01, 0x0a, 0x01, 0x01, 0x0a, 0x00, 0x00, 0x03, 0x00, 0x04,
                                         0x00, 0x05, 0x00, 0x06, 0x00, 0x05, 0x0b, 0x04, 0x0b, 0x02, 0x07, 0x10,
                                         0xfc, 0x07, 0xfc, 0x04, 0x19, 0x00, 0x00, 0x04, 0x01, 0x04, 0x06, 0x04};
-    const ModelKeptDevice *plug;
+    const ModelDbDevice *plug;
     uint8_t data[160];
     uint32_t length = 0;
 
-    CHECK(ModelKeep_Create(db) == DC_OK && Sql_Exec(db, s_deconzV2Rows) == DC_OK, "deCONZ v2's tables hold the plug");
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.count == 1 && s_kept.unreadable == 0,
+    CHECK(ModelDb_Create(db) == DC_OK && Sql_Exec(db, s_deconzV2Rows) == DC_OK, "deCONZ v2's tables hold the plug");
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.count == 1 && s_loaded.unreadable == 0,
           "one device read back: the coordinator's own row, at address 0, is none");
     plug = testKept(TEST_PLUG);
     CHECK(plug && plug->networkAddress == 46861 && plug->hasNodeDesc && ZdpCodec_ManufacturerCode(plug->nodeDesc) == 0x1189,
@@ -100,7 +100,7 @@ static void testDeconzV2Rows(SqlDb *db)
           "written again, endpoint 1's is the octets deCONZ v2 wrote");
     CHECK(Dc_streq(DC_TEXT_GET(plug->manufacturer).text, "LEDVANCE") && Dc_streq(DC_TEXT_GET(plug->model).text, "PLUG EU EM T"),
           "its manufacturer and model from its sub-devices' items");
-    CHECK(plug->itemCount == 8 && plug->items == &s_kept.items[0] && s_kept.itemCount == 8,
+    CHECK(plug->itemCount == 8 && plug->items == &s_loaded.items[0] && s_loaded.itemCount == 8,
           "and every item row of its sub-devices, in the read's pool");
     CHECK(plug->itemCount == 8 && Dc_streq(DC_TEXT_GET(plug->items[4].name).text, "state/on") &&
           Dc_streq(DC_TEXT_GET(plug->items[4].value).text, "true") && plug->items[4].timestampS == 1794704316 &&
@@ -114,8 +114,8 @@ static void testDeconzV2Rows(SqlDb *db)
 /* Items written as deCONZ v2's DB_StoreSubDeviceItem writes them, its row replaced, and read back. */
 static void testItemsWritten(SqlDb *db)
 {
-    static ModelKeptItems items;
-    const ModelKeptDevice *plug;
+    static ModelDbItems items;
+    const ModelDbDevice *plug;
 
     Dc_memset(&items, 0, sizeof(items));
     items.ieee = TEST_PLUG;
@@ -130,20 +130,20 @@ static void testItemsWritten(SqlDb *db)
     items.items[1].timestampS = 1794800001;
     (void)DC_TEXT_SET(items.items[1].name, DC_STR("state/power"));
     (void)DC_TEXT_SET(items.items[1].value, DC_STR("40"));
-    CHECK(ModelKeep_WriteItems(db, &items) == DC_OK &&
+    CHECK(ModelDb_WriteItems(db, &items) == DC_OK &&
           testCount(db, "SELECT count(*) FROM resource_items WHERE item = 'state/on'") == 1 &&
           testCount(db, "SELECT timestamp FROM resource_items WHERE item = 'state/on' AND value = 'false' AND "
                         "source = 'dev'") == 1794800000,
           "an item's row replaced, its value as text, source dev, its time");
     CHECK(testCount(db, "SELECT count(*) FROM resource_items WHERE item = 'state/power'") == 0,
           "none for a sub-device not kept: the power one has no sub_devices row");
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && (plug = testKept(TEST_PLUG)) != 0 && plug->itemCount == 8,
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK && (plug = testKept(TEST_PLUG)) != 0 && plug->itemCount == 8,
           "read back with the others");
 }
 
 static void testWriteBack(SqlDb *db)
 {
-    ModelKeptDevice plug;
+    ModelDbDevice plug;
     int64_t stamp;
 
     plug = *testKept(TEST_PLUG);
@@ -152,7 +152,7 @@ static void testWriteBack(SqlDb *db)
     plug.subs[1].endpoint = 0x01;
     plug.subs[1].hasCluster = 1;
     plug.subs[1].cluster = 0x0702;
-    CHECK(ModelKeep_Write(db, &plug) == DC_OK, "the plug is written back");
+    CHECK(ModelDb_Write(db, &plug) == DC_OK, "the plug is written back");
     CHECK(testCount(db, "SELECT count(*) FROM devices") == 2 && testCount(db, "SELECT count(*) FROM device_descriptors") == 3 &&
           testCount(db, "SELECT count(*) FROM sub_devices") == 2 &&
           testCount(db, "SELECT count(*) FROM resource_items WHERE item IN ('attr/manufacturername', 'attr/modelid')") == 4,
@@ -167,7 +167,7 @@ static void testWriteBack(SqlDb *db)
     plug.subs[2].endpoint = 0x01;
     plug.subs[2].hasCluster = 1;
     plug.subs[2].cluster = 0x0b04;
-    CHECK(ModelKeep_Write(db, &plug) == DC_OK &&
+    CHECK(ModelDb_Write(db, &plug) == DC_OK &&
           testCount(db, "SELECT nwk FROM devices WHERE mac = 'f0:d1:b8:be:24:0a:d5:6a'") == 0x1ff6 &&
           testCount(db, "SELECT timestamp FROM devices WHERE mac = 'f0:d1:b8:be:24:0a:d5:6a'") == 1794676427,
           "at a new address: the row's address updated, its time kept, as deCONZ v2's pushDeviceDb");
@@ -176,7 +176,7 @@ static void testWriteBack(SqlDb *db)
           "a third sub-device and its two items added");
 
     plug.simple[1].deviceId = 0x0066;
-    CHECK(ModelKeep_Write(db, &plug) == DC_OK && testCount(db, "SELECT count(*) FROM device_descriptors") == 3 &&
+    CHECK(ModelDb_Write(db, &plug) == DC_OK && testCount(db, "SELECT count(*) FROM device_descriptors") == 3 &&
           testCount(db, "SELECT count(*) FROM device_descriptors WHERE endpoint = 242 AND timestamp != 1794676427") == 1,
           "a changed descriptor is updated in place, its time the clock's");
     stamp = testCount(db, "SELECT timestamp FROM device_descriptors WHERE endpoint = 242");
@@ -185,8 +185,8 @@ static void testWriteBack(SqlDb *db)
 
 static void testNewDevice(SqlDb *db)
 {
-    const ModelKeptDevice *bulb;
-    ModelKeptDevice device;
+    const ModelDbDevice *bulb;
+    ModelDbDevice device;
 
     Dc_memset(&device, 0, sizeof(device));
     device.ieee = TEST_BULB;
@@ -205,10 +205,10 @@ static void testNewDevice(SqlDb *db)
     (void)DC_TEXT_SET(device.model, DC_STR("TRADFRI bulb E14 WS opal 400lm"));
     device.subCount = 1;
     device.subs[0].endpoint = 0x01;
-    CHECK(ModelKeep_Write(db, &device) == DC_OK &&
+    CHECK(ModelDb_Write(db, &device) == DC_OK &&
           testCount(db, "SELECT count(*) FROM devices WHERE mac = '00:0b:57:ff:fe:13:05:3f' AND timestamp > 0") == 1,
           "a new device: its row, the mac as deCONZ v2 writes it, its time the clock's");
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.count == 2, "read back beside the plug");
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.count == 2, "read back beside the plug");
     bulb = testKept(TEST_BULB);
     CHECK(bulb && bulb->networkAddress == 15153 && ZdpCodec_ManufacturerCode(bulb->nodeDesc) == 0x117c &&
           bulb->simpleCount == 1 && bulb->simple[0].deviceId == 0x010c && bulb->simple[0].inputClusters[1] == 0x0006 &&
@@ -217,8 +217,8 @@ static void testNewDevice(SqlDb *db)
 
 static void testOlderTables(SqlDb *db)
 {
-    const ModelKeptDevice *sensor;
-    const ModelKeptDevice *light;
+    const ModelDbDevice *sensor;
+    const ModelDbDevice *light;
 
     CHECK(Sql_Exec(db, "CREATE TABLE IF NOT EXISTS nodes (mac TEXT PRIMARY KEY, id TEXT, state TEXT, name TEXT, groups TEXT, "
                        "endpoint TEXT, modelid TEXT, manufacturername TEXT, swbuildid TEXT, ritems TEXT);"
@@ -234,7 +234,7 @@ static void testOlderTables(SqlDb *db)
                        "INSERT INTO device_descriptors (device_id, endpoint, type, data, timestamp) VALUES "
                        "(8, 1, 4, X'0104010A010101000000', 1), (8, 1, 4, X'01040108010101000000', 2);") == DC_OK,
           "deCONZ v2's older tables, and a device with two rows of one endpoint");
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.count == 4 && s_kept.unreadable == 1,
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.count == 4 && s_loaded.unreadable == 1,
           "four devices; the row whose mac is no mac is left out and counted");
     sensor = testKept(0x00158D00010FFD66u);
     light = testKept(0x000D6FFFFE9F7F52u);
@@ -247,8 +247,8 @@ static void testOlderTables(SqlDb *db)
 /* A dimmer's group, written as deCONZ v2's saveDb writes one, beside groups deCONZ v2 left. */
 static void testGroups(SqlDb *db)
 {
-    const ModelKeptDevice *dimmer = 0;
-    ModelKeptDevice device;
+    const ModelDbDevice *dimmer = 0;
+    ModelDbDevice device;
     uint32_t i;
     int isFound = 0;
 
@@ -271,7 +271,7 @@ static void testGroups(SqlDb *db)
     device.groups[0].address = 20000;
     (void)DC_TEXT_SET(device.groups[0].uniqueId, DC_STR("00:0b:57:ff:fe:2a:1b:3c"));
     (void)DC_TEXT_SET(device.groups[0].name, DC_STR("RODRET Dimmer 0"));
-    CHECK(ModelKeep_Write(db, &device) == DC_OK &&
+    CHECK(ModelDb_Write(db, &device) == DC_OK &&
           testCount(db, "SELECT count(*) FROM groups WHERE gid = '0x4E20' AND name = 'RODRET Dimmer 0' AND "
                         "state = 'normal' AND hidden = 'false' AND type = 'LightGroup' AND class = 'Other' AND "
                         "uniqueid = '00:0b:57:ff:fe:2a:1b:3c' AND devicemembership = ''") == 1,
@@ -280,7 +280,7 @@ static void testGroups(SqlDb *db)
                         "s.uniqueid = '00:0b:57:ff:fe:2a:1b:3c-01-1000' AND r.item = 'config/group' AND "
                         "r.value = '20000'") == 1, "and its sub-device's config/group, the group's id in decimal");
     CHECK(Sql_Exec(db, "UPDATE groups SET mids = '1', devicemembership = '7' WHERE gid = '0x4E20'") == DC_OK &&
-          ModelKeep_Write(db, &device) == DC_OK &&
+          ModelDb_Write(db, &device) == DC_OK &&
           testCount(db, "SELECT count(*) FROM groups WHERE gid = '0x4E20' AND devicemembership = '7' AND mids = '1'") == 1 &&
           testCount(db, "SELECT count(*) FROM groups") == 5,
           "written again: no row more, deCONZ v2's columns as it left them");
@@ -289,22 +289,22 @@ static void testGroups(SqlDb *db)
     device.groups[0].address = 0x4e21;
     (void)DC_TEXT_SET(device.groups[0].uniqueId, DC_STR("00:0b:57:ff:fe:2a:1b:3c-1"));
     (void)DC_TEXT_SET(device.groups[0].name, DC_STR("RODRET Dimmer 1"));
-    CHECK(ModelKeep_Write(db, &device) == DC_OK &&
+    CHECK(ModelDb_Write(db, &device) == DC_OK &&
           testCount(db, "SELECT count(*) FROM groups WHERE gid = '0x4E21' AND state = 'normal' AND "
                         "name = 'RODRET Dimmer 1' AND uniqueid = '00:0b:57:ff:fe:2a:1b:3c-1'") == 1,
           "a deleted row at a gid p4 made a group at comes back normal, with p4's name and uniqueid");
     CHECK(Sql_Exec(db, "UPDATE groups SET state = 'deleted' WHERE gid = '0x4E21'") == DC_OK, "deleted again");
 
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.groupCount == 3 && s_kept.unreadable == 3,
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.groupCount == 3 && s_loaded.unreadable == 3,
           "read back: All, the deleted one and the dimmer's; the two deCONZ v2 would not load are counted");
 
-    for (i = 0; i < s_kept.groupCount; i++)
+    for (i = 0; i < s_loaded.groupCount; i++)
     {
-        if (s_kept.groups[i].address == 0x4e21)
-            isFound = s_kept.groups[i].isDeleted;
+        if (s_loaded.groups[i].address == 0x4e21)
+            isFound = s_loaded.groups[i].isDeleted;
 
-        if (s_kept.groups[i].address == 0xfff0)
-            isFound = isFound && Dc_streq(DC_TEXT_GET(s_kept.groups[i].name).text, "All");
+        if (s_loaded.groups[i].address == 0xfff0)
+            isFound = isFound && Dc_streq(DC_TEXT_GET(s_loaded.groups[i].name).text, "All");
     }
 
     CHECK(isFound, "a deleted group is read as deleted");
@@ -323,7 +323,7 @@ static void testNetworkNodes(SqlDb *db)
                        "INSERT INTO net_keypair VALUES (0, 0, 0, 0), (0, 1, 1206960693713720160, 2), "
                        "(0, 2, 346985566227570560, 3);") == DC_OK,
           "the network's children and link-key holders, as net_state_db keeps them");
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.nodeCount == 3 && s_kept.nodesDropped == 0,
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.nodeCount == 3 && s_loaded.nodesDropped == 0,
           "three nodes read: one named twice counted once, the empty slot's 0 left out");
 }
 
@@ -332,25 +332,25 @@ static void testNetworkNodes(SqlDb *db)
    value not read in the run. */
 static void testZclValuesWritten(SqlDb *db)
 {
-    ModelKeptDevice sensor;
-    const ModelKeptDevice *read;
+    ModelDbDevice sensor;
+    const ModelDbDevice *read;
     int64_t before = testCount(db, "SELECT count(*) FROM zcl_values");
 
     sensor = *testKept(0x00158D00010FFD66u);
     sensor.zoneType = 0x002b;
     sensor.otaVersion = 7;
-    CHECK(ModelKeep_Write(db, &sensor) == DC_OK && testCount(db, "SELECT count(*) FROM zcl_values") == before,
+    CHECK(ModelDb_Write(db, &sensor) == DC_OK && testCount(db, "SELECT count(*) FROM zcl_values") == before,
           "values not read in this run are not written");
     sensor.zoneTypeEndpoint = 1;
-    CHECK(ModelKeep_Write(db, &sensor) == DC_OK && testCount(db, "SELECT count(*) FROM zcl_values") == before + 1 &&
+    CHECK(ModelDb_Write(db, &sensor) == DC_OK && testCount(db, "SELECT count(*) FROM zcl_values") == before + 1 &&
           testCount(db, "SELECT data FROM zcl_values ORDER BY id DESC LIMIT 1") == 0x002b,
           "a zone type read is a new row, the last of its endpoint holding another");
-    CHECK(ModelKeep_Write(db, &sensor) == DC_OK && testCount(db, "SELECT count(*) FROM zcl_values") == before + 1,
+    CHECK(ModelDb_Write(db, &sensor) == DC_OK && testCount(db, "SELECT count(*) FROM zcl_values") == before + 1,
           "written again, it holds the same: no row");
     sensor.zoneType = 0;
-    CHECK(ModelKeep_Write(db, &sensor) == DC_OK && testCount(db, "SELECT count(*) FROM zcl_values") == before + 1,
+    CHECK(ModelDb_Write(db, &sensor) == DC_OK && testCount(db, "SELECT count(*) FROM zcl_values") == before + 1,
           "0 is never written: deCONZ v2's load would take it for none");
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && (read = testKept(0x00158D00010FFD66u)) != 0 &&
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK && (read = testKept(0x00158D00010FFD66u)) != 0 &&
           read->zoneType == 0x002b && read->hasZoneType, "and read back, it is the device's zone type");
     CHECK(testCount(db, "SELECT count(*) FROM dev_resource_items WHERE device_id = 7 AND item = 'attr/zonetype' AND "
                         "value = '43' AND timestamp > 1000000000000") == 1,
@@ -358,7 +358,7 @@ static void testZclValuesWritten(SqlDb *db)
 
     sensor.otaVersion = 0x23079630;
     sensor.otaVersionEndpoint = 1;
-    CHECK(ModelKeep_Write(db, &sensor) == DC_OK &&
+    CHECK(ModelDb_Write(db, &sensor) == DC_OK &&
           testCount(db, "SELECT value FROM dev_resource_items WHERE device_id = 7 AND item = 'attr/otaversion'") ==
               0x23079630 &&
           testCount(db, "SELECT data FROM zcl_values WHERE device_id = 7 AND cluster = 25 ORDER BY id DESC LIMIT 1") ==
@@ -367,7 +367,7 @@ static void testZclValuesWritten(SqlDb *db)
     /* dev_resource_items first: zcl_values only where it has none, or one that is no integer */
     CHECK(Sql_Exec(db, "UPDATE dev_resource_items SET value = '44' WHERE device_id = 7 AND item = 'attr/zonetype';"
                        "UPDATE dev_resource_items SET value = 'x' WHERE device_id = 7 AND item = 'attr/otaversion';") ==
-              DC_OK && ModelKeep_Read(db, &s_kept) == DC_OK && (read = testKept(0x00158D00010FFD66u)) != 0 &&
+              DC_OK && ModelDb_Read(db, &s_loaded) == DC_OK && (read = testKept(0x00158D00010FFD66u)) != 0 &&
               read->zoneType == 44 && read->otaVersion == 0x23079630 && !read->hasOtaVersion,
           "the device's own items win over zcl_values, which stands in for one that is no integer");
 }
@@ -377,17 +377,17 @@ static void testZclValuesWritten(SqlDb *db)
    row is no integer, which fails deCONZ v2's load. */
 static void testZclValues(SqlDb *db)
 {
-    const ModelKeptDevice *plug;
-    const ModelKeptDevice *sensor;
+    const ModelDbDevice *plug;
+    const ModelDbDevice *sensor;
 
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && (plug = testKept(TEST_PLUG)) != 0 && plug->otaVersion == 0 &&
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK && (plug = testKept(TEST_PLUG)) != 0 && plug->otaVersion == 0 &&
           plug->zoneType == 0, "no zcl_values rows: no OTA version and no zone type");
     CHECK(Sql_Exec(db, "INSERT INTO zcl_values (device_id, endpoint, cluster, attribute, data, timestamp) VALUES "
                        "(5, 1, 25, 2, 100, 1), (5, 2, 25, 2, 587757105, 2), (5, 1, 1280, 1, 40, 3), "
                        "(5, 1, 1280, 1, 'abc', 4), (5, 1, 25, 3, 7, 5), (5, 1, 6, 2, 9, 6), "
                        "(7, 1, 25, 2, 5, 7), (7, 1, 25, 2, 0, 8), (7, 1, 1280, 1, 40, 9);") == DC_OK,
           "rows in deCONZ v2's zcl_values, which the keep makes in its schema where a file has none");
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK, "read again");
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK, "read again");
     plug = testKept(TEST_PLUG);
     sensor = testKept(0x00158D00010FFD66u);
     CHECK(plug && plug->otaVersion == 587757105, "the OTA version is the last row's, of any endpoint");
@@ -403,19 +403,19 @@ static void testZclValues(SqlDb *db)
 static void testLights(SqlDb *db)
 {
     const ModelRestId *light;
-    ModelKeptDevice device;
+    ModelDbDevice device;
 
     CHECK(Sql_Exec(db, "INSERT INTO nodes (mac, id, state, name, endpoint, ritems) VALUES "
                        "('00:0b:57:ff:fe:13:05:3f-01', '3', 'normal', 'Desk', '1', '{\"kept\":1}'),"
                        "('00:0b:57:ff:fe:aa:bb:cc-01', '1', 'deleted', 'Gone', '1', ''),"
                        "('00:0b:57:ff:fe:aa:bb:cd-01', 'x', 'normal', 'No id', '1', '');") == DC_OK,
           "deCONZ v2's rows: a light, a deleted one, one of no id");
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK, "read");
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK, "read");
 
-    light = ModelRestIds_ById(&s_kept.lights, 3);
+    light = ModelRestIds_ById(&s_loaded.lights, 3);
     CHECK(light && light->ieee == TEST_BULB && light->endpoint == 0x01 && !light->hasCluster &&
           Dc_streq(DC_TEXT_GET(light->name).text, "Desk"), "the light by its uniqueid, its id and name");
-    CHECK(!ModelRestIds_ById(&s_kept.lights, 1) && (s_kept.lights.used[0] & 0x0a) == 0x0a,
+    CHECK(!ModelRestIds_ById(&s_loaded.lights, 1) && (s_loaded.lights.used[0] & 0x0a) == 0x0a,
           "the deleted row is no light, its id taken all the same");
 
     Dc_memset(&device, 0, sizeof(device));
@@ -431,7 +431,7 @@ static void testLights(SqlDb *db)
     device.restIds[1].entry.endpoint = 0x02;
     device.restIds[1].entry.id = 2;
     (void)DC_TEXT_SET(device.restIds[1].entry.name, DC_STR("Dimmable light 2"));
-    CHECK(ModelKeep_Write(db, &device) == DC_OK, "written");
+    CHECK(ModelDb_Write(db, &device) == DC_OK, "written");
     CHECK(testCount(db, "SELECT count(*) FROM nodes WHERE mac = '00:0b:57:ff:fe:13:05:3f-01' AND name = 'Renamed' "
                         "AND ritems = '{\"kept\":1}'") == 1,
           "a row there is not replaced, but its name is the light's, as a rename leaves it");
@@ -441,12 +441,12 @@ static void testLights(SqlDb *db)
           "a new light's row as deCONZ v2's saveDb writes one");
     CHECK(Sql_Exec(db, "CREATE TEMP TRIGGER test_name_written AFTER UPDATE OF name ON nodes BEGIN "
                            "UPDATE nodes SET ritems = 'rewritten' WHERE mac = new.mac; END") == DC_OK &&
-              ModelKeep_Write(db, &device) == DC_OK &&
+              ModelDb_Write(db, &device) == DC_OK &&
               testCount(db, "SELECT count(*) FROM nodes WHERE ritems = 'rewritten'") == 0 &&
               Sql_Exec(db, "DROP TRIGGER test_name_written") == DC_OK,
           "a name the row holds already: the row not written again");
     (void)DC_TEXT_SET(device.restIds[0].entry.name, DC_STR(""));
-    CHECK(ModelKeep_Write(db, &device) == DC_OK &&
+    CHECK(ModelDb_Write(db, &device) == DC_OK &&
               testCount(db, "SELECT count(*) FROM nodes WHERE mac = '00:0b:57:ff:fe:13:05:3f-01' AND "
                             "name = 'Renamed'") == 1,
           "a light of no name leaves its row's");
@@ -459,7 +459,7 @@ static void testLights(SqlDb *db)
     device.restIds[0].entry.endpoint = 0x01;
     device.restIds[0].entry.id = 4;
     (void)DC_TEXT_SET(device.restIds[0].entry.name, DC_STR("Back"));
-    CHECK(ModelKeep_Write(db, &device) == DC_OK &&
+    CHECK(ModelDb_Write(db, &device) == DC_OK &&
           testCount(db, "SELECT count(*) FROM nodes WHERE mac = '00:0b:57:ff:fe:aa:bb:cc-01' AND id = '4' AND "
                         "state = 'normal' AND name = 'Back'") == 1,
           "a deleted row taken back by the light that came again, at its new id");
@@ -467,11 +467,11 @@ static void testLights(SqlDb *db)
     device.restIds[0].entry.groups[0] = 5;
     device.restIds[0].entry.groups[1] = 20000;
     device.restIds[0].entry.groupCount = 2;
-    CHECK(ModelKeep_Write(db, &device) == DC_OK &&
+    CHECK(ModelDb_Write(db, &device) == DC_OK &&
           testCount(db, "SELECT count(*) FROM nodes WHERE mac = '00:0b:57:ff:fe:aa:bb:cc-01' AND groups IS NULL") == 1,
           "its groups not changed in this run: the row's left as it is");
     device.restIds[0].entry.isGroupsChanged = 1;
-    CHECK(ModelKeep_Write(db, &device) == DC_OK &&
+    CHECK(ModelDb_Write(db, &device) == DC_OK &&
           testCount(db, "SELECT count(*) FROM nodes WHERE mac = '00:0b:57:ff:fe:aa:bb:cc-01' AND groups = '5,20000'") == 1,
           "changed: written as deCONZ v2's saveDb lists them, decimal ids");
 }
@@ -498,21 +498,21 @@ static void testSceneRows(SqlDb *db)
     Sql_BindText(statement, 2, hs);
     CHECK(Sql_Step(statement) == SQL_STEP_DONE, "two scenes written in deCONZ v2's text");
     Sql_Finalize(statement);
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK, "read");
-    scene = ModelScenes_Find(&s_kept.scenes, 0x2a, 3);
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK, "read");
+    scene = ModelScenes_Find(&s_loaded.scenes, 0x2a, 3);
     CHECK(scene && Dc_streq(DC_TEXT_GET(scene->name).text, "Evening") && scene->tt == 10 && scene->lightCount == 2 &&
               scene->lights[0].lightId == 5 && scene->lights[0].on && scene->lights[0].bri == 200 &&
               scene->lights[0].ct == 383 && Dc_streq(scene->lights[0].colormode, "ct") &&
               scene->lights[1].lightId == 4 && !scene->lights[1].on && Dc_streq(scene->lights[1].colormode, "none"),
           "its group, id, name, transition time and lights, as jsonToLights reads them");
-    CHECK(ModelKeep_SceneLights(scene, lights, sizeof(lights)) > 0 && Dc_streq(lights, ct),
+    CHECK(ModelDb_SceneLights(scene, lights, sizeof(lights)) > 0 && Dc_streq(lights, ct),
           "its lights written as lightsToString writes them: the same text");
-    scene = ModelScenes_Find(&s_kept.scenes, 0x2a, 11);
-    CHECK(scene && scene->tt == 25 && ModelKeep_SceneLights(scene, lights, sizeof(lights)) > 0 && Dc_streq(lights, hs),
+    scene = ModelScenes_Find(&s_loaded.scenes, 0x2a, 11);
+    CHECK(scene && scene->tt == 25 && ModelDb_SceneLights(scene, lights, sizeof(lights)) > 0 && Dc_streq(lights, hs),
           "a colour light's, hue and saturation, the same text");
 
     (void)DC_TEXT_SET(scene->name, DC_STR("Dance"));
-    CHECK(ModelKeep_WriteScene(db, scene) == DC_OK &&
+    CHECK(ModelDb_WriteScene(db, scene) == DC_OK &&
               testCount(db, "SELECT count(*) FROM scenes WHERE gsid = '0x002A0B' AND gid = '0x002A' AND sid = '0x0B' "
                             "AND name = 'Dance' AND transitiontime = '25'") == 1 &&
               testCount(db, "SELECT count(*) FROM scenes") == 2,
@@ -527,7 +527,7 @@ static void testSceneRows(SqlDb *db)
 
     CHECK(isSame, "its lights as they were");
     scene->isDeleted = 1;
-    CHECK(ModelKeep_WriteScene(db, scene) == DC_OK && testCount(db, "SELECT count(*) FROM scenes") == 1,
+    CHECK(ModelDb_WriteScene(db, scene) == DC_OK && testCount(db, "SELECT count(*) FROM scenes") == 1,
           "a deleted scene's row deleted, as deCONZ v2 deletes it");
 }
 
@@ -538,21 +538,21 @@ static void testScheduleRows(SqlDb *db)
     static const char json[] = "{\"command\":{\"address\":\"/a\",\"body\":{},\"method\":\"PUT\"},\"name\":\"O'Neil\","
                                "\"time\":\"PT00:00:30\"}";
 
-    CHECK(ModelKeep_WriteSchedule(db, 3, json, (uint32_t)(sizeof(json) - 1), 0) == DC_OK &&
-              ModelKeep_WriteSchedule(db, 3, json, (uint32_t)(sizeof(json) - 1), 0) == DC_OK &&
+    CHECK(ModelDb_WriteSchedule(db, 3, json, (uint32_t)(sizeof(json) - 1), 0) == DC_OK &&
+              ModelDb_WriteSchedule(db, 3, json, (uint32_t)(sizeof(json) - 1), 0) == DC_OK &&
               testCount(db, "SELECT count(*) FROM schedules WHERE id = '3'") == 1,
           "written, a quote in its name bound, its row replaced");
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.schedules.count == 1 && s_kept.schedules.ids[0] == 3 &&
-              s_kept.schedules.length[0] == sizeof(json) - 1 &&
-              Dc_memcmp(s_kept.schedules.pool + s_kept.schedules.at[0], json, sizeof(json) - 1) == 0 &&
-              DcIdSet_Has(&s_kept.schedules.held, 3) && !DcIdSet_Has(&s_kept.schedules.held, 2),
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.schedules.count == 1 && s_loaded.schedules.ids[0] == 3 &&
+              s_loaded.schedules.length[0] == sizeof(json) - 1 &&
+              Dc_memcmp(s_loaded.schedules.pool + s_loaded.schedules.at[0], json, sizeof(json) - 1) == 0 &&
+              DcIdSet_Has(&s_loaded.schedules.held, 3) && !DcIdSet_Has(&s_loaded.schedules.held, 2),
           "read back: its id and its JSON as written, its id held");
     CHECK(Sql_Exec(db, "INSERT INTO schedules (id, json) VALUES ('5', ''), ('x', '{}')") == DC_OK &&
-              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.schedules.count == 1 && s_kept.schedules.dropped == 2 &&
-              DcIdSet_Has(&s_kept.schedules.held, 5),
+              ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.schedules.count == 1 &&
+              s_loaded.schedules.dropped == 2 && DcIdSet_Has(&s_loaded.schedules.held, 5),
           "a row of no JSON dropped, its id held; one of an id no number dropped");
     CHECK(Sql_Exec(db, "DELETE FROM schedules WHERE id IN ('5', 'x')") == DC_OK &&
-              ModelKeep_WriteSchedule(db, 3, 0, 0, 1) == DC_OK && testCount(db, "SELECT count(*) FROM schedules") == 0,
+              ModelDb_WriteSchedule(db, 3, 0, 0, 1) == DC_OK && testCount(db, "SELECT count(*) FROM schedules") == 0,
           "deleted: its row deleted");
 }
 
@@ -565,13 +565,13 @@ static void testResourceLinkRows(SqlDb *db)
                                   "\"links\":[\"/groups/1\",\"/sensors/2\"],\"name\":\"opt_x\",\"owner\":\"12345\","
                                   "\"recycle\":false,\"type\":\"Link\"}";
     static const char quoted[] = "{\"name\":\"O'Neil\"}";
-    const ModelKeptResourceLinks *links = &s_kept.resourceLinks;
+    const ModelDbResourceLinks *links = &s_loaded.resourceLinks;
 
     CHECK(Sql_Exec(db, "INSERT INTO resourcelinks (id, json) VALUES ('10', '{\"name\":\"ten\"}'), "
                        "('x', '{}'), ('05', '{}'), ('7', NULL), ('3', '{\"name\":')") == DC_OK &&
-              ModelKeep_WriteResourceLink(db, 2, DcStr_Make(phoscon, sizeof(phoscon) - 1), 0) == DC_OK,
+              ModelDb_WriteResourceLink(db, 2, DcStr_Make(phoscon, sizeof(phoscon) - 1), 0) == DC_OK,
           "rows as deCONZ v2 and Phoscon's app leave them, one written");
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && links->count == 3 && links->ids[0] == 2 && links->ids[1] == 3 &&
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK && links->count == 3 && links->ids[0] == 2 && links->ids[1] == 3 &&
               links->ids[2] == 10 && links->length[0] == sizeof(phoscon) - 1 &&
               Dc_memcmp(links->pool + links->at[0], phoscon, sizeof(phoscon) - 1) == 0 && links->unreadable == 3 && links->dropped == 0,
           "read by their ids' number, the JSON as written; ids x and 05 and a row of no JSON left out, counted "
@@ -579,10 +579,10 @@ static void testResourceLinkRows(SqlDb *db)
     CHECK(DcIdSet_Has(&links->held, 2) && DcIdSet_Has(&links->held, 3) && DcIdSet_Has(&links->held, 7) &&
               DcIdSet_Has(&links->held, 10) && !DcIdSet_Has(&links->held, 5),
           "every id that is a number held, 7's of no JSON among them; 05 not, being no id deCONZ v2 draws");
-    CHECK(ModelKeep_WriteResourceLink(db, 2, DcStr_Make(quoted, sizeof(quoted) - 1), 0) == DC_OK &&
+    CHECK(ModelDb_WriteResourceLink(db, 2, DcStr_Make(quoted, sizeof(quoted) - 1), 0) == DC_OK &&
               testCount(db, "SELECT count(*) FROM resourcelinks WHERE id = '2' AND json = '{\"name\":\"O''Neil\"}'") == 1,
           "written again: replaced, a quote bound");
-    CHECK(ModelKeep_WriteResourceLink(db, 2, DC_STR(""), 1) == DC_OK &&
+    CHECK(ModelDb_WriteResourceLink(db, 2, DC_STR(""), 1) == DC_OK &&
               testCount(db, "SELECT count(*) FROM resourcelinks WHERE id = '2'") == 0,
           "deleted: its row deleted");
 }
@@ -590,8 +590,8 @@ static void testResourceLinkRows(SqlDb *db)
 /* alarm system 1's rows as deCONZ v2 writes them, its code's hash a stand-in */
 static void testAlarmRows(SqlDb *db)
 {
-    const ModelKeptAlarm *alarm = &s_kept.alarm;
-    ModelKeepAlarmRow row;
+    const ModelDbAlarm *alarm = &s_loaded.alarm;
+    ModelDbAlarmRow row;
 
     Dc_memset(&row, 0, sizeof(row));
     CHECK(Sql_Exec(db, "INSERT INTO alarm_systems_ritems (suffix, as_id, value, timestamp) VALUES "
@@ -600,37 +600,37 @@ static void testAlarmRows(SqlDb *db)
                        "('00:15:8d:00:01:02:03:04-01-0406', 1, 256, 1), ('x', 2, 8, 1); "
                        "INSERT INTO secrets (uniqueid, secret, state) VALUES ('other', 'not read', 1)") == DC_OK,
           "system 1's rows as deCONZ v2 leaves them, a device of another system, another secret");
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && alarm->itemCount == 2 &&
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK && alarm->itemCount == 2 &&
               strcmp(alarm->items[1].suffix, "config/armmode") == 0 && strcmp(alarm->items[1].value, "armed_away") == 0 &&
               alarm->deviceCount == 1 && alarm->devices[0].flags == 256 && alarm->codeLength == 0,
           "its items and its device read; no code: only as_1_code0 is");
 
-    row.kind = MODEL_KEEP_ALARM_CODE;
+    row.kind = MODEL_DB_ALARM_CODE;
     row.value = "$scrypt$stand-in";
-    CHECK(ModelKeep_WriteAlarm(db, &row) == DC_OK &&
+    CHECK(ModelDb_WriteAlarm(db, &row) == DC_OK &&
               testCount(db, "SELECT count(*) FROM secrets WHERE uniqueid = 'as_1_code0' AND state = 1") == 1,
           "the code's row written as deCONZ v2's");
-    row.kind = MODEL_KEEP_ALARM_ITEM;
+    row.kind = MODEL_DB_ALARM_ITEM;
     row.suffix = "config/armed_away_exit_delay";
     row.value = "5";
-    CHECK(ModelKeep_WriteAlarm(db, &row) == DC_OK && ModelKeep_WriteAlarm(db, &row) == DC_OK &&
+    CHECK(ModelDb_WriteAlarm(db, &row) == DC_OK && ModelDb_WriteAlarm(db, &row) == DC_OK &&
               testCount(db, "SELECT count(*) FROM alarm_systems_ritems WHERE suffix = 'config/armed_away_exit_delay' "
                             "AND as_id = 1 AND value = '5' AND timestamp > 1700000000000") == 1,
           "an item's row, replaced, its timestamp in milliseconds");
-    row.kind = MODEL_KEEP_ALARM_SYSTEM;
-    CHECK(ModelKeep_WriteAlarm(db, &row) == DC_OK && ModelKeep_WriteAlarm(db, &row) == DC_OK &&
+    row.kind = MODEL_DB_ALARM_SYSTEM;
+    CHECK(ModelDb_WriteAlarm(db, &row) == DC_OK && ModelDb_WriteAlarm(db, &row) == DC_OK &&
               testCount(db, "SELECT count(*) FROM alarm_systems WHERE id = 1") == 1,
           "the system's row, once");
-    row.kind = MODEL_KEEP_ALARM_DEVICE;
+    row.kind = MODEL_DB_ALARM_DEVICE;
     row.uniqueId = "00:15:8d:00:01:02:03:04-01-0406";
     row.flags = 0x300;
-    CHECK(ModelKeep_WriteAlarm(db, &row) == DC_OK &&
+    CHECK(ModelDb_WriteAlarm(db, &row) == DC_OK &&
               testCount(db, "SELECT count(*) FROM alarm_systems_devices WHERE flags = 768 AND as_id = 1") == 1,
           "a device's row replaced");
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && alarm->codeLength == 16 && alarm->itemCount == 3,
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK && alarm->codeLength == 16 && alarm->itemCount == 3,
           "read back: the code's hash, three items");
-    row.kind = MODEL_KEEP_ALARM_DEVICE_DELETED;
-    CHECK(ModelKeep_WriteAlarm(db, &row) == DC_OK &&
+    row.kind = MODEL_DB_ALARM_DEVICE_DELETED;
+    CHECK(ModelDb_WriteAlarm(db, &row) == DC_OK &&
               testCount(db, "SELECT count(*) FROM alarm_systems_devices WHERE as_id = 1") == 0,
           "a device's row deleted");
 }
@@ -640,42 +640,42 @@ static void testConfigRows(SqlDb *db)
 {
     CHECK(Sql_Exec(db, "CREATE TABLE config2 (key text PRIMARY KEY, value text)") == DC_OK &&
               Sql_Exec(db, "INSERT INTO config2 VALUES ('group0', '65520'), ('bridgeid', '00212EFFFF0E212E')") == DC_OK &&
-              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.allGroup == 0xfff0 &&
-              s_kept.bridgeId == 0x00212EFFFF0E212Eu,
+              ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.allGroup == 0xfff0 &&
+              s_loaded.bridgeId == 0x00212EFFFF0E212Eu,
           "the All group's address in decimal, the bridge's id in 16 hex digits");
     CHECK(Sql_Exec(db, "UPDATE config2 SET value = '00212EFFFF0E212' WHERE key = 'bridgeid'") == DC_OK &&
-              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.bridgeId == 0,
+              ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.bridgeId == 0,
           "a bridge id of 15 digits: none");
     CHECK(Sql_Exec(db, "UPDATE config2 SET value = '00212EFFFF0E212X' WHERE key = 'bridgeid'") == DC_OK &&
-              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.bridgeId == 0,
+              ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.bridgeId == 0,
           "nor one that is no hex number");
-    CHECK(s_kept.uuid[0] == '\0' &&
+    CHECK(s_loaded.uuid[0] == '\0' &&
               Sql_Exec(db, "INSERT INTO config2 VALUES ('uuid', '{4238EFB5-566d-481b-a0db-a9e972c9f4c3}')") == DC_OK &&
-              ModelKeep_Read(db, &s_kept) == DC_OK && Dc_streq(s_kept.uuid, "4238EFB5-566d-481b-a0db-a9e972c9f4c3"),
+              ModelDb_Read(db, &s_loaded) == DC_OK && Dc_streq(s_loaded.uuid, "4238EFB5-566d-481b-a0db-a9e972c9f4c3"),
           "no uuid row: none; a uuid in braces kept without them");
     CHECK(Sql_Exec(db, "UPDATE config2 SET value = '4238efb5-566d-481b-a0db-a9e972c9f4c' WHERE key = 'uuid'") == DC_OK &&
-              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.uuid[0] == '\0' &&
+              ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.uuid[0] == '\0' &&
               Sql_Exec(db, "UPDATE config2 SET value = '4238efb5-566d-481b-a0db-a9e972c9f4cg' WHERE key = 'uuid'") == DC_OK &&
-              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.uuid[0] == '\0' &&
+              ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.uuid[0] == '\0' &&
               Sql_Exec(db, "UPDATE config2 SET value = '4238efb5-566d-481b-a0db.a9e972c9f4c3' WHERE key = 'uuid'") == DC_OK &&
-              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.uuid[0] == '\0',
+              ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.uuid[0] == '\0',
           "a uuid short of a digit, with no hex digit or a dash out of place: none");
     CHECK(Sql_Exec(db, "UPDATE config2 SET value = '0' WHERE key = 'group0'") == DC_OK &&
-              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.allGroup == 0 &&
+              ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.allGroup == 0 &&
               Sql_Exec(db, "UPDATE config2 SET value = '65528' WHERE key = 'group0'") == DC_OK &&
-              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.allGroup == 0 &&
+              ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.allGroup == 0 &&
               Sql_Exec(db, "UPDATE config2 SET value = 'abc' WHERE key = 'group0'") == DC_OK &&
-              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.allGroup == 0,
+              ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.allGroup == 0,
           "an All group of 0, of a reserved address or of no number: none");
-    CHECK(Sql_Exec(db, "DROP TABLE config2") == DC_OK && ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.bridgeId == 0 &&
-              s_kept.allGroup == 0,
+    CHECK(Sql_Exec(db, "DROP TABLE config2") == DC_OK && ModelDb_Read(db, &s_loaded) == DC_OK &&
+              s_loaded.bridgeId == 0 && s_loaded.allGroup == 0,
           "no config2: neither");
 }
 
 /* a rule's row: written new with its owner, read back without it, updated leaving it */
 static void testRuleRows(SqlDb *db)
 {
-    ModelKeepRuleRow row;
+    ModelDbRuleRow row;
 
     Dc_memset(&row, 0, sizeof(row));
     row.id = 2;
@@ -689,31 +689,31 @@ static void testRuleRows(SqlDb *db)
     row.periodicMs = 0;
     row.actions = "[{\"address\":\"/groups/1/action\",\"body\":{\"on\":true},\"method\":\"PUT\"}]";
     row.conditions = "[{\"address\":\"/sensors/4/state/lastupdated\",\"operator\":\"dx\"}]";
-    CHECK(ModelKeep_WriteRule(db, &row) == DC_OK &&
+    CHECK(ModelDb_WriteRule(db, &row) == DC_OK &&
               testCount(db, "SELECT count(*) FROM rules WHERE rid = '2' AND name = 'Switch' AND owner = 'FIXTURE' AND "
                             "lasttriggered = 'none' AND periodic = '0'") == 1,
           "a new rule's row, its owner with it");
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.rules.count == 1 && s_kept.rules.rows[0].id == 2 &&
-              Dc_streq(s_kept.rules.rows[0].name, "Switch") && Dc_streq(s_kept.rules.rows[0].status, "enabled") &&
-              s_kept.rules.rows[0].conditionsLength == strlen(row.conditions) && DcIdSet_Has(&s_kept.rules.held, 2) &&
-              !DcIdSet_Has(&s_kept.rules.held, 1),
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.rules.count == 1 && s_loaded.rules.rows[0].id == 2 &&
+              Dc_streq(s_loaded.rules.rows[0].name, "Switch") && Dc_streq(s_loaded.rules.rows[0].status, "enabled") &&
+              s_loaded.rules.rows[0].conditionsLength == strlen(row.conditions) &&
+              DcIdSet_Has(&s_loaded.rules.held, 2) && !DcIdSet_Has(&s_loaded.rules.held, 1),
           "read back: its columns but the owner, its id held");
     CHECK(Sql_Exec(db, "INSERT INTO rules (rid, name, status) VALUES ('6', 'Long', 'enabled and more'), ('x', 'X', "
                        "'enabled')") == DC_OK &&
-              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.rules.count == 1 && s_kept.rules.dropped == 2 &&
-              DcIdSet_Has(&s_kept.rules.held, 6),
+              ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.rules.count == 1 && s_loaded.rules.dropped == 2 &&
+              DcIdSet_Has(&s_loaded.rules.held, 6),
           "a row of a status too long dropped, its id held; one of an id no number dropped");
     CHECK(Sql_Exec(db, "DELETE FROM rules WHERE rid IN ('6', 'x')") == DC_OK, "those rows gone");
     row.isNew = 0;
     row.owner = 0;
     row.status = "disabled";
     row.timesTriggered = 3;
-    CHECK(ModelKeep_WriteRule(db, &row) == DC_OK &&
+    CHECK(ModelDb_WriteRule(db, &row) == DC_OK &&
               testCount(db, "SELECT count(*) FROM rules WHERE rid = '2' AND status = 'disabled' AND timestriggered = '3' "
                             "AND owner = 'FIXTURE'") == 1,
           "a kept rule written: its owner as it was");
     row.isDeleted = 1;
-    CHECK(ModelKeep_WriteRule(db, &row) == DC_OK && testCount(db, "SELECT count(*) FROM rules") == 0, "deleted");
+    CHECK(ModelDb_WriteRule(db, &row) == DC_OK && testCount(db, "SELECT count(*) FROM rules") == 0, "deleted");
 }
 
 /* a group's row written as deCONZ v2's saveDb writes one, deleted by its state */
@@ -728,23 +728,23 @@ static void testGroupRow(SqlDb *db)
     (void)DC_TEXT_SET(group.className, DC_STR("Living room"));
     (void)DC_TEXT_SET(group.lightSequence, DC_STR("3,4"));
     group.isHidden = 1;
-    CHECK(ModelKeep_WriteGroupRow(db, &group) == DC_OK &&
+    CHECK(ModelDb_WriteGroupRow(db, &group) == DC_OK &&
           testCount(db, "SELECT count(*) FROM groups WHERE gid = '0x002A' AND name = 'Living' AND state = 'normal' AND "
                         "type = 'Room' AND class = 'Living room' AND hidden = 'true' AND lightsequence = '3,4'") == 1,
           "a new group's row inserted, deCONZ v2's gid");
     group.isDeleted = 1;
     group.address = 0x002a;
-    CHECK(ModelKeep_WriteGroupRow(db, &group) == DC_OK && testCount(db, "SELECT count(*) FROM scenes") == 0,
+    CHECK(ModelDb_WriteGroupRow(db, &group) == DC_OK && testCount(db, "SELECT count(*) FROM scenes") == 0,
           "a deleted group's scenes deleted with it");
-    CHECK(ModelKeep_WriteGroupRow(db, &group) == DC_OK &&
+    CHECK(ModelDb_WriteGroupRow(db, &group) == DC_OK &&
           testCount(db, "SELECT count(*) FROM groups WHERE gid = '0x002A'") == 1 &&
           testCount(db, "SELECT count(*) FROM groups WHERE gid = '0x002A' AND state = 'deleted'") == 1,
           "deleted: the same row, its state deleted");
 }
 
-static void testVirtualItem(ModelKeptVirtualWrite *write, int isConfig, const char *key, const char *json)
+static void testVirtualItem(ModelDbVirtualWrite *write, int isConfig, const char *key, const char *json)
 {
-    ModelKeptVirtualItem *item = &write->items[write->count];
+    ModelDbVirtualItem *item = &write->items[write->count];
 
     write->count++;
 
@@ -757,7 +757,7 @@ static void testVirtualItem(ModelKeptVirtualWrite *write, int isConfig, const ch
    JSON, every key it does not model kept as written; a new one's row inserted, then deleted */
 static void testVirtualWrite(SqlDb *db)
 {
-    ModelKeptVirtualWrite write;
+    ModelDbVirtualWrite write;
 
     CHECK(Sql_Exec(db, "UPDATE sensors SET config = '{\"lat\":\"51.0\",\"on\":true,\"sunriseoffset\":30}', "
                        "state = '{\"dark\":null}' WHERE sid = '1000'") == DC_OK,
@@ -768,7 +768,7 @@ static void testVirtualWrite(SqlDb *db)
     testVirtualItem(&write, 1, "on", "false");
     testVirtualItem(&write, 0, "dark", "true");
     testVirtualItem(&write, 0, "daylight", "null");
-    CHECK(ModelKeep_WriteVirtual(db, &write) == DC_OK &&
+    CHECK(ModelDb_WriteVirtual(db, &write) == DC_OK &&
               testCount(db, "SELECT count(*) FROM sensors WHERE sid = '1000' AND config = "
                             "'{\"lat\":\"51.0\",\"on\":false,\"sunriseoffset\":30}' AND state = "
                             "'{\"dark\":true,\"daylight\":null}' AND type = 'Daylight'") == 1,
@@ -784,12 +784,12 @@ static void testVirtualWrite(SqlDb *db)
     (void)DC_TEXT_SET(write.uniqueId, DC_STR("clip-away"));
     testVirtualItem(&write, 0, "flag", "true");
     testVirtualItem(&write, 1, "on", "true");
-    CHECK(ModelKeep_WriteVirtual(db, &write) == DC_OK &&
+    CHECK(ModelDb_WriteVirtual(db, &write) == DC_OK &&
               testCount(db, "SELECT count(*) FROM sensors WHERE sid = '50' AND type = 'CLIPGenericFlag' AND name = "
                             "'Away' AND uniqueid = 'clip-away' AND state = '{\"flag\":true}' AND config = '{\"on\":true}' "
                             "AND deletedState = 'normal' AND mode = '1'") == 1,
           "a new virtual sensor's row inserted with deCONZ v2's columns");
-    CHECK(ModelKeep_DeleteSensor(db, 50) == DC_OK && testCount(db, "SELECT count(*) FROM sensors WHERE sid = '50'") == 0,
+    CHECK(ModelDb_DeleteSensor(db, 50) == DC_OK && testCount(db, "SELECT count(*) FROM sensors WHERE sid = '50'") == 0,
           "and deleted");
 }
 
@@ -799,7 +799,7 @@ static void testVirtualWrite(SqlDb *db)
 static void testSensors(SqlDb *db)
 {
     const ModelRestId *sensor;
-    ModelKeptDevice device;
+    ModelDbDevice device;
 
     CHECK(Sql_Exec(db, "DELETE FROM sensors; INSERT INTO sensors (sid, name, type, uniqueid, deletedState) VALUES "
                        "('2', 'Hall', 'ZHATemperature', '00:15:8d:00:01:0f:fd:66-01-0402', 'normal'),"
@@ -816,22 +816,22 @@ static void testSensors(SqlDb *db)
                        "\"operator\":\"in\",\"value\":\"T08:00:00/T09:00:00\"}]'),"
                        "('2', 'Broken', 'not json');") == DC_OK,
           "deCONZ v2's rules: one on sensor 9, by a uniqueid and on the time; one that does not parse");
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK, "read");
-    CHECK((s_kept.sensors.used[1] & 0x02) == 0x02,
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK, "read");
+    CHECK((s_loaded.sensors.used[1] & 0x02) == 0x02,
           "a sensor id a rule names never drawn, as deCONZ v2's getFreeSensorId");
-    CHECK(s_kept.rulesUnreadable == 1, "the broken rule counted, apart from the device rows");
+    CHECK(s_loaded.rulesUnreadable == 1, "the broken rule counted, apart from the device rows");
 
-    sensor = ModelRestIds_ById(&s_kept.sensors, 2);
+    sensor = ModelRestIds_ById(&s_loaded.sensors, 2);
     CHECK(sensor && sensor->ieee == 0x00158D00010FFD66u && sensor->endpoint == 0x01 && sensor->hasCluster &&
               sensor->cluster == 0x0402 && Dc_streq(DC_TEXT_GET(sensor->name).text, "Hall"),
           "the sensor by its uniqueid, its id and name");
-    CHECK(!ModelRestIds_ById(&s_kept.sensors, 6) && (s_kept.sensors.used[0] & 0x44) == 0x44 &&
-              s_kept.sensors.beyond == 0 && s_kept.sensors.draw == MODEL_REST_ID_AFTER_LARGEST,
+    CHECK(!ModelRestIds_ById(&s_loaded.sensors, 6) && (s_loaded.sensors.used[0] & 0x44) == 0x44 &&
+              s_loaded.sensors.beyond == 0 && s_loaded.sensors.draw == MODEL_REST_ID_AFTER_LARGEST,
           "the deleted row is no sensor, its id taken all the same; drawn as deCONZ v2's sensors are");
-    CHECK(s_kept.virtualCount == 1 && s_kept.virtuals[0].id == 1000 &&
-              Dc_streq(DC_TEXT_GET(s_kept.virtuals[0].type).text, "Daylight") &&
-              Dc_streq(DC_TEXT_GET(s_kept.virtuals[0].name).text, "Daylight") &&
-              !ModelRestIds_ById(&s_kept.sensors, 1000),
+    CHECK(s_loaded.virtualCount == 1 && s_loaded.virtuals[0].id == 1000 &&
+              Dc_streq(DC_TEXT_GET(s_loaded.virtuals[0].type).text, "Daylight") &&
+              Dc_streq(DC_TEXT_GET(s_loaded.virtuals[0].name).text, "Daylight") &&
+              !ModelRestIds_ById(&s_loaded.sensors, 1000),
           "the Daylight row a virtual sensor by its type, no sub-device of the gateway's mac");
 
     testVirtualWrite(db);
@@ -851,7 +851,7 @@ static void testSensors(SqlDb *db)
     device.restIds[1].entry.id = 7;
     (void)DC_TEXT_SET(device.restIds[1].entry.name, DC_STR("Humidity 7"));
     (void)DC_TEXT_SET(device.restIds[1].type, DC_STR("ZHAHumidity"));
-    CHECK(ModelKeep_Write(db, &device) == DC_OK, "written");
+    CHECK(ModelDb_Write(db, &device) == DC_OK, "written");
     CHECK(testCount(db, "SELECT count(*) FROM sensors WHERE uniqueid = '00:15:8d:00:01:0f:fd:66-01-0402'") == 1 &&
               testCount(db, "SELECT count(*) FROM sensors WHERE sid = '2' AND name = 'Renamed'") == 1,
           "a row there is not replaced, but its name is the sensor's, as a rename leaves it");
@@ -860,10 +860,10 @@ static void testSensors(SqlDb *db)
                         "'00:15:8d:00:01:0f:fd:66-01-0405' AND deletedState = 'normal' AND mode = '1' AND state = "
                         "'{}' AND config = '{}'") == 1,
           "a new sensor's row as deCONZ v2's saveDb writes one, beside the deleted row of its uniqueid");
-    CHECK(ModelKeep_Write(db, &device) == DC_OK &&
+    CHECK(ModelDb_Write(db, &device) == DC_OK &&
               testCount(db, "SELECT count(*) FROM sensors WHERE uniqueid LIKE '00:15:8d:00:01:0f:fd:66-%'") == 3,
           "written again, no row more");
-    CHECK(ModelKeep_Delete(db, 0x00158D00010FFD66u) == DC_OK &&
+    CHECK(ModelDb_Delete(db, 0x00158D00010FFD66u) == DC_OK &&
               testCount(db, "SELECT count(*) FROM sensors WHERE uniqueid LIKE '00:15:8d:00:01:0f:fd:66-%'") == 0 &&
               testCount(db, "SELECT count(*) FROM sensors") == 2,
           "a deleted device's sensors' rows deleted, as deleteDeviceDb's, the others left");
@@ -874,19 +874,19 @@ static void testSensors(SqlDb *db)
    row taken as letting it go. The plug is device 5. */
 static void testPins(SqlDb *db)
 {
-    const ModelKeptDevice *kept;
-    ModelKeptDevice plug;
+    const ModelDbDevice *kept;
+    ModelDbDevice plug;
 
     CHECK(testCount(db, "SELECT count(*) FROM device_gui JOIN devices ON devices.id = device_id WHERE flags = 0 AND "
                         "scene_x = 0 AND scene_y = 0 AND mac IN ('f0:d1:b8:be:24:0a:d5:6a', '00:0b:57:ff:fe:13:05:3f', "
                         "'00:0b:57:ff:fe:aa:bb:cc')") == 3,
           "each device written has its row, at 0, 0 and no place, as deCONZ v2's load joins by it");
     CHECK(Sql_Exec(db, "UPDATE device_gui SET scene_x = -94.0, scene_y = 40.5 WHERE device_id = 5") == DC_OK &&
-              ModelKeep_Read(db, &s_kept) == DC_OK && (kept = testKept(TEST_PLUG)) != 0 && !kept->isPinned,
+              ModelDb_Read(db, &s_loaded) == DC_OK && (kept = testKept(TEST_PLUG)) != 0 && !kept->isPinned,
           "a place deCONZ v2's GUI gave is none of the map's");
 
     plug = *testKept(TEST_PLUG);
-    CHECK(ModelKeep_Write(db, &plug) == DC_OK &&
+    CHECK(ModelDb_Write(db, &plug) == DC_OK &&
               testCount(db, "SELECT count(*) FROM device_gui WHERE device_id = 5 AND flags = 0 AND scene_x = -94.0 AND "
                             "scene_y = 40.5") == 1,
           "written again without a place, the GUI's coordinates kept");
@@ -894,30 +894,31 @@ static void testPins(SqlDb *db)
     plug.isPinned = 1;
     plug.pinX = 120;
     plug.pinY = -40;
-    CHECK(ModelKeep_Write(db, &plug) == DC_OK &&
+    CHECK(ModelDb_Write(db, &plug) == DC_OK &&
               testCount(db, "SELECT count(*) FROM device_gui WHERE device_id = 5 AND flags = 1 AND scene_x = 120 AND "
                             "scene_y = -40") == 1,
           "a place written with p4's bit");
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && (kept = testKept(TEST_PLUG)) != 0 && kept->isPinned &&
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK && (kept = testKept(TEST_PLUG)) != 0 && kept->isPinned &&
               kept->pinX == 120 && kept->pinY == -40,
           "and read back");
 
-    CHECK(Sql_Exec(db, "UPDATE device_gui SET flags = 6 WHERE device_id = 5") == DC_OK && ModelKeep_Write(db, &plug) == DC_OK &&
+    CHECK(Sql_Exec(db, "UPDATE device_gui SET flags = 6 WHERE device_id = 5") == DC_OK &&
+              ModelDb_Write(db, &plug) == DC_OK &&
               testCount(db, "SELECT flags FROM device_gui WHERE device_id = 5") == 7,
           "the other bits of flags kept");
     plug.isPinned = 0;
-    CHECK(ModelKeep_Write(db, &plug) == DC_OK &&
+    CHECK(ModelDb_Write(db, &plug) == DC_OK &&
               testCount(db, "SELECT count(*) FROM device_gui WHERE device_id = 5 AND flags = 6 AND scene_x = 120") == 1,
           "let go: the bit cleared, the others and the coordinates kept");
 
     CHECK(Sql_Exec(db, "UPDATE device_gui SET flags = 1 WHERE device_id = 5;"
                        "INSERT OR REPLACE INTO device_gui (device_id, scene_x, scene_y) VALUES (5, 10, 20)") == DC_OK &&
-              ModelKeep_Read(db, &s_kept) == DC_OK && (kept = testKept(TEST_PLUG)) != 0 && !kept->isPinned,
+              ModelDb_Read(db, &s_loaded) == DC_OK && (kept = testKept(TEST_PLUG)) != 0 && !kept->isPinned,
           "deCONZ v2's GUI moving the node writes its row again with flags 0: placed by the map again");
 
     CHECK(Sql_Exec(db, "UPDATE device_gui SET flags = 1, scene_x = 100001 WHERE device_id = 5") == DC_OK &&
-              ModelKeep_Read(db, &s_kept) == DC_OK && (kept = testKept(TEST_PLUG)) != 0 && !kept->isPinned,
-          "a place beyond MODEL_KEEP_PIN_MAX is none");
+              ModelDb_Read(db, &s_loaded) == DC_OK && (kept = testKept(TEST_PLUG)) != 0 && !kept->isPinned,
+          "a place beyond MODEL_DB_PIN_MAX is none");
 }
 
 /* The coordinator's place on the map: its devices row's of network address 0, deCONZ v2's,
@@ -929,43 +930,44 @@ static void testCoordinatorPin(SqlDb *db)
     const uint64_t coordinator = 0x00212EFFFF0E212Eu;
     const uint64_t other = 0x00212EFFFF001234u;
 
-    CHECK(ModelKeep_WriteCoordinatorPin(db, coordinator, 1, 300, -150) == DC_OK &&
+    CHECK(ModelDb_WriteCoordinatorPin(db, coordinator, 1, 300, -150) == DC_OK &&
               testCount(db, "SELECT count(*) FROM device_gui WHERE device_id = 1 AND flags = 1 AND scene_x = 300 AND "
                             "scene_y = -150") == 1 &&
               testCount(db, "SELECT count(*) FROM devices WHERE nwk = 0") == 1,
           "placed: its own row's device_gui row, no other devices row");
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.pinnedCoordinator == 0,
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.pinnedCoordinator == 0,
           "while the network keeps no address of its own: none read");
 
     CHECK(Sql_Exec(db, "CREATE TABLE net_network (net INTEGER, name TEXT, value INTEGER, data BLOB, "
                        "PRIMARY KEY(net, name)); INSERT INTO net_network (net, name, value) VALUES (0, 'ieee', "
                        "9340351262105902)") == DC_OK &&
-              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.pinnedCoordinator == coordinator &&
-              s_kept.coordinatorPinX == 300 && s_kept.coordinatorPinY == -150,
+              ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.pinnedCoordinator == coordinator &&
+              s_loaded.coordinatorPinX == 300 && s_loaded.coordinatorPinY == -150,
           "read back by the network's own address");
 
-    CHECK(ModelKeep_WriteCoordinatorPin(db, coordinator, 0, 0, 0) == DC_OK &&
+    CHECK(ModelDb_WriteCoordinatorPin(db, coordinator, 0, 0, 0) == DC_OK &&
               testCount(db, "SELECT count(*) FROM device_gui WHERE device_id = 1 AND flags = 0 AND scene_x = 300") == 1 &&
-              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.pinnedCoordinator == 0,
+              ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.pinnedCoordinator == 0,
           "let go: the bit cleared, the coordinates kept, none read");
 
-    CHECK(ModelKeep_WriteCoordinatorPin(db, coordinator, 1, 1, 2) == DC_OK &&
-              ModelKeep_WriteCoordinatorPin(db, other, 1, 10, 20) == DC_OK &&
+    CHECK(ModelDb_WriteCoordinatorPin(db, coordinator, 1, 1, 2) == DC_OK &&
+              ModelDb_WriteCoordinatorPin(db, other, 1, 10, 20) == DC_OK &&
               testCount(db, "SELECT count(*) FROM devices JOIN device_gui ON device_id = devices.id WHERE "
                             "mac = '00:21:2e:ff:ff:00:12:34' AND nwk = 0 AND flags = 1") == 1,
           "another stick of no row: its row inserted, of network address 0, as deCONZ v2 inserts it");
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.pinnedCoordinator == coordinator && s_kept.coordinatorPinX == 1 &&
-              !testKept(other),
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.pinnedCoordinator == coordinator &&
+              s_loaded.coordinatorPinX == 1 && !testKept(other),
           "of two placed, the network's own, the other read as no device");
     CHECK(Sql_Exec(db, "UPDATE net_network SET value = 9340351261184564 WHERE name = 'ieee'") == DC_OK &&
-              ModelKeep_Read(db, &s_kept) == DC_OK && s_kept.pinnedCoordinator == other && s_kept.coordinatorPinX == 10,
+              ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.pinnedCoordinator == other &&
+              s_loaded.coordinatorPinX == 10,
           "the stick swapped: the new one's, though the old one's row is older");
 
     CHECK(Sql_Exec(db, "DELETE FROM device_gui WHERE device_id IN (SELECT id FROM devices WHERE mac = "
                        "'00:21:2e:ff:ff:00:12:34'); DELETE FROM devices WHERE mac = '00:21:2e:ff:ff:00:12:34';"
                        "DROP TABLE net_network") == DC_OK,
           "the other stick's rows and the network's address gone again");
-    CHECK(ModelKeep_WriteCoordinatorPin(db, 0, 1, 0, 0) == DC_ERR_INVALID, "no address: refused");
+    CHECK(ModelDb_WriteCoordinatorPin(db, 0, 1, 0, 0) == DC_ERR_INVALID, "no address: refused");
 }
 
 /* A device deleted as deCONZ v2's deleteDeviceDb deletes it: its devices row and all that
@@ -978,7 +980,7 @@ static void testDelete(SqlDb *db)
                        "('f0:d1:b8:be:24:0a:d5:6a-01', '9', 'normal', 'Plug', '1')") == DC_OK &&
               testCount(db, "SELECT count(*) FROM devices WHERE mac = 'f0:d1:b8:be:24:0a:d5:6a'") == 1,
           "the plug kept, with a light's row");
-    CHECK(ModelKeep_Delete(db, TEST_PLUG) == DC_OK, "deleted");
+    CHECK(ModelDb_Delete(db, TEST_PLUG) == DC_OK, "deleted");
     CHECK(testCount(db, "SELECT count(*) FROM devices WHERE mac = 'f0:d1:b8:be:24:0a:d5:6a'") == 0 &&
               testCount(db, "SELECT count(*) FROM device_descriptors WHERE device_id = 5") == 0 &&
               testCount(db, "SELECT count(*) FROM device_gui WHERE device_id = 5") == 0 &&
@@ -992,7 +994,7 @@ static void testDelete(SqlDb *db)
           "its light's row marked deleted, its id kept from being given again");
     CHECK(testCount(db, "SELECT count(*) FROM devices WHERE mac != 'f0:d1:b8:be:24:0a:d5:6a'") == others && others > 0,
           "the other devices' rows untouched");
-    CHECK(ModelKeep_Read(db, &s_kept) == DC_OK && !testKept(TEST_PLUG), "read back: no plug");
+    CHECK(ModelDb_Read(db, &s_loaded) == DC_OK && !testKept(TEST_PLUG), "read back: no plug");
 }
 
 int main(void)
@@ -1026,5 +1028,5 @@ int main(void)
         Sql_Close(db);
     }
 
-    return Harness_Finish("unit.model_keep");
+    return Harness_Finish("unit.model_db");
 }

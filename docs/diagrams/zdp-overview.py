@@ -18,7 +18,7 @@ from figure import MX, S2, S3, D  # noqa: E402
 
 W = 960
 BH = 56
-PATHS = ['src/zdp/zdp_codec.c', 'src/device', 'src/net', 'src/model/model_keep.c',
+PATHS = ['src/zdp/zdp_codec.c', 'src/device', 'src/net', 'src/model/model_db.c',
          'src/model/model_neighbor.c', 'src/base/u_bstream_ex.h']
 
 

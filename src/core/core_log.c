@@ -478,11 +478,11 @@ void CoreLog_Coordinator(const Model *model)
     DcLog_LineEnd(&line);
 }
 
-void CoreLog_Kept(const Devices *devices, const ModelKept *kept, const Rules *rules, const Schedules *schedules,
-                  DcStatus status)
+void CoreLog_DbLoaded(const Devices *devices, const ModelDbLoaded *loaded, const Rules *rules,
+                      const Schedules *schedules, DcStatus status)
 {
-    uint32_t rulesLeft = kept->rules.dropped + rules->stats.full + rules->stats.tooLong;
-    uint32_t schedulesLeft = kept->schedules.dropped + schedules->stats.full + schedules->stats.tooLong;
+    uint32_t rulesLeft = loaded->rules.dropped + rules->stats.full + rules->stats.tooLong;
+    uint32_t schedulesLeft = loaded->schedules.dropped + schedules->stats.full + schedules->stats.tooLong;
     DcLogLine line;
 
     if (status != DC_OK)
@@ -493,19 +493,19 @@ void CoreLog_Kept(const Devices *devices, const ModelKept *kept, const Rules *ru
 
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
     U_sstream_put_str(&line.ss, "kept: ");
-    U_sstream_put_ulonglong(&line.ss, kept->count);
+    U_sstream_put_ulonglong(&line.ss, loaded->count);
     U_sstream_put_str(&line.ss, " devices (");
     U_sstream_put_ulonglong(&line.ss, devices->model->stats.devicesRestoredPart);
     U_sstream_put_str(&line.ss, " to interview), ");
-    U_sstream_put_ulonglong(&line.ss, kept->groupCount);
+    U_sstream_put_ulonglong(&line.ss, loaded->groupCount);
     U_sstream_put_str(&line.ss, " groups, ");
-    U_sstream_put_ulonglong(&line.ss, kept->nodeCount);
+    U_sstream_put_ulonglong(&line.ss, loaded->nodeCount);
     U_sstream_put_str(&line.ss, " network nodes; unreadable ");
-    U_sstream_put_ulonglong(&line.ss, kept->unreadable + kept->rulesUnreadable + kept->resourceLinks.unreadable +
+    U_sstream_put_ulonglong(&line.ss, loaded->unreadable + loaded->rulesUnreadable + loaded->resourceLinks.unreadable +
                                           devices->model->resourceLinks.stats.unreadable);
     U_sstream_put_str(&line.ss, ", no room ");
-    U_sstream_put_ulonglong(&line.ss, kept->dropped + kept->nodesDropped + kept->groupsDropped +
-                                          kept->resourceLinks.dropped + devices->model->resourceLinks.stats.tooLong +
+    U_sstream_put_ulonglong(&line.ss, loaded->dropped + loaded->nodesDropped + loaded->groupsDropped +
+                                          loaded->resourceLinks.dropped + devices->model->resourceLinks.stats.tooLong +
                                           devices->model->resourceLinks.stats.full);
 
     if (rulesLeft != 0 || schedulesLeft != 0)

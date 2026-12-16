@@ -25,7 +25,7 @@ what act/ does perhaps find a better name to it", "ext/ is also not descriptive"
 | `api_state` | what the API reads of the core, and the object a route names found in it: a GET's, a client's and a rule's | REST |
 | `api_write` | a write as deCONZ v2 has one, an address, a method and a body, made a typed action once and given to the behaviour that owns it: REST's, a rule's, a schedule's | REST |
 | `core` | the core thread's actor: owns the model and turns the behaviours; one deadline for all | |
-| `keep` | the model and zll.db, every table, on the store's thread | behaviour |
+| `db` | the model and zll.db, every table, on the store's thread | behaviour |
 | `rest`, `webapp` | the API, a module a resource; the page and `/stats`. Read the view; write through `api_write` | the model's insides |
 | `http_client` | the HTTP requests p4 makes of other hosts, on the io thread: webhooks, the OTA index, phoscon.de's discovery | |
 | `graphics` | the graphic files: a file's structure checked, the library of them, low so that `ddf`'s bundles may use it (2026-12-01) | everything above |
@@ -49,6 +49,11 @@ makes more sense to what happens in the code lets do this").
 
 `zdp` taken out of `zcl`, its peer: the device profile and the Cluster Library are two things
 (the owner, 2026-11-28: "from a architecture perspective these should be two seperate things").
+
+What reads and writes zll.db is named for it, `db`, not `keep` (the owner, 2026-12-16): the
+layer of the model's rows is `db`, `model_keep` became `model_db`, and net's `net_keeper`, which
+loads the network's state at the start and saves it while it runs, became `net_db_sync`; its rows
+stay `net_state_db`'s. `store` stays the thread and the SQL access.
 
 ## 2. Rules
 
@@ -103,11 +108,11 @@ documents that cite paths, the figures in `docs/diagrams/`.
    pointers; `ModelEvent` loses its bind, stray and request members, which become
    `device`'s events. Done when `model.h` includes no machine. Cost: `ModelStats`
    splits, and with it what `/stats` shows (`stats_json.c`).
-5. **Generic resources and items** (under way, 2026-11-23: the item files built in and fixed, the definitions the model's, the DDF links and the reads' state the device layer's, p4's rules of what an item takes; `model` below `net`, `js` and `ddf` in the audit's order, the network's state the device layer's. the two rules the owner left open decided 2026-11-24. the time items, compact inside, written and stamped as their files say, 2026-11-24. the device's own resource, its sub-devices nested in it, its items those a matchexpr reads, 2026-11-24. Left: what `src/` still names by an item, each name's place in `item-definitions.md` §5, the device's rows `model_keep` writes by name going with step 6; the read-only view, which the owner put after the web app's controls, 2026-11-24, choosing "Controls first", so that it is designed knowing what they read and write): the item definitions read from the item files, the
+5. **Generic resources and items** (under way, 2026-11-23: the item files built in and fixed, the definitions the model's, the DDF links and the reads' state the device layer's, p4's rules of what an item takes; `model` below `net`, `js` and `ddf` in the audit's order, the network's state the device layer's. the two rules the owner left open decided 2026-11-24. the time items, compact inside, written and stamped as their files say, 2026-11-24. the device's own resource, its sub-devices nested in it, its items those a matchexpr reads, 2026-11-24. Left: what `src/` still names by an item, each name's place in `item-definitions.md` §5, the device's rows `model_db` writes by name going with step 6; the read-only view, which the owner put after the web app's controls, 2026-11-24, choosing "Controls first", so that it is designed knowing what they read and write): the item definitions read from the item files, the
    kinds, the read-only view; REST and the web app read through the view only. Done when
    `model` is below `ddf` in the audit's order and nothing in `src/` names an item but
    to find it. Its surveys, the rules and what is open: `item-definitions.md`.
-6. **`keep`**: `model_keep`, `model_restore` moved; the device's rows written from the items' definitions, not by name. Done when the model knows no table.
+6. **`db`**: `model_db`, `model_restore` moved; the device's rows written from the items' definitions, not by name. Done when the model knows no table.
 7. **`aps_router`, `aps_scheduler`, `zcl_server`**: the routing of `Device_OnIndication` and
    `Device_OnConfirm`, the budgets, the OTA answer. Done when a frame reaches `device` and
    `zcl_server` through `aps_router` alone, and every request leaves through `aps_scheduler`.

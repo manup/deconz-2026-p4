@@ -95,7 +95,7 @@ void ModelRestIds_Use(ModelRestIds *ids, uint32_t id)
     ids->used[id / 8] |= (uint8_t)(1u << (id % 8));
 }
 
-int ModelRestIds_Keep(ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int hasCluster, uint16_t cluster,
+int ModelRestIds_Load(ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int hasCluster, uint16_t cluster,
                       uint16_t id, DcStr name)
 {
     ModelRestId *entry;

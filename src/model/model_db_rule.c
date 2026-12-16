@@ -8,17 +8,17 @@
  *
  */
 
-#include "model_keep.h"
-#include "model_keep_inner.h"
+#include "model_db.h"
+#include "model_db_inner.h"
 #include "dc_mem.h"
 #include "json_parse.h"
 #include "u_sstream_ex.h"
 
 /* a text column into the rules' pool; 0 when it has no room */
-static int modelKeepRuleText(ModelKeptRules *rules, SqlStatement *statement, uint32_t column, uint32_t *at,
-                             uint32_t *length)
+static int modelDbRuleText(ModelDbRules *rules, SqlStatement *statement, uint32_t column, uint32_t *at,
+                           uint32_t *length)
 {
-    uint32_t room = MODEL_KEEP_RULES_POOL - rules->poolUsed;
+    uint32_t room = MODEL_DB_RULES_POOL - rules->poolUsed;
 
     *length = Sql_ColumnText(statement, column, rules->pool + rules->poolUsed, room);
 
@@ -30,19 +30,19 @@ static int modelKeepRuleText(ModelKeptRules *rules, SqlStatement *statement, uin
     return 1;
 }
 
-DcStatus ModelKeepInner_ReadRules(SqlDb *db, ModelKept *kept)
+DcStatus ModelDbInner_ReadRules(SqlDb *db, ModelDbLoaded *loaded)
 {
-    ModelKeptRules *rules = &kept->rules;
-    char text[MODEL_KEEP_TEXT_MAX];
+    ModelDbRules *rules = &loaded->rules;
+    char text[MODEL_DB_TEXT_MAX];
     SqlStatement *statement;
-    ModelKeptRule *row;
+    ModelDbRule *row;
     unsigned long long value;
     const char *end;
     uint32_t length;
     SqlStep step;
     int err;
 
-    if (!ModelKeepInner_HasTable(db, "rules"))
+    if (!ModelDbInner_HasTable(db, "rules"))
         return DC_OK;
 
     if (Sql_Prepare(db, "SELECT rid, name, created, status, periodic, timestriggered, conditions, actions FROM rules",
@@ -63,7 +63,7 @@ DcStatus ModelKeepInner_ReadRules(SqlDb *db, ModelKept *kept)
 
         DcIdSet_Add(&rules->held, (uint16_t)value);
 
-        if (rules->count == MODEL_KEEP_RULES_MAX)
+        if (rules->count == MODEL_DB_RULES_MAX)
         {
             rules->dropped++;
             continue;
@@ -76,8 +76,8 @@ DcStatus ModelKeepInner_ReadRules(SqlDb *db, ModelKept *kept)
         if (Sql_ColumnText(statement, 1, row->name, sizeof(row->name)) >= sizeof(row->name) ||
             Sql_ColumnText(statement, 2, row->created, sizeof(row->created)) >= sizeof(row->created) ||
             Sql_ColumnText(statement, 3, row->status, sizeof(row->status)) >= sizeof(row->status) ||
-            !modelKeepRuleText(rules, statement, 6, &row->conditionsAt, &row->conditionsLength) ||
-            !modelKeepRuleText(rules, statement, 7, &row->actionsAt, &row->actionsLength))
+            !modelDbRuleText(rules, statement, 6, &row->conditionsAt, &row->conditionsLength) ||
+            !modelDbRuleText(rules, statement, 7, &row->actionsAt, &row->actionsLength))
         {
             rules->dropped++;
             continue;
@@ -105,7 +105,7 @@ DcStatus ModelKeepInner_ReadRules(SqlDb *db, ModelKept *kept)
     return DC_OK;
 }
 
-DcStatus ModelKeep_WriteRule(SqlDb *db, const ModelKeepRuleRow *row)
+DcStatus ModelDb_WriteRule(SqlDb *db, const ModelDbRuleRow *row)
 {
     SqlStatement *statement;
     char rid[8];
@@ -122,7 +122,7 @@ DcStatus ModelKeep_WriteRule(SqlDb *db, const ModelKeepRuleRow *row)
             return DC_ERR_IO;
 
         Sql_BindText(statement, 1, rid);
-        return ModelKeepInner_StepDone(statement);
+        return ModelDbInner_StepDone(statement);
     }
 
     U_sstream_init(&ss, periodic, sizeof(periodic));
@@ -171,13 +171,13 @@ DcStatus ModelKeep_WriteRule(SqlDb *db, const ModelKeepRuleRow *row)
     Sql_BindText(statement, 9, row->actions);
     Sql_BindText(statement, 10, row->conditions);
     Sql_BindText(statement, 11, periodic);
-    return ModelKeepInner_StepDone(statement);
+    return ModelDbInner_StepDone(statement);
 }
 
-DcStatus ModelKeepInner_ReadSchedules(SqlDb *db, ModelKept *kept)
+DcStatus ModelDbInner_ReadSchedules(SqlDb *db, ModelDbLoaded *loaded)
 {
-    ModelKeptSchedules *schedules = &kept->schedules;
-    char text[MODEL_KEEP_TEXT_MAX];
+    ModelDbSchedules *schedules = &loaded->schedules;
+    char text[MODEL_DB_TEXT_MAX];
     SqlStatement *statement;
     unsigned long long id;
     const char *end;
@@ -186,7 +186,7 @@ DcStatus ModelKeepInner_ReadSchedules(SqlDb *db, ModelKept *kept)
     SqlStep step;
     int err;
 
-    if (!ModelKeepInner_HasTable(db, "schedules"))
+    if (!ModelDbInner_HasTable(db, "schedules"))
         return DC_OK;
 
     if (Sql_Prepare(db, "SELECT id, json FROM schedules", &statement) != DC_OK)
@@ -196,7 +196,7 @@ DcStatus ModelKeepInner_ReadSchedules(SqlDb *db, ModelKept *kept)
     {
         length = Sql_ColumnText(statement, 0, text, sizeof(text));
         id = U_strtou64(text, length, 10, &end, &err);
-        room = MODEL_KEEP_SCHEDULES_POOL - schedules->poolUsed;
+        room = MODEL_DB_SCHEDULES_POOL - schedules->poolUsed;
 
         if (length == 0 || length >= sizeof(text) || err != 0 || end != text + length || id == 0 || id > 0xffff)
         {
@@ -206,7 +206,7 @@ DcStatus ModelKeepInner_ReadSchedules(SqlDb *db, ModelKept *kept)
 
         DcIdSet_Add(&schedules->held, (uint16_t)id);
 
-        if (schedules->count == MODEL_KEEP_SCHEDULES_MAX)
+        if (schedules->count == MODEL_DB_SCHEDULES_MAX)
         {
             schedules->dropped++;
             continue;
@@ -235,9 +235,9 @@ DcStatus ModelKeepInner_ReadSchedules(SqlDb *db, ModelKept *kept)
     return DC_OK;
 }
 
-DcStatus ModelKeep_WriteSchedule(SqlDb *db, uint16_t id, const char *json, uint32_t length, int isDeleted)
+DcStatus ModelDb_WriteSchedule(SqlDb *db, uint16_t id, const char *json, uint32_t length, int isDeleted)
 {
-    static char text[MODEL_KEEP_SCHEDULE_TEXT_MAX + 1];
+    static char text[MODEL_DB_SCHEDULE_TEXT_MAX + 1];
     SqlStatement *statement;
     char key[8];
     U_SStream ss;
@@ -251,7 +251,7 @@ DcStatus ModelKeep_WriteSchedule(SqlDb *db, uint16_t id, const char *json, uint3
             return DC_ERR_IO;
 
         Sql_BindText(statement, 1, key);
-        return ModelKeepInner_StepDone(statement);
+        return ModelDbInner_StepDone(statement);
     }
 
     if (length >= sizeof(text) ||
@@ -262,14 +262,14 @@ DcStatus ModelKeep_WriteSchedule(SqlDb *db, uint16_t id, const char *json, uint3
     text[length] = '\0';
     Sql_BindText(statement, 1, key);
     Sql_BindText(statement, 2, text);
-    return ModelKeepInner_StepDone(statement);
+    return ModelDbInner_StepDone(statement);
 }
 
-DcStatus ModelKeepInner_ReadRuleSensors(SqlDb *db, ModelKept *kept)
+DcStatus ModelDbInner_ReadRuleSensors(SqlDb *db, ModelDbLoaded *loaded)
 {
-    char text[MODEL_KEEP_RULE_TEXT_MAX];
-    char address[MODEL_KEEP_RULE_ADDRESS_MAX];
-    cj_token tokens[MODEL_KEEP_RULE_TOKENS];
+    char text[MODEL_DB_RULE_TEXT_MAX];
+    char address[MODEL_DB_RULE_ADDRESS_MAX];
+    cj_token tokens[MODEL_DB_RULE_TOKENS];
     SqlStatement *statement;
     cj_token_ref conditions;
     cj_token_ref ref;
@@ -290,10 +290,10 @@ DcStatus ModelKeepInner_ReadRuleSensors(SqlDb *db, ModelKept *kept)
         step = Sql_Step(statement);
 
         if (length >= sizeof(text) ||
-            JsonParse_Document(&json, text, length, tokens, MODEL_KEEP_RULE_TOKENS) != DC_OK ||
+            JsonParse_Document(&json, text, length, tokens, MODEL_DB_RULE_TOKENS) != DC_OK ||
             !JsonParse_IsArray(&json, 0))
         {
-            kept->rulesUnreadable++;
+            loaded->rulesUnreadable++;
             continue;
         }
 
@@ -308,7 +308,7 @@ DcStatus ModelKeepInner_ReadRuleSensors(SqlDb *db, ModelKept *kept)
 
             if (ModelRestId_ParseAddress(DcStr_Bounded(address, sizeof(address)), &named) &&
                 named.kind == MODEL_REST_KIND_SENSORS && named.id != 0)
-                ModelRestIds_Use(&kept->sensors, named.id);
+                ModelRestIds_Use(&loaded->sensors, named.id);
         }
     }
 

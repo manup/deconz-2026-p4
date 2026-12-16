@@ -80,7 +80,7 @@ void ModelRestIds_Init(ModelRestIds *ids, ModelRestIdDraw draw);
 void ModelRestIds_Use(ModelRestIds *ids, uint32_t id);
 
 /* One a row keeps: its uniqueid's parts, its id and its name. 0 when it does not fit. */
-int ModelRestIds_Keep(ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int hasCluster, uint16_t cluster,
+int ModelRestIds_Load(ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int hasCluster, uint16_t cluster,
                       uint16_t id, DcStr name);
 
 /* The entry of a sub-device: its row's, or a new one at the id its draw gives; 0 when none fits. */

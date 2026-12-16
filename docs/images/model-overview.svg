@@ -4,7 +4,7 @@
 <rect class="f-band" x="24" y="78" width="852" height="310" rx="3"/>
 <text class="f-cap" x="32" y="92">CORE QUEUE</text>
 <text class="f-title" x="24" y="34">THE MODEL</text>
-<text class="f-lead" x="24" y="54">passive data on the core queue; only model_keep, on the store's thread, touches zll.db</text>
+<text class="f-lead" x="24" y="54">passive data on the core queue; only model_db, on the store's thread, touches zll.db</text>
 <rect class="f-tag" x="48" y="112" width="250" height="52" rx="2"/>
 <text class="f-id" x="60" y="135">core actor</text>
 <text class="f-sub" x="60" y="151">owns the model, hears its events</text>
@@ -44,7 +44,7 @@
 <text class="f-sub" x="181" y="201">of what is due to be kept</text>
 <path class="f-out" d="M300 274 L386 274" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
 <rect class="f-blk" x="48" y="488" width="250" height="52" rx="2"/>
-<text class="f-id" x="60" y="511">model_keep</text>
+<text class="f-id" x="60" y="511">model_db</text>
 <text class="f-sub" x="60" y="527">deCONZ v2's tables, read and written</text>
 <path class="f-out" d="M173 302 L173 486" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
 <text class="f-msg" x="181" y="412">copies</text>

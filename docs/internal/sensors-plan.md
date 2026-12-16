@@ -65,12 +65,12 @@ public source.
 ## 4. Questions for the owner
 
 1. **The `sensors` table in a zll.db without one.** p4 reads deCONZ v2's older tables but
-   never makes `sensors` (`model_keep.c`); `nodes` it makes, with deCONZ v2's columns, for
+   never makes `sensors` (`model_db.c`); `nodes` it makes, with deCONZ v2's columns, for
    lights' ids. Proposed: the same for `sensors`, so a sensor's id survives in a file
    deCONZ v2 never had, and deCONZ v2 reads p4's file back.
 2. **Virtual sensors kept where?** Proposed: in `sensors` as deCONZ v2 keeps them (`state`
    and `config` as JSON), since the owner's "the dev_resource_items and resource_items
-   tables … are the more modern approach" (`keep-parity.md`) speaks of a device's items,
+   tables … are the more modern approach" (`db-parity.md`) speaks of a device's items,
    and a CLIP sensor has no device.
 3. **`DELETE /sensors/<id>` of a device's sensor.** p4 deletes a device whole
    (`delete-plan.md`); deCONZ v2 deletes the one sensor, which comes back with a new id when
@@ -98,9 +98,9 @@ base"); what deCONZ v2 does for every sensor apart from a model is `homebridge-p
 ## 6. Steps
 
 Each with its suites, green in the three builds, and its rows in `http-parity.md` and
-`keep-parity.md`.
+`db-parity.md`.
 
-1. Ids: `sensors.sid` read, kept, a new sensor's drawn and written (`unit.model_keep`,
+1. Ids: `sensors.sid` read, kept, a new sensor's drawn and written (`unit.model_db`,
    `unit.model_sensor`, `sim.model`).
 2. `GET /sensors`, `GET /sensors/<id>`, and `sensors` in `GET /api/<key>`; the common
    object writer, `/lights` unchanged by it (`unit.rest_sensors`, `unit.rest_lights`,
@@ -116,7 +116,7 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
 7. `DELETE /sensors/<id>`, after §4.3.
 
 Step 1 built 2026-11-27: lights' and sensors' ids one table of each kind
-(`model_rest_id.h`), `sensors` read, made and written (`keep-parity.md`, a sensor's id and
+(`model_rest_id.h`), `sensors` read, made and written (`db-parity.md`, a sensor's id and
 name). On the bench (f03ee9c): deCONZ v2's four rows of two devices kept their ids, no row more;
 the seven sensors deCONZ v2 never had got 6 to 12, after its largest.
 
@@ -126,9 +126,9 @@ per-device keys are left for their DDFs.
 
 Step 6 begun 2026-11-27: virtual sensors read (6a), each type a resource file of
 `devices/generic/resources/` (`"virtual": true`), deCONZ v2's rows restored into the model's
-table of them (`model_virtual.h`) by their type, served by `/sensors` (`keep-parity.md`, a
+table of them (`model_virtual.h`) by their type, served by `/sensors` (`db-parity.md`, a
 virtual sensor's row). 6b the same day: a CLIP sensor made, written and deleted, its row merged into
-(`keep-parity.md`), its events held by `integration.rest_actor`, which also holds the
+(`db-parity.md`), its events held by `integration.rest_actor`, which also holds the
 coalesced event path. 6c the same day: the Daylight sensor made where deCONZ v2 left none and
 reckoned every 10 s from suncalc's times (`core_daylight.h`), its `modelid`, `manufacturername` and
 `swversion` its resource file's (the owner, 2026-11-27: "the c code shouldn't know about Busch

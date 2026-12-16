@@ -4,7 +4,7 @@
 
 The model holds what p4 knows about the devices on its network: the devices themselves, the resources (sub-devices) their DDF gives them, and the items of those resources with their values. It keeps all of this in zll.db, in the tables of deCONZ v2, the older program p4 replaces, so each program can read what the other wrote.
 
-![Two bands, the core queue above and the store thread below, with zll.db under them. In the core queue three neighbours sit in a row: the core actor, the device layer and the REST API. The device layer fills the model's tables and sends its events to the core actor through the model's sink. The REST API only reads the tables. The tables are highlighted, with three helpers under them: an item's value, config/group's groups and uniqueids. Beside the tables, model_restore turns them into copies and back when the core actor asks. The copies cross down to the store thread, where model_keep alone reads and writes zll.db. deCONZ v2 reads and writes the same file.](../images/model-overview.png)
+![Two bands, the core queue above and the store thread below, with zll.db under them. In the core queue three neighbours sit in a row: the core actor, the device layer and the REST API. The device layer fills the model's tables and sends its events to the core actor through the model's sink. The REST API only reads the tables. The tables are highlighted, with three helpers under them: an item's value, config/group's groups and uniqueids. Beside the tables, model_restore turns them into copies and back when the core actor asks. The copies cross down to the store thread, where model_db alone reads and writes zll.db. deCONZ v2 reads and writes the same file.](../images/model-overview.png)
 
 The model has no thread or timer of its own and decides nothing. Every change to a device comes from the device layer, and so do the model's events.
 
@@ -28,7 +28,7 @@ The model has no thread or timer of its own and decides nothing. Every change to
 
 **model_restore** connects the tables to zll.db. When a device's resources are made, it puts their kept values back into the items. When the core actor asks, it copies out what is due to be written: the device's own rows, and the items that changed since they were last kept.
 
-**model_keep** reads and writes zll.db in deCONZ v2's format. It runs on the store's thread, so it only ever sees copies, never the tables.
+**model_db** reads and writes zll.db in deCONZ v2's format. It runs on the store's thread, so it only ever sees copies, never the tables.
 
 ## Interface
 
@@ -74,13 +74,13 @@ An entry can also be an id instead of "auto". The id names the group, and the gr
 
 At the start, the devices kept in zll.db are read back into the tables. While p4 runs, the core actor saves a device whenever the device layer's events say something about it changed. Before it stops, it writes whatever is still due.
 
-![Two rows between zll.db on the left and the tables on the right. On the left is a store-thread band, in the middle a core-queue band, and between them the two highlighted copies. The top row runs at the start, from zll.db to the tables. model_keep reads deCONZ v2's rows into one copy holding every kept device. The device layer adds and matches each device, and model_restore gives the items their values back. The bottom row runs the other way, while p4 runs and at the stop. model_restore picks what is due, and the core actor lends it to the store one device at a time. model_keep writes it to zll.db as deCONZ v2 would.](../images/model-keep.png)
+![Two rows between zll.db on the left and the tables on the right. On the left is a store-thread band, in the middle a core-queue band, and between them the two highlighted copies. The top row runs at the start, from zll.db to the tables. model_db reads deCONZ v2's rows into one copy holding every kept device. The device layer adds and matches each device, and model_restore gives the items their values back. The bottom row runs the other way, while p4 runs and at the stop. model_restore picks what is due, and the core actor lends it to the store one device at a time. model_db writes it to zll.db as deCONZ v2 would.](../images/model-db.png)
 
 The tables never leave the core thread. Only the two copies cross to the store thread.
 
 zll.db holds the tables of several actors, not only the model's.
 
-![zll.db's tables grouped by the one writer each has: the core actor's saves, through model_keep, write deCONZ v2's device, REST and alarm tables; network 0 writes its own net_ tables; the REST actor writes auth. All of them go through the store into the one file. Three of the network's tables are highlighted: model_keep reads them too, but only their IEEE addresses, never a key.](../images/model-zlldb.png)
+![zll.db's tables grouped by the one writer each has: the core actor's saves, through model_db, write deCONZ v2's device, REST and alarm tables; network 0 writes its own net_ tables; the REST actor writes auth. All of them go through the store into the one file. Three of the network's tables are highlighted: model_db reads them too, but only their IEEE addresses, never a key.](../images/model-zlldb.png)
 
 Every table has one writer, so no two actors write the same row.
 
@@ -92,10 +92,10 @@ A job that fails takes back only its own writes. The others are still committed.
 
 ## Rules
 
-- zll.db is deCONZ v2's file as much as p4's. model_keep extends it and never migrates it, so users can switch between the two programs without re-pairing their devices.
+- zll.db is deCONZ v2's file as much as p4's. model_db extends it and never migrates it, so users can switch between the two programs without re-pairing their devices.
 - Code that sets an item from the device must also mark it due and tell the sink, as the device layer's frame parsing does. Setting the value alone neither keeps nor logs the change.
 - Hold a device by its slot. Don't keep a pointer to a resource or item across a call that can release a device.
-- No key passes through the model. model_keep reads only IEEE addresses from the network's tables, never a key column.
+- No key passes through the model. model_db reads only IEEE addresses from the network's tables, never a key column.
 
 ## Testing
 

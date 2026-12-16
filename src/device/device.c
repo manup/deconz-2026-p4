@@ -113,7 +113,7 @@ static ModelItemResult deviceSet(Devices *devices, ModelDevice *device, ModelRes
     item->setAtS = (int64_t)(model->wallMs / 1000u);
 
     if (result == MODEL_ITEM_CHANGED)
-        item->isChangedSinceKept = 1;
+        item->isChangedSinceSaved = 1;
 
     Dc_memset(&event, 0, sizeof(event));
     event.type = MODEL_EVENT_ITEM_SET;
@@ -319,7 +319,7 @@ ModelDevice *Device_Add(Devices *devices, uint64_t ieee)
     return device;
 }
 
-void Device_MakeResources(Devices *devices, ModelDevice *device, const ModelKeptDevice *kept, uint32_t nowMs)
+void Device_MakeResources(Devices *devices, ModelDevice *device, const ModelDbDevice *kept, uint32_t nowMs)
 {
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
@@ -369,12 +369,12 @@ void Device_MakeResources(Devices *devices, ModelDevice *device, const ModelKept
     Model_Tell(model, MODEL_EVENT_RESOURCES, device, device->ieee);
 }
 
-int Device_Keep(const Devices *devices, const ModelDevice *device, ModelKeptDevice *out)
+int Device_ToDbDevice(const Devices *devices, const ModelDevice *device, ModelDbDevice *out)
 {
     if (!device->isUsed || Device_StateOfConst(devices, device)->interview.state != INTERVIEW_DONE)
         return 0;
 
-    return Model_Keep(devices->model, device, out);
+    return Model_ToDbDevice(devices->model, device, out);
 }
 
 int Device_IsDue(uint32_t deadlineMs, uint32_t nowMs)

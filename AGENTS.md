@@ -22,7 +22,7 @@ never a log of runs.
 | change how a device is deleted | `docs/internal/delete-plan.md` |
 | change how items are written, state changes | `docs/internal/state-change-parity.md` |
 | define an item, change what a script or a request may set on one | `docs/internal/item-definitions.md` |
-| change what is kept in zll.db | `docs/internal/keep-parity.md` |
+| change what is kept in zll.db | `docs/internal/db-parity.md` |
 | add or change a command, its format | `docs/internal/ddf-commands.md` |
 | build the REST API or WebSocket | `docs/internal/http-plan.md`, `docs/internal/http-parity.md` |
 | build `/lights` | `docs/internal/lights-plan.md` |

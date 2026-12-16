@@ -145,7 +145,7 @@ or dropped over time (2026-11-28). Where to look:
 | the coordinator's endpoint, its server and client clusters: Basic, Time, IAS Zone, IAS ACE | `docs/internal/zcl-server-plan.md` |
 | deleting a device, forgetting its link key | `docs/internal/delete-plan.md` |
 | items' definitions, what may be set on one | `docs/internal/item-definitions.md` |
-| what is kept in zll.db of a device's items | `docs/internal/keep-parity.md` |
+| what is kept in zll.db of a device's items | `docs/internal/db-parity.md` |
 | the REST API and WebSocket | `docs/internal/http-plan.md` §8 |
 | writes, state changes, the deCONZ v2 resources on `/devices`, the tree | `docs/internal/state-change-parity.md` |
 | commands in DDFs, their format | `docs/internal/ddf-commands.md` |
@@ -338,7 +338,7 @@ updated with what it taught.
      the model binds the plug and configures its six reports, and an hour later finds
      them as it left them.
   7. devices kept between runs (2026-11-16), the first of `binding-parity.md`'s steps: in deCONZ v2's own
-     tables of zll.db as its `database.cpp` writes them (`src/model/model_keep.h`), read
+     tables of zll.db as its `database.cpp` writes them (`src/model/model_db.h`), read
      before the network comes up, so that a kept device is matched and bound at startup
      as deCONZ v2's are. On air, the bench's real devices got their first rounds from p4,
      and the rows deCONZ v2 wrote came back unchanged.
@@ -371,7 +371,7 @@ updated with what it taught.
   13. items kept between runs (2026-11-23, the owner: "the dev_resource_items and
      resource_items tables should be used further"): each sub-device's items in deCONZ v2's
      `resource_items`, written as its `DB_StoreSubDeviceItem` writes them, read back with
-     the device, a restored item heard at its row's time (`docs/internal/keep-parity.md`).
+     the device, a restored item heard at its row's time (`docs/internal/db-parity.md`).
   Later in M4: the device's own items parsed from its frames, and its DDF matched again
   when they change; bundles; the other parse functions.
 - **M5 The REST API:** the http actor (A6), the deCONZ v2 resources and `/devices`,

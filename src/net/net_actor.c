@@ -17,7 +17,7 @@
 #include "lifecycle.h"
 #include "net_msg.h"
 #include "net_save.h"
-#include "net_keeper.h"
+#include "net_db_sync.h"
 #include "net_actor.h"
 #include "stats.h"
 #include "u_sstream_ex.h"
@@ -50,7 +50,7 @@ typedef struct NetActor
     uint32_t pendingCount;
     int isPendingFailing;       /* the first pending one's send failed, counted once in sendsFailed */
     uint32_t confirmsLost;      /* one more while every slot was pending: dropped */
-    NetKeeper keeper;
+    NetDbSync dbSync;
     Net net;
 } NetActor;
 
@@ -205,38 +205,38 @@ static void netActorLogPermit(const NetPermitBroadcast *permit)
     DcLog_LineEnd(&line);
 }
 
-/* What the keeper has to tell, logged. */
-static void netActorTellKeeper(void)
+/* What the db sync has to tell, logged. */
+static void netActorTellDbSync(void)
 {
-    uint32_t told = NetKeeper_TakeTold(&s_netActor.keeper);
+    uint32_t told = NetDbSync_TakeTold(&s_netActor.dbSync);
 
-    if (told & NET_KEEPER_TELL_SAVE_FAILED)
-        netActorLogSaveFailed(s_netActor.keeper.failedStatus);
+    if (told & NET_DB_SYNC_TELL_SAVE_FAILED)
+        netActorLogSaveFailed(s_netActor.dbSync.failedStatus);
 
-    if (told & NET_KEEPER_TELL_PASSED)
+    if (told & NET_DB_SYNC_TELL_PASSED)
         DcLog_Text(DC_LOG_LEVEL_ERROR, DC_LOG_COMP_NET, "network 0's frame counter passed what a restart comes back to");
 
-    if (told & NET_KEEPER_TELL_SAVED_AGAIN)
+    if (told & NET_DB_SYNC_TELL_SAVED_AGAIN)
         DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_NET, "network 0 is saved again");
 
-    if (told & NET_KEEPER_TELL_FINAL_FAILED)
+    if (told & NET_DB_SYNC_TELL_FINAL_FAILED)
         DcLog_Text(DC_LOG_LEVEL_ERROR, DC_LOG_COMP_NET, "the last save of network 0 before its stop failed");
 }
 
-/* the keeper's calls on the store and on network 0 */
-static DcStatus netActorKeeperSubmit(void *context, uint16_t tag, StoreJob *job)
+/* the db sync's calls on the store and on network 0 */
+static DcStatus netActorDbSyncSubmit(void *context, uint16_t tag, StoreJob *job)
 {
     (void)context;
     return Store_Submit(RT_ACTOR_NET0, tag, job);
 }
 
-static DcStatus netActorKeeperCapture(void *context, NetSaved *out)
+static DcStatus netActorDbSyncCapture(void *context, NetSaved *out)
 {
     (void)context;
     return Net_Capture(&s_netActor.net, out);
 }
 
-static const NetKeeperCalls s_keeperCalls = { 0, netActorKeeperSubmit, netActorKeeperCapture };
+static const NetDbSyncCalls s_dbSyncCalls = { 0, netActorDbSyncSubmit, netActorDbSyncCapture };
 
 /* 0 when there is no client to tell, or no message to tell it with. */
 static struct am_message *netActorNewMessage(am_msg_id id)
@@ -330,7 +330,7 @@ static void netActorReportState(NetState state)
             netActorLogJump();
 
         if (s_netActor.config.hasStore)
-            NetKeeper_SaveSoon(&s_netActor.keeper);
+            NetDbSync_SaveSoon(&s_netActor.dbSync);
     }
     else if (s_netActor.phase == NET_ACTOR_STARTING && state == NET_STATE_FAILED)
     {
@@ -490,7 +490,7 @@ static void netActorOnStart(void)
 
     s_netActor.phase = NET_ACTOR_LOADING;
 
-    if (NetKeeper_Load(&s_netActor.keeper) != DC_OK)
+    if (NetDbSync_Load(&s_netActor.dbSync) != DC_OK)
         netActorFail("network 0 cannot ask the store for its saved state");
 }
 
@@ -521,8 +521,8 @@ static void netActorOnStop(void)
     {
         s_netActor.phase = NET_ACTOR_SAVING;
 
-        status = NetKeeper_SaveFinal(&s_netActor.keeper);
-        netActorTellKeeper();
+        status = NetDbSync_SaveFinal(&s_netActor.dbSync);
+        netActorTellDbSync();
 
         if (status == DC_OK)
             return;
@@ -533,22 +533,22 @@ static void netActorOnStop(void)
 
 static void netActorOnJobDone(uint16_t tag, DcStatus status)
 {
-    NetKeeperResult result;
+    NetDbSyncResult result;
 
-    result = NetKeeper_OnJobDone(&s_netActor.keeper, tag, status, netActorNowMs());
-    netActorTellKeeper();
+    result = NetDbSync_OnJobDone(&s_netActor.dbSync, tag, status, netActorNowMs());
+    netActorTellDbSync();
 
     /* a load answered after a stop is too late to act on */
-    if (result == NET_KEEPER_LOADED && s_netActor.phase == NET_ACTOR_LOADING)
-        netActorStartNet(NetKeeper_Loaded(&s_netActor.keeper));
-    else if (result == NET_KEEPER_NOTHING_SAVED && s_netActor.phase == NET_ACTOR_LOADING)
+    if (result == NET_DB_SYNC_LOADED && s_netActor.phase == NET_ACTOR_LOADING)
+        netActorStartNet(NetDbSync_Loaded(&s_netActor.dbSync));
+    else if (result == NET_DB_SYNC_NOTHING_SAVED && s_netActor.phase == NET_ACTOR_LOADING)
         netActorStartNet(0);
-    else if (result == NET_KEEPER_UNREADABLE && s_netActor.phase == NET_ACTOR_LOADING)
+    else if (result == NET_DB_SYNC_UNREADABLE && s_netActor.phase == NET_ACTOR_LOADING)
         netActorFail("network 0's saved state cannot be read; no new network is formed over it");
-    else if (result == NET_KEEPER_COUNTER_FULL && s_netActor.phase == NET_ACTOR_LOADING)
+    else if (result == NET_DB_SYNC_COUNTER_FULL && s_netActor.phase == NET_ACTOR_LOADING)
         netActorFail("network 0's frame counter has no room left to move on at its start; its network key must "
                      "be switched");
-    else if (result == NET_KEEPER_FINAL_SAVED && s_netActor.phase == NET_ACTOR_SAVING)
+    else if (result == NET_DB_SYNC_FINAL_SAVED && s_netActor.phase == NET_ACTOR_SAVING)
         netActorStopNet();
 }
 
@@ -621,7 +621,7 @@ static int netActorOnClient(struct am_message *msg)
             DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_NET, "network 0 forgot a device's own link key");
 
             if (s_netActor.config.hasStore)
-                NetKeeper_SaveSoon(&s_netActor.keeper);
+                NetDbSync_SaveSoon(&s_netActor.dbSync);
         }
         else if (status == DC_ERR_NOT_FOUND)
             DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_NET, "network 0 holds no link key of the device's own");
@@ -671,8 +671,8 @@ static void netActorReport(am_actor_id asker, uint16_t tag)
     Stats_Counter(&report, DC_STR("permitsSent"), stats->permitsSent);
     Stats_Counter(&report, DC_STR("permitsRefused"), stats->permitsRefused);
     Stats_Counter(&report, DC_STR("permitsFailed"), stats->permitsFailed);
-    Stats_Counter(&report, DC_STR("saves"), s_netActor.keeper.stats.saves);
-    Stats_Counter(&report, DC_STR("savesFailed"), s_netActor.keeper.stats.savesFailed);
+    Stats_Counter(&report, DC_STR("saves"), s_netActor.dbSync.stats.saves);
+    Stats_Counter(&report, DC_STR("savesFailed"), s_netActor.dbSync.stats.savesFailed);
     Stats_Counter(&report, DC_STR("sendsFailed"), s_netActor.sendsFailed);
     Stats_Counter(&report, DC_STR("confirmsPending"), s_netActor.pendingCount);
     Stats_Counter(&report, DC_STR("confirmsLost"), s_netActor.confirmsLost);
@@ -719,8 +719,8 @@ static void netActorMain(void *arg)
 
         if (s_netActor.config.hasStore && s_netActor.phase == NET_ACTOR_RUNNING)
         {
-            NetKeeper_Tick(&s_netActor.keeper, netActorNowMs());
-            netActorTellKeeper();
+            NetDbSync_Tick(&s_netActor.dbSync, netActorNowMs());
+            netActorTellDbSync();
         }
 
         if (!Net_WaitsOnRcp(&s_netActor.net))
@@ -740,7 +740,7 @@ DcStatus NetActor_Init(const NetActorConfig *config)
     s_netActor.pendingCount = 0;
     s_netActor.isPendingFailing = 0;
     s_netActor.confirmsLost = 0;
-    NetKeeper_Init(&s_netActor.keeper, &s_keeperCalls, 0);
+    NetDbSync_Init(&s_netActor.dbSync, &s_dbSyncCalls, 0);
     Net_Init(&s_netActor.net, netActorOnEvent, 0);
     s_netActor.queue = Rt_CreateQueue(RT_QUEUE_NET0, NET_ACTOR_QUEUE_CAPACITY);
 

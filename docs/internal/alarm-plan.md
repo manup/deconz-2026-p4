@@ -123,7 +123,7 @@ first. The bench has no keypad.
    presence read at start; system 1 made where missing, as deCONZ v2 makes it; its items in
    `src/alarm/` (§2); `GET /alarmsystems`, `GET /alarmsystems/<id>`, the full state's
    `alarmsystems`.
-   - Suites: `unit.model_keep`, `unit.rest_alarmsystems`, `unit.rest_config`,
+   - Suites: `unit.model_db`, `unit.rest_alarmsystems`, `unit.rest_config`,
      `integration.rest_actor`.
    - Bench: `GET /alarmsystems` answers system 1, `default`, disarmed; Homebridge with the
      plugin shows a SecuritySystem accessory.

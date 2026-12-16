@@ -405,7 +405,7 @@ static void testRestartKeepsNetwork(void)
     CHECK(NetStateDb_Write(db, 0, &captured) == DC_OK && NetStateDb_Read(db, 0, &loaded) == DC_OK,
           "written to the database and read back");
     Sql_Close(db);
-    CHECK(NetSave_Jump(&loaded.state) == DC_OK, "its counters jumped, as the keeper does at a start");
+    CHECK(NetSave_Jump(&loaded.state) == DC_OK, "its counters jumped, as the db sync does at a start");
 
     Net_Stop(&s_test.net);
     testRunUntilState(NET_STATE_STOPPED, 1000);

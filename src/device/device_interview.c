@@ -303,7 +303,7 @@ int DeviceInterview_ReadBasic(Devices *devices, ModelDevice *device, const NetDa
 }
 
 /* A kept device's descriptors and names, as its interview would have left them. */
-static void deviceTakeKept(Devices *devices, ModelDevice *device, const ModelKeptDevice *kept)
+static void deviceTakeLoaded(Devices *devices, ModelDevice *device, const ModelDbDevice *kept)
 {
     Model *model = devices->model;
     uint32_t i;
@@ -340,7 +340,7 @@ static void deviceTakeKept(Devices *devices, ModelDevice *device, const ModelKep
     device->pinY = kept->pinY;
 }
 
-static void deviceRestore(Devices *devices, const ModelKeptDevice *kept, uint32_t count, uint32_t nowMs)
+static void deviceRestore(Devices *devices, const ModelDbDevice *kept, uint32_t count, uint32_t nowMs)
 {
     Model *model = devices->model;
     ModelDevice *device;
@@ -351,7 +351,7 @@ static void deviceRestore(Devices *devices, const ModelKeptDevice *kept, uint32_
     {
         if (Model_ByIeee(model, kept[i].ieee))
         {
-            model->stats.devicesKeptHeard++;
+            model->stats.devicesLoadedHeard++;
             continue;
         }
 
@@ -365,7 +365,7 @@ static void deviceRestore(Devices *devices, const ModelKeptDevice *kept, uint32_
             continue;
         }
 
-        deviceTakeKept(devices, device, &kept[i]);
+        deviceTakeLoaded(devices, device, &kept[i]);
         Model_RestoreOwn(model, device, &kept[i]);
         model->stats.devicesRestored++;
 
@@ -389,7 +389,7 @@ static void deviceRestore(Devices *devices, const ModelKeptDevice *kept, uint32_
     }
 }
 
-void Device_Restore(Devices *devices, const ModelKeptDevice *kept, uint32_t count, uint32_t nowMs)
+void Device_Restore(Devices *devices, const ModelDbDevice *kept, uint32_t count, uint32_t nowMs)
 {
     deviceRestore(devices, kept, count, nowMs);
     Device_SyncAll(devices);

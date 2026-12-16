@@ -126,7 +126,7 @@ static void testInit(int isHeard, const char *groups)
     testDefineItems();
     ModelRestIds_Init(&lights, MODEL_REST_ID_LOWEST_FREE);
     ModelRestIds_Init(&sensors, MODEL_REST_ID_AFTER_LARGEST);
-    (void)ModelRestIds_Keep(&lights, TEST_BULB, 1, 0, 0, 3, DC_STR("Desk"));
+    (void)ModelRestIds_Load(&lights, TEST_BULB, 1, 0, 0, 3, DC_STR("Desk"));
     ModelRestIds_SetGroupsText(&lights, 3, DcStr_Bounded(groups, 32));
     Model_RestoreRestIds(&s_model, &lights, &sensors);
     device = Model_Add(&s_model, TEST_BULB);

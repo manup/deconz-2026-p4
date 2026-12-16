@@ -129,7 +129,7 @@ static void testModel(void)
     /* the temperature's row kept at 4; the switch drawn after it, 5 */
     ModelRestIds_Init(&lights, MODEL_REST_ID_LOWEST_FREE);
     ModelRestIds_Init(&sensors, MODEL_REST_ID_AFTER_LARGEST);
-    (void)ModelRestIds_Keep(&sensors, TEST_WEATHER, 0x01, 1, 0x0402, 4, DC_STR("Hall"));
+    (void)ModelRestIds_Load(&sensors, TEST_WEATHER, 0x01, 1, 0x0402, 4, DC_STR("Hall"));
     Model_RestoreRestIds(&s_model, &lights, &sensors);
     s_device = Model_Add(&s_model, TEST_WEATHER);
     CHECK(s_device && Model_MakeResources(&s_model, s_device, resources, 2, 0, 1000, &first),
@@ -148,7 +148,7 @@ static ModelItemDef s_virtualDefs[2];
 static void testVirtual(void)
 {
     ModelVirtualSpec spec;
-    ModelKeptVirtual kept;
+    ModelDbVirtual kept;
     DcAtom name = 0;
 
     Dc_memset(&spec, 0, sizeof(spec));

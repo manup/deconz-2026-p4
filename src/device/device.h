@@ -251,8 +251,8 @@ typedef struct Devices
                                        answer is taken for another's */
     DeviceRequest requests[DEVICE_REQUEST_MAX];
     DeviceNeighborRound neighbors;
-    ModelKeptDevice remade;         /* scratch: a device's kept state, its groups, while its resources are made again */
-    ModelKeptItem remadeItems[MODEL_KEEP_ITEMS_WRITE_MAX];  /* and its items' values */
+    ModelDbDevice remade;           /* scratch: a device's kept state, its groups, while its resources are made again */
+    ModelDbItem remadeItems[MODEL_DB_ITEMS_WRITE_MAX];      /* and its items' values */
     ModelResourceSpec specs[MODEL_RESOURCE_MAX];            /* scratch: a device's resources while they are made */
     ModelItemSpec specItems[MODEL_ITEM_MAX];
     DeviceState states[MODEL_DEVICE_MAX];
@@ -269,10 +269,10 @@ ModelDevice *Device_Add(Devices *devices, uint64_t ieee);
 
 /* The resources of a device matched without doubt (Model_MakeResources), its bindings and
    reads set up for them, and told. */
-void Device_MakeResources(Devices *devices, ModelDevice *device, const ModelKeptDevice *kept, uint32_t nowMs);
+void Device_MakeResources(Devices *devices, ModelDevice *device, const ModelDbDevice *kept, uint32_t nowMs);
 
-/* What of device is to be kept (Model_Keep), once it was interviewed: 1 and *out, or 0. */
-int Device_Keep(const Devices *devices, const ModelDevice *device, ModelKeptDevice *out);
+/* What of device is to be kept (Model_ToDbDevice), once it was interviewed: 1 and *out, or 0. */
+int Device_ToDbDevice(const Devices *devices, const ModelDevice *device, ModelDbDevice *out);
 
 DeviceState *Device_StateOf(Devices *devices, const ModelDevice *device);
 const DeviceState *Device_StateOfConst(const Devices *devices, const ModelDevice *device);
@@ -351,7 +351,7 @@ int Device_NextDeadline(const Devices *devices, uint32_t nowMs, uint32_t *atMs);
    given its resources when what it holds allows, and its first binding round started
    once the coordinator is known, a sleeper's when it is next heard. One the model knows
    already, heard in this run before, keeps what this run learnt. */
-void Device_Restore(Devices *devices, const ModelKeptDevice *kept, uint32_t count, uint32_t nowMs);
+void Device_Restore(Devices *devices, const ModelDbDevice *kept, uint32_t count, uint32_t nowMs);
 
 /* Every node of the network is known now: the kept devices were read whole. From then on
    a node is known when it is the coordinator, a device of the table, or an address the

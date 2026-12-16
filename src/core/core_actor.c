@@ -38,14 +38,14 @@
 typedef struct CoreActorSave
 {
     int hasDevice;
-    ModelKeptDevice device;
-    ModelKeptItems items;
+    ModelDbDevice device;
+    ModelDbItems items;
     int hasGroup;
     ModelGroup group;
     int hasScene;                   /* a scene's row to write, or to delete */
     ModelScene scene;
     int hasRule;                    /* a rule's row to write, or to delete */
-    ModelKeepRuleRow ruleRow;
+    ModelDbRuleRow ruleRow;
     char ruleName[RULE_NAME_MAX * 2 + 1];
     char ruleCreated[DC_TIME_TEXT_LENGTH + 1];
     char ruleEtag[33];
@@ -65,9 +65,9 @@ typedef struct CoreActorSave
     char resourceLinkText[MODEL_RESOURCELINK_TEXT_MAX];
     int hasAlarm;                   /* a row of the alarm system's */
     AlarmRow alarm;
-    ModelKeepAlarmRow alarmRow;     /* its row, of alarm's texts */
+    ModelDbAlarmRow alarmRow;       /* its row, of alarm's texts */
     int hasVirtual;
-    ModelKeptVirtualWrite virtual;
+    ModelDbVirtualWrite virtual;
     uint16_t deleteSensor;          /* a sensor deleted alone, its row to delete; 0: none */
     uint64_t pinCoordinator;        /* the coordinator whose place to write, or to let go; 0: none */
     uint8_t isCoordinatorPinned;
@@ -102,11 +102,11 @@ typedef struct CoreActor
     uint64_t deviceDeletes[CORE_ACTOR_DELETES_MAX];
     uint32_t deviceDeleteCount;
     int isDeviceDeleting;           /* deviceDeleteJob is the store's */
-    ModelKept kept;                 /* the load's, the store's until it answers */
+    ModelDbLoaded loaded;           /* the load's, the store's until it answers */
     CoreActorSave lent;            /* the save's, likewise */
     int isLoading;                  /* the start is answered once the load is */
     uint16_t startTag;
-    int isKeeping;                  /* the store took the load: devices are kept in this run */
+    int hasDb;                      /* the store took the load: devices are kept in this run */
     int isSaving;
     uint8_t isSaveDue[MODEL_DEVICE_MAX];
     uint8_t isItemsDue[MODEL_DEVICE_MAX];   /* an item of it changed */
@@ -421,7 +421,7 @@ static void coreActorRuleEvent(const ModelEvent *event)
 /* a rule's row into the save job, its texts copied */
 static void coreActorRuleRow(CoreActorSave *save, const Rule *rule)
 {
-    ModelKeepRuleRow *row = &save->ruleRow;
+    ModelDbRuleRow *row = &save->ruleRow;
     DcStr conditions = Rules_Conditions(&s_coreActor.rules, rule);
     DcStr actions = Rules_Actions(&s_coreActor.rules, rule);
 
@@ -463,8 +463,8 @@ static void coreActorRuleRow(CoreActorSave *save, const Rule *rule)
    being given */
 static void coreActorRestoreRules(void)
 {
-    const ModelKeptRules *kept = &s_coreActor.kept.rules;
-    const ModelKeptRule *row;
+    const ModelDbRules *kept = &s_coreActor.loaded.rules;
+    const ModelDbRule *row;
     uint32_t i;
 
     Rules_HoldIds(&s_coreActor.rules, &kept->held);
@@ -518,7 +518,7 @@ int CoreActor_DeleteRule(uint16_t id)
    from being given */
 static void coreActorRestoreSchedules(void)
 {
-    const ModelKeptSchedules *kept = &s_coreActor.kept.schedules;
+    const ModelDbSchedules *kept = &s_coreActor.loaded.schedules;
     int64_t nowS = (int64_t)(Pl_WallClockMs() / 1000u);
     DcStr row;
     uint32_t i;
@@ -535,7 +535,7 @@ static void coreActorRestoreSchedules(void)
 /* deCONZ v2's resourcelinks rows taken back, every id the table holds kept from being given */
 static void coreActorRestoreResourceLinks(void)
 {
-    const ModelKeptResourceLinks *kept = &s_coreActor.kept.resourceLinks;
+    const ModelDbResourceLinks *kept = &s_coreActor.loaded.resourceLinks;
     uint32_t i;
 
     ModelResourceLinks_HoldIds(&s_coreActor.model.resourceLinks, &kept->held);
@@ -570,26 +570,26 @@ int CoreActor_DeleteResourceLink(uint16_t id)
     return isDeleted;
 }
 
-DC_STATIC_ASSERT(core_alarm_hash, ALARM_HASH_MAX < MODEL_KEEP_ALARM_CODE_MAX);
-DC_STATIC_ASSERT(core_alarm_uniqueid, ALARM_UNIQUEID_MAX < MODEL_KEEP_ALARM_UNIQUEID_MAX);
+DC_STATIC_ASSERT(core_alarm_hash, ALARM_HASH_MAX < MODEL_DB_ALARM_CODE_MAX);
+DC_STATIC_ASSERT(core_alarm_uniqueid, ALARM_UNIQUEID_MAX < MODEL_DB_ALARM_UNIQUEID_MAX);
 
 /* deCONZ v2's alarm system 1 taken back from its rows, or made where it has none, and begun; made
    and never written when nothing is kept in this run. The kept code's hash forgotten once the
    system holds it; rows not taken back logged. */
-static void coreActorRestoreAlarm(int isKept, uint32_t nowMs)
+static void coreActorRestoreAlarm(int hasDb, uint32_t nowMs)
 {
-    ModelKeptAlarm *kept = &s_coreActor.kept.alarm;
-    AlarmStart start = ALARM_START_UNKEPT;
+    ModelDbAlarm *kept = &s_coreActor.loaded.alarm;
+    AlarmStart start = ALARM_START_NO_DB;
     uint32_t unread = kept->dropped;
     DcLogLine line;
     uint64_t ieee;
     uint32_t i;
 
-    for (i = 0; isKept && i < kept->itemCount; i++)
+    for (i = 0; hasDb && i < kept->itemCount; i++)
         (void)Alarm_RestoreItem(&s_coreActor.alarm, DcStr_Bounded(kept->items[i].suffix, sizeof(kept->items[i].suffix)),
                                 DcStr_Make(kept->items[i].value, kept->items[i].valueLength));
 
-    for (i = 0; isKept && i < kept->deviceCount; i++)
+    for (i = 0; hasDb && i < kept->deviceCount; i++)
     {
         if (ModelUid_DeviceOf(DcStr_Bounded(kept->devices[i].uniqueId, sizeof(kept->devices[i].uniqueId)), &ieee) ==
             DC_OK)
@@ -600,14 +600,15 @@ static void coreActorRestoreAlarm(int isKept, uint32_t nowMs)
             unread++;
     }
 
-    if (isKept && kept->codeLength > 0 && !Alarm_RestoreCode(&s_coreActor.alarm, DcStr_Make(kept->code, kept->codeLength)))
+    if (hasDb && kept->codeLength > 0 &&
+        !Alarm_RestoreCode(&s_coreActor.alarm, DcStr_Make(kept->code, kept->codeLength)))
         unread++;
 
     Dc_memset(kept->code, 0, sizeof(kept->code));
 
-    if (isKept && kept->itemCount > 0)
-        start = ALARM_START_KEPT;
-    else if (isKept)
+    if (hasDb && kept->itemCount > 0)
+        start = ALARM_START_FROM_DB;
+    else if (hasDb)
         start = ALARM_START_NEW;
 
     Alarm_Start(&s_coreActor.alarm, start, nowMs);
@@ -622,7 +623,7 @@ static void coreActorRestoreAlarm(int isKept, uint32_t nowMs)
         DcLog_LineEnd(&line);
     }
 
-    if (start == ALARM_START_UNKEPT)
+    if (start == ALARM_START_NO_DB)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "alarm system 1: made as new, not kept in this run");
 }
 
@@ -1176,18 +1177,18 @@ static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
 
 static DcStatus coreActorLoadJob(SqlDb *db, void *context)
 {
-    return ModelKeep_Read(db, (ModelKept *)context);
+    return ModelDb_Read(db, (ModelDbLoaded *)context);
 }
 
 static DcStatus coreActorDeviceDeleteJob(SqlDb *db, void *context)
 {
-    return ModelKeep_Delete(db, *(const uint64_t *)context);
+    return ModelDb_Delete(db, *(const uint64_t *)context);
 }
 
 /* The next deleted device's rows to the store, one at a time. */
 static void coreActorDeviceDeleteNext(void)
 {
-    if (s_coreActor.isDeviceDeleting || s_coreActor.deviceDeleteCount == 0 || !s_coreActor.isKeeping)
+    if (s_coreActor.isDeviceDeleting || s_coreActor.deviceDeleteCount == 0 || !s_coreActor.hasDb)
         return;
 
     s_coreActor.deviceDeleteJob.context = &s_coreActor.deviceDeletes[0];
@@ -1202,41 +1203,41 @@ static DcStatus coreActorSaveJob(SqlDb *db, void *context)
     DcStatus status = DC_OK;
 
     if (save->hasDevice)
-        status = ModelKeep_Write(db, &save->device);
+        status = ModelDb_Write(db, &save->device);
 
     if (status == DC_OK && (save->items.count > 0 || save->items.ownCount > 0))
-        status = ModelKeep_WriteItems(db, &save->items);
+        status = ModelDb_WriteItems(db, &save->items);
 
     if (status == DC_OK && save->hasGroup)
-        status = ModelKeep_WriteGroupRow(db, &save->group);
+        status = ModelDb_WriteGroupRow(db, &save->group);
 
     if (status == DC_OK && save->hasScene)
-        status = ModelKeep_WriteScene(db, &save->scene);
+        status = ModelDb_WriteScene(db, &save->scene);
 
     if (status == DC_OK && save->hasRule)
-        status = ModelKeep_WriteRule(db, &save->ruleRow);
+        status = ModelDb_WriteRule(db, &save->ruleRow);
 
     if (status == DC_OK && save->hasSchedule)
-        status = ModelKeep_WriteSchedule(db, save->scheduleId, save->scheduleText, save->scheduleLength,
-                                         save->isScheduleDeleted);
+        status = ModelDb_WriteSchedule(db, save->scheduleId, save->scheduleText, save->scheduleLength,
+                                       save->isScheduleDeleted);
 
     if (status == DC_OK && save->hasResourceLink)
-        status = ModelKeep_WriteResourceLink(db, save->resourceLinkId,
-                                             DcStr_Make(save->resourceLinkText, save->resourceLinkLength),
-                                             save->isResourceLinkDeleted);
+        status = ModelDb_WriteResourceLink(db, save->resourceLinkId,
+                                           DcStr_Make(save->resourceLinkText, save->resourceLinkLength),
+                                           save->isResourceLinkDeleted);
 
     if (status == DC_OK && save->hasAlarm)
-        status = ModelKeep_WriteAlarm(db, &save->alarmRow);
+        status = ModelDb_WriteAlarm(db, &save->alarmRow);
 
     if (status == DC_OK && save->hasVirtual)
-        status = ModelKeep_WriteVirtual(db, &save->virtual);
+        status = ModelDb_WriteVirtual(db, &save->virtual);
 
     if (status == DC_OK && save->deleteSensor != 0)
-        status = ModelKeep_DeleteSensor(db, save->deleteSensor);
+        status = ModelDb_DeleteSensor(db, save->deleteSensor);
 
     if (status == DC_OK && save->pinCoordinator != 0)
-        status = ModelKeep_WriteCoordinatorPin(db, save->pinCoordinator, save->isCoordinatorPinned,
-                                               save->coordinatorPinX, save->coordinatorPinY);
+        status = ModelDb_WriteCoordinatorPin(db, save->pinCoordinator, save->isCoordinatorPinned,
+                                             save->coordinatorPinX, save->coordinatorPinY);
 
     return status;
 }
@@ -1339,8 +1340,8 @@ static int coreActorSaveResourceLink(CoreActorSave *save)
 /* a row of the alarm system's, 1 when one was due */
 static int coreActorSaveAlarm(CoreActorSave *save)
 {
-    static const uint8_t kinds[] = { 0, MODEL_KEEP_ALARM_SYSTEM, MODEL_KEEP_ALARM_ITEM, MODEL_KEEP_ALARM_CODE,
-                                     MODEL_KEEP_ALARM_DEVICE, MODEL_KEEP_ALARM_DEVICE_DELETED };
+    static const uint8_t kinds[] = { 0, MODEL_DB_ALARM_SYSTEM, MODEL_DB_ALARM_ITEM, MODEL_DB_ALARM_CODE,
+                                     MODEL_DB_ALARM_DEVICE, MODEL_DB_ALARM_DEVICE_DELETED };
 
     if (!Alarm_NextRow(&s_coreActor.alarm, &save->alarm) || save->alarm.kind >= sizeof(kinds))
         return 0;
@@ -1458,7 +1459,7 @@ static void coreActorSaveSensor(CoreActorSave *save)
         if (!virtual->isUsed || !virtual->isSaveDue)
             continue;
 
-        Model_KeepVirtual(&s_coreActor.model, virtual, &save->virtual);
+        Model_ToDbVirtualWrite(&s_coreActor.model, virtual, &save->virtual);
         save->hasVirtual = 1;
         virtual->isSaveDue = 0;
     }
@@ -1521,7 +1522,7 @@ static void coreActorSaveNext(void)
     ModelDevice *device;
     uint32_t i;
 
-    if (!s_coreActor.isKeeping || s_coreActor.isSaving)
+    if (!s_coreActor.hasDb || s_coreActor.isSaving)
         return;
 
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
@@ -1530,7 +1531,7 @@ static void coreActorSaveNext(void)
             continue;
 
         device = &s_coreActor.model.devices[i];
-        save->hasDevice = s_coreActor.isSaveDue[i] && Device_Keep(&s_coreActor.devices, device, &save->device);
+        save->hasDevice = s_coreActor.isSaveDue[i] && Device_ToDbDevice(&s_coreActor.devices, device, &save->device);
         save->items.count = 0;
         save->hasVirtual = 0;
         save->hasGroup = 0;
@@ -1546,7 +1547,7 @@ static void coreActorSaveNext(void)
             (void)Model_StoreItems(&s_coreActor.model, device, s_coreActor.isFlushing, &save->items);
 
         s_coreActor.isSaveDue[i] = 0;
-        s_coreActor.isItemsDue[i] = save->items.count == MODEL_KEEP_ITEMS_WRITE_MAX;
+        s_coreActor.isItemsDue[i] = save->items.count == MODEL_DB_ITEMS_WRITE_MAX;
 
         if (!save->hasDevice && save->items.count == 0 && save->items.ownCount == 0)
             continue;
@@ -1589,30 +1590,30 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
 
         if (status == DC_OK)
         {
-            Model_RestoreGroups(&s_coreActor.model, s_coreActor.kept.groups, s_coreActor.kept.groupCount);
-            s_coreActor.model.scenes = s_coreActor.kept.scenes;
+            Model_RestoreGroups(&s_coreActor.model, s_coreActor.loaded.groups, s_coreActor.loaded.groupCount);
+            s_coreActor.model.scenes = s_coreActor.loaded.scenes;
             coreActorRestoreSchedules();
             coreActorRestoreResourceLinks();
             coreActorRestoreRules();
             coreActorRestoreAlarm(1, nowMs);
-            s_coreActor.model.groups.allAddress = s_coreActor.kept.allGroup;
-            s_coreActor.model.keptBridgeId = s_coreActor.kept.bridgeId;
-            s_coreActor.model.pinnedCoordinator = s_coreActor.kept.pinnedCoordinator;
-            s_coreActor.model.coordinatorPinX = s_coreActor.kept.coordinatorPinX;
-            s_coreActor.model.coordinatorPinY = s_coreActor.kept.coordinatorPinY;
-            Dc_memcpy(s_coreActor.model.keptUuid, s_coreActor.kept.uuid, sizeof(s_coreActor.model.keptUuid));
-            Model_RestoreRestIds(&s_coreActor.model, &s_coreActor.kept.lights, &s_coreActor.kept.sensors);
-            Model_RestoreVirtuals(&s_coreActor.model, s_coreActor.kept.virtuals, s_coreActor.kept.virtualCount);
+            s_coreActor.model.groups.allAddress = s_coreActor.loaded.allGroup;
+            s_coreActor.model.dbBridgeId = s_coreActor.loaded.bridgeId;
+            s_coreActor.model.pinnedCoordinator = s_coreActor.loaded.pinnedCoordinator;
+            s_coreActor.model.coordinatorPinX = s_coreActor.loaded.coordinatorPinX;
+            s_coreActor.model.coordinatorPinY = s_coreActor.loaded.coordinatorPinY;
+            Dc_memcpy(s_coreActor.model.dbUuid, s_coreActor.loaded.uuid, sizeof(s_coreActor.model.dbUuid));
+            Model_RestoreRestIds(&s_coreActor.model, &s_coreActor.loaded.lights, &s_coreActor.loaded.sensors);
+            Model_RestoreVirtuals(&s_coreActor.model, s_coreActor.loaded.virtuals, s_coreActor.loaded.virtualCount);
             s_coreActor.isRestored = 1;
-            Device_Restore(&s_coreActor.devices, s_coreActor.kept.devices, s_coreActor.kept.count, nowMs);
-            Device_RestoreNodes(&s_coreActor.devices, s_coreActor.kept.nodes, s_coreActor.kept.nodeCount);
+            Device_Restore(&s_coreActor.devices, s_coreActor.loaded.devices, s_coreActor.loaded.count, nowMs);
+            Device_RestoreNodes(&s_coreActor.devices, s_coreActor.loaded.nodes, s_coreActor.loaded.nodeCount);
 
             /* the keypads restored take the system's state, as deCONZ v2's start mirrors it */
             coreActorAlarmMirror();
 
             /* a device or node of the file left out would be taken for one the network does not know */
-            if (s_coreActor.kept.dropped == 0 && s_coreActor.kept.unreadable == 0 &&
-                s_coreActor.kept.nodesDropped == 0)
+            if (s_coreActor.loaded.dropped == 0 && s_coreActor.loaded.unreadable == 0 &&
+                s_coreActor.loaded.nodesDropped == 0)
                 Device_KnowAllNodes(&s_coreActor.devices);
         }
 
@@ -1620,7 +1621,7 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
         if (status != DC_OK)
             coreActorRestoreAlarm(0, nowMs);
 
-        CoreLog_Kept(&s_coreActor.devices, &s_coreActor.kept, &s_coreActor.rules, &s_coreActor.schedules, status);
+        CoreLog_DbLoaded(&s_coreActor.devices, &s_coreActor.loaded, &s_coreActor.rules, &s_coreActor.schedules, status);
         Lifecycle_Report(RT_ACTOR_MODEL, s_coreActor.startTag, LIFECYCLE_STARTED);
         return;
     }
@@ -1669,10 +1670,10 @@ static int coreActorOnLifecycle(struct am_message *msg)
     if (msg->id == LIFECYCLE_M_START)
     {
         s_coreActor.startTag = tag;
-        s_coreActor.isKeeping = Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_LOAD, &s_coreActor.loadJob) == DC_OK;
-        s_coreActor.isLoading = s_coreActor.isKeeping;
+        s_coreActor.hasDb = Store_Submit(RT_ACTOR_MODEL, CORE_ACTOR_TAG_LOAD, &s_coreActor.loadJob) == DC_OK;
+        s_coreActor.isLoading = s_coreActor.hasDb;
 
-        if (!s_coreActor.isKeeping)
+        if (!s_coreActor.hasDb)
         {
             DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "the store took no load: devices are not kept in this run");
             coreActorRestoreAlarm(0, coreActorNowMs());
@@ -1835,7 +1836,7 @@ DcStatus CoreActor_Init(DdfLoad *load, uint32_t ddfStatusMask, const DdfGeneric 
         Device_SetDdf(&s_coreActor.devices, load, ddfStatusMask);
     Device_SetCommands(&s_coreActor.devices, generic);
     s_coreActor.loadJob.run = coreActorLoadJob;
-    s_coreActor.loadJob.context = &s_coreActor.kept;
+    s_coreActor.loadJob.context = &s_coreActor.loaded;
     s_coreActor.saveJob.run = coreActorSaveJob;
     s_coreActor.deviceDeleteJob.run = coreActorDeviceDeleteJob;
     s_coreActor.saveJob.context = &s_coreActor.lent;
@@ -2293,7 +2294,7 @@ DcStatus CoreActor_Pin(uint64_t ieee, int isPinned, int32_t x, int32_t y)
     if (!found && (ieee == 0 || ieee != model->coordinator))
         return DC_ERR_NOT_FOUND;
 
-    if (isPinned && (x < -MODEL_KEEP_PIN_MAX || x > MODEL_KEEP_PIN_MAX || y < -MODEL_KEEP_PIN_MAX || y > MODEL_KEEP_PIN_MAX))
+    if (isPinned && (x < -MODEL_DB_PIN_MAX || x > MODEL_DB_PIN_MAX || y < -MODEL_DB_PIN_MAX || y > MODEL_DB_PIN_MAX))
         return DC_ERR_INVALID;
 
     /* the coordinator, no device of the model: its place kept apart, in its own row */

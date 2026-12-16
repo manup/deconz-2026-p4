@@ -53,7 +53,7 @@ static uint64_t restConfigBridgeIdOf(const Model *model)
     if (model->coordinator != 0)
         return model->coordinator;
 
-    return model->keptBridgeId;
+    return model->dbBridgeId;
 }
 
 /* the bridge id in hex, zeros while it is not known */
@@ -71,13 +71,13 @@ DC_STATIC_ASSERT(rest_config_uuid_sizes, MODEL_UUID_SIZE == DISCOVERY_SSDP_UUID_
 /* the uuid kept in zll.db, else one made of the bridge id */
 static void restConfigUuid(const Model *model, char *out)
 {
-    if (model->keptUuid[0] == '\0')
+    if (model->dbUuid[0] == '\0')
     {
         DiscoverySsdp_UuidOf(restConfigBridgeIdOf(model), out);
         return;
     }
 
-    Dc_memcpy(out, model->keptUuid, MODEL_UUID_SIZE);
+    Dc_memcpy(out, model->dbUuid, MODEL_UUID_SIZE);
     out[MODEL_UUID_SIZE - 1] = '\0';
 }
 

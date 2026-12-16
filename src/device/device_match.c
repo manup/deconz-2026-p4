@@ -217,13 +217,13 @@ int DeviceMatch_ReadItem(Devices *devices, ModelDevice *device, const NetDataInd
 
 /* The values of the device's items heard, to be given to the same items of the same
    sub-devices of its new resources. */
-static void deviceCarryItems(Devices *devices, const ModelDevice *device, ModelKeptDevice *remade)
+static void deviceCarryItems(Devices *devices, const ModelDevice *device, ModelDbDevice *remade)
 {
     Model *model = devices->model;
     const ModelResource *resource;
     const ModelItem *item;
-    ModelKeptItem *kept;
-    char value[MODEL_KEEP_ITEM_VALUE_MAX];
+    ModelDbItem *kept;
+    char value[MODEL_DB_ITEM_VALUE_MAX];
     uint32_t length;
     uint32_t r;
     uint32_t i;
@@ -235,11 +235,11 @@ static void deviceCarryItems(Devices *devices, const ModelDevice *device, ModelK
     {
         resource = &model->resources[device->firstResource + r];
 
-        for (i = 0; i < resource->itemCount && remade->itemCount < MODEL_KEEP_ITEMS_WRITE_MAX; i++)
+        for (i = 0; i < resource->itemCount && remade->itemCount < MODEL_DB_ITEMS_WRITE_MAX; i++)
         {
             item = &model->items[resource->firstItem + i];
 
-            if (!item->isHeard || !Model_IsKeptType(model, item))
+            if (!item->isHeard || !Model_HasOwnRow(model, item))
                 continue;
 
             length = ModelItem_Text(item, value, sizeof(value));
@@ -274,7 +274,7 @@ static void deviceRematch(Devices *devices, ModelDevice *device, uint32_t nowMs)
     if (state->ddf.hasChoice == hadChoice && state->ddf.chosen == chosen)
         return;
 
-    isKept = Device_Keep(devices, device, &devices->remade);
+    isKept = Device_ToDbDevice(devices, device, &devices->remade);
 
     if (isKept)
         deviceCarryItems(devices, device, &devices->remade);

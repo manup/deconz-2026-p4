@@ -14,7 +14,7 @@
    second device. The network's state comes first, naming the coordinator; then two
    devices announce; one is interviewed to the end through the actor's messages, the
    other fails once its attempts are spent. The store keeps the first in deCONZ v2's tables
-   (model_keep.h): its row and descriptors, and no names, as the suite gives the model no
+   (model_db.h): its row and descriptors, and no names, as the suite gives the model no
    DDF and so it has no sub-device to hold them. In a second run on the same file the
    actor loads it before the network starts, and, as deCONZ v2 does without the names, its
    announcement has it interviewed again. In the first run the coordinator is put on the map
@@ -33,7 +33,7 @@
 #include "timer.h"
 #include "supervisor.h"
 #include "core_actor.h"
-#include "model_keep.h"
+#include "model_db.h"
 #include "net_msg.h"
 #include "store.h"
 #include "harness_atoms.h"
@@ -369,7 +369,7 @@ static int testStart(const char *path)
 /* What the file keeps after the run: the plug, interviewed, without names; the quiet device never was. */
 static void testKept(const char *path)
 {
-    static ModelKept kept;
+    static ModelDbLoaded kept;
     SqlDb *db = 0;
 
     /* the network's own address, which the real network keeps in the file and the scripted one does not */
@@ -377,7 +377,7 @@ static void testKept(const char *path)
               Sql_Exec(db, "CREATE TABLE IF NOT EXISTS net_network (net INTEGER, name TEXT, value INTEGER, data BLOB, "
                            "PRIMARY KEY(net, name)); INSERT OR REPLACE INTO net_network (net, name, value) VALUES "
                            "(0, 'ieee', 9340351262105902)") == DC_OK &&
-              ModelKeep_Read(db, &kept) == DC_OK,
+              ModelDb_Read(db, &kept) == DC_OK,
           "the file is read after the run");
     CHECK(kept.count == 1 && kept.devices[0].ieee == TEST_PLUG_IEEE &&
           kept.devices[0].networkAddress == TEST_PLUG_ADDRESS && kept.devices[0].hasNodeDesc &&

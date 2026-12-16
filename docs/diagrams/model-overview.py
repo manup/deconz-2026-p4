@@ -16,14 +16,14 @@ W = 900
 BH = 52
 X0 = MX + 24                    # the content column, inside the bands
 X1 = W - MX - 24
-LW = 250                        # the left column: core actor, model_restore, model_keep
+LW = 250                        # the left column: core actor, model_restore, model_db
 MXL = X0 + LW + 90              # the right column: device layer, REST API, the tables
 GAP = 84                        # room for an arrow and its label
 
 PATHS = ['src/core/core_actor.c', 'src/device/device.h', 'src/rest/rest_devices.c',
          'src/model/model.c', 'src/model/model_item.c', 'src/model/model_group.c',
-         'src/model/model_uid.c', 'src/model/model_restore.c', 'src/model/model_keep.c',
-         'src/model/model_keep_group.c', 'src/model/model_keep_rule.c', 'src/model/model_keep_sensor.c',
+         'src/model/model_uid.c', 'src/model/model_restore.c', 'src/model/model_db.c',
+         'src/model/model_db_group.c', 'src/model/model_db_rule.c', 'src/model/model_db_sensor.c',
          'src/store/store.h']
 
 
@@ -44,7 +44,7 @@ def label(f, x, y, name, sub):
 
 def build():
     f = figure.Fig(W, 900, 'THE MODEL',
-                   'passive data on the core queue; only model_keep, on the store\'s thread, '
+                   'passive data on the core queue; only model_db, on the store\'s thread, '
                    'touches zll.db')
 
     # ---- the core queue: the neighbours, then the model's parts
@@ -88,10 +88,10 @@ def build():
 
     under(f, MX, yb, W - 2 * MX, core_bottom - yb, 'CORE QUEUE')
 
-    # ---- the store's thread: model_keep alone
+    # ---- the store's thread: model_db alone
     ys = core_bottom + 66
     yk = ys + 34
-    f.block(X0, yk, LW, BH, 'model_keep', 'deCONZ v2\'s tables, read and written')
+    f.block(X0, yk, LW, BH, 'model_db', 'deCONZ v2\'s tables, read and written')
     under(f, MX, ys, LW + 48, BH + 34 + S4, 'STORE THREAD')
     f.line([(cx, yt + BH + 2), (cx, yk - 2)], 'f-out', 'ink', tail=True)
     label(f, cx + S2, core_bottom + 24, 'copies', 'lent to the store by the core actor')

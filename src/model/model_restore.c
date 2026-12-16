@@ -31,7 +31,7 @@ static int64_t modelStoreDelayS(const ModelItem *item)
     return delayS;
 }
 
-int Model_IsKeptType(const Model *model, const ModelItem *item)
+int Model_HasOwnRow(const Model *model, const ModelItem *item)
 {
     uint32_t i;
 
@@ -52,18 +52,18 @@ int Model_IsKeptType(const Model *model, const ModelItem *item)
     return 1;
 }
 
-static int modelIsKeptItem(const Model *model, const ModelKeptItem *kept, const ModelResource *resource,
-                           const ModelItem *item)
+static int modelIsRowOf(const Model *model, const ModelDbItem *kept, const ModelResource *resource,
+                        const ModelItem *item)
 {
     return kept->endpoint == resource->endpoint && kept->hasCluster == resource->hasCluster &&
            (!kept->hasCluster || kept->cluster == resource->cluster) &&
            DcStr_Equal(DC_TEXT_GET(kept->name), DcAtoms_Text(model->atoms, item->def->name));
 }
 
-void ModelRestore_Items(Model *model, ModelDevice *device, const ModelKeptDevice *kept, uint32_t nowMs)
+void ModelRestore_Items(Model *model, ModelDevice *device, const ModelDbDevice *kept, uint32_t nowMs)
 {
     const ModelResource *resource;
-    const ModelKeptItem *row;
+    const ModelDbItem *row;
     ModelItem *item;
     int isSeed;
     int64_t ageMs;
@@ -83,7 +83,7 @@ void ModelRestore_Items(Model *model, ModelDevice *device, const ModelKeptDevice
             {
                 item = &model->items[resource->firstItem + i];
 
-                if (!modelIsKeptItem(model, row, resource, item) || item->isStatic ||
+                if (!modelIsRowOf(model, row, resource, item) || item->isStatic ||
                     item->def->name == model->names.configGroup || item->def->isNotKept)
                     continue;
 
@@ -101,7 +101,7 @@ void ModelRestore_Items(Model *model, ModelDevice *device, const ModelKeptDevice
 
                 if (ModelItem_SetText(item, DC_TEXT_GET(row->value)) == MODEL_ITEM_REFUSED)
                 {
-                    model->stats.keptRefused++;
+                    model->stats.loadedRefused++;
                     continue;
                 }
 
@@ -121,7 +121,7 @@ void ModelRestore_Items(Model *model, ModelDevice *device, const ModelKeptDevice
                 item->storedAtS = row->timestampS;
                 item->changedAtS = row->timestampS;
                 item->isStoreDue = (uint8_t)isSeed;
-                item->isChangedSinceKept = (uint8_t)isSeed;
+                item->isChangedSinceSaved = (uint8_t)isSeed;
                 model->stats.itemsRestored++;
             }
         }
@@ -151,7 +151,7 @@ static void modelRestoreVirtualItems(Model *model, ModelVirtual *virtual, const 
     DcStr raw;
     DcStr keyText;
     uint32_t prefixLength;
-    uint32_t length = Dc_strnlen(json, MODEL_KEEP_VIRTUAL_JSON_MAX);
+    uint32_t length = Dc_strnlen(json, MODEL_DB_VIRTUAL_JSON_MAX);
 
     if (length == 0 || JsonParse_Document(&parse, json, length, tokens, MODEL_RESTORE_VIRTUAL_TOKENS) != DC_OK ||
         !JsonParse_IsObject(&parse, 0))
@@ -187,7 +187,7 @@ static void modelRestoreVirtualItems(Model *model, ModelVirtual *virtual, const 
     }
 }
 
-void Model_RestoreVirtuals(Model *model, const ModelKeptVirtual *kept, uint32_t count)
+void Model_RestoreVirtuals(Model *model, const ModelDbVirtual *kept, uint32_t count)
 {
     ModelVirtual *virtual;
     DcAtom type;
@@ -219,11 +219,11 @@ void Model_RestoreVirtuals(Model *model, const ModelKeptVirtual *kept, uint32_t 
     }
 }
 
-void Model_KeepVirtual(const Model *model, const ModelVirtual *virtual, ModelKeptVirtualWrite *out)
+void Model_ToDbVirtualWrite(const Model *model, const ModelVirtual *virtual, ModelDbVirtualWrite *out)
 {
     char text[MODEL_ITEM_TEXT_MAX];
     const ModelItem *item;
-    ModelKeptVirtualItem *kept;
+    ModelDbVirtualItem *kept;
     JsonWrite write;
     DcStr name;
     DcStr done;
@@ -251,7 +251,7 @@ void Model_KeepVirtual(const Model *model, const ModelVirtual *virtual, ModelKep
         else if (DcStr_StartsWith(name, DC_STR("config/")))
             skip = 7;
 
-        if (skip == 0 || name.length - skip >= MODEL_KEEP_VIRTUAL_KEY_MAX)
+        if (skip == 0 || name.length - skip >= MODEL_DB_VIRTUAL_KEY_MAX)
             continue;
 
         kept = &out->items[out->count];
@@ -292,12 +292,12 @@ void Model_RestoreRestIds(Model *model, const ModelRestIds *lights, const ModelR
     model->sensors.draw = MODEL_REST_ID_AFTER_LARGEST;
 }
 
-int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *out)
+int Model_ToDbDevice(const Model *model, const ModelDevice *device, ModelDbDevice *out)
 {
     const ModelResource *resource;
     const ModelRestIds *ids;
     const ModelRestId *entry;
-    ModelKeptRestId *kept;
+    ModelDbRestId *kept;
     const ModelItem *item;
     uint32_t i;
     uint32_t j;
@@ -325,7 +325,7 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
     out->pinX = device->pinX;
     out->pinY = device->pinY;
 
-    for (i = 0; i < device->resourceCount && i < MODEL_KEEP_SUB_MAX; i++)
+    for (i = 0; i < device->resourceCount && i < MODEL_DB_SUB_MAX; i++)
     {
         resource = &model->resources[device->firstResource + i];
         out->subs[i].endpoint = resource->endpoint;
@@ -343,10 +343,10 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
         }
     }
 
-    out->groupCount = ModelGroups_OfDevice(&model->groups, device->ieee, out->groups, MODEL_KEEP_GROUPS_MAX);
+    out->groupCount = ModelGroups_OfDevice(&model->groups, device->ieee, out->groups, MODEL_DB_GROUPS_MAX);
 
     /* each light's nodes row and each sensor's sensors row, named by its attr/name */
-    for (i = 0; i < device->resourceCount && out->restIdCount < MODEL_KEEP_SUB_MAX; i++)
+    for (i = 0; i < device->resourceCount && out->restIdCount < MODEL_DB_SUB_MAX; i++)
     {
         resource = &model->resources[device->firstResource + i];
         ids = &model->sensors;
@@ -380,13 +380,13 @@ int Model_Keep(const Model *model, const ModelDevice *device, ModelKeptDevice *o
 }
 
 /* The item's row into out; 0 when out is full. */
-static int modelStoreItem(Model *model, const ModelResource *resource, ModelItem *item, ModelKeptItems *out)
+static int modelStoreItem(Model *model, const ModelResource *resource, ModelItem *item, ModelDbItems *out)
 {
-    ModelKeptItem *kept;
-    char value[MODEL_KEEP_ITEM_VALUE_MAX];
+    ModelDbItem *kept;
+    char value[MODEL_DB_ITEM_VALUE_MAX];
     uint32_t length;
 
-    if (out->count >= MODEL_KEEP_ITEMS_WRITE_MAX)
+    if (out->count >= MODEL_DB_ITEMS_WRITE_MAX)
         return 0;
 
     length = ModelItem_Text(item, value, sizeof(value));
@@ -400,7 +400,7 @@ static int modelStoreItem(Model *model, const ModelResource *resource, ModelItem
     (void)DC_TEXT_SET(kept->value, DcStr_Make(value, length));
     out->count++;
     item->isStoreDue = 0;
-    item->isChangedSinceKept = 0;
+    item->isChangedSinceSaved = 0;
     item->hasStored = 1;
     item->storedAtS = item->changedAtS;
     model->stats.itemsStored++;
@@ -409,15 +409,15 @@ static int modelStoreItem(Model *model, const ModelResource *resource, ModelItem
 
 /* The device's own cascaded items due, into out's own rows: one due on its own, or one
    changed when its sub-devices' rows are written or at the stop, as a heard stamp is kept. */
-static void modelStoreOwn(Model *model, ModelDevice *device, int isFlush, ModelKeptItems *out)
+static void modelStoreOwn(Model *model, ModelDevice *device, int isFlush, ModelDbItems *out)
 {
     ModelItem *own = &model->deviceItems[Model_IndexOf(model, device) * MODEL_DEVICE_ITEM_MAX];
-    ModelKeptItem *kept;
-    char value[MODEL_KEEP_ITEM_VALUE_MAX];
+    ModelDbItem *kept;
+    char value[MODEL_DB_ITEM_VALUE_MAX];
     uint32_t i;
     uint32_t k;
 
-    for (i = 0; i < model->deviceItemCount && out->ownCount < MODEL_KEEP_OWN_MAX; i++)
+    for (i = 0; i < model->deviceItemCount && out->ownCount < MODEL_DB_OWN_MAX; i++)
     {
         k = 1;
 
@@ -426,7 +426,7 @@ static void modelStoreOwn(Model *model, ModelDevice *device, int isFlush, ModelK
 
         /* state/reachable, the first, is the device's field, never kept */
         if (k == MODEL_CASCADE_MAX || !own[i].isSet ||
-            !(own[i].isStoreDue || (own[i].isChangedSinceKept && (isFlush || out->count > 0))))
+            !(own[i].isStoreDue || (own[i].isChangedSinceSaved && (isFlush || out->count > 0))))
             continue;
 
         kept = &out->own[out->ownCount];
@@ -436,13 +436,13 @@ static void modelStoreOwn(Model *model, ModelDevice *device, int isFlush, ModelK
         (void)DC_TEXT_SET(kept->value, DcStr_Make(value, ModelItem_Text(&own[i], value, sizeof(value))));
         out->ownCount++;
         own[i].isStoreDue = 0;
-        own[i].isChangedSinceKept = 0;
+        own[i].isChangedSinceSaved = 0;
         own[i].hasStored = 1;
         own[i].storedAtS = own[i].changedAtS;
     }
 }
 
-uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelKeptItems *out)
+uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelDbItems *out)
 {
     const ModelResource *resource;
     ModelItem *item;
@@ -463,10 +463,10 @@ uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelK
         {
             item = &model->items[resource->firstItem + i];
 
-            if (!item->isStoreDue || !Model_IsKeptType(model, item))
+            if (!item->isStoreDue || !Model_HasOwnRow(model, item))
                 continue;
 
-            if (item->hasStored && !item->isChangedSinceKept)
+            if (item->hasStored && !item->isChangedSinceSaved)
             {
                 item->isStoreDue = 0;
                 continue;
@@ -490,8 +490,8 @@ uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelK
         {
             item = &model->items[resource->firstItem + i];
 
-            if (item->def->stamp == MODEL_STAMP_HEARD && item->isChangedSinceKept && !item->isStoreDue &&
-                Model_IsKeptType(model, item) && !modelStoreItem(model, resource, item, out))
+            if (item->def->stamp == MODEL_STAMP_HEARD && item->isChangedSinceSaved && !item->isStoreDue &&
+                Model_HasOwnRow(model, item) && !modelStoreItem(model, resource, item, out))
                 return out->count;
         }
     }
@@ -500,10 +500,10 @@ uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelK
     return out->count;
 }
 
-void Model_RestoreOwn(Model *model, ModelDevice *device, const ModelKeptDevice *kept)
+void Model_RestoreOwn(Model *model, ModelDevice *device, const ModelDbDevice *kept)
 {
     ModelItem *own = &model->deviceItems[Model_IndexOf(model, device) * MODEL_DEVICE_ITEM_MAX];
-    const ModelKeptItem *row;
+    const ModelDbItem *row;
     uint32_t i;
     uint32_t k;
 
@@ -522,7 +522,7 @@ void Model_RestoreOwn(Model *model, ModelDevice *device, const ModelKeptDevice *
             own[i].storedAtS = row->timestampS;
             own[i].changedAtS = row->timestampS;
             own[i].isStoreDue = 0;
-            own[i].isChangedSinceKept = 0;
+            own[i].isChangedSinceSaved = 0;
             model->stats.itemsRestored++;
         }
     }

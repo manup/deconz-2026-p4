@@ -96,9 +96,9 @@ static ModelItem *modelItemNamed(Model *model, const ModelResource *resource, Dc
     return 0;
 }
 
-static DcStr modelKeptConfigGroup(const ModelKeptDevice *kept, const ModelResource *resource)
+static DcStr modelConfigGroupFromDb(const ModelDbDevice *kept, const ModelResource *resource)
 {
-    const ModelKeptSub *sub;
+    const ModelDbSub *sub;
     uint32_t i;
 
     for (i = 0; kept && i < kept->subCount; i++)
@@ -114,7 +114,7 @@ static DcStr modelKeptConfigGroup(const ModelKeptDevice *kept, const ModelResour
 }
 
 void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelResourceSpec *specs,
-                               const ModelKeptDevice *kept, ModelGroupList *first)
+                               const ModelDbDevice *kept, ModelGroupList *first)
 {
     char value[MODEL_GROUP_TEXT_MAX];
     char defaultText[MODEL_GROUP_TEXT_MAX];
@@ -144,7 +144,7 @@ void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelRes
             defaultValue = defaultText;
         }
 
-        from = modelKeptConfigGroup(kept, resource);
+        from = modelConfigGroupFromDb(kept, resource);
 
         if (from.length == 0 && item->isSet && item->type == MODEL_ITEM_STRING)
             from = DC_TEXT_GET(item->text);
@@ -323,7 +323,7 @@ const ModelItemDef *Model_ItemDef(const Model *model, DcAtom name)
 }
 
 int Model_MakeResources(Model *model, ModelDevice *device, const ModelResourceSpec *specs, uint32_t count,
-                        const ModelKeptDevice *kept, uint32_t nowMs, ModelGroupList *first)
+                        const ModelDbDevice *kept, uint32_t nowMs, ModelGroupList *first)
 {
     const ModelResourceSpec *spec;
     ModelResource *resource;

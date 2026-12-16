@@ -94,7 +94,7 @@ static void testModel(void)
     resource.items = s_specs;
     ModelRestIds_Init(&lights, MODEL_REST_ID_LOWEST_FREE);
     ModelRestIds_Init(&sensors, MODEL_REST_ID_AFTER_LARGEST);
-    (void)ModelRestIds_Keep(&lights, TEST_BULB, 0x01, 0, 0, 8, DC_STR("Color light 8"));
+    (void)ModelRestIds_Load(&lights, TEST_BULB, 0x01, 0, 0, 8, DC_STR("Color light 8"));
     Model_RestoreRestIds(&s_model, &lights, &sensors);
     s_device = Model_Add(&s_model, TEST_BULB);
     CHECK(s_device && Model_MakeResources(&s_model, s_device, &resource, 1, 0, 1000, &first) && testNamed("Color light 8"),

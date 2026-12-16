@@ -153,9 +153,9 @@ static void testInit(void)
     testSpec(2, "state/on", "Bool");
     ModelRestIds_Init(&lights, MODEL_REST_ID_LOWEST_FREE);
     ModelRestIds_Init(&sensors, MODEL_REST_ID_AFTER_LARGEST);
-    (void)ModelRestIds_Keep(&sensors, TEST_MOTION, 0x02, 1, 0x0406, 6, DC_STR("Presence 6"));
-    (void)ModelRestIds_Keep(&sensors, TEST_KEYPAD, 0x01, 1, 0x0501, 7, DC_STR("Keypad"));
-    (void)ModelRestIds_Keep(&lights, TEST_PLUG, 0x01, 0, 0, 4, DC_STR("Plug"));
+    (void)ModelRestIds_Load(&sensors, TEST_MOTION, 0x02, 1, 0x0406, 6, DC_STR("Presence 6"));
+    (void)ModelRestIds_Load(&sensors, TEST_KEYPAD, 0x01, 1, 0x0501, 7, DC_STR("Keypad"));
+    (void)ModelRestIds_Load(&lights, TEST_PLUG, 0x01, 0, 0, 4, DC_STR("Plug"));
     Model_RestoreRestIds(&s_model, &lights, &sensors);
     (void)testDevice(TEST_MOTION, "ZHAPresence", 0, 0x02, 0x0406, 0);
     keypad = testDevice(TEST_KEYPAD, "ZHAAncillaryControl", 0, 0x01, 0x0501, 1);

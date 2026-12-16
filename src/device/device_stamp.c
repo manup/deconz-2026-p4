@@ -39,7 +39,7 @@ static void deviceStamp(Devices *devices, ModelItem *item, ModelItemStamp stamp,
         item->changedAtS = wallMs / 1000;
 
     if (result == MODEL_ITEM_CHANGED)
-        item->isChangedSinceKept = 1;
+        item->isChangedSinceSaved = 1;
 
     if (stamp != MODEL_STAMP_HEARD)
         item->isStoreDue = 1;

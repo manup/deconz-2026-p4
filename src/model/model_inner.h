@@ -26,7 +26,7 @@ void ModelInner_SetDefault(ModelItem *item, const ModelValue *value);
 /* Each sub-device's config/group, kept or its spec's default, allocated; the first's groups
    in *first. A group's name is the device's model. */
 void ModelInner_AllocateGroups(Model *model, ModelDevice *device, const ModelResourceSpec *specs,
-                               const ModelKeptDevice *kept, ModelGroupList *first);
+                               const ModelDbDevice *kept, ModelGroupList *first);
 
 /* model_device.c */
 
@@ -38,6 +38,6 @@ void ModelInner_MakeDeviceItems(Model *model, ModelDevice *device);
 /* The kept items' values given back: each non-static item of a row set through the setter
    from its text, as heard at the row's time, and not due to be kept. config/group is
    ModelInner_AllocateGroups'. */
-void ModelRestore_Items(Model *model, ModelDevice *device, const ModelKeptDevice *kept, uint32_t nowMs);
+void ModelRestore_Items(Model *model, ModelDevice *device, const ModelDbDevice *kept, uint32_t nowMs);
 
 #endif /* MODEL_INNER_H */

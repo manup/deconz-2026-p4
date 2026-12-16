@@ -213,7 +213,7 @@ static void modelWriteThrough(Model *model, ModelDevice *device)
             to->isRestored = from->isRestored;
             to->changedAtS = from->changedAtS;
             to->isStoreDue = 1;
-            to->isChangedSinceKept = 1;
+            to->isChangedSinceSaved = 1;
         }
     }
 }

@@ -2677,7 +2677,7 @@ static const char *const s_matchDdfs[] = {
 
 static void testMatchExpr(void)
 {
-    ModelKeptDevice kept;
+    ModelDbDevice kept;
     const DdfDevice *ddf;
     const ModelDevice *device;
     uint32_t first;
@@ -2836,7 +2836,7 @@ static void testAnswerZoneType(uint32_t i, const NetDataRequest *asked, int isSu
 /* What a matchexpr reads is read in the interview, before the match. */
 static void testReadBeforeMatch(void)
 {
-    static ModelKeptDevice kept;
+    static ModelDbDevice kept;
     DdfCompileReport report;
     const NetDataRequest *asked;
     const DdfDevice *ddf;
@@ -2885,7 +2885,8 @@ static void testReadBeforeMatch(void)
           Device_StateOf(&s_test.devices, device)->ddf.chosen == first + 1 && device->zoneType == 0x0028 && device->zoneTypeEndpoint == 0x01 &&
           s_test.model.stats.matchReadsValued == 1,
           "answered 0x0028, the smoke alarm's DDF is chosen, not the generic one");
-    CHECK(device && Model_Keep(&s_test.model, device, &kept) && kept.zoneType == 0x0028 && kept.zoneTypeEndpoint == 0x01,
+    CHECK(device && Model_ToDbDevice(&s_test.model, device, &kept) && kept.zoneType == 0x0028 &&
+              kept.zoneTypeEndpoint == 0x01,
           "the zone type read is kept with its endpoint");
 
     testInterviewWith(3, "M", "X7", s_basicIas, sizeof(s_basicIas));
@@ -3086,22 +3087,22 @@ static ModelDevice *testMutable(uint32_t i)
     return &s_test.model.devices[testDevice(i) - s_test.model.devices];
 }
 
-static void testKeptRow(ModelKeptItem *row, const char *name, const char *value, int64_t timestampS)
+static void testKeptRow(ModelDbItem *row, const char *name, const char *value, int64_t timestampS)
 {
     Dc_memset(row, 0, sizeof(*row));
     row->endpoint = 0x01;
     row->timestampS = timestampS;
-    (void)DC_TEXT_SET(row->name, DcStr_Bounded(name, MODEL_KEEP_ITEM_NAME_MAX));
-    (void)DC_TEXT_SET(row->value, DcStr_Bounded(value, MODEL_KEEP_ITEM_VALUE_MAX));
+    (void)DC_TEXT_SET(row->name, DcStr_Bounded(name, MODEL_DB_ITEM_NAME_MAX));
+    (void)DC_TEXT_SET(row->value, DcStr_Bounded(value, MODEL_DB_ITEM_VALUE_MAX));
 }
 
 /* Items kept in resource_items, as deCONZ v2 keeps them: read back at the start as heard at
    their row's time, written when they change, a state/ item once its store delay passed. */
 static void testItemsKept(void)
 {
-    static ModelKeptDevice kept;
-    static ModelKeptItem rows[2];
-    static ModelKeptItems out;
+    static ModelDbDevice kept;
+    static ModelDbItem rows[2];
+    static ModelDbItems out;
     DdfCompileReport report;
     const DdfDevice *ddf = 0;
     const ModelDevice *device;
@@ -3183,9 +3184,9 @@ static void testKeepRules(void)
     (void)DcAtoms_Add(Harness_Atoms(), DC_STR("state/presence"), &name);
     ModelItem_Define(&def, name, "Bool");
     ModelItem_Init(&item, &def);
-    CHECK(Model_IsKeptType(&s_test.model, &item), "a Bool whose file says nothing is kept, whatever its name");
+    CHECK(Model_HasOwnRow(&s_test.model, &item), "a Bool whose file says nothing is kept, whatever its name");
     def.isNotKept = 1;
-    CHECK(!Model_IsKeptType(&s_test.model, &item), "one whose file says keep false is not");
+    CHECK(!Model_HasOwnRow(&s_test.model, &item), "one whose file says keep false is not");
 
     (void)DcAtoms_Add(Harness_Atoms(), DC_STR("attr/mode"), &name);
     ModelItem_Define(&def, name, "UInt32");
@@ -3193,9 +3194,9 @@ static void testKeepRules(void)
     def.keepExcept[0] = 1;
     ModelItem_Init(&item, &def);
     item.number = 1;
-    CHECK(!Model_IsKeptType(&s_test.model, &item), "one at a value its keep.except names is not");
+    CHECK(!Model_HasOwnRow(&s_test.model, &item), "one at a value its keep.except names is not");
     item.number = 2;
-    CHECK(Model_IsKeptType(&s_test.model, &item), "at another it is");
+    CHECK(Model_HasOwnRow(&s_test.model, &item), "at another it is");
 }
 
 /* Resources made from specs alone, as the device layer gives them: a default as text of a
@@ -3332,7 +3333,7 @@ static int testMotionDdfs(void)
 }
 
 /* device i of model kept, its sub-device's state/vibration "true" in a row ageS old */
-static void testKeptMotion(ModelKeptDevice *kept, ModelKeptItem *row, uint32_t i, int64_t ageS)
+static void testKeptMotion(ModelDbDevice *kept, ModelDbItem *row, uint32_t i, int64_t ageS)
 {
     Dc_memset(kept, 0, sizeof(*kept));
     kept->ieee = testIeee(i);
@@ -3360,8 +3361,8 @@ static void testKeptMotion(ModelKeptDevice *kept, ModelKeptItem *row, uint32_t i
    from zll.db a duration after it was given back, whatever its row's time. */
 static void testDurationReset(void)
 {
-    static ModelKeptDevice kept[2];
-    static ModelKeptItem rows[2];
+    static ModelDbDevice kept[2];
+    static ModelDbItem rows[2];
     const ModelItem *presence;
     const ModelItem *vibration;
     const ModelItem *lastupdated;
@@ -3882,7 +3883,7 @@ static void testRestIds(void)
 
     ModelRestIds_Init(&kept, MODEL_REST_ID_LOWEST_FREE);
     ModelRestIds_Use(&kept, 1);
-    CHECK(ModelRestIds_Keep(&kept, testIeee(0), 0x01, 0, 0, 7, DC_STR("Desk")), "a row kept");
+    CHECK(ModelRestIds_Load(&kept, testIeee(0), 0x01, 0, 0, 7, DC_STR("Desk")), "a row kept");
     ModelRestIds_Init(&sensors, MODEL_REST_ID_AFTER_LARGEST);
     ModelRestIds_Use(&sensors, 4);
     ModelRestIds_Use(&sensors, 1000);

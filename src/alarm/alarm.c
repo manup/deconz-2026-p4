@@ -237,15 +237,15 @@ void Alarm_Start(AlarmSystem *alarm, AlarmStart start, uint32_t nowMs)
 
     alarm->phaseAtMs = nowMs;
     alarm->isStarted = 1;
-    alarm->isUnkept = start == ALARM_START_UNKEPT;
+    alarm->hasNoDb = start == ALARM_START_NO_DB;
     alarmTakeDelays(alarm);
 
-    if (start == ALARM_START_KEPT)
+    if (start == ALARM_START_FROM_DB)
         return;
 
     (void)DC_TEXT_SET(alarm->name, DC_STR("default"));
 
-    if (start == ALARM_START_UNKEPT)
+    if (start == ALARM_START_NO_DB)
         return;
 
     alarm->isRowDue = 1;
@@ -450,7 +450,7 @@ int Alarm_RemoveDevice(AlarmSystem *alarm, uint64_t ieee)
     if (!device)
         return 0;
 
-    if (alarm->isUnkept)
+    if (alarm->hasNoDb)
     {
         Dc_memset(device, 0, sizeof(*device));
         return 1;
@@ -655,7 +655,7 @@ int Alarm_NextRow(const AlarmSystem *alarm, AlarmRow *out)
 
     Dc_memset(out, 0, sizeof(*out));
 
-    if (alarm->isUnkept)
+    if (alarm->hasNoDb)
         return 0;
 
     if (alarm->isRowDue)

@@ -136,9 +136,9 @@ typedef enum AlarmRefusal
 /* How a system begins. */
 typedef enum AlarmStart
 {
-    ALARM_START_KEPT = 0,                   /* of its rows taken back */
+    ALARM_START_FROM_DB = 0,                /* of its rows taken back */
     ALARM_START_NEW = 1,                    /* of no rows: made as deCONZ v2 makes system 1, its rows due */
-    ALARM_START_UNKEPT = 2                  /* nothing kept in this run: made so, no row ever due */
+    ALARM_START_NO_DB = 2                   /* nothing kept in this run: made so, no row ever due */
 } AlarmStart;
 
 typedef struct AlarmStats
@@ -157,7 +157,7 @@ typedef struct AlarmSystem
     uint8_t secondsRemaining;               /* in the delays */
     uint8_t hasCode;                        /* deCONZ v2's config/configured: a code is kept */
     uint8_t isStarted;
-    uint8_t isUnkept;                       /* no row is written in this run */
+    uint8_t hasNoDb;                        /* no row is written in this run */
     uint8_t exitS;                          /* with entryS and triggerS, the mode's delays when it was set */
     uint8_t entryS;
     uint8_t triggerS;

@@ -15,14 +15,14 @@ from figure import MX, S2, S3, S4  # noqa: E402
 W = 940
 BH = 50
 L0, L1 = 40, 380            # net's column
-K0, K1 = 400, 584           # the keeper's column
+K0, K1 = 400, 584           # the db sync's column
 R0, R1 = 640, 900           # the store's column
 
 PATHS = ['src/net/net_actor.c', 'src/net/net.c', 'src/net/net_flow.c', 'src/net/net_channel.c', 'src/net/net_permit.c',
-         'src/net/net_keeper.c', 'src/net/net_save.c', 'src/net/net_state_db.c', 'src/net/net_rcp.c',
+         'src/net/net_db_sync.c', 'src/net/net_save.c', 'src/net/net_state_db.c', 'src/net/net_rcp.c',
          'src/net/net_msg.h', 'src/store/store.h', 'src/runtime/lifecycle.h', 'src/core/core_actor.c',
          'src/app/app_setup.c', 'vendor/phoscon_zbstack/src/stack/zb_stack.h']
-SYMBOLS = ['NetActor_Init', 'Net_Turn', 'NetKeeper_Tick', 'NetSave_IsDue', 'NetRcp_Find',
+SYMBOLS = ['NetActor_Init', 'Net_Turn', 'NetDbSync_Tick', 'NetSave_IsDue', 'NetRcp_Find',
            'Store_Submit', 'Lifecycle_Report', 'NET_M_DATA_REQUEST']
 
 
@@ -78,7 +78,7 @@ def build():
     f.block(L0 + 2 * S3 + iw, iy, iw, 48, 'net_channel', 'picks a new channel')
     f.block(L0 + S3, iy + 48 + S3, L1 - L0 - 2 * S3, 48, 'net_permit', 'when the routers are told to permit joining')
 
-    f.block(K0, yB, K1 - K0, BH, 'net_keeper', 'loads it, saves it when due')
+    f.block(K0, yB, K1 - K0, BH, 'net_db_sync', 'loads it, saves it when due')
 
     vlink(f, 200, yA + BH, yB, 'calls · events')
     vlink(f, 430, yA + BH, yB, 'load · tick · last save')

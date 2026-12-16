@@ -56,7 +56,7 @@ As `layers-plan.md` §1 lays it out:
   deadline (`layers-plan.md`, `core`).
 - **REST** holds the routes `rest_rules.c` and `rest_schedules.c`: validation and the
   objects, the rule or schedule given to its behaviour.
-- **`keep`** reads and writes `rules` and `schedules` as deCONZ v2's columns, its values
+- **`db`** reads and writes `rules` and `schedules` as deCONZ v2's columns, its values
   bound, never spliced into the SQL as deCONZ v2's are.
 - **Local time** is the platform's (`pl_posix.c`, `DcTime_OffsetAt` across a change),
   `config/localtime` and `config/timezone` the gateway's.
@@ -115,7 +115,7 @@ runner kept for every other address until its write is mapped.
 ## 5. Steps
 
 Each with its suites, green in the three builds, and its rows in `http-parity.md` and
-`keep-parity.md`.
+`db-parity.md`.
 
 1. **The model's part**: an item's previous value with its set event, the time of its last
    set; deCONZ v2's `config/localtime` and `config/timezone` (`unit.model`). *Built 2026-11-27*:
@@ -136,7 +136,7 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    `unit.rest_schedules`, `sim.model` a timer that switches a plug). *Built 2026-11-27*,
    before step 1 and step 2, which schedules do not need, its command first run through the
    REST API's routes, now through `api_write` (step 2). The `schedule` module (`src/schedule/schedule.h`) beside
-   `group`; `unit.schedule`, `unit.model_keep`, `integration.rest_actor` a timer that sets a
+   `group`; `unit.schedule`, `unit.model_db`, `integration.rest_actor` a timer that sets a
    CLIP flag. On the bench (1c2a67b): two timers on bulb 5, bri 200 after 5 s and 254 after
    12 s, each run at its time and deleted after, as `autodelete` asks.
    A call's answers are written by `rest_schedules.c` (`unit.rest_schedules`) from the
@@ -147,7 +147,7 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    `sim.model` a RODRET's `buttonevent` switching a light). *Built 2026-11-27*, the actions
    run through the REST actor's routes as a schedule's command is (step 3), after the event,
    never within it. The `rule` module (`src/rule/rule.h`) beside `schedule`; the owner column,
-   which holds a key, never read; `unit.rule`, `unit.model_keep`, `integration.rest_actor` a
+   which holds a key, never read; `unit.rule`, `unit.model_db`, `integration.rest_actor` a
    rule that sets one CLIP flag when another turns true. A call's body is read and answered by
    `rest_rules.c` (`unit.rest_rules`), the rule taking a typed `RuleInput`, its conditions and
    actions checked by `rule` (2026-11-28). On the bench (d7398eb): a rule on

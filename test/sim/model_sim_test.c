@@ -32,7 +32,7 @@
 #include "dev_ledvance_plug.h"
 #include "dev_ikea_rodret.h"
 #include "dev_heimgard_lock.h"
-#include "model_keep.h"
+#include "model_db.h"
 #include "zdp_spec.h"
 #include "dc_mem.h"
 #include "harness_atoms.h"
@@ -1022,7 +1022,7 @@ static void testConfiguredByDefaultResponse(void)
 static uint64_t s_wallMs;             /* the wall clock a new run's model is given; 0: none */
 
 /* The model of a run started anew, as p4 starts: the kept devices first, then the network's state. */
-static void testNewRun(const ModelKeptDevice *kept, uint32_t count)
+static void testNewRun(const ModelDbDevice *kept, uint32_t count)
 {
     ModelSink sink;
     DeviceSink deviceSink;
@@ -1047,21 +1047,21 @@ static void testNewRun(const ModelKeptDevice *kept, uint32_t count)
 }
 
 /* The bound plug kept in deCONZ v2's tables, through SQL as the store writes and reads them. */
-static void testKeepPlug(ModelKeptDevice *out)
+static void testKeepPlug(ModelDbDevice *out)
 {
-    static ModelKept kept;
+    static ModelDbLoaded kept;
     const ModelDevice *device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
-    ModelKeptDevice written;
+    ModelDbDevice written;
     SqlDb *db = 0;
 
     Dc_memset(out, 0, sizeof(*out));
-    CHECK(device && Model_Keep(&s_test.model, device, &written) && written.subCount == 3,
+    CHECK(device && Model_ToDbDevice(&s_test.model, device, &written) && written.subCount == 3,
           "the interviewed plug is to be kept with its three sub-devices");
     written.isPinned = 1;               /* put on the map by its user */
     written.pinX = -240;
     written.pinY = 75;
-    CHECK(Sql_Init() == DC_OK && Sql_Open(":memory:", &db) == DC_OK && ModelKeep_Write(db, &written) == DC_OK &&
-          ModelKeep_Read(db, &kept) == DC_OK && kept.count == 1, "written to deCONZ v2's tables and read back");
+    CHECK(Sql_Init() == DC_OK && Sql_Open(":memory:", &db) == DC_OK && ModelDb_Write(db, &written) == DC_OK &&
+          ModelDb_Read(db, &kept) == DC_OK && kept.count == 1, "written to deCONZ v2's tables and read back");
 
     if (db)
         Sql_Close(db);
@@ -1074,7 +1074,7 @@ static void testKeepPlug(ModelKeptDevice *out)
    the first round, every report read back, finding them as the last run left them. */
 static void testKeptPlugRestarts(void)
 {
-    ModelKeptDevice kept;
+    ModelDbDevice kept;
     const ModelDevice *device;
     uint32_t configureFrames;
 
@@ -1093,7 +1093,7 @@ static void testKeptPlugRestarts(void)
           testModelEventOf(MODEL_EVENT_RESTORED, TEST_PLUG_IEEE) != 0,
           "the new run knows the plug before it is heard: matched, its three sub-devices made");
     CHECK(device && device->isPinned && device->pinX == -240 && device->pinY == 75 &&
-              Model_Keep(&s_test.model, device, &kept) && kept.isPinned && kept.pinX == -240 && kept.pinY == 75,
+              Model_ToDbDevice(&s_test.model, device, &kept) && kept.isPinned && kept.pinX == -240 && kept.pinY == 75,
           "in its place on the map, kept so again");
     testRunUntil(DEVICE_EVENT_BINDINGS_CHECKED, TEST_PLUG_IEEE, TEST_BIND_WITHIN_MS);
     CHECK(s_test.requestsSent == 0 && s_test.model.stats.bindingRoundsDone == 1 && device && Device_StateOf(&s_test.devices, device)->bind.round == 1,
@@ -1123,7 +1123,7 @@ static const ModelItem *testItemOf(const ModelDevice *device, const char *name)
 static void testKeptPlugRead(void)
 {
     static const uint8_t toggle[] = { 0x11, 0x16, 0x02 };
-    ModelKeptDevice kept;
+    ModelDbDevice kept;
     const ModelDevice *device;
     const ModelItem *voltage;
     const ModelItem *divisor;
@@ -1182,9 +1182,9 @@ static void testKeptPlugRead(void)
    start, and reads none of them before its refresh interval, as deCONZ v2's tick does. */
 static void testKeptPlugItems(void)
 {
-    static ModelKept kept;
-    static ModelKeptItems items;
-    ModelKeptDevice written;
+    static ModelDbLoaded kept;
+    static ModelDbItems items;
+    ModelDbDevice written;
     const ModelDevice *device;
     const ModelItem *voltage;
     uint32_t stored = 0;
@@ -1204,9 +1204,9 @@ static void testKeptPlugItems(void)
     if (device)
         stored = Model_StoreItems(&s_test.model, &s_test.model.devices[device - s_test.model.devices], 1, &items);
 
-    CHECK(device && Model_Keep(&s_test.model, device, &written) && stored > 0 && Sql_Init() == DC_OK &&
-          Sql_Open(":memory:", &db) == DC_OK && ModelKeep_Write(db, &written) == DC_OK &&
-          ModelKeep_WriteItems(db, &items) == DC_OK && ModelKeep_Read(db, &kept) == DC_OK && kept.count == 1 &&
+    CHECK(device && Model_ToDbDevice(&s_test.model, device, &written) && stored > 0 && Sql_Init() == DC_OK &&
+          Sql_Open(":memory:", &db) == DC_OK && ModelDb_Write(db, &written) == DC_OK &&
+          ModelDb_WriteItems(db, &items) == DC_OK && ModelDb_Read(db, &kept) == DC_OK && kept.count == 1 &&
           kept.devices[0].itemCount == stored, "kept with its items, each a row, and read back");
 
     if (db)
@@ -1241,7 +1241,7 @@ static void testPolledBy(uint16_t address)
    until it is heard, or polls. */
 static void testKeptDevicesThatAreGone(void)
 {
-    ModelKeptDevice kept[8];
+    ModelDbDevice kept[8];
     const ModelDevice *device;
     const ModelDevice *sleeper;
     uint32_t i;
@@ -1334,7 +1334,7 @@ static void testHeardFromSleeper(uint16_t address)
    the new run asks it once the network is up, receiver on; a kept sleeper without them waits. */
 static void testKeptWithoutNames(void)
 {
-    ModelKeptDevice kept[2];
+    ModelDbDevice kept[2];
     const ModelDevice *device;
     const ModelDevice *sleeper;
 
@@ -1417,7 +1417,7 @@ static const ModelItem *testConfigGroup(const ModelDevice *device)
 }
 
 /* A Xiaomi sensor kept from an earlier run: a sleepy end device of three endpoints, Basic on the first. */
-static void testKeepLumi(ModelKeptDevice *kept, uint64_t ieee, uint16_t address, const char *model)
+static void testKeepLumi(ModelDbDevice *kept, uint64_t ieee, uint16_t address, const char *model)
 {
     static const uint16_t clusters[3] = { 0x0402, 0x0405, 0x0403 };
     uint32_t i;
@@ -1444,7 +1444,7 @@ static void testKeepLumi(ModelKeptDevice *kept, uint64_t ieee, uint16_t address,
 
     kept->simple[0].inputClusters[0] = 0x0000;
     (void)DC_TEXT_SET(kept->manufacturer, DC_STR("LUMI"));
-    (void)DC_TEXT_SET(kept->model, DcStr_Bounded(model, MODEL_KEEP_NAME_MAX));
+    (void)DC_TEXT_SET(kept->model, DcStr_Bounded(model, MODEL_DB_NAME_MAX));
 }
 
 /* A ZCL frame from address's endpoint, as the network gives it, straight to the model. */
@@ -1491,7 +1491,7 @@ static void testXiaomiSpecialReports(void)
     static const uint8_t write[] = { 0x18, 0x02, 0x02, 0x01, 0xff, 0x42, 0x04, 0x01, 0x21, 0xd1, 0x0b };
     /* 0x00f7, an octet string, on Lumi's own cluster with LUMI's code: 2790 mV */
     static const uint8_t lumiReport[] = { 0x1c, 0x5f, 0x11, 0x03, 0x0a, 0xf7, 0x00, 0x41, 0x04, 0x01, 0x21, 0xe6, 0x0a };
-    ModelKeptDevice kept[2];
+    ModelDbDevice kept[2];
     const ModelDevice *ht;
     const ModelDevice *weather;
     uint32_t runs;
@@ -1563,8 +1563,8 @@ static void testDimmerBoundToGroup(void)
    config/group whose group is gone has it made again at its id. */
 static void testDimmerGroupKept(void)
 {
-    static ModelKept kept;
-    ModelKeptDevice written;
+    static ModelDbLoaded kept;
+    ModelDbDevice written;
     const ModelDevice *device;
     const TestEvent *unbound;
     const ModelItem *configGroup;
@@ -1576,10 +1576,10 @@ static void testDimmerGroupKept(void)
     testRunUntil(DEVICE_EVENT_BINDINGS_CHECKED, TEST_DIMMER_IEEE,
                  TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS + TEST_BIND_WITHIN_MS);
     device = Model_DeviceOf(&s_test.model, TEST_DIMMER_IEEE);
-    CHECK(device && Model_Keep(&s_test.model, device, &written) && written.groupCount == 1 &&
+    CHECK(device && Model_ToDbDevice(&s_test.model, device, &written) && written.groupCount == 1 &&
           strcmp(DC_TEXT_GET(written.subs[0].configGroup).text, "20000") == 0, "the dimmer is kept with its config/group and its group");
-    CHECK(Sql_Init() == DC_OK && Sql_Open(":memory:", &db) == DC_OK && ModelKeep_Write(db, &written) == DC_OK &&
-          ModelKeep_Read(db, &kept) == DC_OK && kept.count == 1 && kept.groupCount == 1,
+    CHECK(Sql_Init() == DC_OK && Sql_Open(":memory:", &db) == DC_OK && ModelDb_Write(db, &written) == DC_OK &&
+          ModelDb_Read(db, &kept) == DC_OK && kept.count == 1 && kept.groupCount == 1,
           "through deCONZ v2's tables");
     testBindDimmerToGroup(TEST_OTHER_GROUP);
     made = s_test.model.stats.bindingsMade;
@@ -1632,7 +1632,7 @@ static void testLearn(uint64_t ieee, uint16_t networkAddress)
 static void testUnknownDeviceRemoved(void)
 {
     static const uint64_t s_child = TEST_CHILD_IEEE;
-    ModelKeptDevice kept;
+    ModelDbDevice kept;
     const TestEvent *unbound;
     NetLeft left;
     uint32_t removed;
@@ -1833,7 +1833,7 @@ static void testFrameOf(uint16_t cluster, const uint8_t *asdu, uint32_t length)
 }
 
 /* How many of the rows are of name, with value. */
-static uint32_t testKeptIs(const ModelKeptItems *items, const char *name, const char *value)
+static uint32_t testKeptIs(const ModelDbItems *items, const char *name, const char *value)
 {
     uint32_t count = 0;
     uint32_t i;
@@ -1849,7 +1849,7 @@ static uint32_t testKeptIs(const ModelKeptItems *items, const char *name, const 
 }
 
 /* The device's own rows of name and value one save writes. */
-static uint32_t testOwnIs(const ModelKeptItems *items, const char *name, const char *value)
+static uint32_t testOwnIs(const ModelDbItems *items, const char *name, const char *value)
 {
     uint32_t count = 0;
     uint32_t i;
@@ -1879,7 +1879,7 @@ static void testPlugStamped(void)
     static const uint8_t voltage[] = { 0x18, 0x50, 0x0a, 0x05, 0x05, 0x21, 0xe6, 0x00 };
     static const uint8_t on[] = { 0x18, 0x51, 0x0a, 0x00, 0x00, 0x10, 0x01 };
     static char json[16384];
-    static ModelKeptItems items;
+    static ModelDbItems items;
     const int64_t wallMs = 1794800000000LL;
     const ModelDevice *device;
     const ModelItem *seen;
@@ -2333,7 +2333,7 @@ static void testPlugCommanded(void)
     static const uint8_t stale[] = { 0x18, 0x40, 0x0a, 0x00, 0x00, 0x10, 0x01 };
     DeviceCommandIn commands[2];
     DeviceTarget param;
-    ModelKeptDevice kept;
+    ModelDbDevice kept;
     const ModelDevice *device;
     const DeviceRequest *handled;
     DevAttribute *onOff;
@@ -2457,7 +2457,7 @@ static void testQuietDeviceFails(void)
 
 /* An SNZB-03 kept as deCONZ v2 keeps one: an end device on endpoint 1 serving Basic and, when
    isIas, IAS Zone; its zone type as zcl_values gives it, 0 for none. */
-static void testKeepSnzb03(ModelKeptDevice *kept, uint64_t ieee, int isIas, uint16_t zoneType)
+static void testKeepSnzb03(ModelDbDevice *kept, uint64_t ieee, int isIas, uint16_t zoneType)
 {
     memset(kept, 0, sizeof(*kept));
     kept->ieee = ieee;
@@ -2497,7 +2497,7 @@ static const char *testChosen(uint64_t ieee)
    item, which deCONZ v2 has when it serves IAS Zone or a zone type is kept, 0 until one is. */
 static void testMatchedByZoneType(void)
 {
-    ModelKeptDevice kept[4];
+    ModelDbDevice kept[4];
     const ModelDevice *device;
     DdfMatch match;
 
@@ -2636,7 +2636,7 @@ static void testLockCommanded(void)
 
 /* Nedis' motion sensor kept, a sleeper of IAS Zone on endpoint 1; its state/presence kept true
    in a row of a minute ago when isKeptTrue */
-static void testKeepMotion(ModelKeptDevice *kept, ModelKeptItem *row, int isKeptTrue)
+static void testKeepMotion(ModelDbDevice *kept, ModelDbItem *row, int isKeptTrue)
 {
     memset(kept, 0, sizeof(*kept));
     kept->ieee = TEST_MOTION_IEEE;
@@ -2701,8 +2701,8 @@ static ModelItemResult testClientSets(uint64_t ieee, uint32_t resource, const ch
    is not read back, its item file keeping none, so nothing is left to set back after a restart. */
 static void testPresenceBackToFalse(void)
 {
-    static ModelKeptDevice kept;
-    static ModelKeptItem row;
+    static ModelDbDevice kept;
+    static ModelDbItem row;
     const ModelDevice *device;
     const ModelItem *presence;
     const ModelItem *lastupdated;
@@ -2753,7 +2753,7 @@ static void testOffsetMovesAtOnce(void)
                                       0x01, 0x21, 0x22, 0x0b, 0x04, 0x21, 0xa8, 0x13, 0x05, 0x21, 0x08, 0x00,
                                       0x06, 0x24, 0x01, 0x00, 0x00, 0x00, 0x00, 0x64, 0x29, 0x02, 0x08,
                                       0x65, 0x21, 0x3f, 0x1a, 0x0a, 0x21, 0x00, 0x00 };
-    ModelKeptDevice kept;
+    ModelDbDevice kept;
     const ModelDevice *weather;
     uint32_t changed;
 

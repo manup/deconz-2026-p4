@@ -4,7 +4,7 @@
 
 The network module runs p4's Zigbee network and keeps it between runs. It knows nothing about devices; that is the model's job.
 
-![The network's own thread is a band in the middle, the store's thread a band beside it, the supervisor and the model above, the RCP below. Highlighted in the middle of the network's thread is net, which knows no thread, clock or actor; net_actor sits between it and the rest of the process, turning the supervisor's start and stop and the model's messages into calls on net, and net's events back into messages. net reaches the RCP through phoscon_zbstack's stack over a serial port. net_keeper keeps the network by handing jobs to the store, whose thread writes it to zll.db, a file deCONZ v2 also uses.](../images/net-overview.png)
+![The network's own thread is a band in the middle, the store's thread a band beside it, the supervisor and the model above, the RCP below. Highlighted in the middle of the network's thread is net, which knows no thread, clock or actor; net_actor sits between it and the rest of the process, turning the supervisor's start and stop and the model's messages into calls on net, and net's events back into messages. net reaches the RCP through phoscon_zbstack's stack over a serial port. net_db_sync keeps the network by handing jobs to the store, whose thread writes it to zll.db, a file deCONZ v2 also uses.](../images/net-overview.png)
 
 net has no thread or clock of its own, so a simulation can run it on one thread next to simulated devices. The parts around it deal with threads, messages and the database.
 
@@ -12,7 +12,7 @@ net has no thread or clock of its own, so a simulation can run it on one thread 
 
 **net** runs one coordinator network on top of the stack. It has its own types for everything it hands out, so the rest of p4 never sees a stack type.
 
-**net_keeper** loads the kept network at start and has it saved while it runs. The store's thread does the writing. A change to the network itself, such as a new key or a new child, is saved within a second. Everything else waits a long while, so a small SD card isn't written every second.
+**net_db_sync** loads the kept network at start and has it saved while it runs. The store's thread does the writing. A change to the network itself, such as a new key or a new child, is saved within a second. Everything else waits a long while, so a small SD card isn't written every second.
 
 **net_channel** picks a new network's channel from the stack's energy scan.
 
@@ -72,13 +72,13 @@ net tells the model how long joining stays open as the network comes up and each
 
 ### When the network is written
 
-net_keeper doesn't write the network each time it changes. When it writes depends on what changed.
+net_db_sync doesn't write the network each time it changes. When it writes depends on what changed.
 
 ![A timeline in lanes, not to scale, time running to the right. The top lane ticks once a second: the network is captured. Below, a device joins; then the outgoing counters' run since the last write, a sawtooth under a dashed margin of a quarter of the stack's counter bank; then the frame-counter windows and sequence numbers, which change all the time. The bottom lane has four highlighted writes: when the network comes up, at the next capture after the device joins, when a counter reaches the margin, and ten minutes after the last write while only the rest changed.](../images/net-save.png)
 
 A restore moves every outgoing counter forward by the stack's counter bank. So a counter must be written before it runs that far, or devices would see counters that were already used. The ten minutes keep a small SD card from being written every second.
 
-While saves fail, as when another program holds zll.db, nothing written keeps up with the counters. So at every start net_keeper first moves each network key's counter on by 8192 of its own, before the bank: some two hours of a network that sends 65 frames a minute. A link key's counter, moved only by joins, gets the bank alone. A save that fails is logged once, with the store's status, and once more when one is written again. If a network key's counter passes what a restart would come back to, the jump and the bank past what was written, the log says so once until a save is written: a restart would send counters already sent. net_keeper looks once the run's first save is answered or has been out 10 seconds, since until then the run sends from just that point. A kept network whose counter has no room left for the jump fails its start; its network key must be switched.
+While saves fail, as when another program holds zll.db, nothing written keeps up with the counters. So at every start net_db_sync first moves each network key's counter on by 8192 of its own, before the bank: some two hours of a network that sends 65 frames a minute. A link key's counter, moved only by joins, gets the bank alone. A save that fails is logged once, with the store's status, and once more when one is written again. If a network key's counter passes what a restart would come back to, the jump and the bank past what was written, the log says so once until a save is written: a restart would send counters already sent. net_db_sync looks once the run's first save is answered or has been out 10 seconds, since until then the run sends from just that point. A kept network whose counter has no room left for the jump fails its start; its network key must be switched.
 
 ### Finding the RCP
 
@@ -88,7 +88,7 @@ When no device is named, net_rcp asks each USB serial device whether it is a Con
 
 ## Rules
 
-- Only the network's thread touches net. The store's thread sees only the buffer net_keeper lends it, and net_keeper leaves that buffer alone until the job is answered.
+- Only the network's thread touches net. The store's thread sees only the buffer net_db_sync lends it, and net_db_sync leaves that buffer alone until the job is answered.
 - net_actor draws the link-key seed and keeps it with the network. A seed the stack drew couldn't be read back, and every Zigbee 3.0 device's link key would break at the next run.
 - The net_* tables in zll.db keep their layout and are never migrated, so a network an earlier build kept still comes back.
 - Nothing logs a key.

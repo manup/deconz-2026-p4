@@ -98,7 +98,7 @@ typedef struct RestDevicesPosition
     int32_t y;
 } RestDevicesPosition;
 
-/* A PUT of …/position read: {"x", "y"}, whole numbers within MODEL_KEEP_PIN_MAX, pins
+/* A PUT of …/position read: {"x", "y"}, whole numbers within MODEL_DB_PIN_MAX, pins
    it there, {"pinned": true} beside them too; {"pinned": false} lets it go. 1 and *out,
    else 0 and *fault: the member at fault, "pinned", "x" or "y"; "" for an object that
    holds none of them; 0 for a body that is no JSON object. */

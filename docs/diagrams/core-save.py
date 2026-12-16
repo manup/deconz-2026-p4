@@ -16,16 +16,16 @@ from figure import MX, S2, S3, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/core/core_actor.c', 'src/store/store.h', 'src/model/model_keep.h']
-SYMBOLS = ['Store_Submit', 'STORE_M_JOB_DONE', 'MODEL_KEEP_ITEMS_WRITE_MAX', 'Device_Keep', 'Model_StoreItems']
+PATHS = ['src/core/core_actor.c', 'src/store/store.h', 'src/model/model_db.h']
+SYMBOLS = ['Store_Submit', 'STORE_M_JOB_DONE', 'MODEL_DB_ITEMS_WRITE_MAX', 'Device_ToDbDevice', 'Model_StoreItems']
 
 
 def itemsPerSave():
-    """The items one save writes at most, read from model_keep.h."""
-    with open(os.path.join(figure.ROOT, 'src/model/model_keep.h')) as f:
-        m = re.search(r'#define MODEL_KEEP_ITEMS_WRITE_MAX (\d+)', f.read())
+    """The items one save writes at most, read from model_db.h."""
+    with open(os.path.join(figure.ROOT, 'src/model/model_db.h')) as f:
+        m = re.search(r'#define MODEL_DB_ITEMS_WRITE_MAX (\d+)', f.read())
     if not m:
-        raise SystemExit('core-save: MODEL_KEEP_ITEMS_WRITE_MAX is no longer a number')
+        raise SystemExit('core-save: MODEL_DB_ITEMS_WRITE_MAX is no longer a number')
     return int(m.group(1))
 
 
