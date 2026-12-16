@@ -3088,6 +3088,15 @@ static ModelDevice *testMutable(uint32_t i)
     return &s_test.model.devices[testDevice(i) - s_test.model.devices];
 }
 
+static uint32_t testStoreItems(uint32_t i, int isFlush, ModelDbItems *out)
+{
+    ModelItemsDue due;
+    uint32_t count = Model_CopyItemsDue(&s_test.model, testMutable(i), isFlush, out, &due);
+
+    Model_ItemsStored(&s_test.model, out, &due);
+    return count;
+}
+
 static void testKeptRow(ModelDbItem *row, const char *name, const char *value, int64_t timestampS)
 {
     Dc_memset(row, 0, sizeof(*row));
@@ -3104,6 +3113,7 @@ static void testItemsKept(void)
     static ModelDbDevice kept;
     static ModelDbItem rows[2];
     static ModelDbItems out;
+    ModelItemsDue due;
     DdfCompileReport report;
     const DdfDevice *ddf = 0;
     const ModelDevice *device;
@@ -3146,12 +3156,14 @@ static void testItemsKept(void)
           "restored, each item has its kept value, given through the setter from its text");
     CHECK(on && on->isHeard && on->isRestored && on->heardAtMs == s_test.nowMs - 100000u && on->heardCount == 0,
           "heard at its row's time, as deCONZ v2's lastSet, though not in this run");
-    CHECK(device && Model_StoreItems(&s_test.model, testMutable(0), 0, &out) == 0, "a restored item is not due to be kept");
+    CHECK(device && testStoreItems(0, 0, &out) == 0, "a restored item is not due to be kept");
 
     testReport(0, 0);
     CHECK(on && !on->isRestored && on->number == 0 && on->isStoreDue && config->isStoreDue,
           "a report changes both: each due");
-    CHECK(Model_StoreItems(&s_test.model, testMutable(0), 0, &out) == 1 &&
+    CHECK(Model_CopyItemsDue(&s_test.model, testMutable(0), 0, &out, &due) == 1 && config->isStoreDue,
+          "copied for a save the store has not taken: still due");
+    CHECK(testStoreItems(0, 0, &out) == 1 &&
           Dc_streq(DC_TEXT_GET(out.items[0].name).text, "config/on") &&
           Dc_streq(DC_TEXT_GET(out.items[0].value).text, "false") && out.items[0].timestampS == TEST_WALL_S &&
           out.ieee == testIeee(0) && out.items[0].endpoint == 0x01,
@@ -3159,15 +3171,15 @@ static void testItemsKept(void)
 
     Model_SetWallClock(&s_test.model, (uint64_t)(TEST_WALL_S + TEST_PAST_DELAY_S) * 1000u);
     testReport(0, 1);
-    CHECK(Model_StoreItems(&s_test.model, testMutable(0), 0, &out) == 2 &&
+    CHECK(testStoreItems(0, 0, &out) == 2 &&
           Dc_streq(DC_TEXT_GET(out.items[0].name).text, "state/on") &&
           Dc_streq(DC_TEXT_GET(out.items[0].value).text, "true") && out.items[0].timestampS == TEST_WALL_S + TEST_PAST_DELAY_S,
           "changed again past its delay after its row, the state/ item is kept, at the time it changed");
 
     testReport(0, 0);
-    CHECK(Model_StoreItems(&s_test.model, testMutable(0), 0, &out) == 1 && on->isStoreDue,
+    CHECK(testStoreItems(0, 0, &out) == 1 && on->isStoreDue,
           "changed at once again it waits");
-    CHECK(Model_StoreItems(&s_test.model, testMutable(0), 1, &out) == 1 &&
+    CHECK(testStoreItems(0, 1, &out) == 1 &&
           Dc_streq(DC_TEXT_GET(out.items[0].value).text, "false") && !on->isStoreDue,
           "and is kept at the stop, its delay or not");
 }

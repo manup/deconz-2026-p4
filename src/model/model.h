@@ -271,11 +271,18 @@ void Model_Init(Model *model, const ModelSink *sink, DcAtoms *atoms);
 /* The wall clock in milliseconds since 1970: when an item changed, and how old a kept one is. */
 void Model_SetWallClock(Model *model, uint64_t wallMs);
 
-/* The device's items due to be kept into out, each then not due: one set since it was kept
-   whose row is missing or holds another value, a state/ item only when it changed its store
-   delay or more after its row's time unless isFlush (the stop). Their count, at most
-   MODEL_DB_ITEMS_WRITE_MAX, the rest still due. */
-uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelDbItems *out);
+typedef struct ModelItemsDue
+{
+    uint32_t items[MODEL_DB_ITEMS_WRITE_MAX];
+    uint32_t own[MODEL_DB_OWN_MAX];
+} ModelItemsDue;
+
+/* The device's items due to be kept, copied into out: one set since it was kept whose row is
+   missing or holds another value, a state/ item only when it changed its store delay or more
+   after its row's time unless isFlush (the stop). Their count, at most MODEL_DB_ITEMS_WRITE_MAX.
+   They stay due until Model_ItemsStored. */
+uint32_t Model_CopyItemsDue(Model *model, const ModelDevice *device, int isFlush, ModelDbItems *out, ModelItemsDue *due);
+void Model_ItemsStored(Model *model, const ModelDbItems *rows, const ModelItemsDue *due);
 
 /* The device's own cascaded items an earlier run kept, before its resources are made. */
 void Model_RestoreOwn(Model *model, ModelDevice *device, const ModelDbDevice *kept);

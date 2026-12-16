@@ -379,8 +379,8 @@ int Model_ToDbDevice(const Model *model, const ModelDevice *device, ModelDbDevic
     return 1;
 }
 
-/* The item's row into out; 0 when out is full. */
-static int modelStoreItem(Model *model, const ModelResource *resource, ModelItem *item, ModelDbItems *out)
+static int modelCopyItemDue(Model *model, const ModelResource *resource, const ModelItem *item, ModelDbItems *out,
+                            ModelItemsDue *due)
 {
     ModelDbItem *kept;
     char value[MODEL_DB_ITEM_VALUE_MAX];
@@ -398,20 +398,26 @@ static int modelStoreItem(Model *model, const ModelResource *resource, ModelItem
     kept->timestampS = item->changedAtS;
     (void)DC_TEXT_SET(kept->name, DcAtoms_Text(model->atoms, item->def->name));
     (void)DC_TEXT_SET(kept->value, DcStr_Make(value, length));
+    due->items[out->count] = (uint32_t)(item - model->items);
     out->count++;
+    return 1;
+}
+
+static void modelMarkStored(ModelItem *item)
+{
     item->isStoreDue = 0;
     item->isChangedSinceSaved = 0;
     item->hasStored = 1;
     item->storedAtS = item->changedAtS;
-    model->stats.itemsStored++;
-    return 1;
 }
 
 /* The device's own cascaded items due, into out's own rows: one due on its own, or one
    changed when its sub-devices' rows are written or at the stop, as a heard stamp is kept. */
-static void modelStoreOwn(Model *model, ModelDevice *device, int isFlush, ModelDbItems *out)
+static void modelCopyOwnDue(Model *model, const ModelDevice *device, int isFlush, ModelDbItems *out,
+                            ModelItemsDue *due)
 {
-    ModelItem *own = &model->deviceItems[Model_IndexOf(model, device) * MODEL_DEVICE_ITEM_MAX];
+    uint32_t first = Model_IndexOf(model, device) * MODEL_DEVICE_ITEM_MAX;
+    const ModelItem *own = &model->deviceItems[first];
     ModelDbItem *kept;
     char value[MODEL_DB_ITEM_VALUE_MAX];
     uint32_t i;
@@ -434,15 +440,12 @@ static void modelStoreOwn(Model *model, ModelDevice *device, int isFlush, ModelD
         kept->timestampS = own[i].changedAtS;
         (void)DC_TEXT_SET(kept->name, DcAtoms_Text(model->atoms, own[i].def->name));
         (void)DC_TEXT_SET(kept->value, DcStr_Make(value, ModelItem_Text(&own[i], value, sizeof(value))));
+        due->own[out->ownCount] = first + i;
         out->ownCount++;
-        own[i].isStoreDue = 0;
-        own[i].isChangedSinceSaved = 0;
-        own[i].hasStored = 1;
-        own[i].storedAtS = own[i].changedAtS;
     }
 }
 
-uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelDbItems *out)
+uint32_t Model_CopyItemsDue(Model *model, const ModelDevice *device, int isFlush, ModelDbItems *out, ModelItemsDue *due)
 {
     const ModelResource *resource;
     ModelItem *item;
@@ -477,7 +480,7 @@ uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelD
                 item->changedAtS - item->storedAtS < modelStoreDelayS(item))
                 continue;
 
-            if (!modelStoreItem(model, resource, item, out))
+            if (!modelCopyItemDue(model, resource, item, out, due))
                 return out->count;
         }
 
@@ -491,13 +494,27 @@ uint32_t Model_StoreItems(Model *model, ModelDevice *device, int isFlush, ModelD
             item = &model->items[resource->firstItem + i];
 
             if (item->def->stamp == MODEL_STAMP_HEARD && item->isChangedSinceSaved && !item->isStoreDue &&
-                Model_HasOwnRow(model, item) && !modelStoreItem(model, resource, item, out))
+                Model_HasOwnRow(model, item) && !modelCopyItemDue(model, resource, item, out, due))
                 return out->count;
         }
     }
 
-    modelStoreOwn(model, device, isFlush, out);
+    modelCopyOwnDue(model, device, isFlush, out, due);
     return out->count;
+}
+
+void Model_ItemsStored(Model *model, const ModelDbItems *rows, const ModelItemsDue *due)
+{
+    uint32_t i;
+
+    for (i = 0; i < rows->count; i++)
+    {
+        modelMarkStored(&model->items[due->items[i]]);
+        model->stats.itemsStored++;
+    }
+
+    for (i = 0; i < rows->ownCount; i++)
+        modelMarkStored(&model->deviceItems[due->own[i]]);
 }
 
 void Model_RestoreOwn(Model *model, ModelDevice *device, const ModelDbDevice *kept)

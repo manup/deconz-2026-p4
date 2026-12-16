@@ -21,7 +21,7 @@ PATHS = ['src/model/model_db.c', 'src/model/model_db_group.c', 'src/model/model_
          'src/model/model_db_sensor.c', 'src/model/model_restore.c', 'src/device/device_interview.c',
          'src/device/device_parse.c', 'src/core/core_actor.c', 'src/core/core.c', 'src/core/core_db_sync.c']
 SYMBOLS = ['ModelDb_Read', 'ModelDb_Write', 'ModelDb_WriteItems', 'ModelRestore_Items',
-           'Model_StoreItems', 'Model_ToDbDevice', 'Device_Restore']
+           'Model_CopyItemsDue', 'Model_ItemsStored', 'Model_ToDbDevice', 'Device_Restore']
 
 
 def build():

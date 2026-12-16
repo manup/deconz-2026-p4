@@ -349,7 +349,7 @@ static int coreDbSyncDevice(CoreDbSync *sync, DcStatus *refusal)
         rows->hasDevice = sync->isDeviceChanged[i] && Device_ToDbDevice(sync->sources.devices, device, &rows->device);
 
         if (sync->isItemsChanged[i])
-            (void)Model_StoreItems(model, device, sync->isFlushing, &rows->items);
+            (void)Model_CopyItemsDue(model, device, sync->isFlushing, &rows->items, &rows->due);
 
         sync->isDeviceChanged[i] = 0;
         sync->isItemsChanged[i] = rows->items.count == MODEL_DB_ITEMS_WRITE_MAX;
@@ -365,6 +365,7 @@ static int coreDbSyncDevice(CoreDbSync *sync, DcStatus *refusal)
             return 1;
         }
 
+        Model_ItemsStored(model, &rows->items, &rows->due);
         sync->isSaving = 1;
         return 1;
     }

@@ -1178,6 +1178,15 @@ static void testKeptPlugRead(void)
         hidden->id = 0x0605;
 }
 
+static uint32_t testStoreItems(const ModelDevice *device, int isFlush, ModelDbItems *out)
+{
+    ModelItemsDue due;
+    uint32_t count = Model_CopyItemsDue(&s_test.model, device, isFlush, out, &due);
+
+    Model_ItemsStored(&s_test.model, out, &due);
+    return count;
+}
+
 /* Its items kept as deCONZ v2 keeps them, through SQL: the next run has their values from the
    start, and reads none of them before its refresh interval, as deCONZ v2's tick does. */
 static void testKeptPlugItems(void)
@@ -1202,7 +1211,7 @@ static void testKeptPlugItems(void)
     CHECK(voltage && voltage->isHeard && voltage->number == 230 && voltage->isStoreDue, "the plug's items read, due to be kept");
 
     if (device)
-        stored = Model_StoreItems(&s_test.model, &s_test.model.devices[device - s_test.model.devices], 1, &items);
+        stored = testStoreItems(device, 1, &items);
 
     CHECK(device && Model_ToDbDevice(&s_test.model, device, &written) && stored > 0 && Sql_Init() == DC_OK &&
           Sql_Open(":memory:", &db) == DC_OK && ModelDb_Write(db, &written) == DC_OK &&
@@ -1949,7 +1958,7 @@ static void testPlugStamped(void)
               strstr(json, "\"lastannounced\":\"2026-11-16T03:34:50Z\",\"lastseen\":\"2026-11-16T03:34Z\"") != 0,
           "GET /devices: lastannounced to the second and lastseen to the minute, UTC with Z, as deCONZ v2 writes them");
 
-    CHECK(device && Model_StoreItems(&s_test.model, &s_test.model.devices[device - s_test.model.devices], 0, &items) > 0 &&
+    CHECK(device && testStoreItems(device, 0, &items) > 0 &&
               testKeptIs(&items, "attr/lastannounced", "2026-11-16T03:34:50Z") == 0 &&
               testOwnIs(&items, "attr/lastannounced", "2026-11-16T03:34:50Z") == 1 &&
               testKeptIs(&items, "state/lastupdated", "2026-11-16T03:33:50.000") == 1 &&
@@ -1960,9 +1969,9 @@ static void testPlugStamped(void)
 
     Model_SetWallClock(&s_test.model, (uint64_t)wallMs + 200000u);
     testFrameOf(0x0006, on, sizeof(on));
-    CHECK(device && Model_StoreItems(&s_test.model, &s_test.model.devices[device - s_test.model.devices], 0, &items) == 0 &&
+    CHECK(device && testStoreItems(device, 0, &items) == 0 &&
               items.ownCount == 0 &&
-              Model_StoreItems(&s_test.model, &s_test.model.devices[device - s_test.model.devices], 1, &items) == 0 &&
+              testStoreItems(device, 1, &items) == 0 &&
               testOwnIs(&items, "attr/lastseen", "2026-11-16T03:36Z") == 1,
           "a lastseen stamped alone is not kept on its own, as deCONZ v2's is not, but at the stop, the device's row");
 }

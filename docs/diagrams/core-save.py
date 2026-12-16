@@ -18,7 +18,7 @@ W = 1072
 
 PATHS = ['src/core/core_db_sync.c', 'src/store/store.h', 'src/model/model_db.h']
 SYMBOLS = ['CoreDbSync_Next', 'Store_Submit', 'STORE_M_JOB_DONE', 'MODEL_DB_ITEMS_WRITE_MAX', 'Device_ToDbDevice',
-           'Model_StoreItems']
+           'Model_CopyItemsDue', 'Model_ItemsStored']
 
 
 def itemsPerSave():

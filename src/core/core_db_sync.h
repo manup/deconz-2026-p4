@@ -52,6 +52,7 @@ typedef struct CoreDbDeviceRows
     int hasDevice;                          /* 0: only the items' rows are written */
     ModelDbDevice device;
     ModelDbItems items;
+    ModelItemsDue due;
 } CoreDbDeviceRows;
 
 /* a row of schedules or of resourcelinks: its JSON text, or its delete */
