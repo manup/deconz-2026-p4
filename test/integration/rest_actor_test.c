@@ -35,6 +35,7 @@
 #include "arena.h"
 #include "core_actor.h"
 #include "tls.h"
+#include "openssl_load.h"
 #include "ddf_items.h"
 #include "http_actor.h"
 #include "rest_actor.h"
@@ -270,7 +271,7 @@ static int testStart(const char *path)
         return 0;
 
     /* OpenSSL before the threads, as main.c loads it: an alarm code is hashed by it, where there is one */
-    (void)Tls_Init();
+    (void)Openssl_Init();
     DdfGeneric_Init(&s_generic, Harness_Atoms());
     Arena_Init(&s_genericArena, s_genericStorage, TEST_GENERIC_ARENA_BYTES);
     core = Rt_CreateQueue(RT_QUEUE_CORE, 32);
@@ -500,7 +501,7 @@ static void testAlarm(uint16_t port)
                                       "Content-Length: 16\r\n\r\n{\"name\": \"Haus\"}");
     CHECK(testIs(body, "HTTP/1.1 200", "[{\"success\":{\"/alarmsystems/1/name\":\"Haus\"}}]"), "its name set");
 
-    if (strcmp(Tls_BackendName(), "none") == 0)
+    if (strcmp(Openssl_Version(), "none") == 0)
         return;
 
     (void)snprintf(request, sizeof(request),

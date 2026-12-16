@@ -111,10 +111,15 @@ target_include_directories(deconz_log PUBLIC src/log)
 target_link_libraries(deconz_log PUBLIC deconz_platform u_streams u_threads)
 deconz_target_rules(deconz_log)
 
-# TLS behind one interface, OpenSSL 4 or 3 opened at run time: no OpenSSL at build time
+# OpenSSL 4 or 3 opened at run time, no OpenSSL at build time; TLS behind one interface on it
+add_library(deconz_openssl STATIC src/openssl/openssl_load.c)
+target_include_directories(deconz_openssl PUBLIC src/openssl)
+target_link_libraries(deconz_openssl PUBLIC deconz_platform)
+deconz_target_rules(deconz_openssl)
+
 add_library(deconz_tls STATIC src/tls/tls_openssl.c)
 target_include_directories(deconz_tls PUBLIC src/tls)
-target_link_libraries(deconz_tls PUBLIC deconz_platform)
+target_link_libraries(deconz_tls PUBLIC deconz_openssl deconz_platform)
 deconz_target_rules(deconz_tls)
 
 add_library(deconz_runtime STATIC src/runtime/rt.c src/runtime/timer_table.c src/runtime/timer.c src/runtime/lifecycle.c src/runtime/stats.c)

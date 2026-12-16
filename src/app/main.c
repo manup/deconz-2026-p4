@@ -26,6 +26,7 @@
 #include "net_actor.h"
 #include "core_actor.h"
 #include "tls.h"
+#include "openssl_load.h"
 #include "discovery_actor.h"
 #include "http_actor.h"
 #include "stats_actor.h"
@@ -373,7 +374,7 @@ static void mainLogOpenSsl(void)
 
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_APP);
     U_sstream_put_str(&line.ss, "OpenSSL found: ");
-    U_sstream_put_str(&line.ss, Tls_BackendName());
+    U_sstream_put_str(&line.ss, Openssl_Version());
     DcLog_LineEnd(&line);
 }
 
@@ -395,7 +396,7 @@ static DcStatus mainStartRuntime(void)
     status = Timer_Init();
 
     /* OpenSSL, before the threads: the alarm system's code is hashed by it; none, and no code is set or checked */
-    if (status == DC_OK && Tls_Init() == DC_OK)
+    if (status == DC_OK && Openssl_Init() == DC_OK)
         mainLogOpenSsl();
     else if (status == DC_OK)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_APP, "no OpenSSL 3 or 4 found: the alarm system's code is not set or checked");

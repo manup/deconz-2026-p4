@@ -44,14 +44,6 @@ typedef struct TlsSession
     uint64_t error;                     /* the backend's code for the failure that ended it; 0: none */
 } TlsSession;
 
-/* The backend loaded, once, before the threads start: DC_ERR_UNSUPPORTED when no OpenSSL 4
-   or 3 is found, or this platform loads no library. Again after DC_OK, DC_OK. */
-DcStatus Tls_Init(void);
-/* The same from these two files alone, a libssl and its libcrypto: one a bundle carries,
-   or the one a suite names. DC_ERR_UNSUPPORTED too for an OpenSSL other than 3 or 4. */
-DcStatus Tls_InitFrom(const char *sslPath, const char *cryptoPath);
-/* The backend's name and version, "OpenSSL 4.1.0 23 Oct 2026", or "none". */
-const char *Tls_BackendName(void);
 /* The last failure the backend reported on this thread outside a session, as its text,
    for a log; "" for none. */
 void Tls_LastError(char out[TLS_ERROR_TEXT_MAX]);

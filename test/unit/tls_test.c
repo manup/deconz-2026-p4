@@ -20,6 +20,7 @@
 #include "harness.h"
 #include "pl.h"
 #include "tls.h"
+#include "openssl_load.h"
 
 #define TEST_ROUNDS 64
 #define TEST_BITS 2048                  /* deCONZ v2 makes 4096; the suite's own need not take that long */
@@ -90,24 +91,24 @@ static int testIsPrivate(const char *path)
 /* The OpenSSL found, or the one named: ssl, crypto and the name it must give, all or none */
 static void testInit(const char *ssl, const char *crypto, const char *name)
 {
-    CHECK(Tls_InitFrom("/nonexistent/libssl", "/nonexistent/libcrypto") == DC_ERR_UNSUPPORTED,
+    CHECK(Openssl_InitFrom("/nonexistent/libssl", "/nonexistent/libcrypto") == DC_ERR_UNSUPPORTED,
           "a library that is not there is refused");
-    CHECK(strcmp(Tls_BackendName(), "none") == 0, "and nothing is loaded");
+    CHECK(strcmp(Openssl_Version(), "none") == 0, "and nothing is loaded");
 
     if (ssl)
     {
-        CHECK(Tls_InitFrom(ssl, crypto) == DC_OK, "the OpenSSL named is opened");
-        CHECK(strncmp(Tls_BackendName(), name, strlen(name)) == 0, "and names itself as the one asked for");
+        CHECK(Openssl_InitFrom(ssl, crypto) == DC_OK, "the OpenSSL named is opened");
+        CHECK(strncmp(Openssl_Version(), name, strlen(name)) == 0, "and names itself as the one asked for");
     }
     else
     {
-        CHECK(Tls_Init() == DC_OK, "an OpenSSL 4 or 3 is found and opened");
-        CHECK(strncmp(Tls_BackendName(), "OpenSSL 4.", 10) == 0 || strncmp(Tls_BackendName(), "OpenSSL 3.", 10) == 0,
+        CHECK(Openssl_Init() == DC_OK, "an OpenSSL 4 or 3 is found and opened");
+        CHECK(strncmp(Openssl_Version(), "OpenSSL 4.", 10) == 0 || strncmp(Openssl_Version(), "OpenSSL 3.", 10) == 0,
               "and names itself");
     }
 
-    CHECK(Tls_Init() == DC_OK, "opening it again changes nothing");
-    CHECK(Tls_InitFrom("/nonexistent/libssl", "/nonexistent/libcrypto") == DC_OK, "nor does naming another");
+    CHECK(Openssl_Init() == DC_OK, "opening it again changes nothing");
+    CHECK(Openssl_InitFrom("/nonexistent/libssl", "/nonexistent/libcrypto") == DC_OK, "nor does naming another");
 }
 
 static void testMake(const char *dir)

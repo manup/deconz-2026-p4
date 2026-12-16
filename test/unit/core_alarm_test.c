@@ -15,6 +15,7 @@
 #include "dc_mem.h"
 #include "harness.h"
 #include "tls.h"
+#include "openssl_load.h"
 #include "core_alarm.h"
 
 static const char s_deconz[] = "$scrypt$N=1024$r=8$p=16$c2FsdHNhbHRzYWx0c2FsdA$cSlitaXfTbp76lo_7Pebsr0p7xH5eeVVEiWUn"
@@ -51,7 +52,7 @@ int main(void)
 {
     char out[256];
 
-    if (Tls_Init() == DC_OK)
+    if (Openssl_Init() == DC_OK)
         testHashed();
     else
         CHECK(CoreAlarm_Hash(0, DC_STR("0000"), out, sizeof(out)) == 0 &&
