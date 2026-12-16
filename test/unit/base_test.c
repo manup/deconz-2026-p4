@@ -103,6 +103,9 @@ static void testMem(void)
     b[2] = 9;
     CHECK(Dc_memcmp(a, b, sizeof(a)) == -1, "a smaller first difference compares below");
     CHECK(Dc_memcmp(b, a, sizeof(a)) == 1, "a larger first difference compares above");
+    CHECK(!Dc_memeq_constant_time(a, b, sizeof(a)) && Dc_memeq_constant_time(a, b, 2) &&
+              Dc_memeq_constant_time(a, b, 0),
+          "constant-time equality: unequal over the differing octet, equal before it and over none");
     Dc_memset(b, 7, 3);
     CHECK(b[0] == 7 && b[2] == 7 && b[3] == 4, "memset fills exactly n bytes");
     {
@@ -389,6 +392,12 @@ static void testBase64(void)
     }
 
     CHECK(agreed == 7, "RFC 4648's vectors encode and decode");
+    CHECK(U_base64url_encode_no_padding("\xfb\xff", 2, (char *)text, U_BASE64_ENCODED_SIZE(2)) == 3 &&
+              Dc_streq("-_8", (const char *)text),
+          "base64url without padding: 2 octets, 3 characters of the URL alphabet");
+    CHECK(U_base64url_encode_no_padding("foo", 3, (char *)text, U_BASE64_ENCODED_SIZE(3)) == 4 &&
+              U_base64url_encode_no_padding("foo", 3, (char *)text, U_BASE64_ENCODED_SIZE(3) - 1) == 0,
+          "3 octets, 4 characters; with less room than U_BASE64_ENCODED_SIZE, 0");
     CHECK(U_base64_encode("foob", 4, text, U_BASE64_ENCODED_SIZE(4), U_B64_FLAG_NO_EQUALS) == 1 &&
               Dc_streq("Zm9vYg", (const char *)text),
           "without padding");

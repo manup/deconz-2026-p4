@@ -21,6 +21,7 @@ void Dc_memcpy(void *dst, const void *src, uint32_t n);
 void Dc_memmove(void *dst, const void *src, uint32_t n);
 void Dc_memset(void *dst, uint8_t value, uint32_t n);
 int Dc_memcmp(const void *a, const void *b, uint32_t n);
+int Dc_memeq_constant_time(const void *a, const void *b, uint32_t n);
 /* The length of a zero-terminated string, at most max. */
 uint32_t Dc_strnlen(const char *str, uint32_t max);
 /* 1 when both zero-terminated strings are equal. */

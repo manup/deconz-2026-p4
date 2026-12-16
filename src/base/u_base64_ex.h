@@ -19,4 +19,7 @@
 /* The octets U_base64_encode writes for inlen octets, its terminator included. */
 #define U_BASE64_ENCODED_SIZE(inlen) ((((inlen) + 2u) / 3u) * 4u + 1u)
 
+/* The characters written, 0 when outlen is less than U_BASE64_ENCODED_SIZE(inlen). */
+unsigned U_base64url_encode_no_padding(const void *in, unsigned inlen, char *out, unsigned outlen);
+
 #endif /* U_BASE64_EX_H */

@@ -84,3 +84,16 @@ int Dc_streq(const char *a, const char *b)
 
     return a[i] == b[i];
 }
+
+int Dc_memeq_constant_time(const void *a, const void *b, uint32_t n)
+{
+    const volatile uint8_t *x = (const volatile uint8_t *)a;
+    const volatile uint8_t *y = (const volatile uint8_t *)b;
+    uint8_t difference = 0;
+    uint32_t i;
+
+    for (i = 0; i < n; i++)
+        difference |= (uint8_t)(x[i] ^ y[i]);
+
+    return difference == 0;
+}
