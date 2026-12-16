@@ -17,19 +17,19 @@
 
 #include <stdint.h>
 
-#define CORE_DEADLINE_WALL_MAX_S 86400      /* a wall-clock time further out is taken as a day from now */
+#define CORE_DEADLINE_WALL_MAX_S 86400      /* seconds; a wall-clock deadline further out is armed this far from now */
 
 typedef struct CoreDeadline
 {
-    int hasDeadline;
+    int isSet;
     uint32_t atMs;
 } CoreDeadline;
 
-/* atMs taken when there is no deadline yet or it is earlier than the one held. */
-void CoreDeadline_Take(CoreDeadline *deadline, uint32_t atMs);
+/* atMs held when no deadline is held yet or it is earlier than the one held. */
+void CoreDeadline_KeepEarlier(CoreDeadline *deadline, uint32_t atMs);
 
-/* The monotonic time of wall-clock second atS, nowS being nowMs: nowMs when atS is not after nowS,
-   at most nowMs plus CORE_DEADLINE_WALL_MAX_S seconds. */
+/* The monotonic time of wall-clock second atS, where nowS and nowMs are the same instant on the two
+   clocks: nowMs when atS is not after nowS, at most CORE_DEADLINE_WALL_MAX_S seconds after nowMs. */
 uint32_t CoreDeadline_FromWall(int64_t atS, int64_t nowS, uint32_t nowMs);
 
 #endif /* CORE_DEADLINE_H */

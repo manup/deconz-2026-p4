@@ -74,9 +74,8 @@ static uint32_t s_recalled;
 
 static int testRecall(void *context, uint16_t address, uint8_t id)
 {
-    s_recalled = (uint32_t)address << 8 | id;
-
     (void)context;
+    s_recalled = (uint32_t)address << 8 | id;
     return 1;
 }
 
@@ -85,19 +84,19 @@ static int64_t s_permitS = -1;
 static int64_t s_unlockS = -1;
 static DcStatus s_permitStatus;
 
+static void *s_permitContext;          /* the context testPermitJoin was given */
+
 static DcStatus testPermitJoin(void *context, uint8_t seconds)
 {
+    s_permitContext = context;
     s_permitS = seconds;
     return s_permitStatus;
-
-    (void)context;
 }
 
 static void testUnlock(void *context, uint32_t seconds)
 {
-    s_unlockS = seconds;
-
     (void)context;
+    s_unlockS = seconds;
 }
 
 static DcStatus testSearch(void *context, uint8_t seconds)
@@ -108,8 +107,10 @@ static DcStatus testSearch(void *context, uint8_t seconds)
     return DC_OK;
 }
 
+static int s_sinkContext;              /* the address passed as s_sink's context */
 static const ApiWriteSink s_sink = { .requestCommands = testLight, .actGroup = testGroup, .recallScene = testRecall,
-                                       .search = testSearch, .permitJoin = testPermitJoin, .unlock = testUnlock };
+                                     .search = testSearch, .permitJoin = testPermitJoin, .unlock = testUnlock,
+                                     .context = &s_sinkContext };
 static const ApiWriteInputs s_in = { .state = { .model = &s_model }, .sink = &s_sink };
 
 static int testWrite(ApiWrite *write, const ApiWriteInputs *in, HttpMethod method, const char *path,
@@ -151,6 +152,7 @@ static void testConfigs(void)
               s_write.answerCount == 2 && Dc_streq(s_write.answers[1].address, "/config/unlock") &&
               s_permitS == 60 && s_unlockS == 600,
           "permitjoin and unlock: joining opened, the gateway unlocked, a success of each, permitjoin's first");
+    CHECK(s_permitContext == &s_sinkContext, "the sink's entry is given the sink's context");
     CHECK(testConfig("{\"permitjoin\": 255, \"unlock\": 60}", 400, 0, "/config/permitjoin", 7,
                      "invalid value, 255, for parameter, permitjoin") &&
               s_write.answerCount == 1 && s_permitS == -1 && s_unlockS == -1,

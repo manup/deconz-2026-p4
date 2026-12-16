@@ -137,6 +137,43 @@ static void testRuleLookups(const ApiState *state, uint16_t sensor)
     CHECK(ApiState_RuleItem(state, &ref, &item) == 0, "a group address no group has: 0");
 }
 
+/* a sensor whose config/on is false holds no condition, but one on config/on itself */
+static void testSensorOff(const ApiState *state)
+{
+    static ModelItemDef defs[2];
+    ModelVirtualSpec spec;
+    ModelValue off;
+    RuleItemRef ref;
+    RuleItem item;
+    uint16_t sensor;
+
+    Dc_memset(&spec, 0, sizeof(spec));
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("CLIPOpenClose"), &spec.type);
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("state/flag"), &defs[0].name);
+    ModelItem_Define(&defs[0], defs[0].name, "Bool");
+    (void)DcAtoms_Add(Harness_Atoms(), DC_STR("config/on"), &defs[1].name);
+    ModelItem_Define(&defs[1], defs[1].name, "Bool");
+    spec.itemCount = 2;
+    spec.items[0].def = Model_DefineItem(&s_model, &defs[0]);
+    spec.items[1].def = Model_DefineItem(&s_model, &defs[1]);
+    (void)ModelVirtuals_Define(&s_model.virtuals, &spec);
+    sensor = Model_AddVirtual(&s_model, spec.type, DC_STR("door-1"), DC_STR("Door"), DC_STR("PHDL00"),
+                              DC_STR("Philips"), DC_STR("1.0"));
+    Dc_memset(&off, 0, sizeof(off));
+    off.kind = MODEL_VALUE_BOOL;
+    (void)Model_SetVirtualItem(&s_model, sensor, defs[1].name, &off);
+    Dc_memset(&ref, 0, sizeof(ref));
+    ref.resource = RULE_RESOURCE_SENSOR;
+    ref.id = sensor;
+    Dc_memcpy(ref.name, "state/flag", sizeof("state/flag"));
+    CHECK(sensor != 0 && ApiState_RuleItem(state, &ref, &item) == 1 && item.hasItem && item.isSensorOff,
+          "a CLIP sensor whose config/on is false: its state/flag marked isSensorOff");
+    Dc_memset(ref.name, 0, sizeof(ref.name));
+    Dc_memcpy(ref.name, "config/on", sizeof("config/on"));
+    CHECK(ApiState_RuleItem(state, &ref, &item) == 1 && item.hasItem && !item.isSensorOff,
+          "a condition on config/on itself is not marked isSensorOff");
+}
+
 int main(void)
 {
     const ApiState state = { .model = &s_model, .rules = &s_rules, .schedules = &s_schedules };
@@ -179,5 +216,6 @@ int main(void)
               !testFound(&state, "/resourcelinks/2") && !testFound(&state, "/resourcelinks/01"),
           "a resource link there; one deleted, and an id of a leading zero, which no link has");
     testRuleLookups(&state, sensor);
+    testSensorOff(&state);
     return Harness_Finish("unit.api_state");
 }

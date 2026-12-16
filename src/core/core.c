@@ -904,25 +904,25 @@ int Core_NextDeadline(const Core *core, uint32_t *atMs)
     int64_t behaviourAtS;
 
     if (Device_NextDeadline(&core->devices, nowMs, &behaviourAtMs))
-        CoreDeadline_Take(&deadline, behaviourAtMs);
+        CoreDeadline_KeepEarlier(&deadline, behaviourAtMs);
 
     if (core->isRestored && Group_NextDeadline(&core->groups, nowMs, &behaviourAtMs))
-        CoreDeadline_Take(&deadline, behaviourAtMs);
+        CoreDeadline_KeepEarlier(&deadline, behaviourAtMs);
 
     if (core->isRestored && Schedules_NextDeadline(&core->schedules, &behaviourAtS))
-        CoreDeadline_Take(&deadline, CoreDeadline_FromWall(behaviourAtS, nowS, nowMs));
+        CoreDeadline_KeepEarlier(&deadline, CoreDeadline_FromWall(behaviourAtS, nowS, nowMs));
 
     if (core->isRestored && Rules_NextDeadline(&core->rules, nowS, &behaviourAtS))
-        CoreDeadline_Take(&deadline, CoreDeadline_FromWall(behaviourAtS, nowS, nowMs));
+        CoreDeadline_KeepEarlier(&deadline, CoreDeadline_FromWall(behaviourAtS, nowS, nowMs));
 
     if (core->alarm.isStarted && Alarm_NextDeadline(&core->alarm, &behaviourAtMs))
-        CoreDeadline_Take(&deadline, behaviourAtMs);
+        CoreDeadline_KeepEarlier(&deadline, behaviourAtMs);
 
     if (core->isRestored)
-        CoreDeadline_Take(&deadline, core->daylightAtMs);
+        CoreDeadline_KeepEarlier(&deadline, core->daylightAtMs);
 
     *atMs = deadline.atMs;
-    return deadline.hasDeadline;
+    return deadline.isSet;
 }
 
 DcStatus Core_SaveNext(Core *core)

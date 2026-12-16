@@ -10,12 +10,12 @@
 
 #include "core_deadline.h"
 
-void CoreDeadline_Take(CoreDeadline *deadline, uint32_t atMs)
+void CoreDeadline_KeepEarlier(CoreDeadline *deadline, uint32_t atMs)
 {
-    if (deadline->hasDeadline && (int32_t)(atMs - deadline->atMs) >= 0)
+    if (deadline->isSet && (int32_t)(atMs - deadline->atMs) >= 0)
         return;
 
-    deadline->hasDeadline = 1;
+    deadline->isSet = 1;
     deadline->atMs = atMs;
 }
 

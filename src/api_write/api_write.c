@@ -391,8 +391,7 @@ ApiWriteItemVerdict ApiWriteInner_SetObjectItems(ApiWrite *write, const DeviceTa
         apiWriteModelValue(&targets[i].value, &value);
 
         if (sink->setItem(sink->context, write->object.device->ieee, write->object.resource, targets[i].name.text,
-                          &value) ==
-            MODEL_ITEM_REFUSED)
+                          &value) == MODEL_ITEM_REFUSED)
             return API_WRITE_ITEM_INVALID;
     }
 

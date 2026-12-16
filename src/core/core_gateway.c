@@ -20,7 +20,6 @@ uint32_t CoreGateway_PermitLeft(const CoreGateway *gateway, uint32_t nowMs)
 {
     uint32_t left;
 
-    /* the end compared across the wrap of the millisecond clock */
     if (!gateway->isPermitting || (int32_t)(nowMs - gateway->permitUntilMs) >= 0)
         return 0;
 

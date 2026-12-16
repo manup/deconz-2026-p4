@@ -150,7 +150,7 @@ typedef struct ApiWriteSink
     AlarmRefusal (*armAlarm)(void *context, AlarmMode mode, DcStr code);
     AlarmRefusal (*putAlarmDevice)(void *context, DcStr uniqueId, uint64_t ieee, uint32_t flags);
     int (*removeAlarmDevice)(void *context, uint64_t ieee);
-    void *context;                          /* every entry's first argument */
+    void *context;
 } ApiWriteSink;
 
 typedef struct ApiWriteInputs

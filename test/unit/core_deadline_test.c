@@ -18,13 +18,13 @@ static void testTake(void)
 {
     CoreDeadline deadline = { 0, 0 };
 
-    CoreDeadline_Take(&deadline, 0xfffff000u);
-    CHECK(deadline.hasDeadline && deadline.atMs == 0xfffff000u, "the first deadline is taken");
-    CoreDeadline_Take(&deadline, 0x00000100u);
+    CoreDeadline_KeepEarlier(&deadline, 0xfffff000u);
+    CHECK(deadline.isSet && deadline.atMs == 0xfffff000u, "the first deadline is taken");
+    CoreDeadline_KeepEarlier(&deadline, 0x00000100u);
     CHECK(deadline.atMs == 0xfffff000u, "one after the wrap of the clock is later: not taken");
-    CoreDeadline_Take(&deadline, 0xffffe000u);
+    CoreDeadline_KeepEarlier(&deadline, 0xffffe000u);
     CHECK(deadline.atMs == 0xffffe000u, "an earlier one is taken");
-    CoreDeadline_Take(&deadline, 0xffffe000u);
+    CoreDeadline_KeepEarlier(&deadline, 0xffffe000u);
     CHECK(deadline.atMs == 0xffffe000u, "the same one again changes nothing");
 }
 
@@ -37,7 +37,7 @@ static void testFromWall(void)
               5000u + CORE_DEADLINE_WALL_MAX_S * 1000u,
           "two days out: clamped to one day from now");
     CHECK(CoreDeadline_FromWall(110, 100, 0xffffe000u) == 0xffffe000u + 10000u,
-          "across the wrap of the millisecond clock");
+          "10 s from now across the wrap of the millisecond clock: 10000 ms on, wrapped");
 }
 
 int main(void)

@@ -41,8 +41,12 @@ static void testPermit(void)
     CHECK(CoreGateway_PermitLeft(&s_gateway, 0xfffff000u + 59000u) == 1,
           "one second left after the millisecond clock wrapped");
     CHECK(CoreGateway_PermitLeft(&s_gateway, 0xfffff000u + 60000u) == 0, "0 at its end");
+    CHECK(CoreGateway_PermitLeft(&s_gateway, 0xfffff000u + 120000u) == 0, "0 a minute after its end");
+    CoreGateway_Permitted(&s_gateway, 30, 1000);
+    CHECK(CoreGateway_PermitLeft(&s_gateway, 1000) == 30, "a new window replaces the one before");
     CoreGateway_Permitted(&s_gateway, 0, 1000);
-    CHECK(CoreGateway_PermitLeft(&s_gateway, 1000) == 0, "0 seconds closes it");
+    CHECK(CoreGateway_PermitLeft(&s_gateway, 1000) == 0 && CoreGateway_PermitLeft(&s_gateway, 1000u + 0x80000000u) == 0,
+          "0 seconds closes it, also half the clock's range later, where only the closed flag says so");
 }
 
 static void testSearch(void)
