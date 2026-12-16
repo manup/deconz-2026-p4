@@ -40,7 +40,7 @@ The REST and stats actors share the core thread, so they call in directly, witho
 
 **core_gateway**: PUT /config's unlock, which lets any host make an API key until it ends, and a sensor search's rounds, which GET /sensors/new tells.
 
-**core_aps**: while the REST API wants them, the core actor tells it each APS indication the model receives and each APS request it sends. A request is held until its confirm comes, so it can be told as delivered or not.
+The core actor hands each APS request it sends, each confirm and each indication to its watchers; the REST API keeps a request until its confirm, for the web app's network map.
 
 ## Interface
 

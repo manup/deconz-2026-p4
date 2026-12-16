@@ -19,7 +19,88 @@ void RestAps_Init(RestAps *events)
     Dc_memset(events, 0, sizeof(*events));
 }
 
-int RestAps_Add(RestAps *events, const CoreAps *aps, uint32_t nowMs)
+void RestAps_Want(RestAps *events, int isWanted)
+{
+    if (!isWanted)
+        RestAps_Init(events);
+
+    events->isWanted = isWanted != 0;
+}
+
+static void restApsForgetAwaited(RestAps *events, uint32_t at)
+{
+    uint32_t i;
+
+    for (i = at + 1; i < events->awaitedCount; i++)
+        events->awaited[i - 1] = events->awaited[i];
+
+    events->awaitedCount--;
+}
+
+static void restApsForgetUnconfirmed(RestAps *events, uint32_t nowMs)
+{
+    while (events->awaitedCount > 0 && nowMs - events->awaited[0].event.atMs > REST_APS_CONFIRM_WITHIN_MS)
+        restApsForgetAwaited(events, 0);
+}
+
+void RestAps_Sent(RestAps *events, const NetDataRequest *request, uint32_t nowMs)
+{
+    RestApsAwaited *awaited;
+
+    restApsForgetUnconfirmed(events, nowMs);
+
+    if (events->awaitedCount == REST_APS_AWAITED_MAX)
+    {
+        events->awaitedRefused++;
+        return;
+    }
+
+    awaited = &events->awaited[events->awaitedCount];
+    Dc_memset(awaited, 0, sizeof(*awaited));
+    awaited->tag = request->tag;
+    awaited->event.atMs = nowMs;
+    awaited->event.dst = request->dstAddress;
+    awaited->event.clusterId = request->clusterId;
+    awaited->event.profileId = request->profileId;
+    awaited->event.isRequest = 1;
+    awaited->event.isGroup = request->dstAddrMode == NET_ADDR_MODE_GROUP;
+    events->awaitedCount++;
+}
+
+int RestAps_Confirmed(RestAps *events, const NetDataConfirm *confirm, RestApsEvent *out)
+{
+    uint32_t i;
+
+    for (i = 0; i < events->awaitedCount; i++)
+    {
+        if (events->awaited[i].tag != confirm->tag)
+            continue;
+
+        if (events->awaited[i].event.dst != confirm->dstAddress)
+            continue;
+
+        *out = events->awaited[i].event;
+        out->isDelivered = confirm->status == NET_CONFIRM_SUCCESS;
+        restApsForgetAwaited(events, i);
+        return 1;
+    }
+
+    return 0;
+}
+
+void RestAps_Received(const NetDataIndication *indication, uint32_t nowMs, RestApsEvent *out)
+{
+    Dc_memset(out, 0, sizeof(*out));
+    out->atMs = nowMs;
+    out->src = indication->srcAddress;
+    out->dst = indication->dstAddress;
+    out->clusterId = indication->clusterId;
+    out->profileId = indication->profileId;
+    out->isGroup = indication->dstAddrMode == NET_ADDR_MODE_GROUP;
+    out->lqi = indication->linkQuality;
+}
+
+int RestAps_Add(RestAps *events, const RestApsEvent *aps, uint32_t nowMs)
 {
     if (nowMs - events->windowMs >= REST_APS_WINDOW_MS)
     {
@@ -49,7 +130,7 @@ void RestAps_Pop(RestAps *events)
     events->count--;
 }
 
-const CoreAps *RestAps_Oldest(RestAps *events, uint32_t nowMs)
+const RestApsEvent *RestAps_Oldest(RestAps *events, uint32_t nowMs)
 {
     while (events->count > 0 && nowMs - events->keptMs[events->head] > REST_APS_STALE_MS)
     {
@@ -75,7 +156,7 @@ static void restApsHex(JsonWrite *out, const char *key, uint32_t value)
     JsonWrite_String(out, DcStr_Make(text, U_sstream_pos(&ss)));
 }
 
-void RestAps_Event(const CoreAps *aps, uint32_t startMs, JsonWrite *out)
+void RestAps_Event(const RestApsEvent *aps, uint32_t startMs, JsonWrite *out)
 {
     /* the keys in deCONZ v2's order, as JsonWrite takes them */
     JsonWrite_ObjectBegin(out);
@@ -99,7 +180,7 @@ void RestAps_Event(const CoreAps *aps, uint32_t startMs, JsonWrite *out)
     if (aps->isRequest)
     {
         JsonWrite_Key(out, DC_STR("ok"));
-        JsonWrite_Bool(out, aps->isOk);
+        JsonWrite_Bool(out, aps->isDelivered);
     }
     else
     {

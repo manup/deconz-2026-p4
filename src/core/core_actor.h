@@ -21,7 +21,6 @@
 #include "actor/plugin.h"
 #include "dc_status.h"
 #include "device.h"
-#include "core_aps.h"
 #include "ddf_quirks.h"
 #include "group.h"
 #include "api_write.h"
@@ -77,8 +76,9 @@ typedef struct CoreActorWatchers
 {
     void (*device)(void *context, const DeviceEvent *event);
     void (*model)(void *context, const ModelEvent *event);
-    /* APS indications received and requests sent, only while CoreActor_WantAps(1) */
-    void (*aps)(void *context, const CoreAps *aps);
+    void (*apsDataRequest)(void *context, const NetDataRequest *request);
+    void (*apsDataConfirm)(void *context, const NetDataConfirm *confirm);
+    void (*apsDataIndication)(void *context, const NetDataIndication *indication);
     /* parts: ALARM_PART_* bits of what changed */
     void (*alarm)(void *context, uint8_t parts);
     void *context;
@@ -87,7 +87,5 @@ typedef struct CoreActorWatchers
 /* Sets the one set of callbacks; called before the runtime runs. */
 void CoreActor_Watch(const CoreActorWatchers *watchers);
 
-/* APS events wanted or not, from the core queue; their confirms awaited forgotten when not. */
-void CoreActor_WantAps(int isWanted);
 
 #endif /* CORE_ACTOR_H */

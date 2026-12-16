@@ -8,9 +8,10 @@
  *
  */
 
-/* src/rest/rest_aps: APS events kept within the rate and the room, the rest counted; a
-   stale one dropped, staleness counted from when it was kept; each one's event in
-   deCONZ v2's key order, its time since the start; a socket's command. */
+/* src/rest/rest_aps: an indication at once, a request by its confirm, matched by tag and
+   destination, delivered or not; events kept within the rate and the room, the rest counted; a
+   stale one dropped, staleness counted from when it was kept; each one's event in deCONZ v2's
+   key order, its time since the start. */
 
 #include "harness.h"
 #include "dc_mem.h"
@@ -19,7 +20,7 @@
 static RestAps s_events;
 static char s_json[REST_APS_TEXT_MAX];
 
-static const char *testEvent(const CoreAps *aps)
+static const char *testEvent(const RestApsEvent *aps)
 {
     JsonWrite out;
     DcStr text;
@@ -35,7 +36,7 @@ static const char *testEvent(const CoreAps *aps)
 
 static void testRate(void)
 {
-    CoreAps aps;
+    RestApsEvent aps;
     uint32_t kept = 0;
     uint32_t i;
 
@@ -82,7 +83,7 @@ static void testRate(void)
 
 static void testEvents(void)
 {
-    CoreAps aps;
+    RestApsEvent aps;
 
     Dc_memset(&aps, 0, sizeof(aps));
     aps.atMs = 13345;
@@ -98,7 +99,7 @@ static void testEvents(void)
     aps.src = 0x0000;
     aps.dst = 0x0001;
     aps.isGroup = 1;
-    aps.isOk = 0;
+    aps.isDelivered = 0;
     aps.clusterId = 0x0031;
     aps.profileId = 0x0000;
     CHECK(Dc_streq(testEvent(&aps), "{\"at\":12345,\"cluster\":\"0x0031\",\"dst\":\"0x0001\",\"e\":\"aps_req\","
@@ -106,8 +107,80 @@ static void testEvents(void)
           "one sent to a group, not delivered");
 }
 
+static void testRequest(NetDataRequest *request, uint16_t tag, uint16_t dst, uint16_t cluster)
+{
+    Dc_memset(request, 0, sizeof(*request));
+    request->tag = tag;
+    request->dstAddrMode = NET_ADDR_MODE_NWK;
+    request->dstAddress = dst;
+    request->clusterId = cluster;
+    request->profileId = 0x0104;
+}
+
+static void testSentAndReceived(void)
+{
+    NetDataIndication indication;
+    NetDataRequest request;
+    NetDataConfirm confirm;
+    RestApsEvent aps;
+    uint32_t i;
+
+    Dc_memset(&indication, 0, sizeof(indication));
+    indication.srcAddress = 0x3b31;
+    indication.dstAddrMode = NET_ADDR_MODE_NWK;
+    indication.clusterId = 0x0006;
+    indication.profileId = 0x0104;
+    indication.linkQuality = 200;
+    RestAps_Received(&indication, 1234, &aps);
+    CHECK(!aps.isRequest && aps.src == 0x3b31 && aps.dst == 0x0000 && aps.clusterId == 0x0006 && aps.lqi == 200 &&
+              aps.atMs == 1234,
+          "an indication: its source, destination, cluster, LQI and time");
+
+    RestAps_Init(&s_events);
+    RestAps_Want(&s_events, 1);
+    testRequest(&request, 0x0205, 0xef51, 0x0008);
+    RestAps_Sent(&s_events, &request, 2000);
+    testRequest(&request, 0x0205, 0xb70d, 0x0006);
+    request.dstAddrMode = NET_ADDR_MODE_GROUP;
+    request.dstAddress = 0x0001;
+    RestAps_Sent(&s_events, &request, 2010);
+
+    Dc_memset(&confirm, 0, sizeof(confirm));
+    confirm.tag = 0x0205;
+    confirm.dstAddress = 0x0001;
+    confirm.status = NET_CONFIRM_SUCCESS;
+    CHECK(RestAps_Confirmed(&s_events, &confirm, &aps) && aps.isRequest && aps.isGroup && aps.isDelivered &&
+              aps.dst == 0x0001 && aps.clusterId == 0x0006 && aps.atMs == 2010,
+          "a group's request confirmed: told by its tag and destination, delivered, at the time it was sent");
+    confirm.dstAddress = 0xef51;
+    confirm.status = NET_CONFIRM_FAILED;
+    CHECK(RestAps_Confirmed(&s_events, &confirm, &aps) && !aps.isDelivered && aps.clusterId == 0x0008,
+          "the other, not delivered");
+    CHECK(!RestAps_Confirmed(&s_events, &confirm, &aps) && s_events.awaitedCount == 0,
+          "a confirm of none awaited: none");
+
+    for (i = 0; i <= REST_APS_AWAITED_MAX; i++)
+    {
+        testRequest(&request, (uint16_t)i, 0x1000, 0x0006);
+        RestAps_Sent(&s_events, &request, 3000 + i);
+    }
+
+    confirm.tag = 0;
+    confirm.dstAddress = 0x1000;
+    CHECK(s_events.awaitedCount == REST_APS_AWAITED_MAX && s_events.awaitedRefused == 1 &&
+              RestAps_Confirmed(&s_events, &confirm, &aps),
+          "full: the newest refused and counted, the oldest still awaited");
+    testRequest(&request, 0x0300, 0x1000, 0x0006);
+    RestAps_Sent(&s_events, &request, 3100 + REST_APS_CONFIRM_WITHIN_MS);
+    CHECK(s_events.awaitedCount == 1 && s_events.awaited[0].tag == 0x0300,
+          "one awaited longer than REST_APS_CONFIRM_WITHIN_MS let go as the next is sent");
+    RestAps_Want(&s_events, 0);
+    CHECK(!s_events.isWanted && s_events.awaitedCount == 0, "no longer wanted: what was awaited let go");
+}
+
 int main(void)
 {
+    testSentAndReceived();
     testRate();
     testEvents();
     return Harness_Finish("unit.rest_aps");

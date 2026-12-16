@@ -526,7 +526,7 @@ static void restDropEvent(void)
 static void restSendAps(void)
 {
     HttpStore *store = HttpActor_Store();
-    const CoreAps *aps = RestAps_Oldest(&s_rest.aps, (uint32_t)Pl_MonotonicMs());
+    const RestApsEvent *aps = RestAps_Oldest(&s_rest.aps, (uint32_t)Pl_MonotonicMs());
     HttpStoreStats stats;
     struct am_message *msg;
     uint8_t *room;
@@ -1081,14 +1081,44 @@ static void restOnModelEvent(void *context, const ModelEvent *event)
     }
 }
 
-/* An APS indication the model received or a request it sent, while a socket asks for
-   them: kept for its event within the rate, sent at the next place. */
-static void restOnAps(void *context, const CoreAps *aps)
+static void restKeepAps(const RestApsEvent *event)
+{
+    if (RestAps_Add(&s_rest.aps, event, (uint32_t)Pl_MonotonicMs()))
+        restSendEvent();
+}
+
+static void restOnApsDataRequest(void *context, const NetDataRequest *request)
 {
     (void)context;
 
-    if (RestAps_Add(&s_rest.aps, aps, (uint32_t)Pl_MonotonicMs()))
-        restSendEvent();
+    if (s_rest.aps.isWanted)
+        RestAps_Sent(&s_rest.aps, request, (uint32_t)Pl_MonotonicMs());
+}
+
+static void restOnApsDataConfirm(void *context, const NetDataConfirm *confirm)
+{
+    RestApsEvent event;
+
+    (void)context;
+
+    if (!s_rest.aps.isWanted)
+        return;
+
+    if (RestAps_Confirmed(&s_rest.aps, confirm, &event))
+        restKeepAps(&event);
+}
+
+static void restOnApsDataIndication(void *context, const NetDataIndication *indication)
+{
+    RestApsEvent event;
+
+    (void)context;
+
+    if (!s_rest.aps.isWanted)
+        return;
+
+    RestAps_Received(indication, (uint32_t)Pl_MonotonicMs(), &event);
+    restKeepAps(&event);
 }
 
 /* A socket's client's text: a command turning its kinds of event on or off, those it had
@@ -1124,10 +1154,7 @@ static void restOnKindsWanted(struct am_message *msg)
     if (HttpMsg_GetKindsWanted(msg, &kinds) != DC_OK)
         return;
 
-    if ((kinds & REST_SOCKET_APS) == 0)
-        RestAps_Init(&s_rest.aps);
-
-    CoreActor_WantAps((kinds & REST_SOCKET_APS) != 0);
+    RestAps_Want(&s_rest.aps, (kinds & REST_SOCKET_APS) != 0);
 }
 
 /* A request's body file removed once its call is over: one the call put in place is gone
@@ -1364,7 +1391,9 @@ DcStatus RestActor_Init(uint16_t httpPort, DcStr version, DcStr deviceName)
     Dc_memset(&watchers, 0, sizeof(watchers));
     watchers.device = restOnDeviceEvent;
     watchers.model = restOnModelEvent;
-    watchers.aps = restOnAps;
+    watchers.apsDataRequest = restOnApsDataRequest;
+    watchers.apsDataConfirm = restOnApsDataConfirm;
+    watchers.apsDataIndication = restOnApsDataIndication;
     watchers.alarm = restOnAlarm;
     RestSockets_Init(&s_sockets);
     s_rest.startMs = (uint32_t)Pl_MonotonicMs();

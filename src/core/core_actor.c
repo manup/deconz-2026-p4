@@ -40,9 +40,7 @@ typedef struct CoreActor
     uint16_t stopTag;
     uint8_t alarmPanelLogged;
     CoreLogRefusals logged;
-    CoreActorWatchers watchers;     /* each 0: none */
-    int isApsWanted;
-    CoreApsRequests apsRequests;    /* the APS requests sent while wanted, their confirms awaited */
+    CoreActorWatchers watchers;
 } CoreActor;
 
 static CoreActor s_coreActor;
@@ -70,8 +68,8 @@ static DcStatus coreActorApsDataRequest(void *context, const NetDataRequest *req
         return DC_ERR_NO_SPACE;
     }
 
-    if (s_coreActor.isApsWanted && s_coreActor.watchers.aps)
-        CoreAps_Request(&s_coreActor.apsRequests, request, s_coreActor.core.clock.monotonicMs);
+    if (s_coreActor.watchers.apsDataRequest)
+        s_coreActor.watchers.apsDataRequest(s_coreActor.watchers.context, request);
 
     return DC_OK;
 }
@@ -378,17 +376,13 @@ static void coreActorOnTimerStarted(struct am_message *msg)
 static DcStatus coreActorOnIndication(struct am_message *msg)
 {
     NetDataIndication indication;
-    CoreAps aps;
     DcStatus status = NetMsg_GetDataIndication(msg, &indication);
 
     if (status != DC_OK)
         return status;
 
-    if (s_coreActor.isApsWanted && s_coreActor.watchers.aps)
-    {
-        CoreAps_Indication(&indication, s_coreActor.core.clock.monotonicMs, &aps);
-        s_coreActor.watchers.aps(s_coreActor.watchers.context, &aps);
-    }
+    if (s_coreActor.watchers.apsDataIndication)
+        s_coreActor.watchers.apsDataIndication(s_coreActor.watchers.context, &indication);
 
     Core_OnIndication(&s_coreActor.core, &indication);
     return DC_OK;
@@ -397,15 +391,13 @@ static DcStatus coreActorOnIndication(struct am_message *msg)
 static DcStatus coreActorOnConfirm(struct am_message *msg)
 {
     NetDataConfirm confirm;
-    CoreAps aps;
     DcStatus status = NetMsg_GetDataConfirm(msg, &confirm);
 
     if (status != DC_OK)
         return status;
 
-    if (s_coreActor.isApsWanted && s_coreActor.watchers.aps &&
-        CoreAps_Confirm(&s_coreActor.apsRequests, &confirm, &aps))
-        s_coreActor.watchers.aps(s_coreActor.watchers.context, &aps);
+    if (s_coreActor.watchers.apsDataConfirm)
+        s_coreActor.watchers.apsDataConfirm(s_coreActor.watchers.context, &confirm);
 
     Core_OnConfirm(&s_coreActor.core, &confirm);
     return DC_OK;
@@ -628,12 +620,4 @@ void CoreActor_SetQuirks(const DdfQuirks *quirks)
 void CoreActor_Watch(const CoreActorWatchers *watchers)
 {
     s_coreActor.watchers = *watchers;
-}
-
-void CoreActor_WantAps(int isWanted)
-{
-    if (!isWanted)
-        CoreAps_Init(&s_coreActor.apsRequests);
-
-    s_coreActor.isApsWanted = isWanted != 0;
 }
