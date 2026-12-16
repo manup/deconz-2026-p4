@@ -478,6 +478,54 @@ void CoreLog_Coordinator(const Model *model)
     DcLog_LineEnd(&line);
 }
 
+void CoreLog_AlarmPanel(uint8_t panel)
+{
+    DcLogLine line;
+
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+    U_sstream_put_str(&line.ss, "alarm system 1 ");
+    U_sstream_put_str(&line.ss, Alarm_PanelName(panel));
+    DcLog_LineEnd(&line);
+}
+
+static const char *coreLogAlarmRefusalText(AlarmRefusal refusal)
+{
+    switch (refusal)
+    {
+    case ALARM_REFUSED_CODE:
+        return "alarm system 1: refused, the code is not the system's";
+    case ALARM_REFUSED_NO_HASH:
+        return "alarm system 1: its code not set, no scrypt hash text could be made of it";
+    case ALARM_REFUSED_FULL:
+        return "alarm system 1: a device refused, its devices full";
+    case ALARM_REFUSED_TOO_LONG:
+        return "alarm system 1: a device refused, its uniqueid too long";
+    case ALARM_REFUSED_NONE:
+        break;
+    }
+
+    return 0;
+}
+
+void CoreLog_AlarmRefused(AlarmRefusal refusal)
+{
+    const char *text = coreLogAlarmRefusalText(refusal);
+
+    if (text)
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, text);
+}
+
+void CoreLog_KeypadArmRefused(uint8_t armNotification)
+{
+    if (armNotification == ZCL_IAS_ACE_ARM_NOTIFICATION_NOT_READY_TO_ARM)
+    {
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a keypad's arm answered not ready: it is in no alarm system");
+        return;
+    }
+
+    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "alarm system 1: a keypad's arm refused, its code not the system's");
+}
+
 static void coreLogAlarmRestored(const CoreDbLoadReport *report)
 {
     DcLogLine line;

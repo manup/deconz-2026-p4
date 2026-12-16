@@ -20,13 +20,15 @@ The REST and stats actors share the core thread, so they call in directly, witho
 
 **alarm**: deCONZ v2's alarm system. The model's item events tell it when one of its devices fires. The core's one deadline counts down its delays, a second at a time.
 
-**api_write**: carries out a write in deCONZ v2's form, an address, a method and a body, for a client's call and a rule's or schedule's action alike. Its effects go through one sink the core gives (`core.c`), and it gives back deCONZ v2's answers, which the REST actor writes out.
+**api_write**: carries out a write in deCONZ v2's form, an address, a method and a body, for a client's call and a rule's or schedule's action alike. Its effects go through one sink the core gives (`core_write.c`), each write one call into the module that owns what it changes, and it gives back deCONZ v2's answers, which the REST actor writes out.
 
 **time**: the core actor reads both clocks once per message, and once before each call of the REST actor's, and sets them on the `Core` (`CoreClock`). The core and the layers never read a clock, so the tests can run them on any time they like.
 
 **joining**: the REST API opens and closes joining through the core actor. It passes the request to network 0, which tells it how long joining then stays open, so the web app can show the seconds left. A request the network can't carry out leaves joining as it was.
 
 **deleting**: the REST API deletes a device through the core actor. The device layer asks it to leave and lets it go, the store deletes its rows, and network 0 forgets its own link key.
+
+**core_events**: the sinks the core gives the model, the device layer, zcl_server, group, schedule, rule and alarm: their events handed on to the others, to `core_db_sync` and to the core actor.
 
 **core_db_sync**: the core's reads and writes of zll.db: the load at the start and its restore, which rows changed, the store jobs that write them one at a time, and the deletes of deleted devices' and sensors' rows. See [Saving](#saving).
 

@@ -325,7 +325,7 @@ static const RestRouteRow *restResourceOf(const RestRoute *route)
 
 static void restReadsNow(RestReads *out)
 {
-    out->state = &CoreActor_ActionInputs()->state;
+    out->state = &CoreActor_ApiWriteInputs()->state;
     out->nowMs = (uint32_t)Pl_MonotonicMs();
     out->wallMs = Pl_WallClockMs();
     out->utcOffsetS = 0;
@@ -415,7 +415,7 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
         call.body = DcStr_Make(s_body, bodyLength);
         call.answer = answer;
         call.write = &s_rest.actionWrite;
-        call.in = CoreActor_ActionInputs();
+        call.in = CoreActor_ApiWriteInputs();
         call.reads = &s_rest.reads;
 
         if (Http_IsGet(request->method))

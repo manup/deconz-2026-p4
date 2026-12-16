@@ -72,6 +72,9 @@ typedef struct RuleItemRef
     char uniqueId[RULE_UNIQUEID_MAX];       /* a sensor or light named by its uniqueid */
 } RuleItemRef;
 
+/* 0 when name does not fit. */
+int RuleItemRef_Init(RuleItemRef *ref, RuleResource resource, uint16_t id, DcStr name);
+
 /* What the sink tells of an item. */
 typedef struct RuleItem
 {

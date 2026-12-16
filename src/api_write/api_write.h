@@ -85,9 +85,11 @@ typedef struct ApiWriteResourceLinkBody
    required. */
 typedef struct ApiWriteSink
 {
-    /* a sub-device's commands in one request: the request's id, or 0 and *refusal */
+    /* a sub-device's commands in one request: the request's id, or 0, *refusal and the index of the
+       command refused */
     uint32_t (*requestCommands)(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
-                                uint32_t count, DeviceRefusal *refusal);
+                                uint32_t count, DeviceRefusal *refusal, uint32_t *refused);
+    DcStatus (*cancelRequest)(void *context, uint32_t requestId);
     /* the commands groupcast through a member, its lights read back after transitionMs, the
        group's action set to *action; DEVICE_REFUSED_NONE when sent */
     DeviceRefusal (*actGroup)(void *context, uint16_t address, const DeviceCommandIn *commands, uint32_t count,
@@ -122,6 +124,8 @@ typedef struct ApiWriteSink
     /* a device's sensor deleted alone */
     DcStatus (*hideSensor)(void *context, uint64_t ieee, uint32_t resource);
     DcStatus (*deleteDevice)(void *context, uint64_t ieee);
+    /* a device's or the coordinator's place on the map; DC_ERR_INVALID beyond MODEL_DB_PIN_MAX */
+    DcStatus (*pin)(void *context, uint64_t ieee, int isPinned, int32_t x, int32_t y);
     /* joining opened for seconds, 0 closing it */
     DcStatus (*permitJoin)(void *context, uint8_t seconds);
     /* keys made from any host for seconds */

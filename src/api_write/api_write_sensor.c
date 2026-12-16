@@ -129,6 +129,7 @@ static void apiWriteSensorLock(ApiWrite *write, const JsonKey *key)
 {
     DeviceCommandIn command;
     DeviceRefusal refusal = DEVICE_REFUSED_NONE;
+    uint32_t refused;
 
     if (key->value != JSON_KEY_BOOL)
     {
@@ -143,7 +144,7 @@ static void apiWriteSensorLock(ApiWrite *write, const JsonKey *key)
         command.name = DC_STR("lock");
 
     if (write->in->sink->requestCommands(write->in->sink->context, write->object.device->ieee, write->object.resource,
-                                         &command, 1, &refusal) != 0)
+                                         &command, 1, &refusal, &refused) != 0)
         apiWriteSensorSuccess(write, "config/", key, 0);
     else if (refusal == DEVICE_REFUSED_FULL)
         apiWriteSensorError(write, API_WRITE_ERR_INTERNAL, "config/", key);

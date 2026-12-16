@@ -68,7 +68,7 @@ typedef struct Test
     int isQuietDone;
     int hasPosted;
     int hasFailed;
-    DcStatus pinned;                /* CoreActor_Pin's answer on the core queue */
+    DcStatus pinned;                /* the pin's answer on the core queue */
     uint32_t permitAsked;           /* NET_M_PERMIT_JOIN heard, never answered */
     DcStatus joinAsked;             /* the sink's permitJoin's answer */
     uint32_t leftAsked;             /* CoreActor_PermitLeft: once asked, before the network told */
@@ -257,9 +257,11 @@ static void testAnnounce(uint64_t ieee, uint16_t networkAddress)
 /* On the core queue, as the REST API's actor: the coordinator put on the map. */
 static int testOnPin(struct am_message *msg)
 {
+    const ApiWriteSink *sink = CoreActor_ApiWriteInputs()->sink;
+
     (void)msg;
     CoreActor_ReadClock();
-    s_test.pinned = CoreActor_Pin(TEST_COORDINATOR_IEEE, 1, TEST_PIN_X, TEST_PIN_Y);
+    s_test.pinned = sink->pin(sink->context, TEST_COORDINATOR_IEEE, 1, TEST_PIN_X, TEST_PIN_Y);
     CoreActor_Settle();
     return AM_CB_STATUS_OK;
 }
@@ -281,7 +283,7 @@ static void testPin(void)
 /* On the core queue, as the REST API's actor: joining asked for, and what is left read. */
 static int testOnJoiner(struct am_message *msg)
 {
-    const ApiWriteSink *sink = CoreActor_ActionInputs()->sink;
+    const ApiWriteSink *sink = CoreActor_ApiWriteInputs()->sink;
 
     if (msg->id == TEST_JOIN_ASK)
     {
@@ -352,7 +354,7 @@ typedef void (*TestSinkEntry)(void);
 
 static int testSinkIsWhole(void)
 {
-    const ApiWriteSink *sink = CoreActor_ActionInputs()->sink;
+    const ApiWriteSink *sink = CoreActor_ApiWriteInputs()->sink;
     const char *bytes = (const char *)(const void *)sink;
     TestSinkEntry entry;
     uint32_t i;

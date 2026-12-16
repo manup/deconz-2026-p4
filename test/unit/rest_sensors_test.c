@@ -362,10 +362,11 @@ static uint32_t testRequest(void *context, uint64_t ieee, uint32_t resource, con
 }
 
 static uint32_t testCommands(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
-                             uint32_t count, DeviceRefusal *refusal)
+                             uint32_t count, DeviceRefusal *refusal, uint32_t *refused)
 {
     uint32_t length = commands[0].name.length;
 
+    (void)refused;
     (void)context;
     (void)ieee;
     (void)resource;

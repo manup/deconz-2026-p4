@@ -34,7 +34,7 @@ uint8_t CoreKeypad_Arm(Devices *devices, AlarmSystem *alarm, const ModelDevice *
 /* A keypad's ZCL_CMD_IAS_ACE_EMERGENCY, _FIRE or _PANIC: "emergency", "fire" or "panic" set as
    state/action of its sensors on endpoint, then Alarm_Trigger with the keypad's IEEE address. Any
    other command does nothing. */
-void CoreKeypad_Alarm(Devices *devices, AlarmSystem *alarm, const ModelDevice *device, uint8_t endpoint,
+void CoreKeypad_Trigger(Devices *devices, AlarmSystem *alarm, const ModelDevice *device, uint8_t endpoint,
                       uint8_t command, uint32_t nowMs);
 
 #endif /* CORE_KEYPAD_H */

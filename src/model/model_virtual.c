@@ -147,6 +147,20 @@ ModelItem *ModelVirtuals_Item(ModelVirtuals *virtuals, ModelVirtual *virtual, Dc
     return 0;
 }
 
+int ModelVirtuals_SetName(ModelVirtuals *virtuals, uint16_t id, DcStr name)
+{
+    ModelVirtual *virtual = ModelVirtuals_ById(virtuals, id);
+
+    if (!virtual || name.length == 0)
+        return 0;
+
+    if (DC_TEXT_SET(virtual->name, name) != DC_OK)
+        return 0;
+
+    virtual->isSaveDue = 1;
+    return 1;
+}
+
 void ModelVirtuals_Saved(ModelVirtual *virtual)
 {
     virtual->isSaveDue = 0;

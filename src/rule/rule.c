@@ -505,6 +505,19 @@ int Rules_Delete(Rules *rules, uint16_t id)
     return 1;
 }
 
+int RuleItemRef_Init(RuleItemRef *ref, RuleResource resource, uint16_t id, DcStr name)
+{
+    Dc_memset(ref, 0, sizeof(*ref));
+
+    if (name.length >= sizeof(ref->name))
+        return 0;
+
+    ref->resource = (uint8_t)resource;
+    ref->id = id;
+    Dc_memcpy(ref->name, name.text, name.length);
+    return 1;
+}
+
 Rule *Rules_NextSaveDue(Rules *rules)
 {
     uint32_t i;

@@ -486,6 +486,23 @@ uint16_t ModelGroups_FreeAddress(const ModelGroups *groups)
     return 0;
 }
 
+static DcStatus modelGroupSetText(ModelGroup *group, ModelGroupField field, DcStr text)
+{
+    switch (field)
+    {
+    case MODEL_GROUP_FIELD_NAME:
+        return DC_TEXT_SET(group->name, text);
+    case MODEL_GROUP_FIELD_CLASS:
+        return DC_TEXT_SET(group->className, text);
+    case MODEL_GROUP_FIELD_LIGHT_SEQUENCE:
+        return DC_TEXT_SET(group->lightSequence, text);
+    case MODEL_GROUP_FIELD_MULTI_DEVICE_IDS:
+        return DC_TEXT_SET(group->multiDeviceIds, text);
+    }
+
+    return DC_ERR_INVALID;
+}
+
 int ModelGroups_SetText(ModelGroups *groups, uint16_t address, ModelGroupField field, DcStr text)
 {
     ModelGroup *group = ModelGroups_ByAddress(groups, address);
@@ -493,14 +510,46 @@ int ModelGroups_SetText(ModelGroups *groups, uint16_t address, ModelGroupField f
     if (!group)
         return 0;
 
-    if (field == MODEL_GROUP_FIELD_NAME)
-        return DC_TEXT_SET(group->name, text) == DC_OK;
+    if (modelGroupSetText(group, field, text) != DC_OK)
+        return 0;
 
-    if (field == MODEL_GROUP_FIELD_CLASS)
-        return DC_TEXT_SET(group->className, text) == DC_OK;
+    group->isSaveDue = 1;
+    return 1;
+}
 
-    if (field == MODEL_GROUP_FIELD_LIGHT_SEQUENCE)
-        return DC_TEXT_SET(group->lightSequence, text) == DC_OK;
+int ModelGroups_SetHidden(ModelGroups *groups, uint16_t address, int isHidden)
+{
+    ModelGroup *group = ModelGroups_ByAddress(groups, address);
 
-    return DC_TEXT_SET(group->multiDeviceIds, text) == DC_OK;
+    if (!group)
+        return 0;
+
+    group->isHidden = (uint8_t)(isHidden != 0);
+    group->isSaveDue = 1;
+    return 1;
+}
+
+uint16_t ModelGroups_Make(ModelGroups *groups, DcStr name, DcStr type, DcStr className, DcStr uniqueId)
+{
+    uint16_t address = ModelGroups_FreeAddress(groups);
+    ModelGroup group;
+
+    if (address == 0)
+        return 0;
+
+    Dc_memset(&group, 0, sizeof(group));
+    group.address = address;
+    group.isSaveDue = 1;
+
+    if (DC_TEXT_SET(group.name, name) != DC_OK)
+        return 0;
+
+    (void)DC_TEXT_SET(group.type, type);
+    (void)DC_TEXT_SET(group.className, className);
+    (void)DC_TEXT_SET(group.uniqueId, uniqueId);
+
+    if (!ModelGroups_Add(groups, &group))
+        return 0;
+
+    return address;
 }

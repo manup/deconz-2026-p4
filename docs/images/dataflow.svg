@@ -29,7 +29,7 @@
 <path class="f-out" d="M332 232 L578 232" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="342" y="247">the body in a slot http lends</text>
 <path class="f-out" d="M582 272 L608 272 L608 286 L582 286" marker-end="url(#a-ink)"/>
-<text class="f-msg" x="616" y="283">CoreActor_RequestCommands</text>
+<text class="f-msg" x="616" y="283">Device_RequestCommands</text>
 <text class="f-sub" x="616" y="297">the model opens a request</text>
 <text class="f-msg" x="568" y="322" text-anchor="end">HTTP_M_ANSWER</text>
 <path class="f-back" d="M578 328 L332 328" marker-end="url(#a-line)"/>

@@ -71,9 +71,9 @@ typedef struct GroupSink
     uint8_t (*nextSequence)(void *context);
     void (*lightChanged)(void *context, uint16_t lightId);  /* its groups changed: its row to be written */
     void (*readBack)(void *context, uint16_t lightId);      /* its state items read at its next visit */
-    /* the group's item (state/any_on or state/all_on) is now value; previous is the value told
-       before, 0 the first time */
-    void (*stateChanged)(void *context, uint16_t address, GroupStateItem item, int value, int previous);
+    /* the item (state/any_on or state/all_on) of /groups/<groupId>, the All group 0, is now value;
+       previous is the value told before, 0 the first time */
+    void (*stateChanged)(void *context, uint16_t groupId, GroupStateItem item, int value, int previous);
     void *context;
 } GroupSink;
 
@@ -121,6 +121,13 @@ int Group_RemoveLight(Groups *groups, uint16_t lightId, uint16_t address);
 
 /* Every light removed from the group of address, as a group deleted is. */
 void Group_RemoveGroup(Groups *groups, uint16_t address);
+/* A client's DELETE: the group's lights told to leave it, the group marked deleted, its row due.
+   DC_ERR_NOT_FOUND for none, or one deleted. */
+DcStatus Group_Delete(Groups *groups, uint16_t address);
+
+#define GROUP_READ_BACK_ITEM_COUNT 7
+/* The name of a light's state item i read back after its group's action. */
+const char *Group_ReadBackItem(uint32_t i);
 
 /* The next of the group's lights from *at, *at moved past it, its sub-device's index in *resource;
    0 when there is none more. */

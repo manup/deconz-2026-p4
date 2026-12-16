@@ -85,7 +85,7 @@ uint8_t CoreKeypad_Arm(Devices *devices, AlarmSystem *alarm, const ModelDevice *
     return answer;
 }
 
-void CoreKeypad_Alarm(Devices *devices, AlarmSystem *alarm, const ModelDevice *device, uint8_t endpoint,
+void CoreKeypad_Trigger(Devices *devices, AlarmSystem *alarm, const ModelDevice *device, uint8_t endpoint,
                       uint8_t command, uint32_t nowMs)
 {
     const char *name;

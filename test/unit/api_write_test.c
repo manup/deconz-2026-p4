@@ -37,8 +37,9 @@ static void testNoEvent(void *context, const ModelEvent *event)
 }
 
 static uint32_t testLight(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
-                          uint32_t count, DeviceRefusal *refusal)
+                          uint32_t count, DeviceRefusal *refusal, uint32_t *refused)
 {
+    (void)refused;
     (void)context;
     (void)ieee;
     (void)resource;

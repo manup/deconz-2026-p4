@@ -35,6 +35,9 @@ void CoreLog_DeviceEvent(const Devices *devices, const DeviceEvent *event);
 void CoreLog_DefaultResponse(const ZclServerEvent *event);   /* a device's first of a status in the run */
 void CoreLog_Coordinator(const Model *model);                /* binding rounds start once it is known */
 void CoreLog_DbLoaded(const CoreDbLoadReport *report);
+void CoreLog_AlarmPanel(uint8_t panel);
+void CoreLog_AlarmRefused(AlarmRefusal refusal);
+void CoreLog_KeypadArmRefused(uint8_t armNotification);
 void CoreLog_Refusals(const Model *model, CoreLogRefusals *logged);
 /* Each DDF tried since: one refused, or compiled with a script or function it lacks. */
 void CoreLog_Compiles(const DdfLoad *load, CoreLogRefusals *logged);

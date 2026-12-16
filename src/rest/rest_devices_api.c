@@ -9,7 +9,6 @@
  */
 
 #include "device.h"
-#include "core_actor.h"
 #include "dc_mem.h"
 #include "model_uid.h"
 #include "pl.h"
@@ -58,7 +57,8 @@ static void restRefused(RestAnswer *answer, const RestRoute *route, DeviceRefusa
 /* …/subdevices/<uniqueid>/commands: its listing, or a request of the POST's commands */
 static void restCommands(const RestCall *call, const RestDevicesRoute *path)
 {
-    const Model *model = CoreActor_Model();
+    const ApiWriteSink *sink = call->in->sink;
+    const Model *model = call->in->state.model;
     const ModelDevice *device = RestDevices_Find(model, path->device);
     RestAnswer *answer = call->answer;
     DeviceRefusal refusal = DEVICE_REFUSED_NONE;
@@ -75,7 +75,7 @@ static void restCommands(const RestCall *call, const RestDevicesRoute *path)
     if (Http_IsGet(call->method))
     {
         answer->status = 200;
-        RestDevices_Commands(CoreActor_Devices(), device, resource, &answer->json);
+        RestDevices_Commands(call->in->state.devices, device, resource, &answer->json);
         return;
     }
 
@@ -86,7 +86,8 @@ static void restCommands(const RestCall *call, const RestDevicesRoute *path)
         return;
     }
 
-    id = CoreActor_RequestCommands(device->ieee, resource, s_commands.commands, s_commands.count, &refusal, &refused);
+    id = sink->requestCommands(sink->context, device->ieee, resource, s_commands.commands, s_commands.count, &refusal,
+                               &refused);
 
     if (id == 0)
     {
@@ -100,7 +101,7 @@ static void restCommands(const RestCall *call, const RestDevicesRoute *path)
 /* …/position: the device's place on the map, or a PUT's, kept */
 static void restPosition(const RestCall *call, const RestDevicesRoute *path)
 {
-    const Model *model = CoreActor_Model();
+    const Model *model = call->in->state.model;
     uint64_t ieee = RestDevices_Placeable(model, path->device);
     RestAnswer *answer = call->answer;
     const char *fault;
@@ -151,7 +152,7 @@ static void restPosition(const RestCall *call, const RestDevicesRoute *path)
         return;
     }
 
-    if (CoreActor_Pin(ieee, position.isPinned, position.x, position.y) != DC_OK)
+    if (call->in->sink->pin(call->in->sink->context, ieee, position.isPinned, position.x, position.y) != DC_OK)
     {
         RestApi_Error(answer, 500, REST_ERR_INTERNAL, call->route->path.address, DC_STR("the place was not taken"));
         return;
@@ -174,8 +175,8 @@ static void restDelete(const RestCall *call, const RestDevicesRoute *path)
     DcStatus status = DC_ERR_NOT_FOUND;
     uint64_t ieee;
 
-    if (ModelUid_DeviceOf(path->device, &ieee) == DC_OK && ieee != CoreActor_Model()->coordinator)
-        status = CoreActor_Delete(ieee);
+    if (ModelUid_DeviceOf(path->device, &ieee) == DC_OK && ieee != call->in->state.model->coordinator)
+        status = call->in->sink->deleteDevice(call->in->sink->context, ieee);
 
     if (status == DC_ERR_NOT_FOUND)
     {
@@ -209,7 +210,7 @@ static void restGetRequest(const RestCall *call, const RestDevicesRoute *path)
     id = U_sstream_get_u64(&ss, 10);
 
     if (ss.status == U_SSTREAM_OK && U_sstream_at_end(&ss) && id > 0 && id <= 0xffffffffu)
-        request = Device_RequestOf(CoreActor_Devices(), (uint32_t)id);
+        request = Device_RequestOf(call->in->state.devices, (uint32_t)id);
 
     /* forgotten once handled: an id not open is no resource */
     if (!request)
@@ -220,7 +221,7 @@ static void restGetRequest(const RestCall *call, const RestDevicesRoute *path)
 
     if (call->method == HTTP_METHOD_DELETE)
     {
-        if (CoreActor_Cancel((uint32_t)id) != DC_OK)
+        if (call->in->sink->cancelRequest(call->in->sink->context, (uint32_t)id) != DC_OK)
             RestApi_NotAvailableResource(answer, call->route);
         else
             RestApi_SuccessId(answer, (uint32_t)id);
@@ -229,7 +230,7 @@ static void restGetRequest(const RestCall *call, const RestDevicesRoute *path)
     }
 
     answer->status = 200;
-    RestDevices_Request(CoreActor_Model(), request, &answer->json);
+    RestDevices_Request(call->in->state.model, request, &answer->json);
 }
 
 RestCallResult RestDevicesApi_Call(const RestCall *call)
@@ -248,7 +249,7 @@ RestCallResult RestDevicesApi_Call(const RestCall *call)
     if (path.kind == REST_DEVICES_LIST)
     {
         answer->status = 200;
-        RestDevices_List(CoreActor_Model(), &answer->json);
+        RestDevices_List(call->in->state.model, &answer->json);
     }
     else if (path.kind == REST_DEVICES_DEVICE && call->method == HTTP_METHOD_DELETE)
     {
@@ -258,7 +259,7 @@ RestCallResult RestDevicesApi_Call(const RestCall *call)
     {
         /* deCONZ v2's getDevice: a device not known is a 404 of no body */
         answer->status = 404;
-        answer->isEmpty = !RestDevices_Device(CoreActor_Model(), RestDevices_Find(CoreActor_Model(), path.device),
+        answer->isEmpty = !RestDevices_Device(call->in->state.model, RestDevices_Find(call->in->state.model, path.device),
                                               (uint32_t)Pl_MonotonicMs(), Pl_WallClockMs(), &answer->json);
 
         if (!answer->isEmpty)
@@ -267,7 +268,7 @@ RestCallResult RestDevicesApi_Call(const RestCall *call)
     else if (path.kind == REST_DEVICES_NEIGHBORS)
     {
         answer->status = 404;
-        answer->isEmpty = !RestDevices_Neighbors(CoreActor_Model(), path.device, &answer->json);
+        answer->isEmpty = !RestDevices_Neighbors(call->in->state.model, path.device, &answer->json);
 
         if (!answer->isEmpty)
             answer->status = 200;
@@ -290,7 +291,7 @@ RestCallResult RestDevicesApi_Call(const RestCall *call)
     {
         /* a sub-device or an item not known: a 404 of no body */
         answer->status = 404;
-        answer->isEmpty = !RestDevices_Introspect(CoreActor_Model(), CoreActor_Devices(), path.device, path.item,
+        answer->isEmpty = !RestDevices_Introspect(call->in->state.model, call->in->state.devices, path.device, path.item,
                                                   &answer->json);
 
         if (!answer->isEmpty)

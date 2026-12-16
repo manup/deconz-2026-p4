@@ -53,12 +53,13 @@ static void testEvent(void *context, const ModelEvent *event)
 }
 
 static uint32_t testRequest(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
-                            uint32_t count, DeviceRefusal *refusal)
+                            uint32_t count, DeviceRefusal *refusal, uint32_t *refused)
 {
     U_SStream ss;
     uint32_t i;
     uint32_t p;
 
+    (void)refused;
     (void)context;
     (void)ieee;
     (void)resource;

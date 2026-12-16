@@ -96,8 +96,11 @@ const ModelGroup *ModelGroups_ById(const ModelGroups *groups, uint16_t id);
    when the table is full. */
 uint16_t ModelGroups_FreeAddress(const ModelGroups *groups);
 
-/* field of the group of address set to text; 0 for none, or a text too long. */
+/* field of the group of address set to text, its row due; 0 for none, or a text too long. */
 int ModelGroups_SetText(ModelGroups *groups, uint16_t address, ModelGroupField field, DcStr text);
+int ModelGroups_SetHidden(ModelGroups *groups, uint16_t address, int isHidden);
+/* A client's group at the lowest free address, its row due; 0 when none is free or the name too long. */
+uint16_t ModelGroups_Make(ModelGroups *groups, DcStr name, DcStr type, DcStr className, DcStr uniqueId);
 void ModelGroups_MarkSaveDue(ModelGroups *groups, uint16_t address);
 ModelGroup *ModelGroups_NextSaveDue(ModelGroups *groups);
 void ModelGroups_Saved(ModelGroup *group);

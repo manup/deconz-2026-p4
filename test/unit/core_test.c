@@ -12,9 +12,9 @@
    A joined device is sent ZDP_NODE_DESC_REQ through CoreSink.send; zll.db's load goes out through
    CoreSink.submit, its answer restores the core, a refused one restores it without zll.db, the
    alarm system as ALARM_START_NO_DB; a group made through the core's write sink is submitted by Core_SaveNext;
-   permit join is refused while the network is lost; a delete is told through CoreSink.deleting
-   and CoreSink.forget; a client's arm with a code the system lacks is told through
-   CoreSink.refused; the flush at the stop ends once the last save is answered. */
+   permit join is refused while the network is lost; a delete is told through
+   CoreSink.deviceDeleting and CoreSink.forgetLinkKey; a pin out of range refused; a client's arm
+   with a code the system lacks is told through CoreSink.alarmRefused; the flush at the stop ends once the last save is answered. */
 
 #include "harness.h"
 #include "harness_atoms.h"
@@ -37,7 +37,7 @@ static struct
     int isRefusing;                 /* testSubmit returns DC_ERR_NO_SPACE */
     uint32_t deleting;
     uint64_t forgotten;
-    CoreRefusal refusal;
+    AlarmRefusal alarmRefusal;
 } s_test;
 
 static DcStatus testSend(void *context, const NetDataRequest *request)
@@ -139,10 +139,16 @@ static void testDeleting(void *context, const ModelDevice *device, uint64_t ieee
     s_test.deleting++;
 }
 
-static void testRefused(void *context, CoreRefusal refusal)
+static void testTellAlarmRefused(void *context, AlarmRefusal refusal)
 {
     (void)context;
-    s_test.refusal = refusal;
+    s_test.alarmRefusal = refusal;
+}
+
+static void testKeypadArmRefused(void *context, uint8_t armNotification)
+{
+    (void)context;
+    (void)armNotification;
 }
 
 static void testClock(uint32_t monotonicMs)
@@ -167,24 +173,24 @@ static void testNetwork(NetState state)
 
 static void testInit(void)
 {
-    CoreSink sink;
+    CoreSink sink = { .apsDataRequest = testSend,
+                      .permitJoin = testPermitJoin,
+                      .forgetLinkKey = testForget,
+                      .submit = testSubmit,
+                      .random = testRandom,
+                      .utcOffset = testOffset,
+                      .alarmCodeHash = testHash,
+                      .alarmCodeVerify = testVerify,
+                      .modelEvent = testModelEvent,
+                      .deviceEvent = testDeviceEvent,
+                      .zclServerEvent = testZclServerEvent,
+                      .alarmChanged = testAlarmChanged,
+                      .alarmRefused = testTellAlarmRefused,
+                      .keypadArmRefused = testKeypadArmRefused,
+                      .deviceDeleting = testDeleting,
+                      .context = 0 };
 
     Dc_memset(&s_test, 0, sizeof(s_test));
-    sink.send = testSend;
-    sink.permitJoin = testPermitJoin;
-    sink.forget = testForget;
-    sink.submit = testSubmit;
-    sink.random = testRandom;
-    sink.utcOffset = testOffset;
-    sink.hash = testHash;
-    sink.verify = testVerify;
-    sink.modelEvent = testModelEvent;
-    sink.deviceEvent = testDeviceEvent;
-    sink.zclServerEvent = testZclServerEvent;
-    sink.alarmChanged = testAlarmChanged;
-    sink.deleting = testDeleting;
-    sink.refused = testRefused;
-    sink.context = 0;
     Core_Init(&s_test.core, &sink, 0, 0, 0, Harness_Atoms());
     testClock(1000);
     testNetwork(NET_STATE_UP);
@@ -262,7 +268,7 @@ static void testWriteThenSave(void)
 
     testInit();
     testLoaded();
-    sink = Core_Inputs(&s_test.core)->sink;
+    sink = Core_ApiWriteInputs(&s_test.core)->sink;
     address = sink->makeGroup(sink->context, DC_STR("Bath"), DC_STR("Room"), DC_STR("Bathroom"), DC_STR(""));
     CHECK(address != 0 && ModelGroups_Of(&s_test.core.model.groups, address),
           "a group made through the core's write sink, its context the core");
@@ -288,7 +294,7 @@ static void testPermitJoinWhileDown(void)
     const ApiWriteSink *sink;
 
     testInit();
-    sink = Core_Inputs(&s_test.core)->sink;
+    sink = Core_ApiWriteInputs(&s_test.core)->sink;
     testNetwork(NET_STATE_LOST);
     CHECK(sink->permitJoin(sink->context, 60) == DC_ERR_STATE, "permit join while the network is lost: DC_ERR_STATE");
     testNetwork(NET_STATE_UP);
@@ -297,12 +303,35 @@ static void testPermitJoinWhileDown(void)
 
 static void testDelete(void)
 {
+    const ApiWriteSink *sink;
+
     testInit();
     testJoin();
-    CHECK(Core_Delete(&s_test.core, TEST_PLUG) == DC_OK && s_test.deleting == 1 && s_test.forgotten == TEST_PLUG,
-          "a delete is told through CoreSink.deleting and the link key forgotten through CoreSink.forget");
-    CHECK(Core_Delete(&s_test.core, TEST_PLUG + 1) == DC_ERR_NOT_FOUND && s_test.deleting == 1,
+    sink = Core_ApiWriteInputs(&s_test.core)->sink;
+    CHECK(sink->deleteDevice(sink->context, TEST_PLUG) == DC_OK && s_test.deleting == 1 &&
+              s_test.forgotten == TEST_PLUG,
+          "a delete is told through CoreSink.deviceDeleting and the link key forgotten through CoreSink.forgetLinkKey");
+    CHECK(sink->deleteDevice(sink->context, TEST_PLUG + 1) == DC_ERR_NOT_FOUND && s_test.deleting == 1,
           "a device neither the model nor the network knows: DC_ERR_NOT_FOUND, nothing told");
+}
+
+static void testPin(void)
+{
+    const ApiWriteSink *sink;
+
+    testInit();
+    testJoin();
+    sink = Core_ApiWriteInputs(&s_test.core)->sink;
+    CHECK(sink->pin(sink->context, TEST_PLUG, 1, MODEL_DB_PIN_MAX + 1, 0) == DC_ERR_INVALID,
+          "a place beyond MODEL_DB_PIN_MAX: DC_ERR_INVALID");
+    CHECK(sink->pin(sink->context, TEST_PLUG, 1, 120, -40) == DC_OK &&
+              Model_DeviceOf(&s_test.core.model, TEST_PLUG)->isPinned &&
+              Model_DeviceOf(&s_test.core.model, TEST_PLUG)->pinX == 120,
+          "a device pinned at its place");
+    CHECK(sink->pin(sink->context, TEST_COORDINATOR, 1, 5, 6) == DC_OK && s_test.core.model.coordinatorPin.isPinned &&
+              s_test.core.model.coordinatorPin.isSaveDue,
+          "the coordinator, no device of the model, pinned by the network's IEEE address, its row due");
+    CHECK(sink->pin(sink->context, TEST_PLUG + 1, 1, 5, 6) == DC_ERR_NOT_FOUND, "an address of nothing: DC_ERR_NOT_FOUND");
 }
 
 static void testAlarmRefused(void)
@@ -311,10 +340,10 @@ static void testAlarmRefused(void)
 
     testInit();
     testLoaded();
-    sink = Core_Inputs(&s_test.core)->sink;
-    CHECK(sink->armAlarm(sink->context, ALARM_MODE_ARMED_AWAY, DC_STR("1234")) != ALARM_REFUSED_NONE &&
-              s_test.refusal == CORE_REFUSED_ALARM_ARM_CODE,
-          "a client's arm with a code the alarm system lacks: refused, told as CORE_REFUSED_ALARM_ARM_CODE");
+    sink = Core_ApiWriteInputs(&s_test.core)->sink;
+    CHECK(sink->armAlarm(sink->context, ALARM_MODE_ARMED_AWAY, DC_STR("1234")) == ALARM_REFUSED_CODE &&
+              s_test.alarmRefusal == ALARM_REFUSED_CODE,
+          "a client's arm with a code the alarm system lacks: refused, told as its ALARM_REFUSED_CODE");
 }
 
 int main(void)
@@ -325,6 +354,7 @@ int main(void)
     testWriteThenSave();
     testPermitJoinWhileDown();
     testDelete();
+    testPin();
     testAlarmRefused();
     return Harness_Finish("unit.core");
 }

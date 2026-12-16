@@ -154,6 +154,20 @@ ModelSceneLight *ModelScene_Light(ModelScene *scene, uint16_t lightId)
     return light;
 }
 
+int ModelScenes_SetName(ModelScenes *scenes, uint16_t group, uint8_t id, DcStr name)
+{
+    ModelScene *scene = ModelScenes_Find(scenes, group, id);
+
+    if (!scene || scene->isDeleted)
+        return 0;
+
+    if (DC_TEXT_SET(scene->name, name) != DC_OK)
+        return 0;
+
+    scene->isSaveDue = 1;
+    return 1;
+}
+
 ModelScene *ModelScenes_NextSaveDue(ModelScenes *scenes)
 {
     uint32_t i;

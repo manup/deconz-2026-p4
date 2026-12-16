@@ -1361,17 +1361,15 @@ static int s_isLightBusy;               /* the light's request refused */
 
 /* a rule's action asks the light's commands as the REST API's PUT does */
 static uint32_t testActionLight(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
-                                uint32_t count, DeviceRefusal *refusal)
+                                uint32_t count, DeviceRefusal *refusal, uint32_t *refused)
 {
-    uint32_t refused;
-
     (void)context;
     s_lightRequest = 0;
     *refusal = DEVICE_REFUSED_FULL;
 
     if (!s_isLightBusy)
         s_lightRequest = Device_RequestCommands(&s_test.devices, ieee, resource, commands, count, s_test.nowMs,
-                                                refusal, &refused);
+                                                refusal, refused);
 
     return s_lightRequest;
 }

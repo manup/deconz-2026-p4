@@ -165,15 +165,15 @@ int main(void)
           "an Arm with the system's code goes to Alarm_KeypadArm; its answer's name set as state/action");
     CoreKeypad_ShowPanel(&s_devices, &s_alarm);
     CHECK(!Dc_streq(testText("state/panel"), "disarmed"), "CoreKeypad_ShowPanel then shows the armed panel status");
-    CoreKeypad_Alarm(&s_devices, &s_alarm, keypad, 0x01, ZCL_CMD_IAS_ACE_EMERGENCY, 3000);
+    CoreKeypad_Trigger(&s_devices, &s_alarm, keypad, 0x01, ZCL_CMD_IAS_ACE_EMERGENCY, 3000);
     CHECK(Dc_streq(testText("state/action"), "emergency"), "Emergency sets state/action \"emergency\"");
-    CoreKeypad_Alarm(&s_devices, &s_alarm, keypad, 0x01, ZCL_CMD_IAS_ACE_PANIC, 3000);
+    CoreKeypad_Trigger(&s_devices, &s_alarm, keypad, 0x01, ZCL_CMD_IAS_ACE_PANIC, 3000);
     CHECK(Dc_streq(testText("state/action"), "panic"), "Panic sets state/action \"panic\"");
-    CoreKeypad_Alarm(&s_devices, &s_alarm, keypad, 0x01, ZCL_CMD_IAS_ACE_FIRE, 3000);
+    CoreKeypad_Trigger(&s_devices, &s_alarm, keypad, 0x01, ZCL_CMD_IAS_ACE_FIRE, 3000);
     CHECK(Dc_streq(testText("state/action"), "fire"), "Fire sets state/action \"fire\"");
-    CoreKeypad_Alarm(&s_devices, &s_alarm, keypad, 0x01, ZCL_CMD_IAS_ACE_BYPASS, 3000);
+    CoreKeypad_Trigger(&s_devices, &s_alarm, keypad, 0x01, ZCL_CMD_IAS_ACE_BYPASS, 3000);
     CHECK(Dc_streq(testText("state/action"), "fire"), "Bypass, none of the three: state/action unchanged");
-    CoreKeypad_Alarm(&s_devices, &s_alarm, keypad, 0x02, ZCL_CMD_IAS_ACE_PANIC, 3000);
+    CoreKeypad_Trigger(&s_devices, &s_alarm, keypad, 0x02, ZCL_CMD_IAS_ACE_PANIC, 3000);
     CHECK(Dc_streq(testText("state/action"), "fire"), "Panic from an endpoint with no sensor: state/action unchanged");
     return Harness_Finish("unit.core_keypad");
 }

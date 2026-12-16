@@ -30,7 +30,7 @@ PATHS = ['src/core/core_actor.c', 'src/core/core.c', 'src/rest/rest_devices_api.
          'src/device/interview.c', 'src/device/bind_round.c', 'src/device/item_read.c',
          'src/device/state_change.c', 'src/model/model.h', 'src/zcl/zcl_codec.h',
          'src/zdp/zdp_codec.h', 'src/ddf/ddf_index.h', 'src/js/js_run.h']
-SYMBOLS = ['DeviceSink', 'CoreActor_RequestCommands', 'CoreActor_Cancel', 'Device_Turn']
+SYMBOLS = ['DeviceSink', 'Device_RequestCommands', 'Device_Cancel', 'Device_Turn']
 
 GLUE = [('device_interview', 'ZDP and Basic frames'), ('device_bind', 'ZDP and reporting frames'),
         ('device_read', 'the device tick'), ('device_request', 'requests and commands')]

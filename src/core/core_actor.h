@@ -43,9 +43,7 @@ const Groups *CoreActor_Groups(void);
 /* Alarm system 1 (alarm.h), likewise. */
 const AlarmSystem *CoreActor_Alarm(void);
 
-/* What api_write's writes read and the sink of the core's calls they act through, the REST API's
-   and a rule's or a schedule's alike; made once at the start. */
-const ApiWriteInputs *CoreActor_ActionInputs(void);
+const ApiWriteInputs *CoreActor_ApiWriteInputs(void);
 
 /* On the core queue, before another actor (the REST API's) calls into the core, through its write
    sink or the calls below: both clocks read once for the calls that follow. */
@@ -55,25 +53,6 @@ void CoreActor_ReadClock(void);
    timer for the earliest deadline and submits the next changed row to the store. The core does the
    same after each of its own messages, which covers a rule's or a schedule's write. */
 void CoreActor_Settle(void);
-
-/* On the core queue, for the REST API's /devices: Device_RequestCommands and Device_Cancel on
-   the actor's model. */
-uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands, uint32_t count,
-                                   DeviceRefusal *refusal, uint32_t *refused);
-DcStatus CoreActor_Cancel(uint32_t id);
-
-/* On the core queue, for the REST API's actor: a device deleted: asked to leave, released,
-   its rows deleted from zll.db in turn, and network 0 told to forget its link key; one the
-   network alone knows only forgotten there. DC_ERR_NOT_FOUND for an IEEE address neither
-   knows, DC_ERR_NO_SPACE while too many deletes wait for the store. */
-DcStatus CoreActor_Delete(uint64_t ieee);
-
-/* On the core queue, for the REST API's actor: the device's place on the web app's map,
-   kept with it in device_gui (model_db.h), or none, written with its next save (one
-   still interviewed: once it is done); the coordinator's too, by the network's own IEEE
-   address, kept in its own row; DC_ERR_NOT_FOUND for no such device, DC_ERR_INVALID for a
-   place beyond MODEL_DB_PIN_MAX. */
-DcStatus CoreActor_Pin(uint64_t ieee, int isPinned, int32_t x, int32_t y);
 
 /* The last search's round, 0 before any, and when it began (*startMs), as GET /sensors/new tells
    it. */

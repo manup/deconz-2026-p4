@@ -28,7 +28,7 @@ PATHS = ['src/http/http_actor.c', 'src/discovery/discovery_actor.c', 'src/discov
 # the thread names Rt_StartThread is given, and the calls rest and stats make into the model
 SYMBOLS = ['RT_QUEUE_CORE', 'RT_QUEUE_NET0', 'RT_QUEUE_STORE', 'RT_QUEUE_IO', 'RT_QUEUE_TIMER', 'RT_QUEUE_DISCOVERY',
            'DISCOVERY_M_ASK',
-           'CoreActor_Model', 'CoreActor_RequestCommands', 'HTTP_M_REQUEST', 'NET_M_DATA_REQUEST',
+           'CoreActor_Model', 'Device_RequestCommands', 'HTTP_M_REQUEST', 'NET_M_DATA_REQUEST',
            'STORE_M_JOB', 'LIFECYCLE_M_START', 'TIMER_M_EXPIRED']
 
 

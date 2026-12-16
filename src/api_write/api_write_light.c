@@ -710,6 +710,7 @@ int ApiWriteLight_State(ApiWrite *write, uint16_t id, DcStr body)
     const ModelItem *reachable;
     ApiWriteLightKeys keys;
     DeviceRefusal refusal;
+    uint32_t refused;
     DcStr type;
     uint32_t requestId = 0;
     uint32_t i;
@@ -759,7 +760,7 @@ int ApiWriteLight_State(ApiWrite *write, uint16_t id, DcStr body)
 
     if (write->commandCount > 0 && !write->isFull)
         requestId = in->sink->requestCommands(in->sink->context, write->object.device->ieee, write->object.resource,
-                                              write->commands, write->commandCount, &refusal);
+                                              write->commands, write->commandCount, &refusal, &refused);
 
     for (i = 0; write->commandCount > 0 && requestId == 0 && i < write->answerCount; i++)
     {

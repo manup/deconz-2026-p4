@@ -85,6 +85,7 @@ static void apiWriteWarningCommand(ApiWrite *write, uint16_t id, int alert, int6
 {
     char address[API_WRITE_ADDRESS_MAX];
     DeviceRefusal refusal;
+    uint32_t refused;
 
     ApiWriteInner_Command(write, "warning", "options", s_alerts[alert].options);
     ApiWriteInner_Param(write, "duration", Js_Number((double)seconds));
@@ -93,7 +94,7 @@ static void apiWriteWarningCommand(ApiWrite *write, uint16_t id, int alert, int6
 
     if (write->isFull || write->in->sink->requestCommands(write->in->sink->context, write->object.device->ieee,
                                                           write->object.resource, write->commands, write->commandCount,
-                                                          &refusal) == 0)
+                                                          &refusal, &refused) == 0)
         ApiWriteInner_BusyAt(write, 0);
 }
 

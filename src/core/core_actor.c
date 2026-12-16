@@ -38,7 +38,7 @@ typedef struct CoreActor
     uint16_t startTag;              /* LIFECYCLE_M_START's, for LIFECYCLE_STARTED once the load is answered */
     int isStopping;                 /* LIFECYCLE_STOPPED waits for Core_IsFlushed */
     uint16_t stopTag;
-    uint8_t alarmPanel;             /* the alarm system's panel status last logged */
+    uint8_t alarmPanelLogged;
     CoreLogRefusals logged;
     CoreActorWatchers watchers;     /* each 0: none */
     int isApsWanted;
@@ -49,7 +49,7 @@ static CoreActor s_coreActor;
 
 /* --- the core's sink: messages, the store, the platform and the log --- */
 
-static DcStatus coreActorSend(void *context, const NetDataRequest *request)
+static DcStatus coreActorApsDataRequest(void *context, const NetDataRequest *request)
 {
     struct am_message *msg;
 
@@ -97,7 +97,7 @@ static DcStatus coreActorPermitJoin(void *context, uint8_t seconds)
     return DC_OK;
 }
 
-static void coreActorForget(void *context, uint64_t ieee)
+static void coreActorForgetLinkKey(void *context, uint64_t ieee)
 {
     struct am_message *msg = Rt_NewMessage(RT_ACTOR_MODEL, RT_ACTOR_NET0, NET_M_FORGET);
     NetForget forget;
@@ -136,7 +136,7 @@ static DcStatus coreActorUtcOffset(void *context, int64_t utcS, int32_t *offsetS
     return Pl_UtcOffset(utcS, offsetS);
 }
 
-static uint32_t coreActorAlarmHash(void *context, DcStr code, char *out, uint32_t cap)
+static uint32_t coreActorAlarmCodeHash(void *context, DcStr code, char *out, uint32_t cap)
 {
     uint32_t length = 0;
 
@@ -149,7 +149,7 @@ static uint32_t coreActorAlarmHash(void *context, DcStr code, char *out, uint32_
     return length;
 }
 
-static int coreActorAlarmVerify(void *context, DcStr hash, DcStr code)
+static int coreActorAlarmCodeVerify(void *context, DcStr hash, DcStr code)
 {
     (void)context;
     return Crypto_ScryptVerify(hash, code);
@@ -184,64 +184,38 @@ static void coreActorZclServerEvent(void *context, const ZclServerEvent *event)
     CoreLog_DefaultResponse(event);
 }
 
-/* the alarm system's panel status logged when it moved, then the watchers' alarm callback */
 static void coreActorAlarmChanged(void *context, uint8_t parts)
 {
     uint8_t panel = Alarm_Panel(&s_coreActor.core.alarm);
-    DcLogLine line;
 
     (void)context;
 
-    if (panel != s_coreActor.alarmPanel)
+    if (panel != s_coreActor.alarmPanelLogged)
     {
-        s_coreActor.alarmPanel = panel;
-        DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
-        U_sstream_put_str(&line.ss, "alarm system 1 ");
-        U_sstream_put_str(&line.ss, Alarm_PanelName(panel));
-        DcLog_LineEnd(&line);
+        s_coreActor.alarmPanelLogged = panel;
+        CoreLog_AlarmPanel(panel);
     }
 
     if (s_coreActor.watchers.alarm)
         s_coreActor.watchers.alarm(s_coreActor.watchers.context, parts);
 }
 
-static void coreActorDeleting(void *context, const ModelDevice *device, uint64_t ieee)
+static void coreActorDeviceDeleting(void *context, const ModelDevice *device, uint64_t ieee)
 {
     (void)context;
     CoreLog_Deleted(device, ieee);
 }
 
-static void coreActorRefused(void *context, CoreRefusal refusal)
+static void coreActorAlarmRefused(void *context, AlarmRefusal refusal)
 {
-    const char *text;
-
     (void)context;
+    CoreLog_AlarmRefused(refusal);
+}
 
-    switch (refusal)
-    {
-    case CORE_REFUSED_ALARM_CODE_NOT_HASHED:
-        text = "alarm system 1: its code not set, no scrypt hash text could be made of it";
-        break;
-    case CORE_REFUSED_ALARM_ARM_CODE:
-        text = "alarm system 1: an arm refused, its code not the system's";
-        break;
-    case CORE_REFUSED_ALARM_DEVICES_FULL:
-        text = "alarm system 1: a device refused, its devices full";
-        break;
-    case CORE_REFUSED_ALARM_UNIQUEID_LONG:
-        text = "alarm system 1: a device refused, its uniqueid too long";
-        break;
-    case CORE_REFUSED_KEYPAD_ARM_CODE:
-        text = "alarm system 1: a keypad's arm refused, its code not the system's";
-        break;
-    case CORE_REFUSED_KEYPAD_NOT_READY:
-        text = "a keypad's arm answered not ready: it is in no alarm system";
-        break;
-    default:
-        return;
-    }
-
-    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, text);
+static void coreActorKeypadArmRefused(void *context, uint8_t armNotification)
+{
+    (void)context;
+    CoreLog_KeypadArmRefused(armNotification);
 }
 
 /* --- the actor --- */
@@ -258,7 +232,7 @@ static void coreActorReadClock(void)
 
 static void coreActorStarted(const CoreDbLoadReport *report)
 {
-    s_coreActor.alarmPanel = Alarm_Panel(&s_coreActor.core.alarm);
+    s_coreActor.alarmPanelLogged = Alarm_Panel(&s_coreActor.core.alarm);
     CoreLog_DbLoaded(report);
     Lifecycle_Report(RT_ACTOR_MODEL, s_coreActor.startTag, LIFECYCLE_STARTED);
 }
@@ -565,24 +539,24 @@ static int coreActorOnMessage(struct am_message *msg)
 
 DcStatus CoreActor_Init(DdfLoad *load, uint32_t ddfStatusMask, const DdfGeneric *generic, DcAtoms *atoms)
 {
-    CoreSink sink;
+    CoreSink sink = { .apsDataRequest = coreActorApsDataRequest,
+                      .permitJoin = coreActorPermitJoin,
+                      .forgetLinkKey = coreActorForgetLinkKey,
+                      .submit = coreActorSubmit,
+                      .random = coreActorRandom,
+                      .utcOffset = coreActorUtcOffset,
+                      .alarmCodeHash = coreActorAlarmCodeHash,
+                      .alarmCodeVerify = coreActorAlarmCodeVerify,
+                      .modelEvent = coreActorModelEvent,
+                      .deviceEvent = coreActorDeviceEvent,
+                      .zclServerEvent = coreActorZclServerEvent,
+                      .alarmChanged = coreActorAlarmChanged,
+                      .alarmRefused = coreActorAlarmRefused,
+                      .keypadArmRefused = coreActorKeypadArmRefused,
+                      .deviceDeleting = coreActorDeviceDeleting,
+                      .context = 0 };
 
     Dc_memset(&s_coreActor, 0, sizeof(s_coreActor));
-    sink.send = coreActorSend;
-    sink.permitJoin = coreActorPermitJoin;
-    sink.forget = coreActorForget;
-    sink.submit = coreActorSubmit;
-    sink.random = coreActorRandom;
-    sink.utcOffset = coreActorUtcOffset;
-    sink.hash = coreActorAlarmHash;
-    sink.verify = coreActorAlarmVerify;
-    sink.modelEvent = coreActorModelEvent;
-    sink.deviceEvent = coreActorDeviceEvent;
-    sink.zclServerEvent = coreActorZclServerEvent;
-    sink.alarmChanged = coreActorAlarmChanged;
-    sink.deleting = coreActorDeleting;
-    sink.refused = coreActorRefused;
-    sink.context = 0;
     Core_Init(&s_coreActor.core, &sink, load, ddfStatusMask, generic, atoms);
     coreActorReadClock();
     AM_INIT_ACTOR(&s_coreActor.actor, RT_ACTOR_MODEL, coreActorOnMessage);
@@ -621,30 +595,9 @@ const AlarmSystem *CoreActor_Alarm(void)
     return &s_coreActor.core.alarm;
 }
 
-const ApiWriteInputs *CoreActor_ActionInputs(void)
+const ApiWriteInputs *CoreActor_ApiWriteInputs(void)
 {
-    return Core_Inputs(&s_coreActor.core);
-}
-
-uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands, uint32_t count,
-                                   DeviceRefusal *refusal, uint32_t *refused)
-{
-    return Core_RequestCommands(&s_coreActor.core, ieee, resource, commands, count, refusal, refused);
-}
-
-DcStatus CoreActor_Cancel(uint32_t id)
-{
-    return Core_Cancel(&s_coreActor.core, id);
-}
-
-DcStatus CoreActor_Delete(uint64_t ieee)
-{
-    return Core_Delete(&s_coreActor.core, ieee);
-}
-
-DcStatus CoreActor_Pin(uint64_t ieee, int isPinned, int32_t x, int32_t y)
-{
-    return Core_Pin(&s_coreActor.core, ieee, isPinned, x, y);
+    return Core_ApiWriteInputs(&s_coreActor.core);
 }
 
 uint32_t CoreActor_SearchRound(uint64_t *startMs)

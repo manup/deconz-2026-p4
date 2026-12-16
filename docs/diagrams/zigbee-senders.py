@@ -25,7 +25,7 @@ BH, RG = 48, 14                  # a sender's height, the gap between them
 PATHS = ['src/rest/rest_devices_api.c', 'src/device/device_request.c', 'src/device/device_interview.c',
          'src/device/device_bind.c', 'src/device/device_read.c', 'src/device/device_match.c',
          'src/device/device.c']
-SYMBOLS = ['CoreActor_RequestCommands', 'DeviceInterview_Start', 'DeviceBind_Start', 'DeviceRead_Tick',
+SYMBOLS = ['Device_RequestCommands', 'DeviceInterview_Start', 'DeviceBind_Start', 'DeviceRead_Tick',
            'DeviceMatch_OtaFrame', 'Device_Send']
 
 # (sender, what it sends, what starts it: two lines)

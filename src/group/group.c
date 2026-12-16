@@ -396,6 +396,27 @@ void Group_RemoveGroup(Groups *groups, uint16_t address)
     }
 }
 
+DcStatus Group_Delete(Groups *groups, uint16_t address)
+{
+    ModelGroup *group = ModelGroups_ByAddress(&groups->model->groups, address);
+
+    if (!group || group->isDeleted)
+        return DC_ERR_NOT_FOUND;
+
+    Group_RemoveGroup(groups, address);
+    group->isDeleted = 1;
+    group->isSaveDue = 1;
+    return DC_OK;
+}
+
+const char *Group_ReadBackItem(uint32_t i)
+{
+    static const char *const names[GROUP_READ_BACK_ITEM_COUNT] = { "state/on",  "state/bri", "state/ct", "state/x",
+                                                                   "state/y",   "state/hue", "state/sat" };
+
+    return names[i];
+}
+
 /* A group the behaviour keeps on lights: not deCONZ v2's All group. */
 static int groupIsKept(const Groups *groups, uint16_t address)
 {
@@ -1128,8 +1149,15 @@ int Group_SceneDelete(Groups *groups, uint16_t address, uint8_t id)
 
 static void groupTellState(Groups *groups, uint16_t address, GroupStateItem item, int value, int previous)
 {
-    if (groups->sink.stateChanged)
-        groups->sink.stateChanged(groups->sink.context, address, item, value, previous);
+    uint16_t groupId = address;
+
+    if (!groups->sink.stateChanged)
+        return;
+
+    if (address == groups->model->groups.allAddress)
+        groupId = 0;
+
+    groups->sink.stateChanged(groups->sink.context, groupId, item, value, previous);
 }
 
 void Group_OnLightState(Groups *groups, uint16_t lightId)
