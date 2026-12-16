@@ -16,9 +16,9 @@ from figure import MX, S2, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/core/core_alarm.c', 'src/core/core_alarm.h', 'src/alarm/alarm.c']
-SYMBOLS = ['CoreAlarm_Hash', 'CoreAlarm_Verify', 'CORE_ALARM_SCRYPT_N', 'CORE_ALARM_SCRYPT_R',
-           'CORE_ALARM_SCRYPT_P', 'CORE_ALARM_SALT_OCTETS', 'CORE_ALARM_KEY_OCTETS', 'code0']
+PATHS = ['src/crypto/crypto_scrypt.c', 'src/crypto/crypto_scrypt.h', 'src/core/core_actor.c', 'src/alarm/alarm.c']
+SYMBOLS = ['Crypto_ScryptHashNew', 'Crypto_ScryptVerify', 'CORE_ACTOR_ALARM_SCRYPT_N', 'CORE_ACTOR_ALARM_SCRYPT_R',
+           'CORE_ACTOR_ALARM_SCRYPT_P', 'CORE_ACTOR_ALARM_SALT_OCTETS', 'CRYPTO_SCRYPT_KEY_OCTETS', 'code0']
 
 # the kept string's fields: (name, sub, width, its first character)
 FIELDS = [('$scrypt', None, 120, '0'), ('$N=1024', None, 130, '7'), ('$r=8', None, 90, '14'),

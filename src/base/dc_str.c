@@ -152,15 +152,20 @@ int DcStr_EndsWith(DcStr text, DcStr suffix)
 
 int DcStr_Contains(DcStr text, DcStr word)
 {
+    return word.length == 0 || DcStr_IndexOf(text, 0, word) < text.length;
+}
+
+uint32_t DcStr_IndexOf(DcStr text, uint32_t from, DcStr word)
+{
     uint32_t i;
 
-    for (i = 0; word.length <= text.length && i <= text.length - word.length; i++)
+    for (i = from; word.length <= text.length && i <= text.length - word.length; i++)
     {
         if (Dc_memcmp(text.text + i, word.text, word.length) == 0)
-            return 1;
+            return i;
     }
 
-    return 0;
+    return text.length;
 }
 
 int DcStr_Compare(DcStr a, DcStr b)

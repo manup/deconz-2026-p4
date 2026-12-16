@@ -130,7 +130,7 @@ first. The bench has no keypad.
 2. **The machine.** `src/alarm/`: the arm operations with the code, `PUT` of name and
    config, `code0` set and checked through scrypt, the delays on the core's time, `changed`
    events, the rows written as deCONZ v2 writes them.
-   - Suites: `unit.alarm` (the machine's transitions on a clock of its own), `unit.core_alarm`
+   - Suites: `unit.alarm` (the machine's transitions on a clock of its own), `unit.crypto_scrypt`
      (deCONZ v2's text of a code, made by Python's hashlib of the same salt, and checked),
      `unit.tls` (RFC 7914's vector of deCONZ v2's parameters, on each OpenSSL),
      `unit.rest_alarmsystems`, `integration.rest_actor` (armed through the actors and the

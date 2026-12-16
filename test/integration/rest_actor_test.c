@@ -34,7 +34,6 @@
 #include "store.h"
 #include "arena.h"
 #include "core_actor.h"
-#include "tls.h"
 #include "openssl_load.h"
 #include "ddf_items.h"
 #include "http_actor.h"

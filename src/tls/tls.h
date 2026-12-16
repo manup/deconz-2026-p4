@@ -11,10 +11,9 @@
 #ifndef TLS_H
 #define TLS_H
 
-/* TLS behind one interface, so the backend can be switched; and scrypt, the one key
-   derivation asked of the same backend, for an alarm system's code. A session holds no
-   socket: the caller moves octets between it and its socket with Tls_PutReceived and
-   Tls_TakeOutgoing, so nothing here waits. After every call, whatever it answered, the
+/* TLS behind one interface, so the backend can be switched, on the OpenSSL openssl_load opened.
+   A session holds no socket: the caller moves octets between it and its socket with
+   Tls_PutReceived and Tls_TakeOutgoing, so nothing here waits. After every call, whatever it answered, the
    caller sends what Tls_Outgoing reports: a handshake that answers DC_OK may have just
    written its last message (TLS 1.3's client Finished, a server's session tickets).
    Contexts are made and sessions opened from one thread at a time; a session is used by
@@ -92,9 +91,5 @@ DcStatus Tls_TakeOutgoing(TlsSession *session, uint8_t *out, uint32_t cap, uint3
 DcStatus Tls_Shutdown(TlsSession *session);
 void Tls_SessionClose(TlsSession *session);
 
-/* scrypt (RFC 7914) of cost n, block size r and parallelism p: DC_ERR_UNSUPPORTED before
-   Tls_Init found a backend or of one without it, DC_ERR_INVALID when it refused. It takes
-   128 * r * n octets of OpenSSL's heap while it runs. */
-DcStatus Tls_Scrypt(DcStr password, DcStr salt, uint32_t n, uint32_t r, uint32_t p, uint8_t *out, uint32_t length);
 
 #endif /* TLS_H */

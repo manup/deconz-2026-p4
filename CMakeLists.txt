@@ -122,6 +122,11 @@ target_include_directories(deconz_tls PUBLIC src/tls)
 target_link_libraries(deconz_tls PUBLIC deconz_openssl deconz_platform)
 deconz_target_rules(deconz_tls)
 
+add_library(deconz_crypto STATIC src/crypto/crypto_scrypt.c)
+target_include_directories(deconz_crypto PUBLIC src/crypto)
+target_link_libraries(deconz_crypto PUBLIC deconz_openssl deconz_platform deconz_base)
+deconz_target_rules(deconz_crypto)
+
 add_library(deconz_runtime STATIC src/runtime/rt.c src/runtime/timer_table.c src/runtime/timer.c src/runtime/lifecycle.c src/runtime/stats.c)
 target_include_directories(deconz_runtime PUBLIC src/runtime)
 target_link_libraries(deconz_runtime PUBLIC deconz_log am_service)
@@ -230,10 +235,10 @@ target_link_libraries(deconz_api_write PUBLIC deconz_device deconz_group deconz_
                       deconz_json deconz_api_path deconz_api_state)
 deconz_target_rules(deconz_api_write)
 
-add_library(deconz_core STATIC src/core/core_actor.c src/core/core.c src/core/core_db_sync.c src/core/core_keypad.c src/core/core_deadline.c src/core/core_aps.c src/core/core_daylight.c src/core/core_gateway.c src/core/core_log.c src/core/core_alarm.c)
+add_library(deconz_core STATIC src/core/core_actor.c src/core/core.c src/core/core_db_sync.c src/core/core_keypad.c src/core/core_deadline.c src/core/core_aps.c src/core/core_daylight.c src/core/core_gateway.c src/core/core_log.c)
 target_include_directories(deconz_core PUBLIC src/core)
 target_link_libraries(deconz_core PUBLIC deconz_device deconz_zcl_server deconz_group deconz_schedule deconz_alarm deconz_rule
-                      deconz_api_write deconz_tls)
+                      deconz_api_write deconz_crypto)
 deconz_target_rules(deconz_core)
 
 add_library(deconz_webapp STATIC src/webapp/stats_json.c src/webapp/stats_actor.c)

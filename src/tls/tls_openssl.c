@@ -716,21 +716,3 @@ void Tls_SessionClose(TlsSession *session)
 
     Dc_memset(session, 0, sizeof(*session));
 }
-
-DcStatus Tls_Scrypt(DcStr password, DcStr salt, uint32_t n, uint32_t r, uint32_t p, uint8_t *out, uint32_t length)
-{
-    const OpensslApi *api = Openssl_Api();
-
-    if (!api || !api->EVP_PBE_scrypt)
-        return DC_ERR_UNSUPPORTED;
-
-    /* maxMemory 0: OpenSSL's own bound, past what deCONZ v2's parameters take */
-    if (api->EVP_PBE_scrypt(password.text, password.length, (const unsigned char *)salt.text, salt.length, n, r, p,
-                             0, out, length) != 1)
-    {
-        api->ERR_clear_error();
-        return DC_ERR_INVALID;
-    }
-
-    return DC_OK;
-}

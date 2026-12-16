@@ -10,7 +10,7 @@
 
 #include "core_actor.h"
 #include "core.h"
-#include "core_alarm.h"
+#include "crypto_scrypt.h"
 #include "core_log.h"
 #include "dc_log.h"
 #include "dc_mem.h"
@@ -21,6 +21,13 @@
 #include "rt_ids.h"
 #include "store.h"
 #include "timer.h"
+
+/* deCONZ v2's parameters of an alarm system's code: scrypt's cost, block size and parallelism, and
+   the octets of its salt */
+#define CORE_ACTOR_ALARM_SCRYPT_N 1024u
+#define CORE_ACTOR_ALARM_SCRYPT_R 8u
+#define CORE_ACTOR_ALARM_SCRYPT_P 16u
+#define CORE_ACTOR_ALARM_SALT_OCTETS 16u
 
 typedef struct CoreActor
 {
@@ -130,6 +137,19 @@ static DcStatus coreActorUtcOffset(void *context, int64_t utcS, int32_t *offsetS
 {
     (void)context;
     return Pl_UtcOffset(utcS, offsetS);
+}
+
+static uint32_t coreActorAlarmHash(void *context, DcStr code, char *out, uint32_t cap)
+{
+    (void)context;
+    return Crypto_ScryptHashNew(code, CORE_ACTOR_ALARM_SALT_OCTETS, CORE_ACTOR_ALARM_SCRYPT_N,
+                                CORE_ACTOR_ALARM_SCRYPT_R, CORE_ACTOR_ALARM_SCRYPT_P, out, cap);
+}
+
+static int coreActorAlarmVerify(void *context, DcStr hash, DcStr code)
+{
+    (void)context;
+    return Crypto_ScryptVerify(hash, code);
 }
 
 static void coreActorModelEvent(void *context, const ModelEvent *event)
@@ -559,8 +579,8 @@ DcStatus CoreActor_Init(DdfLoad *load, uint32_t ddfStatusMask, const DdfGeneric 
     sink.submit = coreActorSubmit;
     sink.random = coreActorRandom;
     sink.utcOffset = coreActorUtcOffset;
-    sink.hash = CoreAlarm_Hash;
-    sink.verify = CoreAlarm_Verify;
+    sink.hash = coreActorAlarmHash;
+    sink.verify = coreActorAlarmVerify;
     sink.modelEvent = coreActorModelEvent;
     sink.deviceEvent = coreActorDeviceEvent;
     sink.zclServerEvent = coreActorZclServerEvent;

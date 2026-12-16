@@ -268,6 +268,11 @@ static void testStr(void)
           "starts with a prefix, never one longer than itself");
     CHECK(DcStr_Contains(DC_STR("Item.val = Attr.val"), DC_STR("Attr")) && !DcStr_Contains(DC_STR("Att"), DC_STR("Attr")) &&
           DcStr_Contains(DC_STR(""), DC_STR("")) && !DcStr_Contains(DC_STR("attr"), DC_STR("Attr")), "a word in a text, exactly");
+    CHECK(DcStr_IndexOf(DC_STR("$N=16$r=1$p=1"), 0, DC_STR("$")) == 0 &&
+              DcStr_IndexOf(DC_STR("$N=16$r=1$p=1"), 1, DC_STR("$")) == 5 &&
+              DcStr_IndexOf(DC_STR("$N=16$r=1$p=1"), 0, DC_STR("$x")) == 13 &&
+              DcStr_IndexOf(DC_STR("$N"), 5, DC_STR("$")) == 2,
+          "a word's first index at or after from; the text's length for none, and from past its end");
     CHECK(DcStr_Compare(DC_STR("a.json"), DC_STR("b.json")) < 0 && DcStr_Compare(DC_STR("ab"), DC_STR("a")) > 0 &&
           DcStr_Compare(DC_STR("a"), DC_STR("ab")) < 0 && DcStr_Compare(DC_STR("ab"), DC_STR("ab")) == 0 &&
           DcStr_Compare(DC_STR("\xc3"), DC_STR("z")) > 0, "texts ordered as strcmp orders them, octets unsigned");
