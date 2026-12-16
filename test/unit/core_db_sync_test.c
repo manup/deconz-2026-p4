@@ -15,6 +15,7 @@
 #include "harness_atoms.h"
 #include "dc_mem.h"
 #include "core_db_sync.h"
+#include "api_state.h"
 
 #define TEST_PLUG 0x00124B0001A2B3C4u
 #define TEST_LAMP 0x00124B0001A2B3C5u
@@ -28,6 +29,7 @@ static struct
     Rules rules;
     Schedules schedules;
     AlarmSystem alarm;
+    ApiState state;                 /* what the rules' idOf and item read */
     CoreDbSync sync;
     int isRefusing;                 /* testSubmit returns DC_ERR_NO_SPACE */
     uint32_t submits;
@@ -91,6 +93,11 @@ static uint32_t testRandom(void *context)
     return 0;
 }
 
+static uint16_t testRuleIdOf(void *context, uint8_t resource, const char *uniqueId)
+{
+    return ApiState_RuleIdOf((const ApiState *)context, resource, uniqueId);
+}
+
 static void testInit(void)
 {
     ModelSink modelSink;
@@ -110,8 +117,13 @@ static void testInit(void)
     deviceSink.context = 0;
     Device_Init(&s_test.devices, &s_test.model, &deviceSink);
     Dc_memset(&ruleSink, 0, sizeof(ruleSink));
+    s_test.state.model = &s_test.model;
+    s_test.state.devices = &s_test.devices;
+    s_test.state.rules = &s_test.rules;
     ruleSink.act = testRuleAct;
     ruleSink.offset = testOffset;
+    ruleSink.idOf = testRuleIdOf;
+    ruleSink.context = &s_test.state;
     Rules_Init(&s_test.rules, &ruleSink);
     Dc_memset(&scheduleSink, 0, sizeof(scheduleSink));
     scheduleSink.act = testRuleAct;
@@ -287,6 +299,35 @@ static void testRestore(void)
           "the loaded device is in the model, and the node list is taken as complete");
     (void)testRestoreLoaded(1, &alarm);
     CHECK(!s_test.devices.isNodesListed, "not complete when ModelDb_Read dropped a device row");
+}
+
+static void testRestoreRuleByUniqueId(void)
+{
+    static const char conditions[] = "[{\"address\":\"/sensors/00:15:8d:00:01:0f:fd:66-01-0402/state/temperature\","
+                                      "\"operator\":\"gt\",\"value\":\"2500\"}]";
+    static const char actions[] = "[{\"address\":\"/lights/1/state\",\"body\":{\"on\":true},\"method\":\"PUT\"}]";
+    ModelDbRules *rules = &s_test.sync.loaded.rules;
+    CoreDbAlarmRestored alarm;
+    const Rule *rule;
+
+    testInit();
+    (void)CoreDbSync_Load(&s_test.sync);
+    ModelRestIds_Init(&s_test.sync.loaded.sensors, MODEL_REST_ID_AFTER_LARGEST);
+    (void)ModelRestIds_Load(&s_test.sync.loaded.sensors, 0x00158D00010FFD66u, 1, 1, 0x0402, 7, DC_STR("Temperature"));
+    rules->count = 1;
+    rules->rows[0].id = 3;
+    Dc_memcpy(rules->rows[0].name, "Uid", 4);
+    Dc_memcpy(rules->rows[0].status, "enabled", 8);
+    Dc_memcpy(rules->pool, conditions, sizeof(conditions) - 1);
+    rules->rows[0].conditionsLength = sizeof(conditions) - 1;
+    Dc_memcpy(rules->pool + sizeof(conditions) - 1, actions, sizeof(actions) - 1);
+    rules->rows[0].actionsAt = sizeof(conditions) - 1;
+    rules->rows[0].actionsLength = sizeof(actions) - 1;
+    (void)CoreDbSync_OnJobDone(&s_test.sync, CORE_DB_SYNC_TAG_LOAD, DC_OK);
+    (void)CoreDbSync_Restore(&s_test.sync, 1000, &alarm);
+    rule = Rules_Find(&s_test.rules, 3);
+    CHECK(rule && !rule->isUnreadable && rule->conditionCount == 1 && rule->conditions[0].ref.id == 7,
+          "a restored rule's condition by a uniqueid resolves to the sensor id the loaded sensors table gives");
 }
 
 static void testOneAtATimeInOrder(void)
@@ -480,6 +521,7 @@ int main(void)
     testLoadEmpty();
     testLoadFailed();
     testRestore();
+    testRestoreRuleByUniqueId();
     testOneAtATimeInOrder();
     testRefusedStaysMarked();
     testRefusedDevice();

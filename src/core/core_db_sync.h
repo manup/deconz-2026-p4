@@ -168,11 +168,12 @@ void CoreDbSync_Init(CoreDbSync *sync, const CoreDbSyncCalls *calls, const CoreD
    is written in this run. */
 DcStatus CoreDbSync_Load(CoreDbSync *sync);
 
-/* After CORE_DB_SYNC_LOADED: copies loaded into the model's groups, scenes, resource links, REST
-   ids, virtual sensors and its fields of config2 and the coordinator pin, into the schedules, the
-   rules and the alarm system, which it starts, and last into the device layer's devices and node
-   list, which look up the groups and REST ids restored before them; 1. Without a successful load
-   it only starts the alarm system, as ALARM_START_NO_DB; 0. */
+/* After CORE_DB_SYNC_LOADED: copies loaded into the model's groups, scenes, REST ids, virtual
+   sensors, resource links and its fields of config2 and the coordinator pin, into the schedules,
+   the rules (after the REST ids, which their conditions by uniqueid look up) and the alarm system,
+   which it starts, and last into the device layer's devices and node list, which look up the
+   groups and REST ids restored before them; 1. Without a successful load it only starts the
+   alarm system, as ALARM_START_NO_DB; 0. */
 int CoreDbSync_Restore(CoreDbSync *sync, uint32_t nowMs, CoreDbAlarmRestored *alarm);
 
 /* Marks a device's devices row or item rows as changed, from the events that change them.

@@ -204,6 +204,10 @@ int CoreDbSync_Restore(CoreDbSync *sync, uint32_t nowMs, CoreDbAlarmRestored *al
 
     Model_RestoreGroups(model, loaded->groups, loaded->groupCount);
     model->scenes = loaded->scenes;
+
+    /* before the rules, whose conditions by uniqueid look up these ids */
+    Model_RestoreRestIds(model, &loaded->lights, &loaded->sensors);
+    Model_RestoreVirtuals(model, loaded->virtuals, loaded->virtualCount);
     coreDbSyncRestoreSchedules(sync);
     coreDbSyncRestoreResourceLinks(sync);
     coreDbSyncRestoreRules(sync);
@@ -214,8 +218,6 @@ int CoreDbSync_Restore(CoreDbSync *sync, uint32_t nowMs, CoreDbAlarmRestored *al
     model->coordinatorPinX = loaded->coordinatorPinX;
     model->coordinatorPinY = loaded->coordinatorPinY;
     Dc_memcpy(model->dbUuid, loaded->uuid, sizeof(model->dbUuid));
-    Model_RestoreRestIds(model, &loaded->lights, &loaded->sensors);
-    Model_RestoreVirtuals(model, loaded->virtuals, loaded->virtualCount);
     Device_Restore(sync->sources.devices, loaded->devices, loaded->count, nowMs);
     Device_RestoreNodes(sync->sources.devices, loaded->nodes, loaded->nodeCount);
 
