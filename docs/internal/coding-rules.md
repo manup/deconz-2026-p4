@@ -36,15 +36,14 @@ reader's review.
   libraries', the stack's prefixes the stack's; the tree's substrate is `Dc_`, the
   platform `Pl_`. No name of `src/` copies one of `vendor/`.
 - A thing of a specification or of deCONZ v2 is named as they name it: the radio
-  co-processor is the RCP (2026-11-16); the Cluster Library's identifiers
+  co-processor is the RCP; the Cluster Library's identifiers
   live once, in `zcl/zcl_spec.h`, the device profile's in `zdp/zdp_spec.h`, under their
-  names, never a raw number (2026-11-28).
-- The deCONZ this tree follows is deCONZ v2 in names and comments, never "legacy": the
-  name says which major version (2026-11-30, `docs-plan.md` §2).
-- A name says what the code does now: one a module, a type or a function has outgrown is
-  changed, an earlier choice of it no reason to keep it (2026-11-28).
+  names, never a raw number.
+- The deCONZ this tree follows is deCONZ v2 in names and comments, never "legacy".
+- A name says what the code does, it makes sense in the context and scope a reader observes it. This is also beneficial when searching for names.
+  Consider two names for the same thing: *_Store() vs. *_DatabaseStore() the latter is more explicit and doesn't leave room for interpretation.
 - A module of several files has one header for its users and `<module>_inner.h` for its
-  files; a function one file gives the others carries that file's name.
+  files.
 
 ## 3. State machines and structure
 
@@ -54,8 +53,7 @@ reader's review.
   expected event, ignored and counted.
 - Layers go one way (`test/audit/source_audit.py` holds the order); peers of one rank
   include none of each other's headers.
-- A module's state is one struct, the caller's for a pure module, one `s_` struct for a
-  module one per process by nature.
+- A module's state is one struct, the caller's for a pure module, one `s_` struct.
 - A pool refuses rather than overwrites and counts the refusal where it can be read.
 - A module without a suite is not finished.
 
@@ -63,9 +61,7 @@ reader's review.
 
 - No allocation from the system: memory is static, as tables, rings and arenas. The actor
   service and SQLite allocate from static memory of their own; OpenSSL's heap is the one
-  exception, bounded by a fixed number of TLS connections and by the 1 MiB an alarm code's
-  scrypt takes while it runs, one at a time (the owner, 2026-12-01: "implement as you
-  suggest", `alarm-plan.md`).
+  exception, bounded by a fixed number of TLS connections.
 - An arena is marked where its lifetime begins and rewound where it ends.
 - Running out is a status (`DC_ERR_NO_SPACE`) and a counter, never a crash.
 - A size or a limit is one named constant.
@@ -87,23 +83,19 @@ Clean, rather boring code (2026-11-15).
 
 ## 6. Comments
 
-Code says what it does; a comment is the exception, where the code cannot say it, a
-module's header aside. It is judged by a reader, never counted (2026-11-28).
+The golden rules shall be followed.
 
-- A module's header says what it is for and who owns what; a fuzz target's, the
-  invariants it holds. It stays required (2026-11-29): the review of that day found its
-  claims the ones worth checking.
-- A function's comment, the promise its name cannot carry; a message id's, the fields its
-  message carries; a field's or a constant's, what its name in its context does not tell
-  (2026-11-28).
+Code tells what it does, in naming, scope and context. Good code can be understand just from reading it.
+A comment is the exception, where the code alone within its scope and context doesn't meet the expectation when reading it.
+If unsure if a comment is needed, ask a blind sub agent to tell what does this code do (giving a limited scope). If the sub agent
+expectations are right, we don't need a comment, if they are wrong, we should ask our self is the code clear and self describing, and only if so we should consider a comment. Code that can't be understood without comments usually is an indicator for naming, structural or even architecture problems.
+
+Comments are:
 - Lean: no restatement of the code, no number a constant holds, no claim the code does
-  not keep. A module's header is its purpose and who owns what in a few lines; no history,
-  status or owner's quote, and no deCONZ v2 behaviour a parity document records
-  (2026-12-10).
-- No document of this tree or its sections named, nor a number the plan once gave a
-  decision, a goal, an actor, an open need or a milestone: the reason in words
-  (2026-11-18). A specification's section, an RFC's or a FIPS's, may be named, for now
-  (2026-11-28).
+  not keep.
+- no history, status or owner's quote, and no deCONZ v2 behaviour a parity document records.
+- No document of this tree or its sections named, nor decisions
+- A specification's section, an RFC's or a FIPS's, may be named.
 
 ## 7. Diagnostics
 
@@ -114,10 +106,7 @@ module's header aside. It is judged by a reader, never counted (2026-11-28).
 
 ## 8. Text
 
-Settled 2026-11-16 and 2026-11-17.
-
-- Text is UTF-8. A ZCL string becomes text only through `ZclCodec_StringText`, as
-  deCONZ v2's reader makes it.
+- Text is UTF-8. A ZCL string becomes text only through `ZclCodec_StringText`.
 - Text is passed as a view, `DcStr`. No loop walks text to its terminator outside
   `src/base/` and `src/platform/`.
 - Text that never changes once made is an atom of the process's table; text from outside
