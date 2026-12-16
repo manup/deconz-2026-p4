@@ -14,6 +14,7 @@
 #include "core_gateway.h"
 #include "core_daylight.h"
 #include "core_db_sync.h"
+#include "core_deadline.h"
 #include "core_keypad.h"
 #include "group.h"
 #include "rule.h"
@@ -33,6 +34,7 @@
 #include "zcl_server.h"
 
 #define CORE_ACTOR_READ_BACK_MS 1000u      /* a group's lights read back this long after its transition */
+#define CORE_ACTOR_RULE_TICK_MS 1000u      /* rules that wait on the time are turned this often */
 
 typedef struct CoreActor
 {
@@ -509,68 +511,39 @@ static DcStatus coreActorRequest(void *context, const NetDataRequest *request)
 /* One timer, armed for the earliest deadline whenever that changed. */
 static void coreActorArmTimer(uint32_t nowMs)
 {
-    uint32_t atMs;
+    int64_t nowS = (int64_t)(Pl_WallClockMs() / 1000u);
+    CoreDeadline deadline = { 0, 0 };
     uint32_t inMs = 0;
-    uint32_t groupAtMs;
-    int64_t scheduleAtS;
-    int hasDeadline = Device_NextDeadline(&s_coreActor.devices, nowMs, &atMs);
+    uint32_t atMs;
+    int64_t atS;
 
-    if (s_coreActor.isRestored && Group_NextDeadline(&s_coreActor.groups, nowMs, &groupAtMs) &&
-        (!hasDeadline || (int32_t)(groupAtMs - atMs) < 0))
+    if (Device_NextDeadline(&s_coreActor.devices, nowMs, &atMs))
+        CoreDeadline_Take(&deadline, atMs);
+
+    if (s_coreActor.isRestored && Group_NextDeadline(&s_coreActor.groups, nowMs, &atMs))
+        CoreDeadline_Take(&deadline, atMs);
+
+    if (s_coreActor.isRestored && Schedules_NextDeadline(&s_coreActor.schedules, &atS))
+        CoreDeadline_Take(&deadline, CoreDeadline_FromWall(atS, nowS, nowMs));
+
+    /* a rule to fire now, else the tick of the rules that wait on time */
+    if (s_coreActor.isRestored && Rules_NextDeadline(&s_coreActor.rules, nowS, &atS))
     {
-        atMs = groupAtMs;
-        hasDeadline = 1;
+        atMs = nowMs;
+
+        if (atS > nowS)
+            atMs = nowMs + CORE_ACTOR_RULE_TICK_MS;
+
+        CoreDeadline_Take(&deadline, atMs);
     }
 
-    /* a schedule's wall time as the monotonic one */
-    if (s_coreActor.isRestored && Schedules_NextDeadline(&s_coreActor.schedules, &scheduleAtS))
-    {
-        int64_t inS = scheduleAtS - (int64_t)(Pl_WallClockMs() / 1000u);
-        uint32_t scheduleAtMs = nowMs;
+    if (s_coreActor.alarm.isStarted && Alarm_NextDeadline(&s_coreActor.alarm, &atMs))
+        CoreDeadline_Take(&deadline, atMs);
 
-        if (inS > 0)
-            scheduleAtMs = nowMs + (uint32_t)(inS * 1000);
+    if (s_coreActor.isRestored)
+        CoreDeadline_Take(&deadline, s_coreActor.daylightAtMs);
 
-        if (inS > 86400)
-            scheduleAtMs = nowMs + 86400000u;
-
-        if (!hasDeadline || (int32_t)(scheduleAtMs - atMs) < 0)
-        {
-            atMs = scheduleAtMs;
-            hasDeadline = 1;
-        }
-    }
-
-    /* a rule pending, or the tick of the rules that wait on time */
-    if (s_coreActor.isRestored &&
-        Rules_NextDeadline(&s_coreActor.rules, (int64_t)(Pl_WallClockMs() / 1000u), &scheduleAtS))
-    {
-        uint32_t ruleAtMs = nowMs;
-
-        if (scheduleAtS > (int64_t)(Pl_WallClockMs() / 1000u))
-            ruleAtMs = nowMs + 1000u;
-
-        if (!hasDeadline || (int32_t)(ruleAtMs - atMs) < 0)
-        {
-            atMs = ruleAtMs;
-            hasDeadline = 1;
-        }
-    }
-
-    if (s_coreActor.alarm.isStarted && Alarm_NextDeadline(&s_coreActor.alarm, &groupAtMs) &&
-        (!hasDeadline || (int32_t)(groupAtMs - atMs) < 0))
-    {
-        atMs = groupAtMs;
-        hasDeadline = 1;
-    }
-
-    if (s_coreActor.isRestored && (!hasDeadline || (int32_t)(s_coreActor.daylightAtMs - atMs) < 0))
-    {
-        atMs = s_coreActor.daylightAtMs;
-        hasDeadline = 1;
-    }
-
-    if (!hasDeadline)
+    if (!deadline.hasDeadline)
     {
         if (s_coreActor.isArmed)
             Timer_Stop(RT_ACTOR_MODEL, s_coreActor.timerId);
@@ -579,14 +552,14 @@ static void coreActorArmTimer(uint32_t nowMs)
         return;
     }
 
-    if (s_coreActor.isArmed && s_coreActor.armedAtMs == atMs)
+    if (s_coreActor.isArmed && s_coreActor.armedAtMs == deadline.atMs)
         return;
 
-    if ((int32_t)(atMs - nowMs) > 0)
-        inMs = atMs - nowMs;
+    if ((int32_t)(deadline.atMs - nowMs) > 0)
+        inMs = deadline.atMs - nowMs;
 
     s_coreActor.timerId++;
-    s_coreActor.armedAtMs = atMs;
+    s_coreActor.armedAtMs = deadline.atMs;
     s_coreActor.isArmed = Timer_Start(RT_ACTOR_MODEL, s_coreActor.timerId, inMs) == DC_OK;
 }
 

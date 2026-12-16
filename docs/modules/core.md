@@ -30,6 +30,8 @@ The REST and stats actors share the core thread, so they call in directly, witho
 
 **core_db_sync**: the core's reads and writes of zll.db: the load at the start and its restore, which rows changed, the store jobs that write them one at a time, and the deletes of deleted devices' and sensors' rows. See [Saving](#saving).
 
+**core_deadline**: the earliest of the behaviours' deadlines, which the core arms its one timer for: the earlier of two monotonic times across the clock's wrap, and a schedule's or rule's wall-clock second turned into a monotonic time, at most a day out.
+
 **core_keypad**: alarm system 1 on its keypads: the panel status and seconds left set on each keypad sensor's `state/panel` and `state/seconds_remaining`, and a keypad's IAS ACE Arm, Emergency, Fire and Panic commands handed to the alarm system and set as its `state/action`.
 
 **core_log**: the core actor's log lines, one for each thing the layers report: a device found, interviewed, bound, an item changed, a request ended.
