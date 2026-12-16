@@ -1125,3 +1125,40 @@ int Group_SceneDelete(Groups *groups, uint16_t address, uint8_t id)
 
     return 1;
 }
+
+static void groupTellState(Groups *groups, uint16_t address, int isAllOn, int value, int previous)
+{
+    if (groups->sink.stateChanged)
+        groups->sink.stateChanged(groups->sink.context, address, isAllOn, value, previous);
+}
+
+void Group_OnLightState(Groups *groups, uint16_t lightId)
+{
+    const Model *model = groups->model;
+    const ModelRestId *light = ModelRestIds_ById(&model->lights, lightId);
+    const ModelGroup *group;
+    GroupOnTold *told;
+    int anyOn;
+    int allOn;
+    uint32_t i;
+
+    for (i = 0; light && i < light->groupCount; i++)
+    {
+        group = ModelGroups_Of(&model->groups, light->groups[i]);
+
+        if (!group || !Group_State(model, group->address, &anyOn, &allOn))
+            continue;
+
+        told = &groups->onTold[group - model->groups.groups];
+
+        if (!told->isTold || told->anyOn != anyOn)
+            groupTellState(groups, group->address, 0, anyOn, told->anyOn);
+
+        if (!told->isTold || told->allOn != allOn)
+            groupTellState(groups, group->address, 1, allOn, told->allOn);
+
+        told->isTold = 1;
+        told->anyOn = (uint8_t)anyOn;
+        told->allOn = (uint8_t)allOn;
+    }
+}

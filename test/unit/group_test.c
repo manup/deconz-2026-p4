@@ -13,7 +13,7 @@
    without one and given up after its tries; a membership read of a light heard lately, its answer's
    groups learnt, one no row has made as "Group <id>", one the light lost added again; the answers
    taken. A group's members read back after its action, its scenes made, recalled and deleted, and
-   its any_on and all_on. */
+   its any_on and all_on, and each change of them told once. */
 
 #include "harness.h"
 #include "harness_atoms.h"
@@ -75,6 +75,25 @@ static void testReadBack(void *context, uint16_t lightId)
         s_readBack[s_readBackCount] = lightId;
         s_readBackCount++;
     }
+}
+
+/* the stateChanged calls since testInit: address, isAllOn, value, previous each */
+static int32_t s_stateTold[4][4];
+static uint32_t s_stateToldCount;
+
+static void testStateChanged(void *context, uint16_t address, int isAllOn, int value, int previous)
+{
+    (void)context;
+
+    if (s_stateToldCount < 4)
+    {
+        s_stateTold[s_stateToldCount][0] = address;
+        s_stateTold[s_stateToldCount][1] = isAllOn;
+        s_stateTold[s_stateToldCount][2] = value;
+        s_stateTold[s_stateToldCount][3] = previous;
+    }
+
+    s_stateToldCount++;
 }
 
 static void testMade(void *context, uint16_t address)
@@ -143,7 +162,9 @@ static void testInit(int isHeard, const char *groups)
     sink.lightChanged = testChanged;
     sink.groupMade = testMade;
     sink.readBack = testReadBack;
+    sink.stateChanged = testStateChanged;
     s_readBackCount = 0;
+    s_stateToldCount = 0;
     sink.context = 0;
     Group_Init(&s_groups, &s_model, &sink);
     s_sentCount = 0;
@@ -441,6 +462,12 @@ static void testState(void)
     on->number = 1;
     CHECK(Group_State(&s_model, 5, &anyOn, &allOn) && anyOn && allOn,
           "its light on and reachable by its device's item: any_on and all_on");
+    Group_OnLightState(&s_groups, 3);
+    CHECK(s_stateToldCount == 2 && s_stateTold[0][0] == 5 && s_stateTold[0][1] == 0 && s_stateTold[0][2] == 1 &&
+              s_stateTold[0][3] == 0 && s_stateTold[1][1] == 1 && s_stateTold[1][2] == 1,
+          "Group_OnLightState tells group 5's any_on 1 and all_on 1, never told before");
+    Group_OnLightState(&s_groups, 3);
+    CHECK(s_stateToldCount == 2, "again with nothing changed: told nothing");
     CHECK(!Group_BriRange(&s_model, 5, &lowest, &highest), "no brightness told: no range");
     bri = &s_model.items[Model_ItemOf(&s_model, device, 0, "state/bri") - s_model.items];
     bri->isSet = 1;
@@ -450,6 +477,9 @@ static void testState(void)
     device->isUnreachable = 1;
     Model_SyncDevice(&s_model, device);
     CHECK(Group_State(&s_model, 5, &anyOn, &allOn) && !anyOn && !allOn, "the device unreachable: neither");
+    Group_OnLightState(&s_groups, 3);
+    CHECK(s_stateToldCount == 4 && s_stateTold[2][2] == 0 && s_stateTold[2][3] == 1 && s_stateTold[3][2] == 0,
+          "Group_OnLightState tells any_on and all_on 0, each previous 1");
     CHECK(!Group_BriRange(&s_model, 5, &lowest, &highest), "nor a range");
 }
 

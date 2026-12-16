@@ -47,7 +47,6 @@ typedef struct CoreActor
     Rules rules;                    /* on the model's events and the core's deadline */
     AlarmSystem alarm;              /* system 1, on the model's events and the core's deadline */
     uint8_t alarmPanel;             /* its panel status last logged */
-    uint8_t groupOn[MODEL_GROUP_MAX];   /* a group's any_on (2) and all_on (4) last told its rules, 1 known */
     DeviceGroupMember groupMembers[MODEL_REST_ID_MAX];  /* a group's lights, as its action is sent */
     uint32_t timerId;               /* the arming awaited; an expiry of another is late */
     int isArmed;
@@ -152,14 +151,8 @@ static uint16_t coreActorRuleIdOf(void *context, uint8_t resource, const char *u
 static void coreActorRuleEvent(const ModelEvent *event)
 {
     RuleItemRef ref;
-    const ModelRestId *light;
     DcStr name = DcAtoms_Text(s_coreActor.model.atoms, event->item->def->name);
     int64_t nowS = (int64_t)(Pl_WallClockMs() / 1000u);
-    uint32_t g;
-    uint32_t j;
-    int anyOn;
-    int allOn;
-    uint8_t told;
 
     if (name.length >= sizeof(ref.name))
         return;
@@ -194,42 +187,30 @@ static void coreActorRuleEvent(const ModelEvent *event)
         Dc_memcpy(ref.name, name.text, name.length);
     }
 
-    /* a light's on or reachable: each group it is in, its state told when it changed */
-    light = 0;
-
     if (ref.resource == RULE_RESOURCE_LIGHT && (Dc_streq(ref.name, "state/on") || Dc_streq(ref.name, "state/reachable")))
-        light = ModelRestIds_ById(&s_coreActor.model.lights, ref.id);
+        Group_OnLightState(&s_coreActor.groups, ref.id);
+}
 
-    for (j = 0; light && j < light->groupCount; j++)
-    {
-        const ModelGroup *row = ModelGroups_ByAddress(&s_coreActor.model.groups, light->groups[j]);
+/* group's: a group's state/any_on or state/all_on changed, told the rules; the All group's as
+   group 0, as deCONZ v2's rules name it */
+static void coreActorGroupStateChanged(void *context, uint16_t address, int isAllOn, int value, int previous)
+{
+    RuleItemRef ref;
 
-        if (!row || !Group_State(&s_coreActor.model, light->groups[j], &anyOn, &allOn))
-            continue;
+    (void)context;
+    Dc_memset(&ref, 0, sizeof(ref));
+    ref.resource = RULE_RESOURCE_GROUP;
+    ref.id = address;
 
-        g = (uint32_t)(row - s_coreActor.model.groups.groups);
+    if (address == s_coreActor.model.groups.allAddress)
+        ref.id = 0;
 
-        told = s_coreActor.groupOn[g];
-        s_coreActor.groupOn[g] = (uint8_t)(1 | (anyOn << 1) | (allOn << 2));
-        Dc_memset(&ref, 0, sizeof(ref));
-        ref.resource = RULE_RESOURCE_GROUP;
-        ref.id = light->groups[j];
+    if (isAllOn)
+        Dc_memcpy(ref.name, "state/all_on", sizeof("state/all_on"));
+    else
+        Dc_memcpy(ref.name, "state/any_on", sizeof("state/any_on"));
 
-        if (light->groups[j] == s_coreActor.model.groups.allAddress)
-            ref.id = 0;
-
-        if ((told & 1) == 0 || ((told >> 1) & 1) != anyOn)
-        {
-            Dc_memcpy(ref.name, "state/any_on", 13);
-            Rules_OnItem(&s_coreActor.rules, &ref, anyOn, (told >> 1) & 1, nowS);
-        }
-
-        if ((told & 1) == 0 || ((told >> 2) & 1) != allOn)
-        {
-            Dc_memcpy(ref.name, "state/all_on", 13);
-            Rules_OnItem(&s_coreActor.rules, &ref, allOn, (told >> 2) & 1, nowS);
-        }
-    }
+    Rules_OnItem(&s_coreActor.rules, &ref, value, previous, (int64_t)(s_coreActor.model.wallMs / 1000u));
 }
 
 const ApiWriteInputs *CoreActor_ActionInputs(void)
@@ -1486,6 +1467,7 @@ DcStatus CoreActor_Init(DdfLoad *load, uint32_t ddfStatusMask, const DdfGeneric 
     groupSink.lightChanged = coreActorLightGroupsChanged;
     groupSink.groupMade = coreActorGroupChanged;
     groupSink.readBack = coreActorReadBack;
+    groupSink.stateChanged = coreActorGroupStateChanged;
     groupSink.context = 0;
     Group_Init(&s_coreActor.groups, &s_coreActor.model, &groupSink);
     scheduleSink.act = coreActorRun;

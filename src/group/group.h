@@ -66,6 +66,9 @@ typedef struct GroupSink
     void (*lightChanged)(void *context, uint16_t lightId);  /* its groups changed: its row to be written */
     void (*groupMade)(void *context, uint16_t address);     /* a group learnt from a light: its row to be written */
     void (*readBack)(void *context, uint16_t lightId);      /* its state items read at its next visit */
+    /* the group's state/any_on (isAllOn 0) or state/all_on (isAllOn 1) is now value, previous its
+       value last told; 0 too when it was never told */
+    void (*stateChanged)(void *context, uint16_t address, int isAllOn, int value, int previous);
     void *context;
 } GroupSink;
 
@@ -80,6 +83,14 @@ typedef struct GroupStats
     uint32_t full;                          /* a command to send and no room for it */
 } GroupStats;
 
+/* A group's any_on and all_on as last told through GroupSink.stateChanged. */
+typedef struct GroupOnTold
+{
+    uint8_t isTold;
+    uint8_t anyOn;
+    uint8_t allOn;
+} GroupOnTold;
+
 typedef struct Groups
 {
     Model *model;
@@ -89,6 +100,7 @@ typedef struct Groups
     uint32_t lastSentMs;
     uint8_t hasSent;
     uint32_t readAtMs[MODEL_REST_ID_LIMIT]; /* a light's last membership read, by its id; 0: none */
+    GroupOnTold onTold[MODEL_GROUP_MAX];    /* by index in the model's groups */
     GroupStats stats;
 } Groups;
 
@@ -112,6 +124,11 @@ const ModelDevice *Group_NextLight(const Model *model, uint16_t address, uint32_
 /* any_on and all_on of the group of address, of its reachable lights. 0, and neither, for no such
    group. */
 int Group_State(const Model *model, uint16_t address, int *anyOn, int *allOn);
+
+/* After the light of lightId's state/on or state/reachable was set: for each group the light is
+   in, its any_on and all_on reckoned again (Group_State), and each one that differs from the value
+   last told, or was never told, told through GroupSink.stateChanged. */
+void Group_OnLightState(Groups *groups, uint16_t lightId);
 
 /* The lowest and highest state/bri of the group's reachable lights; 0 when none has one. */
 int Group_BriRange(const Model *model, uint16_t address, int64_t *lowest, int64_t *highest);
