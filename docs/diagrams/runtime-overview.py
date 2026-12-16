@@ -20,7 +20,7 @@ OW = 132 + 2 * PAD                  # every other band holds one
 BG = (W - 2 * MX - CW - 5 * OW) / 5.0
 
 PATHS = ['src/runtime/rt.c', 'src/runtime/timer.c', 'src/runtime/lifecycle.h', 'src/runtime/stats.h',
-         'src/runtime/rt_ids.h', 'src/app/main.c', 'src/app/supervisor.c', 'src/core/core_actor.c',
+         'src/runtime/rt_ids.h', 'src/app/main.c', 'src/app/supervisor.c', 'src/core/core_actor.c', 'src/core/core.c',
          'src/rest/rest_actor.c', 'src/webapp/stats_actor.c', 'src/net/net_actor.c',
          'src/store/store.c', 'src/http/http_actor.c', 'src/discovery/discovery_actor.c',
          'vendor/actor_model/am_service/am_service.c']

@@ -15,7 +15,7 @@ from figure import MX, S2, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/zcl_server/zcl_server.c', 'src/zcl_server/zcl_server.h', 'src/core/core_actor.c']
+PATHS = ['src/zcl_server/zcl_server.c', 'src/zcl_server/zcl_server.h', 'src/core/core_actor.c', 'src/core/core.c']
 SYMBOLS = ['ZCL_SERVER_ZONE_INIT', 'ZCL_SERVER_ZONE_READ', 'ZCL_SERVER_ZONE_WAIT_READ', 'ZCL_SERVER_ZONE_WRITE_CIE',
            'ZCL_SERVER_ZONE_WAIT_WRITE', 'ZCL_SERVER_ZONE_DELAY_ENROLL', 'ZCL_SERVER_ZONE_ENROLL',
            'ZCL_SERVER_ZONE_WAIT_ENROLL', 'ZCL_SERVER_ZONE_ENROLLED', 'ZCL_SERVER_ZONE_WAIT_MS',

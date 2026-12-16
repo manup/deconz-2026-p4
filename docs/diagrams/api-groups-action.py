@@ -14,10 +14,10 @@ from figure import S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/api_write/api_write_group.c', 'src/group/group.c', 'src/core/core_actor.c', 'src/rest/rest_actor.c',
+PATHS = ['src/api_write/api_write_group.c', 'src/group/group.c', 'src/core/core_actor.c', 'src/core/core.c', 'src/rest/rest_actor.c',
          'src/rest/rest_groups.c']
 SYMBOLS = ['ApiWriteGroup_Action', 'Device_RequestGroup', 'Group_ReadBack', 'GROUP_PACE_MS',
-           'CORE_ACTOR_READ_BACK_MS', 'GROUP_OP_READ_BACK', 'RestGroups_Event', 'any_on', 'all_on']
+           'CORE_READ_BACK_MS', 'GROUP_OP_READ_BACK', 'RestGroups_Event', 'any_on', 'all_on']
 
 
 def build():

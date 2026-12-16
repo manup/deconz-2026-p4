@@ -88,9 +88,9 @@ A command is answered as soon as the model has taken it. Whether it reached the 
 - **No heap.** Everything lives in static storage and arenas. Even SQLite and the actor service draw from fixed memory set aside at start.
 - **Stay compatible with deCONZ v2.** zll.db uses deCONZ v2's own tables, extended but never migrated, so the same file works with both programs. The REST API writes JSON exactly as deCONZ v2 does, so existing clients keep working.
 
-The first principle is what lets a unit suite drive the layers. A test makes the same calls as the core actor, with its own time and its own sink.
+The first principle is what lets a unit suite drive the core. `unit.core` makes the same calls on a `Core` as the core actor, with its own time and its own sink.
 
-![Two columns side by side. In the process, on the core thread: the core actor, with a message from its queue, calls Device_OnIndication and Device_Turn on the device layer and the model, highlighted, handing in now, read once per message from Pl_MonotonicMs; what the layers ask goes through the DeviceSink out as messages, a NET_M_DATA_REQUEST to network 0. In a unit suite, with no thread at all: the test, with a frame it made up, makes the same calls with its own time, moved on by hand, and its own sink keeps what was asked, to check. The point: the layers cannot tell an actor from a test.](images/arch-pure.png)
+![Two columns side by side. In the process, on the core thread: the core actor, with a message from its queue, calls Core_OnIndication and Core_Turn on the Core, the model, the device layer and the behaviours, highlighted, after Core_SetClock with both clocks read once per message from Pl_MonotonicMs; what the Core sends goes through the CoreSink out as messages, a NET_M_DATA_REQUEST to network 0. In a unit suite, with no thread at all: the test, with a frame it made up, makes the same calls with its own time, moved on by hand, and its own sink keeps what was asked, to check. The point: the Core cannot tell an actor from a test.](images/arch-pure.png)
 
 ## Related docs
 

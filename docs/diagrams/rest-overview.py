@@ -22,7 +22,7 @@ SW = W - MX - SX
 
 PATHS = ['src/rest/rest_actor.c', 'src/rest/rest_route.c', 'src/rest/rest_keys.c', 'src/rest/rest_api.c',
          'src/rest/rest_config_api.c', 'src/rest/rest_devices_api.c', 'src/rest/rest_devices.c',
-         'src/core/core_actor.c', 'src/http/http_actor.c', 'src/store/store.c', 'src/app/supervisor.c']
+         'src/core/core_actor.c', 'src/core/core.c', 'src/http/http_actor.c', 'src/store/store.c', 'src/app/supervisor.c']
 SYMBOLS = []
 
 

@@ -16,7 +16,7 @@ from figure import MX, S2, S3, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/alarm/alarm.c', 'src/alarm/alarm.h', 'src/core/core_actor.c', 'src/api_write/api_write_alarm.c']
+PATHS = ['src/alarm/alarm.c', 'src/alarm/alarm.h', 'src/core/core_actor.c', 'src/core/core.c', 'src/api_write/api_write_alarm.c']
 SYMBOLS = ['Alarm_OnItem', 'Alarm_Trigger', 'ALARM_PHASE_ARMED', 'ALARM_FLAG_ARMED_AWAY', 'ALARM_FLAG_ARMED_STAY',
            'ALARM_FLAG_ARMED_NIGHT', 'ALARM_FLAG_KEYPAD']
 

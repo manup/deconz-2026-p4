@@ -20,7 +20,7 @@ R0, R1 = 640, 900           # the store's column
 
 PATHS = ['src/net/net_actor.c', 'src/net/net.c', 'src/net/net_flow.c', 'src/net/net_channel.c', 'src/net/net_permit.c',
          'src/net/net_db_sync.c', 'src/net/net_save.c', 'src/net/net_state_db.c', 'src/net/net_rcp.c',
-         'src/net/net_msg.h', 'src/store/store.h', 'src/runtime/lifecycle.h', 'src/core/core_actor.c',
+         'src/net/net_msg.h', 'src/store/store.h', 'src/runtime/lifecycle.h', 'src/core/core_actor.c', 'src/core/core.c',
          'src/app/app_setup.c', 'vendor/phoscon_zbstack/src/stack/zb_stack.h']
 SYMBOLS = ['NetActor_Init', 'Net_Turn', 'NetDbSync_Tick', 'NetSave_IsDue', 'NetRcp_Find',
            'Store_Submit', 'Lifecycle_Report', 'NET_M_DATA_REQUEST']

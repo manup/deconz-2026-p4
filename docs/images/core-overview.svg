@@ -36,8 +36,8 @@
 <text class="f-sub" x="208" y="570" text-anchor="middle">started,</text>
 <text class="f-sub" x="208" y="583" text-anchor="middle">stopped</text>
 <rect class="f-amb" x="256" y="250" width="516" height="580" rx="2"/>
-<text class="f-aid" x="268" y="272">core actor</text>
-<text class="f-asub" x="268" y="288">the time in · one timer · joining · saving</text>
+<text class="f-aid" x="268" y="272">core actor, around one Core (core.c)</text>
+<text class="f-asub" x="268" y="288">the clocks in · one timer · messages out · logs</text>
 <rect class="f-blk" x="272" y="306" width="218" height="56" rx="2"/>
 <text class="f-id" x="284" y="331">device layer</text>
 <text class="f-sub" x="284" y="347">behaviour: interview, bind, read</text>

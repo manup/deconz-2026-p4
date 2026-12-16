@@ -20,7 +20,7 @@ RX1 = BX1 - 16                      # REST and stats
 RX0 = RX1 - 148
 CX1 = RX0 - 112
 
-PATHS = ['src/core/core_actor.c', 'src/core/core_actor.h', 'src/model/model.h', 'src/device/device.h',
+PATHS = ['src/core/core_actor.c', 'src/core/core.c', 'src/core/core_actor.h', 'src/model/model.h', 'src/device/device.h',
          'src/zcl_server/zcl_server.h', 'src/group/group.h', 'src/schedule/schedule.h', 'src/rule/rule.h', 'src/alarm/alarm.h', 'src/api_write/api_write.h',
          'src/net/net_msg.h',
          'src/net/net_msg.h', 'src/store/store.h', 'src/runtime/timer.h', 'src/runtime/lifecycle.h',
@@ -77,10 +77,10 @@ def build():
     f.text((SX1 + CX0) / 2.0, ym + 26, 'started,', 'f-sub', 'middle')
     f.text((SX1 + CX0) / 2.0, ym + 39, 'stopped', 'f-sub', 'middle')
 
-    # the core actor, with the pure layers inside it
+    # the core actor, with its Core's pure layers inside it
     f.rect(CX0, cy0, CX1 - CX0, cy1 - cy0, 'f-amb')
-    f.text(CX0 + S3, cy0 + 22, 'core actor', 'f-aid')
-    f.text(CX0 + S3, cy0 + 38, 'the time in ' + D + ' one timer ' + D + ' joining ' + D + ' saving',
+    f.text(CX0 + S3, cy0 + 22, 'core actor, around one Core (core.c)', 'f-aid')
+    f.text(CX0 + S3, cy0 + 38, 'the clocks in ' + D + ' one timer ' + D + ' messages out ' + D + ' logs',
            'f-asub')
     ix0, ix1 = CX0 + S4, CX1 - S4
     gap = 48

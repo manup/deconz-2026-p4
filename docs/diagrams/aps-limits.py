@@ -23,7 +23,7 @@ SW = (X1 - X0 - 4 * G) / 5.0    # a sender's width
 
 PATHS = ['src/device/device.h', 'src/device/device.c', 'src/device/device_read.c',
          'src/device/device_request.c', 'src/device/device_interview.c', 'src/device/device_bind.c',
-         'src/device/device_match.c', 'src/core/core_actor.c', 'src/net/net_flow.h', 'src/net/net.c',
+         'src/device/device_match.c', 'src/core/core_actor.c', 'src/core/core.c', 'src/net/net_flow.h', 'src/net/net.c',
          'vendor/phoscon_zbstack/src/stack/zb_stack.h']
 SYMBOLS = ['DEVICE_INTERVIEWS_AT_ONCE', 'DEVICE_BINDINGS_AT_ONCE', 'DEVICE_REQUESTS_OUT_MAX',
            'NET_FLOW_CAPACITY', 'NET_REQUEST_TIMEOUT_MS']

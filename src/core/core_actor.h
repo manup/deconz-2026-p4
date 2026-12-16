@@ -11,10 +11,12 @@
 #ifndef CORE_ACTOR_H
 #define CORE_ACTOR_H
 
-/* The core actor, one per process, on the core queue as a component of the supervisor. It owns
-   the model, the device layer, zcl_server, group, schedule, rule and alarm; it hands them network
-   0's messages and the time, and sends their requests to network 0. It arms one timer on the timer
-   actor for the earliest of their deadlines. It logs what it learns of devices, never a key. */
+/* The core actor, one per process, on the core queue as a component of the supervisor, around
+   one Core (core.h): it decodes network 0's and the store's messages into the core's calls, reads
+   both clocks into the core once per message and on CoreActor_ReadClock, sends what the core sends,
+   arms one timer on the timer actor for the core's earliest deadline, and logs what the core
+   reports, never a key. CoreActor_IsUnlocked and CoreActor_PermitLeft read the monotonic clock
+   themselves, as REST asks them before CoreActor_ReadClock. */
 
 #include "actor/plugin.h"
 #include "dc_status.h"
@@ -44,6 +46,10 @@ const AlarmSystem *CoreActor_Alarm(void);
 /* What api_write's writes read and the sink of the core's calls they act through, the REST API's
    and a rule's or a schedule's alike; made once at the start. */
 const ApiWriteInputs *CoreActor_ActionInputs(void);
+
+/* On the core queue, before another actor (the REST API's) calls into the core, through its write
+   sink or the calls below: both clocks read once for the calls that follow. */
+void CoreActor_ReadClock(void);
 
 /* On the core queue, after another actor wrote through the sink (the REST API's actor): arms the
    timer for the earliest deadline and submits the next changed row to the store. The core does the

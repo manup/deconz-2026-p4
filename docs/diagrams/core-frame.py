@@ -16,7 +16,7 @@ from figure import MX, S2, S3, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/core/core_actor.c', 'src/device/device.h', 'src/group/group.h', 'src/zcl_server/zcl_server.h',
+PATHS = ['src/core/core_actor.c', 'src/core/core.c', 'src/device/device.h', 'src/group/group.h', 'src/zcl_server/zcl_server.h',
          'src/zcl/zcl_codec.h']
 SYMBOLS = ['NET_M_DATA_INDICATION', 'Device_OnIndication', 'Group_OnIndication', 'ZclServer_OnIndication',
            'ZCL_CODEC_NOT_TAKEN', 'ZCL_CODEC_TAKEN', 'ZCL_CODEC_ANSWERED', 'ZclCodec_DefaultStatus']

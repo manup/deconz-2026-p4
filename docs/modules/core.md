@@ -2,11 +2,11 @@
 
 ## Overview
 
-The core actor runs the model, the device layer, zcl_server, group, schedule, rule and alarm. They have no thread and no clock of their own. The core actor gives them the network's messages and the current time, sends their requests out to the network, and saves what they learn to zll.db.
+The core actor holds one `Core` (`core.c`): the model, the device layer, zcl_server, group, schedule, rule and alarm in one struct, which sends no message, reads no clock and writes no log. The core actor decodes the network's and the store's messages into the core's calls, sets the current time on it, sends what it sends through its `CoreSink`, arms the timer for its earliest deadline, and logs what it reports.
 
 ![The core actor in the middle of a band marked as the core queue's one thread. The supervisor sits on its left, the REST and stats actors on its right, and the device layer, zcl_server, group, schedule, rule, alarm, api_write and the model are drawn inside it. Above the band, on threads of their own, are network 0, the timer and the store. Each of these three exchanges messages with the core actor in both directions. The supervisor sends start and stop and gets started and stopped back. The REST and stats actors call the core actor directly, and the REST actor gets device events. The point: other threads reach the model only through messages to the core actor, the actors that share its thread call it directly, and the layers inside it never see a thread or a clock.](../images/core-overview.png)
 
-The REST and stats actors share the core thread, so they call in directly, without a lock. After a write, the REST actor calls `CoreActor_Settle`, which re-arms the core's timer for the earliest deadline and submits the next changed row to the store, as the core does after each of its own messages. Everything else reaches the core actor as a message. In the log and in the supervisor's list it is called `model`.
+The REST and stats actors share the core thread, so they call in directly, without a lock. Before a call, the REST actor calls `CoreActor_ReadClock`; after a write, it calls `CoreActor_Settle`, which re-arms the core's timer for the earliest deadline and submits the next changed row to the store, as the core does after each of its own messages. Everything else reaches the core actor as a message. In the log and in the supervisor's list it is called `model`.
 
 ## Parts
 
@@ -20,9 +20,9 @@ The REST and stats actors share the core thread, so they call in directly, witho
 
 **alarm**: deCONZ v2's alarm system. The model's item events tell it when one of its devices fires. The core's one deadline counts down its delays, a second at a time.
 
-**api_write**: carries out a write in deCONZ v2's form, an address, a method and a body, for a client's call and a rule's or schedule's action alike. Its effects go through one sink the core gives (`core_actor.c`), and it gives back deCONZ v2's answers, which the REST actor writes out.
+**api_write**: carries out a write in deCONZ v2's form, an address, a method and a body, for a client's call and a rule's or schedule's action alike. Its effects go through one sink the core gives (`core.c`), and it gives back deCONZ v2's answers, which the REST actor writes out.
 
-**time**: the core actor reads the clock once per message and passes that time into every call it makes. The layers never read a clock, so the tests can run them on any time they like.
+**time**: the core actor reads both clocks once per message, and once before each call of the REST actor's, and sets them on the `Core` (`CoreClock`). The core and the layers never read a clock, so the tests can run them on any time they like.
 
 **joining**: the REST API opens and closes joining through the core actor. It passes the request to network 0, which tells it how long joining then stays open, so the web app can show the seconds left. A request the network can't carry out leaves joining as it was.
 
@@ -127,10 +127,10 @@ A schedule waits until its time, runs its command, and then either waits for its
 ## Testing
 
 ```
-cd build && ctest -R 'integration.core_actor|unit.core_db_sync|unit.core_keypad'
+cd build && ctest -R 'integration.core_actor|unit.core'
 ```
 
-The integration suite runs the actor twice on one database, with a scripted stand-in for network 0. The first run interviews a device and saves it; the second loads it back. `unit.core_db_sync` calls `core_db_sync` with a stand-in for the store that accepts or refuses each job: the load and restore, the order the rows are written in, a refused row staying marked, the delete queues, and the flush at the stop. `unit.core_keypad` sets a keypad's items through `core_keypad` and checks them in the model.
+`unit.core` drives a `Core` with no thread, its clock set by hand and its sink the suite's: a join asks a request through the sink, the load and its restore, a write saved, a delete and a refusal told. The integration suite runs the actor twice on one database, with a scripted stand-in for network 0. The first run interviews a device and saves it; the second loads it back. `unit.core_db_sync` calls `core_db_sync` with a stand-in for the store that accepts or refuses each job: the load and restore, the order the rows are written in, a refused row staying marked, the delete queues, and the flush at the stop. `unit.core_keypad` sets a keypad's items through `core_keypad` and checks them in the model.
 
 ## Related docs
 

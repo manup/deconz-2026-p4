@@ -14,7 +14,7 @@ from figure import S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/net/net.c', 'src/net/net_types.h', 'src/device/device.c', 'src/core/core_actor.c']
+PATHS = ['src/net/net.c', 'src/net/net_types.h', 'src/device/device.c', 'src/core/core_actor.c', 'src/core/core.c']
 SYMBOLS = ['NET_M_POLLED', 'Device_OnPolled', 'NetPolled', 'NET_M_DATA_REQUEST']
 
 

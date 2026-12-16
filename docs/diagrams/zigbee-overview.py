@@ -19,7 +19,7 @@ XR = X[4] + BW + G                    # the REST client
 W = XR + EW + 16 + MX
 
 PATHS = ['vendor/phoscon_zbstack/src/stack/zb_stack.h', 'src/net/net.c', 'src/net/net_actor.c',
-         'src/net/net_msg.h', 'src/core/core_actor.c', 'src/device/device.c', 'src/model/model.c',
+         'src/net/net_msg.h', 'src/core/core_actor.c', 'src/core/core.c', 'src/device/device.c', 'src/model/model.c',
          'src/rest/rest_actor.c']
 SYMBOLS = ['NET_M_DATA_INDICATION', 'NET_M_DATA_CONFIRM', 'NET_M_DATA_REQUEST', 'RT_QUEUE_NET0',
            'RT_QUEUE_CORE']

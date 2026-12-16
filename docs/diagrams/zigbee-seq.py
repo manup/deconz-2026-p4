@@ -14,7 +14,7 @@ from figure import MX, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/device/device.c', 'src/zcl_server/zcl_server.h', 'src/core/core_actor.c']
+PATHS = ['src/device/device.c', 'src/zcl_server/zcl_server.h', 'src/core/core_actor.c', 'src/core/core.c']
 SYMBOLS = ['Device_NextSequence', 'ZclServerSink']
 
 

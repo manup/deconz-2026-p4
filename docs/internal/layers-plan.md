@@ -156,7 +156,6 @@ ABORT) are `devices/quirks/`'s (`ddf-quirks.md`).
 own rather than through `CoreActor_ActionInputs()`, the writes' (`rest_actor.c`);
 `RT_ACTOR_MODEL` named for the core actor; `api_path`'s `ApiRoute_` prefix beside
 `ApiState_` and `ApiWrite_`; `RestGroups_Group`, which only a suite calls; the sims'
-raw 0x0104; `api_state` in the core's figure and `core.md`; a context in `ApiWriteSink`,
-once the core is a struct of its own rather than its actor's one global (2026-12-16); `/devices`'
-writes through `api_write`, not straight into `CoreActor_*`. Both rules the owner had
+raw 0x0104; `api_state` in the core's figure and `core.md`; `/devices`' writes through
+`api_write`, not straight into `CoreActor_*`. Both rules the owner had
 left open stay (2026-11-29, `coding-rules.md` §5 and §6).

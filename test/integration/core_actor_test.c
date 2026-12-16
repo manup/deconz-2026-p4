@@ -258,6 +258,7 @@ static void testAnnounce(uint64_t ieee, uint16_t networkAddress)
 static int testOnPin(struct am_message *msg)
 {
     (void)msg;
+    CoreActor_ReadClock();
     s_test.pinned = CoreActor_Pin(TEST_COORDINATOR_IEEE, 1, TEST_PIN_X, TEST_PIN_Y);
     CoreActor_Settle();
     return AM_CB_STATUS_OK;
@@ -280,9 +281,12 @@ static void testPin(void)
 /* On the core queue, as the REST API's actor: joining asked for, and what is left read. */
 static int testOnJoiner(struct am_message *msg)
 {
+    const ApiWriteSink *sink = CoreActor_ActionInputs()->sink;
+
     if (msg->id == TEST_JOIN_ASK)
     {
-        s_test.joinAsked = CoreActor_ActionInputs()->sink->permitJoin(CoreActor_ActionInputs()->sink->context, 30);
+        CoreActor_ReadClock();
+        s_test.joinAsked = sink->permitJoin(sink->context, 30);
         CoreActor_Settle();
         s_test.leftAsked = CoreActor_PermitLeft();
     }

@@ -17,7 +17,7 @@ from figure import MX, S2, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/schedule/schedule.c', 'src/schedule/schedule.h', 'src/core/core_actor.c']
+PATHS = ['src/schedule/schedule.c', 'src/schedule/schedule.h', 'src/core/core_actor.c', 'src/core/core.c']
 SYMBOLS = ['Schedules_Turn', 'Schedules_Make', 'Schedules_Set', 'Schedules_Delete', 'SCHEDULE_LATE_S',
            'SCHEDULE_ONCE', 'SCHEDULE_WEEKLY', 'SCHEDULE_TIMER']
 

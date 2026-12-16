@@ -20,7 +20,7 @@ LW = 250                        # the left column: core actor, model_restore, mo
 MXL = X0 + LW + 90              # the right column: device layer, REST API, the tables
 GAP = 84                        # room for an arrow and its label
 
-PATHS = ['src/core/core_actor.c', 'src/device/device.h', 'src/rest/rest_devices.c',
+PATHS = ['src/core/core_actor.c', 'src/core/core.c', 'src/device/device.h', 'src/rest/rest_devices.c',
          'src/model/model.c', 'src/model/model_item.c', 'src/model/model_group.c',
          'src/model/model_uid.c', 'src/model/model_restore.c', 'src/model/model_db.c',
          'src/model/model_db_group.c', 'src/model/model_db_rule.c', 'src/model/model_db_sensor.c',

@@ -16,7 +16,7 @@ from figure import MX, S2, S3, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/http/http_msg.h', 'src/http/http_actor.c', 'src/store/store.h', 'src/core/core_actor.c']
+PATHS = ['src/http/http_msg.h', 'src/http/http_actor.c', 'src/store/store.h', 'src/core/core_actor.c', 'src/core/core.c']
 SYMBOLS = ['HTTP_M_REQUEST', 'HTTP_M_ANSWER', 'STORE_M_JOB', 'STORE_M_JOB_DONE']
 
 LX = MX + 150                        # the lanes start here

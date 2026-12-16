@@ -23,7 +23,7 @@ def col(i):
     return MX + i * (CW + G)
 
 
-PATHS = ['src/core/core_actor.c', 'src/rest/rest_devices_api.c', 'src/device/device.c',
+PATHS = ['src/core/core_actor.c', 'src/core/core.c', 'src/rest/rest_devices_api.c', 'src/device/device.c',
          'src/device/device_interview.c', 'src/device/device_bind.c', 'src/device/device_read.c',
          'src/device/device_request.c', 'src/device/device_match.c', 'src/device/device_parse.c',
          'src/device/device_neighbors.c',

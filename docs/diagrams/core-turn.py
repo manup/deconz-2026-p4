@@ -17,9 +17,9 @@ W = 1072
 BH = 52
 G = 24
 
-PATHS = ['src/core/core_actor.c', 'src/device/device.h', 'src/runtime/timer.h', 'src/store/store.h',
+PATHS = ['src/core/core_actor.c', 'src/core/core.c', 'src/device/device.h', 'src/runtime/timer.h', 'src/store/store.h',
          'src/net/net_msg.h']
-SYMBOLS = ['Device_Turn', 'Group_Turn', 'Schedules_Turn', 'Rules_Turn', 'Alarm_Turn', 'Device_NextDeadline', 'Timer_Start', 'Store_Submit', 'Pl_MonotonicMs',
+SYMBOLS = ['Core_SetClock', 'Core_Turn', 'Device_Turn', 'Group_Turn', 'Schedules_Turn', 'Rules_Turn', 'Alarm_Turn', 'Device_NextDeadline', 'Timer_Start', 'Store_Submit', 'Pl_MonotonicMs',
            'Model_SetWallClock', 'Device_OnIndication', 'Device_Restore', 'NET_M_DATA_REQUEST',
            'LIFECYCLE_M_START', 'LIFECYCLE_M_STOP']
 
@@ -44,11 +44,11 @@ def build():
     ys = [yc, yc + BH + S3, yc + 2 * (BH + S3)]
     ym = ys[1] + BH / 2.0
     f.block(xa, ym - 40, wa, 80, 'a message', 'any sender', 'tag')
-    f.block(xb, ym - BH / 2.0, wb, BH, 'the clock', 'read once: now', 'blk')
+    f.block(xb, ym - BH / 2.0, wb, BH, 'both clocks', 'read once, set', 'blk')
     f.arrow([(xa + wa + 2, ym), (xb - 2, ym)])
 
 
-    steps = [('from network 0', 'to the device layer, with now'), ('from the store', 'load restored, save done'),
+    steps = [('from network 0', 'Core_On*: the device layer'), ('from the store', 'load restored, save done'),
              ('from the timer', 'expired: no longer armed')]
     xj = xc - 14                           # where the clock's arrow fans out
     f.line([(xb + wb + 2, ym), (xj, ym)], 'f-out')
@@ -97,7 +97,7 @@ def build():
                 motion.text(x + S3, y + BH / 2.0 + 13, sub, 'f-asub'))
 
     m.travel([(xa + wa + 2, ym), (xb - 2, ym)], 0.4, 0.9)
-    m.at(0.9, 2.0, lit(xb, ym - BH / 2.0, wb, 'the clock', 'read once: now'))
+    m.at(0.9, 2.0, lit(xb, ym - BH / 2.0, wb, 'both clocks', 'read once, set'))
     m.travel([(xb + wb + 2, ym), (xj, ym), (xj, ys[0] + BH / 2.0), (xc - 2, ys[0] + BH / 2.0)], 1.8, 2.4)
     m.at(2.4, 3.6, lit(xc, ys[0], wc, steps[0][0], steps[0][1]))
     m.travel([(xc + wc + 2, ys[0] + BH / 2.0), (xk, ys[0] + BH / 2.0), (xk, ym), (xd - 2, ym)], 3.4, 4.0)

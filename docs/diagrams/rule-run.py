@@ -16,7 +16,7 @@ from figure import MX, S2, S3, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/rule/rule.c', 'src/rule/rule.h', 'src/core/core_actor.c', 'src/api_write/api_write.h']
+PATHS = ['src/rule/rule.c', 'src/rule/rule.h', 'src/core/core_actor.c', 'src/core/core.c', 'src/api_write/api_write.h']
 SYMBOLS = ['Rules_OnItem', 'Rules_Turn', 'RULE_OP_EQ', 'RULE_OP_DX', 'ApiWrite_Action']
 
 AX, AW = MX, 210                    # the events

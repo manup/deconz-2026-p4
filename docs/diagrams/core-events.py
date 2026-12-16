@@ -16,7 +16,7 @@ from figure import MX, S2, S3, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/core/core_actor.c', 'src/model/model.h', 'src/rest/rest_actor.c', 'src/rule/rule.h',
+PATHS = ['src/core/core_actor.c', 'src/core/core.c', 'src/model/model.h', 'src/rest/rest_actor.c', 'src/rule/rule.h',
          'src/alarm/alarm.h', 'src/core/core_log.h']
 SYMBOLS = ['MODEL_EVENT_ITEM_CHANGED', 'CoreActor_Watch', 'Rules_OnItem', 'Alarm_OnItem',
            'CoreLog_ModelEvent']

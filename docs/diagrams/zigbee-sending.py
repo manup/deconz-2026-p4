@@ -38,7 +38,7 @@ X, XR = xs()
 W = XR + EW + MX
 
 PATHS = ['vendor/phoscon_zbstack/src/stack/zb_stack.h', 'src/net/net_flow.c', 'src/net/net.c',
-         'src/net/net_actor.c', 'src/core/core_actor.c', 'src/device/device.c']
+         'src/net/net_actor.c', 'src/core/core_actor.c', 'src/core/core.c', 'src/device/device.c']
 SYMBOLS = ['Device_Send', 'NET_FLOW_QUEUED', 'NET_FLOW_SENT', 'NET_M_DATA_REQUEST', 'NET_M_DATA_CONFIRM',
            'Device_OnConfirm']
 

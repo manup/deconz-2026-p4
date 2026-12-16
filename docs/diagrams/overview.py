@@ -20,7 +20,7 @@ PAD = 12
 
 PATHS = ['src/http/http_actor.c', 'src/discovery/discovery_actor.c', 'src/discovery/discovery_msg.h',
          'src/rest/rest_actor.c', 'src/webapp/stats_actor.c',
-         'src/core/core_actor.c', 'src/app/supervisor.c', 'src/net/net_actor.c',
+         'src/core/core_actor.c', 'src/core/core.c', 'src/app/supervisor.c', 'src/net/net_actor.c',
          'src/store/store.c', 'src/store/sql.c', 'src/runtime/timer.c',
          'src/platform/pl_posix.c', 'src/platform/pl_win32.c',
          'src/http/http_msg.h', 'src/net/net_msg.h', 'src/store/store.h',

@@ -16,7 +16,7 @@ from figure import MX, S2, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/model/model_resourcelink.c', 'src/model/model_resourcelink.h', 'src/core/core_actor.c']
+PATHS = ['src/model/model_resourcelink.c', 'src/model/model_resourcelink.h', 'src/core/core_actor.c', 'src/core/core.c']
 SYMBOLS = ['ModelResourceLinks_Make', 'ModelResourceLinks_Delete', 'ModelResourceLinks_HoldIds']
 
 # (the call, its answer, each id's slot after it: 'link', 'held' or 'free', the slot it touched)

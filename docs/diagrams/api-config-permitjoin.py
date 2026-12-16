@@ -15,7 +15,7 @@ from figure import MX, S2, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/api_write/api_write_config.c', 'src/core/core_actor.c', 'src/rest/rest_config_api.c']
+PATHS = ['src/api_write/api_write_config.c', 'src/core/core_actor.c', 'src/core/core.c', 'src/rest/rest_config_api.c']
 SYMBOLS = ['coreActorPermitJoin', 'CoreActor_PermitLeft', 'API_WRITE_PERMIT_MAX', 'permitjoin']
 
 T_END = 16                     # seconds drawn

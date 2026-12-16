@@ -22,7 +22,7 @@ XJ, JW = 764, 284          # what answers
 BH = 54
 
 PATHS = ['src/rest/rest_api.c', 'src/api_path/api_path.c', 'src/api_state/api_state.c', 'src/api_write/api_write.c',
-         'src/core/core_actor.c']
+         'src/core/core_actor.c', 'src/core/core.c']
 SYMBOLS = ['RestApi_Call', 'ApiRoute_Of', 'ApiState_Find', 'ApiWrite_Call', 'ApiWrite_Action',
            'RestApi_WriteAnswers', 'ApiWriteSink']
 

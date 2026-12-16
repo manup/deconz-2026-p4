@@ -421,6 +421,7 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
         if (Http_IsGet(request->method))
             restReadsNow(&s_rest.reads);
 
+        CoreActor_ReadClock();
         result = resource->call(&call);
 
         if (!Http_IsGet(request->method))
