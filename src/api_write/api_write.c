@@ -373,7 +373,8 @@ ApiWriteItemVerdict ApiWriteInner_SetObjectItems(ApiWrite *write, const DeviceTa
 
     if (Device_IsItemWritten(devices, items[0]))
     {
-        if (sink->requestItems(write->object.device->ieee, write->object.resource, targets, count, &refusal) != 0)
+        if (sink->requestItems(sink->context, write->object.device->ieee, write->object.resource, targets, count,
+                               &refusal) != 0)
             return API_WRITE_ITEM_SET;
 
         return apiWriteRefusalVerdict(refusal);
@@ -389,7 +390,8 @@ ApiWriteItemVerdict ApiWriteInner_SetObjectItems(ApiWrite *write, const DeviceTa
     {
         apiWriteModelValue(&targets[i].value, &value);
 
-        if (sink->setItem(write->object.device->ieee, write->object.resource, targets[i].name.text, &value) ==
+        if (sink->setItem(sink->context, write->object.device->ieee, write->object.resource, targets[i].name.text,
+                          &value) ==
             MODEL_ITEM_REFUSED)
             return API_WRITE_ITEM_INVALID;
     }

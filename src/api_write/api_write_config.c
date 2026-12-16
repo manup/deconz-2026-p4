@@ -76,7 +76,7 @@ void ApiWriteConfig_Put(ApiWrite *write, DcStr body)
         !apiWriteConfigSeconds(write, &json, permit, "permitjoin", API_WRITE_PERMIT_MAX, &permitS))
         return;
 
-    if (permit != JSON_PARSE_NONE && sink->permitJoin((uint8_t)permitS) != DC_OK)
+    if (permit != JSON_PARSE_NONE && sink->permitJoin(sink->context, (uint8_t)permitS) != DC_OK)
     {
         ApiWriteInner_Fault(write, 503, API_WRITE_ERR_BRIDGE_BUSY, DC_STR("/config/permitjoin"),
                               "the network is not up, or busy", "", "", "");
@@ -88,7 +88,7 @@ void ApiWriteConfig_Put(ApiWrite *write, DcStr body)
         return;
 
     if (unlock != JSON_PARSE_NONE)
-        sink->unlock((uint32_t)unlockS);
+        sink->unlock(sink->context, (uint32_t)unlockS);
 
     if (permit != JSON_PARSE_NONE)
         ApiWriteInner_SuccessInt(write, DC_STR("/config/permitjoin"), permitS);

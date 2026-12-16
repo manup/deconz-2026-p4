@@ -584,7 +584,7 @@ int ApiWriteGroup_Action(ApiWrite *write, uint16_t id, DcStr body)
     apiWriteGroupSet(group, &keys, &set);
 
     /* its lights read back once its transition, and the time a groupcast takes, have passed */
-    if (write->isFull || in->sink->actGroup(group->address, write->commands, write->commandCount,
+    if (write->isFull || in->sink->actGroup(in->sink->context, group->address, write->commands, write->commandCount,
                                             (uint32_t)keys.tt * 100u + 4u * 100u, &set) != DEVICE_REFUSED_NONE)
     {
         ApiWriteInner_Busy(write, at);
@@ -688,7 +688,8 @@ void ApiWriteGroup_Create(ApiWrite *write, DcStr body)
     if (!apiWriteNewGroupKeys(write, &group))
         return;
 
-    made = write->in->sink->makeGroup(group.name, group.type, group.className, group.uniqueId);
+    made = write->in->sink->makeGroup(write->in->sink->context, group.name, group.type, group.className,
+                                      group.uniqueId);
 
     if (made == 0)
     {
@@ -796,7 +797,7 @@ static ApiWriteLights apiWriteGroupLights(ApiWrite *write, const ModelGroup *gro
         listed[count] = lightId;
         count++;
 
-        if (!sink->addLight(lightId, group->address))
+        if (!sink->addLight(sink->context, lightId, group->address))
         {
             ApiWriteInner_Error(write, API_WRITE_ERR_DEVICE_GROUP_TABLE_FULL,
                                   ApiWriteInner_Address("/groups/", id, "/lights", item, address, sizeof(address)),
@@ -816,7 +817,7 @@ static ApiWriteLights apiWriteGroupLights(ApiWrite *write, const ModelGroup *gro
             isListed = isListed || listed[j] == model->lights.entries[i].id;
 
         if (!isListed && ModelRestId_HasGroup(&model->lights.entries[i], group->address))
-            (void)sink->removeLight(model->lights.entries[i].id, group->address);
+            (void)sink->removeLight(sink->context, model->lights.entries[i].id, group->address);
     }
 
     return API_WRITE_LIGHTS_DONE;
@@ -878,7 +879,8 @@ static void apiWriteGroupSetList(ApiWrite *write, const ModelGroup *group, uint1
     char list[MODEL_GROUP_LIST_TEXT_MAX];
 
     if (key && apiWriteGroupListText(write, key->raw, list, sizeof(list)) &&
-        write->in->sink->setGroupText(group->address, field, DcStr_Bounded(list, sizeof(list))))
+        write->in->sink->setGroupText(write->in->sink->context, group->address, field,
+                                      DcStr_Bounded(list, sizeof(list))))
         apiWriteGroupSuccess(write, id, name, key->raw);
 }
 
@@ -906,20 +908,21 @@ int ApiWriteGroup_Set(ApiWrite *write, uint16_t id, DcStr body)
 
     key = JsonKeys_Find(&write->keys, "class");
 
-    if (key && sink->setGroupText(group->address, MODEL_GROUP_FIELD_CLASS, JsonKey_Text(key)))
+    if (key && sink->setGroupText(sink->context, group->address, MODEL_GROUP_FIELD_CLASS, JsonKey_Text(key)))
         apiWriteGroupSuccess(write, id, "class", key->raw);
 
     key = JsonKeys_Find(&write->keys, "name");
 
     /* the name trimmed in its success too, as deCONZ v2 tells it */
-    if (key && sink->setGroupText(group->address, MODEL_GROUP_FIELD_NAME, DcStr_Trimmed(JsonKey_Text(key))))
+    if (key && sink->setGroupText(sink->context, group->address, MODEL_GROUP_FIELD_NAME,
+                                  DcStr_Trimmed(JsonKey_Text(key))))
         ApiWriteInner_SuccessText(write,
                                     ApiWriteInner_Address("/groups/", id, "/name", 0, address, sizeof(address)),
                                     DcStr_Trimmed(JsonKey_Text(key)));
 
     key = JsonKeys_Find(&write->keys, "hidden");
 
-    if (key && sink->setGroupHidden(group->address, key->number != 0))
+    if (key && sink->setGroupHidden(sink->context, group->address, key->number != 0))
         apiWriteGroupSuccess(write, id, "hidden", key->raw);
 
     key = JsonKeys_Find(&write->keys, "lights");
@@ -949,7 +952,7 @@ int ApiWriteGroup_Delete(ApiWrite *write, uint16_t id)
     if (!group || id == 0 || group->address == model->groups.allAddress)
         return 0;
 
-    if (sink->deleteGroup(group->address) != DC_OK)
+    if (sink->deleteGroup(sink->context, group->address) != DC_OK)
     {
         ApiWriteInner_Busy(write, DC_STR("/groups"));
         return 1;

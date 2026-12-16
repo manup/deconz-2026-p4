@@ -48,18 +48,21 @@ static void testInit(void)
     Rules_Init(&s_rules, &sink);
 }
 
-static uint16_t testMakeRule(const RuleInput *input, DcStr owner)
+static uint16_t testMakeRule(void *context, const RuleInput *input, DcStr owner)
 {
+    (void)context;
     return Rules_Make(&s_rules, input, owner, TEST_NOW);
 }
 
-static int testSetRule(uint16_t id, const RuleInput *input)
+static int testSetRule(void *context, uint16_t id, const RuleInput *input)
 {
+    (void)context;
     return Rules_Set(&s_rules, id, input, TEST_NOW);
 }
 
-static int testDeleteRule(uint16_t id)
+static int testDeleteRule(void *context, uint16_t id)
 {
+    (void)context;
     return Rules_Delete(&s_rules, id);
 }
 

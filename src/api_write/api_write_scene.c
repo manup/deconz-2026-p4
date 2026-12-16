@@ -130,7 +130,7 @@ int ApiWriteScene_Create(ApiWrite *write, uint16_t id, DcStr body)
     if (!apiWriteNewSceneKeys(write, group, id, at, &name, &sceneId))
         return 1;
 
-    made = write->in->sink->makeScene(group->address, sceneId, name);
+    made = write->in->sink->makeScene(write->in->sink->context, group->address, sceneId, name);
 
     if (made == 0)
         apiWriteSceneBusy(write, at);
@@ -216,7 +216,7 @@ static void apiWriteSceneStore(ApiWrite *write, const ModelGroup *group, uint16_
     if (key)
         tt = (uint16_t)key->number;
 
-    if (!write->in->sink->storeScene(group->address, sceneId, key != 0, tt))
+    if (!write->in->sink->storeScene(write->in->sink->context, group->address, sceneId, key != 0, tt))
         apiWriteSceneBusy(write, at);
     else
         ApiWriteInner_SuccessId(write, sceneId);
@@ -241,7 +241,7 @@ static void apiWriteSceneName(ApiWrite *write, const ModelGroup *group, uint16_t
         return;
     }
 
-    if (name.length > 0 && write->in->sink->nameScene(group->address, sceneId, name))
+    if (name.length > 0 && write->in->sink->nameScene(write->in->sink->context, group->address, sceneId, name))
         ApiWriteInner_SuccessText(write, at, name);
 }
 
@@ -262,14 +262,14 @@ int ApiWriteScene_Write(ApiWrite *write, const ApiRoute *route, ApiWriteSceneCal
 
     if (call == API_WRITE_SCENE_DELETE)
     {
-        (void)sink->deleteScene(group->address, sceneId);
+        (void)sink->deleteScene(sink->context, group->address, sceneId);
         ApiWriteInner_SuccessId(write, sceneId);
         return 1;
     }
 
     if (call == API_WRITE_SCENE_RECALL)
     {
-        if (!sink->recallScene(group->address, sceneId))
+        if (!sink->recallScene(sink->context, group->address, sceneId))
             apiWriteSceneBusy(write, at);
         else
             ApiWriteInner_SuccessId(write, sceneId);

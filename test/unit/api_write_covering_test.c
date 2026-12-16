@@ -52,13 +52,14 @@ static void testEvent(void *context, const ModelEvent *event)
     (void)event;
 }
 
-static uint32_t testRequest(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands, uint32_t count,
-                            DeviceRefusal *refusal)
+static uint32_t testRequest(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
+                            uint32_t count, DeviceRefusal *refusal)
 {
     U_SStream ss;
     uint32_t i;
     uint32_t p;
 
+    (void)context;
     (void)ieee;
     (void)resource;
     *refusal = DEVICE_REFUSED_FULL;
@@ -89,11 +90,12 @@ static char s_item[32];                /* a request of an item's: its name=its t
 
 static DeviceRefusal s_itemRefusal;
 
-static uint32_t testRequestItem(uint64_t ieee, uint32_t resource, const DeviceTarget *targets, uint32_t count,
-                                DeviceRefusal *refusal)
+static uint32_t testRequestItem(void *context, uint64_t ieee, uint32_t resource, const DeviceTarget *targets,
+                                uint32_t count, DeviceRefusal *refusal)
 {
     U_SStream ss;
 
+    (void)context;
     (void)ieee;
     (void)resource;
     (void)count;

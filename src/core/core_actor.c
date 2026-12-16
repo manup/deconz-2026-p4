@@ -220,34 +220,41 @@ const ApiWriteInputs *CoreActor_ActionInputs(void)
     return &s_coreActor.actionInputs;
 }
 
-static uint16_t coreActorMakeRule(const RuleInput *input, DcStr owner)
+static uint16_t coreActorMakeRule(void *context, const RuleInput *input, DcStr owner)
 {
+    (void)context;
     return Rules_Make(&s_coreActor.rules, input, owner, (int64_t)(Pl_WallClockMs() / 1000u));
 }
 
-static int coreActorSetRule(uint16_t id, const RuleInput *input)
+static int coreActorSetRule(void *context, uint16_t id, const RuleInput *input)
 {
+    (void)context;
     return Rules_Set(&s_coreActor.rules, id, input, (int64_t)(Pl_WallClockMs() / 1000u));
 }
 
-static int coreActorDeleteRule(uint16_t id)
+static int coreActorDeleteRule(void *context, uint16_t id)
 {
+    (void)context;
     return Rules_Delete(&s_coreActor.rules, id);
 }
 
-static uint16_t coreActorMakeResourceLink(const ModelResourceLinkInput *input, DcStr owner,
+static uint16_t coreActorMakeResourceLink(void *context, const ModelResourceLinkInput *input, DcStr owner,
                                           ModelResourceLinkRefusal *refusal)
 {
+    (void)context;
     return ModelResourceLinks_Make(&s_coreActor.model.resourceLinks, input, owner, refusal);
 }
 
-static ModelResourceLinkRefusal coreActorSetResourceLink(uint16_t id, const ModelResourceLinkInput *input)
+static ModelResourceLinkRefusal coreActorSetResourceLink(void *context, uint16_t id,
+                                                         const ModelResourceLinkInput *input)
 {
+    (void)context;
     return ModelResourceLinks_Set(&s_coreActor.model.resourceLinks, id, input);
 }
 
-static int coreActorDeleteResourceLink(uint16_t id)
+static int coreActorDeleteResourceLink(void *context, uint16_t id)
 {
+    (void)context;
     return ModelResourceLinks_Delete(&s_coreActor.model.resourceLinks, id);
 }
 
@@ -273,8 +280,10 @@ static void coreActorLogAlarmRestored(const CoreDbAlarmRestored *restored)
                    "alarm system 1: made as new, zll.db not loaded: its rows are not written");
 }
 
-static ModelItemResult coreActorSetItem(uint64_t ieee, uint32_t resource, const char *name, const ModelValue *value)
+static ModelItemResult coreActorSetItem(void *context, uint64_t ieee, uint32_t resource, const char *name,
+                                        const ModelValue *value)
 {
+    (void)context;
     return Device_SetItemNamed(&s_coreActor.devices, ieee, resource, name, value);
 }
 
@@ -351,19 +360,23 @@ const AlarmSystem *CoreActor_Alarm(void)
     return &s_coreActor.alarm;
 }
 
-static int coreActorSetAlarmName(DcStr name)
+static int coreActorSetAlarmName(void *context, DcStr name)
 {
+    (void)context;
     return Alarm_SetName(&s_coreActor.alarm, name);
 }
 
-static void coreActorSetAlarmDelay(AlarmDelay delay, uint8_t seconds)
+static void coreActorSetAlarmDelay(void *context, AlarmDelay delay, uint8_t seconds)
 {
+    (void)context;
     Alarm_SetDelay(&s_coreActor.alarm, delay, seconds);
 }
 
-static AlarmRefusal coreActorSetAlarmCode(DcStr code)
+static AlarmRefusal coreActorSetAlarmCode(void *context, DcStr code)
 {
     AlarmRefusal refusal = Alarm_SetCode(&s_coreActor.alarm, code);
+
+    (void)context;
 
     if (refusal != ALARM_REFUSED_NONE)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "alarm system 1: its code not set, no OpenSSL hashed it");
@@ -371,10 +384,12 @@ static AlarmRefusal coreActorSetAlarmCode(DcStr code)
     return refusal;
 }
 
-static AlarmRefusal coreActorArmAlarm(AlarmMode mode, DcStr code)
+static AlarmRefusal coreActorArmAlarm(void *context, AlarmMode mode, DcStr code)
 {
     uint32_t nowMs = coreActorNowMs();
     AlarmRefusal refusal = Alarm_Arm(&s_coreActor.alarm, mode, code, nowMs);
+
+    (void)context;
 
     if (refusal != ALARM_REFUSED_NONE)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "alarm system 1: an arm refused, its code not the system's");
@@ -382,9 +397,11 @@ static AlarmRefusal coreActorArmAlarm(AlarmMode mode, DcStr code)
     return refusal;
 }
 
-static AlarmRefusal coreActorPutAlarmDevice(DcStr uniqueId, uint64_t ieee, uint32_t flags)
+static AlarmRefusal coreActorPutAlarmDevice(void *context, DcStr uniqueId, uint64_t ieee, uint32_t flags)
 {
     AlarmRefusal refusal = Alarm_PutDevice(&s_coreActor.alarm, uniqueId, ieee, flags);
+
+    (void)context;
 
     if (refusal == ALARM_REFUSED_FULL)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "alarm system 1: a device refused, its devices full");
@@ -394,23 +411,27 @@ static AlarmRefusal coreActorPutAlarmDevice(DcStr uniqueId, uint64_t ieee, uint3
     return refusal;
 }
 
-static int coreActorRemoveAlarmDevice(uint64_t ieee)
+static int coreActorRemoveAlarmDevice(void *context, uint64_t ieee)
 {
+    (void)context;
     return Alarm_RemoveDevice(&s_coreActor.alarm, ieee);
 }
 
-static uint16_t coreActorMakeSchedule(DcStr body, ScheduleFault *fault)
+static uint16_t coreActorMakeSchedule(void *context, DcStr body, ScheduleFault *fault)
 {
+    (void)context;
     return Schedules_Make(&s_coreActor.schedules, body, (int64_t)(Pl_WallClockMs() / 1000u), fault);
 }
 
-static int coreActorSetSchedule(uint16_t id, DcStr body, ScheduleSetResult *out)
+static int coreActorSetSchedule(void *context, uint16_t id, DcStr body, ScheduleSetResult *out)
 {
+    (void)context;
     return Schedules_Set(&s_coreActor.schedules, id, body, (int64_t)(Pl_WallClockMs() / 1000u), out);
 }
 
-static int coreActorDeleteSchedule(uint16_t id)
+static int coreActorDeleteSchedule(void *context, uint16_t id)
 {
+    (void)context;
     return Schedules_Delete(&s_coreActor.schedules, id);
 }
 
@@ -889,27 +910,31 @@ uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const Devic
                                   refused);
 }
 
-static uint32_t coreActorRequestCommands(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
-                                         uint32_t count, DeviceRefusal *refusal)
+static uint32_t coreActorRequestCommands(void *context, uint64_t ieee, uint32_t resource,
+                                         const DeviceCommandIn *commands, uint32_t count, DeviceRefusal *refusal)
 {
     uint32_t refused;
 
+    (void)context;
     return Device_RequestCommands(&s_coreActor.devices, ieee, resource, commands, count, coreActorNowMs(), refusal,
                                   &refused);
 }
 
-static uint32_t coreActorRequestItems(uint64_t ieee, uint32_t resource, const DeviceTarget *targets, uint32_t count,
-                                      DeviceRefusal *refusal)
+static uint32_t coreActorRequestItems(void *context, uint64_t ieee, uint32_t resource, const DeviceTarget *targets,
+                                      uint32_t count, DeviceRefusal *refusal)
 {
     uint32_t refused;
 
+    (void)context;
     return Device_Request(&s_coreActor.devices, ieee, resource, targets, count, coreActorNowMs(), refusal, &refused);
 }
 
-static uint16_t coreActorAddVirtual(DcStr type, DcStr uniqueId, DcStr name, DcStr modelId, DcStr manufacturer,
-                                    DcStr swVersion)
+static uint16_t coreActorAddVirtual(void *context, DcStr type, DcStr uniqueId, DcStr name, DcStr modelId,
+                                    DcStr manufacturer, DcStr swVersion)
 {
     DcAtom atom = 0;
+
+    (void)context;
 
     if (DcAtoms_Find(s_coreActor.model.atoms, type, &atom) != DC_OK)
         return 0;
@@ -917,9 +942,11 @@ static uint16_t coreActorAddVirtual(DcStr type, DcStr uniqueId, DcStr name, DcSt
     return Model_AddVirtual(&s_coreActor.model, atom, uniqueId, name, modelId, manufacturer, swVersion);
 }
 
-static ModelItemResult coreActorSetVirtual(uint16_t id, const char *name, const ModelValue *value)
+static ModelItemResult coreActorSetVirtual(void *context, uint16_t id, const char *name, const ModelValue *value)
 {
     DcAtom atom = 0;
+
+    (void)context;
 
     if (DcAtoms_Find(s_coreActor.model.atoms, DcStr_Bounded(name, MODEL_ITEM_TEXT_MAX), &atom) != DC_OK)
         return MODEL_ITEM_REFUSED;
@@ -927,9 +954,11 @@ static ModelItemResult coreActorSetVirtual(uint16_t id, const char *name, const 
     return Model_SetVirtualItem(&s_coreActor.model, id, atom, value);
 }
 
-static ModelItemResult coreActorNameVirtual(uint16_t id, DcStr name)
+static ModelItemResult coreActorNameVirtual(void *context, uint16_t id, DcStr name)
 {
     ModelVirtual *virtual = ModelVirtuals_ById(&s_coreActor.model.virtuals, id);
+
+    (void)context;
 
     if (!virtual || name.length == 0 || DC_TEXT_SET(virtual->name, name) != DC_OK)
         return MODEL_ITEM_REFUSED;
@@ -938,10 +967,12 @@ static ModelItemResult coreActorNameVirtual(uint16_t id, DcStr name)
     return MODEL_ITEM_CHANGED;
 }
 
-static DcStatus coreActorHideSensor(uint64_t ieee, uint32_t resource)
+static DcStatus coreActorHideSensor(void *context, uint64_t ieee, uint32_t resource)
 {
     ModelDevice *device = Model_ByIeee(&s_coreActor.model, ieee);
     uint16_t id;
+
+    (void)context;
 
     if (!device)
         return DC_ERR_NOT_FOUND;
@@ -957,8 +988,10 @@ static DcStatus coreActorHideSensor(uint64_t ieee, uint32_t resource)
     return CoreDbSync_DeleteSensor(&s_coreActor.dbSync, id);
 }
 
-static DcStatus coreActorDeleteVirtual(uint16_t id)
+static DcStatus coreActorDeleteVirtual(void *context, uint16_t id)
 {
+    (void)context;
+
     if (!ModelVirtuals_ById(&s_coreActor.model.virtuals, id))
         return DC_ERR_NOT_FOUND;
 
@@ -969,10 +1002,12 @@ static DcStatus coreActorDeleteVirtual(uint16_t id)
     return CoreDbSync_DeleteSensor(&s_coreActor.dbSync, id);
 }
 
-static uint16_t coreActorMakeGroup(DcStr name, DcStr type, DcStr className, DcStr uniqueId)
+static uint16_t coreActorMakeGroup(void *context, DcStr name, DcStr type, DcStr className, DcStr uniqueId)
 {
     uint16_t address = ModelGroups_FreeAddress(&s_coreActor.model.groups);
     ModelGroup group;
+
+    (void)context;
 
     if (address == 0)
         return 0;
@@ -994,8 +1029,10 @@ static uint16_t coreActorMakeGroup(DcStr name, DcStr type, DcStr className, DcSt
     return address;
 }
 
-static int coreActorSetGroupText(uint16_t address, ModelGroupField field, DcStr text)
+static int coreActorSetGroupText(void *context, uint16_t address, ModelGroupField field, DcStr text)
 {
+    (void)context;
+
     if (!ModelGroups_SetText(&s_coreActor.model.groups, address, field, text))
         return 0;
 
@@ -1003,9 +1040,11 @@ static int coreActorSetGroupText(uint16_t address, ModelGroupField field, DcStr 
     return 1;
 }
 
-static int coreActorSetGroupHidden(uint16_t address, int isHidden)
+static int coreActorSetGroupHidden(void *context, uint16_t address, int isHidden)
 {
     ModelGroup *group = ModelGroups_ByAddress(&s_coreActor.model.groups, address);
+
+    (void)context;
 
     if (!group)
         return 0;
@@ -1015,17 +1054,19 @@ static int coreActorSetGroupHidden(uint16_t address, int isHidden)
     return 1;
 }
 
-static int coreActorAddLight(uint16_t lightId, uint16_t address)
+static int coreActorAddLight(void *context, uint16_t lightId, uint16_t address)
 {
+    (void)context;
     return Group_AddLight(&s_coreActor.groups, lightId, address);
 }
 
-static int coreActorRemoveLight(uint16_t lightId, uint16_t address)
+static int coreActorRemoveLight(void *context, uint16_t lightId, uint16_t address)
 {
+    (void)context;
     return Group_RemoveLight(&s_coreActor.groups, lightId, address);
 }
 
-static DeviceRefusal coreActorActGroup(uint16_t address, const DeviceCommandIn *commands, uint32_t count,
+static DeviceRefusal coreActorActGroup(void *context, uint16_t address, const DeviceCommandIn *commands, uint32_t count,
                                        uint32_t transitionMs, const ModelGroupAction *action)
 {
     ModelGroup *group = ModelGroups_ByAddress(&s_coreActor.model.groups, address);
@@ -1037,6 +1078,8 @@ static DeviceRefusal coreActorActGroup(uint16_t address, const DeviceCommandIn *
     uint32_t resource = 0;
     uint32_t refused;
     uint32_t at = 0;
+
+    (void)context;
 
     if (!group || group->isDeleted)
         return DEVICE_REFUSED_NO_DEVICE;
@@ -1059,24 +1102,29 @@ static DeviceRefusal coreActorActGroup(uint16_t address, const DeviceCommandIn *
     return refusal;
 }
 
-static uint8_t coreActorMakeScene(uint16_t address, uint8_t id, DcStr name)
+static uint8_t coreActorMakeScene(void *context, uint16_t address, uint8_t id, DcStr name)
 {
+    (void)context;
     return Group_SceneMake(&s_coreActor.groups, address, id, name, coreActorNowMs());
 }
 
-static int coreActorStoreScene(uint16_t address, uint8_t id, int hasTt, uint16_t tt)
+static int coreActorStoreScene(void *context, uint16_t address, uint8_t id, int hasTt, uint16_t tt)
 {
+    (void)context;
     return Group_SceneStore(&s_coreActor.groups, address, id, hasTt, tt, coreActorNowMs());
 }
 
-static int coreActorRecallScene(uint16_t address, uint8_t id)
+static int coreActorRecallScene(void *context, uint16_t address, uint8_t id)
 {
+    (void)context;
     return Group_SceneRecall(&s_coreActor.groups, address, id, coreActorNowMs());
 }
 
-static int coreActorNameScene(uint16_t address, uint8_t id, DcStr name)
+static int coreActorNameScene(void *context, uint16_t address, uint8_t id, DcStr name)
 {
     ModelScene *scene = ModelScenes_Find(&s_coreActor.model.scenes, address, id);
+
+    (void)context;
 
     if (!scene || scene->isDeleted || DC_TEXT_SET(scene->name, name) != DC_OK)
         return 0;
@@ -1085,14 +1133,17 @@ static int coreActorNameScene(uint16_t address, uint8_t id, DcStr name)
     return 1;
 }
 
-static int coreActorDeleteScene(uint16_t address, uint8_t id)
+static int coreActorDeleteScene(void *context, uint16_t address, uint8_t id)
 {
+    (void)context;
     return Group_SceneDelete(&s_coreActor.groups, address, id);
 }
 
-static DcStatus coreActorDeleteGroup(uint16_t address)
+static DcStatus coreActorDeleteGroup(void *context, uint16_t address)
 {
     ModelGroup *group = ModelGroups_ByAddress(&s_coreActor.model.groups, address);
+
+    (void)context;
 
     if (!group || group->isDeleted)
         return DC_ERR_NOT_FOUND;
@@ -1147,6 +1198,12 @@ DcStatus CoreActor_Delete(uint64_t ieee)
     return DC_OK;
 }
 
+static DcStatus coreActorDeleteDevice(void *context, uint64_t ieee)
+{
+    (void)context;
+    return CoreActor_Delete(ieee);
+}
+
 void CoreActor_SetIdentity(DcStr modelId, DcStr swBuild)
 {
     ZclServer_SetIdentity(&s_coreActor.zclServer, modelId, swBuild);
@@ -1157,10 +1214,12 @@ void CoreActor_SetQuirks(const DdfQuirks *quirks)
     ZclServer_SetQuirks(&s_coreActor.zclServer, quirks);
 }
 
-static DcStatus coreActorPermitJoin(uint8_t seconds)
+static DcStatus coreActorPermitJoin(void *context, uint8_t seconds)
 {
     struct am_message *msg;
     NetPermitJoin permit;
+
+    (void)context;
 
     if (s_coreActor.devices.network.state != NET_STATE_UP)
         return DC_ERR_STATE;
@@ -1186,8 +1245,9 @@ uint32_t CoreActor_PermitLeft(void)
     return CoreGateway_PermitLeft(&s_coreActor.gateway, coreActorNowMs());
 }
 
-static void coreActorUnlock(uint32_t seconds)
+static void coreActorUnlock(void *context, uint32_t seconds)
 {
+    (void)context;
     CoreGateway_Unlock(&s_coreActor.gateway, seconds, (uint32_t)Pl_MonotonicMs());
 }
 
@@ -1196,10 +1256,12 @@ int CoreActor_IsUnlocked(void)
     return CoreGateway_IsUnlocked(&s_coreActor.gateway, (uint32_t)Pl_MonotonicMs());
 }
 
-static DcStatus coreActorSearch(uint8_t seconds)
+static DcStatus coreActorSearch(void *context, uint8_t seconds)
 {
     int wasOpen = CoreActor_PermitLeft() > 0;
-    DcStatus status = coreActorPermitJoin(seconds);
+    DcStatus status = coreActorPermitJoin(context, seconds);
+
+    (void)context;
 
     if (status == DC_OK)
         CoreGateway_Searched(&s_coreActor.gateway, wasOpen, Pl_WallClockMs());
@@ -1289,7 +1351,7 @@ static const ApiWriteSink s_coreActorSink = {
     .addVirtual = coreActorAddVirtual,
     .deleteVirtual = coreActorDeleteVirtual,
     .hideSensor = coreActorHideSensor,
-    .deleteDevice = CoreActor_Delete,
+    .deleteDevice = coreActorDeleteDevice,
     .permitJoin = coreActorPermitJoin,
     .unlock = coreActorUnlock,
     .search = coreActorSearch,
@@ -1308,6 +1370,7 @@ static const ApiWriteSink s_coreActorSink = {
     .armAlarm = coreActorArmAlarm,
     .putAlarmDevice = coreActorPutAlarmDevice,
     .removeAlarmDevice = coreActorRemoveAlarmDevice,
+    .context = &s_coreActor,
 };
 
 DcStatus CoreActor_Init(DdfLoad *load, uint32_t ddfStatusMask, const DdfGeneric *generic, DcAtoms *atoms)

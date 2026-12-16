@@ -1360,11 +1360,12 @@ static uint32_t s_lightRequest;
 static int s_isLightBusy;               /* the light's request refused */
 
 /* a rule's action asks the light's commands as the REST API's PUT does */
-static uint32_t testActionLight(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands, uint32_t count,
-                                DeviceRefusal *refusal)
+static uint32_t testActionLight(void *context, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
+                                uint32_t count, DeviceRefusal *refusal)
 {
     uint32_t refused;
 
+    (void)context;
     s_lightRequest = 0;
     *refusal = DEVICE_REFUSED_FULL;
 
@@ -3700,10 +3701,13 @@ static void testThermostatOffset(void)
 }
 
 /* a sensor's item set as the core sets a client's, through the device layer's setter */
-static ModelItemResult testSensorSetItem(uint64_t ieee, uint32_t resource, const char *name, const ModelValue *value)
+static ModelItemResult testSensorSetItem(void *context, uint64_t ieee, uint32_t resource, const char *name,
+                                         const ModelValue *value)
 {
     uint32_t i = (uint32_t)(ieee - testIeee(0));
     ModelItem *item = testItemAt(i, resource, name);
+
+    (void)context;
 
     if (!item)
         return MODEL_ITEM_REFUSED;
@@ -3713,11 +3717,12 @@ static ModelItemResult testSensorSetItem(uint64_t ieee, uint32_t resource, const
 }
 
 /* a sensor's items asked of its device, as the core asks them */
-static uint32_t testSensorRequest(uint64_t ieee, uint32_t resource, const DeviceTarget *targets, uint32_t count,
-                                  DeviceRefusal *refusal)
+static uint32_t testSensorRequest(void *context, uint64_t ieee, uint32_t resource, const DeviceTarget *targets,
+                                  uint32_t count, DeviceRefusal *refusal)
 {
     uint32_t refused;
 
+    (void)context;
     return Device_Request(&s_test.devices, ieee, resource, targets, count, s_test.nowMs, refusal, &refused);
 }
 

@@ -91,9 +91,9 @@ static void apiWriteWarningCommand(ApiWrite *write, uint16_t id, int alert, int6
     ApiWriteInner_SuccessText(write, apiWriteWarningAddress(write, id, "alert", address, sizeof(address)),
                               DcStr_Bounded(s_alerts[alert].name, 8));
 
-    if (write->isFull || write->in->sink->requestCommands(write->object.device->ieee, write->object.resource,
-                                                            write->commands, write->commandCount,
-                                                            &refusal) == 0)
+    if (write->isFull || write->in->sink->requestCommands(write->in->sink->context, write->object.device->ieee,
+                                                          write->object.resource, write->commands, write->commandCount,
+                                                          &refusal) == 0)
         ApiWriteInner_BusyAt(write, 0);
 }
 

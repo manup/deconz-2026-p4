@@ -758,8 +758,8 @@ int ApiWriteLight_State(ApiWrite *write, uint16_t id, DcStr body)
     apiWriteLightCommands(write, id, &keys);
 
     if (write->commandCount > 0 && !write->isFull)
-        requestId = in->sink->requestCommands(write->object.device->ieee, write->object.resource, write->commands,
-                                              write->commandCount, &refusal);
+        requestId = in->sink->requestCommands(in->sink->context, write->object.device->ieee, write->object.resource,
+                                              write->commands, write->commandCount, &refusal);
 
     for (i = 0; write->commandCount > 0 && requestId == 0 && i < write->answerCount; i++)
     {

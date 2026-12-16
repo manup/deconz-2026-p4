@@ -142,8 +142,8 @@ static void apiWriteSensorLock(ApiWrite *write, const JsonKey *key)
     if (key->number != 0)
         command.name = DC_STR("lock");
 
-    if (write->in->sink->requestCommands(write->object.device->ieee, write->object.resource, &command, 1,
-                                         &refusal) != 0)
+    if (write->in->sink->requestCommands(write->in->sink->context, write->object.device->ieee, write->object.resource,
+                                         &command, 1, &refusal) != 0)
         apiWriteSensorSuccess(write, "config/", key, 0);
     else if (refusal == DEVICE_REFUSED_FULL)
         apiWriteSensorError(write, API_WRITE_ERR_INTERNAL, "config/", key);
@@ -180,7 +180,7 @@ static void apiWriteSensorConfigKey(ApiWrite *write, const JsonKey *key)
     /* a virtual sensor's every config item the client's to set */
     if (write->object.virtual)
     {
-        if (sink->setVirtual(write->id, name, &value) == MODEL_ITEM_REFUSED)
+        if (sink->setVirtual(sink->context, write->id, name, &value) == MODEL_ITEM_REFUSED)
             apiWriteSensorError(write, API_WRITE_ERR_INVALID_VALUE, "config/", key);
         else
             apiWriteSensorSuccess(write, "config/", key, 0);
@@ -326,9 +326,10 @@ static void apiWriteSensorNamed(ApiWrite *write, uint16_t id)
 
     (void)apiWriteSensorValue(key, &value);
 
-    if ((write->object.virtual && sink->nameVirtual(id, value.text) == MODEL_ITEM_REFUSED) ||
+    if ((write->object.virtual && sink->nameVirtual(sink->context, id, value.text) == MODEL_ITEM_REFUSED) ||
         (!write->object.virtual &&
-         sink->setItem(write->object.device->ieee, write->object.resource, "attr/name", &value) == MODEL_ITEM_REFUSED))
+         sink->setItem(sink->context, write->object.device->ieee, write->object.resource, "attr/name",
+                       &value) == MODEL_ITEM_REFUSED))
         apiWriteSensorError(write, API_WRITE_ERR_INVALID_VALUE, "", key);
     else
         apiWriteSensorSuccess(write, "", key, 0);
@@ -427,9 +428,10 @@ static uint32_t apiWriteSensorStateSet(ApiWrite *write, uint16_t id)
         (void)apiWriteSensorName("state/", key, name, sizeof(name));
 
         if (!apiWriteSensorValue(key, &value) ||
-            (write->object.virtual && sink->setVirtual(id, name, &value) == MODEL_ITEM_REFUSED) ||
+            (write->object.virtual && sink->setVirtual(sink->context, id, name, &value) == MODEL_ITEM_REFUSED) ||
             (!write->object.virtual &&
-             sink->setItem(write->object.device->ieee, write->object.resource, name, &value) == MODEL_ITEM_REFUSED))
+             sink->setItem(sink->context, write->object.device->ieee, write->object.resource, name,
+                           &value) == MODEL_ITEM_REFUSED))
             continue;
 
         apiWriteSensorSuccess(write, "state/", key, setCount > 0);
@@ -553,7 +555,7 @@ static int apiWriteSensorSetKeys(ApiWrite *write, uint16_t id, const char *secti
         (void)apiWriteSensorName(prefix, &body->keys[i], name, sizeof(name));
 
         if (!apiWriteSensorValue(&body->keys[i], &value) ||
-            write->in->sink->setVirtual(id, name, &value) == MODEL_ITEM_REFUSED)
+            write->in->sink->setVirtual(write->in->sink->context, id, name, &value) == MODEL_ITEM_REFUSED)
         {
             U_sstream_init(&ss, address, sizeof(address));
             U_sstream_put_str(&ss, "/sensors/");
@@ -581,7 +583,7 @@ static void apiWriteSensorSearch(ApiWrite *write)
     char duration[16];
     U_SStream ss;
 
-    if (write->in->sink->search(API_WRITE_SEARCH_S) != DC_OK)
+    if (write->in->sink->search(write->in->sink->context, API_WRITE_SEARCH_S) != DC_OK)
     {
         ApiWriteInner_Fault(write, 503, API_WRITE_ERR_NOT_CONNECTED, DC_STR("/sensors"), "Not connected", "", "",
                               "");
@@ -721,7 +723,7 @@ void ApiWriteSensor_Create(ApiWrite *write, DcStr body)
     if (!spec || !apiWriteSensorNewItems(write, spec))
         return;
 
-    made = sink->addVirtual(JsonKey_Text(JsonKeys_Find(&write->keys, "type")),
+    made = sink->addVirtual(sink->context, JsonKey_Text(JsonKeys_Find(&write->keys, "type")),
                             JsonKey_Text(JsonKeys_Find(&write->keys, "uniqueid")),
                             JsonKey_Text(JsonKeys_Find(&write->keys, "name")),
                             JsonKey_Text(JsonKeys_Find(&write->keys, "modelid")),
@@ -737,7 +739,7 @@ void ApiWriteSensor_Create(ApiWrite *write, DcStr body)
 
     if (!apiWriteSensorNewSet(write, made))
     {
-        (void)sink->deleteVirtual(made);
+        (void)sink->deleteVirtual(sink->context, made);
         return;
     }
 
@@ -766,11 +768,11 @@ int ApiWriteSensor_Delete(ApiWrite *write, uint16_t id, DcStr body)
     }
 
     if (!write->object.device)
-        status = sink->deleteVirtual(id);
+        status = sink->deleteVirtual(sink->context, id);
     else if (reset && reset->number != 0)
-        status = sink->deleteDevice(write->object.device->ieee);
+        status = sink->deleteDevice(sink->context, write->object.device->ieee);
     else
-        status = sink->hideSensor(write->object.device->ieee, write->object.resource);
+        status = sink->hideSensor(sink->context, write->object.device->ieee, write->object.resource);
 
     if (status != DC_OK)
     {

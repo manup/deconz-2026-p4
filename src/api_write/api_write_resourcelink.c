@@ -224,7 +224,7 @@ void ApiWriteResourceLink_Create(ApiWrite *write, DcStr owner, DcStr body)
     if (!apiWriteResourceLinkRead(write, body, at, 0))
         return;
 
-    id = sink->makeResourceLink(&write->resourceLink.input, owner, &refusal);
+    id = sink->makeResourceLink(sink->context, &write->resourceLink.input, owner, &refusal);
 
     if (id == 0)
         apiWriteResourceLinkRefused(write, refusal, at);
@@ -270,7 +270,7 @@ int ApiWriteResourceLink_Set(ApiWrite *write, uint16_t id, DcStr body)
     if (!apiWriteResourceLinkRead(write, body, at, 1))
         return 1;
 
-    refusal = sink->setResourceLink(id, &write->resourceLink.input);
+    refusal = sink->setResourceLink(sink->context, id, &write->resourceLink.input);
 
     if (refusal == MODEL_RESOURCELINK_REFUSED_NOT_FOUND)
         return 0;
@@ -298,7 +298,7 @@ int ApiWriteResourceLink_Delete(ApiWrite *write, uint16_t id)
     char text[48];
     U_SStream ss;
 
-    if (!sink->deleteResourceLink(id))
+    if (!sink->deleteResourceLink(sink->context, id))
         return 0;
 
     U_sstream_init(&ss, text, sizeof(text));

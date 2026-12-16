@@ -67,33 +67,39 @@ static int testVerify(void *context, DcStr hash, DcStr code)
     return hash.length == code.length + 2 && memcmp(hash.text + 2, code.text, code.length) == 0;
 }
 
-static int testSetName(DcStr name)
+static int testSetName(void *context, DcStr name)
 {
+    (void)context;
     return Alarm_SetName(&s_alarm, name);
 }
 
-static void testSetDelay(AlarmDelay delay, uint8_t seconds)
+static void testSetDelay(void *context, AlarmDelay delay, uint8_t seconds)
 {
+    (void)context;
     Alarm_SetDelay(&s_alarm, delay, seconds);
 }
 
-static AlarmRefusal testSetCode(DcStr code)
+static AlarmRefusal testSetCode(void *context, DcStr code)
 {
+    (void)context;
     return Alarm_SetCode(&s_alarm, code);
 }
 
-static AlarmRefusal testArmSink(AlarmMode mode, DcStr code)
+static AlarmRefusal testArmSink(void *context, AlarmMode mode, DcStr code)
 {
+    (void)context;
     return Alarm_Arm(&s_alarm, mode, code, s_nowMs);
 }
 
-static AlarmRefusal testPutDevice(DcStr uniqueId, uint64_t ieee, uint32_t flags)
+static AlarmRefusal testPutDevice(void *context, DcStr uniqueId, uint64_t ieee, uint32_t flags)
 {
+    (void)context;
     return Alarm_PutDevice(&s_alarm, uniqueId, ieee, flags);
 }
 
-static int testRemoveDevice(uint64_t ieee)
+static int testRemoveDevice(void *context, uint64_t ieee)
 {
+    (void)context;
     return Alarm_RemoveDevice(&s_alarm, ieee);
 }
 

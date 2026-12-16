@@ -43,18 +43,21 @@ static void testInit(void)
     Schedules_Init(&s_schedules, &sink);
 }
 
-static uint16_t testMakeSchedule(DcStr body, ScheduleFault *fault)
+static uint16_t testMakeSchedule(void *context, DcStr body, ScheduleFault *fault)
 {
+    (void)context;
     return Schedules_Make(&s_schedules, body, TEST_NOW, fault);
 }
 
-static int testSetSchedule(uint16_t id, DcStr body, ScheduleSetResult *out)
+static int testSetSchedule(void *context, uint16_t id, DcStr body, ScheduleSetResult *out)
 {
+    (void)context;
     return Schedules_Set(&s_schedules, id, body, TEST_NOW, out);
 }
 
-static int testDeleteSchedule(uint16_t id)
+static int testDeleteSchedule(void *context, uint16_t id)
 {
+    (void)context;
     return Schedules_Delete(&s_schedules, id);
 }
 

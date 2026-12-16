@@ -282,7 +282,7 @@ static int testOnJoiner(struct am_message *msg)
 {
     if (msg->id == TEST_JOIN_ASK)
     {
-        s_test.joinAsked = CoreActor_ActionInputs()->sink->permitJoin(30);
+        s_test.joinAsked = CoreActor_ActionInputs()->sink->permitJoin(CoreActor_ActionInputs()->sink->context, 30);
         CoreActor_Settle();
         s_test.leftAsked = CoreActor_PermitLeft();
     }

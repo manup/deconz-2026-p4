@@ -151,10 +151,11 @@ static ModelRestId *testLight(uint16_t id)
     return 0;
 }
 
-static uint16_t testMake(DcStr name, DcStr type, DcStr className, DcStr uniqueId)
+static uint16_t testMake(void *context, DcStr name, DcStr type, DcStr className, DcStr uniqueId)
 {
     ModelGroup group;
 
+    (void)context;
     Dc_memset(&group, 0, sizeof(group));
     group.address = ModelGroups_FreeAddress(&s_model.groups);
     (void)DC_TEXT_SET(group.name, name);
@@ -167,22 +168,26 @@ static uint16_t testMake(DcStr name, DcStr type, DcStr className, DcStr uniqueId
     return group.address;
 }
 
-static int testSetText(uint16_t address, ModelGroupField field, DcStr text)
+static int testSetText(void *context, uint16_t address, ModelGroupField field, DcStr text)
 {
+    (void)context;
     return ModelGroups_SetText(&s_model.groups, address, field, text);
 }
 
-static int testSetHidden(uint16_t address, int isHidden)
+static int testSetHidden(void *context, uint16_t address, int isHidden)
 {
+    (void)context;
     ModelGroups_ByAddress(&s_model.groups, address)->isHidden = (uint8_t)isHidden;
     return 1;
 }
 
 static int s_isFull;                /* the writer's lights at their groups' limit */
 
-static int testAddLight(uint16_t lightId, uint16_t address)
+static int testAddLight(void *context, uint16_t lightId, uint16_t address)
 {
     ModelRestId *light = testLight(lightId);
+
+    (void)context;
 
     if (s_isFull || light->groupCount == MODEL_REST_GROUPS_MAX)
         return 0;
@@ -196,10 +201,12 @@ static int testAddLight(uint16_t lightId, uint16_t address)
     return 1;
 }
 
-static int testRemoveLight(uint16_t lightId, uint16_t address)
+static int testRemoveLight(void *context, uint16_t lightId, uint16_t address)
 {
     ModelRestId *light = testLight(lightId);
     uint32_t i;
+
+    (void)context;
 
     for (i = 0; i < light->groupCount; i++)
     {
@@ -216,8 +223,10 @@ static int testRemoveLight(uint16_t lightId, uint16_t address)
 
 static int s_isRemoveBusy;
 
-static DcStatus testRemove(uint16_t address)
+static DcStatus testRemove(void *context, uint16_t address)
 {
+    (void)context;
+
     if (s_isRemoveBusy)
         return DC_ERR_NO_SPACE;
 
@@ -248,12 +257,13 @@ static void testActedParams(const DeviceCommandIn *command)
     }
 }
 
-static DeviceRefusal testAct(uint16_t address, const DeviceCommandIn *commands, uint32_t count,
+static DeviceRefusal testAct(void *context, uint16_t address, const DeviceCommandIn *commands, uint32_t count,
                              uint32_t transitionMs, const ModelGroupAction *action)
 {
     U_SStream ss;
     uint32_t i;
 
+    (void)context;
     U_sstream_init(&ss, s_acted, sizeof(s_acted));
 
     for (i = 0; i < count; i++)
@@ -284,9 +294,11 @@ static DeviceRefusal testAct(uint16_t address, const DeviceCommandIn *commands, 
 /* the writer's scenes: kept in the model directly, what was asked noted */
 static char s_sceneAsked[32];
 
-static uint8_t testSceneMake(uint16_t address, uint8_t id, DcStr name)
+static uint8_t testSceneMake(void *context, uint16_t address, uint8_t id, DcStr name)
 {
     ModelScene *scene;
+
+    (void)context;
 
     if (id == 0)
         id = ModelScenes_FreeId(&s_model.scenes, address);
@@ -310,10 +322,11 @@ static uint8_t testSceneMake(uint16_t address, uint8_t id, DcStr name)
     return id;
 }
 
-static int testSceneStore(uint16_t address, uint8_t id, int hasTt, uint16_t tt)
+static int testSceneStore(void *context, uint16_t address, uint8_t id, int hasTt, uint16_t tt)
 {
     U_SStream ss;
 
+    (void)context;
     (void)address;
     U_sstream_init(&ss, s_sceneAsked, sizeof(s_sceneAsked));
     U_sstream_put_str(&ss, "store ");
@@ -328,10 +341,11 @@ static int testSceneStore(uint16_t address, uint8_t id, int hasTt, uint16_t tt)
     return 1;
 }
 
-static int testSceneRecall(uint16_t address, uint8_t id)
+static int testSceneRecall(void *context, uint16_t address, uint8_t id)
 {
     U_SStream ss;
 
+    (void)context;
     U_sstream_init(&ss, s_sceneAsked, sizeof(s_sceneAsked));
     U_sstream_put_str(&ss, "recall ");
     U_sstream_put_ulonglong(&ss, id);
@@ -340,13 +354,15 @@ static int testSceneRecall(uint16_t address, uint8_t id)
     return 1;
 }
 
-static int testSceneName(uint16_t address, uint8_t id, DcStr name)
+static int testSceneName(void *context, uint16_t address, uint8_t id, DcStr name)
 {
+    (void)context;
     return DC_TEXT_SET(ModelScenes_Find(&s_model.scenes, address, id)->name, name) == DC_OK;
 }
 
-static int testSceneDelete(uint16_t address, uint8_t id)
+static int testSceneDelete(void *context, uint16_t address, uint8_t id)
 {
+    (void)context;
     ModelScenes_Find(&s_model.scenes, address, id)->isDeleted = 1;
     return 1;
 }

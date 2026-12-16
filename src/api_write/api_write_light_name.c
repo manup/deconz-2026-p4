@@ -114,7 +114,8 @@ int ApiWriteLightName_Set(ApiWrite *write, uint16_t id, HttpMethod method, DcStr
     value.kind = MODEL_VALUE_STRING;
     value.text = name;
 
-    if (sink->setItem(write->object.device->ieee, write->object.resource, "attr/name", &value) == MODEL_ITEM_REFUSED)
+    if (sink->setItem(sink->context, write->object.device->ieee, write->object.resource, "attr/name",
+                      &value) == MODEL_ITEM_REFUSED)
     {
         apiWriteLightNameInvalid(write, id, light, name);
         return 1;

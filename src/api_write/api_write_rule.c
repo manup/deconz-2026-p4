@@ -362,7 +362,7 @@ void ApiWriteRule_Create(ApiWrite *write, DcStr owner, DcStr body)
     if (!apiWriteRuleReadMake(in->state.rules, body, &write->rule, write))
         return;
 
-    id = sink->makeRule(&write->rule.input, owner);
+    id = sink->makeRule(sink->context, &write->rule.input, owner);
 
     if (id == 0)
         apiWriteRulesFull(write);
@@ -382,7 +382,7 @@ int ApiWriteRule_Set(ApiWrite *write, uint16_t id, DcStr body)
     if (!apiWriteRuleReadSet(in->state.rules, id, body, &write->rule, write))
         return 1;
 
-    if (!sink->setRule(id, &write->rule.input))
+    if (!sink->setRule(sink->context, id, &write->rule.input))
         ApiWriteInner_Fault(write, 503, API_WRITE_ERR_INTERNAL,
                               ApiWriteInner_Address("/rules/", id, "", 0, address, sizeof(address)),
                               "Internal error, no room for the rule", "", "", "");
@@ -396,7 +396,7 @@ int ApiWriteRule_Delete(ApiWrite *write, uint16_t id)
 {
     const ApiWriteInputs *in = write->in;
     const ApiWriteSink *sink = in->sink;
-    if (!sink->deleteRule(id))
+    if (!sink->deleteRule(sink->context, id))
         return 0;
 
     ApiWriteInner_SuccessId(write, id);

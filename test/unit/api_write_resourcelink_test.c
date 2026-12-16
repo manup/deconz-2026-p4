@@ -31,18 +31,22 @@ static void testNoEvent(void *context, const ModelEvent *event)
     (void)event;
 }
 
-static uint16_t testMake(const ModelResourceLinkInput *input, DcStr owner, ModelResourceLinkRefusal *refusal)
+static uint16_t testMake(void *context, const ModelResourceLinkInput *input, DcStr owner,
+                         ModelResourceLinkRefusal *refusal)
 {
+    (void)context;
     return ModelResourceLinks_Make(&s_model.resourceLinks, input, owner, refusal);
 }
 
-static ModelResourceLinkRefusal testSet(uint16_t id, const ModelResourceLinkInput *input)
+static ModelResourceLinkRefusal testSet(void *context, uint16_t id, const ModelResourceLinkInput *input)
 {
+    (void)context;
     return ModelResourceLinks_Set(&s_model.resourceLinks, id, input);
 }
 
-static int testDelete(uint16_t id)
+static int testDelete(void *context, uint16_t id)
 {
+    (void)context;
     return ModelResourceLinks_Delete(&s_model.resourceLinks, id);
 }
 

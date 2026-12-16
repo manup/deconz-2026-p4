@@ -40,8 +40,10 @@ static ModelItem *testItem(const char *name)
     return &s_model.items[Model_ItemOf(&s_model, s_device, 0, name) - s_model.items];
 }
 
-static ModelItemResult testSet(uint64_t ieee, uint32_t resource, const char *name, const ModelValue *value)
+static ModelItemResult testSet(void *context, uint64_t ieee, uint32_t resource, const char *name,
+                               const ModelValue *value)
 {
+    (void)context;
     (void)ieee;
     (void)resource;
     return ModelItem_Set(testItem(name), value);

@@ -113,7 +113,8 @@ int ApiWriteAlarm_Set(ApiWrite *write, const ApiRoute *route, DcStr body)
     key = JsonKeys_Find(&write->keys, "name");
     name = apiWriteAlarmText(key, text, sizeof(text));
 
-    if (name.length == 0 || DcStr_Utf16Length(name) > ALARM_NAME_MAX || !write->in->sink->setAlarmName(name))
+    if (name.length == 0 || DcStr_Utf16Length(name) > ALARM_NAME_MAX ||
+        !write->in->sink->setAlarmName(write->in->sink->context, name))
     {
         ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, apiWriteAlarmAt("", "name", address, sizeof(address)),
                             "invalid value, ", key->text, ", for parameter, name", "");
@@ -195,7 +196,7 @@ int ApiWriteAlarm_Config(ApiWrite *write, const ApiRoute *route, DcStr body)
 
     key = JsonKeys_Find(&write->keys, "code0");
 
-    if (key && sink->setAlarmCode(apiWriteAlarmText(key, text, sizeof(text))) != ALARM_REFUSED_NONE)
+    if (key && sink->setAlarmCode(sink->context, apiWriteAlarmText(key, text, sizeof(text))) != ALARM_REFUSED_NONE)
     {
         ApiWriteInner_Fault(write, 503, API_WRITE_ERR_INTERNAL, apiWriteAlarmAt("", 0, address, sizeof(address)),
                             "internal error, failed to set code, occured", "", "", "");
@@ -213,7 +214,7 @@ int ApiWriteAlarm_Config(ApiWrite *write, const ApiRoute *route, DcStr body)
         }
 
         (void)ApiWriteInner_Whole(key, 0, 255, &seconds);
-        sink->setAlarmDelay(apiWriteAlarmDelay(key->name), (uint8_t)seconds);
+        sink->setAlarmDelay(sink->context, apiWriteAlarmDelay(key->name), (uint8_t)seconds);
         ApiWriteInner_SuccessInt(write, apiWriteAlarmAt("/config", key->name, address, sizeof(address)), seconds);
     }
 
@@ -253,7 +254,8 @@ int ApiWriteAlarm_Arm(ApiWrite *write, const ApiRoute *route, DcStr body)
         return 1;
     }
 
-    if (write->in->sink->armAlarm(mode, apiWriteAlarmText(key, text, sizeof(text))) != ALARM_REFUSED_NONE)
+    if (write->in->sink->armAlarm(write->in->sink->context, mode,
+                                  apiWriteAlarmText(key, text, sizeof(text))) != ALARM_REFUSED_NONE)
     {
         ApiWriteInner_Fault(write, 400, API_WRITE_ERR_INVALID_VALUE, apiWriteAlarmAt("", "code0", address, sizeof(address)),
                             "invalid value for parameter, code0", "", "", "");
@@ -422,7 +424,7 @@ static void apiWriteAlarmPut(ApiWrite *write, const ApiRoute *route, DcStr body)
     if (mask)
         flags |= apiWriteAlarmMask(apiWriteAlarmText(mask, maskText, sizeof(maskText)));
 
-    refusal = write->in->sink->putAlarmDevice(route->partText, object.device->ieee, flags);
+    refusal = write->in->sink->putAlarmDevice(write->in->sink->context, route->partText, object.device->ieee, flags);
 
     if (refusal == ALARM_REFUSED_FULL)
     {
@@ -458,7 +460,8 @@ int ApiWriteAlarm_Device(ApiWrite *write, const ApiRoute *route, HttpMethod meth
         return 1;
     }
 
-    if (ModelUid_DeviceOf(route->partText, &ieee) != DC_OK || !write->in->sink->removeAlarmDevice(ieee))
+    if (ModelUid_DeviceOf(route->partText, &ieee) != DC_OK ||
+        !write->in->sink->removeAlarmDevice(write->in->sink->context, ieee))
     {
         apiWriteAlarmDeviceFault(write, route, 404, API_WRITE_ERR_RESOURCE_NOT_AVAILABLE, 0, 0, 0, 0);
         return 1;

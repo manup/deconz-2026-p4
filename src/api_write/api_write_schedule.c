@@ -59,7 +59,7 @@ void ApiWriteSchedule_Create(ApiWrite *write, DcStr body)
     ScheduleFault fault;
     uint16_t id;
 
-    id = sink->makeSchedule(body, &fault);
+    id = sink->makeSchedule(sink->context, body, &fault);
 
     if (id == 0)
         apiWriteScheduleFault(write, &fault);
@@ -97,7 +97,7 @@ int ApiWriteSchedule_Set(ApiWrite *write, uint16_t id, DcStr body)
     DcStr at;
     uint32_t i;
 
-    if (!sink->setSchedule(id, body, &write->schedule))
+    if (!sink->setSchedule(sink->context, id, body, &write->schedule))
         return 0;
 
     at = ApiWriteInner_Address("/schedules/", id, "", 0, address, sizeof(address));
@@ -131,7 +131,7 @@ int ApiWriteSchedule_Delete(ApiWrite *write, uint16_t id)
     char text[48];
     U_SStream ss;
 
-    if (!sink->deleteSchedule(id))
+    if (!sink->deleteSchedule(sink->context, id))
         return 0;
 
     U_sstream_init(&ss, text, sizeof(text));
