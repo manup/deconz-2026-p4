@@ -18,8 +18,8 @@ W = 1072
 
 PATHS = ['src/crypto/crypto_scrypt.c', 'src/crypto/crypto.h', 'src/core/core_actor.c',
          'src/alarm/alarm.c']
-SYMBOLS = ['Crypto_ScryptHashRandomSalt', 'Crypto_ScryptVerify', 'CORE_ACTOR_ALARM_SCRYPT_N', 'CORE_ACTOR_ALARM_SCRYPT_R',
-           'CORE_ACTOR_ALARM_SCRYPT_P', 'CORE_ACTOR_ALARM_SALT_OCTETS', 'CRYPTO_SCRYPT_KEY_OCTETS', 'code0']
+SYMBOLS = ['Crypto_ScryptPasswordWithRandomSalt', 'Crypto_ScryptVerify', 's_alarmCodeScrypt',
+           'CORE_ACTOR_ALARM_SALT_OCTETS', 'CRYPTO_SCRYPT_KEY_OCTETS', 'code0']
 
 # the kept string's fields: (name, sub, width, its first character)
 FIELDS = [('$scrypt', None, 120, '0'), ('$N=1024', None, 130, '7'), ('$r=8', None, 90, '14'),

@@ -22,12 +22,9 @@
 #include "store.h"
 #include "timer.h"
 
-/* deCONZ v2's parameters of an alarm system's code: scrypt's cost, block size and parallelism, and
-   the octets of its salt */
-#define CORE_ACTOR_ALARM_SCRYPT_N 1024u
-#define CORE_ACTOR_ALARM_SCRYPT_R 8u
-#define CORE_ACTOR_ALARM_SCRYPT_P 16u
 #define CORE_ACTOR_ALARM_SALT_OCTETS 16u
+
+static const CryptoScryptParameters s_alarmCodeScrypt = { 1024u, 8u, 16u };
 
 typedef struct CoreActor
 {
@@ -141,9 +138,15 @@ static DcStatus coreActorUtcOffset(void *context, int64_t utcS, int32_t *offsetS
 
 static uint32_t coreActorAlarmHash(void *context, DcStr code, char *out, uint32_t cap)
 {
+    uint32_t length = 0;
+
     (void)context;
-    return Crypto_ScryptHashRandomSalt(code, CORE_ACTOR_ALARM_SALT_OCTETS, CORE_ACTOR_ALARM_SCRYPT_N,
-                                CORE_ACTOR_ALARM_SCRYPT_R, CORE_ACTOR_ALARM_SCRYPT_P, out, cap);
+
+    if (Crypto_ScryptPasswordWithRandomSalt(code, CORE_ACTOR_ALARM_SALT_OCTETS, &s_alarmCodeScrypt, out, cap,
+                                             &length) != DC_OK)
+        return 0;
+
+    return length;
 }
 
 static int coreActorAlarmVerify(void *context, DcStr hash, DcStr code)

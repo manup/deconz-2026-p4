@@ -15,22 +15,20 @@
 #include "u_base64.h"
 #include "u_sstream_ex.h"
 
-/* the base64url text of CRYPTO_SCRYPT_SALT_OCTETS_MAX and of CRYPTO_SCRYPT_KEY_OCTETS octets, 43 and
-   86 characters, and the room the encoder asks beyond them */
-#define CRYPTO_SCRYPT_SALT_TEXT_MAX 64u
-#define CRYPTO_SCRYPT_KEY_TEXT_MAX 96u
-#define CRYPTO_SCRYPT_PARAMETER_MAX 100000000u  /* a parameter read above it: the hash refused */
+#define CRYPTO_SCRYPT_MAX_MEMORY_OPENSSL_DEFAULT 0u
+#define CRYPTO_BASE64_ENCODE_CAP(octets) (((octets) + 2u) / 3u * 4u + 1u)
 
-DcStatus Crypto_Scrypt(DcStr password, DcStr salt, uint32_t n, uint32_t r, uint32_t p, uint8_t *out, uint32_t length)
+DcStatus Crypto_Scrypt(DcStr password, DcStr salt, const CryptoScryptParameters *parameters, uint8_t *key,
+                       uint32_t keyLength)
 {
     const OpensslApi *api = Openssl_Api();
 
     if (!api || !api->EVP_PBE_scrypt)
         return DC_ERR_UNSUPPORTED;
 
-    /* maxMemory 0: OpenSSL's own bound, past what deCONZ v2's parameters take */
-    if (api->EVP_PBE_scrypt(password.text, password.length, (const unsigned char *)salt.text, salt.length, n, r, p, 0,
-                            out, length) != 1)
+    if (api->EVP_PBE_scrypt(password.text, password.length, (const unsigned char *)salt.text, salt.length,
+                            parameters->n, parameters->r, parameters->p, CRYPTO_SCRYPT_MAX_MEMORY_OPENSSL_DEFAULT, key,
+                            keyLength) != 1)
     {
         api->ERR_clear_error();
         return DC_ERR_INVALID;
@@ -39,121 +37,138 @@ DcStatus Crypto_Scrypt(DcStr password, DcStr salt, uint32_t n, uint32_t r, uint3
     return DC_OK;
 }
 
-/* octets in base64url without padding, as Qt's Base64UrlEncoding | OmitTrailingEquals writes them */
-static uint32_t cryptoBase64Url(const uint8_t *octets, uint32_t length, char *out, uint32_t cap)
+static uint32_t cryptoBase64UrlUnpaddedLength(uint32_t octets)
 {
-    uint32_t written = length / 3u * 4u;
+    uint32_t length = octets / 3u * 4u;
 
-    if (length % 3u != 0)
-        written += length % 3u + 1u;
+    if (octets % 3u != 0)
+        length += octets % 3u + 1u;
 
-    /* the encoder answers 1 when it wrote them, its terminator after them */
-    if (U_base64_encode(octets, length, (unsigned char *)out, cap, U_B64_FLAG_URL_ENC | U_B64_FLAG_NO_EQUALS) != 1)
-        return 0;
-
-    return written;
+    return length;
 }
 
-uint32_t Crypto_ScryptHash(DcStr password, DcStr salt, uint32_t n, uint32_t r, uint32_t p, char *out, uint32_t cap)
+static DcStatus cryptoBase64UrlUnpadded(const uint8_t *octets, uint32_t length, char *out, uint32_t cap,
+                                        uint32_t *written)
+{
+    int isEncoded = U_base64_encode(octets, length, (unsigned char *)out, cap,
+                                    U_B64_FLAG_URL_ENC | U_B64_FLAG_NO_EQUALS);
+
+    if (isEncoded != 1)
+        return DC_ERR_NO_SPACE;
+
+    *written = cryptoBase64UrlUnpaddedLength(length);
+    return DC_OK;
+}
+
+DcStatus Crypto_ScryptPassword(DcStr password, DcStr saltText, const CryptoScryptParameters *parameters, char *out,
+                               uint32_t cap, uint32_t *length)
 {
     uint8_t key[CRYPTO_SCRYPT_KEY_OCTETS];
-    char text[CRYPTO_SCRYPT_KEY_TEXT_MAX];
-    uint32_t length;
+    char keyText[CRYPTO_BASE64_ENCODE_CAP(CRYPTO_SCRYPT_KEY_OCTETS)];
+    uint32_t keyTextLength = 0;
+    DcStatus status;
     U_SStream ss;
 
-    if (password.length == 0 || salt.length == 0 || Crypto_Scrypt(password, salt, n, r, p, key, sizeof(key)) != DC_OK)
-        return 0;
+    if (password.length == 0 || saltText.length == 0 || DcStr_Contains(saltText, DC_STR("$")))
+        return DC_ERR_INVALID;
 
-    length = cryptoBase64Url(key, sizeof(key), text, sizeof(text));
+    status = Crypto_Scrypt(password, saltText, parameters, key, sizeof(key));
+
+    if (status == DC_OK)
+        status = cryptoBase64UrlUnpadded(key, sizeof(key), keyText, sizeof(keyText), &keyTextLength);
+
     Dc_memset(key, 0, sizeof(key));
 
-    if (length == 0)
-        return 0;
+    if (status != DC_OK)
+        return status;
 
     U_sstream_init(&ss, out, cap);
     U_sstream_put_str(&ss, "$scrypt$N=");
-    U_sstream_put_ulonglong(&ss, n);
+    U_sstream_put_ulonglong(&ss, parameters->n);
     U_sstream_put_str(&ss, "$r=");
-    U_sstream_put_ulonglong(&ss, r);
+    U_sstream_put_ulonglong(&ss, parameters->r);
     U_sstream_put_str(&ss, "$p=");
-    U_sstream_put_ulonglong(&ss, p);
+    U_sstream_put_ulonglong(&ss, parameters->p);
     U_sstream_put_str(&ss, "$");
-    U_sstream_put_strn(&ss, salt.text, salt.length);
+    U_sstream_put_strn(&ss, saltText.text, saltText.length);
     U_sstream_put_str(&ss, "$");
-    U_sstream_put_strn(&ss, text, length);
+    U_sstream_put_strn(&ss, keyText, keyTextLength);
 
-    if (ss.status != U_SSTREAM_OK)
-        return 0;
+    if (ss.status != U_SSTREAM_OK || U_sstream_pos(&ss) >= CRYPTO_SCRYPT_PASSWORD_TEXT_MAX)
+        return DC_ERR_NO_SPACE;
 
-    return U_sstream_pos(&ss);
+    *length = U_sstream_pos(&ss);
+    return DC_OK;
 }
 
-uint32_t Crypto_ScryptHashRandomSalt(DcStr password, uint32_t saltOctets, uint32_t n, uint32_t r, uint32_t p, char *out,
-                              uint32_t cap)
+DcStatus Crypto_ScryptPasswordWithRandomSalt(DcStr password, uint32_t saltOctets,
+                                             const CryptoScryptParameters *parameters, char *out, uint32_t cap,
+                                             uint32_t *length)
 {
     uint8_t random[CRYPTO_SCRYPT_SALT_OCTETS_MAX];
-    char salt[CRYPTO_SCRYPT_SALT_TEXT_MAX];
-    uint32_t length;
+    char saltText[CRYPTO_BASE64_ENCODE_CAP(CRYPTO_SCRYPT_SALT_OCTETS_MAX)];
+    uint32_t saltTextLength = 0;
+    DcStatus status;
 
-    if (saltOctets == 0 || saltOctets > sizeof(random) || Pl_Entropy(random, saltOctets) != DC_OK)
-        return 0;
+    if (saltOctets == 0 || saltOctets > sizeof(random))
+        return DC_ERR_INVALID;
 
-    length = cryptoBase64Url(random, saltOctets, salt, sizeof(salt));
+    status = Pl_Entropy(random, saltOctets);
 
-    if (length == 0)
-        return 0;
+    if (status == DC_OK)
+        status = cryptoBase64UrlUnpadded(random, saltOctets, saltText, sizeof(saltText), &saltTextLength);
 
-    return Crypto_ScryptHash(password, DcStr_Make(salt, length), n, r, p, out, cap);
+    if (status != DC_OK)
+        return status;
+
+    return Crypto_ScryptPassword(password, DcStr_Make(saltText, saltTextLength), parameters, out, cap, length);
 }
 
-/* the decimal digits right after the first mark in hash, *after their first index; 0 for no mark,
-   no digit, or a value over CRYPTO_SCRYPT_PARAMETER_MAX */
-static uint32_t cryptoParameter(DcStr hash, DcStr mark, uint32_t *after)
+static int cryptoScryptNumberField(DcStr *rest, DcStr name, uint32_t *value)
 {
-    uint32_t at = DcStr_IndexOf(hash, 0, mark) + mark.length;
-    unsigned long long value;
-    const char *end;
+    const char *digitsEnd;
+    unsigned long long number;
+    DcStr field;
     int err;
 
-    *after = at;
-
-    if (at >= hash.length)
+    if (!DcStr_Split(rest, '$', &field) || !DcStr_StartsWith(field, name) || field.length == name.length)
         return 0;
 
-    value = U_strtou64(hash.text + at, hash.length - at, 10, &end, &err);
+    number = U_strtou64(field.text + name.length, field.length - name.length, 10, &digitsEnd, &err);
 
-    if (end == hash.text + at || value > CRYPTO_SCRYPT_PARAMETER_MAX)
+    if (err != 0 || digitsEnd != field.text + field.length || number == 0 || number > UINT32_MAX)
         return 0;
 
-    return (uint32_t)value;
+    *value = (uint32_t)number;
+    return 1;
 }
 
-int Crypto_ScryptVerify(DcStr hash, DcStr password)
+static int cryptoScryptParse(DcStr stored, CryptoScryptParameters *parameters, DcStr *saltText)
 {
-    char again[CRYPTO_SCRYPT_TEXT_MAX];
-    uint32_t after;
-    uint32_t salt;
-    uint32_t saltEnd;
-    uint32_t length;
-    uint32_t n;
-    uint32_t r;
-    uint32_t p;
+    DcStr rest = stored;
+    DcStr field;
+    DcStr keyText;
 
-    if (password.length == 0 || hash.length >= sizeof(again) || !DcStr_Contains(hash, DC_STR("$scrypt")))
+    if (!DcStr_Split(&rest, '$', &field) || field.length != 0 || !DcStr_Split(&rest, '$', &field) ||
+        !DcStr_EqualText(field, "scrypt") || !cryptoScryptNumberField(&rest, DC_STR("N="), &parameters->n) ||
+        !cryptoScryptNumberField(&rest, DC_STR("r="), &parameters->r) ||
+        !cryptoScryptNumberField(&rest, DC_STR("p="), &parameters->p) || !DcStr_Split(&rest, '$', saltText) ||
+        !DcStr_Split(&rest, '$', &keyText))
         return 0;
 
-    n = cryptoParameter(hash, DC_STR("$N="), &after);
-    r = cryptoParameter(hash, DC_STR("$r="), &after);
-    p = cryptoParameter(hash, DC_STR("$p="), &after);
+    return saltText->length > 0 && keyText.length > 0;
+}
 
-    /* the salt between the two dollars after p's digits */
-    salt = DcStr_IndexOf(hash, after, DC_STR("$"));
-    saltEnd = DcStr_IndexOf(hash, salt + 1, DC_STR("$"));
+int Crypto_ScryptVerify(DcStr stored, DcStr password)
+{
+    char again[CRYPTO_SCRYPT_PASSWORD_TEXT_MAX];
+    CryptoScryptParameters parameters;
+    uint32_t length = 0;
+    DcStr saltText;
 
-    if (n == 0 || r == 0 || p == 0 || salt >= hash.length || saltEnd >= hash.length || saltEnd == salt + 1)
+    if (password.length == 0 || stored.length >= sizeof(again) || !cryptoScryptParse(stored, &parameters, &saltText))
         return 0;
 
-    length = Crypto_ScryptHash(password, DcStr_Make(hash.text + salt + 1, saltEnd - salt - 1), n, r, p, again,
-                               sizeof(again));
-    return length > 0 && DcStr_Equal(DcStr_Make(again, length), hash);
+    return Crypto_ScryptPassword(password, saltText, &parameters, again, sizeof(again), &length) == DC_OK &&
+           DcStr_Equal(DcStr_Make(again, length), stored);
 }
