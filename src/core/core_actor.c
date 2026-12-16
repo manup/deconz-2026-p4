@@ -1439,13 +1439,9 @@ static void coreActorSaveSensor(CoreActorSave *save)
     }
 }
 
-/* The next row due of those not a device's, one a turn, lent to the store once no device is
-   due: a rule's, a schedule's, a resource link's, the alarm system's, a scene's, a group's, then a
-   virtual sensor's. */
-static void coreActorSaveRows(void)
+/* Nothing of the save to write, the rows of the one before it left out. */
+static void coreActorSaveClear(CoreActorSave *save)
 {
-    CoreActorSave *save = &s_coreActor.lent;
-
     save->hasDevice = 0;
     save->items.count = 0;
     save->items.ownCount = 0;
@@ -1458,6 +1454,16 @@ static void coreActorSaveRows(void)
     save->hasRule = 0;
     save->deleteSensor = 0;
     save->pinCoordinator = 0;
+}
+
+/* The next row due of those not a device's, one a turn, lent to the store once no device is
+   due: a rule's, a schedule's, a resource link's, the alarm system's, a scene's, a group's, then a
+   virtual sensor's. */
+static void coreActorSaveRows(void)
+{
+    CoreActorSave *save = &s_coreActor.lent;
+
+    coreActorSaveClear(save);
 
     if (coreActorSaveRule(save) || coreActorSaveSchedule(save) || coreActorSaveResourceLink(save) ||
         coreActorSaveAlarm(save) ||
@@ -1483,17 +1489,8 @@ static void coreActorSaveNext(void)
             continue;
 
         device = &s_coreActor.model.devices[i];
+        coreActorSaveClear(save);
         save->hasDevice = s_coreActor.isSaveDue[i] && Device_ToDbDevice(&s_coreActor.devices, device, &save->device);
-        save->items.count = 0;
-        save->hasVirtual = 0;
-        save->hasGroup = 0;
-        save->hasScene = 0;
-        save->hasSchedule = 0;
-        save->hasResourceLink = 0;
-        save->hasAlarm = 0;
-        save->hasRule = 0;
-        save->deleteSensor = 0;
-        save->pinCoordinator = 0;
 
         if (s_coreActor.isItemsDue[i])
             (void)Model_StoreItems(&s_coreActor.model, device, s_coreActor.isFlushing, &save->items);
