@@ -18,7 +18,7 @@ W = 1072
 
 PATHS = ['src/core/core_actor.c', 'src/model/model.h', 'src/rest/rest_actor.c', 'src/rule/rule.h',
          'src/alarm/alarm.h', 'src/core/core_log.h']
-SYMBOLS = ['MODEL_EVENT_ITEM_CHANGED', 'CoreActor_WatchModel', 'Rules_OnItem', 'Alarm_OnItem',
+SYMBOLS = ['MODEL_EVENT_ITEM_CHANGED', 'CoreActor_Watch', 'Rules_OnItem', 'Alarm_OnItem',
            'CoreLog_ModelEvent']
 
 BH = 50

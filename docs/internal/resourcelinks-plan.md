@@ -66,7 +66,7 @@ As `layers-plan.md` §1 lays it out:
 - **`api_write`** reads and checks a body and answers it (`api_write_resourcelink.c`): every
   fault of §1 listed, deCONZ v2's errors and successes as `ApiWriteAnswer`, a PUT's echo
   of `links` from the body's own text; the typed values then go to the core's sink,
-  `makeResourceLink`, `setResourceLink`, `deleteResourceLink` (`core_action.c`). A rule's
+  `makeResourceLink`, `setResourceLink`, `deleteResourceLink` (`core_actor.c`). A rule's
   action of `/resourcelinks` stays refused (608), as deCONZ v2's; a schedule's command
   reaches it (§3).
 - **`api_state`** finds a link for a GET; **REST** holds `rest_resourcelinks_api.c`, the

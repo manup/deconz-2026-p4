@@ -10,10 +10,11 @@
 
 #include "core_actor.h"
 #include "core_alarm.h"
-#include "core_action.h"
 #include "core_gateway.h"
 #include "core_daylight.h"
 #include "group.h"
+#include "rule.h"
+#include "schedule.h"
 #include "core_log.h"
 #include "device.h"
 #include "dc_log.h"
@@ -120,14 +121,7 @@ typedef struct CoreActor
     uint32_t saves;
     uint32_t savesFailed;
     CoreLogRefusals logged;
-    CoreActorWatch watch;          /* 0: none */
-    void *watchContext;
-    CoreActorModelWatch modelWatch; /* 0: none */
-    void *modelWatchContext;
-    CoreActorApsWatch apsWatch;    /* 0: none */
-    CoreActorAlarmWatch alarmWatch; /* 0: none */
-    void *alarmWatchContext;
-    void *apsWatchContext;
+    CoreActorWatchers watchers;     /* each 0: none */
     int isApsWanted;
     CoreApsRequests apsRequests;   /* the APS requests sent while wanted, their confirms awaited */
     int isPermitting;               /* joining open, as network 0 last told, until permitUntilMs */
@@ -186,8 +180,6 @@ static void coreActorLightGroupsChanged(void *context, uint16_t lightId)
     if (device)
         s_coreActor.isSaveDue[device - s_coreActor.model.devices] = 1;
 }
-
-static void coreActorArm(uint32_t nowMs);
 
 static uint32_t coreActorRandom(void *context)
 {
@@ -336,7 +328,6 @@ static void coreActorRuleEvent(const ModelEvent *event)
     const ModelRestId *light;
     DcStr name = DcAtoms_Text(s_coreActor.model.atoms, event->item->def->name);
     int64_t nowS = (int64_t)(Pl_WallClockMs() / 1000u);
-    int64_t atS;
     uint32_t g;
     uint32_t j;
     int anyOn;
@@ -412,10 +403,6 @@ static void coreActorRuleEvent(const ModelEvent *event)
             Rules_OnItem(&s_coreActor.rules, &ref, allOn, (told >> 2) & 1, nowS);
         }
     }
-
-    /* a rule to fire: the core's turn, after this message */
-    if (Rules_NextDeadline(&s_coreActor.rules, nowS, &atS) && atS <= nowS)
-        coreActorArm(coreActorNowMs());
 }
 
 /* a rule's row into the save job, its texts copied */
@@ -485,33 +472,19 @@ const ApiWriteInputs *CoreActor_ActionInputs(void)
     return &s_coreActor.actionInputs;
 }
 
-const Rules *CoreActor_Rules(void)
+static uint16_t coreActorMakeRule(const RuleInput *input, DcStr owner)
 {
-    return &s_coreActor.rules;
+    return Rules_Make(&s_coreActor.rules, input, owner, (int64_t)(Pl_WallClockMs() / 1000u));
 }
 
-uint16_t CoreActor_MakeRule(const RuleInput *input, DcStr owner)
+static int coreActorSetRule(uint16_t id, const RuleInput *input)
 {
-    uint16_t id = Rules_Make(&s_coreActor.rules, input, owner, (int64_t)(Pl_WallClockMs() / 1000u));
-
-    coreActorArm(coreActorNowMs());
-    return id;
+    return Rules_Set(&s_coreActor.rules, id, input, (int64_t)(Pl_WallClockMs() / 1000u));
 }
 
-int CoreActor_SetRule(uint16_t id, const RuleInput *input)
+static int coreActorDeleteRule(uint16_t id)
 {
-    int isSet = Rules_Set(&s_coreActor.rules, id, input, (int64_t)(Pl_WallClockMs() / 1000u));
-
-    coreActorArm(coreActorNowMs());
-    return isSet;
-}
-
-int CoreActor_DeleteRule(uint16_t id)
-{
-    int isDeleted = Rules_Delete(&s_coreActor.rules, id);
-
-    coreActorArm(coreActorNowMs());
-    return isDeleted;
+    return Rules_Delete(&s_coreActor.rules, id);
 }
 
 /* deCONZ v2's schedules rows taken back, their times from now; every id the table holds kept
@@ -545,29 +518,20 @@ static void coreActorRestoreResourceLinks(void)
                                          DcStr_Make(kept->pool + kept->at[i], kept->length[i]));
 }
 
-uint16_t CoreActor_MakeResourceLink(const ModelResourceLinkInput *input, DcStr owner,
-                                    ModelResourceLinkRefusal *refusal)
+static uint16_t coreActorMakeResourceLink(const ModelResourceLinkInput *input, DcStr owner,
+                                          ModelResourceLinkRefusal *refusal)
 {
-    uint16_t id = ModelResourceLinks_Make(&s_coreActor.model.resourceLinks, input, owner, refusal);
-
-    coreActorArm(coreActorNowMs());
-    return id;
+    return ModelResourceLinks_Make(&s_coreActor.model.resourceLinks, input, owner, refusal);
 }
 
-ModelResourceLinkRefusal CoreActor_SetResourceLink(uint16_t id, const ModelResourceLinkInput *input)
+static ModelResourceLinkRefusal coreActorSetResourceLink(uint16_t id, const ModelResourceLinkInput *input)
 {
-    ModelResourceLinkRefusal refusal = ModelResourceLinks_Set(&s_coreActor.model.resourceLinks, id, input);
-
-    coreActorArm(coreActorNowMs());
-    return refusal;
+    return ModelResourceLinks_Set(&s_coreActor.model.resourceLinks, id, input);
 }
 
-int CoreActor_DeleteResourceLink(uint16_t id)
+static int coreActorDeleteResourceLink(uint16_t id)
 {
-    int isDeleted = ModelResourceLinks_Delete(&s_coreActor.model.resourceLinks, id);
-
-    coreActorArm(coreActorNowMs());
-    return isDeleted;
+    return ModelResourceLinks_Delete(&s_coreActor.model.resourceLinks, id);
 }
 
 DC_STATIC_ASSERT(core_alarm_hash, ALARM_HASH_MAX < MODEL_DB_ALARM_CODE_MAX);
@@ -627,6 +591,29 @@ static void coreActorRestoreAlarm(int hasDb, uint32_t nowMs)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "alarm system 1: made as new, not kept in this run");
 }
 
+static ModelItemResult coreActorSetItem(uint64_t ieee, uint32_t resource, const char *name, const ModelValue *value)
+{
+    ModelDevice *device = Model_ByIeee(&s_coreActor.model, ieee);
+    ModelResource *sub;
+    ModelItem *item;
+    uint32_t i;
+
+    if (!device || resource >= device->resourceCount)
+        return MODEL_ITEM_REFUSED;
+
+    sub = &s_coreActor.model.resources[device->firstResource + resource];
+
+    for (i = 0; i < sub->itemCount; i++)
+    {
+        item = &s_coreActor.model.items[sub->firstItem + i];
+
+        if (DcStr_EqualText(DcAtoms_Text(s_coreActor.model.atoms, item->def->name), name))
+            return Device_SetItem(&s_coreActor.devices, device, sub, item, value);
+    }
+
+    return MODEL_ITEM_REFUSED;
+}
+
 /* The alarm system's panel status and seconds left mirrored onto each keypad added to it, its
    items set as the keypad's own; no frame is sent. A keypad of neither item is left alone. */
 static void coreActorAlarmMirror(void)
@@ -659,8 +646,8 @@ static void coreActorAlarmMirror(void)
         if (id == 0 || !Model_SensorOf(&s_coreActor.model, id, &object) || !object.device)
             continue;
 
-        (void)CoreActor_SetItem(object.device->ieee, object.resource, "state/panel", &panel);
-        (void)CoreActor_SetItem(object.device->ieee, object.resource, "state/seconds_remaining", &seconds);
+        (void)coreActorSetItem(object.device->ieee, object.resource, "state/panel", &panel);
+        (void)coreActorSetItem(object.device->ieee, object.resource, "state/seconds_remaining", &seconds);
     }
 }
 
@@ -681,7 +668,7 @@ static void coreActorAceAction(const ModelDevice *device, uint8_t endpoint, cons
         resource = &s_coreActor.model.resources[device->firstResource + i];
 
         if (resource->endpoint == endpoint && !resource->isLight)
-            (void)CoreActor_SetItem(device->ieee, i, "state/action", &value);
+            (void)coreActorSetItem(device->ieee, i, "state/action", &value);
     }
 }
 
@@ -703,7 +690,6 @@ static uint8_t coreActorAceArm(void *context, const ModelDevice *device, uint8_t
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a keypad's arm answered not ready: it is in no alarm system");
 
     coreActorAceAction(device, endpoint, Alarm_ArmResponseName(answer));
-    coreActorArm(nowMs);
     return answer;
 }
 
@@ -724,7 +710,6 @@ static void coreActorAceAlarm(void *context, const ModelDevice *device, uint8_t 
     (void)context;
     coreActorAceAction(device, endpoint, names[(command - ZCL_CMD_IAS_ACE_EMERGENCY) % 3u]);
     Alarm_Trigger(&s_coreActor.alarm, device->ieee, nowMs);
-    coreActorArm(nowMs);
 }
 
 /* a device's item set, an alarm trigger when it is of one added to the system (Alarm_OnItem) */
@@ -759,8 +744,8 @@ static void coreActorAlarmChanged(void *context, uint8_t parts)
         DcLog_LineEnd(&line);
     }
 
-    if (s_coreActor.alarmWatch)
-        s_coreActor.alarmWatch(s_coreActor.alarmWatchContext, parts);
+    if (s_coreActor.watchers.alarm)
+        s_coreActor.watchers.alarm(s_coreActor.watchers.context, parts);
 }
 
 const AlarmSystem *CoreActor_Alarm(void)
@@ -768,32 +753,27 @@ const AlarmSystem *CoreActor_Alarm(void)
     return &s_coreActor.alarm;
 }
 
-int CoreActor_SetAlarmName(DcStr name)
+static int coreActorSetAlarmName(DcStr name)
 {
-    int isSet = Alarm_SetName(&s_coreActor.alarm, name);
-
-    coreActorArm(coreActorNowMs());
-    return isSet;
+    return Alarm_SetName(&s_coreActor.alarm, name);
 }
 
-void CoreActor_SetAlarmDelay(AlarmDelay delay, uint8_t seconds)
+static void coreActorSetAlarmDelay(AlarmDelay delay, uint8_t seconds)
 {
     Alarm_SetDelay(&s_coreActor.alarm, delay, seconds);
-    coreActorArm(coreActorNowMs());
 }
 
-AlarmRefusal CoreActor_SetAlarmCode(DcStr code)
+static AlarmRefusal coreActorSetAlarmCode(DcStr code)
 {
     AlarmRefusal refusal = Alarm_SetCode(&s_coreActor.alarm, code);
 
     if (refusal != ALARM_REFUSED_NONE)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "alarm system 1: its code not set, no OpenSSL hashed it");
 
-    coreActorArm(coreActorNowMs());
     return refusal;
 }
 
-AlarmRefusal CoreActor_ArmAlarm(AlarmMode mode, DcStr code)
+static AlarmRefusal coreActorArmAlarm(AlarmMode mode, DcStr code)
 {
     uint32_t nowMs = coreActorNowMs();
     AlarmRefusal refusal = Alarm_Arm(&s_coreActor.alarm, mode, code, nowMs);
@@ -801,11 +781,10 @@ AlarmRefusal CoreActor_ArmAlarm(AlarmMode mode, DcStr code)
     if (refusal != ALARM_REFUSED_NONE)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "alarm system 1: an arm refused, its code not the system's");
 
-    coreActorArm(nowMs);
     return refusal;
 }
 
-AlarmRefusal CoreActor_PutAlarmDevice(DcStr uniqueId, uint64_t ieee, uint32_t flags)
+static AlarmRefusal coreActorPutAlarmDevice(DcStr uniqueId, uint64_t ieee, uint32_t flags)
 {
     AlarmRefusal refusal = Alarm_PutDevice(&s_coreActor.alarm, uniqueId, ieee, flags);
 
@@ -814,51 +793,27 @@ AlarmRefusal CoreActor_PutAlarmDevice(DcStr uniqueId, uint64_t ieee, uint32_t fl
     else if (refusal == ALARM_REFUSED_TOO_LONG)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "alarm system 1: a device refused, its uniqueid too long");
 
-    coreActorArm(coreActorNowMs());
     return refusal;
 }
 
-int CoreActor_RemoveAlarmDevice(uint64_t ieee)
+static int coreActorRemoveAlarmDevice(uint64_t ieee)
 {
-    int isRemoved = Alarm_RemoveDevice(&s_coreActor.alarm, ieee);
-
-    coreActorArm(coreActorNowMs());
-    return isRemoved;
+    return Alarm_RemoveDevice(&s_coreActor.alarm, ieee);
 }
 
-void CoreActor_WatchAlarm(CoreActorAlarmWatch watch, void *context)
+static uint16_t coreActorMakeSchedule(DcStr body, ScheduleFault *fault)
 {
-    s_coreActor.alarmWatch = watch;
-    s_coreActor.alarmWatchContext = context;
+    return Schedules_Make(&s_coreActor.schedules, body, (int64_t)(Pl_WallClockMs() / 1000u), fault);
 }
 
-const Schedules *CoreActor_Schedules(void)
+static int coreActorSetSchedule(uint16_t id, DcStr body, ScheduleSetResult *out)
 {
-    return &s_coreActor.schedules;
+    return Schedules_Set(&s_coreActor.schedules, id, body, (int64_t)(Pl_WallClockMs() / 1000u), out);
 }
 
-uint16_t CoreActor_MakeSchedule(DcStr body, ScheduleFault *fault)
+static int coreActorDeleteSchedule(uint16_t id)
 {
-    uint16_t id = Schedules_Make(&s_coreActor.schedules, body, (int64_t)(Pl_WallClockMs() / 1000u), fault);
-
-    coreActorArm(coreActorNowMs());
-    return id;
-}
-
-int CoreActor_SetSchedule(uint16_t id, DcStr body, ScheduleSetResult *out)
-{
-    int isFound = Schedules_Set(&s_coreActor.schedules, id, body, (int64_t)(Pl_WallClockMs() / 1000u), out);
-
-    coreActorArm(coreActorNowMs());
-    return isFound;
-}
-
-int CoreActor_DeleteSchedule(uint16_t id)
-{
-    int isDeleted = Schedules_Delete(&s_coreActor.schedules, id);
-
-    coreActorArm(coreActorNowMs());
-    return isDeleted;
+    return Schedules_Delete(&s_coreActor.schedules, id);
 }
 
 /* the group behaviour's: a light read back after its group's action, its state items each read at
@@ -901,17 +856,14 @@ static void coreActorSaveDue(const ModelDevice *device, int isItems, int isDevic
         s_coreActor.isSaveDue[device - s_coreActor.model.devices] = 1;
 }
 
-static void coreActorArm(uint32_t nowMs);
-static void coreActorRuleEvent(const ModelEvent *event);
-
 static void coreActorOnEvent(void *context, const ModelEvent *event)
 {
     int isItem = event->type == MODEL_EVENT_ITEM_SET || event->type == MODEL_EVENT_ITEM_CHANGED;
 
     (void)context;
 
-    if (s_coreActor.modelWatch)
-        s_coreActor.modelWatch(s_coreActor.modelWatchContext, event);
+    if (s_coreActor.watchers.model)
+        s_coreActor.watchers.model(s_coreActor.watchers.context, event);
 
     if (isItem && s_coreActor.isRestored)
         coreActorRuleEvent(event);
@@ -949,8 +901,8 @@ static void coreActorOnDeviceEvent(void *context, const DeviceEvent *event)
     if (event->device && (event->type == DEVICE_EVENT_INTERVIEWED || event->type == DEVICE_EVENT_BINDINGS_CHECKED))
         ZclServer_Enroll(&s_coreActor.zclServer, event->device, coreActorNowMs());
 
-    if (s_coreActor.watch)
-        s_coreActor.watch(s_coreActor.watchContext, event);
+    if (s_coreActor.watchers.device)
+        s_coreActor.watchers.device(s_coreActor.watchers.context, event);
 
     CoreLog_Compiles(s_coreActor.devices.ddfLoad, &s_coreActor.logged);
     CoreLog_DeviceEvent(&s_coreActor.devices, event);
@@ -962,7 +914,7 @@ static DcStatus coreActorRequest(void *context, const NetDataRequest *request)
 
     (void)context;
 
-    if (s_coreActor.isApsWanted && s_coreActor.apsWatch)
+    if (s_coreActor.isApsWanted && s_coreActor.watchers.aps)
         CoreAps_Request(&s_coreActor.apsRequests, request, coreActorNowMs());
 
     msg = Rt_NewMessage(RT_ACTOR_MODEL, RT_ACTOR_NET0, NET_M_DATA_REQUEST);
@@ -985,7 +937,7 @@ static DcStatus coreActorRequest(void *context, const NetDataRequest *request)
 }
 
 /* One timer, armed for the earliest deadline whenever that changed. */
-static void coreActorArm(uint32_t nowMs)
+static void coreActorArmTimer(uint32_t nowMs)
 {
     uint32_t atMs;
     uint32_t inMs = 0;
@@ -1086,10 +1038,10 @@ static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
     {
         status = NetMsg_GetDataIndication(msg, &indication);
 
-        if (status == DC_OK && s_coreActor.isApsWanted && s_coreActor.apsWatch)
+        if (status == DC_OK && s_coreActor.isApsWanted && s_coreActor.watchers.aps)
         {
             CoreAps_Indication(&indication, nowMs, &aps);
-            s_coreActor.apsWatch(s_coreActor.apsWatchContext, &aps);
+            s_coreActor.watchers.aps(s_coreActor.watchers.context, &aps);
         }
 
         if (status == DC_OK)
@@ -1102,9 +1054,9 @@ static int coreActorOnNetwork(struct am_message *msg, uint32_t nowMs)
     {
         status = NetMsg_GetDataConfirm(msg, &confirm);
 
-        if (status == DC_OK && s_coreActor.isApsWanted && s_coreActor.apsWatch &&
+        if (status == DC_OK && s_coreActor.isApsWanted && s_coreActor.watchers.aps &&
             CoreAps_Confirm(&s_coreActor.apsRequests, &confirm, &aps))
-            s_coreActor.apsWatch(s_coreActor.apsWatchContext, &aps);
+            s_coreActor.watchers.aps(s_coreActor.watchers.context, &aps);
 
         if (status == DC_OK)
             Device_OnConfirm(&s_coreActor.devices, &confirm, nowMs);
@@ -1710,6 +1662,13 @@ static void coreActorOnTimerStarted(struct am_message *msg)
     DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "no timer for the model's deadlines");
 }
 
+/* The timer armed for the earliest deadline, and what is due given to the store. */
+static void coreActorSettle(uint32_t nowMs)
+{
+    coreActorArmTimer(nowMs);
+    coreActorSaveNext();
+}
+
 static int coreActorOnMessage(struct am_message *msg)
 {
     uint32_t nowMs = coreActorNowMs();
@@ -1768,10 +1727,481 @@ static int coreActorOnMessage(struct am_message *msg)
 
     CoreLog_Refusals(&s_coreActor.model, &s_coreActor.logged);
     CoreLog_Compiles(s_coreActor.devices.ddfLoad, &s_coreActor.logged);
-    coreActorArm(nowMs);
-    coreActorSaveNext();
+    coreActorSettle(nowMs);
     return status;
 }
+
+const Model *CoreActor_Model(void)
+{
+    return &s_coreActor.model;
+}
+
+const Groups *CoreActor_Groups(void)
+{
+    return &s_coreActor.groups;
+}
+
+const Devices *CoreActor_Devices(void)
+{
+    return &s_coreActor.devices;
+}
+
+void CoreActor_Watch(const CoreActorWatchers *watchers)
+{
+    s_coreActor.watchers = *watchers;
+}
+
+void CoreActor_WantAps(int isWanted)
+{
+    if (!isWanted)
+        CoreAps_Init(&s_coreActor.apsRequests);
+
+    s_coreActor.isApsWanted = isWanted != 0;
+}
+
+uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands, uint32_t count,
+                                   DeviceRefusal *refusal, uint32_t *refused)
+{
+    return Device_RequestCommands(&s_coreActor.devices, ieee, resource, commands, count, coreActorNowMs(), refusal,
+                                  refused);
+}
+
+static uint32_t coreActorRequestCommands(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
+                                         uint32_t count, DeviceRefusal *refusal)
+{
+    uint32_t refused;
+
+    return Device_RequestCommands(&s_coreActor.devices, ieee, resource, commands, count, coreActorNowMs(), refusal,
+                                  &refused);
+}
+
+static uint32_t coreActorRequestItems(uint64_t ieee, uint32_t resource, const DeviceTarget *targets, uint32_t count,
+                                      DeviceRefusal *refusal)
+{
+    uint32_t refused;
+
+    return Device_Request(&s_coreActor.devices, ieee, resource, targets, count, coreActorNowMs(), refusal, &refused);
+}
+
+static uint16_t coreActorAddVirtual(DcStr type, DcStr uniqueId, DcStr name, DcStr modelId, DcStr manufacturer,
+                                    DcStr swVersion)
+{
+    DcAtom atom = 0;
+
+    if (DcAtoms_Find(s_coreActor.model.atoms, type, &atom) != DC_OK)
+        return 0;
+
+    return Model_AddVirtual(&s_coreActor.model, atom, uniqueId, name, modelId, manufacturer, swVersion);
+}
+
+static ModelItemResult coreActorSetVirtual(uint16_t id, const char *name, const ModelValue *value)
+{
+    DcAtom atom = 0;
+
+    if (DcAtoms_Find(s_coreActor.model.atoms, DcStr_Bounded(name, MODEL_ITEM_TEXT_MAX), &atom) != DC_OK)
+        return MODEL_ITEM_REFUSED;
+
+    return Model_SetVirtualItem(&s_coreActor.model, id, atom, value);
+}
+
+static ModelItemResult coreActorNameVirtual(uint16_t id, DcStr name)
+{
+    ModelVirtual *virtual = ModelVirtuals_ById(&s_coreActor.model.virtuals, id);
+
+    if (!virtual || name.length == 0 || DC_TEXT_SET(virtual->name, name) != DC_OK)
+        return MODEL_ITEM_REFUSED;
+
+    virtual->isSaveDue = 1;
+    return MODEL_ITEM_CHANGED;
+}
+
+static DcStatus coreActorHideSensor(uint64_t ieee, uint32_t resource)
+{
+    ModelDevice *device = Model_ByIeee(&s_coreActor.model, ieee);
+    uint16_t id;
+
+    if (!device)
+        return DC_ERR_NOT_FOUND;
+
+    if (s_coreActor.sensorDeleteCount >= CORE_ACTOR_DELETES_MAX)
+        return DC_ERR_NO_SPACE;
+
+    id = Model_HideSensor(&s_coreActor.model, device, resource);
+
+    if (id == 0)
+        return DC_ERR_NOT_FOUND;
+
+    s_coreActor.sensorDeletes[s_coreActor.sensorDeleteCount] = id;
+    s_coreActor.sensorDeleteCount++;
+    return DC_OK;
+}
+
+static DcStatus coreActorDeleteVirtual(uint16_t id)
+{
+    if (!ModelVirtuals_ById(&s_coreActor.model.virtuals, id))
+        return DC_ERR_NOT_FOUND;
+
+    if (s_coreActor.sensorDeleteCount >= CORE_ACTOR_DELETES_MAX)
+        return DC_ERR_NO_SPACE;
+
+    Model_DeleteVirtual(&s_coreActor.model, id);
+    s_coreActor.sensorDeletes[s_coreActor.sensorDeleteCount] = id;
+    s_coreActor.sensorDeleteCount++;
+    return DC_OK;
+}
+
+static uint16_t coreActorMakeGroup(DcStr name, DcStr type, DcStr className, DcStr uniqueId)
+{
+    uint16_t address = ModelGroups_FreeAddress(&s_coreActor.model.groups);
+    ModelGroup group;
+
+    if (address == 0)
+        return 0;
+
+    Dc_memset(&group, 0, sizeof(group));
+    group.address = address;
+
+    if (DC_TEXT_SET(group.name, name) != DC_OK)
+        return 0;
+
+    (void)DC_TEXT_SET(group.type, type);
+    (void)DC_TEXT_SET(group.className, className);
+    (void)DC_TEXT_SET(group.uniqueId, uniqueId);
+
+    if (!ModelGroups_Add(&s_coreActor.model.groups, &group))
+        return 0;
+
+    coreActorGroupChanged(0, address);
+    return address;
+}
+
+static int coreActorSetGroupText(uint16_t address, ModelGroupField field, DcStr text)
+{
+    if (!ModelGroups_SetText(&s_coreActor.model.groups, address, field, text))
+        return 0;
+
+    coreActorGroupChanged(0, address);
+    return 1;
+}
+
+static int coreActorSetGroupHidden(uint16_t address, int isHidden)
+{
+    ModelGroup *group = ModelGroups_ByAddress(&s_coreActor.model.groups, address);
+
+    if (!group)
+        return 0;
+
+    group->isHidden = (uint8_t)(isHidden != 0);
+    coreActorGroupChanged(0, address);
+    return 1;
+}
+
+static int coreActorAddLight(uint16_t lightId, uint16_t address)
+{
+    return Group_AddLight(&s_coreActor.groups, lightId, address);
+}
+
+static int coreActorRemoveLight(uint16_t lightId, uint16_t address)
+{
+    return Group_RemoveLight(&s_coreActor.groups, lightId, address);
+}
+
+static DeviceRefusal coreActorActGroup(uint16_t address, const DeviceCommandIn *commands, uint32_t count,
+                                       uint32_t transitionMs, const ModelGroupAction *action)
+{
+    ModelGroup *group = ModelGroups_ByAddress(&s_coreActor.model.groups, address);
+    DeviceGroupMember *members = s_coreActor.groupMembers;
+    const ModelDevice *device;
+    DeviceRefusal refusal;
+    uint32_t nowMs = coreActorNowMs();
+    uint32_t memberCount = 0;
+    uint32_t resource = 0;
+    uint32_t refused;
+    uint32_t at = 0;
+
+    if (!group || group->isDeleted)
+        return DEVICE_REFUSED_NO_DEVICE;
+
+    while ((device = Group_NextLight(&s_coreActor.model, address, &at, &resource)) != 0)
+    {
+        members[memberCount].ieee = device->ieee;
+        members[memberCount].resource = resource;
+        memberCount++;
+    }
+
+    refusal = Device_RequestGroup(&s_coreActor.devices, address, members, memberCount, commands, count, &refused);
+
+    if (refusal == DEVICE_REFUSED_NONE)
+    {
+        group->action = *action;
+        Group_ReadBack(&s_coreActor.groups, address, transitionMs + CORE_ACTOR_READ_BACK_MS, nowMs);
+    }
+
+    return refusal;
+}
+
+static uint8_t coreActorMakeScene(uint16_t address, uint8_t id, DcStr name)
+{
+    return Group_SceneMake(&s_coreActor.groups, address, id, name, coreActorNowMs());
+}
+
+static int coreActorStoreScene(uint16_t address, uint8_t id, int hasTt, uint16_t tt)
+{
+    return Group_SceneStore(&s_coreActor.groups, address, id, hasTt, tt, coreActorNowMs());
+}
+
+static int coreActorRecallScene(uint16_t address, uint8_t id)
+{
+    return Group_SceneRecall(&s_coreActor.groups, address, id, coreActorNowMs());
+}
+
+static int coreActorNameScene(uint16_t address, uint8_t id, DcStr name)
+{
+    ModelScene *scene = ModelScenes_Find(&s_coreActor.model.scenes, address, id);
+
+    if (!scene || scene->isDeleted || DC_TEXT_SET(scene->name, name) != DC_OK)
+        return 0;
+
+    scene->isSaveDue = 1;
+    return 1;
+}
+
+static int coreActorDeleteScene(uint16_t address, uint8_t id)
+{
+    return Group_SceneDelete(&s_coreActor.groups, address, id);
+}
+
+static DcStatus coreActorDeleteGroup(uint16_t address)
+{
+    ModelGroup *group = ModelGroups_ByAddress(&s_coreActor.model.groups, address);
+
+    if (!group || group->isDeleted)
+        return DC_ERR_NOT_FOUND;
+
+    Group_RemoveGroup(&s_coreActor.groups, address);
+    group->isDeleted = 1;
+    coreActorGroupChanged(0, address);
+    return DC_OK;
+}
+
+DcStatus CoreActor_Delete(uint64_t ieee)
+{
+    uint32_t nowMs = coreActorNowMs();
+    const ModelDevice *device = Model_DeviceOf(&s_coreActor.model, ieee);
+    struct am_message *msg;
+    NetForget forget;
+    uint32_t index;
+
+    if (!device && !Device_IsLearned(&s_coreActor.devices, ieee))
+        return DC_ERR_NOT_FOUND;
+
+    if (device && s_coreActor.deviceDeleteCount >= CORE_ACTOR_DELETES_MAX)
+        return DC_ERR_NO_SPACE;
+
+    CoreLog_Deleted(device, ieee);
+
+    if (device)
+    {
+        index = Model_IndexOf(&s_coreActor.model, device);
+        (void)Device_Delete(&s_coreActor.devices, ieee, nowMs);
+        ZclServer_Forget(&s_coreActor.zclServer, index);
+        s_coreActor.isSaveDue[index] = 0;
+        s_coreActor.isItemsDue[index] = 0;
+        s_coreActor.deviceDeletes[s_coreActor.deviceDeleteCount] = ieee;
+        s_coreActor.deviceDeleteCount++;
+        coreActorDeviceDeleteNext();
+    }
+    else
+    {
+        Device_Unlearn(&s_coreActor.devices, ieee);
+    }
+
+    /* the network's link key of it, so that it joins again with the global key once reset */
+    msg = Rt_NewMessage(RT_ACTOR_MODEL, RT_ACTOR_NET0, NET_M_FORGET);
+
+    if (msg)
+    {
+        Dc_memset(&forget, 0, sizeof(forget));
+        forget.ieee = ieee;
+        NetMsg_PutForget(msg, &forget);
+
+        if (Rt_Send(msg) != DC_OK)
+            DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "network 0 not told to forget a deleted device's link key");
+    }
+
+    return DC_OK;
+}
+
+void CoreActor_SetIdentity(DcStr modelId, DcStr swBuild)
+{
+    ZclServer_SetIdentity(&s_coreActor.zclServer, modelId, swBuild);
+}
+
+void CoreActor_SetQuirks(const DdfQuirks *quirks)
+{
+    ZclServer_SetQuirks(&s_coreActor.zclServer, quirks);
+}
+
+static DcStatus coreActorPermitJoin(uint8_t seconds)
+{
+    struct am_message *msg;
+    NetPermitJoin permit;
+
+    if (s_coreActor.devices.network.state != NET_STATE_UP)
+        return DC_ERR_STATE;
+
+    msg = Rt_NewMessage(RT_ACTOR_MODEL, RT_ACTOR_NET0, NET_M_PERMIT_JOIN);
+
+    if (!msg)
+        return DC_ERR_NO_SPACE;
+
+    Dc_memset(&permit, 0, sizeof(permit));
+    permit.seconds = seconds;
+    NetMsg_PutPermitJoin(msg, &permit);
+
+    if (Rt_Send(msg) != DC_OK)
+        return DC_ERR_NO_SPACE;
+
+    CoreLog_PermitJoin(seconds);
+    return DC_OK;
+}
+
+uint32_t CoreActor_PermitLeft(void)
+{
+    uint32_t nowMs = coreActorNowMs();
+    uint32_t left;
+
+    /* past its end, across the wrap of the millisecond clock */
+    if (!s_coreActor.isPermitting || (int32_t)(nowMs - s_coreActor.permitUntilMs) >= 0)
+        return 0;
+
+    left = s_coreActor.permitUntilMs - nowMs;
+    return (left + 999u) / 1000u;
+}
+
+static void coreActorUnlock(uint32_t seconds)
+{
+    CoreGateway_Unlock(&s_coreActor.gateway, seconds, (uint32_t)Pl_MonotonicMs());
+}
+
+int CoreActor_IsUnlocked(void)
+{
+    return CoreGateway_IsUnlocked(&s_coreActor.gateway, (uint32_t)Pl_MonotonicMs());
+}
+
+static DcStatus coreActorSearch(uint8_t seconds)
+{
+    int wasOpen = CoreActor_PermitLeft() > 0;
+    DcStatus status = coreActorPermitJoin(seconds);
+
+    if (status == DC_OK)
+        CoreGateway_Searched(&s_coreActor.gateway, wasOpen, Pl_WallClockMs());
+
+    return status;
+}
+
+uint32_t CoreActor_SearchRound(uint64_t *startMs)
+{
+    return CoreGateway_Round(&s_coreActor.gateway, startMs);
+}
+
+DcStatus CoreActor_Cancel(uint32_t id)
+{
+    return Device_Cancel(&s_coreActor.devices, id, coreActorNowMs());
+}
+
+DcStatus CoreActor_Pin(uint64_t ieee, int isPinned, int32_t x, int32_t y)
+{
+    Model *model = &s_coreActor.model;
+    const ModelDevice *found = Model_DeviceOf(model, ieee);
+    ModelDevice *device;
+
+    if (!found && (ieee == 0 || ieee != model->coordinator))
+        return DC_ERR_NOT_FOUND;
+
+    if (isPinned && (x < -MODEL_DB_PIN_MAX || x > MODEL_DB_PIN_MAX || y < -MODEL_DB_PIN_MAX || y > MODEL_DB_PIN_MAX))
+        return DC_ERR_INVALID;
+
+    /* the coordinator, no device of the model: its place kept apart, in its own row */
+    if (!found)
+    {
+        model->pinnedCoordinator = 0;
+        model->coordinatorPinX = 0;
+        model->coordinatorPinY = 0;
+
+        if (isPinned)
+        {
+            model->pinnedCoordinator = ieee;
+            model->coordinatorPinX = x;
+            model->coordinatorPinY = y;
+        }
+
+        s_coreActor.pinDueCoordinator = ieee;
+        return DC_OK;
+    }
+
+    device = &model->devices[found - model->devices];
+
+    device->isPinned = isPinned != 0;
+    device->pinX = 0;
+    device->pinY = 0;
+
+    if (isPinned)
+    {
+        device->pinX = x;
+        device->pinY = y;
+    }
+
+    coreActorSaveDue(device, 0, 1);
+    return DC_OK;
+}
+
+void CoreActor_Settle(void)
+{
+    coreActorSettle(coreActorNowMs());
+}
+
+static const ApiWriteSink s_coreActorSink = {
+    .requestCommands = coreActorRequestCommands,
+    .actGroup = coreActorActGroup,
+    .makeGroup = coreActorMakeGroup,
+    .setGroupText = coreActorSetGroupText,
+    .setGroupHidden = coreActorSetGroupHidden,
+    .addLight = coreActorAddLight,
+    .removeLight = coreActorRemoveLight,
+    .deleteGroup = coreActorDeleteGroup,
+    .makeScene = coreActorMakeScene,
+    .storeScene = coreActorStoreScene,
+    .recallScene = coreActorRecallScene,
+    .nameScene = coreActorNameScene,
+    .deleteScene = coreActorDeleteScene,
+    .requestItems = coreActorRequestItems,
+    .setItem = coreActorSetItem,
+    .setVirtual = coreActorSetVirtual,
+    .nameVirtual = coreActorNameVirtual,
+    .addVirtual = coreActorAddVirtual,
+    .deleteVirtual = coreActorDeleteVirtual,
+    .hideSensor = coreActorHideSensor,
+    .deleteDevice = CoreActor_Delete,
+    .permitJoin = coreActorPermitJoin,
+    .unlock = coreActorUnlock,
+    .search = coreActorSearch,
+    .makeRule = coreActorMakeRule,
+    .setRule = coreActorSetRule,
+    .deleteRule = coreActorDeleteRule,
+    .makeSchedule = coreActorMakeSchedule,
+    .setSchedule = coreActorSetSchedule,
+    .deleteSchedule = coreActorDeleteSchedule,
+    .makeResourceLink = coreActorMakeResourceLink,
+    .setResourceLink = coreActorSetResourceLink,
+    .deleteResourceLink = coreActorDeleteResourceLink,
+    .setAlarmName = coreActorSetAlarmName,
+    .setAlarmDelay = coreActorSetAlarmDelay,
+    .setAlarmCode = coreActorSetAlarmCode,
+    .armAlarm = coreActorArmAlarm,
+    .putAlarmDevice = coreActorPutAlarmDevice,
+    .removeAlarmDevice = coreActorRemoveAlarmDevice,
+};
 
 DcStatus CoreActor_Init(DdfLoad *load, uint32_t ddfStatusMask, const DdfGeneric *generic, DcAtoms *atoms)
 {
@@ -1831,7 +2261,7 @@ DcStatus CoreActor_Init(DdfLoad *load, uint32_t ddfStatusMask, const DdfGeneric 
     s_coreActor.actionInputs.state.rules = &s_coreActor.rules;
     s_coreActor.actionInputs.state.schedules = &s_coreActor.schedules;
     s_coreActor.actionInputs.state.alarm = &s_coreActor.alarm;
-    s_coreActor.actionInputs.sink = CoreAction_Sink();
+    s_coreActor.actionInputs.sink = &s_coreActorSink;
     if (load)
         Device_SetDdf(&s_coreActor.devices, load, ddfStatusMask);
     Device_SetCommands(&s_coreActor.devices, generic);
@@ -1843,492 +2273,4 @@ DcStatus CoreActor_Init(DdfLoad *load, uint32_t ddfStatusMask, const DdfGeneric 
     Model_SetWallClock(&s_coreActor.model, Pl_WallClockMs());
     AM_INIT_ACTOR(&s_coreActor.actor, RT_ACTOR_MODEL, coreActorOnMessage);
     return Rt_RegisterActor(&s_coreActor.actor, RT_QUEUE_CORE);
-}
-
-const Model *CoreActor_Model(void)
-{
-    return &s_coreActor.model;
-}
-
-const Groups *CoreActor_Groups(void)
-{
-    return &s_coreActor.groups;
-}
-
-const Devices *CoreActor_Devices(void)
-{
-    return &s_coreActor.devices;
-}
-
-void CoreActor_Watch(CoreActorWatch watch, void *context)
-{
-    s_coreActor.watch = watch;
-    s_coreActor.watchContext = context;
-}
-
-void CoreActor_WatchModel(CoreActorModelWatch watch, void *context)
-{
-    s_coreActor.modelWatch = watch;
-    s_coreActor.modelWatchContext = context;
-}
-
-void CoreActor_WatchAps(CoreActorApsWatch watch, void *context)
-{
-    s_coreActor.apsWatch = watch;
-    s_coreActor.apsWatchContext = context;
-}
-
-void CoreActor_WantAps(int isWanted)
-{
-    if (!isWanted)
-        CoreAps_Init(&s_coreActor.apsRequests);
-
-    s_coreActor.isApsWanted = isWanted != 0;
-}
-
-uint32_t CoreActor_RequestCommands(uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands, uint32_t count,
-                                    DeviceRefusal *refusal, uint32_t *refused)
-{
-    uint32_t nowMs = coreActorNowMs();
-    uint32_t id = Device_RequestCommands(&s_coreActor.devices, ieee, resource, commands, count, nowMs, refusal, refused);
-
-    coreActorArm(nowMs);
-    return id;
-}
-
-uint32_t CoreActor_Request(uint64_t ieee, uint32_t resource, const DeviceTarget *targets, uint32_t count,
-                           DeviceRefusal *refusal, uint32_t *refused)
-{
-    uint32_t nowMs = coreActorNowMs();
-    uint32_t id = Device_Request(&s_coreActor.devices, ieee, resource, targets, count, nowMs, refusal, refused);
-
-    coreActorArm(nowMs);
-    return id;
-}
-
-ModelItemResult CoreActor_SetItem(uint64_t ieee, uint32_t resource, const char *name, const ModelValue *value)
-{
-    ModelDevice *device = Model_ByIeee(&s_coreActor.model, ieee);
-    ModelResource *sub;
-    ModelItem *item;
-    uint32_t i;
-
-    if (!device || resource >= device->resourceCount)
-        return MODEL_ITEM_REFUSED;
-
-    sub = &s_coreActor.model.resources[device->firstResource + resource];
-
-    for (i = 0; i < sub->itemCount; i++)
-    {
-        item = &s_coreActor.model.items[sub->firstItem + i];
-
-        if (DcStr_EqualText(DcAtoms_Text(s_coreActor.model.atoms, item->def->name), name))
-            return Device_SetItem(&s_coreActor.devices, device, sub, item, value);
-    }
-
-    return MODEL_ITEM_REFUSED;
-}
-
-uint16_t CoreActor_AddVirtual(DcStr type, DcStr uniqueId, DcStr name, DcStr modelId, DcStr manufacturer,
-                              DcStr swVersion)
-{
-    DcAtom atom = 0;
-
-    if (DcAtoms_Find(s_coreActor.model.atoms, type, &atom) != DC_OK)
-        return 0;
-
-    return Model_AddVirtual(&s_coreActor.model, atom, uniqueId, name, modelId, manufacturer, swVersion);
-}
-
-ModelItemResult CoreActor_SetVirtualItem(uint16_t id, const char *name, const ModelValue *value)
-{
-    DcAtom atom = 0;
-
-    if (DcAtoms_Find(s_coreActor.model.atoms, DcStr_Bounded(name, MODEL_ITEM_TEXT_MAX), &atom) != DC_OK)
-        return MODEL_ITEM_REFUSED;
-
-    return Model_SetVirtualItem(&s_coreActor.model, id, atom, value);
-}
-
-ModelItemResult CoreActor_SetVirtualName(uint16_t id, DcStr name)
-{
-    ModelVirtual *virtual = ModelVirtuals_ById(&s_coreActor.model.virtuals, id);
-
-    if (!virtual || name.length == 0 || DC_TEXT_SET(virtual->name, name) != DC_OK)
-        return MODEL_ITEM_REFUSED;
-
-    virtual->isSaveDue = 1;
-    return MODEL_ITEM_CHANGED;
-}
-
-DcStatus CoreActor_HideSensor(uint64_t ieee, uint32_t resource)
-{
-    ModelDevice *device = Model_ByIeee(&s_coreActor.model, ieee);
-    uint16_t id;
-
-    if (!device)
-        return DC_ERR_NOT_FOUND;
-
-    if (s_coreActor.sensorDeleteCount >= CORE_ACTOR_DELETES_MAX)
-        return DC_ERR_NO_SPACE;
-
-    id = Model_HideSensor(&s_coreActor.model, device, resource);
-
-    if (id == 0)
-        return DC_ERR_NOT_FOUND;
-
-    s_coreActor.sensorDeletes[s_coreActor.sensorDeleteCount] = id;
-    s_coreActor.sensorDeleteCount++;
-    return DC_OK;
-}
-
-DcStatus CoreActor_DeleteVirtual(uint16_t id)
-{
-    if (!ModelVirtuals_ById(&s_coreActor.model.virtuals, id))
-        return DC_ERR_NOT_FOUND;
-
-    if (s_coreActor.sensorDeleteCount >= CORE_ACTOR_DELETES_MAX)
-        return DC_ERR_NO_SPACE;
-
-    Model_DeleteVirtual(&s_coreActor.model, id);
-    s_coreActor.sensorDeletes[s_coreActor.sensorDeleteCount] = id;
-    s_coreActor.sensorDeleteCount++;
-    return DC_OK;
-}
-
-uint16_t CoreActor_MakeGroup(DcStr name, DcStr type, DcStr className, DcStr uniqueId)
-{
-    uint16_t address = ModelGroups_FreeAddress(&s_coreActor.model.groups);
-    ModelGroup group;
-
-    if (address == 0)
-        return 0;
-
-    Dc_memset(&group, 0, sizeof(group));
-    group.address = address;
-
-    if (DC_TEXT_SET(group.name, name) != DC_OK)
-        return 0;
-
-    (void)DC_TEXT_SET(group.type, type);
-    (void)DC_TEXT_SET(group.className, className);
-    (void)DC_TEXT_SET(group.uniqueId, uniqueId);
-
-    if (!ModelGroups_Add(&s_coreActor.model.groups, &group))
-        return 0;
-
-    coreActorGroupChanged(0, address);
-    return address;
-}
-
-int CoreActor_SetGroupText(uint16_t address, ModelGroupField field, DcStr text)
-{
-    if (!ModelGroups_SetText(&s_coreActor.model.groups, address, field, text))
-        return 0;
-
-    coreActorGroupChanged(0, address);
-    return 1;
-}
-
-int CoreActor_SetGroupHidden(uint16_t address, int isHidden)
-{
-    ModelGroup *group = ModelGroups_ByAddress(&s_coreActor.model.groups, address);
-
-    if (!group)
-        return 0;
-
-    group->isHidden = (uint8_t)(isHidden != 0);
-    coreActorGroupChanged(0, address);
-    return 1;
-}
-
-int CoreActor_AddGroupLight(uint16_t lightId, uint16_t address)
-{
-    int isAdded = Group_AddLight(&s_coreActor.groups, lightId, address);
-
-    coreActorArm(coreActorNowMs());
-    return isAdded;
-}
-
-int CoreActor_RemoveGroupLight(uint16_t lightId, uint16_t address)
-{
-    int isRemoved = Group_RemoveLight(&s_coreActor.groups, lightId, address);
-
-    coreActorArm(coreActorNowMs());
-    return isRemoved;
-}
-
-DeviceRefusal CoreActor_ActGroup(uint16_t address, const DeviceCommandIn *commands, uint32_t count,
-                                    uint32_t transitionMs, const ModelGroupAction *action)
-{
-    ModelGroup *group = ModelGroups_ByAddress(&s_coreActor.model.groups, address);
-    DeviceGroupMember *members = s_coreActor.groupMembers;
-    const ModelDevice *device;
-    DeviceRefusal refusal;
-    uint32_t nowMs = coreActorNowMs();
-    uint32_t memberCount = 0;
-    uint32_t resource = 0;
-    uint32_t refused;
-    uint32_t at = 0;
-
-    if (!group || group->isDeleted)
-        return DEVICE_REFUSED_NO_DEVICE;
-
-    while ((device = Group_NextLight(&s_coreActor.model, address, &at, &resource)) != 0)
-    {
-        members[memberCount].ieee = device->ieee;
-        members[memberCount].resource = resource;
-        memberCount++;
-    }
-
-    refusal = Device_RequestGroup(&s_coreActor.devices, address, members, memberCount, commands, count, &refused);
-
-    if (refusal == DEVICE_REFUSED_NONE)
-    {
-        group->action = *action;
-        Group_ReadBack(&s_coreActor.groups, address, transitionMs + CORE_ACTOR_READ_BACK_MS, nowMs);
-    }
-
-    coreActorArm(nowMs);
-    return refusal;
-}
-
-uint8_t CoreActor_MakeScene(uint16_t address, uint8_t id, DcStr name)
-{
-    uint32_t nowMs = coreActorNowMs();
-    uint8_t made = Group_SceneMake(&s_coreActor.groups, address, id, name, nowMs);
-
-    coreActorArm(nowMs);
-    return made;
-}
-
-int CoreActor_StoreScene(uint16_t address, uint8_t id, int hasTt, uint16_t tt)
-{
-    uint32_t nowMs = coreActorNowMs();
-    int isStored = Group_SceneStore(&s_coreActor.groups, address, id, hasTt, tt, nowMs);
-
-    coreActorArm(nowMs);
-    return isStored;
-}
-
-int CoreActor_RecallScene(uint16_t address, uint8_t id)
-{
-    uint32_t nowMs = coreActorNowMs();
-    int isRecalled = Group_SceneRecall(&s_coreActor.groups, address, id, nowMs);
-
-    coreActorArm(nowMs);
-    return isRecalled;
-}
-
-int CoreActor_NameScene(uint16_t address, uint8_t id, DcStr name)
-{
-    ModelScene *scene = ModelScenes_Find(&s_coreActor.model.scenes, address, id);
-
-    if (!scene || scene->isDeleted || DC_TEXT_SET(scene->name, name) != DC_OK)
-        return 0;
-
-    scene->isSaveDue = 1;
-    coreActorArm(coreActorNowMs());
-    return 1;
-}
-
-int CoreActor_DeleteScene(uint16_t address, uint8_t id)
-{
-    int isDeleted = Group_SceneDelete(&s_coreActor.groups, address, id);
-
-    coreActorArm(coreActorNowMs());
-    return isDeleted;
-}
-
-DcStatus CoreActor_DeleteGroup(uint16_t address)
-{
-    ModelGroup *group = ModelGroups_ByAddress(&s_coreActor.model.groups, address);
-
-    if (!group || group->isDeleted)
-        return DC_ERR_NOT_FOUND;
-
-    Group_RemoveGroup(&s_coreActor.groups, address);
-    group->isDeleted = 1;
-    coreActorGroupChanged(0, address);
-    coreActorArm(coreActorNowMs());
-    return DC_OK;
-}
-
-DcStatus CoreActor_Delete(uint64_t ieee)
-{
-    uint32_t nowMs = coreActorNowMs();
-    const ModelDevice *device = Model_DeviceOf(&s_coreActor.model, ieee);
-    struct am_message *msg;
-    NetForget forget;
-    uint32_t index;
-
-    if (!device && !Device_IsLearned(&s_coreActor.devices, ieee))
-        return DC_ERR_NOT_FOUND;
-
-    if (device && s_coreActor.deviceDeleteCount >= CORE_ACTOR_DELETES_MAX)
-        return DC_ERR_NO_SPACE;
-
-    CoreLog_Deleted(device, ieee);
-
-    if (device)
-    {
-        index = Model_IndexOf(&s_coreActor.model, device);
-        (void)Device_Delete(&s_coreActor.devices, ieee, nowMs);
-        ZclServer_Forget(&s_coreActor.zclServer, index);
-        s_coreActor.isSaveDue[index] = 0;
-        s_coreActor.isItemsDue[index] = 0;
-        s_coreActor.deviceDeletes[s_coreActor.deviceDeleteCount] = ieee;
-        s_coreActor.deviceDeleteCount++;
-        coreActorDeviceDeleteNext();
-    }
-    else
-    {
-        Device_Unlearn(&s_coreActor.devices, ieee);
-    }
-
-    /* the network's link key of it, so that it joins again with the global key once reset */
-    msg = Rt_NewMessage(RT_ACTOR_MODEL, RT_ACTOR_NET0, NET_M_FORGET);
-
-    if (msg)
-    {
-        Dc_memset(&forget, 0, sizeof(forget));
-        forget.ieee = ieee;
-        NetMsg_PutForget(msg, &forget);
-
-        if (Rt_Send(msg) != DC_OK)
-            DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "network 0 not told to forget a deleted device's link key");
-    }
-
-    coreActorArm(nowMs);
-    return DC_OK;
-}
-
-void CoreActor_SetIdentity(DcStr modelId, DcStr swBuild)
-{
-    ZclServer_SetIdentity(&s_coreActor.zclServer, modelId, swBuild);
-}
-
-void CoreActor_SetQuirks(const DdfQuirks *quirks)
-{
-    ZclServer_SetQuirks(&s_coreActor.zclServer, quirks);
-}
-
-DcStatus CoreActor_PermitJoin(uint8_t seconds)
-{
-    struct am_message *msg;
-    NetPermitJoin permit;
-
-    if (s_coreActor.devices.network.state != NET_STATE_UP)
-        return DC_ERR_STATE;
-
-    msg = Rt_NewMessage(RT_ACTOR_MODEL, RT_ACTOR_NET0, NET_M_PERMIT_JOIN);
-
-    if (!msg)
-        return DC_ERR_NO_SPACE;
-
-    Dc_memset(&permit, 0, sizeof(permit));
-    permit.seconds = seconds;
-    NetMsg_PutPermitJoin(msg, &permit);
-
-    if (Rt_Send(msg) != DC_OK)
-        return DC_ERR_NO_SPACE;
-
-    CoreLog_PermitJoin(seconds);
-    return DC_OK;
-}
-
-uint32_t CoreActor_PermitLeft(void)
-{
-    uint32_t nowMs = coreActorNowMs();
-    uint32_t left;
-
-    /* past its end, across the wrap of the millisecond clock */
-    if (!s_coreActor.isPermitting || (int32_t)(nowMs - s_coreActor.permitUntilMs) >= 0)
-        return 0;
-
-    left = s_coreActor.permitUntilMs - nowMs;
-    return (left + 999u) / 1000u;
-}
-
-void CoreActor_Unlock(uint32_t seconds)
-{
-    CoreGateway_Unlock(&s_coreActor.gateway, seconds, (uint32_t)Pl_MonotonicMs());
-}
-
-int CoreActor_IsUnlocked(void)
-{
-    return CoreGateway_IsUnlocked(&s_coreActor.gateway, (uint32_t)Pl_MonotonicMs());
-}
-
-DcStatus CoreActor_Search(uint8_t seconds)
-{
-    int wasOpen = CoreActor_PermitLeft() > 0;
-    DcStatus status = CoreActor_PermitJoin(seconds);
-
-    if (status == DC_OK)
-        CoreGateway_Searched(&s_coreActor.gateway, wasOpen, Pl_WallClockMs());
-
-    return status;
-}
-
-uint32_t CoreActor_SearchRound(uint64_t *startMs)
-{
-    return CoreGateway_Round(&s_coreActor.gateway, startMs);
-}
-
-DcStatus CoreActor_Cancel(uint32_t id)
-{
-    uint32_t nowMs = coreActorNowMs();
-    DcStatus status = Device_Cancel(&s_coreActor.devices, id, nowMs);
-
-    coreActorArm(nowMs);
-    return status;
-}
-
-DcStatus CoreActor_Pin(uint64_t ieee, int isPinned, int32_t x, int32_t y)
-{
-    Model *model = &s_coreActor.model;
-    const ModelDevice *found = Model_DeviceOf(model, ieee);
-    ModelDevice *device;
-
-    if (!found && (ieee == 0 || ieee != model->coordinator))
-        return DC_ERR_NOT_FOUND;
-
-    if (isPinned && (x < -MODEL_DB_PIN_MAX || x > MODEL_DB_PIN_MAX || y < -MODEL_DB_PIN_MAX || y > MODEL_DB_PIN_MAX))
-        return DC_ERR_INVALID;
-
-    /* the coordinator, no device of the model: its place kept apart, in its own row */
-    if (!found)
-    {
-        model->pinnedCoordinator = 0;
-        model->coordinatorPinX = 0;
-        model->coordinatorPinY = 0;
-
-        if (isPinned)
-        {
-            model->pinnedCoordinator = ieee;
-            model->coordinatorPinX = x;
-            model->coordinatorPinY = y;
-        }
-
-        s_coreActor.pinDueCoordinator = ieee;
-        coreActorSaveNext();
-        return DC_OK;
-    }
-
-    device = &model->devices[found - model->devices];
-
-    device->isPinned = isPinned != 0;
-    device->pinX = 0;
-    device->pinY = 0;
-
-    if (isPinned)
-    {
-        device->pinX = x;
-        device->pinY = y;
-    }
-
-    coreActorSaveDue(device, 0, 1);
-    coreActorSaveNext();
-    return DC_OK;
 }

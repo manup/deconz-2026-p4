@@ -6,7 +6,7 @@ The core actor runs the model, the device layer, zcl_server, group, schedule, ru
 
 ![The core actor in the middle of a band marked as the core queue's one thread. The supervisor sits on its left, the REST and stats actors on its right, and the device layer, zcl_server, group, schedule, rule, alarm, api_write and the model are drawn inside it. Above the band, on threads of their own, are network 0, the timer and the store. Each of these three exchanges messages with the core actor in both directions. The supervisor sends start and stop and gets started and stopped back. The REST and stats actors call the core actor directly, and the REST actor gets device events. The point: other threads reach the model only through messages to the core actor, the actors that share its thread call it directly, and the layers inside it never see a thread or a clock.](../images/core-overview.png)
 
-The REST and stats actors share the core thread, so they call in directly, without a lock. Everything else reaches the core actor as a message. In the log and in the supervisor's list it is called `model`.
+The REST and stats actors share the core thread, so they call in directly, without a lock. After a write, the REST actor has the core settle: its timer armed again and what is due handed to the store, as after each of the core's own messages. Everything else reaches the core actor as a message. In the log and in the supervisor's list it is called `model`.
 
 ## Parts
 
@@ -20,7 +20,7 @@ The REST and stats actors share the core thread, so they call in directly, witho
 
 **alarm**: deCONZ v2's alarm system. The model's item events tell it when one of its devices fires. The core's one deadline counts down its delays, a second at a time.
 
-**api_write**: carries out a write in deCONZ v2's form, an address, a method and a body, for a client's call and a rule's or schedule's action alike. Its effects go through one sink the core gives (`core_action.c`), and it gives back deCONZ v2's answers, which the REST actor writes out.
+**api_write**: carries out a write in deCONZ v2's form, an address, a method and a body, for a client's call and a rule's or schedule's action alike. Its effects go through one sink the core gives (`core_actor.c`), and it gives back deCONZ v2's answers, which the REST actor writes out.
 
 **time**: the core actor reads the clock once per message and passes that time into every call it makes. The layers never read a clock, so the tests can run them on any time they like.
 

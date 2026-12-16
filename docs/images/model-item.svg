@@ -6,7 +6,7 @@
 <text class="f-sub" x="36" y="143">through the device layer</text>
 <rect class="f-blk" x="24" y="176" width="220" height="56" rx="2"/>
 <text class="f-id" x="36" y="201">a REST request</text>
-<text class="f-sub" x="36" y="217">CoreActor_SetItem</text>
+<text class="f-sub" x="36" y="217">coreActorSetItem</text>
 <rect class="f-blk" x="24" y="250" width="220" height="56" rx="2"/>
 <text class="f-id" x="36" y="275">a kept row</text>
 <text class="f-sub" x="36" y="291">from zll.db, at the start</text>

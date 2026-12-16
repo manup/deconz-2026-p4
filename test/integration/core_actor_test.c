@@ -19,13 +19,15 @@
    actor loads it before the network starts, and, as deCONZ v2 does without the names, its
    announcement has it interviewed again. In the first run the coordinator is put on the map
    by an actor of the suite's on the core queue, as the REST API's actor puts it; the file
-   keeps its place in a devices row of its own, and the second run reads it back. */
+   keeps its place in a devices row of its own, and the second run reads it back. Every entry of
+   the sink the core gives api_write is set. */
 
 #include <stdio.h>
 #include <string.h>
 #include "u_threads.h"
 #include "harness.h"
 #include "pl.h"
+#include "dc_mem.h"
 #include "dc_log.h"
 #include "lifecycle.h"
 #include "rt.h"
@@ -68,7 +70,7 @@ typedef struct Test
     int hasFailed;
     DcStatus pinned;                /* CoreActor_Pin's answer on the core queue */
     uint32_t permitAsked;           /* NET_M_PERMIT_JOIN heard, never answered */
-    DcStatus joinAsked;             /* CoreActor_PermitJoin's answer */
+    DcStatus joinAsked;             /* the sink's permitJoin's answer */
     uint32_t leftAsked;             /* CoreActor_PermitLeft: once asked, before the network told */
     uint32_t leftOpen;              /* once told open for TEST_JOIN_SECONDS */
     uint32_t leftClosed;            /* once told closed */
@@ -257,6 +259,7 @@ static int testOnPin(struct am_message *msg)
 {
     (void)msg;
     s_test.pinned = CoreActor_Pin(TEST_COORDINATOR_IEEE, 1, TEST_PIN_X, TEST_PIN_Y);
+    CoreActor_Settle();
     return AM_CB_STATUS_OK;
 }
 
@@ -279,7 +282,8 @@ static int testOnJoiner(struct am_message *msg)
 {
     if (msg->id == TEST_JOIN_ASK)
     {
-        s_test.joinAsked = CoreActor_PermitJoin(30);
+        s_test.joinAsked = CoreActor_ActionInputs()->sink->permitJoin(30);
+        CoreActor_Settle();
         s_test.leftAsked = CoreActor_PermitLeft();
     }
     else if (msg->id == TEST_JOIN_READ_OPEN)
@@ -336,6 +340,31 @@ static void testState(void)
         NetMsg_PutState(msg, &info);
 
     testSendToModel(msg);
+}
+
+/* the core's sink read as the function pointers it is made of, so an entry added later is checked
+   without naming it here */
+typedef void (*TestSinkEntry)(void);
+
+static int testSinkIsWhole(void)
+{
+    const ApiWriteSink *sink = CoreActor_ActionInputs()->sink;
+    const char *bytes = (const char *)(const void *)sink;
+    TestSinkEntry entry;
+    uint32_t i;
+
+    if (sizeof(*sink) % sizeof(entry) != 0)
+        return 0;
+
+    for (i = 0; i < sizeof(*sink) / sizeof(entry); i++)
+    {
+        Dc_memcpy(&entry, bytes + i * sizeof(entry), sizeof(entry));
+
+        if (!entry)
+            return 0;
+    }
+
+    return 1;
 }
 
 static int testStart(const char *path)
@@ -416,6 +445,7 @@ int main(int argc, char **argv)
     DcLog_StartWriter();
 
     CHECK(testStart(argv[2]), "the runtime, the store, the model and the scripted network start");
+    CHECK(testSinkIsWhole(), "every entry of the core's sink is set");
     U_thread_semaphore_wait(&s_test.started);
     testState();
 

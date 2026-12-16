@@ -18,10 +18,10 @@ W = 1072
 PATHS = ['src/model/model_item.h', 'src/model/model_item.c', 'src/model/model_restore.c', 'src/device/device.c',
          'src/core/core_actor.c']
 SYMBOLS = ['ModelItem_Set', 'ModelItem_SetText', 'MODEL_ITEM_REFUSED', 'MODEL_ITEM_SET', 'MODEL_ITEM_CHANGED',
-           'MODEL_EVENT_ITEM_SET', 'MODEL_EVENT_ITEM_CHANGED', 'CoreActor_SetItem']
+           'MODEL_EVENT_ITEM_SET', 'MODEL_EVENT_ITEM_CHANGED', 'coreActorSetItem']
 
 BH = 56
-SETTERS = [('a DDF script', 'through the device layer'), ('a REST request', 'CoreActor_SetItem'),
+SETTERS = [('a DDF script', 'through the device layer'), ('a REST request', 'coreActorSetItem'),
            ('a kept row', 'from zll.db, at the start')]
 OUTS = [('MODEL_ITEM_REFUSED', 'not of its type, or out of its range'),
         ('MODEL_ITEM_SET', 'the same value again'),

@@ -422,6 +422,9 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
             restReadsNow(&s_rest.reads);
 
         result = resource->call(&call);
+
+        if (!Http_IsGet(request->method))
+            CoreActor_Settle();
     }
 
     if (result != REST_CALL_ANSWERED)
@@ -1354,7 +1357,14 @@ static int restOnMessage(struct am_message *msg)
 
 DcStatus RestActor_Init(uint16_t httpPort, DcStr version, DcStr deviceName)
 {
+    CoreActorWatchers watchers;
+
     Dc_memset(&s_rest, 0, sizeof(s_rest));
+    Dc_memset(&watchers, 0, sizeof(watchers));
+    watchers.device = restOnDeviceEvent;
+    watchers.model = restOnModelEvent;
+    watchers.aps = restOnAps;
+    watchers.alarm = restOnAlarm;
     RestSockets_Init(&s_sockets);
     s_rest.startMs = (uint32_t)Pl_MonotonicMs();
     RestConfigApi_Init(httpPort, version, deviceName);
@@ -1363,9 +1373,6 @@ DcStatus RestActor_Init(uint16_t httpPort, DcStr version, DcStr deviceName)
     s_rest.writeJob.run = restWriteJob;
     s_rest.writeJob.context = &s_rest.writing;
     AM_INIT_ACTOR(&s_rest.actor, RT_ACTOR_REST, restOnMessage);
-    CoreActor_Watch(restOnDeviceEvent, 0);
-    CoreActor_WatchModel(restOnModelEvent, 0);
-    CoreActor_WatchAlarm(restOnAlarm, 0);
-    CoreActor_WatchAps(restOnAps, 0);
+    CoreActor_Watch(&watchers);
     return Rt_RegisterActor(&s_rest.actor, RT_QUEUE_CORE);
 }

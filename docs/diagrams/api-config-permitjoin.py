@@ -16,7 +16,7 @@ from figure import MX, S2, S4  # noqa: E402
 W = 1072
 
 PATHS = ['src/api_write/api_write_config.c', 'src/core/core_actor.c', 'src/rest/rest_config_api.c']
-SYMBOLS = ['CoreActor_PermitJoin', 'CoreActor_PermitLeft', 'API_WRITE_PERMIT_MAX', 'permitjoin']
+SYMBOLS = ['coreActorPermitJoin', 'CoreActor_PermitLeft', 'API_WRITE_PERMIT_MAX', 'permitjoin']
 
 T_END = 16                     # seconds drawn
 X0 = MX + 150                  # the axis' 0 s
