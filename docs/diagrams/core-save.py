@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Saving: core_db_sync lends the store one save at a time, the first device due, then the rest.
+"""Saving: core_db_sync submits one save job at a time, the first device due, then the rest.
 
     python3 diagrams/core-save.py          # images/core-save.png
 Brief: core-save.brief.md
@@ -39,12 +39,12 @@ SW, SH = 112, 58
 
 def build():
     f = figure.Fig(W, 640, 'SAVING, ONE AT A TIME',
-                   'core_db_sync lends the store one save; once it is answered, the next thing due goes')
+                   'core_db_sync submits one save job; once the store answers it, the next changed row goes')
     top = f.top + 30
     n = len(SLOTS)
     gap = (W - 2 * MX - n * SW) / float(n - 1)
     xs = [MX + i * (SW + gap) for i in range(n)]
-    f.group(MX, top - 14, W - 2 * MX, 'the devices', 'in slot order, each marked due by the events about it')
+    f.group(MX, top - 14, W - 2 * MX, 'the devices', 'in slot order, each marked changed by the events about it')
 
     def due(i, rows, items, lit=False):
         x, y = xs[i], top + 4
@@ -66,7 +66,7 @@ def build():
     # the save, the store, the answer
     ly0 = top + SH + 66
     lx, lw = MX + 200, 300
-    f.block(lx, ly0, lw, 56, 'the save', "one device's rows, up to %d items, lent" % itemsPerSave(), 'amb')
+    f.block(lx, ly0, lw, 56, 'the save', "one device's rows, up to %d items, with the store" % itemsPerSave(), 'amb')
     stx = lx + lw + 160
     stw = W - MX - stx
     f.block(stx, ly0, stw, 56, 'store', 'runs it on its thread', 'tag')
@@ -78,17 +78,17 @@ def build():
     f.text(lx + lw + 10, ly0 + 58, 'STORE_M_JOB_DONE', 'f-msg')
     pick = [(xs[0] + SW / 2.0, top + SH + 5), (xs[0] + SW / 2.0, ly0 + 28), (lx - 2, ly0 + 28)]
     f.arrow(pick)
-    f.text(xs[0] + SW / 2.0 + S2, top + SH + 30, 'the first due', 'f-sub')
+    f.text(xs[0] + SW / 2.0 + S2, top + SH + 30, 'the first changed', 'f-sub')
 
     # once no device is due: the other rows, one a save
     ry = ly0 + 56 + 58
-    f.group(MX, ry - 14, W - 2 * MX, 'then the other rows', 'one a save, once no device is due, in this order')
+    f.group(MX, ry - 14, W - 2 * MX, 'then the other rows', 'one a save job, once no device is changed, in this order')
     rn = len(ROWS)
     rw = (W - 2 * MX - (rn - 1) * 8) / float(rn)
     rxs = [MX + i * (rw + 8) for i in range(rn)]
     for x, name in zip(rxs, ROWS):
         f.block(x, ry + 2, rw, 34, name, None, 'blk', center=True)
-    f.text(MX, ry + 62, 'At the stop every item is due, a state item\'s delay waived; the stop is reported once the '
+    f.text(MX, ry + 62, 'At the stop every item is marked changed and a state item\'s store delay is skipped; the stop is reported once the '
            'last save is answered.', 'f-sub')
 
     m = motion.Motion(f, 'core-save', period=12)
@@ -119,7 +119,7 @@ def build():
     m.travel(lend, t + 0.3, t + 0.7)
     m.travel(back, t + 1.1, t + 1.5)
 
-    lg = f.legend(ry + 96, [('pass', 'due: its rows, its items'), ('amb', 'the save, lent until answered'),
+    lg = f.legend(ry + 96, [('pass', 'changed: its row, its items'), ('amb', 'the save job, with the store until answered'),
                             ('back', 'its answer')])
     m.end()
     f.h = lg + S4

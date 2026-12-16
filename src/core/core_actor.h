@@ -11,10 +11,10 @@
 #ifndef CORE_ACTOR_H
 #define CORE_ACTOR_H
 
-/* The core actor: the model, the device layer and the behaviours on the core queue beside the
-   supervisor, a component of it, and network 0's client: the network's messages come in, its
-   requests go out to it. One timer on the timer actor is armed for the next deadline of them all.
-   What the model learns of a device is logged; no key is ever among it. One per process. */
+/* The core actor, one per process, on the core queue as a component of the supervisor. It owns
+   the model, the device layer, zcl_server, group, schedule, rule and alarm; it hands them network
+   0's messages and the time, and sends their requests to network 0. It arms one timer on the timer
+   actor for the earliest of their deadlines. It logs what it learns of devices, never a key. */
 
 #include "actor/plugin.h"
 #include "dc_status.h"
@@ -38,16 +38,16 @@ const Model *CoreActor_Model(void);
 const Devices *CoreActor_Devices(void);
 const Groups *CoreActor_Groups(void);
 
-/* deCONZ v2's alarm system 1 (alarm.h), likewise. */
+/* Alarm system 1 (alarm.h), likewise. */
 const AlarmSystem *CoreActor_Alarm(void);
 
 /* What api_write's writes read and the sink of the core's calls they act through, the REST API's
    and a rule's or a schedule's alike; made once at the start. */
 const ApiWriteInputs *CoreActor_ActionInputs(void);
 
-/* On the core queue, after another actor's write, the REST API's: the timer armed for the
-   earliest deadline, and what is due given to the store, as after each of the core's own
-   messages, a rule's or a schedule's write among them. */
+/* On the core queue, after another actor wrote through the sink (the REST API's actor): arms the
+   timer for the earliest deadline and submits the next changed row to the store. The core does the
+   same after each of its own messages, which covers a rule's or a schedule's write. */
 void CoreActor_Settle(void);
 
 /* On the core queue, for the REST API's /devices: Device_RequestCommands and Device_Cancel on
@@ -86,20 +86,20 @@ void CoreActor_SetIdentity(DcStr modelId, DcStr swBuild);
    outliving the actor; set before the runtime runs. */
 void CoreActor_SetQuirks(const DdfQuirks *quirks);
 
-/* What the core tells the actor that watches it, on the core queue, each as it happens; each 0
-   for none. The pointers an event carries hold while it is told. */
+/* Callbacks called on the core queue as the events happen; 0 for none. An event's pointers are
+   valid only during the call. */
 typedef struct CoreActorWatchers
 {
     void (*device)(void *context, const DeviceEvent *event);
     void (*model)(void *context, const ModelEvent *event);
-    /* the APS indications received and the requests sent, only while CoreActor_WantAps holds */
+    /* APS indications received and requests sent, only while CoreActor_WantAps(1) */
     void (*aps)(void *context, const CoreAps *aps);
-    /* the alarm system's parts changed, ALARM_PART_* */
+    /* parts: ALARM_PART_* bits of what changed */
     void (*alarm)(void *context, uint8_t parts);
     void *context;
 } CoreActorWatchers;
 
-/* One watcher; set before the runtime runs. */
+/* Sets the one set of callbacks; called before the runtime runs. */
 void CoreActor_Watch(const CoreActorWatchers *watchers);
 
 /* APS events wanted or not, from the core queue; their confirms awaited forgotten when not. */

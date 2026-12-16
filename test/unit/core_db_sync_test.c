@@ -8,9 +8,8 @@
  *
  */
 
-/* src/core/core_db_sync: what the core writes to zll.db and deletes from it, turned with a store of
-   the suite's that takes or refuses each job, answered by hand. The store job itself runs in
-   integration.core_actor and integration.rest_actor. */
+/* src/core/core_db_sync, with a stand-in for the store that accepts or refuses each job and is
+   answered by hand. The jobs' SQL runs in integration.core_actor and integration.rest_actor. */
 
 #include "harness.h"
 #include "harness_atoms.h"
@@ -30,9 +29,9 @@ static struct
     Schedules schedules;
     AlarmSystem alarm;
     CoreDbSync sync;
-    int isRefusing;                 /* the store takes no job */
+    int isRefusing;                 /* testSubmit returns DC_ERR_NO_SPACE */
     uint32_t submits;
-    uint16_t tags[TEST_JOBS_MAX];   /* each job's tag, in turn */
+    uint16_t tags[TEST_JOBS_MAX];   /* each job's tag, in submit order */
 } s_test;
 
 static void testNoModelEvent(void *context, const ModelEvent *event)
@@ -131,6 +130,14 @@ static void testInit(void)
     CoreDbSync_Init(&s_test.sync, &calls, &sources);
 }
 
+/* CoreDbSync_Load accepted and answered DC_OK with an empty loaded; submits reset to 0 */
+static void testLoaded(void)
+{
+    (void)CoreDbSync_Load(&s_test.sync);
+    (void)CoreDbSync_OnJobDone(&s_test.sync, CORE_DB_SYNC_TAG_LOAD, DC_OK);
+    s_test.submits = 0;
+}
+
 /* a device as zll.db holds one interviewed: its descriptors and names */
 static const ModelDevice *testRestored(uint64_t ieee)
 {
@@ -159,13 +166,14 @@ static void testGroup(uint16_t address)
     (void)ModelGroups_Add(&s_test.model.groups, &group);
 }
 
-/* the lent row's kind once the store answers the save at hand */
+/* Calls CoreDbSync_Next, answers the submitted save DC_OK and returns its kind; CORE_DB_ROW_NONE
+   when none was submitted. */
 static CoreDbRowKind testNextAnswered(void)
 {
     CoreDbRowKind kind;
 
     (void)CoreDbSync_Next(&s_test.sync);
-    kind = s_test.sync.lent.kind;
+    kind = s_test.sync.saveRow.kind;
 
     if (s_test.sync.isSaving)
         (void)CoreDbSync_OnJobDone(&s_test.sync, CORE_DB_SYNC_TAG_SAVE, DC_OK);
@@ -179,12 +187,106 @@ static void testNothingBeforeTheLoad(void)
 {
     testInit();
     testGroup(0x0005);
-    CoreDbSync_GroupDue(&s_test.sync, 0x0005);
-    CHECK(CoreDbSync_Next(&s_test.sync) == DC_OK && s_test.submits == 0, "no row is written before the load is taken");
-    CoreDbSync_Start(&s_test.sync);
+    CoreDbSync_GroupChanged(&s_test.sync, 0x0005);
+    CHECK(CoreDbSync_Next(&s_test.sync) == DC_OK && s_test.submits == 0,
+          "before CoreDbSync_Load, a changed group submits no job");
+    testLoaded();
     CHECK(CoreDbSync_Next(&s_test.sync) == DC_OK && s_test.submits == 1 &&
-              s_test.sync.lent.kind == CORE_DB_ROW_GROUP,
-          "once it is, the row due is lent");
+              s_test.sync.saveRow.kind == CORE_DB_ROW_GROUP,
+          "after the load, the group's row is submitted");
+}
+
+static void testLoadRefused(void)
+{
+    CoreDbAlarmRestored alarm;
+
+    testInit();
+    s_test.isRefusing = 1;
+    CHECK(CoreDbSync_Load(&s_test.sync) == DC_ERR_NO_SPACE, "the store refuses the load job");
+    s_test.isRefusing = 0;
+    testGroup(0x0005);
+    CoreDbSync_GroupChanged(&s_test.sync, 0x0005);
+    (void)CoreDbSync_Next(&s_test.sync);
+    CHECK(s_test.submits == 0, "then a changed group submits no save in this run");
+    CHECK(CoreDbSync_Restore(&s_test.sync, 1000, &alarm) == 0 && alarm.start == ALARM_START_NO_DB &&
+              s_test.alarm.isStarted,
+          "the restore only starts the alarm system, as ALARM_START_NO_DB");
+}
+
+static void testLoadEmpty(void)
+{
+    CoreDbAlarmRestored alarm;
+
+    testInit();
+    CHECK(CoreDbSync_Load(&s_test.sync) == DC_OK && s_test.submits == 1 && s_test.tags[0] == CORE_DB_SYNC_TAG_LOAD,
+          "CoreDbSync_Load submits one job with CORE_DB_SYNC_TAG_LOAD");
+    CHECK(CoreDbSync_OnJobDone(&s_test.sync, CORE_DB_SYNC_TAG_LOAD, DC_OK) == CORE_DB_SYNC_LOADED,
+          "its DC_OK answer gives CORE_DB_SYNC_LOADED");
+    CHECK(CoreDbSync_OnJobDone(&s_test.sync, CORE_DB_SYNC_TAG_LOAD, DC_OK) == CORE_DB_SYNC_NOTHING,
+          "a second answer to the load gives CORE_DB_SYNC_NOTHING");
+    CHECK(CoreDbSync_Restore(&s_test.sync, 1000, &alarm) == 1 && alarm.start == ALARM_START_NEW &&
+              alarm.unrestored == 0,
+          "an empty load starts the alarm system as ALARM_START_NEW");
+}
+
+static void testLoadFailed(void)
+{
+    CoreDbAlarmRestored alarm;
+
+    testInit();
+    (void)CoreDbSync_Load(&s_test.sync);
+    CHECK(CoreDbSync_OnJobDone(&s_test.sync, CORE_DB_SYNC_TAG_LOAD, DC_ERR_IO) == CORE_DB_SYNC_LOAD_FAILED,
+          "an answer of DC_ERR_IO gives CORE_DB_SYNC_LOAD_FAILED");
+    CHECK(CoreDbSync_Restore(&s_test.sync, 1000, &alarm) == 0 && alarm.start == ALARM_START_NO_DB,
+          "the restore only starts the alarm system, as ALARM_START_NO_DB");
+    testGroup(0x0005);
+    CoreDbSync_GroupChanged(&s_test.sync, 0x0005);
+    s_test.submits = 0;
+    (void)CoreDbSync_Next(&s_test.sync);
+    CHECK(s_test.submits == 1, "rows are still saved in this run, the store having accepted the load");
+}
+
+/* the load answered DC_OK with a group, an alarm item and an interviewed device in loaded */
+static int testRestoreLoaded(uint32_t dropped, CoreDbAlarmRestored *alarm)
+{
+    ModelDbLoaded *loaded = &s_test.sync.loaded;
+    ModelDbDevice *kept = &loaded->devices[0];
+
+    testInit();
+    (void)CoreDbSync_Load(&s_test.sync);
+    loaded->groupCount = 1;
+    loaded->groups[0].address = 0x0007;
+    (void)DC_TEXT_SET(loaded->groups[0].name, DC_STR("Bath"));
+    loaded->alarm.itemCount = 1;
+    Dc_memcpy(loaded->alarm.items[0].suffix, "attr/name", 10);
+    Dc_memcpy(loaded->alarm.items[0].value, "Home", 4);
+    loaded->alarm.items[0].valueLength = 4;
+    loaded->count = 1;
+    kept->ieee = TEST_PLUG;
+    kept->networkAddress = 0x1234;
+    kept->hasNodeDesc = 1;
+    kept->simpleCount = 1;
+    kept->simple[0].endpoint = 1;
+    kept->simple[0].profileId = 0x0104;
+    (void)DC_TEXT_SET(kept->manufacturer, DC_STR("LEDVANCE"));
+    (void)DC_TEXT_SET(kept->model, DC_STR("PLUG"));
+    loaded->dropped = dropped;
+    (void)CoreDbSync_OnJobDone(&s_test.sync, CORE_DB_SYNC_TAG_LOAD, DC_OK);
+    return CoreDbSync_Restore(&s_test.sync, 1000, alarm);
+}
+
+static void testRestore(void)
+{
+    CoreDbAlarmRestored alarm;
+
+    CHECK(testRestoreLoaded(0, &alarm) == 1 && ModelGroups_ByAddress(&s_test.model.groups, 0x0007),
+          "a loaded group is in the model's groups");
+    CHECK(alarm.start == ALARM_START_FROM_DB && alarm.unrestored == 0,
+          "an alarm item row starts it ALARM_START_FROM_DB");
+    CHECK(Model_DeviceOf(&s_test.model, TEST_PLUG) && s_test.devices.isNodesListed,
+          "the loaded device is in the model, and the node list is taken as complete");
+    (void)testRestoreLoaded(1, &alarm);
+    CHECK(!s_test.devices.isNodesListed, "not complete when ModelDb_Read dropped a device row");
 }
 
 static void testOneAtATimeInOrder(void)
@@ -192,94 +294,95 @@ static void testOneAtATimeInOrder(void)
     const ModelDevice *plug;
 
     testInit();
-    CoreDbSync_Start(&s_test.sync);
+    testLoaded();
     plug = testRestored(TEST_PLUG);
     testGroup(0x0005);
-    CoreDbSync_GroupDue(&s_test.sync, 0x0005);
-    CoreDbSync_CoordinatorPinDue(&s_test.sync, TEST_COORDINATOR);
+    CoreDbSync_GroupChanged(&s_test.sync, 0x0005);
+    CoreDbSync_CoordinatorPinChanged(&s_test.sync, TEST_COORDINATOR);
     (void)CoreDbSync_DeleteSensor(&s_test.sync, 12);
-    CoreDbSync_DeviceDue(&s_test.sync, plug);
+    CoreDbSync_DeviceChanged(&s_test.sync, plug);
     (void)CoreDbSync_Next(&s_test.sync);
-    CHECK(s_test.submits == 1 && s_test.sync.lent.kind == CORE_DB_ROW_DEVICE && s_test.sync.lent.as.device.hasDevice &&
-              s_test.sync.lent.as.device.device.ieee == TEST_PLUG,
-          "the device's row first");
+    CHECK(s_test.submits == 1 && s_test.sync.saveRow.kind == CORE_DB_ROW_DEVICE &&
+              s_test.sync.saveRow.as.device.hasDevice && s_test.sync.saveRow.as.device.device.ieee == TEST_PLUG,
+          "the changed device's row is submitted before the group, pin and sensor delete");
     (void)CoreDbSync_Next(&s_test.sync);
-    CHECK(s_test.submits == 1, "none other while it is with the store");
+    CHECK(s_test.submits == 1, "no second job while the first is with the store");
     (void)CoreDbSync_OnJobDone(&s_test.sync, CORE_DB_SYNC_TAG_SAVE, DC_OK);
     CHECK(testNextAnswered() == CORE_DB_ROW_GROUP && testNextAnswered() == CORE_DB_ROW_COORDINATOR_PIN &&
               testNextAnswered() == CORE_DB_ROW_SENSOR_DELETE && testNextAnswered() == CORE_DB_ROW_NONE,
-          "then the group's, the coordinator's place and the sensor's delete, each once");
-    CHECK(s_test.sync.stats.saves == 4 && s_test.sync.sensorDeleteCount == 0, "each save counted, the delete taken");
+          "then the group, the coordinator's pin and the sensor delete, one job each");
+    CHECK(s_test.sync.stats.saves == 4 && s_test.sync.sensorDeleteCount == 0,
+          "stats.saves counts 4; the sensor delete left the queue");
 }
 
-static void testRefusedStaysDue(void)
+static void testRefusedStaysMarked(void)
 {
     testInit();
-    CoreDbSync_Start(&s_test.sync);
+    testLoaded();
     (void)CoreDbSync_DeleteSensor(&s_test.sync, 12);
     (void)CoreDbSync_DeleteSensor(&s_test.sync, 13);
     s_test.isRefusing = 1;
     CHECK(CoreDbSync_Next(&s_test.sync) == DC_ERR_NO_SPACE && !s_test.sync.isSaving &&
               s_test.sync.sensorDeleteCount == 2,
-          "a row the store refuses stays due, its refusal answered");
+          "a refused job returns DC_ERR_NO_SPACE and keeps both sensor deletes queued");
     s_test.isRefusing = 0;
     (void)CoreDbSync_Next(&s_test.sync);
-    CHECK(s_test.sync.lent.kind == CORE_DB_ROW_SENSOR_DELETE && s_test.sync.lent.as.sensorId == 12,
-          "taken at the next turn, the deletes still in turn");
+    CHECK(s_test.sync.saveRow.kind == CORE_DB_ROW_SENSOR_DELETE && s_test.sync.saveRow.as.sensorId == 12,
+          "the next call submits the oldest delete, sensor 12");
 }
 
-static void testDeviceRowsItsOwn(void)
+static void testDeviceRowClearsItems(void)
 {
     const ModelDevice *lamp;
 
     testInit();
-    CoreDbSync_Start(&s_test.sync);
+    testLoaded();
     lamp = testRestored(TEST_LAMP);
 
-    /* as a save of another device's items before it left them */
-    s_test.sync.lent.as.device.items.count = 2;
-    s_test.sync.lent.as.device.items.ownCount = 3;
-    CoreDbSync_DeviceDue(&s_test.sync, lamp);
+    /* saveRow still holds a previous device save's item counts */
+    s_test.sync.saveRow.as.device.items.count = 2;
+    s_test.sync.saveRow.as.device.items.ownCount = 3;
+    CoreDbSync_DeviceChanged(&s_test.sync, lamp);
     (void)CoreDbSync_Next(&s_test.sync);
-    CHECK(s_test.sync.lent.kind == CORE_DB_ROW_DEVICE && s_test.sync.lent.as.device.items.count == 0 &&
-              s_test.sync.lent.as.device.items.ownCount == 0,
-          "a device due for its row alone lends no item row of the device saved before it");
+    CHECK(s_test.sync.saveRow.kind == CORE_DB_ROW_DEVICE && s_test.sync.saveRow.as.device.items.count == 0 &&
+              s_test.sync.saveRow.as.device.items.ownCount == 0,
+          "a device changed only in its row has items.count and ownCount 0, not the previous save's");
 }
 
-static void testDeletesInTurn(void)
+static void testDeleteQueues(void)
 {
     const ModelDevice *plug;
     const ModelDevice *lamp;
     uint32_t i;
 
     testInit();
-    CoreDbSync_Start(&s_test.sync);
+    testLoaded();
     plug = testRestored(TEST_PLUG);
     lamp = testRestored(TEST_LAMP);
-    CoreDbSync_DeviceDue(&s_test.sync, plug);
+    CoreDbSync_DeviceChanged(&s_test.sync, plug);
     CHECK(CoreDbSync_DeleteDevice(&s_test.sync, plug) == DC_OK && CoreDbSync_DeleteDevice(&s_test.sync, lamp) == DC_OK,
-          "two devices deleted");
+          "two device deletes queued");
     (void)CoreDbSync_Next(&s_test.sync);
     CHECK(s_test.submits == 1 && s_test.tags[0] == CORE_DB_SYNC_TAG_DEVICE_DELETE && !s_test.sync.isSaving,
-          "the first's rows deleted, the deleted device not written again");
+          "the first delete is submitted; the deleted device's own change is not saved");
     CHECK(CoreDbSync_OnJobDone(&s_test.sync, CORE_DB_SYNC_TAG_DEVICE_DELETE, DC_ERR_IO) == CORE_DB_SYNC_DELETE_FAILED &&
               s_test.submits == 2 && s_test.sync.deviceDeleteCount == 1 && s_test.sync.deviceDeletes[0] == TEST_LAMP,
-          "a failed delete told, and the next one's asked at once");
+          "a failed delete gives CORE_DB_SYNC_DELETE_FAILED and submits the next delete at once");
 
     for (i = 0; i < CORE_DB_SYNC_DELETES_MAX; i++)
         (void)CoreDbSync_DeleteSensor(&s_test.sync, (uint16_t)(20 + i));
 
     CHECK(!CoreDbSync_CanDeleteSensor(&s_test.sync) && CoreDbSync_DeleteSensor(&s_test.sync, 40) == DC_ERR_NO_SPACE,
-          "a full queue of sensors' deletes refuses one more");
+          "a full sensorDeletes refuses another with DC_ERR_NO_SPACE");
 
     for (i = 0; i < CORE_DB_SYNC_DELETES_MAX - 1; i++)
         (void)CoreDbSync_DeleteDevice(&s_test.sync, plug);
 
     CHECK(!CoreDbSync_CanDeleteDevice(&s_test.sync) && CoreDbSync_DeleteDevice(&s_test.sync, plug) == DC_ERR_NO_SPACE,
-          "and of devices'");
+          "a full deviceDeletes refuses another with DC_ERR_NO_SPACE");
 }
 
-static void testDueMarks(void)
+static void testChangeMarks(void)
 {
     const ModelDevice *plug;
     ModelEvent event;
@@ -293,22 +396,24 @@ static void testDueMarks(void)
     event.device = plug;
     event.type = MODEL_EVENT_ITEM_SET;
     CoreDbSync_OnModelEvent(&s_test.sync, &event);
-    CHECK(s_test.sync.isItemsDue[index] && !s_test.sync.isDeviceDue[index], "an item set makes its items due");
+    CHECK(s_test.sync.isItemsChanged[index] && !s_test.sync.isDeviceChanged[index],
+          "MODEL_EVENT_ITEM_SET marks the device's items, not its row");
     event.type = MODEL_EVENT_ADDRESS;
     CoreDbSync_OnModelEvent(&s_test.sync, &event);
-    CHECK(s_test.sync.isDeviceDue[index], "a new address its devices row");
-    Dc_memset(&s_test.sync.isDeviceDue, 0, sizeof(s_test.sync.isDeviceDue));
-    Dc_memset(&s_test.sync.isItemsDue, 0, sizeof(s_test.sync.isItemsDue));
+    CHECK(s_test.sync.isDeviceChanged[index], "MODEL_EVENT_ADDRESS marks its row");
+    Dc_memset(&s_test.sync.isDeviceChanged, 0, sizeof(s_test.sync.isDeviceChanged));
+    Dc_memset(&s_test.sync.isItemsChanged, 0, sizeof(s_test.sync.isItemsChanged));
     event.type = MODEL_EVENT_DELETED;
     CoreDbSync_OnModelEvent(&s_test.sync, &event);
     Dc_memset(&told, 0, sizeof(told));
     told.device = plug;
     told.type = DEVICE_EVENT_HEARD;
     CoreDbSync_OnDeviceEvent(&s_test.sync, &told);
-    CHECK(!s_test.sync.isDeviceDue[index] && !s_test.sync.isItemsDue[index], "its delete, or its being heard, nothing");
+    CHECK(!s_test.sync.isDeviceChanged[index] && !s_test.sync.isItemsChanged[index],
+          "MODEL_EVENT_DELETED and DEVICE_EVENT_HEARD mark nothing");
     told.type = DEVICE_EVENT_INTERVIEWED;
     CoreDbSync_OnDeviceEvent(&s_test.sync, &told);
-    CHECK(s_test.sync.isDeviceDue[index], "its interview's end its devices row");
+    CHECK(s_test.sync.isDeviceChanged[index], "DEVICE_EVENT_INTERVIEWED marks its row");
 }
 
 static void testRefusedDevice(void)
@@ -317,14 +422,14 @@ static void testRefusedDevice(void)
     uint32_t index;
 
     testInit();
-    CoreDbSync_Start(&s_test.sync);
+    testLoaded();
     plug = testRestored(TEST_PLUG);
     index = (uint32_t)(plug - s_test.model.devices);
-    CoreDbSync_DeviceDue(&s_test.sync, plug);
+    CoreDbSync_DeviceChanged(&s_test.sync, plug);
     s_test.isRefusing = 1;
-    CHECK(CoreDbSync_Next(&s_test.sync) == DC_ERR_NO_SPACE && s_test.sync.isDeviceDue[index] &&
-              s_test.sync.isItemsDue[index],
-          "a device's save the store refuses leaves its row due, and its items");
+    CHECK(CoreDbSync_Next(&s_test.sync) == DC_ERR_NO_SPACE && s_test.sync.isDeviceChanged[index] &&
+              s_test.sync.isItemsChanged[index],
+          "a refused device job keeps its row and its items marked");
 }
 
 static void testOtherRows(void)
@@ -335,7 +440,7 @@ static void testOtherRows(void)
     ModelScene *scene;
 
     testInit();
-    CoreDbSync_Start(&s_test.sync);
+    testLoaded();
     (void)Schedules_Make(&s_test.schedules, DcStr_Bounded(body, 200), 1000, &fault);
     Alarm_Start(&s_test.alarm, ALARM_START_NEW, 1000);
     scene = ModelScenes_Add(&s_test.model.scenes, 0x0005, 1);
@@ -344,40 +449,44 @@ static void testOtherRows(void)
         scene->isSaveDue = 1;
 
     CHECK(testNextAnswered() == CORE_DB_ROW_SCHEDULE && testNextAnswered() == CORE_DB_ROW_ALARM,
-          "a schedule's row before the alarm system's");
+          "a schedule's row is submitted before the alarm system's rows");
 
     while (testNextAnswered() == CORE_DB_ROW_ALARM)
         continue;
 
-    CHECK(s_test.sync.lent.kind == CORE_DB_ROW_SCENE && scene && !scene->isSaveDue &&
+    CHECK(s_test.sync.saveRow.kind == CORE_DB_ROW_SCENE && scene && !scene->isSaveDue &&
               !s_test.schedules.entries[0].isSaveDue,
-          "each of its rows, then the scene's, each no longer due with its owner once taken");
+          "then the scene's; the schedule and the scene are no longer marked isSaveDue");
 }
 
 static void testFlush(void)
 {
     testInit();
-    CoreDbSync_Start(&s_test.sync);
+    testLoaded();
     testGroup(0x0005);
-    CoreDbSync_GroupDue(&s_test.sync, 0x0005);
+    CoreDbSync_GroupChanged(&s_test.sync, 0x0005);
     CoreDbSync_Flush(&s_test.sync);
     (void)CoreDbSync_Next(&s_test.sync);
-    CHECK(!CoreDbSync_IsFlushed(&s_test.sync), "stopping, not flushed while a save is with the store");
+    CHECK(!CoreDbSync_IsFlushed(&s_test.sync), "after CoreDbSync_Flush, not flushed while a job is with the store");
     CHECK(CoreDbSync_OnJobDone(&s_test.sync, CORE_DB_SYNC_TAG_SAVE, DC_ERR_IO) == CORE_DB_SYNC_SAVE_FAILED &&
               s_test.sync.stats.savesFailed == 1 && CoreDbSync_IsFlushed(&s_test.sync),
-          "flushed once it is answered, a failed save told and counted");
+          "its failed answer gives CORE_DB_SYNC_SAVE_FAILED, counts stats.savesFailed and ends the flush");
 }
 
 int main(void)
 {
     testNothingBeforeTheLoad();
+    testLoadRefused();
+    testLoadEmpty();
+    testLoadFailed();
+    testRestore();
     testOneAtATimeInOrder();
-    testRefusedStaysDue();
+    testRefusedStaysMarked();
     testRefusedDevice();
-    testDueMarks();
+    testChangeMarks();
     testOtherRows();
-    testDeviceRowsItsOwn();
-    testDeletesInTurn();
+    testDeviceRowClearsItems();
+    testDeleteQueues();
     testFlush();
     return Harness_Finish("unit.core_db_sync");
 }

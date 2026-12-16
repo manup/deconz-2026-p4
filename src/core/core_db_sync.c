@@ -10,8 +10,11 @@
 
 #include "core_db_sync.h"
 #include "dc_mem.h"
+#include "model_uid.h"
 
 DC_STATIC_ASSERT(core_db_sync_schedule_text, SCHEDULE_TEXT_MAX <= MODEL_RESOURCELINK_TEXT_MAX);
+DC_STATIC_ASSERT(core_db_sync_alarm_hash, ALARM_HASH_MAX < MODEL_DB_ALARM_CODE_MAX);
+DC_STATIC_ASSERT(core_db_sync_alarm_uniqueid, ALARM_UNIQUEID_MAX < MODEL_DB_ALARM_UNIQUEID_MAX);
 
 static DcStatus coreDbSyncWriteDevice(SqlDb *db, const CoreDbDeviceRows *rows)
 {
@@ -62,6 +65,11 @@ static DcStatus coreDbSyncSaveJob(SqlDb *db, void *context)
     return DC_ERR_INVALID;
 }
 
+static DcStatus coreDbSyncLoadJob(SqlDb *db, void *context)
+{
+    return ModelDb_Read(db, (ModelDbLoaded *)context);
+}
+
 static DcStatus coreDbSyncDeviceDeleteJob(SqlDb *db, void *context)
 {
     return ModelDb_Delete(db, *(const uint64_t *)context);
@@ -72,15 +80,151 @@ void CoreDbSync_Init(CoreDbSync *sync, const CoreDbSyncCalls *calls, const CoreD
     Dc_memset(sync, 0, sizeof(*sync));
     sync->calls = *calls;
     sync->sources = *sources;
+    sync->loadJob.run = coreDbSyncLoadJob;
+    sync->loadJob.context = &sync->loaded;
     sync->saveJob.run = coreDbSyncSaveJob;
-    sync->saveJob.context = &sync->lent;
+    sync->saveJob.context = &sync->saveRow;
     sync->deviceDeleteJob.run = coreDbSyncDeviceDeleteJob;
     sync->deviceDeleteJob.context = &sync->deviceDeletes[0];
 }
 
-void CoreDbSync_Start(CoreDbSync *sync)
+DcStatus CoreDbSync_Load(CoreDbSync *sync)
 {
-    sync->hasDb = 1;
+    DcStatus status = sync->calls.submit(sync->calls.context, CORE_DB_SYNC_TAG_LOAD, &sync->loadJob);
+
+    sync->isLoading = status == DC_OK;
+    sync->canWrite = sync->isLoading;
+    return status;
+}
+
+/* Restores the loaded rules rows; their owner column is not read. Rules_HoldIds reserves every
+   id of zll.db's rules table, also one whose row Rules_Restore refused. */
+static void coreDbSyncRestoreRules(CoreDbSync *sync)
+{
+    const ModelDbRules *loaded = &sync->loaded.rules;
+    const ModelDbRule *row;
+    uint32_t i;
+
+    Rules_HoldIds(sync->sources.rules, &loaded->held);
+
+    for (i = 0; i < loaded->count; i++)
+    {
+        row = &loaded->rows[i];
+        (void)Rules_Restore(sync->sources.rules, row->id, DcStr_Bounded(row->name, sizeof(row->name)),
+                            DcStr_Bounded(row->created, sizeof(row->created)),
+                            DcStr_Bounded(row->status, sizeof(row->status)), row->periodicMs, row->timesTriggered,
+                            DcStr_Make(loaded->pool + row->conditionsAt, row->conditionsLength),
+                            DcStr_Make(loaded->pool + row->actionsAt, row->actionsLength));
+    }
+}
+
+/* Restores the loaded schedules rows, their next times reckoned from the model's wall clock.
+   Schedules_HoldIds reserves every id of zll.db's schedules table. */
+static void coreDbSyncRestoreSchedules(CoreDbSync *sync)
+{
+    const ModelDbSchedules *loaded = &sync->loaded.schedules;
+    int64_t nowS = (int64_t)(sync->sources.model->wallMs / 1000u);
+    uint32_t i;
+
+    Schedules_HoldIds(sync->sources.schedules, &loaded->held);
+
+    for (i = 0; i < loaded->count; i++)
+        (void)Schedules_Restore(sync->sources.schedules, loaded->ids[i],
+                                DcStr_Make(loaded->pool + loaded->at[i], loaded->length[i]), nowS);
+}
+
+/* Restores the loaded resourcelinks rows. ModelResourceLinks_HoldIds reserves every id of
+   zll.db's resourcelinks table. */
+static void coreDbSyncRestoreResourceLinks(CoreDbSync *sync)
+{
+    const ModelDbResourceLinks *loaded = &sync->loaded.resourceLinks;
+    ModelResourceLinks *links = &sync->sources.model->resourceLinks;
+    uint32_t i;
+
+    ModelResourceLinks_HoldIds(links, &loaded->held);
+
+    for (i = 0; i < loaded->count; i++)
+        (void)ModelResourceLinks_Restore(links, loaded->ids[i],
+                                         DcStr_Make(loaded->pool + loaded->at[i], loaded->length[i]));
+}
+
+/* Restores alarm system 1 from its loaded rows and starts it: ALARM_START_FROM_DB with rows,
+   ALARM_START_NEW when zll.db has none, ALARM_START_NO_DB without a successful load (then its rows
+   are never written). loaded.alarm.code is zeroed in every case. */
+static void coreDbSyncRestoreAlarm(CoreDbSync *sync, uint32_t nowMs, CoreDbAlarmRestored *out)
+{
+    AlarmSystem *alarm = sync->sources.alarm;
+    ModelDbAlarm *loaded = &sync->loaded.alarm;
+    int isLoaded = sync->isLoaded;
+    DcStr uniqueId;
+    uint64_t ieee;
+    uint32_t i;
+
+    out->start = ALARM_START_NO_DB;
+    out->unrestored = loaded->dropped;
+
+    for (i = 0; isLoaded && i < loaded->itemCount; i++)
+        (void)Alarm_RestoreItem(alarm, DcStr_Bounded(loaded->items[i].suffix, sizeof(loaded->items[i].suffix)),
+                                DcStr_Make(loaded->items[i].value, loaded->items[i].valueLength));
+
+    for (i = 0; isLoaded && i < loaded->deviceCount; i++)
+    {
+        uniqueId = DcStr_Bounded(loaded->devices[i].uniqueId, sizeof(loaded->devices[i].uniqueId));
+
+        if (ModelUid_DeviceOf(uniqueId, &ieee) == DC_OK)
+            (void)Alarm_RestoreDevice(alarm, uniqueId, ieee, loaded->devices[i].flags);
+        else
+            out->unrestored++;
+    }
+
+    if (isLoaded && loaded->codeLength > 0 && !Alarm_RestoreCode(alarm, DcStr_Make(loaded->code, loaded->codeLength)))
+        out->unrestored++;
+
+    Dc_memset(loaded->code, 0, sizeof(loaded->code));
+
+    if (isLoaded && loaded->itemCount > 0)
+        out->start = ALARM_START_FROM_DB;
+    else if (isLoaded)
+        out->start = ALARM_START_NEW;
+
+    Alarm_Start(alarm, out->start, nowMs);
+    out->unrestored += alarm->stats.unreadable;
+}
+
+int CoreDbSync_Restore(CoreDbSync *sync, uint32_t nowMs, CoreDbAlarmRestored *alarm)
+{
+    Model *model = sync->sources.model;
+    const ModelDbLoaded *loaded = &sync->loaded;
+
+    if (!sync->isLoaded)
+    {
+        coreDbSyncRestoreAlarm(sync, nowMs, alarm);
+        return 0;
+    }
+
+    Model_RestoreGroups(model, loaded->groups, loaded->groupCount);
+    model->scenes = loaded->scenes;
+    coreDbSyncRestoreSchedules(sync);
+    coreDbSyncRestoreResourceLinks(sync);
+    coreDbSyncRestoreRules(sync);
+    coreDbSyncRestoreAlarm(sync, nowMs, alarm);
+    model->groups.allAddress = loaded->allGroup;
+    model->dbBridgeId = loaded->bridgeId;
+    model->pinnedCoordinator = loaded->pinnedCoordinator;
+    model->coordinatorPinX = loaded->coordinatorPinX;
+    model->coordinatorPinY = loaded->coordinatorPinY;
+    Dc_memcpy(model->dbUuid, loaded->uuid, sizeof(model->dbUuid));
+    Model_RestoreRestIds(model, &loaded->lights, &loaded->sensors);
+    Model_RestoreVirtuals(model, loaded->virtuals, loaded->virtualCount);
+    Device_Restore(sync->sources.devices, loaded->devices, loaded->count, nowMs);
+    Device_RestoreNodes(sync->sources.devices, loaded->nodes, loaded->nodeCount);
+
+    /* With isNodesListed, Device_UnknownMask takes a bind target absent from the model for one
+       the network does not know: set only when ModelDb_Read dropped no device or node row. */
+    if (loaded->dropped == 0 && loaded->unreadable == 0 && loaded->nodesDropped == 0)
+        Device_KnowAllNodes(sync->sources.devices);
+
+    return 1;
 }
 
 static uint32_t coreDbSyncIndexOf(const CoreDbSync *sync, const ModelDevice *device)
@@ -93,34 +237,34 @@ void CoreDbSync_OnModelEvent(CoreDbSync *sync, const ModelEvent *event)
     const Model *model = sync->sources.model;
     uint32_t index;
 
-    /* a deleted device's rows are being deleted; a light's or a sensor's new name is its nodes or
-       sensors row's, which the device's row writes */
+    /* a deleted device's rows are deleted, not written; a light's or a sensor's new name is in its
+       nodes or sensors row, which ModelDb_Write writes with the devices row */
     if (!event->device || event->type == MODEL_EVENT_DELETED)
         return;
 
     index = coreDbSyncIndexOf(sync, event->device);
 
     if (event->type == MODEL_EVENT_ITEM_SET || event->type == MODEL_EVENT_ITEM_CHANGED)
-        sync->isItemsDue[index] = 1;
+        sync->isItemsChanged[index] = 1;
 
     if (event->type == MODEL_EVENT_RESOURCES || event->type == MODEL_EVENT_ADDRESS ||
         event->type == MODEL_EVENT_OTA_VERSION ||
         (event->type == MODEL_EVENT_ITEM_CHANGED && event->item && event->item->def->name == model->names.name))
-        sync->isDeviceDue[index] = 1;
+        sync->isDeviceChanged[index] = 1;
 }
 
 void CoreDbSync_OnDeviceEvent(CoreDbSync *sync, const DeviceEvent *event)
 {
     if (event->device && (event->type == DEVICE_EVENT_INTERVIEWED || event->type == DEVICE_EVENT_ANNOUNCED))
-        sync->isDeviceDue[coreDbSyncIndexOf(sync, event->device)] = 1;
+        sync->isDeviceChanged[coreDbSyncIndexOf(sync, event->device)] = 1;
 }
 
-void CoreDbSync_DeviceDue(CoreDbSync *sync, const ModelDevice *device)
+void CoreDbSync_DeviceChanged(CoreDbSync *sync, const ModelDevice *device)
 {
-    sync->isDeviceDue[coreDbSyncIndexOf(sync, device)] = 1;
+    sync->isDeviceChanged[coreDbSyncIndexOf(sync, device)] = 1;
 }
 
-void CoreDbSync_GroupDue(CoreDbSync *sync, uint16_t address)
+void CoreDbSync_GroupChanged(CoreDbSync *sync, uint16_t address)
 {
     const ModelGroups *groups = &sync->sources.model->groups;
     uint32_t i;
@@ -128,13 +272,13 @@ void CoreDbSync_GroupDue(CoreDbSync *sync, uint16_t address)
     for (i = 0; i < groups->count; i++)
     {
         if (groups->groups[i].address == address)
-            sync->isGroupDue[i] = 1;
+            sync->isGroupChanged[i] = 1;
     }
 }
 
-void CoreDbSync_CoordinatorPinDue(CoreDbSync *sync, uint64_t ieee)
+void CoreDbSync_CoordinatorPinChanged(CoreDbSync *sync, uint64_t ieee)
 {
-    sync->pinDueCoordinator = ieee;
+    sync->coordinatorPinChanged = ieee;
 }
 
 int CoreDbSync_CanDeleteSensor(const CoreDbSync *sync)
@@ -164,8 +308,8 @@ DcStatus CoreDbSync_DeleteDevice(CoreDbSync *sync, const ModelDevice *device)
     if (!CoreDbSync_CanDeleteDevice(sync))
         return DC_ERR_NO_SPACE;
 
-    sync->isDeviceDue[index] = 0;
-    sync->isItemsDue[index] = 0;
+    sync->isDeviceChanged[index] = 0;
+    sync->isItemsChanged[index] = 0;
     sync->deviceDeletes[sync->deviceDeleteCount] = device->ieee;
     sync->deviceDeleteCount++;
     return DC_OK;
@@ -184,38 +328,38 @@ static void coreDbSyncDeviceDeleteNext(CoreDbSync *sync)
     sync->isDeviceDeleting = coreDbSyncSubmit(sync, CORE_DB_SYNC_TAG_DEVICE_DELETE, &sync->deviceDeleteJob);
 }
 
-/* a device's row and its items due, 1 when one was found; its flags set again when the store
-   took none */
+/* Submits the first changed device's rows; 1 when a device was submitted or refused. On refusal
+   isDeviceChanged and isItemsChanged are set again and *refusal is DC_ERR_NO_SPACE. */
 static int coreDbSyncDevice(CoreDbSync *sync, DcStatus *refusal)
 {
     Model *model = sync->sources.model;
-    CoreDbDeviceRows *rows = &sync->lent.as.device;
+    CoreDbDeviceRows *rows = &sync->saveRow.as.device;
     ModelDevice *device;
     uint32_t i;
 
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
     {
-        if (!sync->isDeviceDue[i] && !sync->isItemsDue[i])
+        if (!sync->isDeviceChanged[i] && !sync->isItemsChanged[i])
             continue;
 
         device = &model->devices[i];
         Dc_memset(rows, 0, sizeof(*rows));
-        sync->lent.kind = CORE_DB_ROW_DEVICE;
-        rows->hasDevice = sync->isDeviceDue[i] && Device_ToDbDevice(sync->sources.devices, device, &rows->device);
+        sync->saveRow.kind = CORE_DB_ROW_DEVICE;
+        rows->hasDevice = sync->isDeviceChanged[i] && Device_ToDbDevice(sync->sources.devices, device, &rows->device);
 
-        if (sync->isItemsDue[i])
+        if (sync->isItemsChanged[i])
             (void)Model_StoreItems(model, device, sync->isFlushing, &rows->items);
 
-        sync->isDeviceDue[i] = 0;
-        sync->isItemsDue[i] = rows->items.count == MODEL_DB_ITEMS_WRITE_MAX;
+        sync->isDeviceChanged[i] = 0;
+        sync->isItemsChanged[i] = rows->items.count == MODEL_DB_ITEMS_WRITE_MAX;
 
         if (!rows->hasDevice && rows->items.count == 0 && rows->items.ownCount == 0)
             continue;
 
         if (!coreDbSyncSubmit(sync, CORE_DB_SYNC_TAG_SAVE, &sync->saveJob))
         {
-            sync->isDeviceDue[i] = (uint8_t)rows->hasDevice;
-            sync->isItemsDue[i] = 1;
+            sync->isDeviceChanged[i] = (uint8_t)rows->hasDevice;
+            sync->isItemsChanged[i] = 1;
             *refusal = DC_ERR_NO_SPACE;
             return 1;
         }
@@ -227,7 +371,8 @@ static int coreDbSyncDevice(CoreDbSync *sync, DcStatus *refusal)
     return 0;
 }
 
-/* an alarm system's row as zll.db's alarm tables hold it, its texts the row's; 0 for no row */
+/* AlarmRowKind mapped to zll.db's alarm row kinds; out's text pointers point into row. 0 for
+   ALARM_ROW_NONE. */
 static int coreDbSyncAlarmRow(const AlarmRow *row, ModelDbAlarmRow *out)
 {
     static const uint8_t kinds[] = { 0, MODEL_DB_ALARM_SYSTEM, MODEL_DB_ALARM_ITEM, MODEL_DB_ALARM_CODE,
@@ -246,36 +391,36 @@ static int coreDbSyncAlarmRow(const AlarmRow *row, ModelDbAlarmRow *out)
 
 static void coreDbSyncJson(CoreDbSync *sync, CoreDbRowKind kind, uint16_t id, uint8_t isDeleted, DcStr text)
 {
-    CoreDbJsonRow *row = &sync->lent.as.json;
+    CoreDbJsonRow *row = &sync->saveRow.as.json;
 
-    sync->lent.kind = kind;
+    sync->saveRow.kind = kind;
     row->id = id;
     row->isDeleted = isDeleted;
     row->length = text.length;
     Dc_memcpy(row->text, text.text, text.length);
 }
 
-/* The next row due of those not a device's into lent, *index its entry in its owner's table;
-   CORE_DB_ROW_NONE for none. */
+/* Copies the next changed row that is not a device's into saveRow and returns its kind, or
+   CORE_DB_ROW_NONE; *index is its entry in its owner's table, for coreDbSyncSubmitted. */
 static CoreDbRowKind coreDbSyncNextRow(CoreDbSync *sync, uint32_t *index)
 {
     Model *model = sync->sources.model;
     Rules *rules = sync->sources.rules;
     Schedules *schedules = sync->sources.schedules;
     ModelResourceLinks *links = &model->resourceLinks;
-    CoreDbAlarmRow *alarm = &sync->lent.as.alarm;
+    CoreDbAlarmRow *alarm = &sync->saveRow.as.alarm;
     ModelVirtual *virtual;
     uint32_t i;
 
-    sync->lent.kind = CORE_DB_ROW_NONE;
+    sync->saveRow.kind = CORE_DB_ROW_NONE;
 
     for (i = 0; i < RULE_MAX; i++)
     {
         if (rules->entries[i].id != 0 && rules->entries[i].isSaveDue)
         {
             *index = i;
-            sync->lent.kind = CORE_DB_ROW_RULE;
-            Rules_ToDbRow(rules, &rules->entries[i], &sync->lent.as.rule);
+            sync->saveRow.kind = CORE_DB_ROW_RULE;
+            Rules_ToDbRow(rules, &rules->entries[i], &sync->saveRow.as.rule);
             return CORE_DB_ROW_RULE;
         }
     }
@@ -304,7 +449,7 @@ static CoreDbRowKind coreDbSyncNextRow(CoreDbSync *sync, uint32_t *index)
 
     if (Alarm_NextRow(sync->sources.alarm, &alarm->alarm) && coreDbSyncAlarmRow(&alarm->alarm, &alarm->row))
     {
-        sync->lent.kind = CORE_DB_ROW_ALARM;
+        sync->saveRow.kind = CORE_DB_ROW_ALARM;
         return CORE_DB_ROW_ALARM;
     }
 
@@ -313,37 +458,37 @@ static CoreDbRowKind coreDbSyncNextRow(CoreDbSync *sync, uint32_t *index)
         if (model->scenes.scenes[i].group != 0 && model->scenes.scenes[i].isSaveDue)
         {
             *index = i;
-            sync->lent.kind = CORE_DB_ROW_SCENE;
-            sync->lent.as.scene = model->scenes.scenes[i];
+            sync->saveRow.kind = CORE_DB_ROW_SCENE;
+            sync->saveRow.as.scene = model->scenes.scenes[i];
             return CORE_DB_ROW_SCENE;
         }
     }
 
     for (i = 0; i < model->groups.count; i++)
     {
-        if (sync->isGroupDue[i])
+        if (sync->isGroupChanged[i])
         {
             *index = i;
-            sync->lent.kind = CORE_DB_ROW_GROUP;
-            sync->lent.as.group = model->groups.groups[i];
+            sync->saveRow.kind = CORE_DB_ROW_GROUP;
+            sync->saveRow.as.group = model->groups.groups[i];
             return CORE_DB_ROW_GROUP;
         }
     }
 
-    if (sync->pinDueCoordinator != 0)
+    if (sync->coordinatorPinChanged != 0)
     {
-        sync->lent.kind = CORE_DB_ROW_COORDINATOR_PIN;
-        sync->lent.as.pin.ieee = sync->pinDueCoordinator;
-        sync->lent.as.pin.isPinned = model->pinnedCoordinator == sync->pinDueCoordinator;
-        sync->lent.as.pin.x = model->coordinatorPinX;
-        sync->lent.as.pin.y = model->coordinatorPinY;
+        sync->saveRow.kind = CORE_DB_ROW_COORDINATOR_PIN;
+        sync->saveRow.as.pin.ieee = sync->coordinatorPinChanged;
+        sync->saveRow.as.pin.isPinned = model->pinnedCoordinator == sync->coordinatorPinChanged;
+        sync->saveRow.as.pin.x = model->coordinatorPinX;
+        sync->saveRow.as.pin.y = model->coordinatorPinY;
         return CORE_DB_ROW_COORDINATOR_PIN;
     }
 
     if (sync->sensorDeleteCount > 0)
     {
-        sync->lent.kind = CORE_DB_ROW_SENSOR_DELETE;
-        sync->lent.as.sensorId = sync->sensorDeletes[0];
+        sync->saveRow.kind = CORE_DB_ROW_SENSOR_DELETE;
+        sync->saveRow.as.sensorId = sync->sensorDeletes[0];
         return CORE_DB_ROW_SENSOR_DELETE;
     }
 
@@ -354,8 +499,8 @@ static CoreDbRowKind coreDbSyncNextRow(CoreDbSync *sync, uint32_t *index)
         if (virtual->isUsed && virtual->isSaveDue)
         {
             *index = i;
-            sync->lent.kind = CORE_DB_ROW_VIRTUAL;
-            Model_ToDbVirtualWrite(model, virtual, &sync->lent.as.virtual);
+            sync->saveRow.kind = CORE_DB_ROW_VIRTUAL;
+            Model_ToDbVirtualWrite(model, virtual, &sync->saveRow.as.virtual);
             return CORE_DB_ROW_VIRTUAL;
         }
     }
@@ -363,13 +508,14 @@ static CoreDbRowKind coreDbSyncNextRow(CoreDbSync *sync, uint32_t *index)
     return CORE_DB_ROW_NONE;
 }
 
-/* the row lent, of the entry at index in its owner's table, taken by the store: no longer due
-   with its owner; a deleted one's entry freed */
-static void coreDbSyncTaken(CoreDbSync *sync, uint32_t i)
+/* After the store accepted saveRow: clears the row's changed mark at its owner (Rules_Saved,
+   Schedules_Saved, ModelResourceLinks_Saved, Alarm_RowSaved, ModelScenes_Saved, or the flags
+   here), which also frees the entry of a deleted rule, schedule, link or scene. */
+static void coreDbSyncSubmitted(CoreDbSync *sync, uint32_t i)
 {
     Model *model = sync->sources.model;
 
-    switch (sync->lent.kind)
+    switch (sync->saveRow.kind)
     {
     case CORE_DB_ROW_RULE:
         Rules_Saved(sync->sources.rules, &sync->sources.rules->entries[i]);
@@ -381,16 +527,16 @@ static void coreDbSyncTaken(CoreDbSync *sync, uint32_t i)
         ModelResourceLinks_Saved(&model->resourceLinks.entries[i]);
         break;
     case CORE_DB_ROW_ALARM:
-        Alarm_RowSaved(sync->sources.alarm, &sync->lent.as.alarm.alarm);
+        Alarm_RowSaved(sync->sources.alarm, &sync->saveRow.as.alarm.alarm);
         break;
     case CORE_DB_ROW_SCENE:
         ModelScenes_Saved(&model->scenes.scenes[i]);
         break;
     case CORE_DB_ROW_GROUP:
-        sync->isGroupDue[i] = 0;
+        sync->isGroupChanged[i] = 0;
         break;
     case CORE_DB_ROW_COORDINATOR_PIN:
-        sync->pinDueCoordinator = 0;
+        sync->coordinatorPinChanged = 0;
         break;
     case CORE_DB_ROW_SENSOR_DELETE:
         sync->sensorDeleteCount--;
@@ -410,7 +556,7 @@ DcStatus CoreDbSync_Next(CoreDbSync *sync)
     DcStatus refusal = DC_OK;
     uint32_t index = 0;
 
-    if (!sync->hasDb)
+    if (!sync->canWrite)
         return DC_OK;
 
     coreDbSyncDeviceDeleteNext(sync);
@@ -424,7 +570,7 @@ DcStatus CoreDbSync_Next(CoreDbSync *sync)
     if (!coreDbSyncSubmit(sync, CORE_DB_SYNC_TAG_SAVE, &sync->saveJob))
         return DC_ERR_NO_SPACE;
 
-    coreDbSyncTaken(sync, index);
+    coreDbSyncSubmitted(sync, index);
     sync->isSaving = 1;
     return DC_OK;
 }
@@ -432,7 +578,7 @@ DcStatus CoreDbSync_Next(CoreDbSync *sync)
 void CoreDbSync_Flush(CoreDbSync *sync)
 {
     sync->isFlushing = 1;
-    Dc_memset(sync->isItemsDue, 1, sizeof(sync->isItemsDue));
+    Dc_memset(sync->isItemsChanged, 1, sizeof(sync->isItemsChanged));
 }
 
 int CoreDbSync_IsFlushed(const CoreDbSync *sync)
@@ -442,6 +588,17 @@ int CoreDbSync_IsFlushed(const CoreDbSync *sync)
 
 CoreDbSyncResult CoreDbSync_OnJobDone(CoreDbSync *sync, uint16_t tag, DcStatus status)
 {
+    if (tag == CORE_DB_SYNC_TAG_LOAD && sync->isLoading)
+    {
+        sync->isLoading = 0;
+        sync->isLoaded = status == DC_OK;
+
+        if (!sync->isLoaded)
+            return CORE_DB_SYNC_LOAD_FAILED;
+
+        return CORE_DB_SYNC_LOADED;
+    }
+
     if (tag == CORE_DB_SYNC_TAG_DEVICE_DELETE && sync->isDeviceDeleting)
     {
         sync->isDeviceDeleting = 0;

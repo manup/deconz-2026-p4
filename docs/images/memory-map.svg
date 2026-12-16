@@ -38,9 +38,9 @@
 <path class="f-rule" d="M684.015 310 L684.015 352"/>
 <text class="f-lab" x="680.015" y="364" text-anchor="end">DDF compiles</text>
 <text class="f-sub" x="680.015" y="378" text-anchor="end">292 KiB</text>
-<path class="f-rule" d="M709.088 310 L709.088 386"/>
-<text class="f-lab" x="705.088" y="398" text-anchor="end">connections</text>
-<text class="f-sub" x="705.088" y="412" text-anchor="end">833 KiB</text>
+<path class="f-rule" d="M709.089 310 L709.089 386"/>
+<text class="f-lab" x="705.089" y="398" text-anchor="end">connections</text>
+<text class="f-sub" x="705.089" y="412" text-anchor="end">833 KiB</text>
 <path class="f-rule" d="M729.079 310 L729.079 420"/>
 <text class="f-lab" x="725.079" y="432" text-anchor="end">body slots</text>
 <text class="f-sub" x="725.079" y="446" text-anchor="end">64 KiB</text>

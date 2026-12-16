@@ -55,9 +55,9 @@ layer of the model's rows is `db`, `model_keep` became `model_db`, and net's `ne
 loads the network's state at the start and saves it while it runs, became `net_db_sync`; its rows
 stay `net_state_db`'s. `store` stays the thread and the SQL access.
 
-What the core writes to zll.db a pure module of the core's, `core_db_sync`, beside its actor as
-`net_db_sync` is beside net's; `model_db` moving into the `db` layer stays step 6 (the owner,
-2026-12-16).
+The core's load, restore and writes of zll.db are a pure module of the core, `core_db_sync`, called
+by the core actor as `net_db_sync` is by net's; moving `model_db` into the `db` layer stays step 6
+(the owner, 2026-12-16).
 
 ## 2. Rules
 

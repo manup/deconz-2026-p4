@@ -6,7 +6,7 @@ The core actor runs the model, the device layer, zcl_server, group, schedule, ru
 
 ![The core actor in the middle of a band marked as the core queue's one thread. The supervisor sits on its left, the REST and stats actors on its right, and the device layer, zcl_server, group, schedule, rule, alarm, api_write and the model are drawn inside it. Above the band, on threads of their own, are network 0, the timer and the store. Each of these three exchanges messages with the core actor in both directions. The supervisor sends start and stop and gets started and stopped back. The REST and stats actors call the core actor directly, and the REST actor gets device events. The point: other threads reach the model only through messages to the core actor, the actors that share its thread call it directly, and the layers inside it never see a thread or a clock.](../images/core-overview.png)
 
-The REST and stats actors share the core thread, so they call in directly, without a lock. After a write, the REST actor has the core settle: its timer armed again and what is due handed to the store, as after each of the core's own messages. Everything else reaches the core actor as a message. In the log and in the supervisor's list it is called `model`.
+The REST and stats actors share the core thread, so they call in directly, without a lock. After a write, the REST actor calls `CoreActor_Settle`, which re-arms the core's timer for the earliest deadline and submits the next changed row to the store, as the core does after each of its own messages. Everything else reaches the core actor as a message. In the log and in the supervisor's list it is called `model`.
 
 ## Parts
 
@@ -28,7 +28,7 @@ The REST and stats actors share the core thread, so they call in directly, witho
 
 **deleting**: the REST API deletes a device through the core actor. The device layer asks it to leave and lets it go, the store deletes its rows, and network 0 forgets its own link key.
 
-**core_db_sync**: what the core writes to zll.db and deletes from it: which rows are due, and one save at a time lent to the store, as [Saving](#saving) tells.
+**core_db_sync**: the core's reads and writes of zll.db: the load at the start and its restore, which rows changed, the store jobs that write them one at a time, and the deletes of deleted devices' and sensors' rows. See [Saving](#saving).
 
 **core_log**: the core actor's log lines, one for each thing the layers report: a device found, interviewed, bound, an item changed, a request ended.
 
@@ -78,11 +78,11 @@ If the earliest deadline hasn't moved, the timer is left as it is. If no deadlin
 
 ### Saving
 
-Saving is `core_db_sync`'s, a pure module the core actor turns. When the layers change a device, it marks the device as due. It hands the store one save at a time, one kind of row in each, and picks the next once the store answers. Due devices go first, then the other rows, such as rules and schedules. Deleted devices' rows are deleted in turn beside the saves.
+Saving is done by `core_db_sync`, a module without a thread that the core actor calls. When the layers change a device, it marks the device as changed. It keeps at most one save job with the store, and submits the next once the store answers. A save job writes one `CoreDbRow`: a device's row and its items' rows, or one rule, schedule, resource link, alarm row, scene, group, coordinator pin, sensor delete or virtual sensor. Changed devices go first, then the other rows. Beside it, at most one device-delete job deletes a deleted device's rows, one device at a time.
 
-![A row of device slots, some marked due, and below them one save, highlighted, lent to the store and answered; after the devices, the other rows, rule, schedule and the rest, one a save. The point: only one save is ever out, the first thing due.](../images/core-save.png)
+![A row of device slots, some marked changed, and below them one save job, highlighted, submitted to the store and answered; after the devices, the other rows, rule, schedule and the rest, one per save job. The point: only one save job is with the store at a time, the first changed row.](../images/core-save.png)
 
-One save writes a limited number of items. A device with more items due stays due, and its next save writes the rest.
+A save job writes at most `MODEL_DB_ITEMS_WRITE_MAX` items of a device. A device with more changed items stays marked, and its next save job writes the rest.
 
 ### Start and stop
 
@@ -126,7 +126,7 @@ A schedule waits until its time, runs its command, and then either waits for its
 cd build && ctest -R 'integration.core_actor|unit.core_db_sync'
 ```
 
-The integration suite runs the actor twice on one database, with a scripted stand-in for network 0. The first run interviews a device and saves it; the second loads it back. The unit suite turns `core_db_sync` with a store of its own: the order of the rows, a refused row staying due, the deletes in turn, and the flush at the stop.
+The integration suite runs the actor twice on one database, with a scripted stand-in for network 0. The first run interviews a device and saves it; the second loads it back. The unit suite calls `core_db_sync` with a stand-in for the store that accepts or refuses each job: the load, the order the rows are written in, a refused row staying marked, the delete queues, and the flush at the stop.
 
 ## Related docs
 

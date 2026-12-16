@@ -52,14 +52,12 @@ typedef struct CoreActor
     int isArmed;
     uint32_t armedAtMs;
     uint32_t sendsFailed;
-    StoreJob loadJob;
-    ModelDbLoaded loaded;           /* the load's, the store's until it answers */
-    int isLoading;                  /* the start is answered once the load is */
-    uint16_t startTag;
-    CoreDbSync dbSync;              /* what is written to zll.db and deleted from it */
-    int isRestored;                 /* the kept devices and sensors restored: the Daylight sensor may be made */
+    uint16_t startTag;              /* LIFECYCLE_M_START's, for LIFECYCLE_STARTED once the load is answered */
+    CoreDbSync dbSync;
+    int isRestored;                 /* the load's rows restored: rule events, the group, schedule and rule turns and
+                                       the Daylight sensor run */
     uint32_t daylightAtMs;          /* the Daylight sensor's next reckoning */
-    int isStopping;                 /* every item due is written before the stop is reported */
+    int isStopping;                 /* LIFECYCLE_STOPPED waits for CoreDbSync_IsFlushed */
     uint16_t stopTag;
     CoreLogRefusals logged;
     CoreActorWatchers watchers;     /* each 0: none */
@@ -119,7 +117,7 @@ static void coreActorLightGroupsChanged(void *context, uint16_t lightId)
         device = Model_DeviceOf(&s_coreActor.model, light->ieee);
 
     if (device)
-        CoreDbSync_DeviceDue(&s_coreActor.dbSync, device);
+        CoreDbSync_DeviceChanged(&s_coreActor.dbSync, device);
 }
 
 static uint32_t coreActorRandom(void *context)
@@ -346,27 +344,6 @@ static void coreActorRuleEvent(const ModelEvent *event)
     }
 }
 
-/* deCONZ v2's rules rows taken back, their owner never read; every id the table holds kept from
-   being given */
-static void coreActorRestoreRules(void)
-{
-    const ModelDbRules *kept = &s_coreActor.loaded.rules;
-    const ModelDbRule *row;
-    uint32_t i;
-
-    Rules_HoldIds(&s_coreActor.rules, &kept->held);
-
-    for (i = 0; i < kept->count; i++)
-    {
-        row = &kept->rows[i];
-        (void)Rules_Restore(&s_coreActor.rules, row->id, DcStr_Bounded(row->name, sizeof(row->name)),
-                            DcStr_Bounded(row->created, sizeof(row->created)),
-                            DcStr_Bounded(row->status, sizeof(row->status)), row->periodicMs, row->timesTriggered,
-                            DcStr_Make(kept->pool + row->conditionsAt, row->conditionsLength),
-                            DcStr_Make(kept->pool + row->actionsAt, row->actionsLength));
-    }
-}
-
 const ApiWriteInputs *CoreActor_ActionInputs(void)
 {
     return &s_coreActor.actionInputs;
@@ -387,37 +364,6 @@ static int coreActorDeleteRule(uint16_t id)
     return Rules_Delete(&s_coreActor.rules, id);
 }
 
-/* deCONZ v2's schedules rows taken back, their times from now; every id the table holds kept
-   from being given */
-static void coreActorRestoreSchedules(void)
-{
-    const ModelDbSchedules *kept = &s_coreActor.loaded.schedules;
-    int64_t nowS = (int64_t)(Pl_WallClockMs() / 1000u);
-    DcStr row;
-    uint32_t i;
-
-    Schedules_HoldIds(&s_coreActor.schedules, &kept->held);
-
-    for (i = 0; i < kept->count; i++)
-    {
-        row = DcStr_Make(kept->pool + kept->at[i], kept->length[i]);
-        (void)Schedules_Restore(&s_coreActor.schedules, kept->ids[i], row, nowS);
-    }
-}
-
-/* deCONZ v2's resourcelinks rows taken back, every id the table holds kept from being given */
-static void coreActorRestoreResourceLinks(void)
-{
-    const ModelDbResourceLinks *kept = &s_coreActor.loaded.resourceLinks;
-    uint32_t i;
-
-    ModelResourceLinks_HoldIds(&s_coreActor.model.resourceLinks, &kept->held);
-
-    for (i = 0; i < kept->count; i++)
-        (void)ModelResourceLinks_Restore(&s_coreActor.model.resourceLinks, kept->ids[i],
-                                         DcStr_Make(kept->pool + kept->at[i], kept->length[i]));
-}
-
 static uint16_t coreActorMakeResourceLink(const ModelResourceLinkInput *input, DcStr owner,
                                           ModelResourceLinkRefusal *refusal)
 {
@@ -434,61 +380,26 @@ static int coreActorDeleteResourceLink(uint16_t id)
     return ModelResourceLinks_Delete(&s_coreActor.model.resourceLinks, id);
 }
 
-DC_STATIC_ASSERT(core_alarm_hash, ALARM_HASH_MAX < MODEL_DB_ALARM_CODE_MAX);
-DC_STATIC_ASSERT(core_alarm_uniqueid, ALARM_UNIQUEID_MAX < MODEL_DB_ALARM_UNIQUEID_MAX);
-
-/* deCONZ v2's alarm system 1 taken back from its rows, or made where it has none, and begun; made
-   and never written when nothing is kept in this run. The kept code's hash forgotten once the
-   system holds it; rows not taken back logged. */
-static void coreActorRestoreAlarm(int hasDb, uint32_t nowMs)
+/* Logs the alarm rows the restore could not restore, and whether the alarm system runs without
+   zll.db. Sets alarmPanel to the started system's panel status, so that coreActorAlarmChanged logs
+   only a later change. */
+static void coreActorLogAlarmRestored(const CoreDbAlarmRestored *restored)
 {
-    ModelDbAlarm *kept = &s_coreActor.loaded.alarm;
-    AlarmStart start = ALARM_START_NO_DB;
-    uint32_t unread = kept->dropped;
     DcLogLine line;
-    uint64_t ieee;
-    uint32_t i;
 
-    for (i = 0; hasDb && i < kept->itemCount; i++)
-        (void)Alarm_RestoreItem(&s_coreActor.alarm, DcStr_Bounded(kept->items[i].suffix, sizeof(kept->items[i].suffix)),
-                                DcStr_Make(kept->items[i].value, kept->items[i].valueLength));
-
-    for (i = 0; hasDb && i < kept->deviceCount; i++)
-    {
-        if (ModelUid_DeviceOf(DcStr_Bounded(kept->devices[i].uniqueId, sizeof(kept->devices[i].uniqueId)), &ieee) ==
-            DC_OK)
-            (void)Alarm_RestoreDevice(&s_coreActor.alarm,
-                                      DcStr_Bounded(kept->devices[i].uniqueId, sizeof(kept->devices[i].uniqueId)), ieee,
-                                      kept->devices[i].flags);
-        else
-            unread++;
-    }
-
-    if (hasDb && kept->codeLength > 0 &&
-        !Alarm_RestoreCode(&s_coreActor.alarm, DcStr_Make(kept->code, kept->codeLength)))
-        unread++;
-
-    Dc_memset(kept->code, 0, sizeof(kept->code));
-
-    if (hasDb && kept->itemCount > 0)
-        start = ALARM_START_FROM_DB;
-    else if (hasDb)
-        start = ALARM_START_NEW;
-
-    Alarm_Start(&s_coreActor.alarm, start, nowMs);
     s_coreActor.alarmPanel = Alarm_Panel(&s_coreActor.alarm);
-    unread += s_coreActor.alarm.stats.unreadable;
 
-    if (unread > 0)
+    if (restored->unrestored > 0)
     {
         DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
-        U_sstream_put_str(&line.ss, "alarm system 1: rows not taken back: ");
-        U_sstream_put_ulonglong(&line.ss, unread);
+        U_sstream_put_str(&line.ss, "alarm system 1: rows not restored: ");
+        U_sstream_put_ulonglong(&line.ss, restored->unrestored);
         DcLog_LineEnd(&line);
     }
 
-    if (start == ALARM_START_NO_DB)
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "alarm system 1: made as new, not kept in this run");
+    if (restored->start == ALARM_START_NO_DB)
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL,
+                   "alarm system 1: made as new, zll.db not loaded: its rows are not written");
 }
 
 static ModelItemResult coreActorSetItem(uint64_t ieee, uint32_t resource, const char *name, const ModelValue *value)
@@ -736,7 +647,7 @@ static void coreActorReadBack(void *context, uint16_t lightId)
 static void coreActorGroupChanged(void *context, uint16_t address)
 {
     (void)context;
-    CoreDbSync_GroupDue(&s_coreActor.dbSync, address);
+    CoreDbSync_GroupChanged(&s_coreActor.dbSync, address);
 }
 
 static void coreActorOnEvent(void *context, const ModelEvent *event)
@@ -770,7 +681,7 @@ static void coreActorOnDeviceEvent(void *context, const DeviceEvent *event)
     /* a sensor a client deleted alone comes back with a new id as its device announces again */
     if (event->device && event->type == DEVICE_EVENT_ANNOUNCED &&
         Model_UnhideSensors(&s_coreActor.model, Model_ByIeee(&s_coreActor.model, event->device->ieee)) > 0)
-        CoreDbSync_DeviceDue(&s_coreActor.dbSync, event->device);
+        CoreDbSync_DeviceChanged(&s_coreActor.dbSync, event->device);
 
     if (event->device && (event->type == DEVICE_EVENT_INTERVIEWED || event->type == DEVICE_EVENT_BINDINGS_CHECKED))
         ZclServer_Enroll(&s_coreActor.zclServer, event->device, coreActorNowMs());
@@ -1007,19 +918,14 @@ static DcStatus coreActorSubmit(void *context, uint16_t tag, StoreJob *job)
     return Store_Submit(RT_ACTOR_MODEL, tag, job);
 }
 
-static DcStatus coreActorLoadJob(SqlDb *db, void *context)
-{
-    return ModelDb_Read(db, (ModelDbLoaded *)context);
-}
-
-/* What is due to zll.db given to the store, a refusal at the stop logged. */
+/* While stopping, a refused save is logged: LIFECYCLE_STOPPED follows without those rows written. */
 static void coreActorDbNext(void)
 {
     if (CoreDbSync_Next(&s_coreActor.dbSync) != DC_OK && s_coreActor.isStopping)
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "the store took no save at the stop: rows not written");
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "the store refused a save job at the stop: rows not written");
 }
 
-/* Stopping: the stop is reported once nothing is left to write. */
+/* Reports LIFECYCLE_STOPPED once stopping and the last save is answered. */
 static void coreActorFlushed(void)
 {
     if (!s_coreActor.isStopping || !CoreDbSync_IsFlushed(&s_coreActor.dbSync))
@@ -1030,54 +936,34 @@ static void coreActorFlushed(void)
     Lifecycle_Report(RT_ACTOR_MODEL, s_coreActor.stopTag, LIFECYCLE_STOPPED);
 }
 
-/* The store's answer: the load that the start waits for, or a save. */
+/* Restores what the load read, or without a load starts the alarm system alone. */
+static void coreActorRestore(uint32_t nowMs)
+{
+    CoreDbAlarmRestored alarm;
+
+    s_coreActor.isRestored = CoreDbSync_Restore(&s_coreActor.dbSync, nowMs, &alarm);
+    coreActorLogAlarmRestored(&alarm);
+
+    /* each restored keypad shows the alarm system's panel status, as deCONZ v2 sets it at its start */
+    if (s_coreActor.isRestored)
+        coreActorAlarmMirror();
+}
+
+/* The store's answer to the load, a save or a device delete. */
 static void coreActorOnJobDone(uint16_t tag, DcStatus status, uint32_t nowMs)
 {
     CoreDbSyncResult result;
 
-    if (tag == CORE_DB_SYNC_TAG_LOAD && s_coreActor.isLoading)
+    result = CoreDbSync_OnJobDone(&s_coreActor.dbSync, tag, status);
+
+    if (result == CORE_DB_SYNC_LOADED || result == CORE_DB_SYNC_LOAD_FAILED)
     {
-        s_coreActor.isLoading = 0;
-
-        if (status == DC_OK)
-        {
-            Model_RestoreGroups(&s_coreActor.model, s_coreActor.loaded.groups, s_coreActor.loaded.groupCount);
-            s_coreActor.model.scenes = s_coreActor.loaded.scenes;
-            coreActorRestoreSchedules();
-            coreActorRestoreResourceLinks();
-            coreActorRestoreRules();
-            coreActorRestoreAlarm(1, nowMs);
-            s_coreActor.model.groups.allAddress = s_coreActor.loaded.allGroup;
-            s_coreActor.model.dbBridgeId = s_coreActor.loaded.bridgeId;
-            s_coreActor.model.pinnedCoordinator = s_coreActor.loaded.pinnedCoordinator;
-            s_coreActor.model.coordinatorPinX = s_coreActor.loaded.coordinatorPinX;
-            s_coreActor.model.coordinatorPinY = s_coreActor.loaded.coordinatorPinY;
-            Dc_memcpy(s_coreActor.model.dbUuid, s_coreActor.loaded.uuid, sizeof(s_coreActor.model.dbUuid));
-            Model_RestoreRestIds(&s_coreActor.model, &s_coreActor.loaded.lights, &s_coreActor.loaded.sensors);
-            Model_RestoreVirtuals(&s_coreActor.model, s_coreActor.loaded.virtuals, s_coreActor.loaded.virtualCount);
-            s_coreActor.isRestored = 1;
-            Device_Restore(&s_coreActor.devices, s_coreActor.loaded.devices, s_coreActor.loaded.count, nowMs);
-            Device_RestoreNodes(&s_coreActor.devices, s_coreActor.loaded.nodes, s_coreActor.loaded.nodeCount);
-
-            /* the keypads restored take the system's state, as deCONZ v2's start mirrors it */
-            coreActorAlarmMirror();
-
-            /* a device or node of the file left out would be taken for one the network does not know */
-            if (s_coreActor.loaded.dropped == 0 && s_coreActor.loaded.unreadable == 0 &&
-                s_coreActor.loaded.nodesDropped == 0)
-                Device_KnowAllNodes(&s_coreActor.devices);
-        }
-
-        /* a load that failed makes system 1, writing none of its rows over those it could not read */
-        if (status != DC_OK)
-            coreActorRestoreAlarm(0, nowMs);
-
-        CoreLog_DbLoaded(&s_coreActor.devices, &s_coreActor.loaded, &s_coreActor.rules, &s_coreActor.schedules, status);
+        coreActorRestore(nowMs);
+        CoreLog_DbLoaded(&s_coreActor.devices, &s_coreActor.dbSync.loaded, &s_coreActor.rules,
+                         &s_coreActor.schedules, status);
         Lifecycle_Report(RT_ACTOR_MODEL, s_coreActor.startTag, LIFECYCLE_STARTED);
         return;
     }
-
-    result = CoreDbSync_OnJobDone(&s_coreActor.dbSync, tag, status);
 
     if (result == CORE_DB_SYNC_NOTHING)
         return;
@@ -1105,16 +991,12 @@ static int coreActorOnLifecycle(struct am_message *msg)
     if (msg->id == LIFECYCLE_M_START)
     {
         s_coreActor.startTag = tag;
-        s_coreActor.isLoading = Store_Submit(RT_ACTOR_MODEL, CORE_DB_SYNC_TAG_LOAD, &s_coreActor.loadJob) == DC_OK;
 
-        if (s_coreActor.isLoading)
+        if (CoreDbSync_Load(&s_coreActor.dbSync) != DC_OK)
         {
-            CoreDbSync_Start(&s_coreActor.dbSync);
-        }
-        else
-        {
-            DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "the store took no load: devices are not kept in this run");
-            coreActorRestoreAlarm(0, coreActorNowMs());
+            DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL,
+                       "the store refused the load job: zll.db is neither read nor written in this run");
+            coreActorRestore(coreActorNowMs());
             Lifecycle_Report(RT_ACTOR_MODEL, tag, LIFECYCLE_STARTED);
         }
 
@@ -1147,7 +1029,8 @@ static void coreActorOnTimerStarted(struct am_message *msg)
     DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "no timer for the model's deadlines");
 }
 
-/* The timer armed for the earliest deadline, and what is due given to the store. */
+/* Arms the timer for the earliest deadline of all behaviours, and submits the next changed row to
+   the store. */
 static void coreActorSettle(uint32_t nowMs)
 {
     coreActorArmTimer(nowMs);
@@ -1613,7 +1496,7 @@ DcStatus CoreActor_Pin(uint64_t ieee, int isPinned, int32_t x, int32_t y)
             model->coordinatorPinY = y;
         }
 
-        CoreDbSync_CoordinatorPinDue(&s_coreActor.dbSync, ieee);
+        CoreDbSync_CoordinatorPinChanged(&s_coreActor.dbSync, ieee);
         return DC_OK;
     }
 
@@ -1629,7 +1512,7 @@ DcStatus CoreActor_Pin(uint64_t ieee, int isPinned, int32_t x, int32_t y)
         device->pinY = y;
     }
 
-    CoreDbSync_DeviceDue(&s_coreActor.dbSync, device);
+    CoreDbSync_DeviceChanged(&s_coreActor.dbSync, device);
     return DC_OK;
 }
 
@@ -1744,8 +1627,6 @@ DcStatus CoreActor_Init(DdfLoad *load, uint32_t ddfStatusMask, const DdfGeneric 
     if (load)
         Device_SetDdf(&s_coreActor.devices, load, ddfStatusMask);
     Device_SetCommands(&s_coreActor.devices, generic);
-    s_coreActor.loadJob.run = coreActorLoadJob;
-    s_coreActor.loadJob.context = &s_coreActor.loaded;
     dbCalls.submit = coreActorSubmit;
     dbCalls.context = 0;
     dbSources.model = &s_coreActor.model;
