@@ -38,7 +38,7 @@ Each module is a library that links only the modules below it.
 
 **api_write** carries out every write of the REST API, such as `PUT /lights/5/state`, for a client's call and a rule's or schedule's action alike.
 
-**api_state** finds in the core the light, sensor, group, scene, rule or schedule a path names. REST's GETs and the rules both read the core through it.
+**api_state** finds in the core the light, sensor, group, scene, rule or schedule a path names, and reads the item a rule condition names. REST's GETs and the rules both read the core through it.
 
 **api_path** reads deCONZ v2's API paths. It tells what a path such as `/lights/5/state` names for a given method, for REST and the rules alike.
 

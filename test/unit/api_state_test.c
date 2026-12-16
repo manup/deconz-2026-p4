@@ -9,7 +9,7 @@
  */
 
 /* src/api_state/api_state: the object a GET's route names found, of each route's kind, there and
-   not; a sensor by its uniqueid found at its REST id. */
+   not; a sensor by its uniqueid found at its REST id; a rule condition's items and ids. */
 
 #include "harness.h"
 #include "harness_atoms.h"
@@ -97,6 +97,39 @@ static void testInit(void)
     (void)ModelResourceLinks_Delete(&s_model.resourceLinks, 2);
 }
 
+/* A rule condition's items and ids: of a virtual sensor, a device's sensor of its uniqueid, a
+   group's state. */
+static void testRuleLookups(const ApiState *state, uint16_t sensor)
+{
+    RuleItemRef ref;
+    RuleItem item;
+
+    CHECK(ApiState_RuleIdOf(state, RULE_RESOURCE_SENSOR, "00:11:22:33:44:55:66:77-01") == sensor,
+          "a virtual sensor's uniqueid gives its id");
+    (void)ModelRestIds_Load(&s_model.sensors, 0x00158D00010FFD66u, 1, 1, 0x0402, 7, DC_STR("Temperature"));
+    CHECK(ApiState_RuleIdOf(state, RULE_RESOURCE_SENSOR, "00:15:8d:00:01:0f:fd:66-01-0402") == 7,
+          "a device sensor's uniqueid gives its id from the sensors id table");
+    CHECK(ApiState_RuleIdOf(state, RULE_RESOURCE_LIGHT, "00:15:8d:00:01:0f:fd:66-01-0402") == 0,
+          "the same uniqueid gives no light");
+
+    Dc_memset(&ref, 0, sizeof(ref));
+    ref.resource = RULE_RESOURCE_SENSOR;
+    ref.id = sensor;
+    Dc_memcpy(ref.name, "state/flag", 11);
+    CHECK(ApiState_RuleItem(state, &ref, &item) == 1 && !item.hasItem,
+          "a virtual sensor without the item: found, hasItem 0");
+    ref.id = 99;
+    CHECK(ApiState_RuleItem(state, &ref, &item) == 0, "a sensor id no sensor has: 0");
+    Dc_memset(&ref, 0, sizeof(ref));
+    ref.resource = RULE_RESOURCE_GROUP;
+    ref.id = 3;
+    Dc_memcpy(ref.name, "state/any_on", 13);
+    CHECK(ApiState_RuleItem(state, &ref, &item) == 1 && item.hasItem && item.isSet && item.number == 0,
+          "group 3's state/any_on, 0 without lights");
+    ref.id = 9;
+    CHECK(ApiState_RuleItem(state, &ref, &item) == 0, "a group address no group has: 0");
+}
+
 int main(void)
 {
     const ApiState state = { .model = &s_model, .rules = &s_rules, .schedules = &s_schedules };
@@ -138,5 +171,6 @@ int main(void)
     CHECK(testFound(&state, "/resourcelinks") && testFound(&state, "/resourcelinks/1") &&
               !testFound(&state, "/resourcelinks/2") && !testFound(&state, "/resourcelinks/01"),
           "a resource link there; one deleted, and an id of a leading zero, which no link has");
+    testRuleLookups(&state, sensor);
     return Harness_Finish("unit.api_state");
 }

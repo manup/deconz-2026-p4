@@ -101,6 +101,9 @@ void ModelRestIds_Forget(ModelRestIds *ids, uint16_t id);
 /* The entry of an id; 0 for none. */
 const ModelRestId *ModelRestIds_ById(const ModelRestIds *ids, uint16_t id);
 
+/* The id of the entry of the sub-device its uniqueid's parts name; 0 for none. */
+uint16_t ModelRestIds_IdOf(const ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int hasCluster, uint16_t cluster);
+
 #define MODEL_REST_UNIQUEID_MIN 26    /* a path's id this long is a uniqueid */
 
 /* An id as a path names one: 1 and *id for its decimal text, 0 alone or of no leading

@@ -322,3 +322,20 @@ int ModelRestId_ParseAddress(DcStr address, ModelRestAddress *out)
     out->item = DcStr_Make(rest.text, rest.length);
     return 1;
 }
+
+uint16_t ModelRestIds_IdOf(const ModelRestIds *ids, uint64_t ieee, uint8_t endpoint, int hasCluster, uint16_t cluster)
+{
+    const ModelRestId *entry;
+    uint32_t i;
+
+    for (i = 0; i < ids->count; i++)
+    {
+        entry = &ids->entries[i];
+
+        if (entry->ieee == ieee && entry->endpoint == endpoint && entry->hasCluster == (uint8_t)(hasCluster != 0) &&
+            (!hasCluster || entry->cluster == cluster))
+            return entry->id;
+    }
+
+    return 0;
+}

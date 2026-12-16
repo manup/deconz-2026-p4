@@ -21,6 +21,7 @@
 #include "rule.h"
 #include "schedule.h"
 #include "alarm.h"
+#include "group.h"
 
 /* The core's state, read only. */
 typedef struct ApiState
@@ -49,5 +50,16 @@ typedef struct ApiStateFound
 /* 1 and *out when the object route names is there: its light, sensor, group, scene, rule, schedule,
    resource link or alarm system; of a list or the config, 1. */
 int ApiState_Find(const ApiState *state, const ApiRoute *route, ApiStateFound *out);
+
+/* A rule condition's item, as RuleSink.item reads it: the item ref->name of the light or sensor of
+   ref->id, a virtual sensor's among them, or a group's state/any_on or state/all_on (id 0: the
+   All group). 0 when that light, sensor or group does not exist; 1 with out->hasItem 0 when it
+   has no such item. out->isSensorOff is set for a sensor whose config/on is false. */
+int ApiState_RuleItem(const ApiState *state, const RuleItemRef *ref, RuleItem *out);
+
+/* The REST id of the light or sensor (RULE_RESOURCE_*) whose uniqueid a rule condition names, a
+   virtual sensor's among them, from the model's id tables, which also hold the ids of devices not
+   in the model; 0 for none. */
+uint16_t ApiState_RuleIdOf(const ApiState *state, uint8_t resource, const char *uniqueId);
 
 #endif /* API_STATE_H */

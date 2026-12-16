@@ -9,6 +9,7 @@
  */
 
 #include "core_actor.h"
+#include "api_state.h"
 #include "core_alarm.h"
 #include "core_gateway.h"
 #include "core_daylight.h"
@@ -136,127 +137,14 @@ static int coreActorRun(void *context, DcStr address, DcStr method, DcStr body)
     return ApiWrite_Action(&s_coreActor.actionWrite, CoreActor_ActionInputs(), address, method, body);
 }
 
-static void coreActorRuleValue(const ModelItem *item, RuleItem *out)
-{
-    out->isSet = item->isSet;
-    out->number = item->number;
-    out->setAtS = item->setAtS;
-    out->changedAtS = item->changedAtS;
-}
-
-/* the rules' item reader: a sensor's, a light's, a group's state */
 static int coreActorRuleItem(void *context, const RuleItemRef *ref, RuleItem *out)
 {
-    const ModelVirtual *virtual;
-    const ModelDevice *device;
-    const ModelItem *item = 0;
-    const ModelItem *on = 0;
-    DcAtom atom;
-    uint32_t resource = 0;
-    uint32_t i;
-    int anyOn;
-    int allOn;
-    uint16_t address = ref->id;
-    ModelRestKind kind = MODEL_REST_KIND_SENSORS;
-
-    (void)context;
-    Dc_memset(out, 0, sizeof(*out));
-
-    if (ref->resource == RULE_RESOURCE_GROUP)
-    {
-        if (ref->id == 0)
-            address = s_coreActor.model.groups.allAddress;
-
-        if (!Group_State(&s_coreActor.model, address, &anyOn, &allOn))
-            return 0;
-
-        if (!Dc_streq(ref->name, "state/any_on") && !Dc_streq(ref->name, "state/all_on"))
-            return 1;
-
-        out->hasItem = 1;
-        out->isSet = 1;
-        out->number = anyOn;
-
-        if (Dc_streq(ref->name, "state/all_on"))
-            out->number = allOn;
-
-        return 1;
-    }
-
-    if (ref->resource == RULE_RESOURCE_LIGHT)
-        kind = MODEL_REST_KIND_LIGHTS;
-
-    device = Model_ByRestId(&s_coreActor.model, kind, ref->id, &resource);
-
-    virtual = 0;
-
-    if (device)
-    {
-        item = Model_Value(&s_coreActor.model, Model_ItemOf(&s_coreActor.model, device, resource, ref->name));
-        on = Model_Value(&s_coreActor.model, Model_ItemOf(&s_coreActor.model, device, resource, "config/on"));
-    }
-    else if (ref->resource == RULE_RESOURCE_SENSOR)
-    {
-        virtual = ModelVirtuals_ById(&s_coreActor.model.virtuals, ref->id);
-
-        for (i = 0; virtual && i < virtual->itemCount; i++)
-        {
-            atom = virtual->items[i].def->name;
-
-            if (Dc_streq(DcAtoms_Text(s_coreActor.model.atoms, atom).text, ref->name))
-                item = &virtual->items[i];
-
-            if (Dc_streq(DcAtoms_Text(s_coreActor.model.atoms, atom).text, "config/on"))
-                on = &virtual->items[i];
-        }
-    }
-
-    /* the resource there, its item not: the condition does not hold, the rule left as it is */
-    if (!device && !virtual)
-        return 0;
-
-    if (!item)
-        return 1;
-
-    out->hasItem = 1;
-    coreActorRuleValue(item, out);
-
-    /* a sensor switched off holds no condition but of its config/on */
-    if (ref->resource == RULE_RESOURCE_SENSOR && on && on != item && on->isSet && on->number == 0)
-        out->isSensorOff = 1;
-
-    return 1;
+    return ApiState_RuleItem((const ApiState *)context, ref, out);
 }
 
-/* the rules' uniqueid reader: the REST id of the sensor or light that has it */
 static uint16_t coreActorRuleIdOf(void *context, uint8_t resource, const char *uniqueId)
 {
-    const ModelRestIds *ids = &s_coreActor.model.sensors;
-    const ModelRestId *entry;
-    uint64_t ieee;
-    uint8_t endpoint;
-    uint16_t cluster;
-    int hasCluster;
-    uint32_t i;
-
-    (void)context;
-
-    if (resource == RULE_RESOURCE_LIGHT)
-        ids = &s_coreActor.model.lights;
-
-    if (ModelUid_ParseSubDevice(uniqueId, &ieee, &endpoint, &hasCluster, &cluster) != DC_OK)
-        return 0;
-
-    for (i = 0; i < ids->count; i++)
-    {
-        entry = &ids->entries[i];
-
-        if (entry->ieee == ieee && entry->endpoint == endpoint && entry->hasCluster == (uint8_t)(hasCluster != 0) &&
-            (!hasCluster || entry->cluster == cluster))
-            return entry->id;
-    }
-
-    return 0;
+    return ApiState_RuleIdOf((const ApiState *)context, resource, uniqueId);
 }
 
 /* An item set told the rules it triggers; a light's, its groups' any_on and all_on when they
@@ -1611,7 +1499,7 @@ DcStatus CoreActor_Init(DdfLoad *load, uint32_t ddfStatusMask, const DdfGeneric 
     ruleSink.act = coreActorRun;
     ruleSink.offset = coreActorUtcOffset;
     ruleSink.offsetContext = 0;
-    ruleSink.context = 0;
+    ruleSink.context = &s_coreActor.actionInputs.state;
     Rules_Init(&s_coreActor.rules, &ruleSink);
     alarmSink.hash = CoreAlarm_Hash;
     alarmSink.verify = CoreAlarm_Verify;
