@@ -54,10 +54,6 @@ static DcStatus coreActorSend(void *context, const NetDataRequest *request)
     struct am_message *msg;
 
     (void)context;
-
-    if (s_coreActor.isApsWanted && s_coreActor.watchers.aps)
-        CoreAps_Request(&s_coreActor.apsRequests, request, s_coreActor.core.clock.monotonicMs);
-
     msg = Rt_NewMessage(RT_ACTOR_MODEL, RT_ACTOR_NET0, NET_M_DATA_REQUEST);
 
     if (!msg)
@@ -73,6 +69,9 @@ static DcStatus coreActorSend(void *context, const NetDataRequest *request)
         s_coreActor.sendsFailed++;
         return DC_ERR_NO_SPACE;
     }
+
+    if (s_coreActor.isApsWanted && s_coreActor.watchers.aps)
+        CoreAps_Request(&s_coreActor.apsRequests, request, s_coreActor.core.clock.monotonicMs);
 
     return DC_OK;
 }
@@ -280,7 +279,14 @@ static void coreActorLogAlarmRestored(void)
                    "alarm system 1: made as new, zll.db not loaded: its rows are not written");
 }
 
-/* One timer, armed for the core's earliest deadline whenever that changed. */
+static void coreActorStopTimer(void)
+{
+    if (s_coreActor.isArmed)
+        (void)Timer_Stop(RT_ACTOR_MODEL, s_coreActor.timerId);
+
+    s_coreActor.isArmed = 0;
+}
+
 static void coreActorArmTimer(void)
 {
     uint32_t nowMs = s_coreActor.core.clock.monotonicMs;
@@ -289,10 +295,7 @@ static void coreActorArmTimer(void)
 
     if (!Core_NextDeadline(&s_coreActor.core, &atMs))
     {
-        if (s_coreActor.isArmed)
-            Timer_Stop(RT_ACTOR_MODEL, s_coreActor.timerId);
-
-        s_coreActor.isArmed = 0;
+        coreActorStopTimer();
         return;
     }
 
@@ -302,6 +305,7 @@ static void coreActorArmTimer(void)
     if (!DcDeadline_IsReached(atMs, nowMs))
         inMs = atMs - nowMs;
 
+    coreActorStopTimer();
     s_coreActor.timerId++;
     s_coreActor.armedAtMs = atMs;
     s_coreActor.isArmed = Timer_Start(RT_ACTOR_MODEL, s_coreActor.timerId, inMs) == DC_OK;
@@ -317,7 +321,9 @@ static void coreActorSaveNext(void)
 /* Arms the timer for the core's earliest deadline, and submits the next changed row to the store. */
 static void coreActorSettle(void)
 {
-    coreActorArmTimer();
+    if (!s_coreActor.isStopping)
+        coreActorArmTimer();
+
     coreActorSaveNext();
 }
 
@@ -353,12 +359,6 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a deleted device's rows could not be deleted from zll.db");
     else if (result == CORE_DB_SYNC_SAVE_FAILED)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a row could not be written to zll.db");
-
-    if (s_coreActor.isStopping)
-    {
-        coreActorSaveNext();
-        coreActorFlushed();
-    }
 }
 
 static int coreActorOnLifecycle(struct am_message *msg)
@@ -385,10 +385,7 @@ static int coreActorOnLifecycle(struct am_message *msg)
         return AM_CB_STATUS_OK;
     }
 
-    if (s_coreActor.isArmed)
-        Timer_Stop(RT_ACTOR_MODEL, s_coreActor.timerId);
-
-    s_coreActor.isArmed = 0;
+    coreActorStopTimer();
     s_coreActor.isStopping = 1;
     s_coreActor.stopTag = tag;
     Core_Flush(&s_coreActor.core);
@@ -569,6 +566,7 @@ static int coreActorOnMessage(struct am_message *msg)
     CoreLog_Refusals(&s_coreActor.core.model, &s_coreActor.logged);
     CoreLog_Compiles(s_coreActor.core.devices.ddfLoad, &s_coreActor.logged);
     coreActorSettle();
+    coreActorFlushed();
     return status;
 }
 
