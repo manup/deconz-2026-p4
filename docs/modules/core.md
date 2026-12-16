@@ -30,6 +30,8 @@ The REST and stats actors share the core thread, so they call in directly, witho
 
 **core_db_sync**: the core's reads and writes of zll.db: the load at the start and its restore, which rows changed, the store jobs that write them one at a time, and the deletes of deleted devices' and sensors' rows. See [Saving](#saving).
 
+**core_keypad**: alarm system 1 on its keypads: the panel status and seconds left set on each keypad sensor's `state/panel` and `state/seconds_remaining`, and a keypad's IAS ACE Arm, Emergency, Fire and Panic commands handed to the alarm system and set as its `state/action`.
+
 **core_log**: the core actor's log lines, one for each thing the layers report: a device found, interviewed, bound, an item changed, a request ended.
 
 **core_daylight**: the gateway's Daylight sensor. The core makes it when deCONZ v2 left none, and every ten seconds sets its sunrise, sunset, daylight and dark from the sun's times at its configured place.
@@ -123,7 +125,7 @@ A schedule waits until its time, runs its command, and then either waits for its
 ## Testing
 
 ```
-cd build && ctest -R 'integration.core_actor|unit.core_db_sync'
+cd build && ctest -R 'integration.core_actor|unit.core_db_sync|unit.core_keypad'
 ```
 
 The integration suite runs the actor twice on one database, with a scripted stand-in for network 0. The first run interviews a device and saves it; the second loads it back. The unit suite calls `core_db_sync` with a stand-in for the store that accepts or refuses each job: the load, the order the rows are written in, a refused row staying marked, the delete queues, and the flush at the stop.

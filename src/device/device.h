@@ -296,6 +296,11 @@ int Device_IsItemFromDevice(const Devices *devices, const ModelItem *item);
 ModelItemResult Device_SetItem(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
                                const ModelValue *value);
 
+/* Device_SetItem on the item called name, of the device with this IEEE address, sub-device index
+   resource; MODEL_ITEM_REFUSED also when the device, the sub-device or the item does not exist. */
+ModelItemResult Device_SetItemNamed(Devices *devices, uint64_t ieee, uint32_t resource, const char *name,
+                                    const ModelValue *value);
+
 /* The DDFs an interviewed device is matched to, of the statuses in statusMask, each compiled
    by load when a match first asks for it; load outlives the model, and its index does not
    change while it is used. */

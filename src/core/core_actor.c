@@ -14,6 +14,7 @@
 #include "core_gateway.h"
 #include "core_daylight.h"
 #include "core_db_sync.h"
+#include "core_keypad.h"
 #include "group.h"
 #include "rule.h"
 #include "schedule.h"
@@ -187,7 +188,8 @@ static void coreActorRuleEvent(const ModelEvent *event)
         Dc_memcpy(ref.name, name.text, name.length);
     }
 
-    if (ref.resource == RULE_RESOURCE_LIGHT && (Dc_streq(ref.name, "state/on") || Dc_streq(ref.name, "state/reachable")))
+    if (ref.resource == RULE_RESOURCE_LIGHT &&
+        (Dc_streq(ref.name, "state/on") || Dc_streq(ref.name, "state/reachable")))
         Group_OnLightState(&s_coreActor.groups, ref.id);
 }
 
@@ -273,103 +275,24 @@ static void coreActorLogAlarmRestored(const CoreDbAlarmRestored *restored)
 
 static ModelItemResult coreActorSetItem(uint64_t ieee, uint32_t resource, const char *name, const ModelValue *value)
 {
-    ModelDevice *device = Model_ByIeee(&s_coreActor.model, ieee);
-    ModelResource *sub;
-    ModelItem *item;
-    uint32_t i;
-
-    if (!device || resource >= device->resourceCount)
-        return MODEL_ITEM_REFUSED;
-
-    sub = &s_coreActor.model.resources[device->firstResource + resource];
-
-    for (i = 0; i < sub->itemCount; i++)
-    {
-        item = &s_coreActor.model.items[sub->firstItem + i];
-
-        if (DcStr_EqualText(DcAtoms_Text(s_coreActor.model.atoms, item->def->name), name))
-            return Device_SetItem(&s_coreActor.devices, device, sub, item, value);
-    }
-
-    return MODEL_ITEM_REFUSED;
-}
-
-/* The alarm system's panel status and seconds left mirrored onto each keypad added to it, its
-   items set as the keypad's own; no frame is sent. A keypad of neither item is left alone. */
-static void coreActorAlarmMirror(void)
-{
-    const AlarmSystem *alarm = &s_coreActor.alarm;
-    const AlarmDevice *keypad;
-    ModelRestObject object;
-    ModelValue panel;
-    ModelValue seconds;
-    uint16_t id;
-    uint32_t i;
-
-    Dc_memset(&panel, 0, sizeof(panel));
-    Dc_memset(&seconds, 0, sizeof(seconds));
-    panel.kind = MODEL_VALUE_STRING;
-    panel.text = DcStr_Bounded(Alarm_PanelName(Alarm_Panel(alarm)), 16);
-    seconds.kind = MODEL_VALUE_NUMBER;
-    seconds.number = Alarm_SecondsShown(alarm);
-
-    for (i = 0; i < ALARM_DEVICES_MAX; i++)
-    {
-        keypad = &alarm->devices[i];
-
-        if (keypad->ieee == 0 || keypad->isDeleted || (keypad->flags & ALARM_FLAG_KEYPAD) == 0)
-            continue;
-
-        id = Model_RestIdOf(&s_coreActor.model, MODEL_REST_KIND_SENSORS,
-                            DcStr_Make(keypad->uniqueId, keypad->uniqueIdLength));
-
-        if (id == 0 || !Model_SensorOf(&s_coreActor.model, id, &object) || !object.device)
-            continue;
-
-        (void)coreActorSetItem(object.device->ieee, object.resource, "state/panel", &panel);
-        (void)coreActorSetItem(object.device->ieee, object.resource, "state/seconds_remaining", &seconds);
-    }
-}
-
-/* a keypad's state/action set to text: its ZHAAncillaryControl's of the endpoint the command
-   came from */
-static void coreActorAceAction(const ModelDevice *device, uint8_t endpoint, const char *text)
-{
-    const ModelResource *resource;
-    ModelValue value;
-    uint32_t i;
-
-    Dc_memset(&value, 0, sizeof(value));
-    value.kind = MODEL_VALUE_STRING;
-    value.text = DcStr_Bounded(text, 24);
-
-    for (i = 0; i < device->resourceCount && device->firstResource + i < MODEL_RESOURCE_MAX; i++)
-    {
-        resource = &s_coreActor.model.resources[device->firstResource + i];
-
-        if (resource->endpoint == endpoint && !resource->isLight)
-            (void)coreActorSetItem(device->ieee, i, "state/action", &value);
-    }
+    return Device_SetItemNamed(&s_coreActor.devices, ieee, resource, name, value);
 }
 
 /* zcl_server's: a keypad's Arm, by the alarm system */
 static uint8_t coreActorAceArm(void *context, const ModelDevice *device, uint8_t endpoint, uint8_t mode, DcStr code,
                                int isWhole)
 {
-    uint32_t nowMs = coreActorNowMs();
-    uint8_t answer = ZCL_IAS_ACE_ARM_NOTIFICATION_INVALID_ARM_DISARM_CODE;
+    uint8_t answer;
 
     (void)context;
-
-    if (isWhole)
-        answer = Alarm_KeypadArm(&s_coreActor.alarm, device->ieee, (AlarmMode)mode, code, nowMs);
+    answer = CoreKeypad_Arm(&s_coreActor.devices, &s_coreActor.alarm, device, endpoint, mode, code, isWhole,
+                            coreActorNowMs());
 
     if (answer == ZCL_IAS_ACE_ARM_NOTIFICATION_INVALID_ARM_DISARM_CODE)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "alarm system 1: a keypad's arm refused, its code not the system's");
     else if (answer == ZCL_IAS_ACE_ARM_NOTIFICATION_NOT_READY_TO_ARM)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a keypad's arm answered not ready: it is in no alarm system");
 
-    coreActorAceAction(device, endpoint, Alarm_ArmResponseName(answer));
     return answer;
 }
 
@@ -380,16 +303,11 @@ static int coreActorAcePanel(void *context, const ModelDevice *device, uint8_t *
     return Alarm_KeypadPanel(&s_coreActor.alarm, device->ieee, status, seconds);
 }
 
-/* zcl_server's: a keypad's Emergency, Fire or Panic, its state/action, and a trigger of the alarm
-   system as any other device's */
+/* zcl_server's: a keypad's Emergency, Fire or Panic */
 static void coreActorAceAlarm(void *context, const ModelDevice *device, uint8_t endpoint, uint8_t command)
 {
-    static const char *const names[] = { "emergency", "fire", "panic" };
-    uint32_t nowMs = coreActorNowMs();
-
     (void)context;
-    coreActorAceAction(device, endpoint, names[(command - ZCL_CMD_IAS_ACE_EMERGENCY) % 3u]);
-    Alarm_Trigger(&s_coreActor.alarm, device->ieee, nowMs);
+    CoreKeypad_Alarm(&s_coreActor.devices, &s_coreActor.alarm, device, endpoint, command, coreActorNowMs());
 }
 
 /* a device's item set, an alarm trigger when it is of one added to the system (Alarm_OnItem) */
@@ -413,7 +331,7 @@ static void coreActorAlarmChanged(void *context, uint8_t parts)
     (void)context;
 
     if ((parts & ALARM_PART_STATE) != 0)
-        coreActorAlarmMirror();
+        CoreKeypad_ShowPanel(&s_coreActor.devices, &s_coreActor.alarm);
 
     if (panel != s_coreActor.alarmPanel)
     {
@@ -815,7 +733,7 @@ static void coreActorRestore(uint32_t nowMs)
 
     /* each restored keypad shows the alarm system's panel status, as deCONZ v2 sets it at its start */
     if (s_coreActor.isRestored)
-        coreActorAlarmMirror();
+        CoreKeypad_ShowPanel(&s_coreActor.devices, &s_coreActor.alarm);
 }
 
 /* The store's answer to the load, a save or a device delete. */

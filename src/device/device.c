@@ -144,6 +144,33 @@ ModelItemResult Device_SetItem(Devices *devices, ModelDevice *device, ModelResou
     return result;
 }
 
+ModelItemResult Device_SetItemNamed(Devices *devices, uint64_t ieee, uint32_t resource, const char *name,
+                                    const ModelValue *value)
+{
+    Model *model = devices->model;
+    ModelDevice *device = Model_ByIeee(model, ieee);
+    ModelResource *sub;
+    ModelItem *item;
+    DcAtom atom;
+    uint32_t i;
+
+    if (!device || resource >= device->resourceCount ||
+        DcAtoms_Find(model->atoms, DcStr_Bounded(name, DC_ATOM_LENGTH_MAX + 1), &atom) != DC_OK)
+        return MODEL_ITEM_REFUSED;
+
+    sub = &model->resources[device->firstResource + resource];
+
+    for (i = 0; i < sub->itemCount; i++)
+    {
+        item = &model->items[sub->firstItem + i];
+
+        if (item->def->name == atom)
+            return Device_SetItem(devices, device, sub, item, value);
+    }
+
+    return MODEL_ITEM_REFUSED;
+}
+
 ModelItemResult Device_SetHeard(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
                                 const ModelValue *value, uint32_t nowMs)
 {

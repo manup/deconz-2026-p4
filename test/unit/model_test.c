@@ -3923,6 +3923,13 @@ static void testRestIds(void)
         CHECK(Device_SetItem(&s_test.devices, device, sensor, item, &value) == MODEL_ITEM_SET &&
                   testModelEventSince(since, MODEL_EVENT_ITEM_SET) && !testModelEventSince(since, MODEL_EVENT_ITEM_CHANGED),
               "the same again: told as set");
+        CHECK(Device_SetItemNamed(&s_test.devices, device->ieee, 2, "attr/name", &value) == MODEL_ITEM_SET,
+              "Device_SetItemNamed finds the same item by its name: told as set");
+        CHECK(Device_SetItemNamed(&s_test.devices, device->ieee + 1, 2, "attr/name", &value) == MODEL_ITEM_REFUSED &&
+                  Device_SetItemNamed(&s_test.devices, device->ieee, device->resourceCount, "attr/name", &value) ==
+                      MODEL_ITEM_REFUSED &&
+                  Device_SetItemNamed(&s_test.devices, device->ieee, 2, "attr/nothing", &value) == MODEL_ITEM_REFUSED,
+              "and refuses a device, a sub-device index or an item name that does not exist");
     }
 }
 
