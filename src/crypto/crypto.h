@@ -17,7 +17,7 @@
 
 #define CRYPTO_SCRYPT_KEY_OCTETS 64u
 #define CRYPTO_SCRYPT_SALT_OCTETS_MAX 32u
-#define CRYPTO_SCRYPT_PASSWORD_TEXT_MAX 256u
+#define CRYPTO_SCRYPT_HASH_TEXT_MAX 256u
 
 /* RFC 7914's names */
 typedef struct CryptoScryptParameters
@@ -31,11 +31,11 @@ DcStatus Crypto_Scrypt(DcStr password, DcStr salt, const CryptoScryptParameters 
                        uint32_t keyLength);
 
 /* deCONZ v2's CRYPTO_ScryptPassword and CRYPTO_ScryptVerify */
-DcStatus Crypto_ScryptPassword(DcStr password, DcStr saltText, const CryptoScryptParameters *parameters, char *out,
-                               uint32_t cap, uint32_t *length);
+DcStatus Crypto_ScryptPassword(DcStr password, DcStr saltText, const CryptoScryptParameters *parameters,
+                               char *hashText, uint32_t cap, uint32_t *length);
 DcStatus Crypto_ScryptPasswordWithRandomSalt(DcStr password, uint32_t saltOctets,
-                                             const CryptoScryptParameters *parameters, char *out, uint32_t cap,
+                                             const CryptoScryptParameters *parameters, char *hashText, uint32_t cap,
                                              uint32_t *length);
-int Crypto_ScryptVerify(DcStr stored, DcStr password);
+int Crypto_ScryptVerify(DcStr hashText, DcStr password);
 
 #endif /* CRYPTO_H */

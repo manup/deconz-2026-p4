@@ -220,7 +220,7 @@ static void coreActorRefused(void *context, CoreRefusal refusal)
     switch (refusal)
     {
     case CORE_REFUSED_ALARM_CODE_NOT_HASHED:
-        text = "alarm system 1: its code not set, no OpenSSL hashed it";
+        text = "alarm system 1: its code not set, no scrypt hash text could be made of it";
         break;
     case CORE_REFUSED_ALARM_ARM_CODE:
         text = "alarm system 1: an arm refused, its code not the system's";
