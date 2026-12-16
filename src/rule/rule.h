@@ -20,6 +20,7 @@
    since 1970. */
 
 #include <stdint.h>
+#include "dc_digest.h"
 #include "dc_id_set.h"
 #include "dc_status.h"
 #include "dc_sizes.h"
@@ -109,7 +110,7 @@ typedef struct Rule
     char name[RULE_NAME_MAX * 2 + 1];
     char owner[RULE_OWNER_MAX];             /* this run's: a kept row's is never read */
     char created[DC_TIME_TEXT_LENGTH + 1];
-    char etag[33];
+    char etag[DC_FNV1A_HEX_LENGTH + 1];
 } Rule;
 
 /* A rule as a call gives it, each key the call has: its conditions and actions as deCONZ v2's
