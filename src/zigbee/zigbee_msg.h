@@ -24,7 +24,7 @@
 #include "dc_status.h"
 #include "zigbee_types.h"
 
-/* client to network: u16 tag, u8 dstAddrMode, u16 dstAddress, u64 dstExtAddress, u8 dstEndpoint,
+/* client to network: u32 tag, u8 dstAddrMode, u16 dstAddress, u64 dstExtAddress, u8 dstEndpoint,
    u8 srcEndpoint, u16 profileId, u16 clusterId, u8 txOptions, u8 radius, blob asdu */
 #define ZIGBEE_M_APS_DATA_REQUEST      AM_MESSAGE_ID_SPECIFIC_NOTIFY(1)
 /* client to network: u16 tag, u8 seconds, 0 closes */
@@ -35,7 +35,7 @@
 /* network to client: u8 state, u32 stackStatus, u16 networkAddress, u16 panId, u64 extendedPanId,
    u8 channel, u64 ieee, u16 capacity, u8 firmware major, u8 minor, u8 patch */
 #define ZIGBEE_M_STATE             AM_MESSAGE_ID_SPECIFIC_NOTIFY(10)
-/* network to client: u16 tag, u8 status, u8 apsStatus, u8 stackStatus, u8 dstAddrMode, u16 dstAddress,
+/* network to client: u32 tag, u8 status, u8 apsStatus, u8 stackStatus, u8 dstAddrMode, u16 dstAddress,
    u8 dstEndpoint, u8 srcEndpoint */
 #define ZIGBEE_M_APS_DATA_CONFIRM      AM_MESSAGE_ID_SPECIFIC_NOTIFY(11)
 /* network to client: u8 dstAddrMode, u16 dstAddress, u8 dstEndpoint, u8 srcAddrMode, u16 srcAddress,
