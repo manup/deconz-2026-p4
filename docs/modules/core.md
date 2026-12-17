@@ -6,7 +6,7 @@ The core actor holds one `Core` (`core.c`): the model, the device layer, zcl_ser
 
 ![The core actor in the middle of a band marked as the core queue's one thread. The supervisor sits on its left, the REST and stats actors on its right, and the device layer, zcl_server, group, schedule, rule, alarm, api_write and the model are drawn inside it. Above the band, on threads of their own, are network 0, the timer and the store. Each of these three exchanges messages with the core actor in both directions. The supervisor sends start and stop and gets started and stopped back. The REST and stats actors call the core actor directly, and the REST actor gets device events. The point: other threads reach the model only through messages to the core actor, the actors that share its thread call it directly, and the layers inside it never see a thread or a clock.](../images/core-overview.png)
 
-The REST and stats actors share the core thread, so they call in directly, without a lock. Before a call, the REST actor calls `CoreActor_ReadClock`; after a write, it calls `CoreActor_Settle`, which re-arms the core's timer for the earliest deadline and submits the next changed row to the store, as the core does after each of its own messages. Everything else reaches the core actor as a message. In the log and in the supervisor's list it is called `model`.
+The REST and stats actors share the core thread, so they call in directly, without a lock. The REST actor wraps each request in `CoreActor_BeginCall`, which reads the clocks, and `CoreActor_EndCall`, which re-arms the core's timer for the earliest deadline and submits the next row due to the store, as the core does after each of its own messages. Both read the core's state through `CoreActor_State`. Everything else reaches the core actor as a message. In the log and in the supervisor's list it is called `model`.
 
 ## Parts
 
@@ -122,7 +122,7 @@ A schedule waits until its time, runs its command, and then either waits for its
 - Start and stop rely on the order of components in `app_setup.c`. Putting the model after network 0, or the store after the model, breaks them with no error.
 - The log never holds a key. A new log line must not print key material from network 0's messages.
 - There is one watcher of device events, set before the runtime runs. An event's pointers are valid only during the call, so a watcher copies what it keeps.
-- The APS indications and requests are told to their watcher only while `CoreActor_WantAps` says they are wanted. A request is told when its confirm comes, so it can say whether it was delivered; turning them off forgets the confirms awaited.
+- Each APS request sent, confirm and indication is handed to the watcher as it happens; the REST API pairs a request with its confirm and keeps them only while a socket asks for them.
 
 ## Testing
 

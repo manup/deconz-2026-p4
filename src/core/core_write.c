@@ -451,6 +451,7 @@ void CoreWrite_Init(Core *core)
     core->writeSink.context = core;
     core->apiWriteInputs.state.model = &core->model;
     core->apiWriteInputs.state.devices = &core->devices;
+    core->apiWriteInputs.state.groups = &core->groups;
     core->apiWriteInputs.state.rules = &core->rules;
     core->apiWriteInputs.state.schedules = &core->schedules;
     core->apiWriteInputs.state.alarm = &core->alarm;

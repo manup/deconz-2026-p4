@@ -478,6 +478,35 @@ void CoreLog_Coordinator(const Model *model)
     DcLog_LineEnd(&line);
 }
 
+void CoreLog_LoadRefused(void)
+{
+    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "the store refused the load job");
+}
+
+void CoreLog_JobFailed(CoreDbSyncResult result)
+{
+    if (result == CORE_DB_SYNC_DELETE_FAILED)
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a deleted device's or sensor's rows could not be deleted from zll.db");
+
+    if (result == CORE_DB_SYNC_SAVE_FAILED)
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a row could not be written to zll.db");
+}
+
+void CoreLog_SaveRefusedAtStop(void)
+{
+    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "the store refused a save job at the stop: rows not written");
+}
+
+void CoreLog_ForgetLinkKeyNotSent(void)
+{
+    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "network 0 not told to forget a deleted device's link key");
+}
+
+void CoreLog_TimerRefused(void)
+{
+    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "no timer for the core's deadlines");
+}
+
 void CoreLog_AlarmPanel(uint8_t panel)
 {
     DcLogLine line;

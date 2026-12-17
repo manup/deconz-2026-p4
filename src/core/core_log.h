@@ -35,6 +35,11 @@ void CoreLog_DeviceEvent(const Devices *devices, const DeviceEvent *event);
 void CoreLog_DefaultResponse(const ZclServerEvent *event);   /* a device's first of a status in the run */
 void CoreLog_Coordinator(const Model *model);                /* binding rounds start once it is known */
 void CoreLog_DbLoaded(const CoreDbLoadReport *report);
+void CoreLog_LoadRefused(void);
+void CoreLog_JobFailed(CoreDbSyncResult result);
+void CoreLog_SaveRefusedAtStop(void);
+void CoreLog_ForgetLinkKeyNotSent(void);
+void CoreLog_TimerRefused(void);
 void CoreLog_AlarmPanel(uint8_t panel);
 void CoreLog_AlarmRefused(AlarmRefusal refusal);
 void CoreLog_KeypadArmRefused(uint8_t armNotification);

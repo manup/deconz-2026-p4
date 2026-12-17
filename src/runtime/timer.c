@@ -17,7 +17,6 @@
 #include "timer_table.h"
 #include "timer.h"
 
-
 typedef struct Timer
 {
     struct am_actor actor;
@@ -27,7 +26,7 @@ typedef struct Timer
 
 static Timer s_timer;
 
-static void timerRespond(am_actor_id dst, uint16_t tag, uint8_t status)
+static void timerRespond(am_actor_id dst, uint16_t tag, uint8_t status, uint32_t timerId)
 {
     struct am_api_functions *am = Rt_Api();
     struct am_message *rsp;
@@ -39,6 +38,7 @@ static void timerRespond(am_actor_id dst, uint16_t tag, uint8_t status)
 
     am->msg_put_u16(rsp, tag);
     am->msg_put_u8(rsp, status);
+    am->msg_put_u32(rsp, timerId);
     Rt_Send(rsp);
 }
 
@@ -61,12 +61,12 @@ static int timerOnStart(struct am_message *msg)
 
     if (status == DC_OK)
     {
-        timerRespond(msg->src, tag, AM_RESPONSE_STATUS_OK);
+        timerRespond(msg->src, tag, AM_RESPONSE_STATUS_OK, timerId);
     }
     else
     {
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_TIMER, "timer table full, a start is refused");
-        timerRespond(msg->src, tag, AM_RESPONSE_STATUS_FAIL);
+        timerRespond(msg->src, tag, AM_RESPONSE_STATUS_FAIL, timerId);
     }
 
     return AM_CB_STATUS_OK;
@@ -183,4 +183,21 @@ int Timer_IsExpired(struct am_message *msg, uint32_t *timerId)
 
     *timerId = Rt_Api()->msg_get_u32(msg);
     return msg->status == AM_MSG_STATUS_OK;
+}
+
+int Timer_IsStartRefused(struct am_message *msg, uint32_t *timerId)
+{
+    uint8_t status;
+
+    if (msg->src != RT_ACTOR_TIMER || msg->id != TIMER_M_START_RSP)
+        return 0;
+
+    (void)Rt_Api()->msg_get_u16(msg);
+    status = Rt_Api()->msg_get_u8(msg);
+    *timerId = Rt_Api()->msg_get_u32(msg);
+
+    if (msg->status != AM_MSG_STATUS_OK)
+        return 0;
+
+    return status != AM_RESPONSE_STATUS_OK;
 }

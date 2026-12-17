@@ -28,6 +28,7 @@ typedef struct ApiState
 {
     const Model *model;
     const Devices *devices;
+    const Groups *groups;
     const Rules *rules;
     const Schedules *schedules;
     const AlarmSystem *alarm;

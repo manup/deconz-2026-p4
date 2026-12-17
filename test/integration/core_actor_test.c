@@ -71,7 +71,7 @@ typedef struct Test
     DcStatus pinned;                /* the pin's answer on the core queue */
     uint32_t permitAsked;           /* NET_M_PERMIT_JOIN heard, never answered */
     DcStatus joinAsked;             /* the sink's permitJoin's answer */
-    uint32_t leftAsked;             /* CoreActor_PermitLeft: once asked, before the network told */
+    uint32_t leftAsked;             /* CoreActor_JoiningSecondsLeft: once asked, before the network told */
     uint32_t leftOpen;              /* once told open for TEST_JOIN_SECONDS */
     uint32_t leftClosed;            /* once told closed */
 } Test;
@@ -260,9 +260,9 @@ static int testOnPin(struct am_message *msg)
     const ApiWriteSink *sink = CoreActor_ApiWriteInputs()->sink;
 
     (void)msg;
-    CoreActor_ReadClock();
+    CoreActor_BeginCall();
     s_test.pinned = sink->pin(sink->context, TEST_COORDINATOR_IEEE, 1, TEST_PIN_X, TEST_PIN_Y);
-    CoreActor_Settle();
+    CoreActor_EndCall();
     return AM_CB_STATUS_OK;
 }
 
@@ -287,18 +287,18 @@ static int testOnJoiner(struct am_message *msg)
 
     if (msg->id == TEST_JOIN_ASK)
     {
-        CoreActor_ReadClock();
+        CoreActor_BeginCall();
         s_test.joinAsked = sink->permitJoin(sink->context, 30);
-        CoreActor_Settle();
-        s_test.leftAsked = CoreActor_PermitLeft();
+        CoreActor_EndCall();
+        s_test.leftAsked = CoreActor_JoiningSecondsLeft();
     }
     else if (msg->id == TEST_JOIN_READ_OPEN)
     {
-        s_test.leftOpen = CoreActor_PermitLeft();
+        s_test.leftOpen = CoreActor_JoiningSecondsLeft();
     }
     else
     {
-        s_test.leftClosed = CoreActor_PermitLeft();
+        s_test.leftClosed = CoreActor_JoiningSecondsLeft();
     }
 
     return AM_CB_STATUS_OK;
@@ -375,6 +375,7 @@ static int testSinkIsWhole(void)
 
 static int testStart(const char *path)
 {
+    CoreSetup setup = { .atoms = Harness_Atoms() };
     struct am_message_queue *core;
     struct am_message_queue *net;
 
@@ -384,7 +385,7 @@ static int testStart(const char *path)
     core = Rt_CreateQueue(RT_QUEUE_CORE, 32);
     net = Rt_CreateQueue(TEST_NET_QUEUE, 32);
 
-    if (!core || !net || Timer_Init() != DC_OK || Store_Init(path) != DC_OK || CoreActor_Init(0, 0, 0, Harness_Atoms()) != DC_OK)
+    if (!core || !net || Timer_Init() != DC_OK || Store_Init(path) != DC_OK || CoreActor_Init(&setup) != DC_OK)
         return 0;
 
     AM_INIT_ACTOR(&s_test.net, RT_ACTOR_NET0, testOnMessage);
@@ -476,11 +477,11 @@ int main(int argc, char **argv)
     Rt_Shutdown();
     DcLog_Shutdown();
 
-    model = CoreActor_Model();
+    model = CoreActor_State()->model;
     plug = Model_DeviceOf(model, TEST_PLUG_IEEE);
     quiet = Model_DeviceOf(model, TEST_QUIET_IEEE);
     CHECK(!s_test.hasFailed, "the model starts and stops as a component");
-    CHECK(plug && Device_StateOf((Devices *)CoreActor_Devices(), plug)->interview.state == INTERVIEW_DONE, "the plug is interviewed through the actor's messages");
+    CHECK(plug && Device_StateOf((Devices *)CoreActor_State()->devices, plug)->interview.state == INTERVIEW_DONE, "the plug is interviewed through the actor's messages");
     CHECK(plug && strcmp(DcAtoms_Text(model->atoms, plug->manufacturer).text, "LEDVANCE") == 0 &&
           strcmp(DcAtoms_Text(model->atoms, plug->model).text, "PLUG EU EM T") == 0 &&
           plug->basicEndpoint == 0x01, "and the model knows what it is");
@@ -491,9 +492,9 @@ int main(int argc, char **argv)
         CHECK(model->stats.devicesRestored == 1 && model->stats.devicesRestoredPart == 1 && plug && !plug->isKept,
               "in the second run it was known before it announced, without the names a match needs, so interviewed");
 
-    CHECK(quiet && Device_StateOf((Devices *)CoreActor_Devices(), quiet)->interview.state == INTERVIEW_FAILED && s_test.quietRequests == INTERVIEW_ATTEMPTS,
+    CHECK(quiet && Device_StateOf((Devices *)CoreActor_State()->devices, quiet)->interview.state == INTERVIEW_FAILED && s_test.quietRequests == INTERVIEW_ATTEMPTS,
           "a device whose every request fails is given up after its attempts");
-    CHECK(CoreActor_Devices()->running == 0, "no interview is left running");
+    CHECK(CoreActor_State()->devices->running == 0, "no interview is left running");
     CHECK(model->coordinator == TEST_COORDINATOR_IEEE,
           "the network's state message gives the model the coordinator's address, which every binding names");
     CHECK(stats.sendsFailed == 0 && stats.messagesRefused == 0, "and no message was lost on the way");

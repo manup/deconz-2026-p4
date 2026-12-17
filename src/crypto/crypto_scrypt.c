@@ -16,6 +16,9 @@
 #include "u_sstream_ex.h"
 
 #define CRYPTO_SCRYPT_MAX_MEMORY_OPENSSL_DEFAULT 0u
+#define CRYPTO_ALARM_CODE_SALT_OCTETS 16u
+
+static const CryptoScryptParameters s_alarmCode = { 1024u, 8u, 16u };
 
 DcStatus Crypto_Scrypt(DcStr password, DcStr salt, const CryptoScryptParameters *parameters, uint8_t *key,
                        uint32_t keyLength)
@@ -181,4 +184,10 @@ int Crypto_ScryptVerify(DcStr hashText, DcStr password)
         return 0;
 
     return length == hashText.length && Dc_memeq_constant_time(recomputed, hashText.text, length);
+}
+
+DcStatus Crypto_AlarmCodeHashText(DcStr code, char *hashText, uint32_t cap, uint32_t *length)
+{
+    return Crypto_ScryptPasswordWithRandomSalt(code, CRYPTO_ALARM_CODE_SALT_OCTETS, &s_alarmCode, hashText, cap,
+                                               length);
 }

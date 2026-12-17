@@ -17,7 +17,6 @@
 #include "crypto.h"
 
 #define TEST_PASSWORD_MAX 16u
-#define TEST_RANDOM_SALT_OCTETS 16u
 #define TEST_RANDOM_SALT_TEXT_LENGTH 22u
 
 static const char s_hashTextOf1234[] = "$scrypt$N=1024$r=8$p=16$c2FsdHNhbHRzYWx0c2FsdA$cSlitaXfTbp76lo_7Pebsr0p7xH5e"
@@ -124,12 +123,11 @@ static void testRandomSalt(void)
     uint32_t prefixLength = sizeof(s_alarmCodePrefix) - 1;
     uint32_t length = 0;
 
-    CHECK(Crypto_ScryptPasswordWithRandomSalt(DC_STR("0000"), TEST_RANDOM_SALT_OCTETS, &s_alarmCode, hashText,
-                                              sizeof(hashText), &length) == DC_OK,
-          "a hash text of a random salt is made");
+    CHECK(Crypto_AlarmCodeHashText(DC_STR("0000"), hashText, sizeof(hashText), &length) == DC_OK,
+          "an alarm code's hash text is made, of a random salt");
     CHECK(length == sizeof(s_hashTextOf1234) - 1 && Dc_memcmp(hashText, s_alarmCodePrefix, prefixLength) == 0 &&
               hashText[prefixLength + TEST_RANDOM_SALT_TEXT_LENGTH] == '$',
-          "its 16 salt octets are 22 characters of base64url");
+          "with deCONZ v2's parameters, its 16 salt octets 22 characters of base64url");
     CHECK(Crypto_ScryptVerify(DcStr_Make(hashText, length), DC_STR("0000")), "and it verifies its password");
     CHECK(Crypto_ScryptPasswordWithRandomSalt(DC_STR("0000"), 0, &s_alarmCode, hashText, sizeof(hashText),
                                               &length) == DC_ERR_INVALID,

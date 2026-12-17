@@ -189,9 +189,10 @@ static void testInit(void)
                       .keypadArmRefused = testKeypadArmRefused,
                       .deviceDeleting = testDeleting,
                       .context = 0 };
+    CoreSetup setup = { .atoms = Harness_Atoms() };
 
     Dc_memset(&s_test, 0, sizeof(s_test));
-    Core_Init(&s_test.core, &sink, 0, 0, 0, Harness_Atoms());
+    Core_Init(&s_test.core, &sink, &setup);
     testClock(1000);
     testNetwork(NET_STATE_UP);
 }

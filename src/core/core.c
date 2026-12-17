@@ -26,8 +26,16 @@ static DcStatus coreSubmit(void *context, uint16_t tag, StoreJob *job)
     return core->sink.submit(core->sink.context, tag, job);
 }
 
-void Core_Init(Core *core, const CoreSink *sink, DdfLoad *load, uint32_t ddfStatusMask, const DdfGeneric *generic,
-               DcAtoms *atoms)
+static void coreSetZclServer(Core *core, const CoreSetup *setup)
+{
+    if (setup->coordinatorModelId.length > 0)
+        ZclServer_SetIdentity(&core->zclServer, setup->coordinatorModelId, setup->coordinatorSwBuild);
+
+    if (setup->quirks)
+        ZclServer_SetQuirks(&core->zclServer, setup->quirks);
+}
+
+void Core_Init(Core *core, const CoreSink *sink, const CoreSetup *setup)
 {
     CoreDbSyncCalls dbCalls = { .context = core, .submit = coreSubmit };
     CoreDbOwners dbOwners = { .model = &core->model,
@@ -38,13 +46,14 @@ void Core_Init(Core *core, const CoreSink *sink, DdfLoad *load, uint32_t ddfStat
 
     Dc_memset(core, 0, sizeof(*core));
     core->sink = *sink;
-    CoreEvents_Init(core, atoms);
+    CoreEvents_Init(core, setup->atoms);
     CoreWrite_Init(core);
+    coreSetZclServer(core, setup);
 
-    if (load)
-        Device_SetDdf(&core->devices, load, ddfStatusMask);
+    if (setup->ddfLoad)
+        Device_SetDdf(&core->devices, setup->ddfLoad, setup->ddfStatusMask);
 
-    Device_SetCommands(&core->devices, generic);
+    Device_SetCommands(&core->devices, setup->ddfGeneric);
     CoreDbSync_Init(&core->dbSync, &dbCalls, &dbOwners);
 }
 

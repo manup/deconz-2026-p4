@@ -9,11 +9,9 @@
  */
 
 #include "core_actor.h"
-#include "core.h"
-#include "crypto.h"
 #include "core_log.h"
+#include "crypto.h"
 #include "dc_deadline.h"
-#include "dc_log.h"
 #include "dc_mem.h"
 #include "lifecycle.h"
 #include "net_msg.h"
@@ -23,50 +21,36 @@
 #include "store.h"
 #include "timer.h"
 
-#define CORE_ACTOR_ALARM_SALT_OCTETS 16u
-
-static const CryptoScryptParameters s_alarmCodeScrypt = { 1024u, 8u, 16u };
-
 typedef struct CoreActor
 {
     struct am_actor actor;
     Core core;
-    uint32_t timerId;               /* the arming awaited; an expiry of another is late */
+    uint32_t armedTimerId;
     int isArmed;
     uint32_t armedAtMs;
-    uint32_t sendsFailed;
-    uint16_t startTag;              /* LIFECYCLE_M_START's, for LIFECYCLE_STARTED once the load is answered */
-    int isStopping;                 /* LIFECYCLE_STOPPED waits for Core_IsFlushed */
+    uint16_t startTag;
+    int isStopping;
     uint16_t stopTag;
     uint8_t alarmPanelLogged;
-    CoreLogRefusals logged;
+    CoreLogRefusals refusalsLogged;
     CoreActorWatchers watchers;
 } CoreActor;
 
 static CoreActor s_coreActor;
 
-/* --- the core's sink: messages, the store, the platform and the log --- */
-
 static DcStatus coreActorApsDataRequest(void *context, const NetDataRequest *request)
 {
-    struct am_message *msg;
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_MODEL, RT_ACTOR_NET0, NET_M_DATA_REQUEST);
 
     (void)context;
-    msg = Rt_NewMessage(RT_ACTOR_MODEL, RT_ACTOR_NET0, NET_M_DATA_REQUEST);
 
     if (!msg)
-    {
-        s_coreActor.sendsFailed++;
         return DC_ERR_NO_SPACE;
-    }
 
     NetMsg_PutDataRequest(msg, request);
 
     if (Rt_Send(msg) != DC_OK)
-    {
-        s_coreActor.sendsFailed++;
         return DC_ERR_NO_SPACE;
-    }
 
     if (s_coreActor.watchers.apsDataRequest)
         s_coreActor.watchers.apsDataRequest(s_coreActor.watchers.context, request);
@@ -95,22 +79,26 @@ static DcStatus coreActorPermitJoin(void *context, uint8_t seconds)
     return DC_OK;
 }
 
-static void coreActorForgetLinkKey(void *context, uint64_t ieee)
+static DcStatus coreActorSendForgetLinkKey(uint64_t ieee)
 {
     struct am_message *msg = Rt_NewMessage(RT_ACTOR_MODEL, RT_ACTOR_NET0, NET_M_FORGET);
     NetForget forget;
 
-    (void)context;
-
     if (!msg)
-        return;
+        return DC_ERR_NO_SPACE;
 
     Dc_memset(&forget, 0, sizeof(forget));
     forget.ieee = ieee;
     NetMsg_PutForget(msg, &forget);
+    return Rt_Send(msg);
+}
 
-    if (Rt_Send(msg) != DC_OK)
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "network 0 not told to forget a deleted device's link key");
+static void coreActorForgetLinkKey(void *context, uint64_t ieee)
+{
+    (void)context;
+
+    if (coreActorSendForgetLinkKey(ieee) != DC_OK)
+        CoreLog_ForgetLinkKeyNotSent();
 }
 
 static DcStatus coreActorSubmit(void *context, uint16_t tag, StoreJob *job)
@@ -140,8 +128,7 @@ static uint32_t coreActorAlarmCodeHash(void *context, DcStr code, char *out, uin
 
     (void)context;
 
-    if (Crypto_ScryptPasswordWithRandomSalt(code, CORE_ACTOR_ALARM_SALT_OCTETS, &s_alarmCodeScrypt, out, cap,
-                                             &length) != DC_OK)
+    if (Crypto_AlarmCodeHashText(code, out, cap, &length) != DC_OK)
         return 0;
 
     return length;
@@ -160,8 +147,7 @@ static void coreActorModelEvent(void *context, const ModelEvent *event)
     if (s_coreActor.watchers.model)
         s_coreActor.watchers.model(s_coreActor.watchers.context, event);
 
-    /* a DDF the event's match compiled or refused is logged before the device's line */
-    CoreLog_Compiles(s_coreActor.core.devices.ddfLoad, &s_coreActor.logged);
+    CoreLog_Compiles(s_coreActor.core.devices.ddfLoad, &s_coreActor.refusalsLogged);
     CoreLog_ModelEvent(&s_coreActor.core.devices, event);
 }
 
@@ -172,7 +158,7 @@ static void coreActorDeviceEvent(void *context, const DeviceEvent *event)
     if (s_coreActor.watchers.device)
         s_coreActor.watchers.device(s_coreActor.watchers.context, event);
 
-    CoreLog_Compiles(s_coreActor.core.devices.ddfLoad, &s_coreActor.logged);
+    CoreLog_Compiles(s_coreActor.core.devices.ddfLoad, &s_coreActor.refusalsLogged);
     CoreLog_DeviceEvent(&s_coreActor.core.devices, event);
 }
 
@@ -182,7 +168,7 @@ static void coreActorZclServerEvent(void *context, const ZclServerEvent *event)
     CoreLog_DefaultResponse(event);
 }
 
-static void coreActorAlarmChanged(void *context, uint8_t parts)
+static void coreActorAlarmChanged(void *context, uint8_t alarmParts)
 {
     uint8_t panel = Alarm_Panel(&s_coreActor.core.alarm);
 
@@ -195,13 +181,7 @@ static void coreActorAlarmChanged(void *context, uint8_t parts)
     }
 
     if (s_coreActor.watchers.alarm)
-        s_coreActor.watchers.alarm(s_coreActor.watchers.context, parts);
-}
-
-static void coreActorDeviceDeleting(void *context, const ModelDevice *device, uint64_t ieee)
-{
-    (void)context;
-    CoreLog_Deleted(device, ieee);
+        s_coreActor.watchers.alarm(s_coreActor.watchers.context, alarmParts);
 }
 
 static void coreActorAlarmRefused(void *context, AlarmRefusal refusal)
@@ -216,9 +196,12 @@ static void coreActorKeypadArmRefused(void *context, uint8_t armNotification)
     CoreLog_KeypadArmRefused(armNotification);
 }
 
-/* --- the actor --- */
+static void coreActorDeviceDeleting(void *context, const ModelDevice *device, uint64_t ieee)
+{
+    (void)context;
+    CoreLog_Deleted(device, ieee);
+}
 
-/* Both clocks read once, for every call into the core until the next read. */
 static void coreActorReadClock(void)
 {
     CoreClock clock;
@@ -238,7 +221,7 @@ static void coreActorStarted(const CoreDbLoadReport *report)
 static void coreActorStopTimer(void)
 {
     if (s_coreActor.isArmed)
-        (void)Timer_Stop(RT_ACTOR_MODEL, s_coreActor.timerId);
+        (void)Timer_Stop(RT_ACTOR_MODEL, s_coreActor.armedTimerId);
 
     s_coreActor.isArmed = 0;
 }
@@ -262,20 +245,18 @@ static void coreActorArmTimer(void)
         inMs = atMs - nowMs;
 
     coreActorStopTimer();
-    s_coreActor.timerId++;
+    s_coreActor.armedTimerId++;
     s_coreActor.armedAtMs = atMs;
-    s_coreActor.isArmed = Timer_Start(RT_ACTOR_MODEL, s_coreActor.timerId, inMs) == DC_OK;
+    s_coreActor.isArmed = Timer_Start(RT_ACTOR_MODEL, s_coreActor.armedTimerId, inMs) == DC_OK;
 }
 
-/* While stopping, a refused save is logged: LIFECYCLE_STOPPED follows without those rows written. */
 static void coreActorSaveNext(void)
 {
     if (Core_SaveNext(&s_coreActor.core) != DC_OK && s_coreActor.isStopping)
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "the store refused a save job at the stop: rows not written");
+        CoreLog_SaveRefusedAtStop();
 }
 
-/* Arms the timer for the core's earliest deadline, and submits the next changed row to the store. */
-static void coreActorSettle(void)
+static void coreActorArmTimerAndSaveNext(void)
 {
     if (!s_coreActor.isStopping)
         coreActorArmTimer();
@@ -283,10 +264,12 @@ static void coreActorSettle(void)
     coreActorSaveNext();
 }
 
-/* Reports LIFECYCLE_STOPPED once stopping and the last save is answered. */
-static void coreActorFlushed(void)
+static void coreActorReportStoppedWhenFlushed(void)
 {
-    if (!s_coreActor.isStopping || !Core_IsFlushed(&s_coreActor.core))
+    if (!s_coreActor.isStopping)
+        return;
+
+    if (!Core_IsFlushed(&s_coreActor.core))
         return;
 
     s_coreActor.isStopping = 0;
@@ -305,11 +288,9 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status)
     case CORE_DB_SYNC_LOAD_FAILED:
         coreActorStarted(&report);
         break;
-    case CORE_DB_SYNC_DELETE_FAILED:
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a deleted device's or sensor's rows could not be deleted from zll.db");
-        break;
     case CORE_DB_SYNC_SAVE_FAILED:
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a row could not be written to zll.db");
+    case CORE_DB_SYNC_DELETE_FAILED:
+        CoreLog_JobFailed(result);
         break;
     case CORE_DB_SYNC_SAVED:
     case CORE_DB_SYNC_NOT_ITS_JOB:
@@ -326,7 +307,7 @@ static void coreActorOnStart(uint16_t tag)
     if (Core_Load(&s_coreActor.core, &report) == DC_OK)
         return;
 
-    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "the store refused the load job");
+    CoreLog_LoadRefused();
     coreActorStarted(&report);
 }
 
@@ -358,19 +339,27 @@ static int coreActorOnLifecycle(struct am_message *msg)
     }
 }
 
-/* A refused arming would leave the core without its deadlines: it is logged, and the next message
-   arms the timer again. */
-static void coreActorOnTimerStarted(struct am_message *msg)
+static int coreActorOnTimer(struct am_message *msg)
 {
-    uint16_t tag = Rt_Api()->msg_get_u16(msg);
-    uint8_t status = Rt_Api()->msg_get_u8(msg);
+    uint32_t timerId;
 
-    if (msg->status != AM_MSG_STATUS_OK || status == AM_RESPONSE_STATUS_OK ||
-        tag != (uint16_t)s_coreActor.timerId)
-        return;
+    if (Timer_IsExpired(msg, &timerId))
+    {
+        if (timerId == s_coreActor.armedTimerId)
+            s_coreActor.isArmed = 0;
+
+        return AM_CB_STATUS_OK;
+    }
+
+    if (!Timer_IsStartRefused(msg, &timerId))
+        return AM_CB_STATUS_OK;
+
+    if (timerId != s_coreActor.armedTimerId)
+        return AM_CB_STATUS_OK;
 
     s_coreActor.isArmed = 0;
-    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "no timer for the model's deadlines");
+    CoreLog_TimerRefused();
+    return AM_CB_STATUS_OK;
 }
 
 static DcStatus coreActorOnIndication(struct am_message *msg)
@@ -486,50 +475,54 @@ static int coreActorOnNetwork(struct am_message *msg)
     return AM_CB_STATUS_OK;
 }
 
-static int coreActorOnMessage(struct am_message *msg)
+static int coreActorOnStoreJob(struct am_message *msg)
 {
-    uint32_t timerId;
     uint16_t tag;
     DcStatus done;
-    int status = AM_CB_STATUS_OK;
 
-    coreActorReadClock();
+    if (!Store_IsJobDone(msg, &tag, &done))
+        return AM_CB_STATUS_UNSUPPORTED;
 
-    if (msg->src == RT_ACTOR_SUPERVISOR)
+    coreActorOnJobDone(tag, done);
+    return AM_CB_STATUS_OK;
+}
+
+static int coreActorDecode(struct am_message *msg)
+{
+    switch (msg->src)
     {
-        status = coreActorOnLifecycle(msg);
-    }
-    else if (msg->src == RT_ACTOR_TIMER && Timer_IsExpired(msg, &timerId))
-    {
-        if (timerId == s_coreActor.timerId)
-            s_coreActor.isArmed = 0;
-    }
-    else if (msg->src == RT_ACTOR_TIMER && msg->id == TIMER_M_START_RSP)
-    {
-        coreActorOnTimerStarted(msg);
-    }
-    else if (msg->src == RT_ACTOR_NET0)
-    {
-        status = coreActorOnNetwork(msg);
-    }
-    else if (msg->src == RT_ACTOR_STORE && Store_IsJobDone(msg, &tag, &done))
-    {
-        coreActorOnJobDone(tag, done);
-    }
-    else
-    {
+    case RT_ACTOR_SUPERVISOR:
+        return coreActorOnLifecycle(msg);
+    case RT_ACTOR_TIMER:
+        return coreActorOnTimer(msg);
+    case RT_ACTOR_NET0:
+        return coreActorOnNetwork(msg);
+    case RT_ACTOR_STORE:
+        return coreActorOnStoreJob(msg);
+    default:
         return AM_CB_STATUS_UNSUPPORTED;
     }
+}
+
+static int coreActorOnMessage(struct am_message *msg)
+{
+    int status;
+
+    coreActorReadClock();
+    status = coreActorDecode(msg);
+
+    if (status == AM_CB_STATUS_UNSUPPORTED)
+        return status;
 
     Core_Turn(&s_coreActor.core);
-    CoreLog_Refusals(&s_coreActor.core.model, &s_coreActor.logged);
-    CoreLog_Compiles(s_coreActor.core.devices.ddfLoad, &s_coreActor.logged);
-    coreActorSettle();
-    coreActorFlushed();
+    CoreLog_Refusals(&s_coreActor.core.model, &s_coreActor.refusalsLogged);
+    CoreLog_Compiles(s_coreActor.core.devices.ddfLoad, &s_coreActor.refusalsLogged);
+    coreActorArmTimerAndSaveNext();
+    coreActorReportStoppedWhenFlushed();
     return status;
 }
 
-DcStatus CoreActor_Init(DdfLoad *load, uint32_t ddfStatusMask, const DdfGeneric *generic, DcAtoms *atoms)
+DcStatus CoreActor_Init(const CoreSetup *setup)
 {
     CoreSink sink = { .apsDataRequest = coreActorApsDataRequest,
                       .permitJoin = coreActorPermitJoin,
@@ -549,47 +542,40 @@ DcStatus CoreActor_Init(DdfLoad *load, uint32_t ddfStatusMask, const DdfGeneric 
                       .context = 0 };
 
     Dc_memset(&s_coreActor, 0, sizeof(s_coreActor));
-    Core_Init(&s_coreActor.core, &sink, load, ddfStatusMask, generic, atoms);
+    Core_Init(&s_coreActor.core, &sink, setup);
     coreActorReadClock();
     AM_INIT_ACTOR(&s_coreActor.actor, RT_ACTOR_MODEL, coreActorOnMessage);
     return Rt_RegisterActor(&s_coreActor.actor, RT_QUEUE_CORE);
 }
 
-/* --- what the other actors on the core queue call --- */
-
-void CoreActor_ReadClock(void)
+void CoreActor_BeginCall(void)
 {
     coreActorReadClock();
 }
 
-void CoreActor_Settle(void)
+void CoreActor_EndCall(void)
 {
-    coreActorSettle();
+    coreActorArmTimerAndSaveNext();
 }
 
-const Model *CoreActor_Model(void)
+const ApiState *CoreActor_State(void)
 {
-    return &s_coreActor.core.model;
-}
-
-const Devices *CoreActor_Devices(void)
-{
-    return &s_coreActor.core.devices;
-}
-
-const Groups *CoreActor_Groups(void)
-{
-    return &s_coreActor.core.groups;
-}
-
-const AlarmSystem *CoreActor_Alarm(void)
-{
-    return &s_coreActor.core.alarm;
+    return &Core_ApiWriteInputs(&s_coreActor.core)->state;
 }
 
 const ApiWriteInputs *CoreActor_ApiWriteInputs(void)
 {
     return Core_ApiWriteInputs(&s_coreActor.core);
+}
+
+const CoreClock *CoreActor_Clock(void)
+{
+    return &s_coreActor.core.clock;
+}
+
+const CoreDbSyncStats *CoreActor_DbSyncStats(void)
+{
+    return &s_coreActor.core.dbSync.stats;
 }
 
 uint32_t CoreActor_SearchRound(uint64_t *startMs)
@@ -599,22 +585,12 @@ uint32_t CoreActor_SearchRound(uint64_t *startMs)
 
 int CoreActor_IsUnlocked(void)
 {
-    return CoreGateway_IsUnlocked(&s_coreActor.core.gateway, (uint32_t)Pl_MonotonicMs());
+    return CoreGateway_IsUnlocked(&s_coreActor.core.gateway, s_coreActor.core.clock.monotonicMs);
 }
 
-uint32_t CoreActor_PermitLeft(void)
+uint32_t CoreActor_JoiningSecondsLeft(void)
 {
-    return CoreGateway_PermitLeft(&s_coreActor.core.gateway, (uint32_t)Pl_MonotonicMs());
-}
-
-void CoreActor_SetIdentity(DcStr modelId, DcStr swBuild)
-{
-    ZclServer_SetIdentity(&s_coreActor.core.zclServer, modelId, swBuild);
-}
-
-void CoreActor_SetQuirks(const DdfQuirks *quirks)
-{
-    ZclServer_SetQuirks(&s_coreActor.core.zclServer, quirks);
+    return CoreGateway_PermitLeft(&s_coreActor.core.gateway, s_coreActor.core.clock.monotonicMs);
 }
 
 void CoreActor_Watch(const CoreActorWatchers *watchers)

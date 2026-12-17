@@ -325,13 +325,15 @@ static const RestRouteRow *restResourceOf(const RestRoute *route)
 
 static void restReadsNow(RestReads *out)
 {
-    out->state = &CoreActor_ApiWriteInputs()->state;
-    out->nowMs = (uint32_t)Pl_MonotonicMs();
-    out->wallMs = Pl_WallClockMs();
+    const CoreClock *clock = CoreActor_Clock();
+
+    out->state = CoreActor_State();
+    out->nowMs = clock->monotonicMs;
+    out->wallMs = clock->wallMs;
     out->utcOffsetS = 0;
     (void)Pl_UtcOffset((int64_t)(out->wallMs / 1000u), &out->utcOffsetS);
     Pl_TimeZoneName(out->timeZone, sizeof(out->timeZone));
-    out->permitLeftS = CoreActor_PermitLeft();
+    out->permitLeftS = CoreActor_JoiningSecondsLeft();
     out->isUnlocked = CoreActor_IsUnlocked();
     out->searchRound = CoreActor_SearchRound(&out->searchStartMs);
 }
@@ -421,11 +423,7 @@ static void restHandle(const HttpMsgRequest *request, uint32_t bodyLength, RestA
         if (Http_IsGet(request->method))
             restReadsNow(&s_rest.reads);
 
-        CoreActor_ReadClock();
         result = resource->call(&call);
-
-        if (!Http_IsGet(request->method))
-            CoreActor_Settle();
     }
 
     if (result != REST_CALL_ANSWERED)
@@ -743,7 +741,7 @@ static void restOnDeviceEvent(void *context, const DeviceEvent *event)
         return;
 
     entry = restNextEvent(&out, REST_DEVICES_STREAM_REQUESTS);
-    RestDevices_Handled(CoreActor_Model(), event->device, event->request, &out);
+    RestDevices_Handled(CoreActor_State()->model, event->device, event->request, &out);
     restQueueEvent(entry, &out);
 }
 
@@ -803,9 +801,9 @@ static void restTellPart(int isLight, uint16_t id, uint8_t part)
         name = "config";
 
     if (isLight)
-        isWritten = RestLights_Event(CoreActor_Model(), id, name, &s_eventOut);
+        isWritten = RestLights_Event(CoreActor_State()->model, id, name, &s_eventOut);
     else
-        isWritten = RestSensors_Event(CoreActor_Model(), id, name, (uint32_t)Pl_MonotonicMs(), Pl_WallClockMs(),
+        isWritten = RestSensors_Event(CoreActor_State()->model, id, name, (uint32_t)Pl_MonotonicMs(), Pl_WallClockMs(),
                                       &s_eventOut);
 
     if (!isWritten)
@@ -830,7 +828,7 @@ static void restTellPart(int isLight, uint16_t id, uint8_t part)
    last, as deCONZ v2's handleGroupEvent tells a group's at each of its lights' changes. */
 static void restTellGroups(uint16_t id)
 {
-    const Model *model = CoreActor_Model();
+    const Model *model = CoreActor_State()->model;
     const ModelRestId *light = ModelRestIds_ById(&model->lights, id);
     RestEvent *entry;
     DcStr text;
@@ -931,7 +929,7 @@ static void restMarkChange(int isLight, uint16_t id, uint8_t part)
    when it changed. */
 static void restItemSet(const ModelEvent *event)
 {
-    DcStr name = DcAtoms_Text(CoreActor_Model()->atoms, event->item->def->name);
+    DcStr name = DcAtoms_Text(CoreActor_State()->model->atoms, event->item->def->name);
     const ModelResource *resource = event->resource;
     int isChanged = event->type == MODEL_EVENT_ITEM_CHANGED;
 
@@ -948,7 +946,7 @@ static void restItemSet(const ModelEvent *event)
 static void restTellPresence(const ModelResource *resource, int isAdded)
 {
     RestEvent *entry = restNextEvent(&s_eventOut, REST_STREAM_DECONZ_V2);
-    const Model *model = CoreActor_Model();
+    const Model *model = CoreActor_State()->model;
     const char *r = "sensors";
     ModelRestKind kind = MODEL_REST_KIND_SENSORS;
     int isWritten;
@@ -987,7 +985,7 @@ static void restOnAlarm(void *context, uint8_t parts)
             continue;
 
         entry = restNextEvent(&s_eventOut, REST_STREAM_DECONZ_V2);
-        RestAlarmSystems_Event(CoreActor_Alarm(), each[i], &s_eventOut);
+        RestAlarmSystems_Event(CoreActor_State()->alarm, each[i], &s_eventOut);
         restQueueEvent(entry, &s_eventOut);
     }
 }
@@ -1011,7 +1009,7 @@ static void restOnModelEvent(void *context, const ModelEvent *event)
     /* a virtual sensor's, of no device: its item set, as a sensor's; its deletion at once */
     if (event->virtualId != 0 && event->item)
     {
-        name = DcAtoms_Text(CoreActor_Model()->atoms, event->item->def->name);
+        name = DcAtoms_Text(CoreActor_State()->model->atoms, event->item->def->name);
 
         if (DcStr_StartsWith(name, DC_STR("state/")))
             restMarkChange(0, event->virtualId, REST_PART_STATE);
@@ -1025,7 +1023,7 @@ static void restOnModelEvent(void *context, const ModelEvent *event)
     {
         entry = restNextEvent(&s_eventOut, REST_STREAM_DECONZ_V2);
 
-        if (RestResource_Deleted(CoreActor_Model(), MODEL_REST_KIND_SENSORS, event->virtualId, "sensors",
+        if (RestResource_Deleted(CoreActor_State()->model, MODEL_REST_KIND_SENSORS, event->virtualId, "sensors",
                                  &s_eventOut))
             restQueueEvent(entry, &s_eventOut);
 
@@ -1050,11 +1048,11 @@ static void restOnModelEvent(void *context, const ModelEvent *event)
     }
 
     if (device && (event->type == MODEL_EVENT_DELETED ||
-                   (event->type == MODEL_EVENT_RESOURCES && CoreActor_PermitLeft() > 0)))
+                   (event->type == MODEL_EVENT_RESOURCES && CoreActor_JoiningSecondsLeft() > 0)))
     {
         for (r = 0; r < device->resourceCount; r++)
         {
-            resource = &CoreActor_Model()->resources[device->firstResource + r];
+            resource = &CoreActor_State()->model->resources[device->firstResource + r];
 
             if (resource->restId != 0)
                 restTellPresence(resource, event->type == MODEL_EVENT_RESOURCES);
@@ -1072,7 +1070,7 @@ static void restOnModelEvent(void *context, const ModelEvent *event)
 
     for (r = 0; r < device->resourceCount; r++)
     {
-        resource = &CoreActor_Model()->resources[device->firstResource + r];
+        resource = &CoreActor_State()->model->resources[device->firstResource + r];
 
         if (resource->isLight && resource->restId != 0)
             restMarkChange(1, resource->restId, REST_PART_STATE);
@@ -1215,7 +1213,9 @@ static void restOnRequest(struct am_message *msg)
     s_rest.isAnswering = 1;
     room = HttpStore_Begin(store, &cap);
     JsonWrite_Init(&answer.json, (char *)room, cap);
+    CoreActor_BeginCall();
     restHandle(&request, bodyLength, &answer);
+    CoreActor_EndCall();
     restForgetBodyFile(request.bodyFile);
     status = DC_OK;
 
@@ -1280,7 +1280,7 @@ static void restTellIdentity(void)
     if (!msg)
         return;
 
-    RestConfigApi_Identity(CoreActor_Model(), &identity);
+    RestConfigApi_Identity(CoreActor_State()->model, &identity);
     DiscoveryMsg_PutIdentity(msg, &identity);
     (void)Rt_Send(msg);
 }

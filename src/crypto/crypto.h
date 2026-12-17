@@ -38,4 +38,7 @@ DcStatus Crypto_ScryptPasswordWithRandomSalt(DcStr password, uint32_t saltOctets
                                              uint32_t *length);
 int Crypto_ScryptVerify(DcStr hashText, DcStr password);
 
+/* deCONZ v2's hash text of an alarm system's code */
+DcStatus Crypto_AlarmCodeHashText(DcStr code, char *hashText, uint32_t cap, uint32_t *length);
+
 #endif /* CRYPTO_H */

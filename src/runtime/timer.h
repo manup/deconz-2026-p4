@@ -32,7 +32,7 @@
 
 /* request  tag u16, timerId u32, timeoutMs u32 */
 #define TIMER_M_START       AM_MESSAGE_ID_SPECIFIC_REQUEST(1)
-/* response tag u16, status u8: AM_RESPONSE_STATUS_OK, or _FAIL when the table is full */
+/* response tag u16, status u8: AM_RESPONSE_STATUS_OK, or _FAIL when the table is full; timerId u32 */
 #define TIMER_M_START_RSP   AM_MESSAGE_ID_SPECIFIC_RESPONSE(1)
 /* notify   timerId u32 */
 #define TIMER_M_STOP        AM_MESSAGE_ID_SPECIFIC_NOTIFY(2)
@@ -48,5 +48,7 @@ DcStatus Timer_Stop(am_actor_id owner, uint32_t timerId);
 
 /* Reads a TIMER_M_EXPIRED; 0 when msg is not one. */
 int Timer_IsExpired(struct am_message *msg, uint32_t *timerId);
+/* Reads a TIMER_M_START_RSP; 1 and the timer's id when the start was refused. */
+int Timer_IsStartRefused(struct am_message *msg, uint32_t *timerId);
 
 #endif /* TIMER_H */

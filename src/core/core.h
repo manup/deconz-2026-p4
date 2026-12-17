@@ -30,6 +30,17 @@ typedef struct CoreClock
     uint64_t wallMs;                        /* 0 when the wall clock is not known */
 } CoreClock;
 
+typedef struct CoreSetup
+{
+    DdfLoad *ddfLoad;                       /* 0 for none; it, ddfGeneric, atoms and quirks outlive the core */
+    uint32_t ddfStatusMask;
+    const DdfGeneric *ddfGeneric;
+    DcAtoms *atoms;
+    DcStr coordinatorModelId;               /* what Basic tells devices of the coordinator; empty: none */
+    DcStr coordinatorSwBuild;
+    const DdfQuirks *quirks;                /* 0 for none */
+} CoreSetup;
+
 typedef struct CoreSink
 {
     DcStatus (*apsDataRequest)(void *context, const NetDataRequest *request);
@@ -73,10 +84,7 @@ typedef struct Core
     uint32_t daylightAtMs;
 } Core;
 
-/* load, 0 for none, compiles a device's DDF when a match first asks for it; load, generic and atoms
-   outlive the core. */
-void Core_Init(Core *core, const CoreSink *sink, DdfLoad *load, uint32_t ddfStatusMask, const DdfGeneric *generic,
-               DcAtoms *atoms);
+void Core_Init(Core *core, const CoreSink *sink, const CoreSetup *setup);
 
 void Core_SetClock(Core *core, const CoreClock *clock);
 

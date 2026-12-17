@@ -377,6 +377,19 @@ static void mainLogOpenSsl(void)
     DcLog_LineEnd(&line);
 }
 
+static DcStatus mainCoreActorInit(void)
+{
+    CoreSetup setup = { .ddfLoad = &s_ddfLoad,
+                        .ddfStatusMask = DDF_STATUS_DEFAULT,
+                        .ddfGeneric = &s_ddfGeneric,
+                        .atoms = &s_atoms,
+                        .coordinatorModelId = DcStr_Bounded(s_setup.radioName, sizeof(s_setup.radioName)),
+                        .coordinatorSwBuild = DC_STR(DECONZ_VERSION),
+                        .quirks = &s_ddfQuirks };
+
+    return CoreActor_Init(&setup);
+}
+
 static DcStatus mainStartRuntime(void)
 {
     struct am_message_queue *core;
@@ -404,13 +417,7 @@ static DcStatus mainStartRuntime(void)
         status = Store_Init(s_setup.database);
 
     if (status == DC_OK)
-        status = CoreActor_Init(&s_ddfLoad, DDF_STATUS_DEFAULT, &s_ddfGeneric, &s_atoms);
-
-    if (status == DC_OK)
-    {
-        CoreActor_SetIdentity(DcStr_Bounded(s_setup.radioName, sizeof(s_setup.radioName)), DC_STR(DECONZ_VERSION));
-        CoreActor_SetQuirks(&s_ddfQuirks);
-    }
+        status = mainCoreActorInit();
 
     if (status == DC_OK && s_setup.hasNetwork)
         status = NetActor_Init(&s_setup.net);

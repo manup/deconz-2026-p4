@@ -145,8 +145,10 @@ static uint32_t statsDevicesUsed(const Model *model)
 /* What core owns, read on core: the runtime's memory, the DDFs, the model, the atoms. */
 static void statsReadLocal(void)
 {
-    const Model *model = CoreActor_Model();
-    const Devices *layer = CoreActor_Devices();
+    const ApiState *state = CoreActor_State();
+    const CoreDbSyncStats *dbSync = CoreActor_DbSyncStats();
+    const Model *model = state->model;
+    const Devices *layer = state->devices;
     uint32_t devices = statsDevicesUsed(model);
     StatsReport *report;
     DcAtomStats atoms;
@@ -212,15 +214,19 @@ static void statsReadLocal(void)
     Stats_Counter(report, DC_STR("attributesUnsupported"), model->stats.attributesUnsupported);
     Stats_Counter(report, DC_STR("devicesUnreachable"), model->stats.devicesUnreachable);
     Stats_Counter(report, DC_STR("requestsOut"), layer->requestsOut);
-    Stats_Counter(report, DC_STR("groupCommandsSent"), CoreActor_Groups()->stats.sent);
-    Stats_Counter(report, DC_STR("groupCommandsDone"), CoreActor_Groups()->stats.done);
-    Stats_Counter(report, DC_STR("groupCommandsGivenUp"), CoreActor_Groups()->stats.givenUp);
-    Stats_Counter(report, DC_STR("groupCommandsRefused"), CoreActor_Groups()->stats.refused);
-    Stats_Counter(report, DC_STR("groupsLearnt"), CoreActor_Groups()->stats.learnt);
-    Stats_Counter(report, DC_STR("groupCommandsFull"), CoreActor_Groups()->stats.full);
-    Stats_Counter(report, DC_STR("alarmArmsRefused"), CoreActor_Alarm()->stats.refused);
-    Stats_Counter(report, DC_STR("alarmTriggers"), CoreActor_Alarm()->stats.triggered);
-    Stats_Counter(report, DC_STR("alarmDevicesFull"), CoreActor_Alarm()->stats.full);
+    Stats_Counter(report, DC_STR("groupCommandsSent"), state->groups->stats.sent);
+    Stats_Counter(report, DC_STR("groupCommandsDone"), state->groups->stats.done);
+    Stats_Counter(report, DC_STR("groupCommandsGivenUp"), state->groups->stats.givenUp);
+    Stats_Counter(report, DC_STR("groupCommandsRefused"), state->groups->stats.refused);
+    Stats_Counter(report, DC_STR("groupsLearnt"), state->groups->stats.learnt);
+    Stats_Counter(report, DC_STR("groupCommandsFull"), state->groups->stats.full);
+    Stats_Counter(report, DC_STR("alarmArmsRefused"), state->alarm->stats.refused);
+    Stats_Counter(report, DC_STR("alarmTriggers"), state->alarm->stats.triggered);
+    Stats_Counter(report, DC_STR("alarmDevicesFull"), state->alarm->stats.full);
+    Stats_Counter(report, DC_STR("dbSaves"), dbSync->saves);
+    Stats_Counter(report, DC_STR("dbSavesFailed"), dbSync->savesFailed);
+    Stats_Counter(report, DC_STR("dbSubmitsRefused"), dbSync->submitsRefused);
+    Stats_Counter(report, DC_STR("dbAnswersNotItsJob"), dbSync->answersNotItsJob);
 
     report = &s_stats.sources[STATS_SOURCE_ATOMS].report;
     Stats_Begin(report, DC_STR("atoms"), DC_STR("any"));
@@ -300,9 +306,9 @@ static void statsFinish(void)
     snapshot.hasProcess = Pl_ProcessMemory(&snapshot.resident, &snapshot.residentPeak) == DC_OK;
     snapshot.sourceCount = STATS_SOURCE_COUNT;
     snapshot.sources = s_stats.sources;
-    snapshot.model = CoreActor_Model();
-    snapshot.devices = CoreActor_Devices();
-    snapshot.permitJoinS = CoreActor_PermitLeft();
+    snapshot.model = CoreActor_State()->model;
+    snapshot.devices = CoreActor_State()->devices;
+    snapshot.permitJoinS = CoreActor_JoiningSecondsLeft();
 
     for (i = 0; i < s_stats.waitingCount; i++)
     {

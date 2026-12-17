@@ -184,8 +184,7 @@ static void supervisorLogDeadline(void)
 /* A timer message as an event; 0 when there is nothing to do */
 static int supervisorTimerEvent(struct am_message *msg, SupEvent *event)
 {
-    uint16_t tag;
-    uint8_t status;
+    uint32_t refusedTimerId;
 
     event->kind = SUP_EVENT_DEADLINE;
 
@@ -197,13 +196,10 @@ static int supervisorTimerEvent(struct am_message *msg, SupEvent *event)
         return 1;
     }
 
-    if (msg->id != TIMER_M_START_RSP)
+    if (!Timer_IsStartRefused(msg, &refusedTimerId))
         return 0;
 
-    tag = Rt_Api()->msg_get_u16(msg);
-    status = Rt_Api()->msg_get_u8(msg);
-
-    if (msg->status != AM_MSG_STATUS_OK || status == AM_RESPONSE_STATUS_OK || tag != (uint16_t)s_supervisor.sup.step)
+    if (refusedTimerId != s_supervisor.sup.step)
         return 0;
 
     /* without a deadline the step could wait forever: it fails now instead */

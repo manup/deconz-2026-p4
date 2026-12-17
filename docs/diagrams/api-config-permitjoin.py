@@ -16,7 +16,7 @@ from figure import MX, S2, S4  # noqa: E402
 W = 1072
 
 PATHS = ['src/api_write/api_write_config.c', 'src/core/core_actor.c', 'src/core/core.c', 'src/rest/rest_config_api.c']
-SYMBOLS = ['coreActorPermitJoin', 'CoreActor_PermitLeft', 'API_WRITE_PERMIT_MAX', 'permitjoin']
+SYMBOLS = ['coreActorPermitJoin', 'CoreActor_JoiningSecondsLeft', 'API_WRITE_PERMIT_MAX', 'permitjoin']
 
 T_END = 16                     # seconds drawn
 X0 = MX + 150                  # the axis' 0 s
@@ -46,7 +46,7 @@ def windows():
 
 
 def left(t):
-    """GET /config's permitjoin at second t, as CoreActor_PermitLeft rounds it: up."""
+    """GET /config's permitjoin at second t, as CoreActor_JoiningSecondsLeft rounds it: up."""
     value = 0
     for at, secs, _ in PUTS:
         if at <= t:

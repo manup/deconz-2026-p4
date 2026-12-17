@@ -239,6 +239,7 @@ static cj_token s_genericTokens[DDF_TOKEN_MAX];
 
 static int testStart(const char *path)
 {
+    CoreSetup setup = { .ddfGeneric = &s_generic, .atoms = Harness_Atoms() };
     const char *refusal = 0;
 
     struct am_message_queue *core;
@@ -278,7 +279,7 @@ static int testStart(const char *path)
 
     if (!core || !queue || Timer_Init() != DC_OK || Store_Init(path) != DC_OK ||
         DdfItems_Load(&s_generic, &s_genericArena, s_genericTokens, DDF_TOKEN_MAX, &refusal) == 0 ||
-        CoreActor_Init(0, 0, &s_generic, Harness_Atoms()) != DC_OK ||
+        CoreActor_Init(&setup) != DC_OK ||
         RestActor_Init(8080, DC_STR("0.1.0"), DC_STR("ConBee II")) != DC_OK ||
         HttpActor_Init(&config) != DC_OK)
         return 0;
