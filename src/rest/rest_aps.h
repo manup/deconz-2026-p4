@@ -18,7 +18,7 @@
 #include <stdint.h>
 #include "dc_str.h"
 #include "json_write.h"
-#include "net_types.h"
+#include "zigbee_types.h"
 
 #define REST_APS_MAX 16u                /* waiting for the next event's place */
 #define REST_APS_PER_S 20u
@@ -68,10 +68,10 @@ void RestAps_Want(RestAps *events, int isWanted);
 
 /* A request sent at nowMs, its confirm awaited; one awaited longer than
    REST_APS_CONFIRM_WITHIN_MS let go, and one refused when REST_APS_AWAITED_MAX are, counted. */
-void RestAps_Sent(RestAps *events, const NetDataRequest *request, uint32_t nowMs);
+void RestAps_Sent(RestAps *events, const ZigbeeApsDataRequest *request, uint32_t nowMs);
 /* 1 and the request awaited of confirm's tag and destination, the oldest. */
-int RestAps_Confirmed(RestAps *events, const NetDataConfirm *confirm, RestApsEvent *out);
-void RestAps_Received(const NetDataIndication *indication, uint32_t nowMs, RestApsEvent *out);
+int RestAps_Confirmed(RestAps *events, const ZigbeeApsDataConfirm *confirm, RestApsEvent *out);
+void RestAps_Received(const ZigbeeApsDataIndication *indication, uint32_t nowMs, RestApsEvent *out);
 
 /* aps kept for its event at nowMs; 0 when dropped: past the rate, or no room. */
 int RestAps_Add(RestAps *events, const RestApsEvent *aps, uint32_t nowMs);

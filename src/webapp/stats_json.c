@@ -241,7 +241,7 @@ static void statsJsonDevice(JsonWrite *out, const StatsSnapshot *snapshot, const
 static void statsJsonStatus(JsonWrite *out, const StatsSnapshot *snapshot)
 {
     static const char *const states[] = {"idle", "starting", "up", "lost", "stopping", "stopped", "failed", "scanning"};
-    const NetInfo *network = 0;
+    const ZigbeeInfo *network = 0;
     uint32_t state;
 
     if (snapshot->devices && snapshot->hasNetwork)
@@ -251,7 +251,7 @@ static void statsJsonStatus(JsonWrite *out, const StatsSnapshot *snapshot)
     statsJsonKey(out, "network");
     JsonWrite_ObjectBegin(out);
 
-    if (network && network->state == NET_STATE_UP)
+    if (network && network->state == ZIGBEE_STATE_UP)
     {
         statsJsonNumber(out, "channel", network->channel);
         statsJsonHex(out, "extpan", network->extendedPanId, 16);

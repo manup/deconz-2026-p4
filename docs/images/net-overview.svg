@@ -13,25 +13,25 @@
 <text class="f-msg" x="172" y="164">start · stop</text>
 <text class="f-sub" x="172" y="179">started · failed · stopped</text>
 <path class="f-out" d="M420 134 L420 232" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
-<text class="f-msg" x="432" y="164">NET_M_* messages</text>
+<text class="f-msg" x="432" y="164">ZIGBEE_M_* messages</text>
 <text class="f-sub" x="432" y="179">requests in, events out</text>
 <rect class="f-blk" x="40" y="234" width="544" height="50" rx="2"/>
-<text class="f-id" x="52" y="256">net_actor</text>
+<text class="f-id" x="52" y="256">zigbee_actor</text>
 <text class="f-sub" x="52" y="272">messages in, calls on net; net's events out as messages</text>
 <rect class="f-amb" x="40" y="340" width="340" height="188" rx="2"/>
-<text class="f-aid" x="52" y="364">net</text>
+<text class="f-aid" x="52" y="364">zigbee</text>
 <text class="f-asub" x="52" y="381">the stack's lifecycle, its requests and joining</text>
 <rect class="f-blk" x="52" y="408" width="152" height="48" rx="2"/>
-<text class="f-id" x="64" y="429">net_flow</text>
+<text class="f-id" x="64" y="429">zigbee_requests</text>
 <text class="f-sub" x="64" y="445">requests till confirmed</text>
 <rect class="f-blk" x="216" y="408" width="152" height="48" rx="2"/>
-<text class="f-id" x="228" y="429">net_channel</text>
+<text class="f-id" x="228" y="429">zigbee_channel</text>
 <text class="f-sub" x="228" y="445">picks a new channel</text>
 <rect class="f-blk" x="52" y="468" width="316" height="48" rx="2"/>
-<text class="f-id" x="64" y="489">net_permit</text>
+<text class="f-id" x="64" y="489">zigbee_permit</text>
 <text class="f-sub" x="64" y="505">when the routers are told to permit joining</text>
 <rect class="f-blk" x="400" y="340" width="184" height="50" rx="2"/>
-<text class="f-id" x="412" y="362">net_db_sync</text>
+<text class="f-id" x="412" y="362">zigbee_db_sync</text>
 <text class="f-sub" x="412" y="378">loads it, saves it when due</text>
 <path class="f-out" d="M200 286 L200 338" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
 <text class="f-sub" x="212" y="316">calls · events</text>
@@ -49,7 +49,7 @@
 <text class="f-id" x="652" y="362">store</text>
 <text class="f-sub" x="652" y="378">runs jobs; owns the connection</text>
 <rect class="f-blk" x="640" y="420" width="260" height="50" rx="2"/>
-<text class="f-id" x="652" y="442">net_state_db</text>
+<text class="f-id" x="652" y="442">zigbee_state_db</text>
 <text class="f-sub" x="652" y="458">the network's rows</text>
 <path class="f-out" d="M586 365 L638 365" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
 <text class="f-sub" x="612" y="357" text-anchor="middle">jobs</text>
@@ -66,7 +66,7 @@
 <path class="f-out" d="M200 644 L200 712" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
 <text class="f-sub" x="212" y="682">serial port</text>
 <rect class="f-blk" x="400" y="714" width="184" height="50" rx="2"/>
-<text class="f-id" x="412" y="736">net_rcp</text>
+<text class="f-id" x="412" y="736">zigbee_rcp</text>
 <text class="f-sub" x="412" y="752">which ConBee is attached</text>
 <rect class="f-tag" x="640" y="714" width="260" height="50" rx="2"/>
 <text class="f-id" x="652" y="736">app setup</text>

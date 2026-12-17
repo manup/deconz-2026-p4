@@ -82,7 +82,7 @@ What follows from it:
   small slot is retried once in a large one; one that fits neither, or finds none free,
   is a 503 with deCONZ v2's error JSON, logged and counted. Never cut.
 - **The io thread polls**: `Pl_Poll` over the sockets with a 5 ms timeout, then drains
-  its queue, as net0 turns every 5 ms; 5 ms is then the worst added latency of a
+  its queue, as zigbee0 turns every 5 ms; 5 ms is then the worst added latency of a
   WebSocket event and the idle cost a wake-up each 5 ms. R1 on the actor service's
   branch (a queue wait with a limit, or a wake-up the poll sees) is what removes it.
 - **JSON is written by a writer of our own on `U_SStream`** (`coding-rules.md` §8), as CJ only parses. Objects are written in deCONZ v2's key order, sorted as a QMap sorts its

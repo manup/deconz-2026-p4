@@ -32,7 +32,7 @@ struct DeviceRun
     ModelDevice *device;
     ModelResource *resource;
     ModelItem *item;
-    const NetDataIndication *indication;
+    const ZigbeeApsDataIndication *indication;
     const ZclCodecHeader *header;
     const uint8_t *payload;
     uint32_t payloadLength;
@@ -778,7 +778,7 @@ static void deviceParseScripted(DeviceRun *run, const DdfFunction *fn)
     Arena_Rewind(&devices->scratch, mark);
 }
 
-int DeviceParse_Indication(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs,
+int DeviceParse_Indication(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, uint32_t nowMs,
                            uint32_t *stateSet, int *isTaken)
 {
     Model *model = devices->model;
@@ -1281,7 +1281,7 @@ DcStatus DeviceParse_CommandPayload(Devices *devices, ModelDevice *device, Model
         if (!command->payload)
             return DC_OK;
 
-        return DcStr_HexOctets(DcStr_Bounded(command->payload, 2 * NET_ASDU_MAX + 2), out, cap, length);
+        return DcStr_HexOctets(DcStr_Bounded(command->payload, 2 * ZIGBEE_ASDU_MAX + 2), out, cap, length);
     }
 
     if (!command->send.program)

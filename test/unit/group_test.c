@@ -25,7 +25,7 @@
 
 static Model s_model;
 static Groups s_groups;
-static NetDataRequest s_sent[12];
+static ZigbeeApsDataRequest s_sent[12];
 static uint32_t s_sentCount;
 static uint32_t s_changed;
 
@@ -35,7 +35,7 @@ static void testNoEvent(void *context, const ModelEvent *event)
     (void)event;
 }
 
-static DcStatus testSend(void *context, const ModelDevice *device, NetDataRequest *request)
+static DcStatus testSend(void *context, const ModelDevice *device, ZigbeeApsDataRequest *request)
 {
     (void)context;
     (void)device;
@@ -166,10 +166,10 @@ static void testInit(int isHeard, const char *groups)
 /* the light's answer: a Groups cluster command, server to client */
 static ZclCodecTaken testAnswer(uint8_t command, const uint8_t *payload, uint32_t length)
 {
-    NetDataIndication indication;
+    ZigbeeApsDataIndication indication;
 
     Dc_memset(&indication, 0, sizeof(indication));
-    indication.srcAddrMode = NET_ADDR_MODE_IEEE;    /* as the stack gives it, the address beside */
+    indication.srcAddrMode = ZIGBEE_ADDR_MODE_IEEE;    /* as the stack gives it, the address beside */
     indication.srcAddress = 0xef51;
     indication.srcExtAddress = TEST_BULB;
     indication.srcEndpoint = 1;
@@ -177,7 +177,7 @@ static ZclCodecTaken testAnswer(uint8_t command, const uint8_t *payload, uint32_
     indication.profileId = ZCL_PROFILE_HA;
     indication.clusterId = ZCL_CLUSTER_GROUPS;
     indication.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT, 0, 7,
-                                                       command, payload, length, indication.asdu, NET_ASDU_MAX);
+                                                       command, payload, length, indication.asdu, ZIGBEE_ASDU_MAX);
     return Group_OnIndication(&s_groups, &indication, ZCL_CODEC_NOT_TAKEN);
 }
 
@@ -190,7 +190,7 @@ static void testAddRemove(void)
 {
     static const uint8_t added[] = { 0x00, 0x05, 0x00 };
     static const uint8_t notFound[] = { 0x8b, 0x05, 0x00 };
-    const NetDataRequest *sent;
+    const ZigbeeApsDataRequest *sent;
 
     testInit(0, "");
     CHECK(Group_AddLight(&s_groups, 3, 5) && testLight()->groupCount == 1 && testLight()->groups[0] == 5 &&
@@ -278,19 +278,19 @@ static void testUnreachable(void)
 static void testDefaultResponse(void)
 {
     static const uint8_t unsupported[] = { 0x02, 0x81 };
-    NetDataIndication indication;
+    ZigbeeApsDataIndication indication;
 
     testInit(1, "");
     Group_Turn(&s_groups, 2000);
     Dc_memset(&indication, 0, sizeof(indication));
-    indication.srcAddrMode = NET_ADDR_MODE_IEEE;    /* as the stack gives it, the address beside */
+    indication.srcAddrMode = ZIGBEE_ADDR_MODE_IEEE;    /* as the stack gives it, the address beside */
     indication.srcAddress = 0xef51;
     indication.srcExtAddress = TEST_BULB;
     indication.srcEndpoint = 1;
     indication.profileId = ZCL_PROFILE_HA;
     indication.clusterId = ZCL_CLUSTER_GROUPS;
     indication.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_SERVER_TO_CLIENT, 0, 0x42, ZCL_CMD_DEFAULT_RESPONSE,
-                                                       unsupported, sizeof(unsupported), indication.asdu, NET_ASDU_MAX);
+                                                       unsupported, sizeof(unsupported), indication.asdu, ZIGBEE_ASDU_MAX);
     CHECK(s_sentCount == 1 &&
               Group_OnIndication(&s_groups, &indication, ZCL_CODEC_NOT_TAKEN) == ZCL_CODEC_NOT_TAKEN &&
               s_groups.stats.refused == 1,
@@ -353,17 +353,17 @@ static void testReadBackAfterAction(void)
 /* a light's scene answer, server to client, from the stack's IEEE address mode */
 static ZclCodecTaken testSceneAnswer(uint8_t command, const uint8_t *payload, uint32_t length)
 {
-    NetDataIndication indication;
+    ZigbeeApsDataIndication indication;
 
     Dc_memset(&indication, 0, sizeof(indication));
-    indication.srcAddrMode = NET_ADDR_MODE_IEEE;
+    indication.srcAddrMode = ZIGBEE_ADDR_MODE_IEEE;
     indication.srcAddress = 0xef51;
     indication.srcExtAddress = TEST_BULB;
     indication.srcEndpoint = 1;
     indication.profileId = ZCL_PROFILE_HA;
     indication.clusterId = ZCL_CLUSTER_SCENES;
     indication.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT, 0, 7,
-                                                       command, payload, length, indication.asdu, NET_ASDU_MAX);
+                                                       command, payload, length, indication.asdu, ZIGBEE_ASDU_MAX);
     return Group_OnIndication(&s_groups, &indication, ZCL_CODEC_NOT_TAKEN);
 }
 
@@ -385,7 +385,7 @@ static void testScenes(void)
     CHECK(id == 1 && scene && Dc_streq(DC_TEXT_GET(scene->name).text, "Scene 1") && scene->tt == 10 &&
               scene->isSaveDue,
           "a scene made at the lowest id, deCONZ v2's name and transition time, its row to write");
-    CHECK(s_sentCount == 2 && s_sent[0].dstAddrMode == NET_ADDR_MODE_GROUP && s_sent[0].dstAddress == 5 &&
+    CHECK(s_sentCount == 2 && s_sent[0].dstAddrMode == ZIGBEE_ADDR_MODE_GROUP && s_sent[0].dstAddress == 5 &&
               s_sent[0].clusterId == ZCL_CLUSTER_SCENES && s_sent[0].asdu[2] == 0x00 && s_sent[0].asdu[3] == 5 &&
               s_sent[0].asdu[5] == 1 && s_sent[0].asdu[6] == 1 && s_sent[0].asduLength == 9 &&
               s_sent[1].asdu[2] == 0x04 && s_sent[1].asduLength == 6,
@@ -403,7 +403,7 @@ static void testScenes(void)
 
     CHECK(Group_SceneDelete(&s_groups, 5, 1) && scene->isDeleted, "deleted");
     Group_Turn(&s_groups, 6000);
-    CHECK(s_sentCount == 6 && s_sent[5].dstAddrMode == NET_ADDR_MODE_NWK && s_sent[5].clusterId == ZCL_CLUSTER_SCENES &&
+    CHECK(s_sentCount == 6 && s_sent[5].dstAddrMode == ZIGBEE_ADDR_MODE_NWK && s_sent[5].clusterId == ZCL_CLUSTER_SCENES &&
               s_sent[5].asdu[2] == 0x02 && s_sent[5].asdu[5] == 1,
           "Remove Scene to the member");
     CHECK(testSceneAnswer(0x02, removed, sizeof(removed)) == ZCL_CODEC_TAKEN && s_groups.stats.done == 1,

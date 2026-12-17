@@ -129,6 +129,6 @@ ctest -R 'unit\.model$|sim\.model'   # the whole layer, against simulated device
 - [Architecture](../architecture.md): where the layer sits among the modules.
 - [model](model.md): the tables the layer sets, and what is kept in zll.db.
 - [ddf](ddf.md): how the DDFs are read and chosen.
-- [net](net.md): the network the requests go to.
+- [zigbee](zigbee.md): the network the requests go to.
 - [rest](rest.md): where the commands come from.
 - [Zigbee frames, in and out](../flows/zigbee.md): a frame's way through p4 in both directions.

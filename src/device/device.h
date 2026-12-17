@@ -22,7 +22,7 @@
 #include "model.h"
 #include "ddf_index.h"
 #include "ddf_load.h"
-#include "net_types.h"
+#include "zigbee_types.h"
 #include "device_item.h"
 #include "interview.h"
 #include "bind_round.h"
@@ -184,7 +184,7 @@ typedef struct DeviceState
 typedef struct DeviceSink
 {
     /* DC_OK when the request went to the network, which then confirms it */
-    DcStatus (*request)(void *context, const NetDataRequest *request);
+    DcStatus (*request)(void *context, const ZigbeeApsDataRequest *request);
     void (*event)(void *context, const DeviceEvent *event);
     void *context;
 } DeviceSink;
@@ -228,7 +228,7 @@ typedef struct Devices
     Model *model;
     DeviceSensorNames sensorNames;
     DeviceSink sink;
-    NetInfo network;                /* the network's state as it told it last */
+    ZigbeeInfo network;                /* the network's state as it told it last */
     const DdfIndex *ddfIndex;       /* the DDFs, read-only; 0: none */
     DdfLoad *ddfLoad;               /* those compiled, compiling a match's when asked for */
     const DdfGeneric *generic;      /* the generic commands and items, read-only; 0: none */
@@ -314,13 +314,13 @@ void Device_SetCommands(Devices *devices, const DdfGeneric *generic);
 
 /* The network's state: once it is up, its coordinator's address, which every unicast
    binding names, and the rounds of devices that waited for it start. */
-void Device_OnState(Devices *devices, const NetInfo *info, uint32_t nowMs);
+void Device_OnState(Devices *devices, const ZigbeeInfo *info, uint32_t nowMs);
 
-void Device_OnJoined(Devices *devices, const NetJoined *joined, uint32_t nowMs);
+void Device_OnDeviceAnnce(Devices *devices, const ZigbeeDeviceAnnce *joined, uint32_t nowMs);
 
 /* A frame from a device; what the layer made of it, for zcl_server's answer: TAKEN when an
    item's parse ran on it, else NOT_TAKEN. */
-ZclCodecTaken Device_OnIndication(Devices *devices, const NetDataIndication *indication, uint32_t nowMs);
+ZclCodecTaken Device_OnIndication(Devices *devices, const ZigbeeApsDataIndication *indication, uint32_t nowMs);
 
 /* A device deleted: asked to leave by a ZDP Mgmt_Leave_req, then released as one that
    leaves, its resources and requests ended, but not kept as known for the rest of the run;
@@ -333,17 +333,17 @@ uint8_t Device_NextSequence(Devices *devices);
 
 /* Another behaviour's answer to device, zcl_server's, tagged as an answer and sent within
    the layer's budget of requests out, which its confirm frees as any. */
-DcStatus Device_SendAnswer(Devices *devices, const ModelDevice *device, NetDataRequest *request);
+DcStatus Device_SendAnswer(Devices *devices, const ModelDevice *device, ZigbeeApsDataRequest *request);
 
-void Device_OnConfirm(Devices *devices, const NetDataConfirm *confirm, uint32_t nowMs);
+void Device_OnConfirm(Devices *devices, const ZigbeeApsDataConfirm *confirm, uint32_t nowMs);
 
-void Device_OnLeft(Devices *devices, const NetLeft *left, uint32_t nowMs);
+void Device_OnLeft(Devices *devices, const ZigbeeLeft *left, uint32_t nowMs);
 
-void Device_OnAddress(Devices *devices, const NetAddressChange *address);
+void Device_OnAddress(Devices *devices, const ZigbeeAddressChange *address);
 
 /* A child's poll: it is awake, and what waited for it, an interview or a binding round,
    goes on now. */
-void Device_OnPolled(Devices *devices, const NetPolled *polled, uint32_t nowMs);
+void Device_OnPolled(Devices *devices, const ZigbeePolled *polled, uint32_t nowMs);
 
 /* Every deadline due at nowMs. */
 void Device_Turn(Devices *devices, uint32_t nowMs);

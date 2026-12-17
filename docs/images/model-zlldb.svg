@@ -47,7 +47,7 @@
 <rect class="f-blk" x="24" y="360" width="70.568" height="26" rx="2"/>
 <text class="f-msg" x="34" y="377">config2</text>
 <text class="f-lab" x="664" y="98">network 0</text>
-<text class="f-sub" x="737.016" y="98">net_state_db.c: p4's own tables</text>
+<text class="f-sub" x="737.016" y="98">zigbee_state_db.c: p4's own tables</text>
 <path class="f-rule" d="M664 105 L1048 105"/>
 <rect class="f-blk" x="664" y="142" width="99.464" height="26" rx="2"/>
 <text class="f-msg" x="674" y="159">net_network</text>

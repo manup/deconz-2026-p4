@@ -52,7 +52,7 @@ static void deviceFinishRound(Devices *devices, int isRead, uint32_t nowMs)
 static void deviceAsk(Devices *devices, uint32_t nowMs)
 {
     DeviceNeighborRound *round = &devices->neighbors;
-    NetDataRequest request;
+    ZigbeeApsDataRequest request;
     uint32_t index = round->owner;
 
     /* the coordinator's slot the one past the devices', below the answer's */
@@ -61,12 +61,12 @@ static void deviceAsk(Devices *devices, uint32_t nowMs)
 
     Dc_memset(&request, 0, sizeof(request));
     request.tag = DeviceTag_Make(index, DEVICE_TAG_NEIGHBORS, round->step);
-    request.dstAddrMode = NET_ADDR_MODE_NWK;
+    request.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
     request.dstAddress = round->address;
     request.profileId = ZDP_PROFILE;
     request.clusterId = ZDP_MGMT_LQI_REQ;
-    request.txOptions = NET_TX_OPTION_ACK;
-    request.asduLength = (uint16_t)ZdpCodec_MgmtLqiReq(round->step, round->startIndex, request.asdu, NET_ASDU_MAX);
+    request.txOptions = ZIGBEE_TX_OPTION_ACK;
+    request.asduLength = (uint16_t)ZdpCodec_MgmtLqiReq(round->step, round->startIndex, request.asdu, ZIGBEE_ASDU_MAX);
     round->deadlineMs = nowMs + DEVICE_NEIGHBORS_ANSWER_MS;
 
     if (Device_Send(devices, &request) != DC_OK)
@@ -175,7 +175,7 @@ void DeviceNeighbors_Tick(Devices *devices, uint32_t nowMs)
     deviceAsk(devices, nowMs);
 }
 
-int DeviceNeighbors_Answer(Devices *devices, const NetDataIndication *indication, uint32_t nowMs)
+int DeviceNeighbors_Answer(Devices *devices, const ZigbeeApsDataIndication *indication, uint32_t nowMs)
 {
     DeviceNeighborRound *round = &devices->neighbors;
     ZdpCodecLqiTable table;
@@ -220,11 +220,11 @@ int DeviceNeighbors_Answer(Devices *devices, const NetDataIndication *indication
     return 1;
 }
 
-void DeviceNeighbors_Confirm(Devices *devices, const NetDataConfirm *confirm, uint32_t step, uint32_t nowMs)
+void DeviceNeighbors_Confirm(Devices *devices, const ZigbeeApsDataConfirm *confirm, uint32_t step, uint32_t nowMs)
 {
     DeviceNeighborRound *round = &devices->neighbors;
 
     /* a page not sent ends the read; one sent waits for its answer */
-    if (round->isReading && step == round->step && confirm->status != NET_CONFIRM_SUCCESS)
+    if (round->isReading && step == round->step && confirm->status != ZIGBEE_CONFIRM_SUCCESS)
         deviceFinishRound(devices, 0, nowMs);
 }

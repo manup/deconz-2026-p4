@@ -70,7 +70,7 @@ def build():
     # the one send, and on to the network thread
     f.block(BX, y0, BW, col, 'the one send', 'every frame', 'amb', center=True)
     yc = y0 + col / 2.0
-    f.block(NX, yc - 26, NW, 52, 'net', 'network thread', 'tag', center=True)
+    f.block(NX, yc - 26, NW, 52, 'zigbee', 'network thread', 'tag', center=True)
     f.arrow([(BX + BW + 1, yc), (NX - 2, yc)])
 
     f.text(TX0, y0 + col + 30, 'between messages, the core actor\'s one timer wakes each sender at its '

@@ -5,7 +5,7 @@ Point:     The frame is sorted twice, by the stack and by the device lookup; aft
            takes it: everything waiting on that device looks at it, and the device's DDF sets its
            items from it.
 Boxes:     the RCP; phoscon_zbstack with its two side exits (an announcement becomes a join, a ZDP
-           request to the coordinator is answered there); net; the device lookup with its two side
+           request to the coordinator is answered there); zigbee; the device lookup with its two side
            exits (added, dropped); the step that offers the frame to what waits, and the waiters
            (interview, binding round, item read, request, OTA answer); the DDF parse; the model
 Arrows:    down the spine from the air to the model; out to the side at each sort; from the offer

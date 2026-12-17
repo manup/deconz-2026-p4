@@ -1,7 +1,7 @@
 # aps-table
 
 Question:  How does the network's one request table fill and empty?
-Point:     Every device's requests share NET_FLOW_CAPACITY slots: held, queued, while the
+Point:     Every device's requests share ZIGBEE_REQUESTS_CAPACITY slots: held, queued, while the
            network comes up; sent, oldest first, while it is up and the stack has room; each
            slot freed by its confirm; the next request finds no room when all are held and is
            confirmed at once. The table does not know devices.

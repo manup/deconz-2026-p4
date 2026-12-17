@@ -23,10 +23,10 @@ SW = (X1 - X0 - 4 * G) / 5.0    # a sender's width
 
 PATHS = ['src/device/device.h', 'src/device/device.c', 'src/device/device_read.c',
          'src/device/device_request.c', 'src/device/device_interview.c', 'src/device/device_bind.c',
-         'src/device/device_match.c', 'src/core/core_actor.c', 'src/core/core.c', 'src/net/net_flow.h', 'src/net/net.c',
+         'src/device/device_match.c', 'src/core/core_actor.c', 'src/core/core.c', 'src/zigbee/zigbee_requests.h', 'src/zigbee/zigbee.c',
          'vendor/phoscon_zbstack/src/stack/zb_stack.h']
 SYMBOLS = ['DEVICE_INTERVIEWS_AT_ONCE', 'DEVICE_BINDINGS_AT_ONCE', 'DEVICE_REQUESTS_OUT_MAX',
-           'NET_FLOW_CAPACITY', 'NET_REQUEST_TIMEOUT_MS']
+           'ZIGBEE_REQUESTS_CAPACITY', 'ZIGBEE_REQUEST_TIMEOUT_MS']
 
 
 def const(rel, name):
@@ -42,8 +42,8 @@ def build():
     interviews = const('src/device/device.h', 'DEVICE_INTERVIEWS_AT_ONCE')
     rounds = const('src/device/device.h', 'DEVICE_BINDINGS_AT_ONCE')
     out = const('src/device/device.h', 'DEVICE_REQUESTS_OUT_MAX')
-    capacity = const('src/net/net_flow.h', 'NET_FLOW_CAPACITY')
-    timeout = const('src/net/net_flow.h', 'NET_REQUEST_TIMEOUT_MS') // 1000
+    capacity = const('src/zigbee/zigbee_requests.h', 'ZIGBEE_REQUESTS_CAPACITY')
+    timeout = const('src/zigbee/zigbee_requests.h', 'ZIGBEE_REQUEST_TIMEOUT_MS') // 1000
 
     f = figure.Fig(W, 760, 'REQUESTS IN FLIGHT',
                    'each sender holds itself back; the network\'s table is the one limit every '
@@ -72,13 +72,13 @@ def build():
     for x in xs:
         f.arrow([(x + SW / 2.0, ys + BH + 1), (x + SW / 2.0, y1 - 2)])
 
-    # the network thread: net's table
+    # the network thread: zigbee's table
     yn = yce + 28
     yt = yn + 48
     TH = 112
     yne = yt + TH + S4
     f.band(MX, yn, LANE - MX + 20, yne - yn, 'NETWORK THREAD')
-    f.group(X0, yt - 14, X1 - X0, 'net', 'the network')
+    f.group(X0, yt - 14, X1 - X0, 'zigbee', 'the network')
     f.arrow([((X0 + X1) / 2.0, y1 + BH + 1), ((X0 + X1) / 2.0, yt - 2)])
     f.rect(X0, yt, X1 - X0, TH, 'f-amb')
     f.text(X0 + S3, yt + 24, 'request table', 'f-aid')

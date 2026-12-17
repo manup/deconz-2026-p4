@@ -15,7 +15,7 @@ from figure import MX, S2, S3, S4  # noqa: E402
 W = 1072
 
 PATHS = ['src/model/model_db.c', 'src/model/model_db.h', 'src/model/model_db_alarm.c',
-         'src/model/model_db_config.c', 'src/net/net_state_db.c', 'src/rest/rest_keys.c', 'src/store/store.h']
+         'src/model/model_db_config.c', 'src/zigbee/zigbee_state_db.c', 'src/rest/rest_keys.c', 'src/store/store.h']
 SYMBOLS = ['ModelDb_Read', 'ModelDb_Write', 'Store_Submit']
 
 CH, CG = 26, 6                       # a table's chip, the gap between two
@@ -58,7 +58,7 @@ def build():
         y += 16
     y1 = y
 
-    f.group(c2x, top, c2w, 'network 0', "net_state_db.c: p4's own tables")
+    f.group(c2x, top, c2w, 'network 0', "zigbee_state_db.c: p4's own tables")
     ny, nb = chips(f, c2x, top + 44, c2w, ['net_network', 'net_key', 'net_window', 'net_keypair', 'net_child'])
     for n in ('net_network', 'net_keypair', 'net_child'):
         x, yy, cw = nb[n]

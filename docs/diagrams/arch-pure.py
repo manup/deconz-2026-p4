@@ -16,7 +16,7 @@ from figure import MX, S2, S3, S4  # noqa: E402
 W = 1072
 
 PATHS = ['src/core/core_actor.c', 'src/core/core.c', 'src/core/core.h', 'test/unit/core_test.c']
-SYMBOLS = ['Core_OnIndication', 'Core_Turn', 'Core_SetClock', 'CoreSink', 'Pl_MonotonicMs', 'NET_M_DATA_REQUEST']
+SYMBOLS = ['Core_OnIndication', 'Core_Turn', 'Core_SetClock', 'CoreSink', 'Pl_MonotonicMs', 'ZIGBEE_M_APS_DATA_REQUEST']
 
 CW = (W - 2 * MX - 60) / 2.0
 BH = 54
@@ -49,7 +49,7 @@ def build():
                    'its sink gets')
     b1 = side(f, MX, 'in the process', 'the core thread', 'core actor', 'a message from its queue',
               'Pl_MonotonicMs', 'both clocks read once per message', 'messages out',
-              'NET_M_DATA_REQUEST to network 0', 'blk')
+              'ZIGBEE_M_APS_DATA_REQUEST to network 0', 'blk')
     b2 = side(f, MX + CW + 60, 'in a unit suite', 'no thread at all', 'the test', 'a frame it made up',
               'its own time', 'moved on by hand', 'the test\'s sink', 'what was asked, to check', 'blk')
     ly = f.legend(max(b1, b2) + 36, [('amb', 'the same Core on both sides'), ('blk', 'who drives them'),

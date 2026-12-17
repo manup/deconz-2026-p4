@@ -23,7 +23,7 @@
 <path class="f-out" d="M145 251 L145 288" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="153" y="274">everything else</text>
 <rect class="f-blk" x="38" y="290" width="214" height="48" rx="2"/>
-<text class="f-id" x="50" y="311">net</text>
+<text class="f-id" x="50" y="311">zigbee</text>
 <text class="f-sub" x="50" y="327">an indication</text>
 <path class="f-out" d="M145 339 L145 400" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="153" y="374">a net message, to the core thread</text>

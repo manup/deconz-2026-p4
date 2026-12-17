@@ -41,7 +41,7 @@ typedef enum DcLogComponent
     DC_LOG_COMP_APP = 0,
     DC_LOG_COMP_RT = 1,
     DC_LOG_COMP_TIMER = 2,
-    DC_LOG_COMP_NET = 3,
+    DC_LOG_COMP_ZIGBEE = 3,
     DC_LOG_COMP_STORE = 4,
     DC_LOG_COMP_CORE = 5,
     DC_LOG_COMP_HTTP = 6,

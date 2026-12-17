@@ -79,7 +79,7 @@ Steps:
    - The basic config to a caller without a known API key, `devicename` the radio's name
      from p4's setup, the kept `bridgeid`.
    - `fwversion` from the firmware's `NCP_VERSION` text, read by a minimal parser beside
-     `net_rcp`'s names of the radio (`unit.net_rcp`: each board's text, a text of no
+     `zigbee_rcp`'s names of the radio (`unit.zigbee_rcp`: each board's text, a text of no
      version), carried in the network's state; the version logged when the network is up.
    - Suites: `unit.rest_config`, and `integration.rest_actor` with the plugin's checks as
      cases: `Discovery.js`'s fields; no `UTC` and no `whitelist` without a known API key;

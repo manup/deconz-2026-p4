@@ -20,15 +20,15 @@ PAD = 12
 
 PATHS = ['src/http/http_actor.c', 'src/discovery/discovery_actor.c', 'src/discovery/discovery_msg.h',
          'src/rest/rest_actor.c', 'src/webapp/stats_actor.c',
-         'src/core/core_actor.c', 'src/core/core.c', 'src/app/supervisor.c', 'src/net/net_actor.c',
+         'src/core/core_actor.c', 'src/core/core.c', 'src/app/supervisor.c', 'src/zigbee/zigbee_actor.c',
          'src/store/store.c', 'src/store/sql.c', 'src/runtime/timer.c',
          'src/platform/pl_posix.c', 'src/platform/pl_win32.c',
-         'src/http/http_msg.h', 'src/net/net_msg.h', 'src/store/store.h',
+         'src/http/http_msg.h', 'src/zigbee/zigbee_msg.h', 'src/store/store.h',
          'vendor/phoscon_zbstack', 'vendor/sqlite3']
 # the thread names Rt_StartThread is given, and the calls rest and stats make into the model
-SYMBOLS = ['RT_QUEUE_CORE', 'RT_QUEUE_NET0', 'RT_QUEUE_STORE', 'RT_QUEUE_IO', 'RT_QUEUE_TIMER', 'RT_QUEUE_DISCOVERY',
+SYMBOLS = ['RT_QUEUE_CORE', 'RT_QUEUE_ZIGBEE0', 'RT_QUEUE_STORE', 'RT_QUEUE_IO', 'RT_QUEUE_TIMER', 'RT_QUEUE_DISCOVERY',
            'DISCOVERY_M_ASK',
-           'CoreActor_State', 'Device_RequestCommands', 'HTTP_M_REQUEST', 'NET_M_DATA_REQUEST',
+           'CoreActor_State', 'Device_RequestCommands', 'HTTP_M_REQUEST', 'ZIGBEE_M_APS_DATA_REQUEST',
            'STORE_M_JOB', 'LIFECYCLE_M_START', 'TIMER_M_EXPIRED']
 
 
@@ -91,14 +91,14 @@ def build():
     f.text(dx + S2, y1 + 30, 'indexed at start, each', 'f-sub')
     f.text(dx + S2, y1 + 44, 'compiled when asked for', 'f-sub')
 
-    # ---- net0, store, timer
+    # ---- zigbee0, store, timer
     y3 = y2 + core_h + 56
     bh3 = LAB + BH + PAD
     nx, nw = MX, 296
     stx, stw = 368, 296
     tx = 712
     f.band(nx, y3, nw, bh3, 'NET0 THREAD')
-    f.block(nx + PAD, y3 + LAB, 116, BH, 'net', 'network 0')
+    f.block(nx + PAD, y3 + LAB, 116, BH, 'zigbee', 'network 0')
     f.block(nx + PAD + 116 + S2, y3 + LAB, nw - 2 * PAD - 116 - S2, BH, 'phoscon_zbstack',
             'the Zigbee stack', 'keep')
     f.band(stx, y3, stw, bh3, 'STORE THREAD')
@@ -109,7 +109,7 @@ def build():
 
     ax = nx + 150
     two_way(f, ax, y2 + core_h + 2, ax, y3 - 2)
-    f.chip(ax + S3, y2 + core_h + 16, 'net_msg.h')
+    f.chip(ax + S3, y2 + core_h + 16, 'zigbee_msg.h')
     bx = stx + 150
     two_way(f, bx, y2 + core_h + 2, bx, y3 - 2)
     f.chip(bx + S3, y2 + core_h + 16, 'store.h')

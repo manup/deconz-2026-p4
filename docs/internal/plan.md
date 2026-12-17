@@ -175,7 +175,7 @@ u_threads and u_library), and on the rules there (`zbstack_07.md` §2).
 
 ```
   thread main                         thread net/<n>, one per network
-   model actor                         net actor
+   model actor                         zigbee actor
     devices, resource items,            phoscon_zbstack, RCP serial link,
     groups, scenes, rules, schedules,   APS queue and flow control,
     device state machines, DDF JS       parameters, network state
@@ -205,7 +205,7 @@ u_threads and u_library), and on the rules there (`zbstack_07.md` §2).
   memory for nothing. As in prototype 3 (R3), the device state machine is the
   only one that decides what to query and when. The model also holds what
   prototype 3's node_store held: node descriptors and the IEEE↔NWK map.
-- **A4 One net actor per network**, as `net_core` in prototype 3. It owns the
+- **A4 One zigbee actor per network**, as `net_core` in prototype 3. It owns the
   stack and the RCP and never sees devices (p3 R1). Its interface is what
   prototype 3 proved:
   - APS requests and confirms, with capacity-based flow control;
@@ -235,7 +235,7 @@ u_threads and u_library), and on the rules there (`zbstack_07.md` §2).
   handling, with a bump arena reset after each evaluation (G11).
 - **A8 Messages have a fixed maximum size**, come from a fixed pool and travel on
   bounded queues. A full queue is a handled condition with backpressure, like
-  `NET_APS_CAPACITY` in prototype 3. Large payloads (a compiled DDF, OTA image
+  `ZIGBEE_APS_CAPACITY` in prototype 3. Large payloads (a compiled DDF, OTA image
   blocks) are handed over by arena ownership, not copied. (Prototype 4 uses the
   actor service's encoded messages, up to 4096 bytes, rather than C structs:
   `docs/internal/architecture.md` §2.)
@@ -247,7 +247,7 @@ u_threads and u_library), and on the rules there (`zbstack_07.md` §2).
   clock (G7).
 - **A11 The actor boundaries are the test seams (G13).**
   - Each actor runs alone, driven by scripted messages.
-  - A simulated net actor, with the same messages and simulated devices, drives
+  - A simulated zigbee actor, with the same messages and simulated devices, drives
     the model without hardware.
   - Message logs recorded on the bench can be replayed.
 - **A12 Logging never blocks.** Each thread writes into its own ring buffer and the
@@ -290,7 +290,7 @@ updated with what it taught.
   on static memory, the timer actor, the supervisor and its lifecycle protocol,
   the harness with unit, integration, fuzz and audit suites, and sanitizer builds.
 - **M2 A network on a simulated radio** (done 2026-11-15): phoscon_zbstack pinned
-  and unpatched (§1); the network (A4) as a `Net` turned by its caller and an actor
+  and unpatched (§1); the network (A4) as a `Zigbee` turned by its caller and an actor
   around it, a supervisor component; its messages and their codec; the sim level,
   where a simulated router joins the coordinator and answers it, on one thread.
 - **M3 The store** (done 2026-11-15): SQLite on a static heap behind one seam; the
@@ -399,9 +399,9 @@ updated with what it taught.
 ### 5.3 Lessons from M2
 
 - `Zb_Stack` takes a radio of the caller's own (`Zb_StackConfig.radio`), so the one
-  `Net` runs on a stick or on phoscon_zbstack's loopback radio unchanged. A caller's
+  `Zigbee` runs on a stick or on phoscon_zbstack's loopback radio unchanged. A caller's
   radio has no port, so the network needs entropy handed to it, or it fails.
-- Splitting the network into a `Net` that its caller turns and an actor around it
+- Splitting the network into a `Zigbee` that its caller turns and an actor around it
   made the simulation deterministic and fast: the coordinator and a real router
   stack on one thread, on the suite's own time.
 - Embedding the stack found two traps, both caught before any network code: its
@@ -412,7 +412,7 @@ updated with what it taught.
   not to the supervisor's.
 - A request needs exactly one confirm on every path: confirmed, refused by the
   stack, expired, flushed at a stop or a failure, or not decodable. Holding that in
-  one table (`net_flow`) made it a fuzz invariant rather than a hope.
+  one table (`zigbee_requests`) made it a fuzz invariant rather than a hope.
 - The deCONZ tree's copy of the actor service was an old upstream state plus a local
   fix of prototype 2's, never sent upstream. Vendoring from upstream (v0.11.9 and
   that fix on a branch) brought upstream's rule that every message holds at least
@@ -477,10 +477,10 @@ updated with what it taught.
   matchexpr asks before the match is a deviation, which the owner took the same day:
   what a DDF's matchexpr reads is read as a step of the interview
   (`docs/internal/interview-parity.md`).
-- An actor tells its client before its supervisor (2026-11-23). The net actor reported a
+- An actor tells its client before its supervisor (2026-11-23). The zigbee actor reported a
   state to the supervisor and only then sent it to its client, so at a stop the
   supervisor could finish, and the process shut the runtime down, before the client was
-  sent `STOPPED`: `integration.net_actor` failed five times from 2026-11-17 to 2026-11-23,
+  sent `STOPPED`: `integration.zigbee_actor` failed five times from 2026-11-17 to 2026-11-23,
   mostly under load, in all three builds. A delay put between the two made it fail every
   time, and once the client is sent the state first it passes with the delay too.
 - What deCONZ v2 does is best taken from the engine and the library it runs on, not from a

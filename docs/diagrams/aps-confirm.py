@@ -23,10 +23,10 @@ BH, GAP = 48, 14
 
 PATHS = ['src/device/device.h', 'src/device/device.c', 'src/device/device_read.c',
          'src/device/device_request.c', 'src/device/interview.c', 'src/device/bind_round.c',
-         'src/device/item_read.c', 'src/device/state_change.c', 'src/net/net_types.h']
-SYMBOLS = ['DEVICE_UNREACHABLE_AFTER', 'NET_CONFIRM_SUCCESS', 'NET_CONFIRM_FAILED', 'NET_CONFIRM_TIMEOUT',
-           'NET_CONFIRM_NO_SPACE', 'NET_CONFIRM_REFUSED', 'NET_CONFIRM_NOT_UP', 'NET_CONFIRM_STOPPED',
-           'NET_CONFIRM_INVALID']
+         'src/device/item_read.c', 'src/device/state_change.c', 'src/zigbee/zigbee_types.h']
+SYMBOLS = ['DEVICE_UNREACHABLE_AFTER', 'ZIGBEE_CONFIRM_SUCCESS', 'ZIGBEE_CONFIRM_FAILED', 'ZIGBEE_CONFIRM_TIMEOUT',
+           'ZIGBEE_CONFIRM_NO_SPACE', 'ZIGBEE_CONFIRM_REFUSED', 'ZIGBEE_CONFIRM_NOT_UP', 'ZIGBEE_CONFIRM_STOPPED',
+           'ZIGBEE_CONFIRM_INVALID']
 
 
 def const(rel, name):

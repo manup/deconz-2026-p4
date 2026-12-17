@@ -20,7 +20,7 @@
 #include <stdint.h>
 #include "dc_sizes.h"
 #include "model.h"
-#include "net_types.h"
+#include "zigbee_types.h"
 #include "zcl_codec.h"
 
 #define GROUP_OPS_MAX DC_SIZES_DEVICES      /* commands to send: lights times their groups' changes */
@@ -67,7 +67,7 @@ typedef enum GroupStateItem
 typedef struct GroupSink
 {
     /* DC_OK when the request went to the network, on the device layer's budget */
-    DcStatus (*send)(void *context, const ModelDevice *device, NetDataRequest *request);
+    DcStatus (*send)(void *context, const ModelDevice *device, ZigbeeApsDataRequest *request);
     uint8_t (*nextSequence)(void *context);
     void (*lightGroupsChanged)(void *context, uint16_t lightId);  /* its groups changed: its row to be written */
     void (*readBack)(void *context, uint16_t lightId);      /* its state items read at its next visit */
@@ -166,7 +166,7 @@ int Group_SceneDelete(Groups *groups, uint16_t address, uint8_t id);
 
 /* A frame from a device: a Groups cluster's answer taken, what it says applied; else taken as
    the core had it. */
-ZclCodecTaken Group_OnIndication(Groups *groups, const NetDataIndication *indication, ZclCodecTaken taken);
+ZclCodecTaken Group_OnIndication(Groups *groups, const ZigbeeApsDataIndication *indication, ZclCodecTaken taken);
 
 /* The next command sent, when its pace allows; a membership read asked of a light due. */
 void Group_Turn(Groups *groups, uint32_t nowMs);

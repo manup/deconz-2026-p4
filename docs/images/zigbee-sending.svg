@@ -15,7 +15,7 @@
 <text class="f-sub" x="204" y="167">a net message</text>
 <path class="f-out" d="M169 154 L190 154" marker-end="url(#a-ink)"/>
 <rect class="f-blk" x="380" y="128" width="132" height="52" rx="2"/>
-<text class="f-id" x="392" y="151">net actor</text>
+<text class="f-id" x="392" y="151">zigbee actor</text>
 <text class="f-sub" x="392" y="167">takes it</text>
 <path class="f-out" d="M325 154 L378 154" marker-end="url(#a-ink)"/>
 <rect class="f-amb" x="536" y="128" width="124" height="52" rx="2"/>

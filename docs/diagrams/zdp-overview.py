@@ -18,7 +18,7 @@ from figure import MX, S2, S3, D  # noqa: E402
 
 W = 960
 BH = 56
-PATHS = ['src/zdp/zdp_codec.c', 'src/device', 'src/net', 'src/model/model_db.c',
+PATHS = ['src/zdp/zdp_codec.c', 'src/device', 'src/zigbee', 'src/model/model_db.c',
          'src/model/model_neighbor.c', 'src/base/u_bstream_ex.h']
 
 
@@ -36,7 +36,7 @@ def build():
     y1 = f.top + 8
     f.block(bandX0, y1, bandX1 - bandX0, BH, 'device',
             'the interview ' + D + ' bindings ' + D + ' neighbours ' + D + ' a device\'s leave')
-    f.block(sideX, y1, sideW, BH, 'net', 'to and from the radio')
+    f.block(sideX, y1, sideW, BH, 'zigbee', 'to and from the radio')
     ym = y1 + BH / 2.0
     f.line([(bandX1 + 2, ym), (sideX - 2, ym)], 'f-out', 'ink', tail=True)
     f.text((bandX1 + sideX) / 2.0, ym - 8, 'frames', 'f-sub', 'middle')

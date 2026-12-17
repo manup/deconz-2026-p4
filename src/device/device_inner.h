@@ -32,7 +32,7 @@ ModelItemResult Device_SetHeard(Devices *devices, ModelDevice *device, ModelReso
                                 const ModelValue *value, uint32_t nowMs);
 /* Time passed deadline at nowMs, across the wrap of a 32-bit millisecond clock. */
 /* The request to the network, counted while its confirm is out. */
-DcStatus Device_Send(Devices *devices, const NetDataRequest *request);
+DcStatus Device_Send(Devices *devices, const ZigbeeApsDataRequest *request);
 /* A node known though the table holds no device of it; one that finds no room ends the
    removal of bindings to unknown nodes. */
 void Device_Learn(Devices *devices, uint64_t ieee);
@@ -57,9 +57,9 @@ void DeviceInterview_Start(Devices *devices, ModelDevice *device, uint32_t nowMs
 void DeviceInterview_StartWaiting(Devices *devices, uint32_t nowMs);
 int Model_ServesBasic(const ZdpSimpleDesc *desc);
 /* A device profile answer to the current step; 0 when it is not that answer. */
-int DeviceInterview_ReadZdp(Devices *devices, ModelDevice *device, const NetDataIndication *indication, InterviewEvent *event);
+int DeviceInterview_ReadZdp(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, InterviewEvent *event);
 /* The Read Attributes Response of the Basic step; 0 when it is not that answer. */
-int DeviceInterview_ReadBasic(Devices *devices, ModelDevice *device, const NetDataIndication *indication,
+int DeviceInterview_ReadBasic(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication,
                           InterviewEvent *event);
 
 /* device_match.c */
@@ -74,12 +74,12 @@ void DeviceMatch_Match(Devices *devices, ModelDevice *device);
 void DeviceMatch_Reads(Devices *devices, ModelDevice *device);
 /* The answer to a read before the match: the attribute's value, or a refusal, which is
    an answer too and leaves the item as it was. */
-int DeviceMatch_ReadItem(Devices *devices, ModelDevice *device, const NetDataIndication *indication,
+int DeviceMatch_ReadItem(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication,
                               InterviewEvent *event);
 /* The device's OTA version from the frames that carry it: a Query Next Image Request, which
    zcl_server answers, or a Read Attributes Response of its current file version; a version
    of 0 is none. 1 when the frame was one of them. */
-int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs);
+int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, uint32_t nowMs);
 
 /* device_bind.c */
 
@@ -88,16 +88,16 @@ void DeviceBind_Tell(Devices *devices, ModelDevice *device, BindRoundEventType t
 /* A first round for a device with resources, once the coordinator is known. */
 void DeviceBind_Start(Devices *devices, ModelDevice *device, uint32_t nowMs);
 /* An answer to the round's request; 0 when it is none. */
-int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs);
-void DeviceBind_Confirm(Devices *devices, ModelDevice *device, const NetDataConfirm *confirm, uint32_t nowMs);
+int DeviceBind_Answer(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, uint32_t nowMs);
+void DeviceBind_Confirm(Devices *devices, ModelDevice *device, const ZigbeeApsDataConfirm *confirm, uint32_t nowMs);
 
 /* device_read.c */
 
 void DeviceRead_Handle(Devices *devices, ModelDevice *device, const ItemReadEvent *event);
 /* A response to the read waited for: of its cluster and sequence number, a Read
    Attributes Response or a Default Response. Its value was set by the item's parse. */
-void DeviceRead_Answer(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs);
-void DeviceRead_Confirm(Devices *devices, ModelDevice *device, const NetDataConfirm *confirm, uint32_t nowMs);
+void DeviceRead_Answer(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, uint32_t nowMs);
+void DeviceRead_Confirm(Devices *devices, ModelDevice *device, const ZigbeeApsDataConfirm *confirm, uint32_t nowMs);
 /* Heard: reachable again, and when the frame says it is awake, its items due read now. */
 void DeviceRead_Heard(Devices *devices, ModelDevice *device, int isAwake, uint32_t nowMs);
 /* The device tick: a device each DEVICE_READ_TICK_MS, round robin, one whose receiver is
@@ -140,19 +140,19 @@ void DeviceNeighbors_Stop(Devices *devices);
 void DeviceNeighbors_Tick(Devices *devices, uint32_t nowMs);
 int DeviceNeighbors_Deadline(const Devices *devices, uint32_t *atMs);
 /* 1 when indication is a Mgmt_Lqi_rsp, taken by the round or dropped as stale. */
-int DeviceNeighbors_Answer(Devices *devices, const NetDataIndication *indication, uint32_t nowMs);
-void DeviceNeighbors_Confirm(Devices *devices, const NetDataConfirm *confirm, uint32_t step, uint32_t nowMs);
+int DeviceNeighbors_Answer(Devices *devices, const ZigbeeApsDataIndication *indication, uint32_t nowMs);
+void DeviceNeighbors_Confirm(Devices *devices, const ZigbeeApsDataConfirm *confirm, uint32_t step, uint32_t nowMs);
 
 void DeviceRequest_Event(Devices *devices, DeviceRequest *request, StateChangeEventType type, uint32_t nowMs);
 /* The device's oldest request that wants to send, sent, when the device may be sent to. */
 void DeviceRequest_Turn(Devices *devices, ModelDevice *device, uint32_t nowMs);
 void DeviceRequest_Tick(Devices *devices, uint32_t nowMs);
-void DeviceRequest_Confirm(Devices *devices, ModelDevice *device, const NetDataConfirm *confirm, uint32_t nowMs);
+void DeviceRequest_Confirm(Devices *devices, ModelDevice *device, const ZigbeeApsDataConfirm *confirm, uint32_t nowMs);
 /* The device's items set from it since a request looked last: each a verdict on its target. */
 void DeviceRequest_Heard(Devices *devices, ModelDevice *device, uint32_t nowMs);
 /* A Write Attributes Response, or a Default Response to a Write Attributes, of a
    target's cluster and its last write's sequence number: the device's status for it. */
-void DeviceRequest_Answer(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs);
+void DeviceRequest_Answer(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, uint32_t nowMs);
 /* Every open request of the device ended with result. */
 void DeviceRequest_EndAll(Devices *devices, ModelDevice *device, StateChangeResult result, uint32_t nowMs);
 

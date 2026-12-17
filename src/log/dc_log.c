@@ -34,7 +34,7 @@ typedef struct DcLog
 static DcLog s_log;
 
 static const char *const s_levelNames[] = { "ERROR", "WARN ", "INFO ", "DEBUG" };
-static const char *const s_componentNames[DC_LOG_COMP_COUNT] = { "app  ", "rt   ", "timer", "net  ", "store", "core ", "http ", "rest ", "zcls " };
+static const char *const s_componentNames[DC_LOG_COMP_COUNT] = { "app   ", "rt    ", "timer ", "zigbee", "store ", "core  ", "http  ", "rest  ", "zcls  " };
 
 static void logPutPadded(U_SStream *ss, uint64_t value, uint32_t width)
 {

@@ -9,7 +9,7 @@
 <text class="f-head" x="140" y="103" text-anchor="middle">device layer</text>
 <text class="f-sub" x="140" y="119" text-anchor="middle">core thread</text>
 <rect class="f-hd" x="335" y="86" width="170" height="40" rx="2"/>
-<text class="f-head" x="420" y="103" text-anchor="middle">net</text>
+<text class="f-head" x="420" y="103" text-anchor="middle">zigbee</text>
 <text class="f-sub" x="420" y="119" text-anchor="middle">network thread</text>
 <rect class="f-hd" x="595" y="86" width="170" height="40" rx="2"/>
 <text class="f-head" x="680" y="103" text-anchor="middle">phoscon_zbstack</text>
@@ -24,7 +24,7 @@
 <text class="f-sub" x="928" y="217" text-anchor="end">it wakes, asks for frames</text>
 <text class="f-msg" x="668" y="242" text-anchor="end">child poll</text>
 <path class="f-back" d="M678 248 L422 248" marker-end="url(#a-line)"/>
-<text class="f-msg" x="408" y="276" text-anchor="end">NET_M_POLLED</text>
+<text class="f-msg" x="408" y="276" text-anchor="end">ZIGBEE_M_POLLED</text>
 <path class="f-back" d="M418 282 L142 282" marker-end="url(#a-line)"/>
 <rect class="f-now" x="166" y="275" width="8" height="14" rx="1"/>
 <text class="f-sub" x="408" y="297" text-anchor="end">it listens now</text>

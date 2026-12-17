@@ -115,14 +115,14 @@ static void deviceChangeSendFrame(Devices *devices, DeviceRequest *request, uint
     Model *model = devices->model;
     ModelDevice *device = &model->devices[request->device];
     DeviceCommandFrame *send = &request->sends[index];
-    NetDataRequest net;
+    ZigbeeApsDataRequest net;
     DeviceState *state;
 
     state = Device_StateOf(devices, device);
     state->changeStep++;
     Dc_memset(&net, 0, sizeof(net));
     net.tag = DeviceTag_Make(request->device, DEVICE_TAG_CHANGE, state->changeStep);
-    net.dstAddrMode = NET_ADDR_MODE_NWK;
+    net.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
     net.dstAddress = device->networkAddress;
     net.dstEndpoint = send->endpoint;
     net.srcEndpoint = MODEL_ENDPOINT;
@@ -130,7 +130,7 @@ static void deviceChangeSendFrame(Devices *devices, DeviceRequest *request, uint
     net.clusterId = send->cluster;
     send->sequence = Device_NextSequence(devices);
     net.asduLength = (uint16_t)ZclCodec_Command(send->frameControl, send->mf, (uint8_t)send->sequence,
-                                                send->command, send->payload, send->length, net.asdu, NET_ASDU_MAX);
+                                                send->command, send->payload, send->length, net.asdu, ZIGBEE_ASDU_MAX);
 
     if (net.dstEndpoint != DDF_EP_AUTO && net.dstEndpoint != DDF_EP_ANY && net.asduLength > 0 &&
         Device_Send(devices, &net) == DC_OK)
@@ -155,11 +155,11 @@ static void deviceChangeSend(Devices *devices, DeviceRequest *request, const Sta
     ModelItem *payloadItem = item;
     const DdfFunction *itemFn = &Device_DdfItem(devices, item)->write;
     const DdfFunction *fn;
-    uint8_t value[NET_ASDU_MAX];
+    uint8_t value[ZIGBEE_ASDU_MAX];
     uint8_t sequence;
     DcStatus status;
     uint32_t length = 0;
-    NetDataRequest net;
+    ZigbeeApsDataRequest net;
     uint16_t mf = 0;
     DeviceState *state;
 
@@ -180,7 +180,7 @@ static void deviceChangeSend(Devices *devices, DeviceRequest *request, const Sta
     state->changeStep++;
     Dc_memset(&net, 0, sizeof(net));
     net.tag = DeviceTag_Make(request->device, DEVICE_TAG_CHANGE, state->changeStep);
-    net.dstAddrMode = NET_ADDR_MODE_NWK;
+    net.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
     net.dstAddress = device->networkAddress;
     net.dstEndpoint = DDF_EP_AUTO;
     net.srcEndpoint = MODEL_ENDPOINT;
@@ -207,7 +207,7 @@ static void deviceChangeSend(Devices *devices, DeviceRequest *request, const Sta
         /* a scripted function's write is acknowledged, as every write but zcl:cmd's */
         if (itemFn->fn == DDF_FN_SCRIPTED && action->type == STATE_CHANGE_ACT_WRITE)
         {
-            net.txOptions = NET_TX_OPTION_ACK;
+            net.txOptions = ZIGBEE_TX_OPTION_ACK;
             status = DeviceParse_ScriptedWrite(devices, device, resource, payloadItem, itemFn, fn, sequence, value,
                                                sizeof(value), &length);
         }
@@ -224,7 +224,7 @@ static void deviceChangeSend(Devices *devices, DeviceRequest *request, const Sta
         if (status == DC_OK)
         {
             net.asduLength = (uint16_t)ZclCodec_Command(Device_CommandControl(fn), mf, sequence, (uint8_t)fn->cmd,
-                                                        value, length, net.asdu, NET_ASDU_MAX);
+                                                        value, length, net.asdu, ZIGBEE_ASDU_MAX);
         }
         else if (action->type == STATE_CHANGE_ACT_WRITE)
         {
@@ -244,15 +244,15 @@ static void deviceChangeSend(Devices *devices, DeviceRequest *request, const Sta
             return;
         }
 
-        net.txOptions = NET_TX_OPTION_ACK;
+        net.txOptions = ZIGBEE_TX_OPTION_ACK;
         request->sequences[action->target] = Device_NextSequence(devices);
         net.asduLength = (uint16_t)ZclCodec_WriteAttribute((uint8_t)request->sequences[action->target], mf,
-                                                           fn->at[0], fn->dt, value, length, net.asdu, NET_ASDU_MAX);
+                                                           fn->at[0], fn->dt, value, length, net.asdu, ZIGBEE_ASDU_MAX);
     }
     else
     {
         net.asduLength = (uint16_t)ZclCodec_ReadItem(Device_NextSequence(devices), mf, fn->at, fn->atCount, net.asdu,
-                                                     NET_ASDU_MAX);
+                                                     ZIGBEE_ASDU_MAX);
     }
 
     if (net.dstEndpoint != DDF_EP_AUTO && net.dstEndpoint != DDF_EP_ANY && net.asduLength > 0 &&
@@ -350,7 +350,7 @@ void DeviceRequest_Tick(Devices *devices, uint32_t nowMs)
     }
 }
 
-void DeviceRequest_Confirm(Devices *devices, ModelDevice *device, const NetDataConfirm *confirm, uint32_t nowMs)
+void DeviceRequest_Confirm(Devices *devices, ModelDevice *device, const ZigbeeApsDataConfirm *confirm, uint32_t nowMs)
 {
     DeviceState *state = Device_StateOf(devices, device);
     DeviceRequest *request;
@@ -366,7 +366,7 @@ void DeviceRequest_Confirm(Devices *devices, ModelDevice *device, const NetDataC
     request = &devices->requests[state->changeSending - 1];
     state->changeSending = 0;
 
-    if (confirm->status == NET_CONFIRM_SUCCESS)
+    if (confirm->status == ZIGBEE_CONFIRM_SUCCESS)
         type = STATE_CHANGE_EV_CONFIRMED;
 
     DeviceRequest_Event(devices, request, type, nowMs);
@@ -405,7 +405,7 @@ void DeviceRequest_Heard(Devices *devices, ModelDevice *device, uint32_t nowMs)
     }
 }
 
-void DeviceRequest_Answer(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
+void DeviceRequest_Answer(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, uint32_t nowMs)
 {
     Model *model = devices->model;
     uint32_t index = Model_IndexOf(model, device);
@@ -605,7 +605,7 @@ static DeviceRefusal deviceRequestCheck(Devices *devices, ModelDevice *device, M
                                       uint32_t *refused)
 {
     Model *model = devices->model;
-    uint8_t value[NET_ASDU_MAX];
+    uint8_t value[ZIGBEE_ASDU_MAX];
     const ModelItem *item;
     uint32_t length;
     uint32_t index;
@@ -1414,7 +1414,7 @@ DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, const Devi
     DeviceCommandScope scope;
     const DdfCommand *generic;
     ModelResource *sub = 0;
-    NetDataRequest net;
+    ZigbeeApsDataRequest net;
     DeviceRefusal refusal;
     int anyDevice = 0;
     DcAtom atom;
@@ -1477,7 +1477,7 @@ DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, const Devi
         *refused = i;
         Dc_memset(&net, 0, sizeof(net));
         net.tag = DeviceTag_Answer(Model_IndexOf(model, makers[i]));   /* no machine waits for its confirm */
-        net.dstAddrMode = NET_ADDR_MODE_GROUP;
+        net.dstAddrMode = ZIGBEE_ADDR_MODE_GROUP;
         net.dstAddress = address;
         net.dstEndpoint = 0xff;
         net.srcEndpoint = MODEL_ENDPOINT;
@@ -1485,7 +1485,7 @@ DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, const Devi
         net.clusterId = sends[i].cluster;
         net.asduLength = (uint16_t)ZclCodec_Command(sends[i].frameControl, sends[i].mf, Device_NextSequence(devices),
                                                     sends[i].command, sends[i].payload, sends[i].length, net.asdu,
-                                                    NET_ASDU_MAX);
+                                                    ZIGBEE_ASDU_MAX);
 
         if (net.asduLength == 0 || Device_Send(devices, &net) != DC_OK)
         {

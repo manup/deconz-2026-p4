@@ -18,10 +18,10 @@ X = [MX + EW + G + i * (BW + G) for i in range(5)]
 XR = X[4] + BW + G                    # the REST client
 W = XR + EW + 16 + MX
 
-PATHS = ['vendor/phoscon_zbstack/src/stack/zb_stack.h', 'src/net/net.c', 'src/net/net_actor.c',
-         'src/net/net_msg.h', 'src/core/core_actor.c', 'src/core/core.c', 'src/device/device.c', 'src/model/model.c',
+PATHS = ['vendor/phoscon_zbstack/src/stack/zb_stack.h', 'src/zigbee/zigbee.c', 'src/zigbee/zigbee_actor.c',
+         'src/zigbee/zigbee_msg.h', 'src/core/core_actor.c', 'src/core/core.c', 'src/device/device.c', 'src/model/model.c',
          'src/rest/rest_actor.c']
-SYMBOLS = ['NET_M_DATA_INDICATION', 'NET_M_DATA_CONFIRM', 'NET_M_DATA_REQUEST', 'RT_QUEUE_NET0',
+SYMBOLS = ['ZIGBEE_M_APS_DATA_INDICATION', 'ZIGBEE_M_APS_DATA_CONFIRM', 'ZIGBEE_M_APS_DATA_REQUEST', 'RT_QUEUE_ZIGBEE0',
            'RT_QUEUE_CORE']
 
 
@@ -41,7 +41,7 @@ def build():
 
     # in
     f.block(X[0], rt, BW, BH, 'phoscon_zbstack', 'a frame for the app')
-    f.block(X[1], rt, BW, BH, 'net', 'an indication')
+    f.block(X[1], rt, BW, BH, 'zigbee', 'an indication')
     f.block(X[2], rt, BW, BH, 'net messages', 'frames and confirms', 'amb')
     f.block(X[3], rt, BW, BH, 'device', 'finds its device')
     f.block(X[4], rt, BW, BH, 'model', 'its items set')
@@ -54,7 +54,7 @@ def build():
     f.block(X[4], rb, BW, BH, 'rest', 'a command asked')
     f.block(X[3], rb, BW, BH, 'device', 'every sender\'s frame')
     f.block(X[2], rb, BW, BH, 'net messages', 'a data request', 'amb')
-    f.block(X[1], rb, BW, BH, 'net', 'holds the request')
+    f.block(X[1], rb, BW, BH, 'zigbee', 'holds the request')
     f.block(X[0], rb, BW, BH, 'phoscon_zbstack', 'sends it')
     ym = rb + BH / 2.0
     for a, b in ((XR, X[4] + BW), (X[4], X[3] + BW), (X[3], X[2] + BW), (X[2], X[1] + BW),

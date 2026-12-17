@@ -55,7 +55,7 @@
 <text class="f-sub" x="1030.63" y="412" text-anchor="end">727 KiB</text>
 <path class="f-rule" d="M1073.44 310 L1073.44 420"/>
 <text class="f-lab" x="1069.44" y="432" text-anchor="end">everything else</text>
-<text class="f-sub" x="1069.44" y="446" text-anchor="end">rest, net, log, ...</text>
+<text class="f-sub" x="1069.44" y="446" text-anchor="end">rest, zigbee, log, ...</text>
 <path class="f-br" d="M26 258 V252 H690.303 V258"/>
 <text class="f-sub" x="358.151" y="248" text-anchor="middle">core thread</text>
 <path class="f-br" d="M694.303 258 V252 H867.666 V258"/>

@@ -51,7 +51,7 @@ export function apply(state, frame, now) {
 
 /* The network's APS counters in a frame's sources: null without a network. */
 function apsSample(sources, t) {
-    const net = sources.find((source) => source.source === 'net');
+    const net = sources.find((source) => source.source === 'zigbee');
     const value = (name) => {
         const counter = (net && Array.isArray(net.counters) ? net.counters : []).find((c) => c.name === name);
         return counter && Number.isFinite(counter.value) ? counter.value : null;

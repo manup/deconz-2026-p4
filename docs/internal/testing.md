@@ -26,7 +26,7 @@ exactly one level, chosen by what it needs:
 | --- | --- | --- | --- |
 | unit | `test/unit/` | one module's core; no thread, no clock | every transition, bound and error path of that module |
 | integration | `test/integration/` | the real runtime and its threads, or the `deconz` process itself | that actors work together (order, deadlines, delivery), and that the process stops on a signal and exits as stated |
-| sim | `test/sim/` | the network (`Net`) and simulated devices, each a phoscon_zbstack `Zb_Stack` on a loopback radio, on one thread on the suite's own time | that the network does what a coordinator must, against real stacks, the same on every run |
+| sim | `test/sim/` | the network (`Zigbee`) and simulated devices, each a phoscon_zbstack `Zb_Stack` on a loopback radio, on one thread on the suite's own time | that the network does what a coordinator must, against real stacks, the same on every run |
 | fuzz | `test/fuzz/` | one module's core | that its invariants hold for any input (§4) |
 | audit | `test/audit/` | the source tree | the rules of `coding-rules.md` a machine can check |
 | webapp | `webapp/test/` | Node's own runner (`node --test`), no package; not run where no Node is found | the page's modules without a browser: its formatting, its state, and its link to p4 on a fake socket and clock (`webapp-plan.md` §7) |
@@ -97,7 +97,7 @@ the bench with an RCP (M6). No directory exists before its first suite.
   code under test posts. Deadlines in a suite are short (200 ms) and named.
 - One process per integration scenario (the runtime is one per process): the
   scenario is the suite's argument, and each is its own ctest entry. Scenarios that
-  build on each other (`integration.net_store.first`, `.second`, `.damaged` on one
+  build on each other (`integration.zigbee_store.first`, `.second`, `.damaged` on one
   file) are ordered with ctest fixtures.
 - A suite's database is a file in the build directory or `:memory:`, never the
   bench's zll.db.
@@ -127,11 +127,11 @@ header comment. The targets today:
 | `fuzz_json_write` | under any calls and buffer sizes nothing is written past the buffer, a refusal is kept, and a finished text is well-formed UTF-8 without a raw control that CJ parses whole, its primitives true, false, null or JSON numbers |
 | `fuzz_dc_atom` | against a list of the texts added: one id per text, kept all the run, each reading back as its text; an add refused exactly when too long or without id or pool left; the counters agree |
 | `fuzz_timer_table` | the table agrees with a model of it: full exactly when the model is, expiry in deadline order |
-| `fuzz_net_flow` | every request taken leaves exactly once; sent requests' tags are unique and never the stack's own |
-| `fuzz_net_state_db` | the saved-state reader over any rows: a refused read leaves the state empty, an accepted one is within the stack's bounds and writes back and reads again the same |
-| `fuzz_net_save` | whenever no write is due, no outgoing counter is a quarter of the bank past the state last written, and no change of identity is left unwritten |
+| `fuzz_zigbee_requests` | every request taken leaves exactly once; sent requests' tags are unique and never the stack's own |
+| `fuzz_zigbee_state_db` | the saved-state reader over any rows: a refused read leaves the state empty, an accepted one is within the stack's bounds and writes back and reads again the same |
+| `fuzz_zigbee_save` | whenever no write is due, no outgoing counter is a quarter of the bank past the state last written, and no change of identity is left unwritten |
 | `fuzz_args` | the option parser over any argument list: a refusal names an argument there is; what it accepts lies inside argv, a channel is 0 or 11 to 26, and a permit at most 254 s |
-| `fuzz_net_channel` | the channel choice over any scan report: a primary channel, measured unless none was, and none measured more than 3 dB quieter |
+| `fuzz_zigbee_channel` | the channel choice over any scan report: a primary channel, measured unless none was, and none measured more than 3 dB quieter |
 | `fuzz_zdp_codec` | the device profile responses: a refusal leaves the output as it was; accepted endpoints and clusters are within the model's limits and inside the input, a simple descriptor's own length exactly its fields, and one alone, as zll.db keeps it, written back octet for octet; a binding table's records within its count and the model's room, inside the input, short of either only when one was malformed |
 | `fuzz_zcl_codec` | a Read Attributes Response: accepted records fit their room, each value of its type's length, together exactly the payload; a string's text is terminated; the same octets read as a report's or a response's attributes one by one, each record moving on within the frame; read as a Read Reporting Configuration Response, no more records than asked, inside the payload |
 | `fuzz_interview` | any event sequence, of the current step or older ones, Basic's answer naming up to 4 reads before the match: one request out at a time, no state over its attempts, a read sent is one Basic's answer named, a stale event changes nothing but its count, and deadlines alone end any interview |
@@ -143,7 +143,7 @@ header comment. The targets today:
 | `fuzz_ddf_compile` | a DDF compiled from any text, half of it a real one damaged: a refusal says why and leaves the arena as it was; a device made lies in the arena, every sub-device with a type and named items, every function within its limits |
 | `fuzz_device_parse` | any frames from a device whose resources a small DDF made, three in four a real one damaged: the resources stay as made, every item keeps a value of its type, every run's scratch is rewound, and every item event names an item of the device |
 | `fuzz_js` | any source, half of it a real DDF script damaged: a compile and a run end within the limits in a status that names its error, a refused compile leaves the arena as it was, and a program runs the same twice |
-| `fuzz_net_msg` | the message readers never read past a message, accept only values in range, and what they accept writes back and reads again the same; half the inputs are valid messages damaged on purpose, so replay reaches every field |
+| `fuzz_zigbee_msg` | the message readers never read past a message, accept only values in range, and what they accept writes back and reads again the same; half the inputs are valid messages damaged on purpose, so replay reaches every field |
 
 - **Default build**: each target is linked with `fuzz_replay.c` and runs in ctest
   over 20 000 pseudo-random inputs from a fixed seed, or over the corpus files it

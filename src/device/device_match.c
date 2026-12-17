@@ -171,7 +171,7 @@ static void deviceTakeMatchValue(Devices *devices, ModelDevice *device, const De
     device->zoneTypeEndpoint = read->endpoint;
 }
 
-int DeviceMatch_ReadItem(Devices *devices, ModelDevice *device, const NetDataIndication *indication,
+int DeviceMatch_ReadItem(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication,
                               InterviewEvent *event)
 {
     Model *model = devices->model;
@@ -309,7 +309,7 @@ static void deviceTakeOtaVersion(Devices *devices, ModelDevice *device, uint8_t 
         deviceRematch(devices, device, nowMs);
 }
 
-int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
+int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, uint32_t nowMs)
 {
     ZclCodecRecord records[ZCL_CODEC_RECORD_MAX];
     ZclCodecHeader header;

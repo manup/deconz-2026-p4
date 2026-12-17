@@ -9,7 +9,7 @@
 <text class="f-head" x="220" y="103" text-anchor="middle">a sender</text>
 <text class="f-sub" x="220" y="119" text-anchor="middle">core thread</text>
 <rect class="f-hd" x="395" y="86" width="150" height="40" rx="2"/>
-<text class="f-head" x="470" y="103" text-anchor="middle">net</text>
+<text class="f-head" x="470" y="103" text-anchor="middle">zigbee</text>
 <text class="f-sub" x="470" y="119" text-anchor="middle">network thread</text>
 <rect class="f-hd" x="645" y="86" width="150" height="40" rx="2"/>
 <text class="f-head" x="720" y="103" text-anchor="middle">the stack</text>

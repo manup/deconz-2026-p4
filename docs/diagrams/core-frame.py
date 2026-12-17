@@ -18,7 +18,7 @@ W = 1072
 
 PATHS = ['src/core/core_actor.c', 'src/core/core.c', 'src/device/device.h', 'src/group/group.h', 'src/zcl_server/zcl_server.h',
          'src/zcl/zcl_codec.h']
-SYMBOLS = ['NET_M_DATA_INDICATION', 'Device_OnIndication', 'Group_OnIndication', 'ZclServer_OnIndication',
+SYMBOLS = ['ZIGBEE_M_APS_DATA_INDICATION', 'Device_OnIndication', 'Group_OnIndication', 'ZclServer_OnIndication',
            'ZCL_CODEC_NOT_TAKEN', 'ZCL_CODEC_TAKEN', 'ZCL_CODEC_ANSWERED', 'ZclCodec_DefaultStatus']
 
 BW, BH, G = 170, 62, 48
@@ -33,7 +33,7 @@ def build():
              ('group', 'Group_OnIndication', 'takes a Groups answer'),
              ('zcl_server', 'ZclServer_OnIndication', 'answers what it serves')]
     f.block(MX, top + 6, 90, BH - 12, 'a frame', None, 'tag', center=True)
-    f.text(MX, top + BH + 14, 'NET_M_DATA_INDICATION', 'f-axl')
+    f.text(MX, top + BH + 14, 'ZIGBEE_M_APS_DATA_INDICATION', 'f-axl')
     f.arrow([(MX + 91, top + BH / 2.0), (xs[0] - 2, top + BH / 2.0)])
     for (name, fn, sub), x in zip(steps, xs):
         f.block(x, top, BW, BH, name, sub)

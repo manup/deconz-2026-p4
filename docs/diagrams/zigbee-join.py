@@ -14,9 +14,9 @@ from figure import S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/net/net.c', 'src/device/device.c', 'src/device/device_interview.c', 'src/device/interview.h',
+PATHS = ['src/zigbee/zigbee.c', 'src/device/device.c', 'src/device/device_interview.c', 'src/device/interview.h',
          'src/device/bind_round.h', 'src/device/device_bind.c']
-SYMBOLS = ['NET_M_JOINED', 'INTERVIEW_NODE_DESC', 'INTERVIEW_ACTIVE_EP', 'INTERVIEW_SIMPLE_DESC', 'INTERVIEW_BASIC',
+SYMBOLS = ['ZIGBEE_M_DEVICE_ANNCE', 'INTERVIEW_NODE_DESC', 'INTERVIEW_ACTIVE_EP', 'INTERVIEW_SIMPLE_DESC', 'INTERVIEW_BASIC',
            'INTERVIEW_DONE', 'BIND_ROUND_READ_TABLE', 'BIND_ROUND_CREATE', 'BIND_ROUND_READ_CONFIG',
            'BIND_ROUND_CONFIGURE']
 
@@ -25,14 +25,14 @@ def build():
     f = figure.Fig(W, 1300, 'A DEVICE JOINS',
                    'its announcement starts the interview; a DDF matched starts the binding round; then it reports')
     seq = figure.Seq(f, {'dev': (140, 'device layer', 'core thread'),
-                         'net': (420, 'net', 'network thread'),
+                         'zigbee': (420, 'zigbee', 'network thread'),
                          'stk': (680, 'phoscon_zbstack', 'and the RCP'),
                          'zb': (940, 'the device', 'a new sensor')}, f.top + 8, head_w=170)
 
     seq.msg('zb', 'stk', 'joins', 'the stack lets it in, sends the key')
     seq.msg('zb', 'stk', 'Device_annce')
-    seq.msg('stk', 'net', 'joined', back=True)
-    seq.msg('net', 'dev', 'NET_M_JOINED', back=True)
+    seq.msg('stk', 'zigbee', 'joined', back=True)
+    seq.msg('zigbee', 'dev', 'ZIGBEE_M_DEVICE_ANNCE', back=True)
     seq.self_msg('dev', 'added; the interview starts')
     seq.skip(6)
     seq.label('THE INTERVIEW', x=156)

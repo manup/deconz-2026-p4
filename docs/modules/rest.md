@@ -105,5 +105,5 @@ This runs the unit test of the pure parts, and an integration test that starts t
 - [/graphics](../api/graphics.md): the graphic files.
 - [model](model.md): the model the API reads.
 - [http](http.md): the http actor and its store, on the other side of every request.
-- [net](net.md): where commands go after the model.
+- [zigbee](zigbee.md): where commands go after the model.
 - The headers in `src/rest`, with `http_msg.h` and `http_store.h` in `src/http` and `core_actor.h` in `src/core`.

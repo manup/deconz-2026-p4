@@ -18,7 +18,7 @@ CROSS = 56                       # the gap where the request crosses to the netw
 # (name, sub, kind, width)
 COLS = [('device', 'the one send', 'blk', 132),
         ('core actor', 'a net message', 'blk', 132),
-        ('net actor', 'takes it', 'blk', 132),
+        ('zigbee actor', 'takes it', 'blk', 132),
         ('queued', 'until the stack', 'amb', 124),
         ('sent', 'until its outcome', 'amb', 124),
         ('phoscon_zbstack', 'APS', 'blk', 146)]
@@ -37,9 +37,9 @@ def xs():
 X, XR = xs()
 W = XR + EW + MX
 
-PATHS = ['vendor/phoscon_zbstack/src/stack/zb_stack.h', 'src/net/net_flow.c', 'src/net/net.c',
-         'src/net/net_actor.c', 'src/core/core_actor.c', 'src/core/core.c', 'src/device/device.c']
-SYMBOLS = ['Device_Send', 'NET_FLOW_QUEUED', 'NET_FLOW_SENT', 'NET_M_DATA_REQUEST', 'NET_M_DATA_CONFIRM',
+PATHS = ['vendor/phoscon_zbstack/src/stack/zb_stack.h', 'src/zigbee/zigbee_requests.c', 'src/zigbee/zigbee.c',
+         'src/zigbee/zigbee_actor.c', 'src/core/core_actor.c', 'src/core/core.c', 'src/device/device.c']
+SYMBOLS = ['Device_Send', 'ZIGBEE_REQUESTS_QUEUED', 'ZIGBEE_REQUESTS_SENT', 'ZIGBEE_M_APS_DATA_REQUEST', 'ZIGBEE_M_APS_DATA_CONFIRM',
            'Device_OnConfirm']
 
 

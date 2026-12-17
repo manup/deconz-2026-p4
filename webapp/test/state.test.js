@@ -25,7 +25,7 @@ const stats = {
         {source: 'runtime', thread: 'any', answered: true,
          regions: [{name: 'messages', unit: 'bytes', size: 1000, used: 400, peak: 950, refused: 0}],
          counters: [{name: 'sendsFailed', value: 0}]},
-        {source: 'net', thread: 'net0', answered: false,
+        {source: 'zigbee', thread: 'zigbee0', answered: false,
          regions: [{name: 'stack layers', fixed: true, size: 74480, unit: 'bytes'},
                    {name: 'requests', unit: 'entries', size: 32, used: 40, peak: 2, refused: 3}],
          counters: []},
@@ -84,7 +84,7 @@ test('region rows: shares, the peak near its size, refusals, a fixed region, no 
     const rows = regionRows(apply(initial(), stats, 0));
     const [messages, layers, requests] = rows;
 
-    assert.deepEqual(rows.map((row) => row.key), ['runtime/messages', 'net/stack layers', 'net/requests']);
+    assert.deepEqual(rows.map((row) => row.key), ['runtime/messages', 'zigbee/stack layers', 'zigbee/requests']);
     assert.equal(messages.usedShare, 0.4);
     assert.equal(messages.peakShare, 0.95);
     assert.equal(messages.attention, true, 'a peak at 95 % of the size');
@@ -114,7 +114,7 @@ test('p4\'s own snapshot, as the fixture holds it', () => {
     assert.equal(state.status.version, '0.1.0');
     assert.equal(state.status.network.state, 'up');
     assert.deepEqual(rows.map((row) => row.key),
-                     ['runtime/messages', 'net/network 0', 'net/requests', 'store/sqlite heap']);
+                     ['runtime/messages', 'zigbee/network 0', 'zigbee/requests', 'store/sqlite heap']);
     assert.equal(rows[3].heap, true, 'an allocator\'s region');
     assert.equal(rows[0].attention, true, 'a peak past 90 % of the runtime\'s memory');
     assert.equal(rows[1].fixed, true);
@@ -146,7 +146,7 @@ test('the memory block: bytes only, an arena filled from its start, the peak beh
         kind: 'snapshot', t: 1, sources: [
             {source: 'runtime', thread: 'any', regions: [
                 {name: 'messages', unit: 'bytes', size: 2097152, used: 1084136, peak: 1150000, refused: 0}]},
-            {source: 'net', thread: 'net0', answered: false, regions: [
+            {source: 'zigbee', thread: 'zigbee0', answered: false, regions: [
                 {name: 'network 0', fixed: true, size: 106608, unit: 'bytes'},
                 {name: 'requests', unit: 'entries', size: 32, used: 2, peak: 2, refused: 0}]},
             {source: 'store', thread: 'store', regions: [
@@ -156,7 +156,7 @@ test('the memory block: bytes only, an arena filled from its start, the peak beh
     const [messages, network, heap] = map.bands;
 
     assert.deepEqual(map.bands.map((band) => [band.key, band.layout]),
-                     [['runtime/messages', 'arena'], ['net/network 0', 'fixed'], ['store/sqlite heap', 'heap']],
+                     [['runtime/messages', 'arena'], ['zigbee/network 0', 'fixed'], ['store/sqlite heap', 'heap']],
                      'no table of entries, nor a region of no size');
     assert.equal(map.reserved, 2097152 + 106608 + 8388608);
     assert.equal(map.used, 1084136 + 106608);
@@ -185,7 +185,7 @@ test('the memory block: bytes only, an arena filled from its start, the peak beh
 /* A snapshot at t of the network's APS counters. */
 function traffic(t, received, sent, failed = 0) {
     return {kind: 'snapshot', t, status: {}, sources: [
-        {source: 'net', thread: 'net0', regions: [], counters: [
+        {source: 'zigbee', thread: 'zigbee0', regions: [], counters: [
             {name: 'apsReceived', value: received}, {name: 'apsSent', value: sent}, {name: 'apsFailed', value: failed}]}]};
 }
 

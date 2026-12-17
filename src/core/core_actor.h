@@ -35,9 +35,9 @@ typedef struct CoreActorWatchers
 {
     void (*device)(void *context, const DeviceEvent *event);
     void (*model)(void *context, const ModelEvent *event);
-    void (*apsDataRequest)(void *context, const NetDataRequest *request);
-    void (*apsDataConfirm)(void *context, const NetDataConfirm *confirm);
-    void (*apsDataIndication)(void *context, const NetDataIndication *indication);
+    void (*apsDataRequest)(void *context, const ZigbeeApsDataRequest *request);
+    void (*apsDataConfirm)(void *context, const ZigbeeApsDataConfirm *confirm);
+    void (*apsDataIndication)(void *context, const ZigbeeApsDataIndication *indication);
     void (*alarm)(void *context, uint8_t alarmParts);
     void *context;
 } CoreActorWatchers;

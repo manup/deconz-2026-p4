@@ -52,7 +52,7 @@
 <rect class="f-band" x="24" y="530" width="296" height="82" rx="3"/>
 <text class="f-cap" x="32" y="544">NET0 THREAD</text>
 <rect class="f-blk" x="36" y="554" width="116" height="46" rx="2"/>
-<text class="f-id" x="48" y="574">net</text>
+<text class="f-id" x="48" y="574">zigbee</text>
 <text class="f-sub" x="48" y="590">network 0</text>
 <rect class="f-keep" x="160" y="554" width="148" height="46" rx="2"/>
 <text class="f-id" x="172" y="574">phoscon_zbstack</text>
@@ -70,8 +70,8 @@
 <text class="f-id" x="736" y="574">timer</text>
 <text class="f-sub" x="736" y="590">timeouts, as messages to any actor</text>
 <path class="f-out" d="M174 476 L174 528" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
-<rect class="f-tag" x="186" y="490" width="86.434" height="24" rx="1"/>
-<text class="f-id" x="194" y="506.5">net_msg.h</text>
+<rect class="f-tag" x="186" y="490" width="109.912" height="24" rx="1"/>
+<text class="f-id" x="194" y="506.5">zigbee_msg.h</text>
 <path class="f-out" d="M518 476 L518 528" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
 <rect class="f-tag" x="530" y="490" width="70.782" height="24" rx="1"/>
 <text class="f-id" x="538" y="506.5">store.h</text>

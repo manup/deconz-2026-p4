@@ -87,7 +87,7 @@ def check_webapp(port):
         sources = {source["source"]: source["answered"] for source in stats["sources"]}
 
         if (stats["kind"] != "snapshot" or stats["status"]["network"]["state"] != "none" or
-                sources.get("store") is not True or sources.get("http") is not True or "net" in sources or
+                sources.get("store") is not True or sources.get("http") is not True or "zigbee" in sources or
                 stats["status"]["process"]["resident"] <= 0):
             print(f"/stats: {stats['status']} {sources}")
             return 1

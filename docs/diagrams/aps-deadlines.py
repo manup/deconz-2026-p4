@@ -20,9 +20,9 @@ X0, X1 = 250, 820              # the scale's 0 and its end
 XT = X1 + 24                   # the answer's wait, as words
 LANE = 30
 
-PATHS = ['src/net/net_flow.h', 'src/device/interview.h', 'src/device/bind_round.h',
+PATHS = ['src/zigbee/zigbee_requests.h', 'src/device/interview.h', 'src/device/bind_round.h',
          'src/device/item_read.h', 'src/device/state_change.h']
-SYMBOLS = ['NET_REQUEST_TIMEOUT_MS', 'INTERVIEW_CONFIRM_WITHIN_MS', 'INTERVIEW_ANSWER_WITHIN_MS',
+SYMBOLS = ['ZIGBEE_REQUEST_TIMEOUT_MS', 'INTERVIEW_CONFIRM_WITHIN_MS', 'INTERVIEW_ANSWER_WITHIN_MS',
            'BIND_ROUND_CONFIRM_WITHIN_MS', 'BIND_ROUND_ANSWER_RX_ON_MS', 'BIND_ROUND_ANSWER_RX_OFF_MS',
            'ITEM_READ_CONFIRM_WITHIN_MS', 'ITEM_READ_ANSWER_RX_ON_MS', 'ITEM_READ_ANSWER_RX_OFF_MS',
            'STATE_CHANGE_CONFIRM_WITHIN_MS']
@@ -42,7 +42,7 @@ def secs(s):
 
 
 def build():
-    net = ms('src/net/net_flow.h', 'NET_REQUEST_TIMEOUT_MS')
+    net = ms('src/zigbee/zigbee_requests.h', 'ZIGBEE_REQUEST_TIMEOUT_MS')
     rows = [
         ('interview', 'each question', ms('src/device/interview.h', 'INTERVIEW_CONFIRM_WITHIN_MS'),
          'then %s for the answer' % secs(ms('src/device/interview.h', 'INTERVIEW_ANSWER_WITHIN_MS'))),

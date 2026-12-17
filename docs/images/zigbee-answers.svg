@@ -13,7 +13,7 @@
 <text class="f-sub" x="400" y="119" text-anchor="middle">rest · device</text>
 <rect class="f-hd" x="565" y="86" width="190" height="40" rx="2"/>
 <text class="f-head" x="660" y="103" text-anchor="middle">network thread</text>
-<text class="f-sub" x="660" y="119" text-anchor="middle">net · phoscon_zbstack</text>
+<text class="f-sub" x="660" y="119" text-anchor="middle">zigbee · phoscon_zbstack</text>
 <rect class="f-hd" x="795" y="86" width="190" height="40" rx="2"/>
 <text class="f-head" x="890" y="103" text-anchor="middle">the device</text>
 <text class="f-sub" x="890" y="119" text-anchor="middle">over the air</text>

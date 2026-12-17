@@ -19,8 +19,8 @@ X0 = MX + 130                        # the first cell
 CW, CH = 34, 32
 
 PATHS = ['src/device/device.c', 'src/device/device.h', 'src/device/device_read.c', 'src/model/model.h']
-SYMBOLS = ['DEVICE_UNREACHABLE_AFTER', 'NET_CONFIRM_SUCCESS', 'NET_CONFIRM_FAILED', 'NET_CONFIRM_TIMEOUT',
-           'NET_CONFIRM_NO_SPACE', 'MODEL_EVENT_UNREACHABLE']
+SYMBOLS = ['DEVICE_UNREACHABLE_AFTER', 'ZIGBEE_CONFIRM_SUCCESS', 'ZIGBEE_CONFIRM_FAILED', 'ZIGBEE_CONFIRM_TIMEOUT',
+           'ZIGBEE_CONFIRM_NO_SPACE', 'MODEL_EVENT_UNREACHABLE']
 
 
 def after():

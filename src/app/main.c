@@ -23,7 +23,7 @@
 #include "rt_ids.h"
 #include "timer.h"
 #include "store.h"
-#include "net_actor.h"
+#include "zigbee_actor.h"
 #include "core_actor.h"
 #include "openssl.h"
 #include "discovery_actor.h"
@@ -48,7 +48,7 @@
    runtime's memory: they must fit it with the message pool beside them, or the process
    does not start. */
 DC_STATIC_ASSERT(main_queues_fit,
-                 (MAIN_CORE_QUEUE_CAPACITY + TIMER_QUEUE_CAPACITY + NET_ACTOR_QUEUE_CAPACITY + STORE_QUEUE_CAPACITY +
+                 (MAIN_CORE_QUEUE_CAPACITY + TIMER_QUEUE_CAPACITY + ZIGBEE_ACTOR_QUEUE_CAPACITY + STORE_QUEUE_CAPACITY +
                   HTTP_ACTOR_QUEUE_CAPACITY) * AM_MAX_MESSAGE_SIZE + MAIN_POOL_BYTES <= RT_MEMORY_BYTES);
 
 typedef struct Process
@@ -420,7 +420,7 @@ static DcStatus mainStartRuntime(void)
         status = mainCoreActorInit();
 
     if (status == DC_OK && s_setup.hasNetwork)
-        status = NetActor_Init(&s_setup.net);
+        status = ZigbeeActor_Init(&s_setup.net);
 
     if (status == DC_OK && s_setup.hasWebapp)
         status = mainStartWebapp();

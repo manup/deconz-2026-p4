@@ -14,7 +14,7 @@
             --extended-pan=<16 hex digits> [--seconds=<n>] [--baud=<n>] [--keep-joined-key]
 
    The first run joins the one network named, on the one channel named, and only it; the
-   device's state is then kept in the file, in p4's own tables (net_state_db.h), and a
+   device's state is then kept in the file, in p4's own tables (zigbee_state_db.h), and a
    later run comes back to it without a join, its outgoing counters a bank further on, so
    it is never rejected as a replay. A joiner asks for a link key of its own, as Zigbee
    3.0 devices do (R23.1 4.7.3.8); --keep-joined-key makes it an older device that does
@@ -27,8 +27,8 @@
 #include <string.h>
 #include <sys/stat.h>
 #include "dev_ledvance_plug.h"
-#include "net_save.h"
-#include "net_state_db.h"
+#include "zigbee_save.h"
+#include "zigbee_state_db.h"
 #include "pl.h"
 #include "sql.h"
 
@@ -54,9 +54,9 @@ typedef struct Devsim
 {
     DevDevice device;
     SqlDb *db;
-    NetSaved loaded;
-    NetSaved written;
-    NetSaved now;
+    ZigbeeSaved loaded;
+    ZigbeeSaved written;
+    ZigbeeSaved now;
     int hasWritten;
     uint32_t writtenAtMs;
     uint32_t capturedAtMs;
@@ -166,7 +166,7 @@ static int devsimSave(Devsim *sim, uint32_t nowMs)
     if (Sql_Exec(sim->db, "BEGIN") != DC_OK)
         return 0;
 
-    if (NetStateDb_Write(sim->db, DEVSIM_NET, &sim->now) != DC_OK || Sql_Exec(sim->db, "COMMIT") != DC_OK)
+    if (ZigbeeStateDb_Write(sim->db, DEVSIM_NET, &sim->now) != DC_OK || Sql_Exec(sim->db, "COMMIT") != DC_OK)
     {
         Sql_Exec(sim->db, "ROLLBACK");
         printf("devsim: a save failed; it is tried again\n");
@@ -192,7 +192,7 @@ static void devsimKeep(Devsim *sim, uint32_t nowMs, int isLast)
     sim->now.channel = sim->device.channel;
     sim->capturedAtMs = nowMs;
 
-    if (isLast || NetSave_IsDue(&sim->written, sim->hasWritten, &sim->now, nowMs - sim->writtenAtMs))
+    if (isLast || ZigbeeSave_IsDue(&sim->written, sim->hasWritten, &sim->now, nowMs - sim->writtenAtMs))
         devsimSave(sim, nowMs);
 }
 
@@ -216,7 +216,7 @@ static int devsimOpen(Devsim *sim, const DevsimArgs *args, DevStart *start)
         return 0;
     }
 
-    status = NetStateDb_Read(sim->db, DEVSIM_NET, &sim->loaded);
+    status = ZigbeeStateDb_Read(sim->db, DEVSIM_NET, &sim->loaded);
 
     if (status == DC_ERR_NOT_FOUND)
     {
@@ -289,7 +289,7 @@ static int devsimRun(Devsim *sim, const DevsimArgs *args)
                    (unsigned long long)sim->device.ieee, (unsigned)sim->device.channel);
         }
 
-        if (!isStopping && nowMs - sim->capturedAtMs >= NET_SAVE_CAPTURE_MS)
+        if (!isStopping && nowMs - sim->capturedAtMs >= ZIGBEE_SAVE_CAPTURE_MS)
             devsimKeep(sim, nowMs, 0);
 
         if (nowMs - statsAtMs >= DEVSIM_STATS_MS)

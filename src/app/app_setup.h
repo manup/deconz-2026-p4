@@ -19,8 +19,8 @@
 #include <stdint.h>
 #include "dc_status.h"
 #include "args.h"
-#include "net_actor.h"
-#include "net_rcp.h"
+#include "zigbee_actor.h"
+#include "zigbee_rcp.h"
 #include "discovery_actor.h"
 #include "http_actor.h"
 #include "supervisor.h"
@@ -37,10 +37,10 @@ typedef struct AppSetup
     char graphicsRoot[APP_PATH_MAX];    /* the graphic files that come with the program */
     char graphicsUploads[APP_PATH_MAX]; /* those uploaded, <appdata>/graphics */
     int hasDdfRoot;
-    char device[NET_RCP_PATH_MAX];
+    char device[ZIGBEE_RCP_PATH_MAX];
     char radioName[32];             /* the RCP's, as deCONZ v2 names it: a ConBee's kind, else RaspBee */
     int hasNetwork;
-    NetActorConfig net;
+    ZigbeeActorConfig net;
     int hasWebapp;                  /* on --http-port: the stats actor and the page */
     char webappRoot[APP_PATH_MAX];  /* the page's files, its site's root */
     HttpActorConfig http;

@@ -18,7 +18,7 @@ PATHS = ['src/core/core_actor.c', 'src/core/core.c', 'src/store/store.h', 'src/r
          'src/app/app_setup.c', 'src/model/model_db.h']
 SYMBOLS = ['LIFECYCLE_M_START', 'LIFECYCLE_M_STOP', 'LIFECYCLE_STARTED', 'LIFECYCLE_STOPPED',
            'Store_Submit', 'STORE_M_JOB_DONE', 'ModelDb_Read', 'ModelDb_Write',
-           'ModelDb_WriteItems', 'Device_Restore', 'NET_M_STATE', 'NET_STATE_UP']
+           'ModelDb_WriteItems', 'Device_Restore', 'ZIGBEE_M_STATE', 'ZIGBEE_STATE_UP']
 
 
 def build():
@@ -27,16 +27,16 @@ def build():
     seq = figure.Seq(f, {'sup': (130, 'supervisor', 'core thread'),
                          'core': (400, 'core actor', 'core thread'),
                          'store': (680, 'store', 'zll.db, its thread'),
-                         'net': (950, 'network 0', 'its thread')}, f.top + 8, head_w=170)
+                         'zigbee': (950, 'network 0', 'its thread')}, f.top + 8, head_w=170)
 
     seq.msg('sup', 'core', 'START', 'the store has started already')
     seq.msg('core', 'store', 'load job', 'the kept devices, groups, nodes')
     seq.msg('store', 'core', 'job done', back=True)
     seq.self_msg('core', 'restore', 'every kept device known')
     seq.msg('core', 'sup', 'STARTED', 'only once the load answered', back=True, amber=True)
-    seq.msg('sup', 'net', 'START', 'REST and http start in between')
-    seq.msg('net', 'core', 'state: up', 'the coordinator known', back=True)
-    seq.msg('net', 'core', 'joining', "how long it stays open: --permit-join's seconds, or 0", back=True)
+    seq.msg('sup', 'zigbee', 'START', 'REST and http start in between')
+    seq.msg('zigbee', 'core', 'state: up', 'the coordinator known', back=True)
+    seq.msg('zigbee', 'core', 'joining', "how long it stays open: --permit-join's seconds, or 0", back=True)
 
     y0 = seq.y
     seq.skip(26)
@@ -45,8 +45,8 @@ def build():
     seq.frame('core', 'store', y0, 'WHILE RUNNING', pad=150)
 
     seq.skip(8)
-    seq.msg('sup', 'net', 'STOP', 'network 0 stops first')
-    seq.msg('net', 'sup', 'STOPPED', back=True)
+    seq.msg('sup', 'zigbee', 'STOP', 'network 0 stops first')
+    seq.msg('zigbee', 'sup', 'STOPPED', back=True)
     seq.msg('sup', 'core', 'STOP')
     seq.self_msg('core', 'every item due', "a state item's delay waived")
     seq.msg('core', 'store', 'save job', 'one device at a time, until none is due')

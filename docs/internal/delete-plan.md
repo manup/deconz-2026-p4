@@ -32,7 +32,7 @@ model:
    `resource_items`, `dev_resource_items`, `zcl_values`), its lights' `nodes` rows marked
    deleted as deCONZ v2's `deleteLight` marks them, their ids not given again;
 4. the network's link key of it forgotten (`Zb_CoreForgetLinkKey`, through a new
-   `NET_M_FORGET` to network 0), which saves its state soon after.
+   `ZIGBEE_M_FORGET_LINK_KEY` to network 0), which saves its state soon after.
 
 For an IEEE address only the network knows (its `net_keypair` or `net_child`), step 4
 alone. Anything else: deCONZ v2's 404, resource not available. The answer, as deCONZ v2's

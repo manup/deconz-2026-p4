@@ -3,7 +3,7 @@
 Question:  What becomes of a request the model sends to the network?
 Point:     Every request leaves through exactly one confirm, whichever way it goes: refused at
            once, refused or timed out while queued, or answered by the stack once sent.
-Boxes:     model (the client), Zb_Stack (outside); net_actor's decode; net_flow's two states for a
+Boxes:     model (the client), Zb_Stack (outside); zigbee_actor's decode; zigbee_requests's two states for a
            request, queued and sent; one confirm bar along the bottom
 Arrows:    model -> decode -> queued -> sent -> Zb_Stack, the stack's confirm back to sent;
            from each step one arrow down into the confirm bar, labelled with the statuses that

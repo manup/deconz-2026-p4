@@ -20,10 +20,10 @@ XA = MX                          # coming up
 XB = (W - BW) / 2.0              # up
 XC = W - MX - BW                 # lost
 
-PATHS = ['src/net/net.c', 'src/net/net_flow.h', 'src/net/net_actor.c', 'src/device/device.c']
-SYMBOLS = ['NET_REQUEST_TIMEOUT_MS', 'NET_STATE_SCANNING', 'NET_STATE_STARTING', 'NET_STATE_UP',
-           'NET_STATE_LOST', 'NET_STATE_FAILED', 'NET_STATE_STOPPED', 'NET_CONFIRM_NOT_UP',
-           'NET_CONFIRM_STOPPED', 'NET_CONFIRM_TIMEOUT']
+PATHS = ['src/zigbee/zigbee.c', 'src/zigbee/zigbee_requests.h', 'src/zigbee/zigbee_actor.c', 'src/device/device.c']
+SYMBOLS = ['ZIGBEE_REQUEST_TIMEOUT_MS', 'ZIGBEE_STATE_SCANNING', 'ZIGBEE_STATE_STARTING', 'ZIGBEE_STATE_UP',
+           'ZIGBEE_STATE_LOST', 'ZIGBEE_STATE_FAILED', 'ZIGBEE_STATE_STOPPED', 'ZIGBEE_CONFIRM_NOT_UP',
+           'ZIGBEE_CONFIRM_STOPPED', 'ZIGBEE_CONFIRM_TIMEOUT']
 
 
 def const(rel, name):
@@ -44,7 +44,7 @@ def state(f, x, y, name, lines, kind='blk'):
 
 
 def build():
-    timeout = const('src/net/net_flow.h', 'NET_REQUEST_TIMEOUT_MS') // 1000
+    timeout = const('src/zigbee/zigbee_requests.h', 'ZIGBEE_REQUEST_TIMEOUT_MS') // 1000
 
     f = figure.Fig(W, 520, 'REQUESTS WHILE THE NETWORK IS DOWN',
                    'only an up network sends; a network on its way up or back holds what it takes')

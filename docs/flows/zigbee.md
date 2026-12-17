@@ -4,7 +4,7 @@ This doc follows a Zigbee frame, ZCL or ZDP, through deCONZ p4 in both direction
 
 ## Overview
 
-![Two rows between the RCP on the left and a REST client on the right, with two thread bands between them. On the top row a frame comes in from the RCP, passes phoscon_zbstack and net on the network thread, crosses as a net message, and ends on the core thread, where the device layer finds its device and the model's items are set. On the bottom row a frame goes out the same way back: a REST client's command reaches rest and the device layer on the core thread, crosses as a net message, and goes through net and the stack to the RCP. The net messages between the two bands are highlighted, because they are the only way across.](../images/zigbee-overview.png)
+![Two rows between the RCP on the left and a REST client on the right, with two thread bands between them. On the top row a frame comes in from the RCP, passes phoscon_zbstack and zigbee on the network thread, crosses as a zigbee message, and ends on the core thread, where the device layer finds its device and the model's items are set. On the bottom row a frame goes out the same way back: a REST client's command reaches rest and the device layer on the core thread, crosses as a zigbee message, and goes through zigbee and the stack to the RCP. The zigbee messages between the two bands are highlighted, because they are the only way across.](../images/zigbee-overview.png)
 
 The network thread runs the stack and talks to the radio, but knows nothing about devices. Only the core thread knows them.
 
@@ -12,19 +12,19 @@ The network thread runs the stack and talks to the radio, but knows nothing abou
 
 A frame comes in on the network thread and is sorted twice: first by the stack, then by the device layer.
 
-![A column read top to bottom, from the RCP to the model, with exits to the right. On the network thread, phoscon_zbstack sorts first: a device announcement leaves as a join, which adds and interviews a new device, and a ZDP request to the coordinator is answered by the stack and goes no further. Everything else goes up through net as an indication and crosses to the core thread. There the device layer finds the sender: one it does not know is added and interviewed when the frame carries its IEEE address, and dropped when not. The highlighted step offers the frame to everything waiting on that device: the interview, the binding round, the item read, the request and the OTA answer, each taking only its own answer. For a device with resources, the frame then goes through the DDF parse, which sets the device's items in the model.](../images/zigbee-receiving.png)
+![A column read top to bottom, from the RCP to the model, with exits to the right. On the network thread, phoscon_zbstack sorts first: a device announcement leaves as a join, which adds and interviews a new device, and a ZDP request to the coordinator is answered by the stack and goes no further. Everything else goes up through zigbee as an indication and crosses to the core thread. There the device layer finds the sender: one it does not know is added and interviewed when the frame carries its IEEE address, and dropped when not. The highlighted step offers the frame to everything waiting on that device: the interview, the binding round, the item read, the request and the OTA answer, each taking only its own answer. For a device with resources, the frame then goes through the DDF parse, which sets the device's items in the model.](../images/zigbee-receiving.png)
 
 Once the device layer has found the sender, no single sender owns the frame. Everything waiting on that device sees it.
 
-Joins, leaves, address changes and polls from sleeping devices come up as net messages of their own, not as frames.
+Joins, leaves, address changes and polls from sleeping devices come up as zigbee messages of their own, not as frames.
 
 A join sets a chain going. The new device is interviewed, matched to its DDF and bound, and from then on it reports by itself.
 
-![A sequence across the device layer, net, phoscon_zbstack with the RCP, and a new device. The device joins and announces itself to the stack, which passes the join up through net as NET_M_JOINED; the device layer adds the device and starts the interview. Then four questions and their answers cross net and the stack: the node descriptor, the active endpoints, each endpoint's simple descriptor, and Basic's manufacturer and model. A DDF matches. The binding round then reads the device's binding table and makes each binding the table lacks. It reads the device's reports back and configures any that differ from the DDF. Last, highlighted, the device reports its attributes by itself.](../images/zigbee-join.png)
+![A sequence across the device layer, zigbee, phoscon_zbstack with the RCP, and a new device. The device joins and announces itself to the stack, which passes the join up through zigbee as ZIGBEE_M_DEVICE_ANNCE; the device layer adds the device and starts the interview. Then four questions and their answers cross zigbee and the stack: the node descriptor, the active endpoints, each endpoint's simple descriptor, and Basic's manufacturer and model. A DDF matches. The binding round then reads the device's binding table and makes each binding the table lacks. It reads the device's reports back and configures any that differ from the DDF. Last, highlighted, the device reports its attributes by itself.](../images/zigbee-join.png)
 
 A poll means the device is listening right now, so whatever waits to be sent to it goes out.
 
-![A sequence across the device layer, net, phoscon_zbstack as the parent, and a sleeping device. An item read for the sleeper is due but waits. The sleeper wakes and polls. The stack passes the poll up through net, and NET_M_POLLED, highlighted, tells the device layer the device listens now. What waits for it is sent. The request goes through net to the stack, which holds it for the child. When the sleeper polls again soon after, the frame goes out as the poll's answer, and the device's answer comes up like any frame.](../images/zigbee-poll.png)
+![A sequence across the device layer, zigbee, phoscon_zbstack as the parent, and a sleeping device. An item read for the sleeper is due but waits. The sleeper wakes and polls. The stack passes the poll up through zigbee, and ZIGBEE_M_POLLED, highlighted, tells the device layer the device listens now. What waits for it is sent. The request goes through zigbee to the stack, which holds it for the child. When the sleeper polls again soon after, the frame goes out as the poll's answer, and the device's answer comes up like any frame.](../images/zigbee-poll.png)
 
 A sleeper whose parent is a router polls the router, which holds its frames instead.
 
@@ -32,7 +32,7 @@ A sleeper whose parent is a router polls the router, which holds its frames inst
 
 Every sender hands its request to the device layer's one send. From there, the way to the radio is the same for all.
 
-![One row from left to right, from the device layer on the core thread to the RCP. The device layer's one send hands the request to the core actor, which crosses it to the network thread as a net message. There the net actor takes it into the request table, highlighted, where it waits twice: queued until the stack takes it, then sent until the stack reports its outcome. The stack sends it out through the RCP. Dashed lines drop from the net actor and from both table states into one confirm line, which runs back to the device layer: a request not taken, a request refused or flushed, and a request's outcome or deadline all end the same way, as its one confirm.](../images/zigbee-sending.png)
+![One row from left to right, from the device layer on the core thread to the RCP. The device layer's one send hands the request to the core actor, which crosses it to the network thread as a zigbee message. There the zigbee actor takes it into the request table, highlighted, where it waits twice: queued until the stack takes it, then sent until the stack reports its outcome. The stack sends it out through the RCP. Dashed lines drop from the zigbee actor and from both table states into one confirm line, which runs back to the device layer: a request not taken, a request refused or flushed, and a request's outcome or deadline all end the same way, as its one confirm.](../images/zigbee-sending.png)
 
 Every request gets exactly one confirm, whether the frame went out, failed, or never got that far.
 
@@ -40,9 +40,9 @@ Each sender decides for itself whether a device can be sent to right now. A slee
 
 ## Layers
 
-The device layer builds the frame, and net carries it without reading it. Below net, each layer of the stack adds its header on the way out and takes it off on the way in.
+The device layer builds the frame, and zigbee carries it without reading it. Below zigbee, each layer of the stack adds its header on the way out and takes it off on the way in.
 
-![Rows of modules from top to bottom, in the order a frame goes out, with an arrow down for the way out and one up for the way in. Beside each row is the frame as that module sees it. On the core thread, the DDF gives a ZCL command's payload, and device builds the ZCL or ZDP frame and adds the APS fields; the ZCL or ZDP frame is highlighted, and only these two rows show it. On the network thread, net carries the fields and the frame as a payload it does not read. The stack's aps adds the APS header around that payload, and nwk, mac and rcp add the NWK and MAC headers and the Spinel link's framing around a payload that now holds APS too. The one exception branches off aps: ZDP for the coordinator goes to the stack's zdo, which answers requests and reads announcements.](../images/zigbee-layers.png)
+![Rows of modules from top to bottom, in the order a frame goes out, with an arrow down for the way out and one up for the way in. Beside each row is the frame as that module sees it. On the core thread, the DDF gives a ZCL command's payload, and device builds the ZCL or ZDP frame and adds the APS fields; the ZCL or ZDP frame is highlighted, and only these two rows show it. On the network thread, zigbee carries the fields and the frame as a payload it does not read. The stack's aps adds the APS header around that payload, and nwk, mac and rcp add the NWK and MAC headers and the Spinel link's framing around a payload that now holds APS too. The one exception branches off aps: ZDP for the coordinator goes to the stack's zdo, which answers requests and reads announcements.](../images/zigbee-layers.png)
 
 Apart from ZDP for the coordinator, which the stack answers itself, only the core thread opens a frame. ZDP responses from devices go up to device like any other frame. Along with the frame, device picks the APS fields: destination, endpoints, profile and cluster.
 
@@ -52,7 +52,7 @@ A ZCL payload has three sources. A REST command's comes from its DDF command, an
 
 Five senders in the device layer start requests to devices.
 
-![A column of five senders inside the core thread, all with arrows into one highlighted box, the one send, which leads on to net on the network thread. The first sender, the request, is started by a REST client through rest. The other four start on their own, each with its cause written beside it: the interview on a join or on a frame from a device not interviewed yet; the binding round when its interview is done, on an announcement, or when it is due again; the item reads on the read tick, one device at a time while the network is up; the OTA answer when a device asks for a new image. A note under them says the core actor's one timer wakes each sender at its next deadline.](../images/zigbee-senders.png)
+![A column of five senders inside the core thread, all with arrows into one highlighted box, the one send, which leads on to zigbee on the network thread. The first sender, the request, is started by a REST client through rest. The other four start on their own, each with its cause written beside it: the interview on a join or on a frame from a device not interviewed yet; the binding round when its interview is done, on an announcement, or when it is due again; the item reads on the read tick, one device at a time while the network is up; the OTA answer when a device asks for a new image. A note under them says the core actor's one timer wakes each sender at its next deadline.](../images/zigbee-senders.png)
 
 Only the request comes from a user. The others start on what the network reports, or on the core actor's timer.
 
@@ -88,11 +88,11 @@ A request ends when its items are at their targets. It usually sees that in the 
 
 ## Rules
 
-- Net messages carry only p4's own types, never the stack's.
+- Zigbee messages carry only p4's own types, never the stack's.
 
 ## Related docs
 
-- [net](../modules/net.md): the network, its request table and its messages.
+- [zigbee](../modules/zigbee.md): the network, its request table and its messages.
 - [device](../modules/device.md): the senders, the interview among them, and how a frame is taken apart.
 - [ddf](../modules/ddf.md): the device descriptions and their functions.
 - [rest](../modules/rest.md): the REST API.

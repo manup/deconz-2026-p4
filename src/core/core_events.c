@@ -50,12 +50,12 @@ static uint8_t coreNextSequence(void *context)
     return Device_NextSequence(&((Core *)context)->devices);
 }
 
-static DcStatus coreSendAnswer(void *context, const ModelDevice *device, NetDataRequest *request)
+static DcStatus coreSendAnswer(void *context, const ModelDevice *device, ZigbeeApsDataRequest *request)
 {
     return Device_SendAnswer(&((Core *)context)->devices, device, request);
 }
 
-static DcStatus coreApsDataRequest(void *context, const NetDataRequest *request)
+static DcStatus coreApsDataRequest(void *context, const ZigbeeApsDataRequest *request)
 {
     Core *core = (Core *)context;
 

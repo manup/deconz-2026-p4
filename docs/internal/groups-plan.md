@@ -43,7 +43,7 @@ deCONZ v2 learns no scene from a device: `readSceneMembership` has no caller.
   layer's budget until `aps_scheduler` holds it.
 - **A group's action is one request to the group's address**, the members' commands of
   `/lights` (`on`, `bri`, `ct`, `xy`, …) sent once as a groupcast, not to each light: the
-  device layer's requests take a group address, which `net` already carries.
+  device layer's requests take a group address, which `zigbee` already carries.
 - **`any_on` and `all_on`** from the members' items, at their events.
 - **REST**: `rest_groups.c`, a face of the model's groups as `/lights` is of its lights;
   a write through `api_write` once it exists (`rules-plan.md`).

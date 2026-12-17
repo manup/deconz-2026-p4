@@ -1085,7 +1085,7 @@ static void restKeepAps(const RestApsEvent *event)
         restSendEvent();
 }
 
-static void restOnApsDataRequest(void *context, const NetDataRequest *request)
+static void restOnApsDataRequest(void *context, const ZigbeeApsDataRequest *request)
 {
     (void)context;
 
@@ -1093,7 +1093,7 @@ static void restOnApsDataRequest(void *context, const NetDataRequest *request)
         RestAps_Sent(&s_rest.aps, request, (uint32_t)Pl_MonotonicMs());
 }
 
-static void restOnApsDataConfirm(void *context, const NetDataConfirm *confirm)
+static void restOnApsDataConfirm(void *context, const ZigbeeApsDataConfirm *confirm)
 {
     RestApsEvent event;
 
@@ -1106,7 +1106,7 @@ static void restOnApsDataConfirm(void *context, const NetDataConfirm *confirm)
         restKeepAps(&event);
 }
 
-static void restOnApsDataIndication(void *context, const NetDataIndication *indication)
+static void restOnApsDataIndication(void *context, const ZigbeeApsDataIndication *indication)
 {
     RestApsEvent event;
 

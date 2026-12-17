@@ -15,17 +15,17 @@ from figure import MX, S2, S3, S4  # noqa: E402
 
 EW, BW, BH = 100, 160, 56
 XM = MX                         # model
-XA = XM + EW + 150              # net_actor's decode
+XA = XM + EW + 150              # zigbee_actor's decode
 XQ = XA + BW + 64               # queued
 XS = XQ + BW + 112              # sent
 XZ = XS + BW + 56               # Zb_Stack
 W = XZ + EW + MX
 
-PATHS = ['src/net/net_actor.c', 'src/net/net.c', 'src/net/net_flow.c', 'src/net/net_msg.h']
-SYMBOLS = ['NET_M_DATA_REQUEST', 'NET_M_DATA_CONFIRM', 'Net_Request', 'NET_FLOW_QUEUED',
-           'NET_FLOW_SENT', 'NetFlow_Confirm', 'NET_CONFIRM_SUCCESS', 'NET_CONFIRM_FAILED',
-           'NET_CONFIRM_REFUSED', 'NET_CONFIRM_NO_SPACE', 'NET_CONFIRM_NOT_UP',
-           'NET_CONFIRM_STOPPED', 'NET_CONFIRM_TIMEOUT', 'NET_CONFIRM_INVALID']
+PATHS = ['src/zigbee/zigbee_actor.c', 'src/zigbee/zigbee.c', 'src/zigbee/zigbee_requests.c', 'src/zigbee/zigbee_msg.h']
+SYMBOLS = ['ZIGBEE_M_APS_DATA_REQUEST', 'ZIGBEE_M_APS_DATA_CONFIRM', 'Zigbee_ApsDataRequest', 'ZIGBEE_REQUESTS_QUEUED',
+           'ZIGBEE_REQUESTS_SENT', 'ZigbeeRequests_Confirm', 'ZIGBEE_CONFIRM_SUCCESS', 'ZIGBEE_CONFIRM_FAILED',
+           'ZIGBEE_CONFIRM_REFUSED', 'ZIGBEE_CONFIRM_NO_SPACE', 'ZIGBEE_CONFIRM_NOT_UP',
+           'ZIGBEE_CONFIRM_STOPPED', 'ZIGBEE_CONFIRM_TIMEOUT', 'ZIGBEE_CONFIRM_INVALID']
 
 
 def svgOf(draw):
@@ -56,19 +56,19 @@ def build():
     BBH = 48
     yEnd = yB + BBH
 
-    f.group(XA, yT - 14, BW, 'net_actor')
-    f.group(XQ, yT - 14, XS + BW - XQ, 'net_flow', 'the request\'s slot')
+    f.group(XA, yT - 14, BW, 'zigbee_actor')
+    f.group(XQ, yT - 14, XS + BW - XQ, 'zigbee_requests', 'the request\'s slot')
 
     f.block(XM, yT, EW, yEnd - yT, 'model', None, 'tag', center=True)
     f.block(XZ, yT, EW, yEnd - yT, 'Zb_Stack', None, 'tag', center=True)
 
-    f.block(XA, yT, BW, BH, 'decode', 'then Net_Request')
+    f.block(XA, yT, BW, BH, 'decode', 'then the request')
     f.block(XQ, yT, BW, BH, 'queued', 'waits for its turn')
     f.block(XS, yT, BW, BH, 'sent', 'holds a stack tag')
 
     ym = yT + 20
     f.arrow([(XM + EW + 1, ym), (XA - 2, ym)])
-    f.text(XM + EW + S3, ym - 7, 'NET_M_DATA_REQUEST', 'f-msg')
+    f.text(XM + EW + S3, ym - 7, 'ZIGBEE_M_APS_DATA_REQUEST', 'f-msg')
     f.text(XM + EW + S3, ym + 15, 'with its own tag', 'f-sub')
     f.arrow([(XA + BW + 1, ym), (XQ - 2, ym)])
     f.text((XA + BW + XQ) / 2.0, ym - 7, 'taken', 'f-sub', 'middle')
@@ -102,7 +102,7 @@ def build():
     m.still(svgOf(lambda g: bar(g, 'amb')))
     yc = yB + BBH / 2.0
     f.arrow([(XA - 1, yc), (XM + EW + 2, yc)])
-    f.text(XM + EW + S3, yc - 7, 'NET_M_DATA_CONFIRM', 'f-msg')
+    f.text(XM + EW + S3, yc - 7, 'ZIGBEE_M_APS_DATA_CONFIRM', 'f-msg')
     f.text(XM + EW + S3, yc + 15, 'with that tag', 'f-sub')
 
     ly = f.legend(yEnd + 40, [('amb', 'the one way out'), ('blk', 'a step'),
@@ -116,7 +116,7 @@ def build():
     m.at(0, m.period - 0.02, svgOf(lambda g: bar(g, 'blk')), 0)
     tok = m.travel
     tok([(XM + EW + 1, ym), (XA - 2, ym)], 0.3, 0.9)
-    m.at(0.9, 1.6, lit(XA, 'decode', 'then Net_Request'))
+    m.at(0.9, 1.6, lit(XA, 'decode', 'then the request'))
     tok([(XA + BW + 1, ym), (XQ - 2, ym)], 1.6, 2.0)
     m.at(2.0, 3.2, lit(XQ, 'queued', 'waits for its turn'))
     tok([(XQ + BW + 1, ym), (XS - 2, ym)], 3.2, 3.6)
@@ -129,7 +129,7 @@ def build():
     m.at(6.1, 7.2, svgOf(lambda g: bar(g, 'amb')))
     tok([(XA - 1, yc), (XM + EW + 2, yc)], 6.6, 7.2)
     tok([(XM + EW + 1, ym), (XA - 2, ym)], 8.0, 8.6)
-    m.at(8.6, 9.2, lit(XA, 'decode', 'then Net_Request'))
+    m.at(8.6, 9.2, lit(XA, 'decode', 'then the request'))
     down = [(XA + 16, yE + 2), (XA + 16, yB - 2)]
     m.at(9.2, 9.7, motion.hotEdge(down))
     tok(down, 9.2, 9.7)

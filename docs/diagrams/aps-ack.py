@@ -14,34 +14,34 @@ from figure import S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/net/net.c', 'src/net/net_types.h', 'src/device/device.c', 'src/device/item_read.c']
-SYMBOLS = ['NET_TX_OPTION_ACK', 'NET_M_DATA_REQUEST', 'NET_M_DATA_CONFIRM', 'NET_CONFIRM_SUCCESS',
-           'NET_M_DATA_INDICATION']
+PATHS = ['src/zigbee/zigbee.c', 'src/zigbee/zigbee_types.h', 'src/device/device.c', 'src/device/item_read.c']
+SYMBOLS = ['ZIGBEE_TX_OPTION_ACK', 'ZIGBEE_M_APS_DATA_REQUEST', 'ZIGBEE_M_APS_DATA_CONFIRM', 'ZIGBEE_CONFIRM_SUCCESS',
+           'ZIGBEE_M_APS_DATA_INDICATION']
 
 
 def build():
     f = figure.Fig(W, 1100, 'WHAT A GOOD CONFIRM MEANS',
                    'with an APS acknowledgement, that the device has the frame; without one, only that it left')
     seq = figure.Seq(f, {'snd': (220, 'a sender', 'core thread'),
-                         'net': (470, 'net', 'network thread'),
+                         'zigbee': (470, 'zigbee', 'network thread'),
                          'stk': (720, 'the stack', 'and the RCP'),
                          'dev': (965, 'the device', None)}, f.top + 8, head_w=150)
 
     seq.label('ACKNOWLEDGED')
-    seq.msg('snd', 'net', 'data request', 'interview, binding, writes, OTA')
-    seq.msg('net', 'stk', 'APS request', 'net\'s own tag')
+    seq.msg('snd', 'zigbee', 'data request', 'interview, binding, writes, OTA')
+    seq.msg('zigbee', 'stk', 'APS request', 'net\'s own tag')
     seq.msg('stk', 'dev', 'the frame')
     seq.msg('dev', 'stk', 'APS ack', back=True)
-    seq.msg('stk', 'net', 'delivered', back=True)
-    seq.msg('net', 'snd', 'confirm: success', 'the device has it', back=True, amber=True)
+    seq.msg('stk', 'zigbee', 'delivered', back=True)
+    seq.msg('zigbee', 'snd', 'confirm: success', 'the device has it', back=True, amber=True)
     seq.msg('dev', 'snd', 'the answer, if one is due', 'up like any other frame', back=True)
     seq.skip(18)
     seq.label('NOT ACKNOWLEDGED')
-    seq.msg('snd', 'net', 'data request', 'item reads, commands')
-    seq.msg('net', 'stk', 'APS request')
+    seq.msg('snd', 'zigbee', 'data request', 'item reads, commands')
+    seq.msg('zigbee', 'stk', 'APS request')
     seq.msg('stk', 'dev', 'the frame')
-    seq.msg('stk', 'net', 'sent', back=True)
-    seq.msg('net', 'snd', 'confirm: success', 'it left, nothing more', back=True)
+    seq.msg('stk', 'zigbee', 'sent', back=True)
+    seq.msg('zigbee', 'snd', 'confirm: success', 'it left, nothing more', back=True)
     seq.msg('dev', 'snd', 'the answer', 'the only sign it arrived', back=True, amber=True)
     end = seq.end()
 

@@ -568,7 +568,7 @@ static void groupDefaultResponse(Groups *groups, const ModelRestId *light, uint1
     }
 }
 
-ZclCodecTaken Group_OnIndication(Groups *groups, const NetDataIndication *indication, ZclCodecTaken taken)
+ZclCodecTaken Group_OnIndication(Groups *groups, const ZigbeeApsDataIndication *indication, ZclCodecTaken taken)
 {
     ZclCodecHeader header;
     const uint8_t *payload;
@@ -682,7 +682,7 @@ ZclCodecTaken Group_OnIndication(Groups *groups, const NetDataIndication *indica
 
 static int groupSend(Groups *groups, const GroupOp *op, const ModelRestId *light, const ModelDevice *device)
 {
-    NetDataRequest request;
+    ZigbeeApsDataRequest request;
     uint8_t payload[3];
     uint32_t length = 0;
     uint8_t command = GROUP_CMD_GET_MEMBERSHIP;
@@ -722,19 +722,19 @@ static int groupSend(Groups *groups, const GroupOp *op, const ModelRestId *light
         sequence = groups->sink.nextSequence(groups->sink.context);
 
     Dc_memset(&request, 0, sizeof(request));
-    request.dstAddrMode = NET_ADDR_MODE_NWK;
+    request.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
     request.dstEndpoint = light->endpoint;
     request.srcEndpoint = MODEL_ENDPOINT;
     request.profileId = ZCL_PROFILE_HA;
     request.clusterId = ZCL_CLUSTER_GROUPS;
-    request.txOptions = NET_TX_OPTION_ACK;
+    request.txOptions = ZIGBEE_TX_OPTION_ACK;
 
     if (op->kind == GROUP_OP_REMOVE_SCENE)
         request.clusterId = ZCL_CLUSTER_SCENES;
 
     request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC, 0, sequence, command, payload, length,
-                                                    request.asdu, NET_ASDU_MAX);
+                                                    request.asdu, ZIGBEE_ASDU_MAX);
     return request.asduLength > 0 && groups->sink.send &&
            groups->sink.send(groups->sink.context, device, &request) == DC_OK;
 }
@@ -983,7 +983,7 @@ static void groupSceneTake(Groups *groups, ModelScene *scene)
 static int groupSceneCast(Groups *groups, uint16_t address, uint8_t command, const uint8_t *payload, uint32_t length)
 {
     const ModelDevice *device = 0;
-    NetDataRequest request;
+    ZigbeeApsDataRequest request;
     uint32_t i;
     uint8_t sequence = 0;
 
@@ -1001,14 +1001,14 @@ static int groupSceneCast(Groups *groups, uint16_t address, uint8_t command, con
         sequence = groups->sink.nextSequence(groups->sink.context);
 
     Dc_memset(&request, 0, sizeof(request));
-    request.dstAddrMode = NET_ADDR_MODE_GROUP;
+    request.dstAddrMode = ZIGBEE_ADDR_MODE_GROUP;
     request.dstAddress = address;
     request.dstEndpoint = 0xff;
     request.srcEndpoint = MODEL_ENDPOINT;
     request.profileId = ZCL_PROFILE_HA;
     request.clusterId = ZCL_CLUSTER_SCENES;
     request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_DISABLE_DEFAULT_RESPONSE, 0, sequence,
-                                                    command, payload, length, request.asdu, NET_ASDU_MAX);
+                                                    command, payload, length, request.asdu, ZIGBEE_ASDU_MAX);
 
     if (request.asduLength == 0 || groups->sink.send(groups->sink.context, device, &request) != DC_OK)
         return 0;

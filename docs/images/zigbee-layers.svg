@@ -20,7 +20,7 @@
 <rect class="f-tag" x="474" y="198" width="144" height="36" rx="2"/>
 <text class="f-id" x="546" y="220.5" text-anchor="middle">APS fields</text>
 <rect class="f-blk" x="106" y="290" width="200" height="52" rx="2"/>
-<text class="f-id" x="118" y="313">net</text>
+<text class="f-id" x="118" y="313">zigbee</text>
 <text class="f-sub" x="118" y="329">carries both, as they are</text>
 <rect class="f-gap" x="618" y="298" width="160" height="36" rx="2"/>
 <text class="f-id" x="698" y="320.5" text-anchor="middle">payload</text>

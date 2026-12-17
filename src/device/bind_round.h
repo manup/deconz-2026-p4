@@ -26,7 +26,7 @@
 #define BIND_ROUND_REPORT_MAX 32                /* a device's reports */
 #define BIND_ROUND_STRAY_MAX 8                  /* bindings the DDF does not name, held a round */
 #define BIND_ROUND_REMOVALS_MAX 16              /* between two rounds done: a device that keeps a stray does not loop */
-#define BIND_ROUND_CONFIRM_WITHIN_MS 31000      /* past NET_REQUEST_TIMEOUT_MS */
+#define BIND_ROUND_CONFIRM_WITHIN_MS 31000      /* past ZIGBEE_REQUEST_TIMEOUT_MS */
 #define BIND_ROUND_ANSWER_RX_ON_MS 2000
 #define BIND_ROUND_ANSWER_RX_OFF_MS 8000
 #define BIND_ROUND_TICK_MS 5000

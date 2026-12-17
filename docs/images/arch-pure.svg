@@ -20,7 +20,7 @@
 <text class="f-msg" x="152.5" y="276">Core_SetClock</text>
 <rect class="f-tag" x="24" y="444" width="482" height="54" rx="2"/>
 <text class="f-id" x="36" y="468">messages out</text>
-<text class="f-sub" x="36" y="484">NET_M_DATA_REQUEST to network 0</text>
+<text class="f-sub" x="36" y="484">ZIGBEE_M_APS_DATA_REQUEST to network 0</text>
 <path class="f-back" d="M265 395 L265 442" marker-end="url(#a-line)"/>
 <text class="f-sub" x="273" y="418">CoreSink: requests, jobs, events</text>
 <text class="f-lab" x="566" y="98">in a unit suite</text>

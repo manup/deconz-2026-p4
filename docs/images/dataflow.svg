@@ -16,8 +16,8 @@
 <text class="f-head" x="580" y="103" text-anchor="middle">rest · core</text>
 <text class="f-sub" x="580" y="119" text-anchor="middle">core thread</text>
 <rect class="f-hd" x="755" y="86" width="150" height="40" rx="2"/>
-<text class="f-head" x="830" y="103" text-anchor="middle">net</text>
-<text class="f-sub" x="830" y="119" text-anchor="middle">net0 thread</text>
+<text class="f-head" x="830" y="103" text-anchor="middle">zigbee</text>
+<text class="f-sub" x="830" y="119" text-anchor="middle">zigbee0 thread</text>
 <rect class="f-hd" x="935" y="86" width="150" height="40" rx="2"/>
 <text class="f-head" x="1010" y="103" text-anchor="middle">device</text>
 <text class="f-sub" x="1010" y="119" text-anchor="middle">beyond the RCP</text>
@@ -39,19 +39,19 @@
 <rect class="f-now" x="136" y="367" width="8" height="14" rx="1"/>
 <text class="f-sub" x="318" y="389" text-anchor="end">the id</text>
 <text class="f-cap" x="24" y="428">LATER</text>
-<text class="f-msg" x="592" y="444">NET_M_DATA_REQUEST</text>
+<text class="f-msg" x="592" y="444">ZIGBEE_M_APS_DATA_REQUEST</text>
 <path class="f-out" d="M582 450 L828 450" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="592" y="465">the command's frame</text>
 <text class="f-msg" x="842" y="490">APS frame</text>
 <path class="f-out" d="M832 496 L1008 496" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="842" y="511">stack, then RCP</text>
-<text class="f-msg" x="818" y="536" text-anchor="end">NET_M_DATA_CONFIRM</text>
+<text class="f-msg" x="818" y="536" text-anchor="end">ZIGBEE_M_APS_DATA_CONFIRM</text>
 <path class="f-back" d="M828 542 L582 542" marker-end="url(#a-line)"/>
 <text class="f-sub" x="818" y="557" text-anchor="end">sent</text>
 <text class="f-msg" x="998" y="582" text-anchor="end">report</text>
 <path class="f-out" d="M1008 588 L832 588" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="998" y="603" text-anchor="end">its new state</text>
-<text class="f-msg" x="818" y="628" text-anchor="end">NET_M_DATA_INDICATION</text>
+<text class="f-msg" x="818" y="628" text-anchor="end">ZIGBEE_M_APS_DATA_INDICATION</text>
 <path class="f-out" d="M828 634 L582 634" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="818" y="649" text-anchor="end">the report, in this tree's types</text>
 <path class="f-out" d="M582 674 L608 674 L608 688 L582 688" marker-end="url(#a-ink)"/>

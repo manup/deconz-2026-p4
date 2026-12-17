@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A network's life: net's states, and the actor's load and last save around them.
+"""A network's life: zigbee's states, and the actor's load and last save around them.
 
     python3 diagrams/life.py --root <deconz-2026-p4>     # images/life.png
 Brief: life.brief.md
@@ -17,11 +17,11 @@ BW, BH = 168, 52
 C0, C1, C2, C3 = 40, 270, 500, 740
 W = C3 + BW + MX + 16
 
-PATHS = ['src/net/net.c', 'src/net/net_actor.c', 'src/net/net_db_sync.c']
-SYMBOLS = ['NET_STATE_SCANNING', 'NET_STATE_STARTING', 'NET_STATE_UP', 'NET_STATE_LOST',
-           'NET_STATE_FAILED', 'NET_STATE_STOPPING', 'NET_STATE_STOPPED',
-           'NET_DB_SYNC_LOADED', 'NET_DB_SYNC_NOTHING_SAVED', 'NET_DB_SYNC_UNREADABLE',
-           'NetDbSync_SaveFinal']
+PATHS = ['src/zigbee/zigbee.c', 'src/zigbee/zigbee_actor.c', 'src/zigbee/zigbee_db_sync.c']
+SYMBOLS = ['ZIGBEE_STATE_SCANNING', 'ZIGBEE_STATE_STARTING', 'ZIGBEE_STATE_UP', 'ZIGBEE_STATE_LOST',
+           'ZIGBEE_STATE_FAILED', 'ZIGBEE_STATE_STOPPING', 'ZIGBEE_STATE_STOPPED',
+           'ZIGBEE_DB_SYNC_LOADED', 'ZIGBEE_DB_SYNC_NOTHING_SAVED', 'ZIGBEE_DB_SYNC_UNREADABLE',
+           'ZigbeeDbSync_SaveFinal']
 
 
 def mid(x):
@@ -54,8 +54,8 @@ def build():
         f.arrow(pts)
 
     # the actor's steps, on bands
-    f.band(C0 - S4, y1 - 30, BW + 2 * S4, y3 + BH + S4 - (y1 - 30), 'NET_ACTOR')
-    f.band(C3 - S4, y4 - 30, BW + 2 * S4, BH + 30 + S4, 'NET_ACTOR')
+    f.band(C0 - S4, y1 - 30, BW + 2 * S4, y3 + BH + S4 - (y1 - 30), 'ZIGBEE_ACTOR')
+    f.band(C3 - S4, y4 - 30, BW + 2 * S4, BH + 30 + S4, 'ZIGBEE_ACTOR')
 
     # the way in from the supervisor
     f.arrow([(C0 + 120, y1 - 52), (C0 + 120, y1 - 2)])

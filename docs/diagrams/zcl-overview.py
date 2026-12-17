@@ -18,7 +18,7 @@ from figure import MX, S2, S3, S4, D  # noqa: E402
 
 W = 960
 BH = 56
-PATHS = ['src/zcl/zcl_codec.c', 'src/zcl/zcl_spec.h', 'src/device', 'src/zcl_server', 'src/net',
+PATHS = ['src/zcl/zcl_codec.c', 'src/zcl/zcl_spec.h', 'src/device', 'src/zcl_server', 'src/zigbee',
          'src/base/u_bstream_ex.h', 'src/base/u_sstream_ex.h']
 
 
@@ -37,7 +37,7 @@ def build():
     f.block(bandX0, y1, bandX1 - bandX0, BH, 'device, zcl_server',
             'the interview ' + D + ' bindings ' + D + ' item reads and writes ' + D + ' reports into items '
             + D + ' the coordinator\'s answers')
-    f.block(sideX, y1, sideW, BH, 'net', 'to and from the radio')
+    f.block(sideX, y1, sideW, BH, 'zigbee', 'to and from the radio')
     ym = y1 + BH / 2.0
     f.line([(bandX1 + 2, ym), (sideX - 2, ym)], 'f-out', 'ink', tail=True)
     f.text((bandX1 + sideX) / 2.0, ym - 8, 'frames', 'f-sub', 'middle')

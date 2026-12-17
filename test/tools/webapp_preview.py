@@ -551,7 +551,7 @@ def snapshot():
             heap("sqlite heap", 8_388_608, 312_000, 401_344)],
          "counters": [{"name": "jobsRun", "value": 418 + t // 60000}, {"name": "jobsFailed", "value": 0},
                       {"name": "batches", "value": 97}, {"name": "commitsFailed", "value": 0}]},
-        {"answered": int(t / 1000) % 20 != 0, "source": "net", "thread": "net0", "regions": [
+        {"answered": int(t / 1000) % 20 != 0, "source": "zigbee", "thread": "zigbee0", "regions": [
             fixed("stack layers", 74_480),
             region("requests", 32, int(3 * wave), 9, refused=1, unit="entries")],
          "counters": [{"name": "apsReceived", "value": 9_480 + t // 900 + int(3 * wave)},

@@ -28,7 +28,7 @@
 
 static Model s_model;
 static ZclServer s_server;
-static NetDataRequest s_sent[TEST_SENT_MAX];
+static ZigbeeApsDataRequest s_sent[TEST_SENT_MAX];
 static uint32_t s_sentCount;
 static uint32_t s_events;
 static uint8_t s_sequence;
@@ -39,7 +39,7 @@ static void testNoEvent(void *context, const ModelEvent *event)
     (void)event;
 }
 
-static DcStatus testSend(void *context, const ModelDevice *device, NetDataRequest *request)
+static DcStatus testSend(void *context, const ModelDevice *device, ZigbeeApsDataRequest *request)
 {
     (void)context;
     (void)device;
@@ -197,15 +197,15 @@ static void testInit(void)
 
 /* A frame from address of cluster to the coordinator's endpoint; 1 when something was sent back, the last in *out. */
 static int testFrame(uint16_t address, uint16_t cluster, const uint8_t *asdu, uint32_t length, ZclCodecTaken taken,
-                     const NetDataRequest **out)
+                     const ZigbeeApsDataRequest **out)
 {
-    NetDataIndication indication;
+    ZigbeeApsDataIndication indication;
     uint32_t before = s_sentCount;
 
     Dc_memset(&indication, 0, sizeof(indication));
-    indication.dstAddrMode = NET_ADDR_MODE_NWK;
+    indication.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
     indication.dstEndpoint = ZCL_SERVER_ENDPOINT;
-    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddrMode = ZIGBEE_ADDR_MODE_NWK;
     indication.srcAddress = address;
     indication.srcEndpoint = 0x01;
     indication.profileId = 0x0104;
@@ -221,7 +221,7 @@ static int testFrame(uint16_t address, uint16_t cluster, const uint8_t *asdu, ui
     return s_sentCount > before;
 }
 
-static int testSentIs(const NetDataRequest *sent, uint16_t cluster, const uint8_t *asdu, uint32_t length)
+static int testSentIs(const ZigbeeApsDataRequest *sent, uint16_t cluster, const uint8_t *asdu, uint32_t length)
 {
     return sent && sent->clusterId == cluster && sent->dstAddress == TEST_ADDRESS && sent->dstEndpoint == 0x01 &&
            sent->srcEndpoint == ZCL_SERVER_ENDPOINT && sent->profileId == 0x0104 && sent->asduLength == length &&
@@ -232,7 +232,7 @@ static void testEndpoint(void)
 {
     static const uint16_t servers[] = { 0x0000, 0x0006, 0x000a, 0x0019, 0x0501 };
     static const uint16_t clients[] = { 0x0001, 0x0020, 0x0500, 0x0502 };
-    NetEndpoint endpoint;
+    ZigbeeEndpoint endpoint;
 
     ZclServer_Endpoint(&endpoint);
     CHECK(endpoint.endpoint == 0x01 && endpoint.profileId == 0x0104 && endpoint.deviceId == 0x0005 &&
@@ -252,7 +252,7 @@ static void testQuirkReply(void)
     static const uint8_t request[] = { 0x09, 0x51, 0x24, 0x00, 0x2a };
     static const uint8_t answer[] = { 0x11, 0x40, 0x24, 0x2a, 0x01 };
     static const uint8_t other[] = { 0x19, 0x52, 0x25, 0x00, 0x2a };
-    const NetDataRequest *sent;
+    const ZigbeeApsDataRequest *sent;
 
     testInit();
     testQuirks();
@@ -281,7 +281,7 @@ static void testOta(void)
     static const uint8_t noImageQuirk[] = { 0x19, 0x46, 0x02, 0x98 };
     ModelDevice *device;
     static const uint8_t malformed[] = { 0x18, 0x45, 0x0b, 0x01, 0x80 };
-    const NetDataRequest *sent;
+    const ZigbeeApsDataRequest *sent;
 
     testInit();
     CHECK(testFrame(TEST_ADDRESS, 0x0019, query, sizeof(query), ZCL_CODEC_NOT_TAKEN, &sent) && s_sentCount == 1 &&
@@ -322,7 +322,7 @@ static void testDefaults(void)
     static const uint8_t success[] = { 0x10, 0x50, 0x0b, 0x0a, 0x00 };
     static const uint8_t strange[] = { 0x19, 0x52, 0x40 };
     static const uint8_t unsupported[] = { 0x10, 0x52, 0x0b, 0x40, 0x81 };
-    const NetDataRequest *sent;
+    const ZigbeeApsDataRequest *sent;
 
     testInit();
     CHECK(testFrame(TEST_ADDRESS, 0x0006, report, sizeof(report), ZCL_CODEC_NOT_TAKEN, &sent) &&
@@ -363,7 +363,7 @@ static void testBasic(void)
     static const uint8_t unsupported[] = { 0x18, 0x63, 0x01, 0x00, 0xf0, 0x86 };
     static const uint8_t fromServer[] = { 0x08, 0x64, 0x00, 0x00, 0x00 };
     static const uint8_t odd[] = { 0x00, 0x65, 0x00, 0x00 };
-    const NetDataRequest *sent;
+    const ZigbeeApsDataRequest *sent;
     ModelDevice *device;
 
     testInit();
@@ -415,7 +415,7 @@ static void testServerWithoutAttributes(void)
     static const uint8_t readOnOff[] = { 0x00, 0x66, 0x00, 0x00, 0x00, 0x00, 0x40 };
     static const uint8_t unsupported[] = { 0x18, 0x66, 0x01, 0x00, 0x00, 0x86, 0x00, 0x40, 0x86 };
     static const uint8_t readThermostat[] = { 0x00, 0x67, 0x00, 0x00, 0x00 };
-    const NetDataRequest *sent;
+    const ZigbeeApsDataRequest *sent;
 
     testInit();
     CHECK(testFrame(TEST_ADDRESS, 0x0006, readOnOff, sizeof(readOnOff), ZCL_CODEC_NOT_TAKEN, &sent) && s_sentCount == 1 &&
@@ -464,7 +464,7 @@ static void testTimeOf(void)
 static void testTime(void)
 {
     static const uint8_t read[] = { 0x00, 0x70, 0x00, 0x00, 0x00, 0x01, 0x00, 0x02, 0x00, 0x07, 0x00, 0x0a, 0x00 };
-    const NetDataRequest *sent;
+    const ZigbeeApsDataRequest *sent;
     uint32_t t = TEST_JULY - TEST_J2000;
     uint32_t local = t + 7200;
     uint8_t answer[] = { 0x18, 0x70, 0x01,
@@ -520,7 +520,7 @@ static void testAce(void)
     static const uint8_t panicSuccess[] = { 0x18, 0x84, 0x0b, 0x04, 0x00 };
     static const uint8_t bypass[] = { 0x11, 0x85, 0x01, 0x00, 0x00 };
     static const uint8_t bypassUnsupported[] = { 0x18, 0x85, 0x0b, 0x01, 0x81 };
-    const NetDataRequest *sent;
+    const ZigbeeApsDataRequest *sent;
     ModelDevice *device;
 
     testInit();
@@ -609,7 +609,7 @@ static void testAceSystem(void)
     static const uint8_t panel[] = { 0x01, 0x92, 0x07 };
     static const uint8_t inAlarm[] = { 0x19, 0x92, 0x05, 0x07, 0x00, 0x01, 0x03 };
     static const uint8_t fire[] = { 0x11, 0x93, 0x03 };
-    const NetDataRequest *sent;
+    const ZigbeeApsDataRequest *sent;
     ModelDevice *device;
 
     testInit();
@@ -665,7 +665,7 @@ static void testZoneAnswer(uint8_t sequence, uint8_t zoneState, uint64_t cie)
 {
     uint8_t read[] = { 0x18, 0x00, 0x01, 0x00, 0x00, 0x00, 0x30, 0x00, 0x10, 0x00, 0x00, 0xf0,
                        0, 0, 0, 0, 0, 0, 0, 0 };
-    const NetDataRequest *sent;
+    const ZigbeeApsDataRequest *sent;
     uint32_t i;
 
     read[1] = sequence;
@@ -677,7 +677,7 @@ static void testZoneAnswer(uint8_t sequence, uint8_t zoneState, uint64_t cie)
     (void)testFrame(TEST_ADDRESS, 0x0500, read, sizeof(read), ZCL_CODEC_NOT_TAKEN, &sent);
 }
 
-static int testIsZoneRead(const NetDataRequest *sent)
+static int testIsZoneRead(const ZigbeeApsDataRequest *sent)
 {
     static const uint8_t attributes[] = { 0x00, 0x00, 0x01, 0x00, 0x10, 0x00 };
 
@@ -685,7 +685,7 @@ static int testIsZoneRead(const NetDataRequest *sent)
            sent->asdu[0] == 0x10 && sent->asdu[2] == 0x00 && Dc_memcmp(sent->asdu + 3, attributes, 6) == 0;
 }
 
-static int testIsEnrollResponse(const NetDataRequest *sent, uint8_t sequence)
+static int testIsEnrollResponse(const ZigbeeApsDataRequest *sent, uint8_t sequence)
 {
     return sent && sent->clusterId == 0x0500 && sent->asduLength == 5 && sent->asdu[0] == 0x11 &&
            sent->asdu[1] == sequence && sent->asdu[2] == 0x00 && sent->asdu[3] == 0x00 && sent->asdu[4] == 100;
@@ -700,7 +700,7 @@ static void testZone(void)
     static const uint8_t statusChange[] = { 0x09, 0x31, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00 };
     static const uint8_t success[] = { 0x10, 0x31, 0x0b, 0x00, 0x00 };
     static const uint8_t toServer[] = { 0x11, 0x32, 0x00, 0x00, 0x64 };
-    const NetDataRequest *sent;
+    const ZigbeeApsDataRequest *sent;
     const ZclServerZone *zone;
     ModelDevice *device;
     uint32_t before;
@@ -782,7 +782,7 @@ static void testPollControl(void)
 {
     static const uint8_t checkIn[] = { 0x09, 0x90, 0x00 };
     static const uint8_t noFastPoll[] = { 0x11, 0x90, 0x00, 0x00, 0x00, 0x00 };
-    const NetDataRequest *sent;
+    const ZigbeeApsDataRequest *sent;
 
     testInit();
     CHECK(testFrame(TEST_ADDRESS, 0x0020, checkIn, sizeof(checkIn), ZCL_CODEC_NOT_TAKEN, &sent) && s_sentCount == 1 &&

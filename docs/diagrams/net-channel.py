@@ -16,9 +16,9 @@ W = 1072
 PW = (W - 2 * MX - 48) / 2.0          # one example's width
 FLOOR, TOP, PX = -100, -77, 5.0      # the scale: dBm at the bottom and top, px per dB
 
-PATHS = ['src/net/net_channel.c', 'src/net/net_channel.h', 'src/net/net.c']
-SYMBOLS = ['NetChannel_Choose', 'NET_CHANNEL_TIE_DB', 'NET_CHANNEL_PREFERRED', 'NET_CHANNEL_DEFAULT',
-           'NET_STATE_SCANNING']
+PATHS = ['src/zigbee/zigbee_channel.c', 'src/zigbee/zigbee_channel.h', 'src/zigbee/zigbee.c']
+SYMBOLS = ['ZigbeeChannel_Choose', 'ZIGBEE_CHANNEL_TIE_DB', 'ZIGBEE_CHANNEL_PREFERRED', 'ZIGBEE_CHANNEL_DEFAULT',
+           'ZIGBEE_STATE_SCANNING']
 
 PREFERRED = [15, 20, 25, 11]
 TIE = 3
@@ -47,7 +47,7 @@ def panel(f, x0, y0, key, name, levels):
     q = min(v for v in levels.values() if v is not None)
     won = choose(levels)
     xa = x0 + 34
-    # the tie band: within NET_CHANNEL_TIE_DB of the quietest
+    # the tie band: within ZIGBEE_CHANNEL_TIE_DB of the quietest
     yq, yt = yb - (q - FLOOR) * PX, yb - (q + TIE - FLOOR) * PX
     f.rect(xa, yt, PW - 40, yq - yt, 'f-alt', rx=1)
     for i, c in enumerate([11, 15, 20, 25]):

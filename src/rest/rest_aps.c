@@ -43,7 +43,7 @@ static void restApsForgetUnconfirmed(RestAps *events, uint32_t nowMs)
         restApsForgetAwaited(events, 0);
 }
 
-void RestAps_Sent(RestAps *events, const NetDataRequest *request, uint32_t nowMs)
+void RestAps_Sent(RestAps *events, const ZigbeeApsDataRequest *request, uint32_t nowMs)
 {
     RestApsAwaited *awaited;
 
@@ -63,11 +63,11 @@ void RestAps_Sent(RestAps *events, const NetDataRequest *request, uint32_t nowMs
     awaited->event.clusterId = request->clusterId;
     awaited->event.profileId = request->profileId;
     awaited->event.isRequest = 1;
-    awaited->event.isGroup = request->dstAddrMode == NET_ADDR_MODE_GROUP;
+    awaited->event.isGroup = request->dstAddrMode == ZIGBEE_ADDR_MODE_GROUP;
     events->awaitedCount++;
 }
 
-int RestAps_Confirmed(RestAps *events, const NetDataConfirm *confirm, RestApsEvent *out)
+int RestAps_Confirmed(RestAps *events, const ZigbeeApsDataConfirm *confirm, RestApsEvent *out)
 {
     uint32_t i;
 
@@ -80,7 +80,7 @@ int RestAps_Confirmed(RestAps *events, const NetDataConfirm *confirm, RestApsEve
             continue;
 
         *out = events->awaited[i].event;
-        out->isDelivered = confirm->status == NET_CONFIRM_SUCCESS;
+        out->isDelivered = confirm->status == ZIGBEE_CONFIRM_SUCCESS;
         restApsForgetAwaited(events, i);
         return 1;
     }
@@ -88,7 +88,7 @@ int RestAps_Confirmed(RestAps *events, const NetDataConfirm *confirm, RestApsEve
     return 0;
 }
 
-void RestAps_Received(const NetDataIndication *indication, uint32_t nowMs, RestApsEvent *out)
+void RestAps_Received(const ZigbeeApsDataIndication *indication, uint32_t nowMs, RestApsEvent *out)
 {
     Dc_memset(out, 0, sizeof(*out));
     out->atMs = nowMs;
@@ -96,7 +96,7 @@ void RestAps_Received(const NetDataIndication *indication, uint32_t nowMs, RestA
     out->dst = indication->dstAddress;
     out->clusterId = indication->clusterId;
     out->profileId = indication->profileId;
-    out->isGroup = indication->dstAddrMode == NET_ADDR_MODE_GROUP;
+    out->isGroup = indication->dstAddrMode == ZIGBEE_ADDR_MODE_GROUP;
     out->lqi = indication->linkQuality;
 }
 

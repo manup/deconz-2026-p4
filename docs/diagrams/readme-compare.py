@@ -14,8 +14,8 @@ from figure import MX, S2, S3, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/net', 'src/rest', 'src/model/model_db.c', 'src/ddf/ddf_scan.c']
-SYMBOLS = ['NetRcp_Find', 'DdfScan_Directory']
+PATHS = ['src/zigbee', 'src/rest', 'src/model/model_db.c', 'src/ddf/ddf_scan.c']
+SYMBOLS = ['ZigbeeRcp_Find', 'DdfScan_Directory']
 
 CW = 400
 BH = 54

@@ -116,23 +116,23 @@ static void deviceBindSend(Devices *devices, ModelDevice *device, const BindRoun
     DeviceState *state = Device_StateOf(devices, device);
     const BindRoundEntry *entry = &state->bind.bindings[action->binding];
     uint16_t ids[ZCL_CODEC_REPORTING_MAX];
-    NetDataRequest request;
+    ZigbeeApsDataRequest request;
     BindRoundEvent busy;
     uint8_t sequence = (uint8_t)action->step;
     uint32_t i;
 
     Dc_memset(&request, 0, sizeof(request));
     request.tag = DeviceTag_Make(Model_IndexOf(model, device), DEVICE_TAG_BIND, action->step);
-    request.dstAddrMode = NET_ADDR_MODE_NWK;
+    request.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
     request.profileId = ZDP_PROFILE;
-    request.txOptions = NET_TX_OPTION_ACK;
+    request.txOptions = ZIGBEE_TX_OPTION_ACK;
 
     switch (action->request)
     {
     case BIND_ROUND_REQ_MGMT_BIND:
         request.clusterId = ZDP_MGMT_BIND_REQ;
-        request.asduLength = (uint16_t)ZdpCodec_MgmtBindReq(sequence, action->startIndex, request.asdu, NET_ASDU_MAX);
+        request.asduLength = (uint16_t)ZdpCodec_MgmtBindReq(sequence, action->startIndex, request.asdu, ZIGBEE_ASDU_MAX);
         break;
 
     case BIND_ROUND_REQ_UNBIND:
@@ -141,11 +141,11 @@ static void deviceBindSend(Devices *devices, ModelDevice *device, const BindRoun
         if (action->stray.dstMode == ZDP_ADDR_MODE_GROUP)
             request.asduLength = (uint16_t)ZdpCodec_BindGroupReq(sequence, device->ieee, action->stray.srcEndpoint,
                                                                  action->stray.clusterId, action->stray.group,
-                                                                 request.asdu, NET_ASDU_MAX);
+                                                                 request.asdu, ZIGBEE_ASDU_MAX);
         else
             request.asduLength = (uint16_t)ZdpCodec_UnbindReq(sequence, device->ieee, action->stray.srcEndpoint,
                                                               action->stray.clusterId, action->stray.dstIeee,
-                                                              action->stray.dstEndpoint, request.asdu, NET_ASDU_MAX);
+                                                              action->stray.dstEndpoint, request.asdu, ZIGBEE_ASDU_MAX);
 
         break;
 
@@ -155,11 +155,11 @@ static void deviceBindSend(Devices *devices, ModelDevice *device, const BindRoun
         if (entry->isGroupcast)
             request.asduLength = (uint16_t)ZdpCodec_BindGroupReq(sequence, device->ieee, entry->ddf->srcEp,
                                                                  entry->ddf->cluster, entry->group, request.asdu,
-                                                                 NET_ASDU_MAX);
+                                                                 ZIGBEE_ASDU_MAX);
         else
             request.asduLength = (uint16_t)ZdpCodec_BindReq(sequence, device->ieee, entry->ddf->srcEp,
                                                             entry->ddf->cluster, state->bind.coordinator,
-                                                            entry->dstEndpoint, request.asdu, NET_ASDU_MAX);
+                                                            entry->dstEndpoint, request.asdu, ZIGBEE_ASDU_MAX);
 
         break;
 
@@ -175,11 +175,11 @@ static void deviceBindSend(Devices *devices, ModelDevice *device, const BindRoun
         if (action->request == BIND_ROUND_REQ_READ_CONFIG)
             request.asduLength = (uint16_t)ZclCodec_ReadReportingConfig(sequence, action->manufacturerCode, ids,
                                                                         action->recordCount, request.asdu,
-                                                                        NET_ASDU_MAX);
+                                                                        ZIGBEE_ASDU_MAX);
         else
             request.asduLength = (uint16_t)ZclCodec_ConfigureReporting(sequence, action->manufacturerCode,
                                                                        action->records, action->recordCount,
-                                                                       request.asdu, NET_ASDU_MAX);
+                                                                       request.asdu, ZIGBEE_ASDU_MAX);
 
         break;
     }
@@ -233,7 +233,7 @@ void DeviceBind_Start(Devices *devices, ModelDevice *device, uint32_t nowMs)
     DeviceBind_Tell(devices, device, BIND_ROUND_EV_DEADLINE, nowMs);
 }
 
-int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
+int DeviceBind_Answer(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, uint32_t nowMs)
 {
     Model *model = devices->model;
     const BindRound *bind = &Device_StateOf(devices, device)->bind;
@@ -333,7 +333,7 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const NetDataIndica
     return 1;
 }
 
-void DeviceBind_Confirm(Devices *devices, ModelDevice *device, const NetDataConfirm *confirm, uint32_t nowMs)
+void DeviceBind_Confirm(Devices *devices, ModelDevice *device, const ZigbeeApsDataConfirm *confirm, uint32_t nowMs)
 {
     DeviceState *state = Device_StateOf(devices, device);
     BindRoundEvent event;
@@ -348,9 +348,9 @@ void DeviceBind_Confirm(Devices *devices, ModelDevice *device, const NetDataConf
 
     event.type = BIND_ROUND_EV_NOT_SENT;
 
-    if (confirm->status == NET_CONFIRM_SUCCESS)
+    if (confirm->status == ZIGBEE_CONFIRM_SUCCESS)
         event.type = BIND_ROUND_EV_CONFIRMED;
-    else if (confirm->status == NET_CONFIRM_NO_SPACE)
+    else if (confirm->status == ZIGBEE_CONFIRM_NO_SPACE)
         event.type = BIND_ROUND_EV_BUSY;
 
     deviceBindHandle(devices, device, &event);

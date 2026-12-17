@@ -17,11 +17,11 @@ W = 1072
 
 PATHS = ['src/runtime/rt.c', 'src/runtime/rt_ids.h', 'vendor/actor_model/am_service/am_service.c']
 SYMBOLS = ['RT_QUEUE_CORE', 'AM_WaitMessageQueue', 'AM_Tick', 'Rt_StartQueueThread',
-           'NET_M_DATA_INDICATION', 'STORE_M_JOB_DONE', 'HTTP_M_REQUEST', 'TIMER_M_EXPIRED']
+           'ZIGBEE_M_APS_DATA_INDICATION', 'STORE_M_JOB_DONE', 'HTTP_M_REQUEST', 'TIMER_M_EXPIRED']
 
-SW, SH, SG = 170, 50, 6             # a slot of the queue
+SW, SH, SG = 222, 50, 6             # a slot of the queue
 # what waits in the core queue, oldest first: (the actor it is for, the message, from)
-WAITING = [('model', 'NET_M_DATA_INDICATION', 'net0'), ('rest', 'HTTP_M_REQUEST', 'io'),
+WAITING = [('model', 'ZIGBEE_M_APS_DATA_INDICATION', 'zigbee0'), ('rest', 'HTTP_M_REQUEST', 'io'),
            ('supervisor', 'TIMER_M_EXPIRED', 'timer')]
 ACTORS = ['supervisor', 'model', 'rest', 'stats']
 

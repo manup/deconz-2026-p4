@@ -36,8 +36,8 @@ FILES = [('DDFs', 'indexed at the start', False),
 
 # What the figure claims is in the tree: each box that stands for code.
 PATHS = ['src/webapp', 'webapp/index.html', 'src/rest', 'src/http', 'src/device', 'src/ddf/ddf_scan.c',
-         'src/net/net.c', 'src/net/net_rcp.c', 'vendor/phoscon_zbstack', 'src/store/store.c']
-SYMBOLS = ['zll.db', 'ARGS_HTTP_PORT', 'NetRcp_Find', 'DdfScan_Directory']
+         'src/zigbee/zigbee.c', 'src/zigbee/zigbee_rcp.c', 'vendor/phoscon_zbstack', 'src/store/store.c']
+SYMBOLS = ['zll.db', 'ARGS_HTTP_PORT', 'ZigbeeRcp_Find', 'DdfScan_Directory']
 
 
 def link(f, xs, y0, y1, name, sub, lx):

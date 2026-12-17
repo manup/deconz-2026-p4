@@ -8,14 +8,14 @@
  *
  */
 
-/* The simulated devices against the coordinator: the LEDVANCE plug joins src/net/net's
+/* The simulated devices against the coordinator: the LEDVANCE plug joins src/zigbee/zigbee's
    network and answers it as the real plug does, and a sleeper polls the coordinator, its
    parent. Every frame either side writes is spelled out here as octets, so the suite
    checks the device against the Cluster Library and not against itself. */
 
 #include "dc_mem.h"
 #include "harness.h"
-#include "net.h"
+#include "zigbee.h"
 #include "sim.h"
 #include "zdp_spec.h"
 #include "dev_ikea_rodret.h"
@@ -40,11 +40,11 @@ typedef struct Test
     SimNode coordinator;
     SimNode plugNode;               /* the device under test: the plug, or a sleeper in its place */
     DevDevice plug;
-    Net net;
-    NetConfig config;
+    Zigbee net;
+    ZigbeeConfig config;
     uint32_t nowMs;
     uint32_t eventCount;
-    NetEvent events[TEST_EVENT_MAX];
+    ZigbeeEvent events[TEST_EVENT_MAX];
     uint32_t requestsTaken;
     uint32_t confirms;
     uint16_t plugAddress;
@@ -53,11 +53,11 @@ typedef struct Test
 
 static Test s_test;
 
-static void testSink(void *context, const NetEvent *event)
+static void testSink(void *context, const ZigbeeEvent *event)
 {
     (void)context;
 
-    if (event->type == NET_EVENT_CONFIRM)
+    if (event->type == ZIGBEE_EVENT_APS_DATA_CONFIRM)
         s_test.confirms++;
 
     if (s_test.eventCount < TEST_EVENT_MAX)
@@ -77,7 +77,7 @@ static void testTurn(void)
 {
     Sim_Pump(&s_test.air, s_test.nowMs);
     Sim_Cross(&s_test.air);
-    Net_Turn(&s_test.net, s_test.nowMs, 0);
+    Zigbee_Turn(&s_test.net, s_test.nowMs, 0);
 
     if (s_test.hasPlug)
         Dev_Turn(&s_test.plug, s_test.nowMs, 0);
@@ -94,9 +94,9 @@ static void testRunFor(uint32_t ms)
 }
 
 /* The first event of type since index from, from the plug when it is an indication; 0 when none came. */
-static const NetEvent *testSince(uint32_t from, NetEventType type, uint16_t clusterId)
+static const ZigbeeEvent *testSince(uint32_t from, ZigbeeEventType type, uint16_t clusterId)
 {
-    const NetEvent *event;
+    const ZigbeeEvent *event;
     uint32_t i;
 
     for (i = from; i < s_test.eventCount; i++)
@@ -106,7 +106,7 @@ static const NetEvent *testSince(uint32_t from, NetEventType type, uint16_t clus
         if (event->type != type)
             continue;
 
-        if (type != NET_EVENT_INDICATION)
+        if (type != ZIGBEE_EVENT_APS_DATA_INDICATION)
             return event;
 
         if (event->indication.srcAddress == s_test.plugAddress && event->indication.clusterId == clusterId)
@@ -116,7 +116,7 @@ static const NetEvent *testSince(uint32_t from, NetEventType type, uint16_t clus
     return 0;
 }
 
-static const NetEvent *testAwait(uint32_t from, NetEventType type, uint16_t clusterId, uint32_t withinMs)
+static const ZigbeeEvent *testAwait(uint32_t from, ZigbeeEventType type, uint16_t clusterId, uint32_t withinMs)
 {
     uint32_t endMs = s_test.nowMs + withinMs;
 
@@ -130,12 +130,12 @@ static const NetEvent *testAwait(uint32_t from, NetEventType type, uint16_t clus
 static uint32_t testSend(uint16_t tag, uint16_t profileId, uint8_t endpoint, uint16_t clusterId, const uint8_t *asdu,
                          uint32_t length)
 {
-    NetDataRequest request;
+    ZigbeeApsDataRequest request;
     uint32_t from = s_test.eventCount;
 
     Dc_memset(&request, 0, sizeof(request));
     request.tag = tag;
-    request.dstAddrMode = NET_ADDR_MODE_NWK;
+    request.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
     request.dstAddress = s_test.plugAddress;
     request.dstEndpoint = endpoint;
     request.srcEndpoint = endpoint;
@@ -144,7 +144,7 @@ static uint32_t testSend(uint16_t tag, uint16_t profileId, uint8_t endpoint, uin
     Dc_memcpy(request.asdu, asdu, length);
     request.asduLength = length;
 
-    if (Net_Request(&s_test.net, &request) == DC_OK)
+    if (Zigbee_ApsDataRequest(&s_test.net, &request) == DC_OK)
         s_test.requestsTaken++;
 
     return from;
@@ -155,7 +155,7 @@ static uint32_t testZcl(uint16_t tag, uint16_t clusterId, const uint8_t *asdu, u
     return testSend(tag, 0x0104, TEST_ENDPOINT, clusterId, asdu, length);
 }
 
-static int testAsduIs(const NetEvent *event, const uint8_t *expected, uint32_t length)
+static int testAsduIs(const ZigbeeEvent *event, const uint8_t *expected, uint32_t length)
 {
     if (!event || event->indication.asduLength != length)
         return 0;
@@ -176,19 +176,19 @@ static void testPutIeee(uint8_t *out, uint64_t ieee)
 static int testSetUpDevice(const DevProfile *profile, uint64_t ieee, int keepJoinedLinkKey, int sleepy)
 {
     DevStart start;
-    const NetEvent *joined;
+    const ZigbeeEvent *joined;
 
     Dc_memset(&s_test, 0, sizeof(s_test));
     Sim_InitAir(&s_test.air);
     Sim_InitNode(&s_test.coordinator, TEST_COORDINATOR_IEEE);
     Sim_AddNode(&s_test.air, &s_test.coordinator);
-    Net_Init(&s_test.net, testSink, 0);
+    Zigbee_Init(&s_test.net, testSink, 0);
 
     s_test.config.radio = LoopbackRadio_Seam(&s_test.coordinator.radio);
     s_test.config.channel = TEST_CHANNEL;
     s_test.config.panId = TEST_PAN_ID;
     s_test.config.entropy = Sim_Entropy;
-    Dc_memset(s_test.config.linkKeySeed, 0x5E, NET_KEY_OCTETS);
+    Dc_memset(s_test.config.linkKeySeed, 0x5E, ZIGBEE_KEY_OCTETS);
     s_test.config.endpointCount = 1;
     s_test.config.endpoints[0].endpoint = TEST_ENDPOINT;
     s_test.config.endpoints[0].profileId = 0x0104;
@@ -198,9 +198,9 @@ static int testSetUpDevice(const DevProfile *profile, uint64_t ieee, int keepJoi
     s_test.config.permitSeconds = 120;
     s_test.nowMs = 100;
 
-    Net_Start(&s_test.net, &s_test.config, s_test.nowMs);
+    Zigbee_Start(&s_test.net, &s_test.config, s_test.nowMs);
 
-    while (s_test.nowMs < 100 + TEST_UP_WITHIN_MS && Net_State(&s_test.net) != NET_STATE_UP)
+    while (s_test.nowMs < 100 + TEST_UP_WITHIN_MS && Zigbee_State(&s_test.net) != ZIGBEE_STATE_UP)
         testTurn();
 
     Sim_InitNode(&s_test.plugNode, ieee);
@@ -218,7 +218,7 @@ static int testSetUpDevice(const DevProfile *profile, uint64_t ieee, int keepJoi
     CHECK(Dev_Start(&s_test.plug, profile, &start) == DC_OK, "the simulated device starts");
     s_test.hasPlug = 1;
 
-    joined = testAwait(0, NET_EVENT_JOINED, 0, TEST_JOIN_WITHIN_MS);
+    joined = testAwait(0, ZIGBEE_EVENT_DEVICE_ANNCE, 0, TEST_JOIN_WITHIN_MS);
     CHECK(joined && joined->joined.ieee == ieee,
           "joining opened by the config once the network is up, the coordinator hears the device join");
     CHECK(s_test.plug.isUp && joined && joined->joined.networkAddress == s_test.plug.networkAddress,
@@ -252,21 +252,21 @@ static void testAnswersDescriptors(void)
         0x06, 0x04
     };
     uint8_t request[4];
-    const NetEvent *got;
+    const ZigbeeEvent *got;
     uint32_t from;
 
     request[0] = 0x31;
     request[1] = (uint8_t)s_test.plugAddress;
     request[2] = (uint8_t)(s_test.plugAddress >> 8);
     from = testSend(10, ZDP_PROFILE, 0x00, ZDP_NODE_DESC_REQ, request, 3);
-    got = testAwait(from, NET_EVENT_INDICATION, ZDP_NODE_DESC_RSP, TEST_ANSWER_WITHIN_MS);
+    got = testAwait(from, ZIGBEE_EVENT_APS_DATA_INDICATION, ZDP_NODE_DESC_RSP, TEST_ANSWER_WITHIN_MS);
     CHECK(got && got->indication.asduLength >= 17 && got->indication.asdu[1] == 0x00 &&
           got->indication.asdu[7] == 0x89 && got->indication.asdu[8] == 0x11,
           "the node descriptor names LEDVANCE's manufacturer code, 0x1189");
 
     request[0] = 0x32;
     from = testSend(11, ZDP_PROFILE, 0x00, ZDP_ACTIVE_EP_REQ, request, 3);
-    got = testAwait(from, NET_EVENT_INDICATION, ZDP_ACTIVE_EP_RSP, TEST_ANSWER_WITHIN_MS);
+    got = testAwait(from, ZIGBEE_EVENT_APS_DATA_INDICATION, ZDP_ACTIVE_EP_RSP, TEST_ANSWER_WITHIN_MS);
     CHECK(got && got->indication.asduLength == 7 && got->indication.asdu[1] == 0x00 && got->indication.asdu[4] == 2 &&
           got->indication.asdu[5] == 0x01 && got->indication.asdu[6] == 0xf2,
           "its active endpoints are 1 and the Green Power endpoint 242, as the real plug's");
@@ -274,7 +274,7 @@ static void testAnswersDescriptors(void)
     request[0] = 0x33;
     request[3] = DEV_PLUG_ENDPOINT;
     from = testSend(12, ZDP_PROFILE, 0x00, ZDP_SIMPLE_DESC_REQ, request, 4);
-    got = testAwait(from, NET_EVENT_INDICATION, ZDP_SIMPLE_DESC_RSP, TEST_ANSWER_WITHIN_MS);
+    got = testAwait(from, ZIGBEE_EVENT_APS_DATA_INDICATION, ZDP_SIMPLE_DESC_RSP, TEST_ANSWER_WITHIN_MS);
     CHECK(got && got->indication.asduLength == 5 + sizeof(simple) && got->indication.asdu[1] == 0x00 &&
           got->indication.asdu[4] == sizeof(simple) && Dc_memcmp(got->indication.asdu + 5, simple, sizeof(simple)) == 0,
           "and endpoint 1's simple descriptor is the real plug's, octet for octet");
@@ -290,11 +290,11 @@ static void testAnswersBasic(void)
         0x00, 0x40, 0x00, 0x42, 0x08, '0', '3', '4', '8', '3', '7', '1', '2',
         0x34, 0x12, 0x86
     };
-    const NetEvent *got;
+    const ZigbeeEvent *got;
     uint32_t from;
 
     from = testZcl(1, 0x0000, read, sizeof(read));
-    got = testAwait(from, NET_EVENT_INDICATION, 0x0000, TEST_ANSWER_WITHIN_MS);
+    got = testAwait(from, ZIGBEE_EVENT_APS_DATA_INDICATION, 0x0000, TEST_ANSWER_WITHIN_MS);
     CHECK(got != 0, "the plug answers a Read Attributes of its Basic cluster");
     CHECK(got && got->indication.srcEndpoint == TEST_ENDPOINT && got->indication.profileId == 0x0104,
           "from its endpoint 1, on Home Automation");
@@ -307,11 +307,11 @@ static void testSwitchesAndAnswers(void)
     static const uint8_t off[] = { 0x01, 0x11, 0x00 };
     static const uint8_t answer[] = { 0x18, 0x11, 0x0b, 0x00, 0x00 };
     const DevAttribute *onOff;
-    const NetEvent *got;
+    const ZigbeeEvent *got;
     uint32_t from;
 
     from = testZcl(2, 0x0006, off, sizeof(off));
-    got = testAwait(from, NET_EVENT_INDICATION, 0x0006, TEST_ANSWER_WITHIN_MS);
+    got = testAwait(from, ZIGBEE_EVENT_APS_DATA_INDICATION, 0x0006, TEST_ANSWER_WITHIN_MS);
     onOff = Dev_Attribute(&s_test.plug, DEV_PLUG_ENDPOINT, DEV_CLUSTER_ON_OFF, DEV_ATTR_ON_OFF);
     CHECK(testAsduIs(got, answer, sizeof(answer)), "an Off command is answered by a Default Response, success");
     CHECK(onOff && onOff->value[0] == 0, "and the plug is off");
@@ -327,24 +327,24 @@ static void testRefusesWhatItHasNot(void)
     static const uint8_t noSceneCount[] = { 0x18, 0x16, 0x01, 0x00, 0x00, 0x86 };
     static const uint8_t identify[] = { 0x01, 0x17, 0x00, 0x05, 0x00 };
     static const uint8_t identified[] = { 0x18, 0x17, 0x0b, 0x00, 0x00 };
-    const NetEvent *got;
+    const ZigbeeEvent *got;
     uint32_t from;
 
     from = testZcl(3, 0x0300, readColor, sizeof(readColor));
-    got = testAwait(from, NET_EVENT_INDICATION, 0x0300, TEST_ANSWER_WITHIN_MS);
+    got = testAwait(from, ZIGBEE_EVENT_APS_DATA_INDICATION, 0x0300, TEST_ANSWER_WITHIN_MS);
     CHECK(testAsduIs(got, noCluster, sizeof(noCluster)), "a cluster the plug has not is answered UNSUPPORTED_CLUSTER");
 
     from = testZcl(8, 0x0005, readScenes, sizeof(readScenes));
-    got = testAwait(from, NET_EVENT_INDICATION, 0x0005, TEST_ANSWER_WITHIN_MS);
+    got = testAwait(from, ZIGBEE_EVENT_APS_DATA_INDICATION, 0x0005, TEST_ANSWER_WITHIN_MS);
     CHECK(testAsduIs(got, noSceneCount, sizeof(noSceneCount)),
           "a cluster it advertises answers as one it has: an attribute not modelled is unsupported, not the cluster");
 
     from = testZcl(9, 0x0003, identify, sizeof(identify));
-    got = testAwait(from, NET_EVENT_INDICATION, 0x0003, TEST_ANSWER_WITHIN_MS);
+    got = testAwait(from, ZIGBEE_EVENT_APS_DATA_INDICATION, 0x0003, TEST_ANSWER_WITHIN_MS);
     CHECK(testAsduIs(got, identified, sizeof(identified)), "an Identify command succeeds");
 
     from = testZcl(4, 0x0006, moveToLevel, sizeof(moveToLevel));
-    got = testAwait(from, NET_EVENT_INDICATION, 0x0006, TEST_ANSWER_WITHIN_MS);
+    got = testAwait(from, ZIGBEE_EVENT_APS_DATA_INDICATION, 0x0006, TEST_ANSWER_WITHIN_MS);
     CHECK(testAsduIs(got, noCommand, sizeof(noCommand)),
           "a command its On/Off cluster has not is answered UNSUP_CLUSTER_COMMAND");
 }
@@ -356,7 +356,7 @@ static void testBindsAndReports(void)
     static const uint8_t toggleQuiet[] = { 0x11, 0x15, 0x02 };
     static const uint8_t reportOn[] = { 0x00, 0x00, 0x10, 0x01 };
     uint8_t bind[22];
-    const NetEvent *got;
+    const ZigbeeEvent *got;
     uint32_t from;
     uint32_t i;
     int isQuiet = 1;
@@ -371,27 +371,27 @@ static void testBindsAndReports(void)
     bind[21] = TEST_ENDPOINT;
 
     from = testSend(5, ZDP_PROFILE, 0x00, ZDP_BIND_REQ, bind, sizeof(bind));
-    got = testAwait(from, NET_EVENT_INDICATION, ZDP_BIND_RSP, TEST_ANSWER_WITHIN_MS);
+    got = testAwait(from, ZIGBEE_EVENT_APS_DATA_INDICATION, ZDP_BIND_RSP, TEST_ANSWER_WITHIN_MS);
     CHECK(got && got->indication.asduLength == 2 && got->indication.asdu[0] == 0x21 && got->indication.asdu[1] == 0x00,
           "the plug binds its On/Off cluster to the coordinator");
 
     from = testZcl(6, 0x0006, configure, sizeof(configure));
-    got = testAwait(from, NET_EVENT_INDICATION, 0x0006, TEST_ANSWER_WITHIN_MS);
+    got = testAwait(from, ZIGBEE_EVENT_APS_DATA_INDICATION, 0x0006, TEST_ANSWER_WITHIN_MS);
     CHECK(testAsduIs(got, configured, sizeof(configured)), "a Configure Reporting of On/Off, 1 to 300 s, succeeds");
 
     from = s_test.eventCount;
-    got = testAwait(from, NET_EVENT_INDICATION, 0x0006, TEST_REPORT_WITHIN_MS);
+    got = testAwait(from, ZIGBEE_EVENT_APS_DATA_INDICATION, 0x0006, TEST_REPORT_WITHIN_MS);
     CHECK(got && got->indication.asduLength == 7 && got->indication.asdu[0] == 0x18 && got->indication.asdu[2] == 0x0a &&
           got->indication.asdu[3] == 0x00 && got->indication.asdu[4] == 0x00 && got->indication.asdu[5] == 0x10 &&
           got->indication.asdu[6] == 0x00, "then it reports through its binding that it is off");
     CHECK(got && got->indication.dstEndpoint == TEST_ENDPOINT, "to the endpoint bound");
 
     from = testZcl(7, 0x0006, toggleQuiet, sizeof(toggleQuiet));
-    got = testAwait(from, NET_EVENT_INDICATION, 0x0006, TEST_REPORT_WITHIN_MS);
+    got = testAwait(from, ZIGBEE_EVENT_APS_DATA_INDICATION, 0x0006, TEST_REPORT_WITHIN_MS);
 
     for (i = from; i < s_test.eventCount; i++)
     {
-        if (s_test.events[i].type == NET_EVENT_INDICATION && s_test.events[i].indication.asduLength >= 3 &&
+        if (s_test.events[i].type == ZIGBEE_EVENT_APS_DATA_INDICATION && s_test.events[i].indication.asduLength >= 3 &&
             s_test.events[i].indication.asdu[2] == 0x0b)
             isQuiet = 0;
     }
@@ -411,7 +411,7 @@ static void testComesBack(void)
     static Zb_State state;
     DevProfile profile;
     DevStart start;
-    const NetEvent *got;
+    const ZigbeeEvent *got;
     uint32_t joins = 0;
     uint32_t from;
     uint32_t endMs;
@@ -449,23 +449,23 @@ static void testComesBack(void)
 
     for (i = from; i < s_test.eventCount; i++)
     {
-        if (s_test.events[i].type == NET_EVENT_JOINED)
+        if (s_test.events[i].type == ZIGBEE_EVENT_DEVICE_ANNCE)
             joins++;
     }
 
     CHECK(joins == 0, "without a join");
     from = testZcl(20, 0x0000, read, sizeof(read));
-    got = testAwait(from, NET_EVENT_INDICATION, 0x0000, TEST_ANSWER_WITHIN_MS);
+    got = testAwait(from, ZIGBEE_EVENT_APS_DATA_INDICATION, 0x0000, TEST_ANSWER_WITHIN_MS);
     CHECK(got && got->indication.asduLength >= 6 && got->indication.asdu[5] == 0x00,
           "and its answers are taken: its counters are past the coordinator's windows");
 }
 
 /* The coordinator's pair for the plug, as its saved state holds it; 0 when it holds none. */
-static const Zb_StatePair *testPlugPair(NetSaved *saved)
+static const Zb_StatePair *testPlugPair(ZigbeeSaved *saved)
 {
     uint32_t i;
 
-    if (Net_Capture(&s_test.net, saved) != DC_OK)
+    if (Zigbee_Capture(&s_test.net, saved) != DC_OK)
         return 0;
 
     for (i = 0; i < saved->state.pairCount; i++)
@@ -483,9 +483,9 @@ static const Zb_StatePair *testPlugPair(NetSaved *saved)
 static void testLinkKeys(void)
 {
     static const uint8_t read[] = { 0x00, 0x30, 0x00, 0x05, 0x00 };
-    static NetSaved saved;
+    static ZigbeeSaved saved;
     const Zb_StatePair *pair;
-    const NetEvent *got;
+    const ZigbeeEvent *got;
     uint32_t from;
 
     if (!testSetUp(0))
@@ -503,13 +503,13 @@ static void testLinkKeys(void)
     pair = testPlugPair(&saved);
     CHECK(!pair || pair->keyAttributes != 0x02, "an older device that never asks has no verified key of its own");
     from = testZcl(30, 0x0000, read, sizeof(read));
-    got = testAwait(from, NET_EVENT_INDICATION, 0x0000, TEST_ANSWER_WITHIN_MS);
+    got = testAwait(from, ZIGBEE_EVENT_APS_DATA_INDICATION, 0x0000, TEST_ANSWER_WITHIN_MS);
     CHECK(got && got->indication.asduLength >= 6 && got->indication.asdu[5] == 0x00,
           "and still answers: it is served on the key it joined with");
 }
 
 /* The first poll since index from whose framePending is pending; 0 when none came within withinMs. */
-static const NetEvent *testAwaitPoll(uint32_t from, int pending, uint32_t withinMs)
+static const ZigbeeEvent *testAwaitPoll(uint32_t from, int pending, uint32_t withinMs)
 {
     uint32_t endMs = s_test.nowMs + withinMs;
     uint32_t i = from;
@@ -518,7 +518,7 @@ static const NetEvent *testAwaitPoll(uint32_t from, int pending, uint32_t within
     {
         for (; i < s_test.eventCount; i++)
         {
-            if (s_test.events[i].type == NET_EVENT_POLLED && s_test.events[i].polled.framePending == pending)
+            if (s_test.events[i].type == ZIGBEE_EVENT_POLLED && s_test.events[i].polled.framePending == pending)
                 return &s_test.events[i];
         }
 
@@ -535,7 +535,7 @@ static void testSleeperPolls(void)
 {
     static const uint8_t read[] = { 0x00, 0x31, 0x00, 0x05, 0x00 };
     DevProfile profile;
-    const NetEvent *got;
+    const ZigbeeEvent *got;
     uint32_t from;
 
     Dev_IkeaRodret(&profile);
@@ -550,7 +550,7 @@ static void testSleeperPolls(void)
     got = testAwaitPoll(from, 1, 2 * TEST_POLL_MS);
     CHECK(got && got->polled.networkAddress == s_test.plugAddress,
           "a frame held for it: the poll it is answered with says so");
-    got = testAwait(from, NET_EVENT_INDICATION, 0x0000, TEST_ANSWER_WITHIN_MS);
+    got = testAwait(from, ZIGBEE_EVENT_APS_DATA_INDICATION, 0x0000, TEST_ANSWER_WITHIN_MS);
     CHECK(got && got->indication.asduLength >= 6 && got->indication.asdu[5] == 0x00,
           "and the sleeper, given its frame, answers it");
 }

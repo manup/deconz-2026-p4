@@ -21,10 +21,10 @@ BG = (W - 2 * MX - CW - 5 * OW) / 5.0
 
 PATHS = ['src/runtime/rt.c', 'src/runtime/timer.c', 'src/runtime/lifecycle.h', 'src/runtime/stats.h',
          'src/runtime/rt_ids.h', 'src/app/main.c', 'src/app/supervisor.c', 'src/core/core_actor.c', 'src/core/core.c',
-         'src/rest/rest_actor.c', 'src/webapp/stats_actor.c', 'src/net/net_actor.c',
+         'src/rest/rest_actor.c', 'src/webapp/stats_actor.c', 'src/zigbee/zigbee_actor.c',
          'src/store/store.c', 'src/http/http_actor.c', 'src/discovery/discovery_actor.c',
          'vendor/actor_model/am_service/am_service.c']
-SYMBOLS = ['RT_QUEUE_CORE', 'RT_QUEUE_TIMER', 'RT_QUEUE_NET0', 'RT_QUEUE_STORE', 'RT_QUEUE_IO',
+SYMBOLS = ['RT_QUEUE_CORE', 'RT_QUEUE_TIMER', 'RT_QUEUE_ZIGBEE0', 'RT_QUEUE_STORE', 'RT_QUEUE_IO',
            'RT_QUEUE_DISCOVERY',
            'Rt_StartQueueThread', 'Rt_StartThread', 'AM_Alloc', 'Rt_Init', 'Rt_Shutdown']
 
@@ -41,7 +41,7 @@ def build():
         xs.append(xs[-1] + w + BG)
     widths = [CW, OW, OW, OW, OW, OW]
     names = ['CORE THREAD', 'TIMER THREAD', 'NET0 THREAD', 'STORE THREAD', 'IO THREAD', 'DISCOVERY THREAD']
-    queues = ['core queue', 'timer queue', 'net0 queue', 'store queue', 'io queue', 'discovery queue']
+    queues = ['core queue', 'timer queue', 'zigbee0 queue', 'store queue', 'io queue', 'discovery queue']
     for x, w, n, q in zip(xs, widths, names, queues):
         f.band(x, bt, w, bh, n)
         f.block(x + PAD, qy, w - 2 * PAD, 40, q, None, 'amb', center=True)
@@ -53,7 +53,7 @@ def build():
     f.block(x0 + AW + AG, r1, AW, AH, 'model', 'the core actor', 'hd')
     f.block(x0, r2, AW, AH, 'rest', 'the REST API', 'hd')
     f.block(x0 + AW + AG, r2, AW, AH, 'stats', 'the web app\'s', 'hd')
-    one = [('timer', 'sends timeouts', 'blk'), ('net actor', 'network 0', 'hd'),
+    one = [('timer', 'sends timeouts', 'blk'), ('zigbee actor', 'network 0', 'hd'),
            ('store', 'the database', 'hd'), ('http', 'polls its sockets', 'hd'),
            ('discovery', 'answers SSDP', 'hd')]
     for x, (n, s, k) in zip(xs[1:], one):

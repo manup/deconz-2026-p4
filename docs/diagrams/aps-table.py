@@ -18,14 +18,14 @@ W = 1072
 PER_ROW = 16
 CW, CH = (W - 2 * MX) / 16.0, 34
 
-PATHS = ['src/net/net_flow.c', 'src/net/net_flow.h', 'src/net/net.c']
-SYMBOLS = ['NET_FLOW_CAPACITY', 'NET_FLOW_FREE', 'NET_FLOW_QUEUED', 'NET_FLOW_SENT', 'NetFlow_Take',
-           'NetFlow_NextQueued', 'NetFlow_Confirm', 'NET_CONFIRM_NO_SPACE']
+PATHS = ['src/zigbee/zigbee_requests.c', 'src/zigbee/zigbee_requests.h', 'src/zigbee/zigbee.c']
+SYMBOLS = ['ZIGBEE_REQUESTS_CAPACITY', 'ZIGBEE_REQUESTS_FREE', 'ZIGBEE_REQUESTS_QUEUED', 'ZIGBEE_REQUESTS_SENT', 'ZigbeeRequests_Queue',
+           'ZigbeeRequests_NextQueued', 'ZigbeeRequests_Confirm', 'ZIGBEE_CONFIRM_NO_SPACE']
 
 
 def capacity():
-    with open(os.path.join(figure.ROOT, 'src/net/net_flow.h')) as f:
-        return int(re.search(r'#define\s+NET_FLOW_CAPACITY\s+(\d+)', f.read()).group(1))
+    with open(os.path.join(figure.ROOT, 'src/zigbee/zigbee_requests.h')) as f:
+        return int(re.search(r'#define\s+ZIGBEE_REQUESTS_CAPACITY\s+(\d+)', f.read()).group(1))
 
 
 def table(y, slots):

@@ -14,16 +14,16 @@ from figure import MX, S2, S3, S4  # noqa: E402
 
 W = 940
 BH = 50
-L0, L1 = 40, 380            # net's column
+L0, L1 = 40, 380            # zigbee's column
 K0, K1 = 400, 584           # the db sync's column
 R0, R1 = 640, 900           # the store's column
 
-PATHS = ['src/net/net_actor.c', 'src/net/net.c', 'src/net/net_flow.c', 'src/net/net_channel.c', 'src/net/net_permit.c',
-         'src/net/net_db_sync.c', 'src/net/net_save.c', 'src/net/net_state_db.c', 'src/net/net_rcp.c',
-         'src/net/net_msg.h', 'src/store/store.h', 'src/runtime/lifecycle.h', 'src/core/core_actor.c', 'src/core/core.c',
+PATHS = ['src/zigbee/zigbee_actor.c', 'src/zigbee/zigbee.c', 'src/zigbee/zigbee_requests.c', 'src/zigbee/zigbee_channel.c', 'src/zigbee/zigbee_permit.c',
+         'src/zigbee/zigbee_db_sync.c', 'src/zigbee/zigbee_save.c', 'src/zigbee/zigbee_state_db.c', 'src/zigbee/zigbee_rcp.c',
+         'src/zigbee/zigbee_msg.h', 'src/store/store.h', 'src/runtime/lifecycle.h', 'src/core/core_actor.c', 'src/core/core.c',
          'src/app/app_setup.c', 'vendor/phoscon_zbstack/src/stack/zb_stack.h']
-SYMBOLS = ['NetActor_Init', 'Net_Turn', 'NetDbSync_Tick', 'NetSave_IsDue', 'NetRcp_Find',
-           'Store_Submit', 'Lifecycle_Report', 'NET_M_DATA_REQUEST']
+SYMBOLS = ['ZigbeeActor_Init', 'Zigbee_Turn', 'ZigbeeDbSync_Tick', 'ZigbeeSave_IsDue', 'ZigbeeRcp_Find',
+           'Store_Submit', 'Lifecycle_Report', 'ZIGBEE_M_APS_DATA_REQUEST']
 
 
 def vlink(f, x, y0, y1, name, sub=None, both=True):
@@ -46,7 +46,7 @@ def build():
     f.block(L0, y0, 240, BH, 'supervisor', 'starts and stops it', 'tag')
     f.block(300, y0, K1 - 300, BH, 'model', 'the client: core_actor', 'tag')
 
-    # ---- the net0 thread
+    # ---- the zigbee0 thread
     bt = y0 + BH + 72
     yA = bt + 30
     yB = yA + BH + 56
@@ -57,28 +57,28 @@ def build():
 
     # the arrows run on into the band; their labels sit above it
     for x, name, sub in ((160, 'start · stop', 'started · failed · stopped'),
-                         (420, 'NET_M_* messages', 'requests in, events out')):
+                         (420, 'ZIGBEE_M_* messages', 'requests in, events out')):
         f.line([(x, y0 + BH + 2), (x, yA - 2)], 'f-out', 'ink', tail=True)
         f.text(x + S3, y0 + BH + 32, name, 'f-msg')
         f.text(x + S3, y0 + BH + 47, sub, 'f-sub')
 
-    f.block(L0, yA, K1 - L0, BH, 'net_actor',
+    f.block(L0, yA, K1 - L0, BH, 'zigbee_actor',
             'messages in, calls on net; net\'s events out as messages')
 
-    # net: the container of net_flow, net_channel and net_permit
+    # net: the container of zigbee_requests, zigbee_channel and zigbee_permit
     f.rect(L0, yB, L1 - L0, NH, 'f-amb')
-    f.fits('net', 'f-aid', L1 - L0 - 2 * S3, 'its block')
-    f.text(L0 + S3, yB + 24, 'net', 'f-aid')
+    f.fits('zigbee', 'f-aid', L1 - L0 - 2 * S3, 'its block')
+    f.text(L0 + S3, yB + 24, 'zigbee', 'f-aid')
     sub = 'the stack\'s lifecycle, its requests and joining'
-    f.fits(sub, 'f-asub', L1 - L0 - 2 * S3, 'net')
+    f.fits(sub, 'f-asub', L1 - L0 - 2 * S3, 'zigbee')
     f.text(L0 + S3, yB + 41, sub, 'f-asub')
     iw = (L1 - L0 - 3 * S3) / 2.0
     iy = yB + NH - 2 * (S3 + 48)
-    f.block(L0 + S3, iy, iw, 48, 'net_flow', 'requests till confirmed')
-    f.block(L0 + 2 * S3 + iw, iy, iw, 48, 'net_channel', 'picks a new channel')
-    f.block(L0 + S3, iy + 48 + S3, L1 - L0 - 2 * S3, 48, 'net_permit', 'when the routers are told to permit joining')
+    f.block(L0 + S3, iy, iw, 48, 'zigbee_requests', 'requests till confirmed')
+    f.block(L0 + 2 * S3 + iw, iy, iw, 48, 'zigbee_channel', 'picks a new channel')
+    f.block(L0 + S3, iy + 48 + S3, L1 - L0 - 2 * S3, 48, 'zigbee_permit', 'when the routers are told to permit joining')
 
-    f.block(K0, yB, K1 - K0, BH, 'net_db_sync', 'loads it, saves it when due')
+    f.block(K0, yB, K1 - K0, BH, 'zigbee_db_sync', 'loads it, saves it when due')
 
     vlink(f, 200, yA + BH, yB, 'calls · events')
     vlink(f, 430, yA + BH, yB, 'load · tick · last save')
@@ -91,7 +91,7 @@ def build():
     sb = yB + 80 + BH + S4
     f.band(R0 - S4, st, R1 + S4 - (R0 - S4), sb - st, 'STORE THREAD')
     f.block(R0, yB, R1 - R0, BH, 'store', 'runs jobs; owns the connection', 'tag')
-    f.block(R0, yB + 80, R1 - R0, BH, 'net_state_db', 'the network\'s rows')
+    f.block(R0, yB + 80, R1 - R0, BH, 'zigbee_state_db', 'the network\'s rows')
     ky = yB + 25
     f.line([(K1 + 2, ky), (R0 - 2, ky)], 'f-out', 'ink', tail=True)
     f.text((K1 + R0) / 2.0, ky - 8, 'jobs', 'f-sub', 'middle')
@@ -106,7 +106,7 @@ def build():
     RW = 290
     f.block(L0, yE, RW, BH, 'RCP', 'a ConBee or a RaspBee', 'brt')
     vlink(f, 200, yD + BH, yE, 'serial port')
-    f.block(400, yE, K1 - 400, BH, 'net_rcp', 'which ConBee is attached')
+    f.block(400, yE, K1 - 400, BH, 'zigbee_rcp', 'which ConBee is attached')
     f.block(R0, yE, R1 - R0, BH, 'app setup', 'names the RCP, configures', 'tag')
     ey = yE + BH / 2.0
     f.arrow([(R0 - 2, ey), (K1 + 2, ey)])

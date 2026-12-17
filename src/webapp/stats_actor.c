@@ -342,7 +342,7 @@ static void statsCollect(void)
     statsAskOne(STATS_SOURCE_STORE, RT_ACTOR_STORE);
 
     if (s_stats.config.hasNetwork)
-        statsAskOne(STATS_SOURCE_NET, RT_ACTOR_NET0);
+        statsAskOne(STATS_SOURCE_NET, RT_ACTOR_ZIGBEE0);
 
     if (s_stats.config.hasHttp)
         statsAskOne(STATS_SOURCE_HTTP, RT_ACTOR_HTTP);
@@ -416,7 +416,7 @@ static StatsSourceIndex statsSourceOf(am_actor_id owner)
     if (owner == RT_ACTOR_STORE)
         return STATS_SOURCE_STORE;
 
-    if (owner == RT_ACTOR_NET0)
+    if (owner == RT_ACTOR_ZIGBEE0)
         return STATS_SOURCE_NET;
 
     if (owner == RT_ACTOR_HTTP)

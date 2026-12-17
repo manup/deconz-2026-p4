@@ -9,7 +9,7 @@
  */
 
 /* The core actor on the core queue, as a supervisor component, with the suite in
-   network 0's place: a scripted actor under RT_ACTOR_NET0 that confirms the model's
+   network 0's place: a scripted actor under RT_ACTOR_ZIGBEE0 that confirms the model's
    requests and answers them as the LEDVANCE plug does, and refuses every request to a
    second device. The network's state comes first, naming the coordinator; then two
    devices announce; one is interviewed to the end through the actor's messages, the
@@ -36,7 +36,7 @@
 #include "supervisor.h"
 #include "core_actor.h"
 #include "model_db.h"
-#include "net_msg.h"
+#include "zigbee_msg.h"
 #include "store.h"
 #include "harness_atoms.h"
 
@@ -69,7 +69,7 @@ typedef struct Test
     int hasPosted;
     int hasFailed;
     DcStatus pinned;                /* the pin's answer on the core queue */
-    uint32_t permitAsked;           /* NET_M_PERMIT_JOIN heard, never answered */
+    uint32_t permitAsked;           /* ZIGBEE_M_PERMIT_JOIN heard, never answered */
     DcStatus joinAsked;             /* the sink's permitJoin's answer */
     uint32_t leftAsked;             /* CoreActor_JoiningSecondsLeft: once asked, before the network told */
     uint32_t leftOpen;              /* once told open for TEST_JOIN_SECONDS */
@@ -84,7 +84,7 @@ static Test s_test;
 static const SupervisorComponent s_components[3] = {
     { "store", RT_ACTOR_STORE, 2000, 2000 },
     { "core", RT_ACTOR_CORE, 5000, 5000 },     /* its load through the store, slow on an SD card */
-    { "net0", RT_ACTOR_NET0, 1000, 1000 }
+    { "zigbee0", RT_ACTOR_ZIGBEE0, 1000, 1000 }
 };
 
 static const uint8_t s_nodeDesc[] = { 0x01, 0x40, 0x8e, 0x89, 0x11, 0x4a, 0x94, 0x01, 0x00, 0x2a, 0x94, 0x01, 0x00 };
@@ -104,10 +104,10 @@ static void testSendToModel(struct am_message *msg)
         Rt_Send(msg);
 }
 
-static void testConfirm(const NetDataRequest *request, NetConfirmStatus status)
+static void testConfirm(const ZigbeeApsDataRequest *request, ZigbeeConfirmStatus status)
 {
-    NetDataConfirm confirm;
-    struct am_message *msg = Rt_NewMessage(RT_ACTOR_NET0, RT_ACTOR_CORE, NET_M_DATA_CONFIRM);
+    ZigbeeApsDataConfirm confirm;
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_ZIGBEE0, RT_ACTOR_CORE, ZIGBEE_M_APS_DATA_CONFIRM);
 
     memset(&confirm, 0, sizeof(confirm));
     confirm.tag = request->tag;
@@ -116,22 +116,22 @@ static void testConfirm(const NetDataRequest *request, NetConfirmStatus status)
     confirm.dstAddress = request->dstAddress;
 
     if (msg)
-        NetMsg_PutDataConfirm(msg, &confirm);
+        ZigbeeMsg_PutApsDataConfirm(msg, &confirm);
 
     testSendToModel(msg);
 }
 
 /* What the plug answers to request, as an indication from it. */
-static void testAnswer(const NetDataRequest *request)
+static void testAnswer(const ZigbeeApsDataRequest *request)
 {
-    NetDataIndication answer;
+    ZigbeeApsDataIndication answer;
     struct am_message *msg;
     uint8_t *out = answer.asdu;
 
     memset(&answer, 0, sizeof(answer));
-    answer.srcAddrMode = NET_ADDR_MODE_NWK;
+    answer.srcAddrMode = ZIGBEE_ADDR_MODE_NWK;
     answer.srcAddress = TEST_PLUG_ADDRESS;
-    answer.dstAddrMode = NET_ADDR_MODE_NWK;
+    answer.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
     answer.clusterId = (uint16_t)(request->clusterId | 0x8000);
     out[0] = request->asdu[0];
     out[1] = 0x00;
@@ -169,49 +169,49 @@ static void testAnswer(const NetDataRequest *request)
         s_test.isPlugDone = 1;
     }
 
-    msg = Rt_NewMessage(RT_ACTOR_NET0, RT_ACTOR_CORE, NET_M_DATA_INDICATION);
+    msg = Rt_NewMessage(RT_ACTOR_ZIGBEE0, RT_ACTOR_CORE, ZIGBEE_M_APS_DATA_INDICATION);
 
     if (msg)
-        NetMsg_PutDataIndication(msg, &answer);
+        ZigbeeMsg_PutApsDataIndication(msg, &answer);
 
     testSendToModel(msg);
 }
 
 static int testOnMessage(struct am_message *msg)
 {
-    NetDataRequest request;
+    ZigbeeApsDataRequest request;
     uint16_t tag;
 
     if (msg->src == RT_ACTOR_SUPERVISOR && Lifecycle_ReadCommand(msg, &tag) == DC_OK)
     {
         if (msg->id == LIFECYCLE_M_START)
         {
-            Lifecycle_Report(RT_ACTOR_NET0, tag, LIFECYCLE_STARTED);
+            Lifecycle_Report(RT_ACTOR_ZIGBEE0, tag, LIFECYCLE_STARTED);
             U_thread_semaphore_post(&s_test.started);
             return AM_CB_STATUS_OK;
         }
 
-        Lifecycle_Report(RT_ACTOR_NET0, tag, LIFECYCLE_STOPPED);
+        Lifecycle_Report(RT_ACTOR_ZIGBEE0, tag, LIFECYCLE_STOPPED);
         return AM_CB_STATUS_OK;
     }
 
     /* as a network whose stack refuses: joining stays as it was, and nothing is told */
-    if (msg->src == RT_ACTOR_CORE && msg->id == NET_M_PERMIT_JOIN)
+    if (msg->src == RT_ACTOR_CORE && msg->id == ZIGBEE_M_PERMIT_JOIN)
     {
         s_test.permitAsked++;
         return AM_CB_STATUS_OK;
     }
 
-    if (msg->src != RT_ACTOR_CORE || msg->id != NET_M_DATA_REQUEST)
+    if (msg->src != RT_ACTOR_CORE || msg->id != ZIGBEE_M_APS_DATA_REQUEST)
         return AM_CB_STATUS_UNSUPPORTED;
 
-    if (NetMsg_GetDataRequest(msg, &request) != DC_OK)
+    if (ZigbeeMsg_GetApsDataRequest(msg, &request) != DC_OK)
         return AM_CB_STATUS_INVALID;
 
     if (request.dstAddress == TEST_QUIET_ADDRESS)
     {
         s_test.quietRequests++;
-        testConfirm(&request, NET_CONFIRM_FAILED);
+        testConfirm(&request, ZIGBEE_CONFIRM_FAILED);
 
         if (s_test.quietRequests == 3)
             s_test.isQuietDone = 1;
@@ -219,7 +219,7 @@ static int testOnMessage(struct am_message *msg)
     else
     {
         s_test.plugRequests++;
-        testConfirm(&request, NET_CONFIRM_SUCCESS);
+        testConfirm(&request, ZIGBEE_CONFIRM_SUCCESS);
         testAnswer(&request);
     }
 
@@ -241,15 +241,15 @@ static void testOnDone(int hasFailed)
 
 static void testAnnounce(uint64_t ieee, uint16_t networkAddress)
 {
-    NetJoined joined;
-    struct am_message *msg = Rt_NewMessage(RT_ACTOR_NET0, RT_ACTOR_CORE, NET_M_JOINED);
+    ZigbeeDeviceAnnce joined;
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_ZIGBEE0, RT_ACTOR_CORE, ZIGBEE_M_DEVICE_ANNCE);
 
     joined.ieee = ieee;
     joined.networkAddress = networkAddress;
     joined.capability = 0x8e;
 
     if (msg)
-        NetMsg_PutJoined(msg, &joined);
+        ZigbeeMsg_PutDeviceAnnce(msg, &joined);
 
     testSendToModel(msg);
 }
@@ -269,7 +269,7 @@ static int testOnPin(struct am_message *msg)
 /* The pinner asked to put the coordinator on the map; a message holds a tag at least. */
 static void testPin(void)
 {
-    struct am_message *msg = Rt_NewMessage(RT_ACTOR_NET0, TEST_PINNER, 1);
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_ZIGBEE0, TEST_PINNER, 1);
 
     if (msg)
     {
@@ -306,7 +306,7 @@ static int testOnJoiner(struct am_message *msg)
 
 static void testJoiner(am_msg_id id)
 {
-    struct am_message *msg = Rt_NewMessage(RT_ACTOR_NET0, TEST_JOINER, id);
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_ZIGBEE0, TEST_JOINER, id);
 
     if (msg)
     {
@@ -317,33 +317,33 @@ static void testJoiner(am_msg_id id)
     testSendToModel(msg);
 }
 
-/* How long joining stays open, as the net actor tells its client. */
+/* How long joining stays open, as the zigbee actor tells its client. */
 static void testJoining(uint8_t seconds)
 {
-    NetJoining joining;
-    struct am_message *msg = Rt_NewMessage(RT_ACTOR_NET0, RT_ACTOR_CORE, NET_M_JOINING);
+    ZigbeePermitJoining joining;
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_ZIGBEE0, RT_ACTOR_CORE, ZIGBEE_M_PERMIT_JOINING);
 
     joining.seconds = seconds;
 
     if (msg)
-        NetMsg_PutJoining(msg, &joining);
+        ZigbeeMsg_PutPermitJoining(msg, &joining);
 
     testSendToModel(msg);
 }
 
-/* The network up, as the net actor tells its client: the model learns the coordinator from it. */
+/* The network up, as the zigbee actor tells its client: the model learns the coordinator from it. */
 static void testState(void)
 {
-    NetInfo info;
-    struct am_message *msg = Rt_NewMessage(RT_ACTOR_NET0, RT_ACTOR_CORE, NET_M_STATE);
+    ZigbeeInfo info;
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_ZIGBEE0, RT_ACTOR_CORE, ZIGBEE_M_STATE);
 
     memset(&info, 0, sizeof(info));
-    info.state = NET_STATE_UP;
+    info.state = ZIGBEE_STATE_UP;
     info.ieee = TEST_COORDINATOR_IEEE;
     info.channel = 15;
 
     if (msg)
-        NetMsg_PutState(msg, &info);
+        ZigbeeMsg_PutState(msg, &info);
 
     testSendToModel(msg);
 }
@@ -388,7 +388,7 @@ static int testStart(const char *path)
     if (!core || !net || Timer_Init() != DC_OK || Store_Init(path) != DC_OK || CoreActor_Init(&setup) != DC_OK)
         return 0;
 
-    AM_INIT_ACTOR(&s_test.net, RT_ACTOR_NET0, testOnMessage);
+    AM_INIT_ACTOR(&s_test.net, RT_ACTOR_ZIGBEE0, testOnMessage);
     AM_INIT_ACTOR(&s_test.pinner, TEST_PINNER, testOnPin);
     AM_INIT_ACTOR(&s_test.joiner, TEST_JOINER, testOnJoiner);
 
@@ -396,7 +396,7 @@ static int testStart(const char *path)
         Rt_RegisterActor(&s_test.joiner, RT_QUEUE_CORE) != DC_OK || Supervisor_Init(s_components, 3, testOnDone) != DC_OK)
         return 0;
 
-    if (Rt_StartQueueThread("core", core) != DC_OK || Rt_StartQueueThread("net", net) != DC_OK)
+    if (Rt_StartQueueThread("core", core) != DC_OK || Rt_StartQueueThread("zigbee", net) != DC_OK)
         return 0;
 
     return Supervisor_RequestStart() == DC_OK;

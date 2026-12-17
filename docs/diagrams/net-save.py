@@ -17,9 +17,9 @@ W = 1072
 X0, X1 = 236, 1040                  # the time axis
 T0, T1, T2, T3 = 256, 440, 676, 986  # the writes
 
-PATHS = ['src/net/net_db_sync.c', 'src/net/net_save.c', 'src/net/net_save.h', 'src/net/net_actor.c']
-SYMBOLS = ['NetDbSync_Tick', 'NetDbSync_SaveSoon', 'NetSave_IsDue', 'NET_SAVE_CAPTURE_MS',
-           'NET_SAVE_COUNTER_MARGIN', 'NET_SAVE_IDLE_MS', 'ZB_STATE_COUNTER_BANK']
+PATHS = ['src/zigbee/zigbee_db_sync.c', 'src/zigbee/zigbee_save.c', 'src/zigbee/zigbee_save.h', 'src/zigbee/zigbee_actor.c']
+SYMBOLS = ['ZigbeeDbSync_Tick', 'ZigbeeDbSync_SaveSoon', 'ZigbeeSave_IsDue', 'ZIGBEE_SAVE_CAPTURE_MS',
+           'ZIGBEE_SAVE_COUNTER_MARGIN', 'ZIGBEE_SAVE_IDLE_MS', 'ZB_STATE_COUNTER_BANK']
 
 
 def lane(f, y, name, sub):

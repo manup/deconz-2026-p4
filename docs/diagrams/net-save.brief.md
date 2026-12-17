@@ -10,5 +10,5 @@ Boxes:     lanes for the captures, what the network is, the counters' run since 
 Arrows:    none; time runs left to right
 Highlight: the four writes: up, a device joins, a counter at the margin, quiet but changed
 Motion:    a cursor sweeps the axis in 12 s of a 14 s loop, each write lit as it passes; not to
-           scale (NET_SAVE_CAPTURE_MS is 1 s, NET_SAVE_IDLE_MS 10 min), as the lead says
+           scale (ZIGBEE_SAVE_CAPTURE_MS is 1 s, ZIGBEE_SAVE_IDLE_MS 10 min), as the lead says
 Left out:  the last save before a stop, a save that fails, the buffer lent to the store

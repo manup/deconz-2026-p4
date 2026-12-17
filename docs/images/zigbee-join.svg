@@ -9,7 +9,7 @@
 <text class="f-head" x="140" y="103" text-anchor="middle">device layer</text>
 <text class="f-sub" x="140" y="119" text-anchor="middle">core thread</text>
 <rect class="f-hd" x="335" y="86" width="170" height="40" rx="2"/>
-<text class="f-head" x="420" y="103" text-anchor="middle">net</text>
+<text class="f-head" x="420" y="103" text-anchor="middle">zigbee</text>
 <text class="f-sub" x="420" y="119" text-anchor="middle">network thread</text>
 <rect class="f-hd" x="595" y="86" width="170" height="40" rx="2"/>
 <text class="f-head" x="680" y="103" text-anchor="middle">phoscon_zbstack</text>
@@ -24,7 +24,7 @@
 <path class="f-out" d="M938 210 L682 210" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="668" y="238" text-anchor="end">joined</text>
 <path class="f-back" d="M678 244 L422 244" marker-end="url(#a-line)"/>
-<text class="f-msg" x="408" y="272" text-anchor="end">NET_M_JOINED</text>
+<text class="f-msg" x="408" y="272" text-anchor="end">ZIGBEE_M_DEVICE_ANNCE</text>
 <path class="f-back" d="M418 278 L142 278" marker-end="url(#a-line)"/>
 <path class="f-out" d="M142 306 L168 306 L168 320 L142 320" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="176" y="317">added; the interview starts</text>

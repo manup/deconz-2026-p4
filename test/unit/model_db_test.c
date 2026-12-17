@@ -322,7 +322,7 @@ static void testNetworkNodes(SqlDb *db)
                        "INSERT INTO net_child VALUES (0, 0, 1188188167815380838, 1), (0, 1, 1206960693713720160, 2);"
                        "INSERT INTO net_keypair VALUES (0, 0, 0, 0), (0, 1, 1206960693713720160, 2), "
                        "(0, 2, 346985566227570560, 3);") == DC_OK,
-          "the network's children and link-key holders, as net_state_db keeps them");
+          "the network's children and link-key holders, as zigbee_state_db keeps them");
     CHECK(ModelDb_Read(db, &s_loaded) == DC_OK && s_loaded.nodeCount == 3 && s_loaded.nodesDropped == 0,
           "three nodes read: one named twice counted once, the empty slot's 0 left out");
 }

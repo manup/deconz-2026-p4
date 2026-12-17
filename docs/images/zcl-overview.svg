@@ -5,7 +5,7 @@
 <text class="f-id" x="36" y="111">device, zcl_server</text>
 <text class="f-sub" x="36" y="127">the interview · bindings · item reads and writes · reports into items · the coordinator's answers</text>
 <rect class="f-blk" x="716" y="86" width="220" height="56" rx="2"/>
-<text class="f-id" x="728" y="111">net</text>
+<text class="f-id" x="728" y="111">zigbee</text>
 <text class="f-sub" x="728" y="127">to and from the radio</text>
 <path class="f-out" d="M638 114 L714 114" marker-end="url(#a-ink)" marker-start="url(#a-ink-r)"/>
 <text class="f-sub" x="676" y="106" text-anchor="middle">frames</text>

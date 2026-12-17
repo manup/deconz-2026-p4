@@ -14,25 +14,25 @@ from figure import S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/net/net.c', 'src/net/net_types.h', 'src/device/device.c', 'src/core/core_actor.c', 'src/core/core.c']
-SYMBOLS = ['NET_M_POLLED', 'Device_OnPolled', 'NetPolled', 'NET_M_DATA_REQUEST']
+PATHS = ['src/zigbee/zigbee.c', 'src/zigbee/zigbee_types.h', 'src/device/device.c', 'src/core/core_actor.c', 'src/core/core.c']
+SYMBOLS = ['ZIGBEE_M_POLLED', 'Device_OnPolled', 'ZigbeePolled', 'ZIGBEE_M_APS_DATA_REQUEST']
 
 
 def build():
     f = figure.Fig(W, 900, 'A SLEEPER IS SENT TO',
                    'nothing goes to it until it is heard; its frame then waits at the coordinator for its next poll')
     seq = figure.Seq(f, {'dev': (140, 'device layer', 'core thread'),
-                         'net': (420, 'net', 'network thread'),
+                         'zigbee': (420, 'zigbee', 'network thread'),
                          'stk': (680, 'phoscon_zbstack', 'its parent'),
                          'zb': (940, 'a sleeper', 'its radio off')}, f.top + 8, head_w=170)
 
     seq.self_msg('dev', 'an item read is due: it waits')
     seq.msg('zb', 'stk', 'poll', 'it wakes, asks for frames')
-    seq.msg('stk', 'net', 'child poll', back=True)
-    seq.msg('net', 'dev', 'NET_M_POLLED', 'it listens now', back=True, amber=True)
+    seq.msg('stk', 'zigbee', 'child poll', back=True)
+    seq.msg('zigbee', 'dev', 'ZIGBEE_M_POLLED', 'it listens now', back=True, amber=True)
     seq.self_msg('dev', 'what waits for it is sent', 'reads, a request, the binding round')
-    seq.msg('dev', 'net', 'data request')
-    seq.msg('net', 'stk', 'APS request')
+    seq.msg('dev', 'zigbee', 'data request')
+    seq.msg('zigbee', 'stk', 'APS request')
     seq.self_msg('stk', 'held for the child')
     seq.msg('zb', 'stk', 'poll', 'soon after')
     seq.msg('stk', 'zb', 'the frame', 'the poll\'s answer')

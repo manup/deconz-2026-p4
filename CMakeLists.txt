@@ -159,10 +159,10 @@ target_include_directories(deconz_store PUBLIC src/store)
 target_link_libraries(deconz_store PUBLIC deconz_runtime PRIVATE sqlite3)
 deconz_target_rules(deconz_store)
 
-add_library(deconz_net STATIC src/net/net_flow.c src/net/net.c src/net/net_msg.c src/net/net_state_db.c src/net/net_save.c src/net/net_db_sync.c src/net/net_rcp.c src/net/net_channel.c src/net/net_permit.c src/net/net_actor.c)
-target_include_directories(deconz_net PUBLIC src/net)
-target_link_libraries(deconz_net PUBLIC deconz_store deconz_zdp zb_stack)
-deconz_target_rules(deconz_net)
+add_library(deconz_zigbee STATIC src/zigbee/zigbee_requests.c src/zigbee/zigbee.c src/zigbee/zigbee_msg.c src/zigbee/zigbee_state_db.c src/zigbee/zigbee_save.c src/zigbee/zigbee_db_sync.c src/zigbee/zigbee_rcp.c src/zigbee/zigbee_channel.c src/zigbee/zigbee_permit.c src/zigbee/zigbee_actor.c)
+target_include_directories(deconz_zigbee PUBLIC src/zigbee)
+target_link_libraries(deconz_zigbee PUBLIC deconz_store deconz_zdp zb_stack)
+deconz_target_rules(deconz_zigbee)
 
 add_library(deconz_js STATIC src/js/js_lex.c src/js/js_parse.c src/js/js_value.c src/js/js_native.c src/js/js_run.c)
 target_include_directories(deconz_js PUBLIC src/js)
@@ -192,7 +192,7 @@ deconz_target_rules(deconz_model)
 
 add_library(deconz_device STATIC src/device/device.c src/device/interview.c src/device/bind_round.c src/device/item_read.c src/device/state_change.c src/device/device_interview.c src/device/device_match.c src/device/device_bind.c src/device/device_read.c src/device/device_request.c src/device/device_parse.c src/device/device_tag.c src/device/device_stamp.c src/device/device_sensor.c src/device/device_neighbors.c)
 target_include_directories(deconz_device PUBLIC src/device)
-target_link_libraries(deconz_device PUBLIC deconz_model deconz_net deconz_ddf)
+target_link_libraries(deconz_device PUBLIC deconz_model deconz_zigbee deconz_ddf)
 deconz_target_rules(deconz_device)
 
 add_library(deconz_rule STATIC src/rule/rule.c)
@@ -212,12 +212,12 @@ deconz_target_rules(deconz_alarm)
 
 add_library(deconz_group STATIC src/group/group.c)
 target_include_directories(deconz_group PUBLIC src/group)
-target_link_libraries(deconz_group PUBLIC deconz_model deconz_net)
+target_link_libraries(deconz_group PUBLIC deconz_model deconz_zigbee)
 deconz_target_rules(deconz_group)
 
 add_library(deconz_zcl_server STATIC src/zcl_server/zcl_server.c)
 target_include_directories(deconz_zcl_server PUBLIC src/zcl_server)
-target_link_libraries(deconz_zcl_server PUBLIC deconz_model deconz_net deconz_ddf)
+target_link_libraries(deconz_zcl_server PUBLIC deconz_model deconz_zigbee deconz_ddf)
 deconz_target_rules(deconz_zcl_server)
 
 add_library(deconz_api_path STATIC src/api_path/api_path.c)

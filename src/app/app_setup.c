@@ -93,7 +93,7 @@ static DcStatus appData(const AppArgs *args, AppSetup *setup)
 /* The RCP named, or the first ConBee found; none is no error, the process runs without a network. */
 static void appDevice(const AppArgs *args, AppSetup *setup)
 {
-    NetRcp rcp;
+    ZigbeeRcp rcp;
 
     setup->hasNetwork = 0;
 
@@ -105,18 +105,18 @@ static void appDevice(const AppArgs *args, AppSetup *setup)
 
     if (args->dev)
     {
-        appCopy(setup->device, NET_RCP_PATH_MAX, args->dev);
+        appCopy(setup->device, ZIGBEE_RCP_PATH_MAX, args->dev);
         setup->hasNetwork = 1;
 
         /* a ConBee named is known by its kind; anything else, a RaspBee's UART, takes the stack's
            default unless --baudrate names one */
         appCopy(setup->radioName, sizeof(setup->radioName), "RaspBee");
 
-        if (NetRcp_Describe(args->dev, &rcp) == DC_OK)
+        if (ZigbeeRcp_Describe(args->dev, &rcp) == DC_OK)
         {
-            appCopy(setup->radioName, sizeof(setup->radioName), NetRcp_Name(rcp.kind));
+            appCopy(setup->radioName, sizeof(setup->radioName), ZigbeeRcp_Name(rcp.kind));
             setup->net.net.baud = rcp.baud;
-            appLog(DC_LOG_LEVEL_INFO, NetRcp_Name(rcp.kind), " at ", setup->device);
+            appLog(DC_LOG_LEVEL_INFO, ZigbeeRcp_Name(rcp.kind), " at ", setup->device);
         }
         else
         {
@@ -127,24 +127,24 @@ static void appDevice(const AppArgs *args, AppSetup *setup)
         return;
     }
 
-    if (NetRcp_Find(&rcp) != DC_OK)
+    if (ZigbeeRcp_Find(&rcp) != DC_OK)
     {
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_APP, "no ConBee found: running without a network (name one with --dev)");
         return;
     }
 
-    appCopy(setup->device, NET_RCP_PATH_MAX, rcp.path);
-    appCopy(setup->radioName, sizeof(setup->radioName), NetRcp_Name(rcp.kind));
+    appCopy(setup->device, ZIGBEE_RCP_PATH_MAX, rcp.path);
+    appCopy(setup->radioName, sizeof(setup->radioName), ZigbeeRcp_Name(rcp.kind));
     setup->net.net.baud = rcp.baud;
     setup->hasNetwork = 1;
-    appLog(DC_LOG_LEVEL_INFO, "the RCP found: ", NetRcp_Name(rcp.kind), "");
+    appLog(DC_LOG_LEVEL_INFO, "the RCP found: ", ZigbeeRcp_Name(rcp.kind), "");
 
     if (rcp.found > 1)
         DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_APP, "more than one ConBee attached: the first is taken (name one with --dev)");
 }
 
 /* The coordinator's endpoint, as zcl_server declares the clusters it plays. */
-static void appEndpoint(NetConfig *config)
+static void appEndpoint(ZigbeeConfig *config)
 {
     ZclServer_Endpoint(&config->endpoints[0]);
     config->endpointCount = 1;
@@ -436,7 +436,7 @@ DcStatus AppSetup_FromArgs(const AppArgs *args, AppSetup *setup)
     setup->net.hasStore = 1;
     setup->net.net.path = setup->device;
     setup->net.net.channel = 0;
-    setup->net.net.entropy = NetActor_Entropy;
+    setup->net.net.entropy = ZigbeeActor_Entropy;
 
     if (args->channel != 0)
         setup->net.net.channel = args->channel;
@@ -449,6 +449,6 @@ DcStatus AppSetup_FromArgs(const AppArgs *args, AppSetup *setup)
         appLogPermit(args->permitSeconds);
 
     appEndpoint(&setup->net.net);
-    appComponent(setup, "network 0", RT_ACTOR_NET0, APP_NET_START_DEADLINE_MS, APP_NET_STOP_DEADLINE_MS);
+    appComponent(setup, "network 0", RT_ACTOR_ZIGBEE0, APP_NET_START_DEADLINE_MS, APP_NET_STOP_DEADLINE_MS);
     return DC_OK;
 }

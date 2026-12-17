@@ -31,7 +31,7 @@ ROWS = [
     ([('device', 'what devices do: interview, bind, read, ask')], []),
     ([('api_path', 'deCONZ v2\'s API paths: what a path names for a method')], []),
     ([('model', 'what devices are, and what is kept of them'), ('discovery', 'SSDP and description.xml')], []),
-    ([('net', 'one Zigbee network'), ('ddf', 'device descriptions'), ('zcl', 'ZCL frames'),
+    ([('zigbee', 'one Zigbee network'), ('ddf', 'device descriptions'), ('zcl', 'ZCL frames'),
       ('zdp', 'ZDP frames')],
      [('phoscon_zbstack', 'the Zigbee stack'), ('cj', 'JSON reader')]),
     ([('store', 'the database'), ('http', 'HTTP and WebSockets'), ('js', 'the DDFs\' JavaScript')],

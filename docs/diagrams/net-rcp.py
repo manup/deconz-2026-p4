@@ -16,9 +16,9 @@ W = 1072
 BW, GAP, BH = 160, 56, 52
 COL = [MX + i * (BW + GAP) for i in range(5)]
 
-PATHS = ['src/net/net_rcp.c', 'src/net/net_rcp.h', 'src/app/app_setup.c']
-SYMBOLS = ['NetRcp_Find', 'NetRcp_Classify', 'NetRcp_Baud', 'NET_RCP_CONBEE_I', 'NET_RCP_CONBEE_II',
-           'NET_RCP_CONBEE_III', 'NET_RCP_NONE', 'NET_RCP_BAUD', 'NET_RCP_BAUD_CONBEE_I']
+PATHS = ['src/zigbee/zigbee_rcp.c', 'src/zigbee/zigbee_rcp.h', 'src/app/app_setup.c']
+SYMBOLS = ['ZigbeeRcp_Find', 'ZigbeeRcp_Classify', 'ZigbeeRcp_Baud', 'ZIGBEE_RCP_CONBEE_I', 'ZIGBEE_RCP_CONBEE_II',
+           'ZIGBEE_RCP_CONBEE_III', 'ZIGBEE_RCP_NONE', 'ZIGBEE_RCP_BAUD', 'ZIGBEE_RCP_BAUD_CONBEE_I']
 
 
 def build():

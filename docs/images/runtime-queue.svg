@@ -5,54 +5,54 @@
 <text class="f-sub" x="104.24" y="100">RT_QUEUE_CORE: messages from every other thread, oldest first</text>
 <path class="f-rule" d="M24 107 L1048 107"/>
 <text class="f-lab" x="278" y="147" text-anchor="end">next</text>
-<rect class="f-gap" x="286" y="118" width="170" height="50" rx="2"/>
-<rect class="f-gap" x="462" y="118" width="170" height="50" rx="2"/>
-<rect class="f-gap" x="638" y="118" width="170" height="50" rx="2"/>
-<rect class="f-gap" x="814" y="118" width="170" height="50" rx="2"/>
+<rect class="f-gap" x="286" y="118" width="222" height="50" rx="2"/>
+<rect class="f-gap" x="514" y="118" width="222" height="50" rx="2"/>
+<rect class="f-gap" x="742" y="118" width="222" height="50" rx="2"/>
+<rect class="f-gap" x="970" y="118" width="222" height="50" rx="2"/>
 <rect class="f-band" x="24" y="218" width="1024" height="134" rx="3"/>
 <text class="f-cap" x="32" y="232">CORE THREAD</text>
 <rect class="f-blk" x="36" y="254" width="210" height="50" rx="2"/>
 <text class="f-id" x="48" y="276">AM_WaitMessageQueue</text>
 <text class="f-sub" x="48" y="292">sleeps until a message comes</text>
-<rect class="f-blk" x="286" y="254" width="170" height="50" rx="2"/>
+<rect class="f-blk" x="286" y="254" width="222" height="50" rx="2"/>
 <text class="f-id" x="298" y="276">AM_Tick</text>
 <text class="f-sub" x="298" y="292">one at a time, in order</text>
 <path class="f-out" d="M247 279 L284 279" marker-end="url(#a-ink)"/>
-<path class="f-out" d="M371 169 L371 252" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="379" y="194">taken</text>
-<path class="f-out" d="M371 305 L371 326 L141 326 L141 306" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M397 169 L397 252" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="405" y="194">taken</text>
+<path class="f-out" d="M397 305 L397 326 L141 326 L141 306" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="149" y="341">then waits again</text>
-<rect class="f-hd" x="512" y="254" width="122" height="50" rx="2"/>
-<text class="f-head" x="573" y="276" text-anchor="middle">supervisor</text>
-<text class="f-sub" x="573" y="292" text-anchor="middle">its callback</text>
-<rect class="f-hd" x="646" y="254" width="122" height="50" rx="2"/>
-<text class="f-head" x="707" y="276" text-anchor="middle">model</text>
-<text class="f-sub" x="707" y="292" text-anchor="middle">its callback</text>
-<rect class="f-hd" x="780" y="254" width="122" height="50" rx="2"/>
-<text class="f-head" x="841" y="276" text-anchor="middle">rest</text>
-<text class="f-sub" x="841" y="292" text-anchor="middle">its callback</text>
-<rect class="f-hd" x="914" y="254" width="122" height="50" rx="2"/>
-<text class="f-head" x="975" y="276" text-anchor="middle">stats</text>
-<text class="f-sub" x="975" y="292" text-anchor="middle">its callback</text>
-<path class="f-out" d="M457 279 L510 279" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="464" y="271">calls</text>
-<text class="f-sub" x="512" y="244">the actors on the core queue</text>
-<g class="mo-runtime-queue-still"><rect class="f-now" x="286" y="118" width="170" height="50" rx="2"/><text class="f-msg" style="fill: var(--on-amber)" x="294" y="139">NET_M_DATA_INDICATION</text><text class="f-asub" x="294" y="156">for model, from net0</text></g>
-<g class="mo-runtime-queue-still"><rect class="f-blk" x="462" y="118" width="170" height="50" rx="2"/><text class="f-msg" x="470" y="139">HTTP_M_REQUEST</text><text class="f-sub" x="470" y="156">for rest, from io</text></g>
-<g class="mo-runtime-queue-still"><rect class="f-blk" x="638" y="118" width="170" height="50" rx="2"/><text class="f-msg" x="646" y="139">TIMER_M_EXPIRED</text><text class="f-sub" x="646" y="156">for supervisor, from timer</text></g>
-<g class="mo-runtime-queue-still"><rect class="f-now" x="646" y="254" width="122" height="50" rx="2"/><text class="f-aid" x="707" y="276" text-anchor="middle">model</text><text class="f-asub" x="707" y="292" text-anchor="middle">its callback</text></g>
-<g class="mo-runtime-queue mo-runtime-queue-0"><rect class="f-now" x="286" y="118" width="170" height="50" rx="2"/><text class="f-msg" style="fill: var(--on-amber)" x="294" y="139">NET_M_DATA_INDICATION</text><text class="f-asub" x="294" y="156">for model, from net0</text></g>
-<g class="mo-runtime-queue mo-runtime-queue-1"><rect class="f-blk" x="462" y="118" width="170" height="50" rx="2"/><text class="f-msg" x="470" y="139">HTTP_M_REQUEST</text><text class="f-sub" x="470" y="156">for rest, from io</text></g>
-<g class="mo-runtime-queue mo-runtime-queue-2"><rect class="f-blk" x="638" y="118" width="170" height="50" rx="2"/><text class="f-msg" x="646" y="139">TIMER_M_EXPIRED</text><text class="f-sub" x="646" y="156">for supervisor, from timer</text></g>
+<rect class="f-hd" x="564" y="254" width="109" height="50" rx="2"/>
+<text class="f-head" x="618.5" y="276" text-anchor="middle">supervisor</text>
+<text class="f-sub" x="618.5" y="292" text-anchor="middle">its callback</text>
+<rect class="f-hd" x="685" y="254" width="109" height="50" rx="2"/>
+<text class="f-head" x="739.5" y="276" text-anchor="middle">model</text>
+<text class="f-sub" x="739.5" y="292" text-anchor="middle">its callback</text>
+<rect class="f-hd" x="806" y="254" width="109" height="50" rx="2"/>
+<text class="f-head" x="860.5" y="276" text-anchor="middle">rest</text>
+<text class="f-sub" x="860.5" y="292" text-anchor="middle">its callback</text>
+<rect class="f-hd" x="927" y="254" width="109" height="50" rx="2"/>
+<text class="f-head" x="981.5" y="276" text-anchor="middle">stats</text>
+<text class="f-sub" x="981.5" y="292" text-anchor="middle">its callback</text>
+<path class="f-out" d="M509 279 L562 279" marker-end="url(#a-ink)"/>
+<text class="f-sub" x="516" y="271">calls</text>
+<text class="f-sub" x="564" y="244">the actors on the core queue</text>
+<g class="mo-runtime-queue-still"><rect class="f-now" x="286" y="118" width="222" height="50" rx="2"/><text class="f-msg" style="fill: var(--on-amber)" x="294" y="139">ZIGBEE_M_APS_DATA_INDICATION</text><text class="f-asub" x="294" y="156">for model, from zigbee0</text></g>
+<g class="mo-runtime-queue-still"><rect class="f-blk" x="514" y="118" width="222" height="50" rx="2"/><text class="f-msg" x="522" y="139">HTTP_M_REQUEST</text><text class="f-sub" x="522" y="156">for rest, from io</text></g>
+<g class="mo-runtime-queue-still"><rect class="f-blk" x="742" y="118" width="222" height="50" rx="2"/><text class="f-msg" x="750" y="139">TIMER_M_EXPIRED</text><text class="f-sub" x="750" y="156">for supervisor, from timer</text></g>
+<g class="mo-runtime-queue-still"><rect class="f-now" x="685" y="254" width="109" height="50" rx="2"/><text class="f-aid" x="739.5" y="276" text-anchor="middle">model</text><text class="f-asub" x="739.5" y="292" text-anchor="middle">its callback</text></g>
+<g class="mo-runtime-queue mo-runtime-queue-0"><rect class="f-now" x="286" y="118" width="222" height="50" rx="2"/><text class="f-msg" style="fill: var(--on-amber)" x="294" y="139">ZIGBEE_M_APS_DATA_INDICATION</text><text class="f-asub" x="294" y="156">for model, from zigbee0</text></g>
+<g class="mo-runtime-queue mo-runtime-queue-1"><rect class="f-blk" x="514" y="118" width="222" height="50" rx="2"/><text class="f-msg" x="522" y="139">HTTP_M_REQUEST</text><text class="f-sub" x="522" y="156">for rest, from io</text></g>
+<g class="mo-runtime-queue mo-runtime-queue-2"><rect class="f-blk" x="742" y="118" width="222" height="50" rx="2"/><text class="f-msg" x="750" y="139">TIMER_M_EXPIRED</text><text class="f-sub" x="750" y="156">for supervisor, from timer</text></g>
 <g class="mo-runtime-queue mo-runtime-queue-3"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-runtime-queue mo-runtime-queue-4"><rect class="f-now" x="646" y="254" width="122" height="50" rx="2"/><text class="f-aid" x="707" y="276" text-anchor="middle">model</text><text class="f-asub" x="707" y="292" text-anchor="middle">its callback</text></g>
-<g class="mo-runtime-queue mo-runtime-queue-5"><rect class="f-now" x="286" y="118" width="170" height="50" rx="2"/><text class="f-msg" style="fill: var(--on-amber)" x="294" y="139">HTTP_M_REQUEST</text><text class="f-asub" x="294" y="156">for rest, from io</text></g>
-<g class="mo-runtime-queue mo-runtime-queue-6"><rect class="f-blk" x="462" y="118" width="170" height="50" rx="2"/><text class="f-msg" x="470" y="139">TIMER_M_EXPIRED</text><text class="f-sub" x="470" y="156">for supervisor, from timer</text></g>
+<g class="mo-runtime-queue mo-runtime-queue-4"><rect class="f-now" x="685" y="254" width="109" height="50" rx="2"/><text class="f-aid" x="739.5" y="276" text-anchor="middle">model</text><text class="f-asub" x="739.5" y="292" text-anchor="middle">its callback</text></g>
+<g class="mo-runtime-queue mo-runtime-queue-5"><rect class="f-now" x="286" y="118" width="222" height="50" rx="2"/><text class="f-msg" style="fill: var(--on-amber)" x="294" y="139">HTTP_M_REQUEST</text><text class="f-asub" x="294" y="156">for rest, from io</text></g>
+<g class="mo-runtime-queue mo-runtime-queue-6"><rect class="f-blk" x="514" y="118" width="222" height="50" rx="2"/><text class="f-msg" x="522" y="139">TIMER_M_EXPIRED</text><text class="f-sub" x="522" y="156">for supervisor, from timer</text></g>
 <g class="mo-runtime-queue mo-runtime-queue-7"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-runtime-queue mo-runtime-queue-8"><rect class="f-now" x="780" y="254" width="122" height="50" rx="2"/><text class="f-aid" x="841" y="276" text-anchor="middle">rest</text><text class="f-asub" x="841" y="292" text-anchor="middle">its callback</text></g>
-<g class="mo-runtime-queue mo-runtime-queue-9"><rect class="f-now" x="286" y="118" width="170" height="50" rx="2"/><text class="f-msg" style="fill: var(--on-amber)" x="294" y="139">TIMER_M_EXPIRED</text><text class="f-asub" x="294" y="156">for supervisor, from timer</text></g>
+<g class="mo-runtime-queue mo-runtime-queue-8"><rect class="f-now" x="806" y="254" width="109" height="50" rx="2"/><text class="f-aid" x="860.5" y="276" text-anchor="middle">rest</text><text class="f-asub" x="860.5" y="292" text-anchor="middle">its callback</text></g>
+<g class="mo-runtime-queue mo-runtime-queue-9"><rect class="f-now" x="286" y="118" width="222" height="50" rx="2"/><text class="f-msg" style="fill: var(--on-amber)" x="294" y="139">TIMER_M_EXPIRED</text><text class="f-asub" x="294" y="156">for supervisor, from timer</text></g>
 <g class="mo-runtime-queue mo-runtime-queue-10"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
-<g class="mo-runtime-queue mo-runtime-queue-11"><rect class="f-now" x="512" y="254" width="122" height="50" rx="2"/><text class="f-aid" x="573" y="276" text-anchor="middle">supervisor</text><text class="f-asub" x="573" y="292" text-anchor="middle">its callback</text></g>
+<g class="mo-runtime-queue mo-runtime-queue-11"><rect class="f-now" x="564" y="254" width="109" height="50" rx="2"/><text class="f-aid" x="618.5" y="276" text-anchor="middle">supervisor</text><text class="f-asub" x="618.5" y="292" text-anchor="middle">its callback</text></g>
 <rect class="f-blk" x="24" y="377" width="18" height="12" rx="1"/>
 <text class="f-sub" x="50" y="386">a message waiting</text>
 <rect class="f-now" x="166.76" y="377" width="12" height="12" rx="2"/>
@@ -80,13 +80,13 @@ figure.diagram .mo-runtime-queue-11 { animation-name: mo-runtime-queue-11; }
 @keyframes mo-runtime-queue-0 { 0.000% { opacity: 0 } 5.000% { opacity: 0 } 5.001% { opacity: 1 } 32.500% { opacity: 1 } 32.501% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-runtime-queue-1 { 0.000% { opacity: 0 } 5.000% { opacity: 0 } 5.001% { opacity: 1 } 32.500% { opacity: 1 } 32.501% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-runtime-queue-2 { 0.000% { opacity: 0 } 5.000% { opacity: 0 } 5.001% { opacity: 1 } 32.500% { opacity: 1 } 32.501% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-runtime-queue-3 { 0.000% { opacity: 0; transform: translate(371px, 169px) } 5.250% { opacity: 0; transform: translate(371px, 169px) } 6.250% { opacity: 1; transform: translate(371px, 169px) } 11.250% { opacity: 1; transform: translate(371px, 252px) } 12.250% { opacity: 0; transform: translate(371px, 252px) } 100.000% { opacity: 0; transform: translate(371px, 252px) } }
+@keyframes mo-runtime-queue-3 { 0.000% { opacity: 0; transform: translate(397px, 169px) } 5.250% { opacity: 0; transform: translate(397px, 169px) } 6.250% { opacity: 1; transform: translate(397px, 169px) } 11.250% { opacity: 1; transform: translate(397px, 252px) } 12.250% { opacity: 0; transform: translate(397px, 252px) } 100.000% { opacity: 0; transform: translate(397px, 252px) } }
 @keyframes mo-runtime-queue-4 { 0.000% { opacity: 0 } 10.125% { opacity: 0 } 12.375% { opacity: 1 } 30.125% { opacity: 1 } 32.375% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-runtime-queue-5 { 0.000% { opacity: 0 } 32.500% { opacity: 0 } 32.501% { opacity: 1 } 60.000% { opacity: 1 } 60.001% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-runtime-queue-6 { 0.000% { opacity: 0 } 32.500% { opacity: 0 } 32.501% { opacity: 1 } 60.000% { opacity: 1 } 60.001% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-runtime-queue-7 { 0.000% { opacity: 0; transform: translate(371px, 169px) } 32.750% { opacity: 0; transform: translate(371px, 169px) } 33.750% { opacity: 1; transform: translate(371px, 169px) } 38.750% { opacity: 1; transform: translate(371px, 252px) } 39.750% { opacity: 0; transform: translate(371px, 252px) } 100.000% { opacity: 0; transform: translate(371px, 252px) } }
+@keyframes mo-runtime-queue-7 { 0.000% { opacity: 0; transform: translate(397px, 169px) } 32.750% { opacity: 0; transform: translate(397px, 169px) } 33.750% { opacity: 1; transform: translate(397px, 169px) } 38.750% { opacity: 1; transform: translate(397px, 252px) } 39.750% { opacity: 0; transform: translate(397px, 252px) } 100.000% { opacity: 0; transform: translate(397px, 252px) } }
 @keyframes mo-runtime-queue-8 { 0.000% { opacity: 0 } 37.625% { opacity: 0 } 39.875% { opacity: 1 } 57.625% { opacity: 1 } 59.875% { opacity: 0 } 100.000% { opacity: 0 } }
 @keyframes mo-runtime-queue-9 { 0.000% { opacity: 0 } 60.000% { opacity: 0 } 60.001% { opacity: 1 } 87.500% { opacity: 1 } 87.501% { opacity: 0 } 100.000% { opacity: 0 } }
-@keyframes mo-runtime-queue-10 { 0.000% { opacity: 0; transform: translate(371px, 169px) } 60.250% { opacity: 0; transform: translate(371px, 169px) } 61.250% { opacity: 1; transform: translate(371px, 169px) } 66.250% { opacity: 1; transform: translate(371px, 252px) } 67.250% { opacity: 0; transform: translate(371px, 252px) } 100.000% { opacity: 0; transform: translate(371px, 252px) } }
+@keyframes mo-runtime-queue-10 { 0.000% { opacity: 0; transform: translate(397px, 169px) } 60.250% { opacity: 0; transform: translate(397px, 169px) } 61.250% { opacity: 1; transform: translate(397px, 169px) } 66.250% { opacity: 1; transform: translate(397px, 252px) } 67.250% { opacity: 0; transform: translate(397px, 252px) } 100.000% { opacity: 0; transform: translate(397px, 252px) } }
 @keyframes mo-runtime-queue-11 { 0.000% { opacity: 0 } 65.125% { opacity: 0 } 67.375% { opacity: 1 } 85.125% { opacity: 1 } 87.375% { opacity: 0 } 100.000% { opacity: 0 } }</style>
 </svg>

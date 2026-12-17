@@ -13,7 +13,7 @@
    interviewed and matched to its DDF, bound and configured as the DDF says, and then
    reported, read, written and commanded through its items, round after round and across
    restarts. The network's events are queued and handed to the model after each turn, as
-   the actors' messages would be, so the model never calls back into Net from its sink. */
+   the actors' messages would be, so the model never calls back into Zigbee from its sink. */
 
 #include <stdio.h>
 #include <string.h>
@@ -27,7 +27,7 @@
 #include "rest_devices.h"
 #include "rest_lights.h"
 #include "ddf_scan.h"
-#include "net.h"
+#include "zigbee.h"
 #include "sim.h"
 #include "dev_ledvance_plug.h"
 #include "dev_ikea_rodret.h"
@@ -138,15 +138,15 @@ typedef struct Test
     DevDevice lock;
     int hasLock;
     SimDevice router;
-    Net net;
-    NetConfig config;
+    Zigbee net;
+    ZigbeeConfig config;
     Model model;
     Devices devices;
     uint32_t nowMs;
     int hasPlug;
     int hasRouter;
     uint32_t queued;
-    NetEvent queue[TEST_QUEUE_MAX];
+    ZigbeeEvent queue[TEST_QUEUE_MAX];
     uint32_t queueDropped;
     uint32_t modelEventCount;
     TestEvent modelEvents[TEST_MODEL_EVENT_MAX];
@@ -159,7 +159,7 @@ typedef struct Test
     uint32_t neighborRequestsSent;
     uint32_t neighborConfirms;
     uint32_t answersSent;           /* to a device's frame: an OTA answer, a Default Response */
-    NetDataRequest lastAnswer;
+    ZigbeeApsDataRequest lastAnswer;
     ZclServer zclServer;            /* the coordinator answering devices, beside the device layer, as the core runs it */
     uint32_t zclServerEvents;
     uint32_t handledCount;          /* requests handled, each as its event told it */
@@ -179,7 +179,7 @@ static Arena s_ddfArena;
 ARENA_STORAGE(s_ddfStorage, TEST_DDF_ARENA_BYTES);
 static int s_hasDdf;
 
-static void testNetSink(void *context, const NetEvent *event)
+static void testNetSink(void *context, const ZigbeeEvent *event)
 {
     (void)context;
 
@@ -193,7 +193,7 @@ static void testNetSink(void *context, const NetEvent *event)
     s_test.queued++;
 }
 
-static DcStatus testModelRequest(void *context, const NetDataRequest *request)
+static DcStatus testModelRequest(void *context, const ZigbeeApsDataRequest *request)
 {
     (void)context;
 
@@ -216,7 +216,7 @@ static DcStatus testModelRequest(void *context, const NetDataRequest *request)
     if (s_test.sleeperAddress != 0 && request->dstAddress == s_test.sleeperAddress)
         s_test.sleeperRequests++;
 
-    return Net_Request(&s_test.net, request);
+    return Zigbee_ApsDataRequest(&s_test.net, request);
 }
 
 static void testKeepEvent(TestEvent event)
@@ -257,31 +257,31 @@ static ZbStatus testEntropy(void *context, uint8_t *out, uint32_t len)
 /* What the core actor does with each network message. */
 static void testDeliver(void)
 {
-    const NetEvent *event;
+    const ZigbeeEvent *event;
     uint32_t i;
 
     for (i = 0; i < s_test.queued; i++)
     {
         event = &s_test.queue[i];
 
-        if (event->type == NET_EVENT_STATE)
+        if (event->type == ZIGBEE_EVENT_STATE)
             Device_OnState(&s_test.devices, &event->info, s_test.nowMs);
-        else if (event->type == NET_EVENT_JOINED)
-            Device_OnJoined(&s_test.devices, &event->joined, s_test.nowMs);
-        else if (event->type == NET_EVENT_INDICATION)
+        else if (event->type == ZIGBEE_EVENT_DEVICE_ANNCE)
+            Device_OnDeviceAnnce(&s_test.devices, &event->joined, s_test.nowMs);
+        else if (event->type == ZIGBEE_EVENT_APS_DATA_INDICATION)
             Device_OnIndication(&s_test.devices, &event->indication, s_test.nowMs);
-        else if (event->type == NET_EVENT_CONFIRM)
+        else if (event->type == ZIGBEE_EVENT_APS_DATA_CONFIRM)
         {
             if (TEST_TAG_KIND(event->confirm.tag) == 4)
                 s_test.neighborConfirms++;
 
             Device_OnConfirm(&s_test.devices, &event->confirm, s_test.nowMs);
         }
-        else if (event->type == NET_EVENT_LEFT)
+        else if (event->type == ZIGBEE_EVENT_LEFT)
             Device_OnLeft(&s_test.devices, &event->left, s_test.nowMs);
-        else if (event->type == NET_EVENT_ADDRESS)
+        else if (event->type == ZIGBEE_EVENT_ADDRESS)
             Device_OnAddress(&s_test.devices, &event->address);
-        else if (event->type == NET_EVENT_POLLED)
+        else if (event->type == ZIGBEE_EVENT_POLLED)
             Device_OnPolled(&s_test.devices, &event->polled, s_test.nowMs);
     }
 
@@ -292,7 +292,7 @@ static void testTurn(void)
 {
     Sim_Pump(&s_test.air, s_test.nowMs);
     Sim_Cross(&s_test.air);
-    Net_Turn(&s_test.net, s_test.nowMs, 0);
+    Zigbee_Turn(&s_test.net, s_test.nowMs, 0);
     testDeliver();
     Device_Turn(&s_test.devices, s_test.nowMs);
 
@@ -363,7 +363,7 @@ static void testSetUp(void)
     Sim_InitAir(&s_test.air);
     Sim_InitNode(&s_test.coordinator, TEST_COORDINATOR_IEEE);
     Sim_AddNode(&s_test.air, &s_test.coordinator);
-    Net_Init(&s_test.net, testNetSink, 0);
+    Zigbee_Init(&s_test.net, testNetSink, 0);
     deviceSink.request = testModelRequest;
     deviceSink.event = testDeviceEvent;
     deviceSink.context = 0;
@@ -383,7 +383,7 @@ static void testSetUp(void)
     s_test.config.panId = TEST_PAN_ID;
     s_test.config.entropy = Sim_Entropy;
     s_test.config.permitSeconds = 200;
-    memset(s_test.config.linkKeySeed, 0x5E, NET_KEY_OCTETS);
+    memset(s_test.config.linkKeySeed, 0x5E, ZIGBEE_KEY_OCTETS);
     s_test.config.endpointCount = 1;
     s_test.config.endpoints[0].endpoint = MODEL_ENDPOINT;
     s_test.config.endpoints[0].profileId = 0x0104;
@@ -392,9 +392,9 @@ static void testSetUp(void)
     s_test.config.endpoints[0].inputClusters[0] = 0x0000;
     s_test.nowMs = 100;
 
-    Net_Start(&s_test.net, &s_test.config, s_test.nowMs);
+    Zigbee_Start(&s_test.net, &s_test.config, s_test.nowMs);
 
-    while (s_test.nowMs < 100 + TEST_UP_WITHIN_MS && Net_State(&s_test.net) != NET_STATE_UP)
+    while (s_test.nowMs < 100 + TEST_UP_WITHIN_MS && Zigbee_State(&s_test.net) != ZIGBEE_STATE_UP)
         testTurn();
 }
 
@@ -420,7 +420,7 @@ static void testPlugIsInterviewed(void)
     const ZdpSimpleDesc *simple;
 
     testSetUp();
-    CHECK(Net_State(&s_test.net) == NET_STATE_UP, "the coordinator is up");
+    CHECK(Zigbee_State(&s_test.net) == ZIGBEE_STATE_UP, "the coordinator is up");
     testStartPlug();
     testRunUntil(MODEL_EVENT_ADDED, TEST_PLUG_IEEE, TEST_JOIN_WITHIN_MS);
     CHECK(testModelEventOf(MODEL_EVENT_ADDED, TEST_PLUG_IEEE) != 0, "the plug's announcement adds it to the model");
@@ -463,10 +463,10 @@ static void testPlugIsInterviewed(void)
 
 static void testSend(uint16_t profileId, uint8_t endpoint, uint16_t clusterId, const uint8_t *asdu, uint32_t length)
 {
-    NetDataRequest request;
+    ZigbeeApsDataRequest request;
 
     memset(&request, 0, sizeof(request));
-    request.dstAddrMode = NET_ADDR_MODE_NWK;
+    request.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
     request.dstAddress = s_test.plug.networkAddress;
     request.dstEndpoint = endpoint;
     request.srcEndpoint = endpoint;
@@ -474,7 +474,7 @@ static void testSend(uint16_t profileId, uint8_t endpoint, uint16_t clusterId, c
     request.clusterId = clusterId;
     memcpy(request.asdu, asdu, length);
     request.asduLength = (uint16_t)length;
-    CHECK(Net_Request(&s_test.net, &request) == DC_OK, "the network takes the test's request");
+    CHECK(Zigbee_ApsDataRequest(&s_test.net, &request) == DC_OK, "the network takes the test's request");
 }
 
 static uint32_t testItemEvents(int type, const char *name)
@@ -501,10 +501,10 @@ static uint32_t testVersionEvents(void)
 /* A frame from the plug as the network gives it, straight to the model. */
 static void testIndication(uint8_t srcEndpoint, const uint8_t *asdu, uint32_t length)
 {
-    NetDataIndication indication;
+    ZigbeeApsDataIndication indication;
 
     memset(&indication, 0, sizeof(indication));
-    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddrMode = ZIGBEE_ADDR_MODE_NWK;
     indication.srcAddress = s_test.plug.networkAddress;
     indication.srcEndpoint = srcEndpoint;
     indication.dstEndpoint = MODEL_ENDPOINT;
@@ -515,7 +515,7 @@ static void testIndication(uint8_t srcEndpoint, const uint8_t *asdu, uint32_t le
     Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
 }
 
-static DcStatus testSendAnswer(void *context, const ModelDevice *device, NetDataRequest *request)
+static DcStatus testSendAnswer(void *context, const ModelDevice *device, ZigbeeApsDataRequest *request)
 {
     (void)context;
     return Device_SendAnswer(&s_test.devices, device, request);
@@ -546,16 +546,16 @@ static void testZclServer(void)
 /* A frame from the plug of a cluster, to an address mode, address and endpoint, through the
    device layer and zcl_server; 1 when one of them answered it, with *answer its frame. */
 static int testFrameAnswered(uint16_t cluster, uint8_t dstAddrMode, uint16_t dstAddress, uint8_t dstEndpoint,
-                             const uint8_t *asdu, uint32_t length, NetDataRequest *answer)
+                             const uint8_t *asdu, uint32_t length, ZigbeeApsDataRequest *answer)
 {
-    NetDataIndication indication;
+    ZigbeeApsDataIndication indication;
     uint32_t before = s_test.answersSent;
 
     memset(&indication, 0, sizeof(indication));
     indication.dstAddrMode = dstAddrMode;
     indication.dstAddress = dstAddress;
     indication.dstEndpoint = dstEndpoint;
-    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddrMode = ZIGBEE_ADDR_MODE_NWK;
     indication.srcAddress = s_test.plug.networkAddress;
     indication.srcEndpoint = 0x01;
     indication.profileId = 0x0104;
@@ -568,7 +568,7 @@ static int testFrameAnswered(uint16_t cluster, uint8_t dstAddrMode, uint16_t dst
     return s_test.answersSent != before;
 }
 
-static int testIsDefault(const NetDataRequest *answer, uint16_t cluster, const uint8_t *expected, uint32_t length)
+static int testIsDefault(const ZigbeeApsDataRequest *answer, uint16_t cluster, const uint8_t *expected, uint32_t length)
 {
     return answer->clusterId == cluster && answer->dstAddress == s_test.plug.networkAddress &&
            answer->dstEndpoint == 0x01 && answer->srcEndpoint == MODEL_ENDPOINT && answer->profileId == 0x0104 &&
@@ -595,44 +595,44 @@ static void testDefaultResponses(void)
     static const uint8_t defaultIn[] = { 0x08, 0x55, 0x0b, 0x01, 0x00 };
     static const uint8_t query[] = { 0x01, 0x56, 0x01, 0x00, 0x89, 0x11, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00 };
     static const uint8_t queryShort[] = { 0x01, 0x57, 0x01, 0x00, 0x89 };
-    NetDataRequest answer;
+    ZigbeeApsDataRequest answer;
     uint32_t told;
 
     testSetUp();
     testStartPlug();
     testRunUntil(DEVICE_EVENT_INTERVIEWED, TEST_PLUG_IEEE, TEST_JOIN_WITHIN_MS + TEST_INTERVIEW_WITHIN_MS);
     testZclServer();
-    CHECK(testFrameAnswered(0x0006, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, reportAsking, sizeof(reportAsking), &answer) &&
+    CHECK(testFrameAnswered(0x0006, ZIGBEE_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, reportAsking, sizeof(reportAsking), &answer) &&
               testIsDefault(&answer, 0x0006, success, sizeof(success)),
           "a report asking for one: SUCCESS, client to server, its sequence number, to its endpoint");
-    CHECK(!testFrameAnswered(0x0006, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, reportQuiet, sizeof(reportQuiet), &answer),
+    CHECK(!testFrameAnswered(0x0006, ZIGBEE_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, reportQuiet, sizeof(reportQuiet), &answer),
           "one asking for none: none");
-    CHECK(testFrameAnswered(0x0006, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, strange, sizeof(strange), &answer) &&
+    CHECK(testFrameAnswered(0x0006, ZIGBEE_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, strange, sizeof(strange), &answer) &&
               testIsDefault(&answer, 0x0006, unsupported, sizeof(unsupported)),
           "a command no item takes, asking for none: UNSUP_COMMAND, an error being always answered");
-    CHECK(testFrameAnswered(0x0201, NET_ADDR_MODE_IEEE, 0x0000, MODEL_ENDPOINT, readThermostat, sizeof(readThermostat),
+    CHECK(testFrameAnswered(0x0201, ZIGBEE_ADDR_MODE_IEEE, 0x0000, MODEL_ENDPOINT, readThermostat, sizeof(readThermostat),
                             &answer) &&
               testIsDefault(&answer, 0x0201, noCluster, sizeof(noCluster)),
           "a read of Thermostat, to the coordinator's IEEE address: UNSUPPORTED_CLUSTER, server to client");
-    CHECK(testFrameAnswered(0x0000, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, readBasic, sizeof(readBasic), &answer) &&
+    CHECK(testFrameAnswered(0x0000, ZIGBEE_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, readBasic, sizeof(readBasic), &answer) &&
               testIsDefault(&answer, 0x0000, basicVersion, sizeof(basicVersion)),
           "a read of Basic's ZCL version, which the coordinator serves: its Read Attributes Response, no Default Response");
-    CHECK(!testFrameAnswered(0x0006, NET_ADDR_MODE_GROUP, 0x4e20, MODEL_ENDPOINT, strange, sizeof(strange), &answer) &&
-              !testFrameAnswered(0x0006, NET_ADDR_MODE_NWK, 0xfffd, MODEL_ENDPOINT, strange, sizeof(strange), &answer) &&
-              !testFrameAnswered(0x0006, NET_ADDR_MODE_NWK, 0x0000, 0xff, strange, sizeof(strange), &answer) &&
-              !testFrameAnswered(0x0006, NET_ADDR_MODE_NWK, 0x0000, 0x02, strange, sizeof(strange), &answer),
+    CHECK(!testFrameAnswered(0x0006, ZIGBEE_ADDR_MODE_GROUP, 0x4e20, MODEL_ENDPOINT, strange, sizeof(strange), &answer) &&
+              !testFrameAnswered(0x0006, ZIGBEE_ADDR_MODE_NWK, 0xfffd, MODEL_ENDPOINT, strange, sizeof(strange), &answer) &&
+              !testFrameAnswered(0x0006, ZIGBEE_ADDR_MODE_NWK, 0x0000, 0xff, strange, sizeof(strange), &answer) &&
+              !testFrameAnswered(0x0006, ZIGBEE_ADDR_MODE_NWK, 0x0000, 0x02, strange, sizeof(strange), &answer),
           "none to a groupcast, a broadcast, an error to the broadcast endpoint, nor to an endpoint not the coordinator's");
-    CHECK(testFrameAnswered(0x0006, NET_ADDR_MODE_NWK, 0x0000, 0xff, reportAsking, sizeof(reportAsking), &answer),
+    CHECK(testFrameAnswered(0x0006, ZIGBEE_ADDR_MODE_NWK, 0x0000, 0xff, reportAsking, sizeof(reportAsking), &answer),
           "a SUCCESS to the broadcast endpoint, which is unicast still");
-    CHECK(!testFrameAnswered(0x0006, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, defaultIn, sizeof(defaultIn), &answer),
+    CHECK(!testFrameAnswered(0x0006, ZIGBEE_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, defaultIn, sizeof(defaultIn), &answer),
           "never to a Default Response");
-    CHECK(testFrameAnswered(0x0019, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, query, sizeof(query), &answer) &&
+    CHECK(testFrameAnswered(0x0019, ZIGBEE_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, query, sizeof(query), &answer) &&
               answer.clusterId == 0x0019 && answer.asdu[2] == 0x02 && s_test.answersSent > 0,
           "a Query Next Image Request: its own answer, Query Next Image Response, and no Default Response beside it");
     told = s_test.answersSent;
-    (void)testFrameAnswered(0x0019, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, query, sizeof(query), &answer);
+    (void)testFrameAnswered(0x0019, ZIGBEE_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, query, sizeof(query), &answer);
     CHECK(s_test.answersSent == told + 1, "one answer to each");
-    CHECK(testFrameAnswered(0x0019, NET_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, queryShort, sizeof(queryShort), &answer) &&
+    CHECK(testFrameAnswered(0x0019, ZIGBEE_ADDR_MODE_NWK, 0x0000, MODEL_ENDPOINT, queryShort, sizeof(queryShort), &answer) &&
               answer.asdu[2] == 0x0b && answer.asdu[4] == 0x80,
           "one too short to answer: MALFORMED_COMMAND");
     CHECK(s_test.model.stats.defaultSuccess == 2 && s_test.model.stats.defaultUnsupported == 1 &&
@@ -1026,7 +1026,7 @@ static void testNewRun(const ModelDbDevice *kept, uint32_t count)
 {
     ModelSink sink;
     DeviceSink deviceSink;
-    NetInfo info;
+    ZigbeeInfo info;
 
     deviceSink.request = testModelRequest;
     deviceSink.event = testDeviceEvent;
@@ -1041,7 +1041,7 @@ static void testNewRun(const ModelDbDevice *kept, uint32_t count)
     s_test.modelEventCount = 0;
     Device_Restore(&s_test.devices, kept, count, s_test.nowMs);
     memset(&info, 0, sizeof(info));
-    info.state = NET_STATE_UP;
+    info.state = ZIGBEE_STATE_UP;
     info.ieee = TEST_COORDINATOR_IEEE;
     Device_OnState(&s_test.devices, &info, s_test.nowMs);
 }
@@ -1238,7 +1238,7 @@ static void testKeptPlugItems(void)
 /* A child's poll from address, as the network gives it, straight to the model. */
 static void testPolledBy(uint16_t address)
 {
-    NetPolled polled;
+    ZigbeePolled polled;
 
     memset(&polled, 0, sizeof(polled));
     polled.networkAddress = address;
@@ -1325,10 +1325,10 @@ static void testHeardPlugInterviewed(void)
 static void testHeardFromSleeper(uint16_t address)
 {
     static const uint8_t report[] = { 0x18, 0x01, 0x0a, 0x00, 0x00, 0x10, 0x01 };
-    NetDataIndication indication;
+    ZigbeeApsDataIndication indication;
 
     memset(&indication, 0, sizeof(indication));
-    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddrMode = ZIGBEE_ADDR_MODE_NWK;
     indication.srcAddress = address;
     indication.srcEndpoint = 0x01;
     indication.dstEndpoint = MODEL_ENDPOINT;
@@ -1397,11 +1397,11 @@ static void testStartDimmer(void)
 /* A Bind_req from the test, of the dimmer's Level to a group of the test's choice. */
 static void testBindDimmerToGroup(uint16_t group)
 {
-    NetDataRequest request;
+    ZigbeeApsDataRequest request;
     uint32_t i;
 
     memset(&request, 0, sizeof(request));
-    request.dstAddrMode = NET_ADDR_MODE_NWK;
+    request.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
     request.dstAddress = s_test.dimmer.networkAddress;
     request.clusterId = ZDP_BIND_REQ;
     request.asdu[0] = 0x71;
@@ -1416,7 +1416,7 @@ static void testBindDimmerToGroup(uint16_t group)
     request.asdu[13] = (uint8_t)group;
     request.asdu[14] = (uint8_t)(group >> 8);
     request.asduLength = 15;
-    CHECK(Net_Request(&s_test.net, &request) == DC_OK, "the network takes the test's Bind_req");
+    CHECK(Zigbee_ApsDataRequest(&s_test.net, &request) == DC_OK, "the network takes the test's Bind_req");
     testRunFor(1000);
 }
 
@@ -1459,10 +1459,10 @@ static void testKeepLumi(ModelDbDevice *kept, uint64_t ieee, uint16_t address, c
 /* A ZCL frame from address's endpoint, as the network gives it, straight to the model. */
 static void testFrameFrom(uint16_t address, uint8_t srcEndpoint, uint16_t clusterId, const uint8_t *asdu, uint32_t length)
 {
-    NetDataIndication indication;
+    ZigbeeApsDataIndication indication;
 
     memset(&indication, 0, sizeof(indication));
-    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddrMode = ZIGBEE_ADDR_MODE_NWK;
     indication.srcAddress = address;
     indication.srcEndpoint = srcEndpoint;
     indication.dstEndpoint = MODEL_ENDPOINT;
@@ -1624,12 +1624,12 @@ static void testDimmerGroupKept(void)
 
 static void testLearn(uint64_t ieee, uint16_t networkAddress)
 {
-    NetAddressChange address;
+    ZigbeeAddressChange address;
 
     memset(&address, 0, sizeof(address));
     address.ieee = ieee;
     address.networkAddress = networkAddress;
-    address.reason = NET_ADDRESS_LEARNED;
+    address.reason = ZIGBEE_ADDRESS_LEARNED;
     Device_OnAddress(&s_test.devices, &address);
 }
 
@@ -1643,7 +1643,7 @@ static void testUnknownDeviceRemoved(void)
     static const uint64_t s_child = TEST_CHILD_IEEE;
     ModelDbDevice kept;
     const TestEvent *unbound;
-    NetLeft left;
+    ZigbeeLeft left;
     uint32_t removed;
     uint32_t i;
 
@@ -1827,10 +1827,10 @@ static uint32_t testRequest(const char *name, double value, DeviceRefusal *refus
 /* A frame of cluster from the plug's endpoint, as the network gives it, straight to the model. */
 static void testFrameOf(uint16_t cluster, const uint8_t *asdu, uint32_t length)
 {
-    NetDataIndication indication;
+    ZigbeeApsDataIndication indication;
 
     memset(&indication, 0, sizeof(indication));
-    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddrMode = ZIGBEE_ADDR_MODE_NWK;
     indication.srcAddress = s_test.plug.networkAddress;
     indication.srcEndpoint = DEV_PLUG_ENDPOINT;
     indication.dstEndpoint = MODEL_ENDPOINT;
@@ -1895,7 +1895,7 @@ static void testPlugStamped(void)
     const ModelItem *updated;
     const ModelItem *switchUpdated;
     const ModelItem *announced;
-    NetJoined joined;
+    ZigbeeDeviceAnnce joined;
     JsonWrite out;
     DcStr text;
 
@@ -1944,7 +1944,7 @@ static void testPlugStamped(void)
     if (device)
         joined.capability = device->capability;
 
-    Device_OnJoined(&s_test.devices, &joined, s_test.nowMs);
+    Device_OnDeviceAnnce(&s_test.devices, &joined, s_test.nowMs);
     CHECK(testTimeIs(announced, wallMs + 90000) && device &&
               testTimeIs(Model_Value(&s_test.model, Model_ItemOf(&s_test.model, device, 1, "attr/lastannounced")),
                          wallMs + 90000) &&
@@ -1989,8 +1989,8 @@ static void testPlugWritten(void)
     DevAttribute *attribute;
     DeviceRefusal refusal;
     DeviceTarget target;
-    NetInfo info;
-    NetLeft left;
+    ZigbeeInfo info;
+    ZigbeeLeft left;
     uint32_t refused;
     uint32_t first;
     uint32_t id;
@@ -2044,14 +2044,14 @@ static void testPlugWritten(void)
        write's confirm, when it comes, is no longer waited for */
     id = testRequest("config/on/startup", 1, &refusal);
     memset(&info, 0, sizeof(info));
-    info.state = NET_STATE_LOST;
+    info.state = ZIGBEE_STATE_LOST;
     Device_OnState(&s_test.devices, &info, s_test.nowMs);
     handled = Device_RequestOf(&s_test.devices, id);
     CHECK(handled && handled->change.state == STATE_CHANGE_CALL && device && Device_StateOf(&s_test.devices, device)->changeSending == 0,
           "the network lost: its write not waited for, to be written again");
     testRunFor(2000);
     CHECK(Device_RequestOf(&s_test.devices, id) && s_test.changeRequestsSent == 3, "and nothing sent while it is down");
-    info.state = NET_STATE_UP;
+    info.state = ZIGBEE_STATE_UP;
     info.ieee = TEST_COORDINATOR_IEEE;
     Device_OnState(&s_test.devices, &info, s_test.nowMs);
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);

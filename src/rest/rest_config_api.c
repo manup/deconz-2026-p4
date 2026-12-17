@@ -93,7 +93,7 @@ void RestConfigApi_Identity(const Model *model, DiscoveryIdentity *out)
 /* deCONZ v2's fwversion, "0x" and 8 hex digits: phoscon_rcp's minor and patch in the first two
    octets, its major in the third, where deCONZ v2's firmware has its platform, the fourth 0;
    zeros until the radio's version is known */
-static DcStr restConfigFirmware(const NetVersion *firmware, char *out)
+static DcStr restConfigFirmware(const ZigbeeVersion *firmware, char *out)
 {
     U_SStream ss;
 
@@ -137,7 +137,7 @@ void RestConfigApi_Basic(const RestReads *reads, JsonWrite *out)
    whitelist without its keys. */
 static void restConfig(const RestReads *reads, JsonWrite *out)
 {
-    const NetInfo *network = &reads->state->devices->network;
+    const ZigbeeInfo *network = &reads->state->devices->network;
     char uuid[MODEL_UUID_SIZE];
     char bridgeId[REST_CONFIG_BRIDGE_ID_SIZE];
     char firmware[REST_CONFIG_FIRMWARE_SIZE];

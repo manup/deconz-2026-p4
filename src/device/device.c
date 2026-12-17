@@ -411,13 +411,13 @@ uint8_t Device_NextSequence(Devices *devices)
     return devices->zclSequence;
 }
 
-DcStatus Device_SendAnswer(Devices *devices, const ModelDevice *device, NetDataRequest *request)
+DcStatus Device_SendAnswer(Devices *devices, const ModelDevice *device, ZigbeeApsDataRequest *request)
 {
     request->tag = DeviceTag_Answer(Model_IndexOf(devices->model, device));
     return Device_Send(devices, request);
 }
 
-DcStatus Device_Send(Devices *devices, const NetDataRequest *request)
+DcStatus Device_Send(Devices *devices, const ZigbeeApsDataRequest *request)
 {
     Model *model = devices->model;
 
@@ -670,7 +670,7 @@ void Device_SetDdf(Devices *devices, DdfLoad *load, uint32_t statusMask)
     devices->ddfStatusMask = statusMask;
 }
 
-static void deviceOnState(Devices *devices, const NetInfo *info, uint32_t nowMs)
+static void deviceOnState(Devices *devices, const ZigbeeInfo *info, uint32_t nowMs)
 {
     Model *model = devices->model;
     uint32_t i;
@@ -681,7 +681,7 @@ static void deviceOnState(Devices *devices, const NetInfo *info, uint32_t nowMs)
        the count of requests out starts again: a stop or a failed start has confirmed
        what the network held, and a lost network still holds it, its confirms coming
        once the radio is back or the network's deadline is past */
-    if (info->state != NET_STATE_UP)
+    if (info->state != ZIGBEE_STATE_UP)
     {
         devices->hasReadTick = 0;
         devices->requestsOut = 0;
@@ -707,7 +707,7 @@ static void deviceOnState(Devices *devices, const NetInfo *info, uint32_t nowMs)
         DeviceNeighbors_Start(devices, nowMs);
     }
 
-    if (info->state != NET_STATE_UP || info->ieee == 0 || model->coordinator == info->ieee)
+    if (info->state != ZIGBEE_STATE_UP || info->ieee == 0 || model->coordinator == info->ieee)
         return;
 
     model->coordinator = info->ieee;
@@ -729,13 +729,13 @@ static void deviceOnState(Devices *devices, const NetInfo *info, uint32_t nowMs)
     }
 }
 
-void Device_OnState(Devices *devices, const NetInfo *info, uint32_t nowMs)
+void Device_OnState(Devices *devices, const ZigbeeInfo *info, uint32_t nowMs)
 {
     deviceOnState(devices, info, nowMs);
     Device_SyncAll(devices);
 }
 
-static void deviceOnJoined(Devices *devices, const NetJoined *joined, uint32_t nowMs)
+static void deviceOnDeviceAnnce(Devices *devices, const ZigbeeDeviceAnnce *joined, uint32_t nowMs)
 {
     Model *model = devices->model;
     ModelDevice *device = Model_ByIeee(model, joined->ieee);
@@ -779,9 +779,9 @@ static void deviceOnJoined(Devices *devices, const NetJoined *joined, uint32_t n
         DeviceBind_Start(devices, device, nowMs);
 }
 
-void Device_OnJoined(Devices *devices, const NetJoined *joined, uint32_t nowMs)
+void Device_OnDeviceAnnce(Devices *devices, const ZigbeeDeviceAnnce *joined, uint32_t nowMs)
 {
-    deviceOnJoined(devices, joined, nowMs);
+    deviceOnDeviceAnnce(devices, joined, nowMs);
     Device_SyncAll(devices);
 }
 
@@ -831,7 +831,7 @@ static void deviceAwake(Devices *devices, ModelDevice *device, uint32_t nowMs)
 }
 
 /* The frame and what became of it, for its Default Response; *deviceOut its sender, 0 when unknown. */
-static ZclCodecTaken deviceOnIndication(Devices *devices, const NetDataIndication *indication, uint32_t nowMs,
+static ZclCodecTaken deviceOnIndication(Devices *devices, const ZigbeeApsDataIndication *indication, uint32_t nowMs,
                                         ModelDevice **deviceOut)
 {
     Model *model = devices->model;
@@ -846,7 +846,7 @@ static ZclCodecTaken deviceOnIndication(Devices *devices, const NetDataIndicatio
     uint32_t r;
     DeviceState *state;
 
-    if (!device && indication->srcAddrMode == NET_ADDR_MODE_IEEE)
+    if (!device && indication->srcAddrMode == ZIGBEE_ADDR_MODE_IEEE)
         device = deviceHeard(devices, indication->srcAddress, indication->srcExtAddress);
 
     *deviceOut = device;
@@ -934,7 +934,7 @@ static ZclCodecTaken deviceOnIndication(Devices *devices, const NetDataIndicatio
     return taken;
 }
 
-ZclCodecTaken Device_OnIndication(Devices *devices, const NetDataIndication *indication, uint32_t nowMs)
+ZclCodecTaken Device_OnIndication(Devices *devices, const ZigbeeApsDataIndication *indication, uint32_t nowMs)
 {
     ModelDevice *device = 0;
     ZclCodecTaken taken = deviceOnIndication(devices, indication, nowMs, &device);
@@ -943,7 +943,7 @@ ZclCodecTaken Device_OnIndication(Devices *devices, const NetDataIndication *ind
     return taken;
 }
 
-static void deviceOnPolled(Devices *devices, const NetPolled *polled, uint32_t nowMs)
+static void deviceOnPolled(Devices *devices, const ZigbeePolled *polled, uint32_t nowMs)
 {
     Model *model = devices->model;
     ModelDevice *device = Model_ByAddress(model, polled->networkAddress);
@@ -975,13 +975,13 @@ static void deviceOnPolled(Devices *devices, const NetPolled *polled, uint32_t n
     DeviceRead_Heard(devices, device, 1, nowMs);
 }
 
-void Device_OnPolled(Devices *devices, const NetPolled *polled, uint32_t nowMs)
+void Device_OnPolled(Devices *devices, const ZigbeePolled *polled, uint32_t nowMs)
 {
     deviceOnPolled(devices, polled, nowMs);
     Device_SyncAll(devices);
 }
 
-static void deviceOnConfirm(Devices *devices, const NetDataConfirm *confirm, uint32_t nowMs)
+static void deviceOnConfirm(Devices *devices, const ZigbeeApsDataConfirm *confirm, uint32_t nowMs)
 {
     Model *model = devices->model;
     DeviceTagParts tag;
@@ -1010,17 +1010,17 @@ static void deviceOnConfirm(Devices *devices, const NetDataConfirm *confirm, uin
     device = &model->devices[tag.slot - 1];
 
     /* sent, well or not; one the network never sent is no frame of it */
-    if (confirm->status == NET_CONFIRM_SUCCESS)
+    if (confirm->status == ZIGBEE_CONFIRM_SUCCESS)
         device->framesOut++;
-    else if (confirm->status == NET_CONFIRM_FAILED || confirm->status == NET_CONFIRM_TIMEOUT)
+    else if (confirm->status == ZIGBEE_CONFIRM_FAILED || confirm->status == ZIGBEE_CONFIRM_TIMEOUT)
     {
         device->framesOut++;
         device->framesFailed++;
     }
 
-    if (confirm->status == NET_CONFIRM_SUCCESS)
+    if (confirm->status == ZIGBEE_CONFIRM_SUCCESS)
         Device_StateOf(devices, device)->confirmsFailed = 0;
-    else if (confirm->status == NET_CONFIRM_FAILED || confirm->status == NET_CONFIRM_TIMEOUT)
+    else if (confirm->status == ZIGBEE_CONFIRM_FAILED || confirm->status == ZIGBEE_CONFIRM_TIMEOUT)
         Device_StateOf(devices, device)->confirmsFailed++;
 
     if (Device_StateOf(devices, device)->confirmsFailed > DEVICE_UNREACHABLE_AFTER && !device->isUnreachable)
@@ -1062,21 +1062,21 @@ static void deviceOnConfirm(Devices *devices, const NetDataConfirm *confirm, uin
 
     event.type = INTERVIEW_EV_NOT_SENT;
 
-    if (confirm->status == NET_CONFIRM_SUCCESS)
+    if (confirm->status == ZIGBEE_CONFIRM_SUCCESS)
         event.type = INTERVIEW_EV_CONFIRMED;
-    else if (confirm->status == NET_CONFIRM_NO_SPACE)
+    else if (confirm->status == ZIGBEE_CONFIRM_NO_SPACE)
         event.type = INTERVIEW_EV_BUSY;
 
     DeviceInterview_Handle(devices, device, &event);
 }
 
-void Device_OnConfirm(Devices *devices, const NetDataConfirm *confirm, uint32_t nowMs)
+void Device_OnConfirm(Devices *devices, const ZigbeeApsDataConfirm *confirm, uint32_t nowMs)
 {
     deviceOnConfirm(devices, confirm, nowMs);
     Device_SyncAll(devices);
 }
 
-static void deviceOnLeft(Devices *devices, const NetLeft *left, uint32_t nowMs)
+static void deviceOnLeft(Devices *devices, const ZigbeeLeft *left, uint32_t nowMs)
 {
     Model *model = devices->model;
     ModelDevice *device = Model_ByIeee(model, left->ieee);
@@ -1097,7 +1097,7 @@ static void deviceOnLeft(Devices *devices, const NetLeft *left, uint32_t nowMs)
     DeviceInterview_StartWaiting(devices, nowMs);
 }
 
-void Device_OnLeft(Devices *devices, const NetLeft *left, uint32_t nowMs)
+void Device_OnLeft(Devices *devices, const ZigbeeLeft *left, uint32_t nowMs)
 {
     deviceOnLeft(devices, left, nowMs);
     Device_SyncAll(devices);
@@ -1107,7 +1107,7 @@ DcStatus Device_Delete(Devices *devices, uint64_t ieee, uint32_t nowMs)
 {
     Model *model = devices->model;
     ModelDevice *device = Model_ByIeee(model, ieee);
-    NetDataRequest request;
+    ZigbeeApsDataRequest request;
 
     if (!device)
         return DC_ERR_NOT_FOUND;
@@ -1115,12 +1115,12 @@ DcStatus Device_Delete(Devices *devices, uint64_t ieee, uint32_t nowMs)
     /* asked to leave, once: a sleeper's waits at its parent for its next poll */
     Dc_memset(&request, 0, sizeof(request));
     request.tag = DeviceTag_Answer(Model_IndexOf(model, device));
-    request.dstAddrMode = NET_ADDR_MODE_NWK;
+    request.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
     request.profileId = ZDP_PROFILE;
     request.clusterId = ZDP_MGMT_LEAVE_REQ;
-    request.txOptions = NET_TX_OPTION_ACK;
-    request.asduLength = (uint16_t)ZdpCodec_MgmtLeaveReq(Device_NextSequence(devices), ieee, request.asdu, NET_ASDU_MAX);
+    request.txOptions = ZIGBEE_TX_OPTION_ACK;
+    request.asduLength = (uint16_t)ZdpCodec_MgmtLeaveReq(Device_NextSequence(devices), ieee, request.asdu, ZIGBEE_ASDU_MAX);
 
     if (Device_Send(devices, &request) != DC_OK)
         model->stats.requestsRefused++;
@@ -1139,23 +1139,23 @@ DcStatus Device_Delete(Devices *devices, uint64_t ieee, uint32_t nowMs)
     return DC_OK;
 }
 
-static void deviceOnAddress(Devices *devices, const NetAddressChange *address)
+static void deviceOnAddress(Devices *devices, const ZigbeeAddressChange *address)
 {
     Model *model = devices->model;
     ModelDevice *device = Model_ByIeee(model, address->ieee);
 
     /* a node the network learnt is known, whether or not the table holds it */
-    if (!device && address->reason != NET_ADDRESS_CONFLICT)
+    if (!device && address->reason != ZIGBEE_ADDRESS_CONFLICT)
         Device_Learn(devices, address->ieee);
 
-    if (!device || address->reason == NET_ADDRESS_CONFLICT || device->networkAddress == address->networkAddress)
+    if (!device || address->reason == ZIGBEE_ADDRESS_CONFLICT || device->networkAddress == address->networkAddress)
         return;
 
     device->networkAddress = address->networkAddress;
     Model_Tell(model, MODEL_EVENT_ADDRESS, device, device->ieee);
 }
 
-void Device_OnAddress(Devices *devices, const NetAddressChange *address)
+void Device_OnAddress(Devices *devices, const ZigbeeAddressChange *address)
 {
     deviceOnAddress(devices, address);
     Device_SyncAll(devices);
@@ -1300,7 +1300,7 @@ void Device_RestoreNodes(Devices *devices, const uint64_t *ieees, uint32_t count
 
 int Device_IsNetworkUp(const Devices *devices)
 {
-    return devices->network.state == NET_STATE_UP;
+    return devices->network.state == ZIGBEE_STATE_UP;
 }
 
 void Device_KnowAllNodes(Devices *devices)

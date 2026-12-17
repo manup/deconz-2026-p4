@@ -18,7 +18,7 @@ what act/ does perhaps find a better name to it", "ext/ is also not descriptive"
 | --- | --- | --- |
 | `zcl`, `zdp` | ZCL frames, and ZDP frames, bytes both ways, peers | anything above, and each other |
 | `model` | **all the data, passive:** resources of every kind (a device, a sub-device, a group, a virtual sensor, the config) and their items, each item with its definition, read from the item files (name, type, access, range, values); setters, change events, a read-only view | the network, DDFs, scripts, REST |
-| `aps_scheduler` | every request to a device: pacing, at most so many out at once and to one device, a sleeper's held until it is awake, priority. `net` stays the transport; the budgets now spread over the model (`DEVICE_REQUESTS_OUT_MAX`, `DEVICE_INTERVIEWS_AT_ONCE`, `DEVICE_BINDINGS_AT_ONCE`) move here | behaviour |
+| `aps_scheduler` | every request to a device: pacing, at most so many out at once and to one device, a sleeper's held until it is awake, priority. `zigbee` stays the transport; the budgets now spread over the model (`DEVICE_REQUESTS_OUT_MAX`, `DEVICE_INTERVIEWS_AT_ONCE`, `DEVICE_BINDINGS_AT_ONCE`) move here | behaviour |
 | `aps_router` | every frame from a device given to the behaviours it concerns; a ZCL default response decided once all have had it | behaviour's state |
 | `api_path` | deCONZ v2's API paths: a path split as deCONZ v2 splits a request's, and what it names for a method, the one table a client's call and a rule's action are routed by | the model's data, behaviour |
 | behaviours, peers | `device` (interview, DDF match, bindings, reads, requests and commands, the DDF functions on frames), `zcl_server` (the coordinator answering devices: OTA, Time, Basic, IAS enrolment, Poll Control), later `group`, `alarm`, `gateway`, `rule`, `schedule` | each other: they meet in the model's events |
@@ -51,12 +51,17 @@ makes more sense to what happens in the code lets do this").
 (the owner, 2026-11-28: "from a architecture perspective these should be two seperate things").
 
 What reads and writes zll.db is named for it, `db`, not `keep` (the owner, 2026-12-16): the
-layer of the model's rows is `db`, `model_keep` became `model_db`, and net's `net_keeper`, which
-loads the network's state at the start and saves it while it runs, became `net_db_sync`; its rows
-stay `net_state_db`'s. `store` stays the thread and the SQL access.
+layer of the model's rows is `db`, `model_keep` became `model_db`, and zigbee's `net_keeper`, which
+loads the network's state at the start and saves it while it runs, became `zigbee_db_sync`; its rows
+stay `zigbee_state_db`'s. `store` stays the thread and the SQL access.
+
+The module of the Zigbee network is named for its protocol, `zigbee`, not `net` (the owner,
+2026-12-17), so that a Thread or Matter network can later sit beside it under its own name.
+Its APS data service keeps the specification's names: `ZigbeeApsDataRequest`,
+`ZIGBEE_M_APS_DATA_CONFIRM`, `ZIGBEE_M_DEVICE_ANNCE` and their kin.
 
 The core's load, restore and writes of zll.db are a pure module of the core, `core_db_sync`, called
-by the core actor as `net_db_sync` is by net's; moving `model_db` into the `db` layer stays step 6
+by the core actor as `zigbee_db_sync` is by zigbee's; moving `model_db` into the `db` layer stays step 6
 (the owner, 2026-12-16).
 
 scrypt is no TLS: OpenSSL's loading is `openssl` (`openssl.c`), the one pair of libssl and
@@ -73,7 +78,7 @@ IAS ACE Arm, Emergency, Fire and Panic commands are `core_keypad`, a module besi
 ## 2. Rules
 
 - **The audit holds the shape.** Layers of one rank (the behaviours) include none of
-  each other's headers; `model` sits below `net`, `js` and `ddf` in the audit's order,
+  each other's headers; `model` sits below `zigbee`, `js` and `ddf` in the audit's order,
   so it cannot see them.
 - **Data in the model, state of behaviour in the behaviour.** A device's identity (its
   address, descriptors, manufacturer, model, the DDF chosen) and `state/reachable` are
@@ -123,7 +128,7 @@ documents that cite paths, the figures in `docs/diagrams/`.
    pointers; `ModelEvent` loses its bind, stray and request members, which become
    `device`'s events. Done when `model.h` includes no machine. Cost: `ModelStats`
    splits, and with it what `/stats` shows (`stats_json.c`).
-5. **Generic resources and items** (under way, 2026-11-23: the item files built in and fixed, the definitions the model's, the DDF links and the reads' state the device layer's, p4's rules of what an item takes; `model` below `net`, `js` and `ddf` in the audit's order, the network's state the device layer's. the two rules the owner left open decided 2026-11-24. the time items, compact inside, written and stamped as their files say, 2026-11-24. the device's own resource, its sub-devices nested in it, its items those a matchexpr reads, 2026-11-24. Left: what `src/` still names by an item, each name's place in `item-definitions.md` §5, the device's rows `model_db` writes by name going with step 6; the read-only view, which the owner put after the web app's controls, 2026-11-24, choosing "Controls first", so that it is designed knowing what they read and write): the item definitions read from the item files, the
+5. **Generic resources and items** (under way, 2026-11-23: the item files built in and fixed, the definitions the model's, the DDF links and the reads' state the device layer's, p4's rules of what an item takes; `model` below `zigbee`, `js` and `ddf` in the audit's order, the network's state the device layer's. the two rules the owner left open decided 2026-11-24. the time items, compact inside, written and stamped as their files say, 2026-11-24. the device's own resource, its sub-devices nested in it, its items those a matchexpr reads, 2026-11-24. Left: what `src/` still names by an item, each name's place in `item-definitions.md` §5, the device's rows `model_db` writes by name going with step 6; the read-only view, which the owner put after the web app's controls, 2026-11-24, choosing "Controls first", so that it is designed knowing what they read and write): the item definitions read from the item files, the
    kinds, the read-only view; REST and the web app read through the view only. Done when
    `model` is below `ddf` in the audit's order and nothing in `src/` names an item but
    to find it. Its surveys, the rules and what is open: `item-definitions.md`.

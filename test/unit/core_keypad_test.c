@@ -40,7 +40,7 @@ static void testNoDeviceEvent(void *context, const DeviceEvent *event)
     (void)event;
 }
 
-static DcStatus testNoRequest(void *context, const NetDataRequest *request)
+static DcStatus testNoRequest(void *context, const ZigbeeApsDataRequest *request)
 {
     (void)context;
     (void)request;

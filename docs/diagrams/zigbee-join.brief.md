@@ -5,7 +5,7 @@ Point:     The stack lets the device in; its announcement comes up as a join, no
            device layer adds it and interviews it; a DDF matched starts the binding round, which
            reads the binding table, makes each binding it lacks, reads the reports back and
            configures those not as the DDF has them; from then on the device reports by itself.
-Boxes:     the device layer, net, phoscon_zbstack with the RCP, the device
+Boxes:     the device layer, zigbee, phoscon_zbstack with the RCP, the device
 Arrows:    the join and announcement up; the interview's four questions and answers; the binding
            round's four requests and answers, in the order bind_round.c sends them; the first report
 Highlight: the report, what the round is for

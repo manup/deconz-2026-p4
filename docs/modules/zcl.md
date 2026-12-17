@@ -4,7 +4,7 @@
 
 The zcl module turns Zigbee Cluster Library frames into fields, and fields back into frames. It keeps nothing and sends nothing: the device module and zcl_server build and read their frames through it, and do the sending themselves. It also decides the Default Response a frame received is due. The device profile's frames are [zdp](zdp.md)'s.
 
-![The zcl module in the middle: zcl_codec, highlighted, and zcl_spec beside it. Above them, the device module and zcl_server pass in what they want to send and the frames received. They get back the octets to send and what each frame holds. Only they exchange frames with net, to their right; the codec never reaches the network. Under the codec is base, the only module it builds on.](../images/zcl-overview.png)
+![The zcl module in the middle: zcl_codec, highlighted, and zcl_spec beside it. Above them, the device module and zcl_server pass in what they want to send and the frames received. They get back the octets to send and what each frame holds. Only they exchange frames with zigbee, to their right; the codec never reaches the network. Under the codec is base, the only module it builds on.](../images/zcl-overview.png)
 
 ## Parts
 

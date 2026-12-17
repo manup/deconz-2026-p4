@@ -66,7 +66,7 @@ For the page one call for the whole map is cheaper than one per device: either
 `GET /api/<key>/devices/neighbors`, or the snapshot of `/stats` carries the links (the page
 reads the snapshot already, with no key).
 
-**Frames.** The net actor sees every APS indication and confirm. An event each, lean:
+**Frames.** The zigbee actor sees every APS indication and confirm. An event each, lean:
 `{"e": "aps_ind"|"aps_req", "src", "dst", "cluster", "lqi", "t"}`, addresses as short
 hex, on a stream of its own (as the requests' is), never on deCONZ v2's. Delivery only while
 asked for, and at most so many a second, the rest counted, so a busy network does not flood
@@ -97,7 +97,7 @@ The owner, 2026-11-26:
   `{"aps": true}`, `{"aps": false}`), and that socket alone gets them from then on. The
   http actor passes a socket's text frames to its handler and keeps, per socket, which
   kinds of event it takes; a deCONZ v2 client, which asks for nothing, gets none of them.
-  The net actor makes no frame event while no socket asked.
+  The zigbee actor makes no frame event while no socket asked.
 - On the Mgmt_Lqi round: "Slow, always": one router a minute in the background.
 - On step 5 before step 6 (2026-11-26): "Don't do the docs for now, first we need a working
   implementation", and of later steps, the map is to show more of each device, its state
@@ -252,9 +252,9 @@ The owner, 2026-11-26, of the design below: "yes build it, we'll make a review l
   and the store keeps a reserve for deCONZ v2's events; otherwise it is dropped and counted,
   and the socket is never closed for it. So a burst of frames can't push out a `changed`
   event or drop the client that asked.
-- **The producer: the core actor, not the net actor.** It already sees every indication
+- **The producer: the core actor, not the zigbee actor.** It already sees every indication
   (rx, with its LQI) and every request the model sends with its confirm (tx). So no new
-  message from the net actor is needed. The cost: frames the stack answers itself (its own
+  message from the zigbee actor is needed. The cost: frames the stack answers itself (its own
   ZDO, NWK commands) are not shown. The core actor sends batches of frames to the rest
   actor at most every 100 ms and at most 20 frames a second, and counts the rest; the
   rest actor writes one event per frame.

@@ -62,7 +62,7 @@ void Core_SetClock(Core *core, const CoreClock *clock)
     Model_SetWallClock(&core->model, clock->wallMs);
 }
 
-void Core_OnIndication(Core *core, const NetDataIndication *indication)
+void Core_OnIndication(Core *core, const ZigbeeApsDataIndication *indication)
 {
     uint32_t nowMs = core->clock.monotonicMs;
     ZclCodecTaken taken = Device_OnIndication(&core->devices, indication, nowMs);
@@ -71,27 +71,27 @@ void Core_OnIndication(Core *core, const NetDataIndication *indication)
     ZclServer_OnIndication(&core->zclServer, indication, taken, nowMs);
 }
 
-void Core_OnConfirm(Core *core, const NetDataConfirm *confirm)
+void Core_OnConfirm(Core *core, const ZigbeeApsDataConfirm *confirm)
 {
     Device_OnConfirm(&core->devices, confirm, core->clock.monotonicMs);
 }
 
-void Core_OnJoined(Core *core, const NetJoined *joined)
+void Core_OnDeviceAnnce(Core *core, const ZigbeeDeviceAnnce *joined)
 {
-    Device_OnJoined(&core->devices, joined, core->clock.monotonicMs);
+    Device_OnDeviceAnnce(&core->devices, joined, core->clock.monotonicMs);
 }
 
-void Core_OnLeft(Core *core, const NetLeft *left)
+void Core_OnLeft(Core *core, const ZigbeeLeft *left)
 {
     Device_OnLeft(&core->devices, left, core->clock.monotonicMs);
 }
 
-void Core_OnAddress(Core *core, const NetAddressChange *address)
+void Core_OnAddress(Core *core, const ZigbeeAddressChange *address)
 {
     Device_OnAddress(&core->devices, address);
 }
 
-void Core_OnPolled(Core *core, const NetPolled *polled)
+void Core_OnPolled(Core *core, const ZigbeePolled *polled)
 {
     uint32_t nowMs = core->clock.monotonicMs;
 
@@ -101,7 +101,7 @@ void Core_OnPolled(Core *core, const NetPolled *polled)
         ZclServer_Enroll(&core->zclServer, Model_ByAddress(&core->model, polled->networkAddress), nowMs);
 }
 
-void Core_OnState(Core *core, const NetInfo *info)
+void Core_OnState(Core *core, const ZigbeeInfo *info)
 {
     Device_OnState(&core->devices, info, core->clock.monotonicMs);
 
@@ -109,7 +109,7 @@ void Core_OnState(Core *core, const NetInfo *info)
         CoreDaylight_Make(&core->model);
 }
 
-void Core_OnJoining(Core *core, const NetJoining *joining)
+void Core_OnPermitJoining(Core *core, const ZigbeePermitJoining *joining)
 {
     DcWindow_Open(&core->joining, joining->seconds, core->clock.monotonicMs);
 }

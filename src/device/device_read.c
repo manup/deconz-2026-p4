@@ -43,9 +43,9 @@ static void deviceReadSend(Devices *devices, ModelDevice *device, const ItemRead
     const ModelResource *resource = deviceResourceOfItem(devices, device, action->item);
     const DdfFunction *itemFn = &devices->items[action->item].ddf->read;
     const DdfFunction *fn = Device_FrameFunction(devices, itemFn, 0);
-    uint8_t payload[NET_ASDU_MAX];
+    uint8_t payload[ZIGBEE_ASDU_MAX];
     DcStatus status;
-    NetDataRequest request;
+    ZigbeeApsDataRequest request;
     ItemReadEvent busy;
     uint32_t length = 0;
     uint16_t mf = 0;
@@ -57,7 +57,7 @@ static void deviceReadSend(Devices *devices, ModelDevice *device, const ItemRead
         fn = itemFn;
 
     request.tag = DeviceTag_Make(Model_IndexOf(model, device), DEVICE_TAG_READ, action->step);
-    request.dstAddrMode = NET_ADDR_MODE_NWK;
+    request.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
     request.dstEndpoint = DDF_EP_AUTO;
     request.srcEndpoint = MODEL_ENDPOINT;
@@ -91,12 +91,12 @@ static void deviceReadSend(Devices *devices, ModelDevice *device, const ItemRead
         if (status == DC_OK)
             request.asduLength = (uint16_t)ZclCodec_Command(Device_CommandControl(fn), mf, state->readSequence,
                                                             (uint8_t)fn->cmd, payload, length, request.asdu,
-                                                            NET_ASDU_MAX);
+                                                            ZIGBEE_ASDU_MAX);
     }
     else
     {
         request.asduLength = (uint16_t)ZclCodec_ReadItem(state->readSequence, mf, fn->at, fn->atCount, request.asdu,
-                                                         NET_ASDU_MAX);
+                                                         ZIGBEE_ASDU_MAX);
     }
 
     /* an endpoint still not known is no read */
@@ -196,7 +196,7 @@ static int deviceReadVisit(Devices *devices, ModelDevice *device, uint32_t nowMs
     return ItemRead_IsRunning(&state->read);
 }
 
-void DeviceRead_Answer(Devices *devices, ModelDevice *device, const NetDataIndication *indication, uint32_t nowMs)
+void DeviceRead_Answer(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, uint32_t nowMs)
 {
     DeviceState *state = Device_StateOf(devices, device);
     const ItemReadEntry *entry = &state->read.queue[state->read.head];
@@ -248,7 +248,7 @@ void DeviceRead_Answer(Devices *devices, ModelDevice *device, const NetDataIndic
     DeviceRead_Handle(devices, device, &event);
 }
 
-void DeviceRead_Confirm(Devices *devices, ModelDevice *device, const NetDataConfirm *confirm, uint32_t nowMs)
+void DeviceRead_Confirm(Devices *devices, ModelDevice *device, const ZigbeeApsDataConfirm *confirm, uint32_t nowMs)
 {
     DeviceState *state = Device_StateOf(devices, device);
     ItemReadEvent event;
@@ -262,9 +262,9 @@ void DeviceRead_Confirm(Devices *devices, ModelDevice *device, const NetDataConf
 
     event.type = ITEM_READ_EV_NOT_SENT;
 
-    if (confirm->status == NET_CONFIRM_SUCCESS)
+    if (confirm->status == ZIGBEE_CONFIRM_SUCCESS)
         event.type = ITEM_READ_EV_CONFIRMED;
-    else if (confirm->status == NET_CONFIRM_NO_SPACE)
+    else if (confirm->status == ZIGBEE_CONFIRM_NO_SPACE)
         event.type = ITEM_READ_EV_BUSY;
 
     DeviceRead_Handle(devices, device, &event);

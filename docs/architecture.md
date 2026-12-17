@@ -44,7 +44,7 @@ Each module is a library that links only the modules below it.
 
 **model** is the data about the devices, and what of it is saved in zll.db. It is plain data. It reports what changed and sends nothing itself.
 
-**net** runs one Zigbee network. It owns the Zigbee stack and the radio and knows nothing about devices. It saves the network's state in zll.db, so the network comes back after a restart. At every start of a kept network it moves its frame counter on past what the last run may have sent unsaved.
+**zigbee** runs one Zigbee network. It owns the Zigbee stack and the radio and knows nothing about devices. It saves the network's state in zll.db, so the network comes back after a restart. At every start of a kept network it moves its frame counter on past what the last run may have sent unsaved.
 
 **zcl** and **zdp** turn frames into fields and back. zcl handles the Cluster Library's frames, which read, write and report a device's attributes and carry its commands. zdp handles the device profile's frames, which describe a device and bind it. Both keep nothing and send nothing.
 
@@ -66,10 +66,10 @@ The radio is a ConBee I, II or III on USB, or a RaspBee on a UART.
 
 ## Seams
 
-- **net_msg.h**, core and net0: data requests and permit-join go down; network state, how long joining stays open, confirms, incoming frames, joins and leaves come up. No Zigbee stack type crosses.
+- **zigbee_msg.h**, core and zigbee0: data requests and permit-join go down; network state, how long joining stays open, confirms, incoming frames, joins and leaves come up. No Zigbee stack type crosses.
 - **http_msg.h**, http and the handlers rest, stats and discovery: requests go to the handler and answers come back; WebSocket events go from the handler to http.
 - **discovery_msg.h**, discovery and rest: discovery asks for the gateway's identity, and rest tells it.
-- **store.h**, core, net0 and rest to store: work on the database goes in, and the answer comes back once it is saved.
+- **store.h**, core, zigbee0 and rest to store: work on the database goes in, and the answer comes back once it is saved.
 - **lifecycle.h**, the supervisor and every actor: start and stop go down; started, failed or stopped come back.
 - **timer.h**, the timer to any actor: a timeout arrives as a message.
 - **core_actor.h**, rest and stats to core: plain function calls on the core thread, the one seam that is not a message.
@@ -78,19 +78,19 @@ The radio is a ConBee I, II or III on USB, or a RaspBee on a UART.
 
 A REST command shows how the threads work together, from the client to the device and back.
 
-![A sequence across five lifelines, from the REST client through http, the core thread and net to the device. In the part marked now, the command goes in and its id comes straight back. In the part marked later, the frame goes out to the device, the device reports its new state, and the outcome reaches the client on a WebSocket. The client's two answers are highlighted: the id at once, the outcome later.](images/dataflow.png)
+![A sequence across five lifelines, from the REST client through http, the core thread and zigbee to the device. In the part marked now, the command goes in and its id comes straight back. In the part marked later, the frame goes out to the device, the device reports its new state, and the outcome reaches the client on a WebSocket. The client's two answers are highlighted: the id at once, the outcome later.](images/dataflow.png)
 
 A command is answered as soon as the model has taken it. Whether it reached the device is known only when the device reports its new state, and the client learns that on a WebSocket.
 
 ## Principles
 
-- **The logic stays pure.** net, model and device know no threads, messages or clocks. The actors call them and pass in the time. Keep it that way, or the tests can no longer drive them by hand.
+- **The logic stays pure.** zigbee, model and device know no threads, messages or clocks. The actors call them and pass in the time. Keep it that way, or the tests can no longer drive them by hand.
 - **No heap.** Everything lives in static storage and arenas. Even SQLite and the actor service draw from fixed memory set aside at start.
 - **Stay compatible with deCONZ v2.** zll.db uses deCONZ v2's own tables, extended but never migrated, so the same file works with both programs. The REST API writes JSON exactly as deCONZ v2 does, so existing clients keep working.
 
 The first principle is what lets a unit suite drive the core. `unit.core` makes the same calls on a `Core` as the core actor, with its own time and its own sink.
 
-![Two columns side by side. In the process, on the core thread: the core actor, with a message from its queue, calls Core_OnIndication and Core_Turn on the Core, the model, the device layer and the behaviours, highlighted, after Core_SetClock with both clocks read once per message from Pl_MonotonicMs; what the Core sends goes through the CoreSink out as messages, a NET_M_DATA_REQUEST to network 0. In a unit suite, with no thread at all: the test, with a frame it made up, makes the same calls with its own time, moved on by hand, and its own sink keeps what was asked, to check. The point: the Core cannot tell an actor from a test.](images/arch-pure.png)
+![Two columns side by side. In the process, on the core thread: the core actor, with a message from its queue, calls Core_OnIndication and Core_Turn on the Core, the model, the device layer and the behaviours, highlighted, after Core_SetClock with both clocks read once per message from Pl_MonotonicMs; what the Core sends goes through the CoreSink out as messages, a ZIGBEE_M_APS_DATA_REQUEST to network 0. In a unit suite, with no thread at all: the test, with a frame it made up, makes the same calls with its own time, moved on by hand, and its own sink keeps what was asked, to check. The point: the Core cannot tell an actor from a test.](images/arch-pure.png)
 
 ## Related docs
 

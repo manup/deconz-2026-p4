@@ -22,7 +22,7 @@
 #include "model.h"
 #include "dc_time.h"
 #include "ddf_quirks.h"
-#include "net_types.h"
+#include "zigbee_types.h"
 #include "zcl_codec.h"
 
 #define ZCL_SERVER_ENDPOINT MODEL_ENDPOINT
@@ -69,7 +69,7 @@ typedef struct ZclServerSink
 {
     /* DC_OK when the request went to the network, an answer to device, counted in the
        device layer's budget; its tag the sink's */
-    DcStatus (*send)(void *context, const ModelDevice *device, NetDataRequest *request);
+    DcStatus (*send)(void *context, const ModelDevice *device, ZigbeeApsDataRequest *request);
     uint8_t (*nextSequence)(void *context);  /* a frame of zcl_server's own: the device layer's counter */
     void (*event)(void *context, const ZclServerEvent *event);
     uint64_t (*wallMs)(void *context);      /* the wall clock, 0 when none: Pl_WallClockMs */
@@ -136,7 +136,7 @@ void ZclServer_SetIdentity(ZclServer *server, DcStr modelId, DcStr swBuild);
 /* The coordinator's endpoint: HA, a configuration tool; the server of Basic, On/Off, Time,
    OTA Upgrade and IAS ACE, the client of Power Configuration, Poll Control, IAS Zone and
    IAS WD. */
-void ZclServer_Endpoint(NetEndpoint *out);
+void ZclServer_Endpoint(ZigbeeEndpoint *out);
 
 /* 1 when the coordinator's endpoint is the server of cluster. */
 int ZclServer_IsServer(uint16_t cluster);
@@ -154,7 +154,7 @@ int ZclServer_IsServer(uint16_t cluster);
    - IAS Zone, as the zone's CIE, its client: a Zone Enroll Request answered, a Zone
      Status Change Notification taken; and the zone's enrolment moved on;
    - Poll Control, its client: a Check-in answered, no fast poll. */
-void ZclServer_OnIndication(ZclServer *server, const NetDataIndication *indication, ZclCodecTaken taken,
+void ZclServer_OnIndication(ZclServer *server, const ZigbeeApsDataIndication *indication, ZclCodecTaken taken,
                             uint32_t nowMs);
 
 /* What zcl_server holds of the device of index forgotten: one deleted. */

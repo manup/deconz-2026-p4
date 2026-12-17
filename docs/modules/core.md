@@ -136,7 +136,7 @@ cd build && ctest -R 'integration.core_actor|unit.core'
 
 - [model](model.md): the data the core actor saves and logs.
 - [device](device.md): the behaviour it drives.
-- [net](net.md): network 0, the other side of its messages.
+- [zigbee](zigbee.md): network 0, the other side of its messages.
 - [runtime](runtime.md): queues, the timer actor and starting and stopping.
 - [rest](rest.md): the REST actor, which calls into it on the same thread.
 - [webapp](webapp.md): the stats actor, which reads the model for the web app.

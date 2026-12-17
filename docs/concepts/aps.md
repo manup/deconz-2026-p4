@@ -8,7 +8,7 @@ Every frame p4 sends to a device goes out as an APS data request, and every requ
 
 The figure shows every place a request can wait, from the sender that makes it down to the radio.
 
-![Layers from top to bottom. A band for the core thread holds the device layer's five senders in a row, each with its own limit: interviews and binding rounds run for a few devices at once, no visit of item reads starts and no REST request sends while a few requests are out, and the OTA answer is never held back. A note says each sender but the OTA answer waits on one request for a device at a time. All five lead down into the one send, which hands each request to the network thread and counts it until its confirm. In a band for the network thread, net's request table is highlighted: it holds a fixed number of requests from every device, confirms each within a deadline of being taken, and answers "no room" at once when full. Inside it a request is queued until the network is up and the stack has room, then sent until the stack's confirm. Below, outside p4, phoscon_zbstack takes a request when it has room and sends it through the RCP. On the right, the confirm climbs back up: from the stack to the table by net's tag, and from the table to the one send by the sender's own tag.](../images/aps-limits.png)
+![Layers from top to bottom. A band for the core thread holds the device layer's five senders in a row, each with its own limit: interviews and binding rounds run for a few devices at once, no visit of item reads starts and no REST request sends while a few requests are out, and the OTA answer is never held back. A note says each sender but the OTA answer waits on one request for a device at a time. All five lead down into the one send, which hands each request to the network thread and counts it until its confirm. In a band for the network thread, zigbee's request table is highlighted: it holds a fixed number of requests from every device, confirms each within a deadline of being taken, and answers "no room" at once when full. Inside it a request is queued until the network is up and the stack has room, then sent until the stack's confirm. Below, outside p4, phoscon_zbstack takes a request when it has room and sends it through the RCP. On the right, the confirm climbs back up: from the stack to the table by zigbee's tag, and from the table to the one send by the sender's own tag.](../images/aps-limits.png)
 
 Each sender limits itself. The network's request table is the only limit they share, and every device's requests go into it.
 
@@ -22,11 +22,11 @@ The table doesn't know about devices, so below the device layer nothing stops on
 
 Interviews, binding rounds, attribute writes and OTA answers ask the device for an APS acknowledgement. Item reads and command frames don't, so for them a good confirm means only that the frame left.
 
-![A sequence in two parts across four lifelines: a sender on the core thread, net, the stack with the RCP, and the device. Acknowledged, as for interviews, binding rounds, writes and OTA answers: the request goes to net, net hands it to the stack under its own tag, the frame reaches the device, the device's APS ack comes back, the stack reports delivered, and the sender's confirm of success, highlighted, means the device has the frame; an answer, if one is due, comes up like any other frame. Not acknowledged, as for item reads and commands: the stack reports the frame sent, the confirm of success means only that it left, and the device's answer, highlighted, is the only sign it arrived.](../images/aps-ack.png)
+![A sequence in two parts across four lifelines: a sender on the core thread, zigbee, the stack with the RCP, and the device. Acknowledged, as for interviews, binding rounds, writes and OTA answers: the request goes to zigbee, zigbee hands it to the stack under its own tag, the frame reaches the device, the device's APS ack comes back, the stack reports delivered, and the sender's confirm of success, highlighted, means the device has the frame; an answer, if one is due, comes up like any other frame. Not acknowledged, as for item reads and commands: the stack reports the frame sent, the confirm of success means only that it left, and the device's answer, highlighted, is the only sign it arrived.](../images/aps-ack.png)
 
-**The tag** is a number the sender puts on its request, and the confirm carries it back. It names the device, the sender and the sender's current step. So a confirm reaches the right sender, and one from an earlier step is ignored. The [device module](../modules/device.md#one-step-of-a-machine) draws its fields. net never reads the sender's tag. It gives the stack a tag of its own, and hands the sender's tag back with the confirm.
+**The tag** is a number the sender puts on its request, and the confirm carries it back. It names the device, the sender and the sender's current step. So a confirm reaches the right sender, and one from an earlier step is ignored. The [device module](../modules/device.md#one-step-of-a-machine) draws its fields. zigbee never reads the sender's tag. It gives the stack a tag of its own, and hands the sender's tag back with the confirm.
 
-**The confirm** ends the request. It comes back once for every request, even one that never left. net confirms at once a request it can't take. Its table confirms one it flushes or that runs out of time. Otherwise the stack's outcome does. The confirm's status says which happened.
+**The confirm** ends the request. It comes back once for every request, even one that never left. zigbee confirms at once a request it can't take. Its table confirms one it flushes or that runs out of time. Otherwise the stack's outcome does. The confirm's status says which happened.
 
 **The answer** is the device's own frame, such as a read response. It comes up like any other frame, and the waiting sender picks it out. It can arrive before the confirm, and then counts all the same.
 
@@ -69,13 +69,13 @@ Two failures between the threads end differently from the rest:
 - Give every request a deadline of your own, and ignore a confirm or an answer from an earlier step.
 - Send to a sleeping device only right after it was heard.
 - Give a sender that runs for many devices its own limit, because the network's table is shared by all of them.
-- Retry in the sender, never in net, and back off from a device that doesn't answer.
+- Retry in the sender, never in zigbee, and back off from a device that doesn't answer.
 
 ## Related docs
 
 - [Architecture](../architecture.md): the threads, the actors and the layers a request passes.
 - [Zigbee frames](../flows/zigbee.md): one frame through the layers, in and out, and how answers find their sender.
-- [net](../modules/net.md): the request table and the confirm's statuses.
+- [zigbee](../modules/zigbee.md): the request table and the confirm's statuses.
 - [device](../modules/device.md): the senders, their retries and back-off.
 - [core](../modules/core.md): the crossing to the network thread and the timer that wakes the senders.
 - [model](../modules/model.md): the devices' table, where a device is marked unreachable.

@@ -8,4 +8,4 @@ Boxes:     the core actor, its clock, its messages out; the test, its own time, 
            Core on both sides
 Arrows:    the calls and the time in; the sink out
 Highlight: the same Core
-Left out:  net's own pure core, group, rule and schedule, the fakes the suites use
+Left out:  zigbee's own pure core, group, rule and schedule, the fakes the suites use

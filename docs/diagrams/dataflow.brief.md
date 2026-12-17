@@ -1,7 +1,7 @@
 Question:  What happens to a REST command, from the POST to the device and back?
 Point:     The POST is answered as soon as the model has opened the request; whether the
            device got there arrives later, on a WebSocket, once the device's own report says so.
-Boxes:     the REST client, http (io thread), rest and the core actor with the model (core thread), net (net0
+Boxes:     the REST client, http (io thread), rest and the core actor with the model (core thread), zigbee (zigbee0
            thread), the device beyond the RCP
 Arrows:    the request in to the model and its id straight back; the frame out to the device
            and its confirm; the device's report up to the model; the handled event out

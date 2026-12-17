@@ -167,7 +167,7 @@ needs, and is entered in `status.md` §3.
 - **Measured against deCONZ v2**: the compat recordings of `http-plan.md` §7 step 7 need
   deCONZ v2 on the stick, a switch-over the owner schedules; and Home Assistant's
   deCONZ integration run against p4 on the bench (`homeassistant-plan.md` step 1).
-- **Robustness**: the `integration.net_actor` failure not reproduced; fuzz corpora kept
+- **Robustness**: the `integration.zigbee_actor` failure not reproduced; fuzz corpora kept
   and a libFuzzer run on Linux; the queues polled where they could wait (R1).
 - **CI**: the tree has no remote yet, and its one workflow publishes the site. Nothing builds
   the tree and runs the suites and audits in the plain, `address` and `thread` builds on a
@@ -179,7 +179,7 @@ needs, and is entered in `status.md` §3.
   the Pi, the documentation site published (`docs-plan.md`), and a page of where p4
   differs from deCONZ v2 for a user coming from it.
 - **The bench in the tracked tree**: a host's name (`status.md`, `architecture.md`), a
-  stick's serial (`unit.net_rcp`) and the bench's PAN (`unit.net_state_db`, `unit.rest_config`,
+  stick's serial (`unit.zigbee_rcp`) and the bench's PAN (`unit.zigbee_state_db`, `unit.rest_config`,
   `unit.stats_json`, `unit.zdp_codec`, the web app's preview), kept or made generic as §6
   question 6 decides.
 

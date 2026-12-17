@@ -14,7 +14,7 @@
 #include "dc_deadline.h"
 #include "dc_mem.h"
 #include "lifecycle.h"
-#include "net_msg.h"
+#include "zigbee_msg.h"
 #include "pl.h"
 #include "rt.h"
 #include "rt_ids.h"
@@ -50,16 +50,16 @@ typedef struct CoreActor
 
 static CoreActor s_coreActor;
 
-static DcStatus coreActorApsDataRequest(void *context, const NetDataRequest *request)
+static DcStatus coreActorApsDataRequest(void *context, const ZigbeeApsDataRequest *request)
 {
-    struct am_message *msg = Rt_NewMessage(RT_ACTOR_CORE, RT_ACTOR_NET0, NET_M_DATA_REQUEST);
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_CORE, RT_ACTOR_ZIGBEE0, ZIGBEE_M_APS_DATA_REQUEST);
 
     (void)context;
 
     if (!msg)
         return DC_ERR_NO_SPACE;
 
-    NetMsg_PutDataRequest(msg, request);
+    ZigbeeMsg_PutApsDataRequest(msg, request);
 
     if (Rt_Send(msg) != DC_OK)
         return DC_ERR_NO_SPACE;
@@ -72,8 +72,8 @@ static DcStatus coreActorApsDataRequest(void *context, const NetDataRequest *req
 
 static DcStatus coreActorPermitJoin(void *context, uint8_t seconds)
 {
-    struct am_message *msg = Rt_NewMessage(RT_ACTOR_CORE, RT_ACTOR_NET0, NET_M_PERMIT_JOIN);
-    NetPermitJoin permit;
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_CORE, RT_ACTOR_ZIGBEE0, ZIGBEE_M_PERMIT_JOIN);
+    ZigbeePermitJoin permit;
 
     (void)context;
 
@@ -82,7 +82,7 @@ static DcStatus coreActorPermitJoin(void *context, uint8_t seconds)
 
     Dc_memset(&permit, 0, sizeof(permit));
     permit.seconds = seconds;
-    NetMsg_PutPermitJoin(msg, &permit);
+    ZigbeeMsg_PutPermitJoin(msg, &permit);
 
     if (Rt_Send(msg) != DC_OK)
         return DC_ERR_NO_SPACE;
@@ -93,15 +93,15 @@ static DcStatus coreActorPermitJoin(void *context, uint8_t seconds)
 
 static DcStatus coreActorSendForgetLinkKey(uint64_t ieee)
 {
-    struct am_message *msg = Rt_NewMessage(RT_ACTOR_CORE, RT_ACTOR_NET0, NET_M_FORGET);
-    NetForget forget;
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_CORE, RT_ACTOR_ZIGBEE0, ZIGBEE_M_FORGET_LINK_KEY);
+    ZigbeeForgetLinkKey forget;
 
     if (!msg)
         return DC_ERR_NO_SPACE;
 
     Dc_memset(&forget, 0, sizeof(forget));
     forget.ieee = ieee;
-    NetMsg_PutForget(msg, &forget);
+    ZigbeeMsg_PutForgetLinkKey(msg, &forget);
     return Rt_Send(msg);
 }
 
@@ -418,8 +418,8 @@ static int coreActorOnTimer(struct am_message *msg)
 
 static DcStatus coreActorOnIndication(struct am_message *msg)
 {
-    NetDataIndication indication;
-    DcStatus status = NetMsg_GetDataIndication(msg, &indication);
+    ZigbeeApsDataIndication indication;
+    DcStatus status = ZigbeeMsg_GetApsDataIndication(msg, &indication);
 
     if (status != DC_OK)
         return status;
@@ -433,8 +433,8 @@ static DcStatus coreActorOnIndication(struct am_message *msg)
 
 static DcStatus coreActorOnConfirm(struct am_message *msg)
 {
-    NetDataConfirm confirm;
-    DcStatus status = NetMsg_GetDataConfirm(msg, &confirm);
+    ZigbeeApsDataConfirm confirm;
+    DcStatus status = ZigbeeMsg_GetApsDataConfirm(msg, &confirm);
 
     if (status != DC_OK)
         return status;
@@ -449,8 +449,8 @@ static DcStatus coreActorOnConfirm(struct am_message *msg)
 static DcStatus coreActorOnState(struct am_message *msg)
 {
     uint64_t coordinator = s_coreActor.core.model.coordinator;
-    NetInfo info;
-    DcStatus status = NetMsg_GetState(msg, &info);
+    ZigbeeInfo info;
+    DcStatus status = ZigbeeMsg_GetState(msg, &info);
 
     if (status != DC_OK)
         return status;
@@ -463,21 +463,21 @@ static DcStatus coreActorOnState(struct am_message *msg)
     return DC_OK;
 }
 
-static DcStatus coreActorOnJoined(struct am_message *msg)
+static DcStatus coreActorOnDeviceAnnce(struct am_message *msg)
 {
-    NetJoined joined;
-    DcStatus status = NetMsg_GetJoined(msg, &joined);
+    ZigbeeDeviceAnnce joined;
+    DcStatus status = ZigbeeMsg_GetDeviceAnnce(msg, &joined);
 
     if (status == DC_OK)
-        Core_OnJoined(&s_coreActor.core, &joined);
+        Core_OnDeviceAnnce(&s_coreActor.core, &joined);
 
     return status;
 }
 
 static DcStatus coreActorOnLeft(struct am_message *msg)
 {
-    NetLeft left;
-    DcStatus status = NetMsg_GetLeft(msg, &left);
+    ZigbeeLeft left;
+    DcStatus status = ZigbeeMsg_GetLeft(msg, &left);
 
     if (status == DC_OK)
         Core_OnLeft(&s_coreActor.core, &left);
@@ -487,8 +487,8 @@ static DcStatus coreActorOnLeft(struct am_message *msg)
 
 static DcStatus coreActorOnAddress(struct am_message *msg)
 {
-    NetAddressChange address;
-    DcStatus status = NetMsg_GetAddress(msg, &address);
+    ZigbeeAddressChange address;
+    DcStatus status = ZigbeeMsg_GetAddress(msg, &address);
 
     if (status == DC_OK)
         Core_OnAddress(&s_coreActor.core, &address);
@@ -498,8 +498,8 @@ static DcStatus coreActorOnAddress(struct am_message *msg)
 
 static DcStatus coreActorOnPolled(struct am_message *msg)
 {
-    NetPolled polled;
-    DcStatus status = NetMsg_GetPolled(msg, &polled);
+    ZigbeePolled polled;
+    DcStatus status = ZigbeeMsg_GetPolled(msg, &polled);
 
     if (status == DC_OK)
         Core_OnPolled(&s_coreActor.core, &polled);
@@ -507,13 +507,13 @@ static DcStatus coreActorOnPolled(struct am_message *msg)
     return status;
 }
 
-static DcStatus coreActorOnJoining(struct am_message *msg)
+static DcStatus coreActorOnPermitJoining(struct am_message *msg)
 {
-    NetJoining joining;
-    DcStatus status = NetMsg_GetJoining(msg, &joining);
+    ZigbeePermitJoining joining;
+    DcStatus status = ZigbeeMsg_GetPermitJoining(msg, &joining);
 
     if (status == DC_OK)
-        Core_OnJoining(&s_coreActor.core, &joining);
+        Core_OnPermitJoining(&s_coreActor.core, &joining);
 
     return status;
 }
@@ -524,29 +524,29 @@ static int coreActorOnNetwork(struct am_message *msg)
 
     switch (msg->id)
     {
-    case NET_M_DATA_INDICATION:
+    case ZIGBEE_M_APS_DATA_INDICATION:
         status = coreActorOnIndication(msg);
         break;
-    case NET_M_DATA_CONFIRM:
+    case ZIGBEE_M_APS_DATA_CONFIRM:
         status = coreActorOnConfirm(msg);
         break;
-    case NET_M_STATE:
+    case ZIGBEE_M_STATE:
         status = coreActorOnState(msg);
         break;
-    case NET_M_JOINED:
-        status = coreActorOnJoined(msg);
+    case ZIGBEE_M_DEVICE_ANNCE:
+        status = coreActorOnDeviceAnnce(msg);
         break;
-    case NET_M_LEFT:
+    case ZIGBEE_M_LEFT:
         status = coreActorOnLeft(msg);
         break;
-    case NET_M_ADDRESS:
+    case ZIGBEE_M_ADDRESS:
         status = coreActorOnAddress(msg);
         break;
-    case NET_M_POLLED:
+    case ZIGBEE_M_POLLED:
         status = coreActorOnPolled(msg);
         break;
-    case NET_M_JOINING:
-        status = coreActorOnJoining(msg);
+    case ZIGBEE_M_PERMIT_JOINING:
+        status = coreActorOnPermitJoining(msg);
         break;
     default:
         return AM_CB_STATUS_UNSUPPORTED;
@@ -578,7 +578,7 @@ static int coreActorDecode(struct am_message *msg)
         return coreActorOnLifecycle(msg);
     case RT_ACTOR_TIMER:
         return coreActorOnTimer(msg);
-    case RT_ACTOR_NET0:
+    case RT_ACTOR_ZIGBEE0:
         return coreActorOnNetwork(msg);
     case RT_ACTOR_STORE:
         return coreActorOnStoreJob(msg);

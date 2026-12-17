@@ -31,7 +31,7 @@ static struct
 {
     Core core;
     uint32_t sent;
-    NetDataRequest lastSent;
+    ZigbeeApsDataRequest lastSent;
     uint32_t submits;
     uint16_t tags[TEST_JOBS_MAX];   /* each job's tag, in submit order */
     int isRefusing;                 /* testSubmit returns DC_ERR_NO_SPACE */
@@ -40,7 +40,7 @@ static struct
     AlarmRefusal alarmRefusal;
 } s_test;
 
-static DcStatus testSend(void *context, const NetDataRequest *request)
+static DcStatus testSend(void *context, const ZigbeeApsDataRequest *request)
 {
     (void)context;
     s_test.sent++;
@@ -166,9 +166,9 @@ static void testClock(uint32_t monotonicMs)
     Core_SetClock(&s_test.core, &clock);
 }
 
-static void testNetwork(NetState state)
+static void testNetwork(ZigbeeState state)
 {
-    NetInfo info;
+    ZigbeeInfo info;
 
     Dc_memset(&info, 0, sizeof(info));
     info.state = state;
@@ -201,7 +201,7 @@ static void testInit(void)
     Dc_memset(&s_test, 0, sizeof(s_test));
     Core_Init(&s_test.core, &sink, &setup);
     testClock(1000);
-    testNetwork(NET_STATE_UP);
+    testNetwork(ZIGBEE_STATE_UP);
 }
 
 /* the load submitted and answered DC_OK with nothing in it; submits reset to 0 */
@@ -216,12 +216,12 @@ static void testLoaded(void)
 
 static void testJoin(void)
 {
-    NetJoined joined;
+    ZigbeeDeviceAnnce joined;
 
     joined.ieee = TEST_PLUG;
     joined.networkAddress = 0x1234;
     joined.capability = 0x8e;
-    Core_OnJoined(&s_test.core, &joined);
+    Core_OnDeviceAnnce(&s_test.core, &joined);
 }
 
 static void testJoinAsks(void)
@@ -312,9 +312,9 @@ static void testPermitJoinWhileDown(void)
 
     testInit();
     sink = Core_ApiWriteInputs(&s_test.core)->sink;
-    testNetwork(NET_STATE_LOST);
+    testNetwork(ZIGBEE_STATE_LOST);
     CHECK(sink->permitJoin(sink->context, 60) == DC_ERR_STATE, "permit join while the network is lost: DC_ERR_STATE");
-    testNetwork(NET_STATE_UP);
+    testNetwork(ZIGBEE_STATE_UP);
     CHECK(sink->permitJoin(sink->context, 60) == DC_OK, "and DC_OK once it is up");
 }
 
@@ -335,12 +335,12 @@ static void testDelete(void)
 static void testSearch(void)
 {
     const ApiWriteSink *sink;
-    NetJoining joining = { 0 };
+    ZigbeePermitJoining joining = { 0 };
 
     testInit();
     sink = Core_ApiWriteInputs(&s_test.core)->sink;
     joining.seconds = 60;
-    Core_OnJoining(&s_test.core, &joining);
+    Core_OnPermitJoining(&s_test.core, &joining);
     CHECK(sink->search(sink->context, 60) == DC_OK && s_test.core.searchRound == 1 &&
               s_test.core.searchStartWallMs == s_test.core.clock.wallMs,
           "the first search a round of its own, though joining was open for another reason");
@@ -348,7 +348,7 @@ static void testSearch(void)
     CHECK(sink->search(sink->context, 60) == DC_OK && s_test.core.searchRound == 1,
           "a search asked again while joining is open: the same round, what it found kept");
     joining.seconds = 0;
-    Core_OnJoining(&s_test.core, &joining);
+    Core_OnPermitJoining(&s_test.core, &joining);
     testClock(3000);
     CHECK(sink->search(sink->context, 60) == DC_OK && s_test.core.searchRound == 2 &&
               s_test.core.searchStartWallMs == s_test.core.clock.wallMs,

@@ -18,9 +18,9 @@ BH = 52
 G = 24
 
 PATHS = ['src/core/core_actor.c', 'src/core/core.c', 'src/device/device.h', 'src/runtime/timer.h', 'src/store/store.h',
-         'src/net/net_msg.h']
+         'src/zigbee/zigbee_msg.h']
 SYMBOLS = ['Core_SetClock', 'Core_Turn', 'Device_Turn', 'Group_Turn', 'Schedules_Turn', 'Rules_Turn', 'Alarm_Turn', 'Device_NextDeadline', 'Timer_Start', 'Store_Submit', 'Pl_MonotonicMs',
-           'Model_SetWallClock', 'Device_OnIndication', 'Device_Restore', 'NET_M_DATA_REQUEST',
+           'Model_SetWallClock', 'Device_OnIndication', 'Device_Restore', 'ZIGBEE_M_APS_DATA_REQUEST',
            'LIFECYCLE_M_START', 'LIFECYCLE_M_STOP']
 
 

@@ -45,7 +45,7 @@ typedef struct CoreSetup
 
 typedef struct CoreSink
 {
-    DcStatus (*apsDataRequest)(void *context, const NetDataRequest *request);
+    DcStatus (*apsDataRequest)(void *context, const ZigbeeApsDataRequest *request);
     DcStatus (*permitJoin)(void *context, uint8_t seconds);
     void (*forgetLinkKey)(void *context, uint64_t ieee);
     /* its answer comes as Core_OnJobDone with tag */
@@ -93,14 +93,14 @@ void Core_Init(Core *core, const CoreSink *sink, const CoreSetup *setup);
 
 void Core_SetClock(Core *core, const CoreClock *clock);
 
-void Core_OnIndication(Core *core, const NetDataIndication *indication);
-void Core_OnConfirm(Core *core, const NetDataConfirm *confirm);
-void Core_OnJoined(Core *core, const NetJoined *joined);
-void Core_OnLeft(Core *core, const NetLeft *left);
-void Core_OnAddress(Core *core, const NetAddressChange *address);
-void Core_OnPolled(Core *core, const NetPolled *polled);
-void Core_OnState(Core *core, const NetInfo *info);
-void Core_OnJoining(Core *core, const NetJoining *joining);
+void Core_OnIndication(Core *core, const ZigbeeApsDataIndication *indication);
+void Core_OnConfirm(Core *core, const ZigbeeApsDataConfirm *confirm);
+void Core_OnDeviceAnnce(Core *core, const ZigbeeDeviceAnnce *joined);
+void Core_OnLeft(Core *core, const ZigbeeLeft *left);
+void Core_OnAddress(Core *core, const ZigbeeAddressChange *address);
+void Core_OnPolled(Core *core, const ZigbeePolled *polled);
+void Core_OnState(Core *core, const ZigbeeInfo *info);
+void Core_OnPermitJoining(Core *core, const ZigbeePermitJoining *joining);
 
 /* The store's refusal of the load restores at once, without zll.db, into *report. */
 DcStatus Core_Load(Core *core, CoreDbSyncLoadReport *report);

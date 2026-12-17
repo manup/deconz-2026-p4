@@ -107,11 +107,11 @@ static void testEvents(void)
           "one sent to a group, not delivered");
 }
 
-static void testRequest(NetDataRequest *request, uint16_t tag, uint16_t dst, uint16_t cluster)
+static void testRequest(ZigbeeApsDataRequest *request, uint16_t tag, uint16_t dst, uint16_t cluster)
 {
     Dc_memset(request, 0, sizeof(*request));
     request->tag = tag;
-    request->dstAddrMode = NET_ADDR_MODE_NWK;
+    request->dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
     request->dstAddress = dst;
     request->clusterId = cluster;
     request->profileId = 0x0104;
@@ -119,15 +119,15 @@ static void testRequest(NetDataRequest *request, uint16_t tag, uint16_t dst, uin
 
 static void testSentAndReceived(void)
 {
-    NetDataIndication indication;
-    NetDataRequest request;
-    NetDataConfirm confirm;
+    ZigbeeApsDataIndication indication;
+    ZigbeeApsDataRequest request;
+    ZigbeeApsDataConfirm confirm;
     RestApsEvent aps;
     uint32_t i;
 
     Dc_memset(&indication, 0, sizeof(indication));
     indication.srcAddress = 0x3b31;
-    indication.dstAddrMode = NET_ADDR_MODE_NWK;
+    indication.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
     indication.clusterId = 0x0006;
     indication.profileId = 0x0104;
     indication.linkQuality = 200;
@@ -141,19 +141,19 @@ static void testSentAndReceived(void)
     testRequest(&request, 0x0205, 0xef51, 0x0008);
     RestAps_Sent(&s_events, &request, 2000);
     testRequest(&request, 0x0205, 0xb70d, 0x0006);
-    request.dstAddrMode = NET_ADDR_MODE_GROUP;
+    request.dstAddrMode = ZIGBEE_ADDR_MODE_GROUP;
     request.dstAddress = 0x0001;
     RestAps_Sent(&s_events, &request, 2010);
 
     Dc_memset(&confirm, 0, sizeof(confirm));
     confirm.tag = 0x0205;
     confirm.dstAddress = 0x0001;
-    confirm.status = NET_CONFIRM_SUCCESS;
+    confirm.status = ZIGBEE_CONFIRM_SUCCESS;
     CHECK(RestAps_Confirmed(&s_events, &confirm, &aps) && aps.isRequest && aps.isGroup && aps.isDelivered &&
               aps.dst == 0x0001 && aps.clusterId == 0x0006 && aps.atMs == 2010,
           "a group's request confirmed: told by its tag and destination, delivered, at the time it was sent");
     confirm.dstAddress = 0xef51;
-    confirm.status = NET_CONFIRM_FAILED;
+    confirm.status = ZIGBEE_CONFIRM_FAILED;
     CHECK(RestAps_Confirmed(&s_events, &confirm, &aps) && !aps.isDelivered && aps.clusterId == 0x0008,
           "the other, not delivered");
     CHECK(!RestAps_Confirmed(&s_events, &confirm, &aps) && s_events.awaitedCount == 0,

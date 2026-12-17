@@ -2,9 +2,9 @@
 <text class="f-title" x="24" y="34">A NETWORK'S LIFE</text>
 <text class="f-lead" x="24" y="54">net's states, with the actor's load before them and its last save after</text>
 <rect class="f-band" x="24" y="92" width="200" height="328" rx="3"/>
-<text class="f-cap" x="32" y="106">NET_ACTOR</text>
+<text class="f-cap" x="32" y="106">ZIGBEE_ACTOR</text>
 <rect class="f-band" x="724" y="452" width="200" height="98" rx="3"/>
-<text class="f-cap" x="732" y="466">NET_ACTOR</text>
+<text class="f-cap" x="732" y="466">ZIGBEE_ACTOR</text>
 <path class="f-out" d="M160 70 L160 120" marker-end="url(#a-ink)"/>
 <text class="f-sub" x="168" y="82">start</text>
 <rect class="f-blk" x="40" y="122" width="168" height="52" rx="2"/>

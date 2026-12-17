@@ -1,10 +1,10 @@
 # life
 
 Question:  How does a network start, run and stop, and where is zll.db read and written?
-Point:     The actor loads the kept network before net starts and saves it once more before net
+Point:     The actor loads the kept network before zigbee starts and saves it once more before zigbee
            stops; a new network is formed only when nothing is kept, and a kept one that cannot be
            read fails the start. Once up, losing the RCP is a state of its own that ends by itself.
-Boxes:     net's states: SCANNING, STARTING, UP, LOST, FAILED, STOPPING, STOPPED
+Boxes:     zigbee's states: SCANNING, STARTING, UP, LOST, FAILED, STOPPING, STOPPED
            the actor's steps around them, on a band: load, start fails, last save
 Arrows:    load -> STARTING (kept, or new on a named channel); load -> SCANNING (new, no channel)
            -> STARTING; load -> start fails (unreadable); STARTING -> UP, STARTING -> FAILED;

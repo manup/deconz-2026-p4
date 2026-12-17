@@ -21,10 +21,10 @@ BH = 48
 SH = 40                         # a side exit's height
 WH = 36                         # a waiter's height
 
-PATHS = ['vendor/phoscon_zbstack/src/stack/zb_stack.h', 'src/net/net.c', 'src/device/device.c',
+PATHS = ['vendor/phoscon_zbstack/src/stack/zb_stack.h', 'src/zigbee/zigbee.c', 'src/device/device.c',
          'src/device/device_interview.c', 'src/device/device_bind.c', 'src/device/device_read.c',
          'src/device/device_request.c', 'src/device/device_match.c', 'src/device/device_parse.c']
-SYMBOLS = ['Device_OnIndication', 'Device_OnJoined', 'DeviceParse_Indication', 'DeviceMatch_OtaFrame']
+SYMBOLS = ['Device_OnIndication', 'Device_OnDeviceAnnce', 'DeviceParse_Indication', 'DeviceMatch_OtaFrame']
 
 
 def side(f, y, label, name, sub, kind='blk'):
@@ -63,7 +63,7 @@ def build():
     y1 = y + tall
     y = y1 + 40
     down(f, cx, y1, y, 'everything else')
-    f.block(SX, y, SW, BH, 'net', 'an indication')
+    f.block(SX, y, SW, BH, 'zigbee', 'an indication')
     y1 = y + BH
     yband = y1 + PAD + 10
 

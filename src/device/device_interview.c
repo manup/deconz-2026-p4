@@ -23,30 +23,30 @@ static void deviceSend(Devices *devices, ModelDevice *device, const InterviewAct
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
     const DeviceMatchRead *read;
-    NetDataRequest request;
+    ZigbeeApsDataRequest request;
     InterviewEvent busy;
     uint8_t sequence = (uint8_t)action->step;
 
     Dc_memset(&request, 0, sizeof(request));
     request.tag = DeviceTag_Make(Model_IndexOf(model, device), DEVICE_TAG_INTERVIEW, action->step);
-    request.dstAddrMode = NET_ADDR_MODE_NWK;
+    request.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
     request.dstAddress = device->networkAddress;
     request.profileId = ZDP_PROFILE;
-    request.txOptions = NET_TX_OPTION_ACK;
+    request.txOptions = ZIGBEE_TX_OPTION_ACK;
 
     switch (action->request)
     {
     case INTERVIEW_REQ_NODE_DESC:
         request.clusterId = ZDP_NODE_DESC_REQ;
         request.asduLength = (uint16_t)ZdpCodec_NodeDescReq(sequence, device->networkAddress, request.asdu,
-                                                            NET_ASDU_MAX);
+                                                            ZIGBEE_ASDU_MAX);
         state->awaitedCluster = ZDP_NODE_DESC_RSP;
         break;
 
     case INTERVIEW_REQ_ACTIVE_EP:
         request.clusterId = ZDP_ACTIVE_EP_REQ;
         request.asduLength = (uint16_t)ZdpCodec_ActiveEpReq(sequence, device->networkAddress, request.asdu,
-                                                            NET_ASDU_MAX);
+                                                            ZIGBEE_ASDU_MAX);
         state->awaitedCluster = ZDP_ACTIVE_EP_RSP;
         break;
 
@@ -54,7 +54,7 @@ static void deviceSend(Devices *devices, ModelDevice *device, const InterviewAct
         request.clusterId = ZDP_SIMPLE_DESC_REQ;
         request.asduLength = (uint16_t)ZdpCodec_SimpleDescReq(sequence, device->networkAddress,
                                                               device->endpoints[action->endpointIndex], request.asdu,
-                                                              NET_ASDU_MAX);
+                                                              ZIGBEE_ASDU_MAX);
         state->awaitedCluster = ZDP_SIMPLE_DESC_RSP;
         break;
 
@@ -65,7 +65,7 @@ static void deviceSend(Devices *devices, ModelDevice *device, const InterviewAct
         request.profileId = ZCL_PROFILE_HA;
         request.clusterId = read->cluster;
         request.asduLength = (uint16_t)ZclCodec_ReadItem(sequence, read->mf, &read->attribute, 1, request.asdu,
-                                                         NET_ASDU_MAX);
+                                                         ZIGBEE_ASDU_MAX);
         state->awaitedCluster = read->cluster;
         break;
 
@@ -75,7 +75,7 @@ static void deviceSend(Devices *devices, ModelDevice *device, const InterviewAct
         request.profileId = ZCL_PROFILE_HA;
         request.clusterId = ZCL_CLUSTER_BASIC;
         request.asduLength = (uint16_t)ZclCodec_ReadAttributes(sequence, s_basicAttributes, 2, request.asdu,
-                                                               NET_ASDU_MAX);
+                                                               ZIGBEE_ASDU_MAX);
         state->awaitedCluster = ZCL_CLUSTER_BASIC;
         break;
     }
@@ -192,7 +192,7 @@ int Model_ServesBasic(const ZdpSimpleDesc *desc)
     return 0;
 }
 
-int DeviceInterview_ReadZdp(Devices *devices, ModelDevice *device, const NetDataIndication *indication, InterviewEvent *event)
+int DeviceInterview_ReadZdp(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, InterviewEvent *event)
 {
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
@@ -262,7 +262,7 @@ static DcAtom deviceKeepString(Devices *devices, const ZclCodecRecord *record)
     return Model_Name(model, DcStr_Trimmed(DcStr_Bounded(text, sizeof(text))));
 }
 
-int DeviceInterview_ReadBasic(Devices *devices, ModelDevice *device, const NetDataIndication *indication,
+int DeviceInterview_ReadBasic(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication,
                           InterviewEvent *event)
 {
     Model *model = devices->model;

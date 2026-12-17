@@ -73,7 +73,7 @@ static const FuzzFrame s_frames[] = {
 
 static Model s_model;
 static Devices s_devices;
-static NetDataRequest s_last;
+static ZigbeeApsDataRequest s_last;
 static DdfIndex s_ddfIndex;
 static DdfGeneric s_genericItems;
 static Arena s_arena;
@@ -86,7 +86,7 @@ static ModelItem s_madeItems[8];
 static ModelStats s_madeStats;
 static int s_isEventBad;
 
-static DcStatus fuzzRequest(void *context, const NetDataRequest *request)
+static DcStatus fuzzRequest(void *context, const ZigbeeApsDataRequest *request)
 {
     (void)context;
     s_last = *request;
@@ -133,10 +133,10 @@ static void fuzzLoad(void)
 
 static void fuzzAnswerZdp(const uint8_t *body, uint32_t length)
 {
-    NetDataIndication indication;
+    ZigbeeApsDataIndication indication;
 
     memset(&indication, 0, sizeof(indication));
-    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddrMode = ZIGBEE_ADDR_MODE_NWK;
     indication.srcAddress = FUZZ_PARSE_ADDRESS;
     indication.clusterId = (uint16_t)(s_last.clusterId | 0x8000);
     indication.asdu[0] = s_last.asdu[0];
@@ -151,8 +151,8 @@ static void fuzzAnswerZdp(const uint8_t *body, uint32_t length)
 static const ModelDevice *fuzzDevice(void)
 {
     uint8_t basic[] = { 0x18, 0x00, 0x01, 0x04, 0x00, 0x00, 0x42, 0x01, 'M', 0x05, 0x00, 0x00, 0x42, 0x01, 'F' };
-    NetDataIndication indication;
-    NetJoined joined;
+    ZigbeeApsDataIndication indication;
+    ZigbeeDeviceAnnce joined;
     ModelSink sink;
     DeviceSink deviceSink;
 
@@ -167,13 +167,13 @@ static const ModelDevice *fuzzDevice(void)
     joined.ieee = FUZZ_PARSE_IEEE;
     joined.networkAddress = FUZZ_PARSE_ADDRESS;
     joined.capability = 0x8e;
-    Device_OnJoined(&s_devices, &joined, 0);
+    Device_OnDeviceAnnce(&s_devices, &joined, 0);
     fuzzAnswerZdp(s_nodeDesc, sizeof(s_nodeDesc));
     fuzzAnswerZdp(s_oneEndpoint, sizeof(s_oneEndpoint));
     fuzzAnswerZdp(s_basicOnly, sizeof(s_basicOnly));
     basic[1] = s_last.asdu[1];
     memset(&indication, 0, sizeof(indication));
-    indication.srcAddrMode = NET_ADDR_MODE_NWK;
+    indication.srcAddrMode = ZIGBEE_ADDR_MODE_NWK;
     indication.srcAddress = FUZZ_PARSE_ADDRESS;
     indication.srcEndpoint = 0x01;
     indication.profileId = 0x0104;
@@ -210,7 +210,7 @@ static void fuzzCheckItems(void)
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     static const uint16_t clusters[] = { 0x0006, 0x0b04, 0x0000, 0xfc00 };
-    NetDataIndication indication;
+    ZigbeeApsDataIndication indication;
     const ModelDevice *device;
     const FuzzFrame *frame;
     FuzzInput in;
@@ -241,7 +241,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     {
         memset(&indication, 0, sizeof(indication));
         pick = Fuzz_Byte(&in);
-        indication.srcAddrMode = NET_ADDR_MODE_NWK;
+        indication.srcAddrMode = ZIGBEE_ADDR_MODE_NWK;
         indication.srcAddress = FUZZ_PARSE_ADDRESS;
         indication.srcEndpoint = (uint8_t)(1 + (pick & 0x01));
         indication.profileId = 0x0104;

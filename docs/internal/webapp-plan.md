@@ -29,10 +29,10 @@ estimated or animated.
 
 | Section | What | From |
 | --- | --- | --- |
-| Status | the version, the uptime, the network (up, channel, PAN, extended PAN `extpan`, the seconds joining stays open, `permitjoin`), the process's resident memory and its peak | the supervisor, `Net`, the platform (new: `Pl_ProcessMemory`) |
-| APS | one line under the status: frames received and sent, each its total, its count in the last minute and a bar a frame of it, and those that failed | `NetStats` (`apsReceived`, `apsSent`, `apsDelivered`, `apsFailed`), on net0 |
+| Status | the version, the uptime, the network (up, channel, PAN, extended PAN `extpan`, the seconds joining stays open, `permitjoin`), the process's resident memory and its peak | the supervisor, `Zigbee`, the platform (new: `Pl_ProcessMemory`) |
+| APS | one line under the status: frames received and sent, each its total, its count in the last minute and a bar a frame of it, and those that failed | `ZigbeeStats` (`apsReceived`, `apsSent`, `apsDelivered`, `apsFailed`), on zigbee0 |
 | Memory | the block: each region of bytes in cells, filled as it is (§5); then each fixed region: its size, used and peak, and the allocations it refused | the table below |
-| Counters | each layer's counters as they stand | `NetStats`, `ModelStats`, `StoreStats`, `RtStats`, the stack's `Mac_Counters` |
+| Counters | each layer's counters as they stand | `ZigbeeStats`, `ModelStats`, `StoreStats`, `RtStats`, the stack's `Mac_Counters` |
 | Devices | each device: its IEEE over its short address, its model over its manufacturer (its interview's state under them while not done), its state, its controls with what it reported in this run that none of them shows (on, brightness, a temperature, a battery, …: §5), last heard, its APS frames in and out (`rx`, `tx`, `txFailed`) | the model's table and its items |
 
 The regions, each with its owner and the constant that sizes it:
@@ -45,7 +45,7 @@ The regions, each with its owner and the constant that sizes it:
 | devices, sub-devices, items, learnt addresses | core | `MODEL_DEVICE_MAX`, `MODEL_RESOURCE_MAX`, `MODEL_ITEM_MAX`, `DEVICE_LEARNED_MAX`, the memory configuration's | used; peak new |
 | the atom table | its lock | `DcAtoms` pool and slots | `DcAtomStats` |
 | SQLite's heap | store | 8 MiB | used, peak (`SqlStats`) |
-| the stack's layers | net0 | `sizeof(Zb_Layers)`, 74 480 bytes | fixed: size only |
+| the stack's layers | zigbee0 | `sizeof(Zb_Layers)`, 74 480 bytes | fixed: size only |
 | the http actor's connections and body slots | io | 64 connections, 32 × 16 KiB and 4 × 1 MiB (`http-plan.md` §2) | new, with the actor |
 
 ## 2. Collecting across threads
@@ -56,7 +56,7 @@ one reads another actor's state. A **stats actor** on the core queue asks, and e
 owner answers with a copy:
 
 ```
- stats actor (core)                       each owner: model, net0, store, the runtime,
+ stats actor (core)                       each owner: model, zigbee0, store, the runtime,
    every 1 s, only while a page            the http actor; the supervisor for the status
    is open, or for one GET   ── STATS_M_ASK ──►
                              ◄─ STATS_M_REPORT ── a fixed record by value: up to 16
@@ -449,11 +449,11 @@ WebSocket after them, so the page polls `/stats` first.
    io thread, `--webapp-port` and `--webapp-listen`, the process serving the page
    (`integration.process.webapp`).
 2. **Done 2026-11-18**: stats: the records each owner fills on its own thread (the
-   store, net0 and the http actor answer STATS_M_ASK; the model, the DDF arena, the atoms
+   store, zigbee0 and the http actor answer STATS_M_ASK; the model, the DDF arena, the atoms
    and the runtime are read on core), `Pl_ProcessMemory`, the JSON as the page reads it
    (`test/fixtures/webapp/snapshot.json`, which both sides' suites hold), the stats
    actor as the http actor's handler for `GET /stats`. The stack's own MAC counters wait
-   for phoscon_zbstack to offer them; network 0's region is the `Net` whole, fixed.
+   for phoscon_zbstack to offer them; network 0's region is the `Zigbee` whole, fixed.
 3. **Done 2026-11-18**: the bench: the coordinator serves the page on 3700 since
    16:31, all seven sources answering, the bench's eight devices listed.
 4. **Done 2026-11-18**: the memory block (§5), the heap region kind

@@ -90,7 +90,7 @@ static void testInputs(StatsSnapshot *snapshot)
     s_sources[0].isAnswered = 1;
 
     report = &s_sources[1].report;
-    Stats_Begin(report, DC_STR("net"), DC_STR("net0"));
+    Stats_Begin(report, DC_STR("zigbee"), DC_STR("zigbee0"));
     Stats_Region(report, DC_STR("network 0"), STATS_REGION_FIXED, 167144, 0, 0, 0);
     Stats_Region(report, DC_STR("requests"), STATS_REGION_ENTRIES, 32, 3, 9, 1);
     Stats_Counter(report, DC_STR("apsReceived"), 1204);
@@ -112,7 +112,7 @@ static void testInputs(StatsSnapshot *snapshot)
     memset(&s_devices, 0, sizeof(s_devices));
     s_devices.model = &s_model;
     s_model.atoms = Harness_Atoms();
-    s_devices.network.state = NET_STATE_UP;
+    s_devices.network.state = ZIGBEE_STATE_UP;
     s_devices.network.channel = 12;
     s_devices.network.panId = 0x4237;
     s_devices.network.extendedPanId = 0x00212effff0e212eu;
@@ -228,7 +228,7 @@ static void testLongest(void)
     memset(&s_devices, 0, sizeof(s_devices));
     s_devices.model = &s_model;
     s_model.atoms = Harness_Atoms();
-    s_devices.network.state = NET_STATE_UP;
+    s_devices.network.state = ZIGBEE_STATE_UP;
     memset(&def, 0, sizeof(def));
     def.name = testAtom("state/carbonmonoxide");
     def.type = MODEL_ITEM_INTEGER64;

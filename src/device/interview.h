@@ -24,7 +24,7 @@
 #include <stdint.h>
 
 #define INTERVIEW_ATTEMPTS 3
-#define INTERVIEW_CONFIRM_WITHIN_MS 31000   /* past NET_REQUEST_TIMEOUT_MS, so the network's own confirm comes first */
+#define INTERVIEW_CONFIRM_WITHIN_MS 31000   /* past ZIGBEE_REQUEST_TIMEOUT_MS, so the network's own confirm comes first */
 #define INTERVIEW_ANSWER_WITHIN_MS 10000
 #define INTERVIEW_BUSY_RETRY_MS 1000
 
