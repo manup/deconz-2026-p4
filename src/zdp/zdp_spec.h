@@ -37,6 +37,11 @@
 #define ZDP_MGMT_LQI_RSP 0x8031
 #define ZDP_MGMT_BIND_RSP 0x8033
 
+/* a node descriptor's logical type (Figure 2-34) */
+#define ZDP_LOGICAL_TYPE_COORDINATOR 0
+#define ZDP_LOGICAL_TYPE_ROUTER 1
+#define ZDP_LOGICAL_TYPE_END_DEVICE 2
+
 /* status */
 #define ZDP_STATUS_SUCCESS 0x00
 #define ZDP_STATUS_NOT_SUPPORTED 0x84

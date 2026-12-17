@@ -179,19 +179,6 @@ void DeviceInterview_StartWaiting(Devices *devices, uint32_t nowMs)
     }
 }
 
-int Model_ServesBasic(const ZdpSimpleDesc *desc)
-{
-    uint32_t i;
-
-    for (i = 0; i < desc->inputCount; i++)
-    {
-        if (desc->inputClusters[i] == ZCL_CLUSTER_BASIC)
-            return 1;
-    }
-
-    return 0;
-}
-
 int DeviceInterview_ReadZdp(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, InterviewEvent *event)
 {
     Model *model = devices->model;
@@ -215,7 +202,7 @@ int DeviceInterview_ReadZdp(Devices *devices, ModelDevice *device, const ZigbeeA
 
         /* the node descriptor's MAC capability flags, for a device heard before it announced */
         if (device->hasNodeDesc && !device->isAnnounced)
-            device->capability = device->nodeDesc[2];
+            device->capability = ZdpCodec_MacCapability(device->nodeDesc);
     }
     else if (indication->clusterId == ZDP_ACTIVE_EP_RSP)
     {
@@ -234,7 +221,7 @@ int DeviceInterview_ReadZdp(Devices *devices, ModelDevice *device, const ZigbeeA
         {
             device->simple[index] = desc;
             device->simpleCount = index + 1;
-            event->servesBasic = Model_ServesBasic(&desc);
+            event->servesBasic = ZdpCodec_HasInputCluster(&desc, ZCL_CLUSTER_BASIC);
 
             if (event->servesBasic && device->basicEndpoint == 0)
                 device->basicEndpoint = desc.endpoint;
@@ -315,7 +302,7 @@ static void deviceTakeLoaded(Devices *devices, ModelDevice *device, const ModelD
 
     /* the node descriptor's MAC capability flags (Figure 2-34), as the announcement carries them */
     if (kept->hasNodeDesc)
-        device->capability = kept->nodeDesc[2];
+        device->capability = ZdpCodec_MacCapability(kept->nodeDesc);
 
     device->simpleCount = kept->simpleCount;
     device->endpointCount = kept->simpleCount;
@@ -325,7 +312,7 @@ static void deviceTakeLoaded(Devices *devices, ModelDevice *device, const ModelD
         device->simple[i] = kept->simple[i];
         device->endpoints[i] = kept->simple[i].endpoint;
 
-        if (device->basicEndpoint == 0 && Model_ServesBasic(&kept->simple[i]))
+        if (device->basicEndpoint == 0 && ZdpCodec_HasInputCluster(&kept->simple[i], ZCL_CLUSTER_BASIC))
             device->basicEndpoint = kept->simple[i].endpoint;
     }
 

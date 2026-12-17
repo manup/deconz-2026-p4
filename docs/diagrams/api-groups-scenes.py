@@ -14,8 +14,8 @@ from figure import S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/group/group.c', 'src/group/group.h', 'src/api_write/api_write_scene.c', 'src/model/model_scene.h']
-SYMBOLS = ['Group_SceneMake', 'Group_SceneRecall', 'GROUP_SCENE_ADD', 'GROUP_SCENE_STORE', 'GROUP_SCENE_RECALL',
+PATHS = ['src/group/group.c', 'src/zcl/zcl_spec.h', 'src/group/group.h', 'src/api_write/api_write_scene.c', 'src/model/model_scene.h']
+SYMBOLS = ['Group_SceneMake', 'Group_SceneRecall', 'ZCL_CMD_SCENES_ADD_SCENE', 'ZCL_CMD_SCENES_STORE_SCENE', 'ZCL_CMD_SCENES_RECALL_SCENE',
            'MODEL_SCENE_TT_DEFAULT', 'Group_ReadBack']
 
 L5, L6 = 750, 950

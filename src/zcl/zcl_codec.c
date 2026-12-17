@@ -898,3 +898,108 @@ const char *ZclCodec_StatusName(uint8_t status)
         return "";
     }
 }
+
+uint32_t ZclCodec_AddGroup(uint16_t group, uint8_t *out, uint32_t cap)
+{
+    U_BStream bs;
+
+    U_bstream_init(&bs, out, cap);
+    U_bstream_put_u16_le(&bs, group);
+    U_bstream_put_u8(&bs, 0);               /* the group's name: none */
+    return zclCodecLength(&bs);
+}
+
+uint32_t ZclCodec_RemoveGroup(uint16_t group, uint8_t *out, uint32_t cap)
+{
+    U_BStream bs;
+
+    U_bstream_init(&bs, out, cap);
+    U_bstream_put_u16_le(&bs, group);
+    return zclCodecLength(&bs);
+}
+
+uint32_t ZclCodec_GetGroupMembership(uint8_t *out, uint32_t cap)
+{
+    U_BStream bs;
+
+    U_bstream_init(&bs, out, cap);
+    U_bstream_put_u8(&bs, 0);               /* no group list: every group */
+    return zclCodecLength(&bs);
+}
+
+uint32_t ZclCodec_AddScene(uint16_t group, uint8_t scene, uint16_t transitionTime, uint8_t *out, uint32_t cap)
+{
+    U_BStream bs;
+
+    U_bstream_init(&bs, out, cap);
+    U_bstream_put_u16_le(&bs, group);
+    U_bstream_put_u8(&bs, scene);
+    U_bstream_put_u16_le(&bs, transitionTime);
+    U_bstream_put_u8(&bs, 0);               /* the scene's name: none */
+    return zclCodecLength(&bs);
+}
+
+uint32_t ZclCodec_SceneOfGroup(uint16_t group, uint8_t scene, uint8_t *out, uint32_t cap)
+{
+    U_BStream bs;
+
+    U_bstream_init(&bs, out, cap);
+    U_bstream_put_u16_le(&bs, group);
+    U_bstream_put_u8(&bs, scene);
+    return zclCodecLength(&bs);
+}
+
+DcStatus ZclCodec_ParseGroupResponse(const uint8_t *payload, uint32_t length, uint8_t *status, uint16_t *group)
+{
+    U_BStream bs;
+
+    U_bstream_init_read(&bs, payload, length);
+    *status = U_bstream_get_u8(&bs);
+    *group = U_bstream_get_u16_le(&bs);
+    if (bs.status != U_BSTREAM_OK)
+        return DC_ERR_INVALID;
+
+    return DC_OK;
+}
+
+DcStatus ZclCodec_ParseRemoveSceneResponse(const uint8_t *payload, uint32_t length, uint8_t *status, uint16_t *group,
+                                           uint8_t *scene)
+{
+    U_BStream bs;
+
+    U_bstream_init_read(&bs, payload, length);
+    *status = U_bstream_get_u8(&bs);
+    *group = U_bstream_get_u16_le(&bs);
+    *scene = U_bstream_get_u8(&bs);
+
+    if (bs.status != U_BSTREAM_OK)
+        return DC_ERR_INVALID;
+
+    return DC_OK;
+}
+
+uint32_t ZclCodec_ParseGroupMembership(const uint8_t *payload, uint32_t length, uint16_t *groups, uint32_t max)
+{
+    U_BStream bs;
+    uint32_t listed;
+    uint32_t count = 0;
+    uint32_t i;
+    uint16_t group;
+
+    U_bstream_init_read(&bs, payload, length);
+    (void)U_bstream_get_u8(&bs);            /* the light's capacity, not used */
+    listed = U_bstream_get_u8(&bs);
+
+    for (i = 0; i < listed && bs.status == U_BSTREAM_OK; i++)
+    {
+        group = U_bstream_get_u16_le(&bs);
+
+        if (bs.status == U_BSTREAM_OK && count < max)
+        {
+            groups[count] = group;
+            count++;
+        }
+    }
+
+    return count;
+}

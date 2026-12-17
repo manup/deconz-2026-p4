@@ -134,6 +134,26 @@ uint32_t ZclCodec_WriteAttribute(uint8_t sequence, uint16_t mf, uint16_t id, uin
 uint32_t ZclCodec_Command(uint8_t frameControl, uint16_t mf, uint8_t sequence, uint8_t command,
                           const uint8_t *payload, uint32_t length, uint8_t *out, uint32_t cap);
 
+/* The payloads of the Groups and Scenes commands p4 sends (3.6.2.3, 3.7.2.4), their
+   length, 0 when cap is too small: a group added with no name; a group removed; the
+   membership of every group asked; a scene added with its transition time and neither a
+   name nor extension fields; a scene named by its group and id, as Remove Scene, Store
+   Scene and Recall Scene take it. */
+uint32_t ZclCodec_AddGroup(uint16_t group, uint8_t *out, uint32_t cap);
+uint32_t ZclCodec_RemoveGroup(uint16_t group, uint8_t *out, uint32_t cap);
+uint32_t ZclCodec_GetGroupMembership(uint8_t *out, uint32_t cap);
+uint32_t ZclCodec_AddScene(uint16_t group, uint8_t scene, uint16_t transitionTime, uint8_t *out, uint32_t cap);
+uint32_t ZclCodec_SceneOfGroup(uint16_t group, uint8_t scene, uint8_t *out, uint32_t cap);
+
+/* The responses p4 reads of them (3.6.2.4, 3.7.2.5), DC_ERR_INVALID when one is cut short:
+   an Add Group or Remove Group Response's status and group; a Remove Scene Response's
+   status, group and scene. And the groups a Get Group Membership Response lists that are
+   whole, at most max of them: their count. */
+DcStatus ZclCodec_ParseGroupResponse(const uint8_t *payload, uint32_t length, uint8_t *status, uint16_t *group);
+DcStatus ZclCodec_ParseRemoveSceneResponse(const uint8_t *payload, uint32_t length, uint8_t *status, uint16_t *group,
+                                           uint8_t *scene);
+uint32_t ZclCodec_ParseGroupMembership(const uint8_t *payload, uint32_t length, uint16_t *groups, uint32_t max);
+
 /* n as a value of type: the boolean, data, bitmap, unsigned and signed integer and
    enumeration types; its octets, 0 for another type or an n the type cannot hold, where
    deCONZ v2's library would cut it to the type's width. */

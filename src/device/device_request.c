@@ -1479,7 +1479,7 @@ DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, const Devi
         net.tag = DeviceTag_Answer(Model_IndexOf(model, makers[i]));   /* no machine waits for its confirm */
         net.dstAddrMode = ZIGBEE_ADDR_MODE_GROUP;
         net.dstAddress = address;
-        net.dstEndpoint = 0xff;
+        net.dstEndpoint = ZIGBEE_ENDPOINT_BROADCAST;
         net.srcEndpoint = MODEL_ENDPOINT;
         net.profileId = ZCL_PROFILE_HA;
         net.clusterId = sends[i].cluster;

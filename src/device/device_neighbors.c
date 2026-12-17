@@ -14,8 +14,6 @@
 #include "device_tag.h"
 
 #define DEVICE_NEIGHBORS_BUSY_MS 1000u      /* again so soon when as many requests are out as are allowed */
-#define DEVICE_NODE_DESC_ROUTER 1u          /* the node descriptor's logical type (Figure 2-34) */
-#define DEVICE_NODE_DESC_TYPE_MASK 0x07u
 
 /* the coordinator's tag slot, the one past the devices', below the answer's; a device's
    index an owner below the coordinator's */
@@ -26,7 +24,7 @@ typedef char deviceNeighborsFit[1 - 2 * (MODEL_DEVICE_MAX >= DEVICE_TAG_DEVICE_M
 static int deviceIsRouter(const ModelDevice *device)
 {
     return device->isUsed && device->hasNodeDesc && !device->isUnreachable &&
-           (device->nodeDesc[0] & DEVICE_NODE_DESC_TYPE_MASK) == DEVICE_NODE_DESC_ROUTER;
+           ZdpCodec_LogicalType(device->nodeDesc) == ZDP_LOGICAL_TYPE_ROUTER;
 }
 
 static void deviceFinishRound(Devices *devices, int isRead, uint32_t nowMs)

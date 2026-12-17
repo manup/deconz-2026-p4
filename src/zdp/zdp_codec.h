@@ -155,7 +155,13 @@ DcStatus ZdpCodec_ParseBindTable(const uint8_t *asdu, uint32_t length, ZdpCodecB
 /* A Mgmt_Lqi_rsp's page: DC_ERR_INVALID when it has not even a sequence number and a status. */
 DcStatus ZdpCodec_ParseLqiTable(const uint8_t *asdu, uint32_t length, ZdpCodecLqiTable *out);
 
-/* The manufacturer code of a node descriptor (Figure 2-34). */
+/* The fields of a node descriptor (Figure 2-34): its logical type, ZDP_LOGICAL_TYPE_*; its
+   MAC capability flags; its manufacturer code. */
+uint8_t ZdpCodec_LogicalType(const uint8_t nodeDesc[ZDP_CODEC_NODE_DESC_LEN]);
+uint8_t ZdpCodec_MacCapability(const uint8_t nodeDesc[ZDP_CODEC_NODE_DESC_LEN]);
 uint16_t ZdpCodec_ManufacturerCode(const uint8_t nodeDesc[ZDP_CODEC_NODE_DESC_LEN]);
+
+/* 1 when a simple descriptor lists cluster among its input clusters, those it serves. */
+int ZdpCodec_HasInputCluster(const ZdpSimpleDesc *desc, uint16_t cluster);
 
 #endif /* ZDP_CODEC_H */

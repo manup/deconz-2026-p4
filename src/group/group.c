@@ -14,19 +14,8 @@
 #include "zcl_spec.h"
 #include "group.h"
 
-/* the Groups cluster's commands, client to server and back */
-#define GROUP_CMD_ADD 0x00
-#define GROUP_CMD_GET_MEMBERSHIP 0x02
-#define GROUP_CMD_REMOVE 0x03
-
-/* the Scenes cluster's commands */
-#define GROUP_SCENE_ADD 0x00
-#define GROUP_SCENE_REMOVE 0x02
-#define GROUP_SCENE_STORE 0x04
-#define GROUP_SCENE_RECALL 0x05
-#define GROUP_SCENE_ENHANCED_ADD 0x40
-
 #define GROUP_HELD_MAX 255                  /* a membership answer's count, one octet */
+#define GROUP_PAYLOAD_MAX 8                 /* the payload of a Groups or Scenes command p4 sends */
 
 void Group_Init(Groups *groups, Model *model, const GroupSink *sink)
 {
@@ -461,27 +450,15 @@ static void groupMembership(Groups *groups, ModelRestId *light, const uint8_t *p
 {
     uint16_t held[GROUP_HELD_MAX];
     const ModelGroup *row;
-    uint32_t heldCount = 0;
-    uint32_t count;
+    uint32_t heldCount = ZclCodec_ParseGroupMembership(payload, length, held, GROUP_HELD_MAX);
     uint32_t i;
     uint32_t j;
     uint16_t address;
     int isHeld;
 
-    if (length < 2)
-        return;
-
-    count = payload[1];
-
-    for (i = 0; i < count && 2 + 2 * i + 1 < length; i++)
+    for (i = 0; i < heldCount; i++)
     {
-        address = (uint16_t)(payload[2 + 2 * i] | payload[3 + 2 * i] << 8);
-
-        if (heldCount < GROUP_HELD_MAX)
-        {
-            held[heldCount] = address;
-            heldCount++;
-        }
+        address = held[i];
 
         if (!groupIsKept(groups, address) || ModelRestId_HasGroup(light, address))
             continue;
@@ -541,16 +518,16 @@ static void groupDefaultResponse(Groups *groups, const ModelRestId *light, uint1
     if (length < 2)
         return;
 
-    if (cluster == ZCL_CLUSTER_SCENES && payload[0] != GROUP_SCENE_REMOVE)
+    if (cluster == ZCL_CLUSTER_SCENES && payload[0] != ZCL_CMD_SCENES_REMOVE_SCENE)
         return;
 
     if (cluster == ZCL_CLUSTER_SCENES)
         kind = GROUP_OP_REMOVE_SCENE;
-    else if (payload[0] == GROUP_CMD_ADD)
+    else if (payload[0] == ZCL_CMD_GROUPS_ADD_GROUP)
         kind = GROUP_OP_ADD;
-    else if (payload[0] == GROUP_CMD_REMOVE)
+    else if (payload[0] == ZCL_CMD_GROUPS_REMOVE_GROUP)
         kind = GROUP_OP_REMOVE;
-    else if (payload[0] != GROUP_CMD_GET_MEMBERSHIP)
+    else if (payload[0] != ZCL_CMD_GROUPS_GET_GROUP_MEMBERSHIP)
         return;
 
     for (i = 0; i < GROUP_OPS_MAX; i++)
@@ -578,6 +555,7 @@ ZclCodecTaken Group_OnIndication(Groups *groups, const ZigbeeApsDataIndication *
     uint32_t length;
     uint16_t address;
     uint8_t status;
+    uint8_t scene;
 
     /* its sender by its network address, which the stack gives in either address mode, as the
        device layer finds it */
@@ -607,10 +585,11 @@ ZclCodecTaken Group_OnIndication(Groups *groups, const ZigbeeApsDataIndication *
     /* a Scenes cluster's answer: a Remove Scene Response done, any other taken */
     if (indication->clusterId == ZCL_CLUSTER_SCENES)
     {
-        if (light && header.command == GROUP_SCENE_REMOVE && length >= 4 &&
-            (payload[0] == ZCL_STATUS_SUCCESS || payload[0] == ZCL_STATUS_NOT_FOUND))
+        if (light && header.command == ZCL_CMD_SCENES_REMOVE_SCENE &&
+            ZclCodec_ParseRemoveSceneResponse(payload, length, &status, &address, &scene) == DC_OK &&
+            (status == ZCL_STATUS_SUCCESS || status == ZCL_STATUS_NOT_FOUND))
         {
-            op = groupFindScene(groups, light->id, (uint16_t)(payload[1] | payload[2] << 8), payload[3]);
+            op = groupFindScene(groups, light->id, address, scene);
 
             if (op)
             {
@@ -625,7 +604,7 @@ ZclCodecTaken Group_OnIndication(Groups *groups, const ZigbeeApsDataIndication *
     if (!light)
         return ZCL_CODEC_TAKEN;
 
-    if (header.command == GROUP_CMD_GET_MEMBERSHIP)
+    if (header.command == ZCL_CMD_GROUPS_GET_GROUP_MEMBERSHIP)
     {
         groupMembership(groups, light, payload, length);
         op = groupFind(groups, GROUP_OP_READ, light->id, 0);
@@ -639,13 +618,11 @@ ZclCodecTaken Group_OnIndication(Groups *groups, const ZigbeeApsDataIndication *
         return ZCL_CODEC_TAKEN;
     }
 
-    if (length < 3 || (header.command != GROUP_CMD_ADD && header.command != GROUP_CMD_REMOVE))
+    if ((header.command != ZCL_CMD_GROUPS_ADD_GROUP && header.command != ZCL_CMD_GROUPS_REMOVE_GROUP) ||
+        ZclCodec_ParseGroupResponse(payload, length, &status, &address) != DC_OK)
         return ZCL_CODEC_TAKEN;
 
-    status = payload[0];
-    address = (uint16_t)(payload[1] | payload[2] << 8);
-
-    if (header.command == GROUP_CMD_ADD)
+    if (header.command == ZCL_CMD_GROUPS_ADD_GROUP)
     {
         op = groupFind(groups, GROUP_OP_ADD, light->id, address);
 
@@ -683,39 +660,29 @@ ZclCodecTaken Group_OnIndication(Groups *groups, const ZigbeeApsDataIndication *
 static int groupSend(Groups *groups, const GroupOp *op, const ModelRestId *light, const ModelDevice *device)
 {
     ZigbeeApsDataRequest request;
-    uint8_t payload[3];
+    uint8_t payload[GROUP_PAYLOAD_MAX];
     uint32_t length = 0;
-    uint8_t command = GROUP_CMD_GET_MEMBERSHIP;
+    uint8_t command = 0;
     uint8_t sequence = 0;
 
-    if (op->kind == GROUP_OP_ADD || op->kind == GROUP_OP_REMOVE)
+    switch (op->kind)
     {
-        payload[0] = (uint8_t)op->address;
-        payload[1] = (uint8_t)(op->address >> 8);
-        length = 2;
-        command = GROUP_CMD_REMOVE;
-    }
-
-    if (op->kind == GROUP_OP_ADD)
-    {
-        payload[length] = 0;              /* its name, none */
-        length++;
-        command = GROUP_CMD_ADD;
-    }
-
-    if (op->kind == GROUP_OP_READ)
-    {
-        payload[length] = 0;              /* no list: every group */
-        length++;
-    }
-
-    if (op->kind == GROUP_OP_REMOVE_SCENE)
-    {
-        payload[0] = (uint8_t)op->address;
-        payload[1] = (uint8_t)(op->address >> 8);
-        payload[2] = op->scene;
-        length = 3;
-        command = GROUP_SCENE_REMOVE;
+    case GROUP_OP_ADD:
+        command = ZCL_CMD_GROUPS_ADD_GROUP;
+        length = ZclCodec_AddGroup(op->address, payload, sizeof(payload));
+        break;
+    case GROUP_OP_REMOVE:
+        command = ZCL_CMD_GROUPS_REMOVE_GROUP;
+        length = ZclCodec_RemoveGroup(op->address, payload, sizeof(payload));
+        break;
+    case GROUP_OP_READ:
+        command = ZCL_CMD_GROUPS_GET_GROUP_MEMBERSHIP;
+        length = ZclCodec_GetGroupMembership(payload, sizeof(payload));
+        break;
+    case GROUP_OP_REMOVE_SCENE:
+        command = ZCL_CMD_SCENES_REMOVE_SCENE;
+        length = ZclCodec_SceneOfGroup(op->address, op->scene, payload, sizeof(payload));
+        break;
     }
 
     if (groups->sink.nextSequence)
@@ -1003,7 +970,7 @@ static int groupSceneCast(Groups *groups, uint16_t address, uint8_t command, con
     Dc_memset(&request, 0, sizeof(request));
     request.dstAddrMode = ZIGBEE_ADDR_MODE_GROUP;
     request.dstAddress = address;
-    request.dstEndpoint = 0xff;
+    request.dstEndpoint = ZIGBEE_ENDPOINT_BROADCAST;
     request.srcEndpoint = MODEL_ENDPOINT;
     request.profileId = ZCL_PROFILE_HA;
     request.clusterId = ZCL_CLUSTER_SCENES;
@@ -1019,25 +986,23 @@ static int groupSceneCast(Groups *groups, uint16_t address, uint8_t command, con
 
 static int groupSceneSend(Groups *groups, const ModelScene *scene)
 {
-    uint8_t payload[6];
+    uint8_t added[GROUP_PAYLOAD_MAX];
+    uint8_t stored[GROUP_PAYLOAD_MAX];
     uint16_t tt = scene->tt;
-    uint8_t command = GROUP_SCENE_ENHANCED_ADD;
+    uint8_t command = ZCL_CMD_SCENES_ENHANCED_ADD_SCENE;
+    uint32_t addedLength;
+    uint32_t storedLength;
 
     if (tt >= 10)
     {
-        command = GROUP_SCENE_ADD;
+        command = ZCL_CMD_SCENES_ADD_SCENE;
         tt = (uint16_t)(tt / 10);
     }
 
-    payload[0] = (uint8_t)scene->group;
-    payload[1] = (uint8_t)(scene->group >> 8);
-    payload[2] = scene->id;
-    payload[3] = (uint8_t)tt;
-    payload[4] = (uint8_t)(tt >> 8);
-    payload[5] = 0;                         /* no name */
-
-    return groupSceneCast(groups, scene->group, command, payload, sizeof(payload)) &&
-           groupSceneCast(groups, scene->group, GROUP_SCENE_STORE, payload, 3);
+    addedLength = ZclCodec_AddScene(scene->group, scene->id, tt, added, sizeof(added));
+    storedLength = ZclCodec_SceneOfGroup(scene->group, scene->id, stored, sizeof(stored));
+    return groupSceneCast(groups, scene->group, command, added, addedLength) &&
+           groupSceneCast(groups, scene->group, ZCL_CMD_SCENES_STORE_SCENE, stored, storedLength);
 }
 
 uint8_t Group_SceneMake(Groups *groups, uint16_t address, uint8_t id, DcStr name, uint32_t nowMs)
@@ -1106,16 +1071,15 @@ int Group_SceneRecall(Groups *groups, uint16_t address, uint8_t id, uint32_t now
 {
     const ModelScene *scene = ModelScenes_FindConst(&groups->model->scenes, address, id);
     ModelGroup *row = ModelGroups_ByAddress(&groups->model->groups, address);
-    uint8_t payload[3];
+    uint8_t payload[GROUP_PAYLOAD_MAX];
+    uint32_t length;
 
     if (!scene || scene->isDeleted || !row)
         return 0;
 
-    payload[0] = (uint8_t)address;
-    payload[1] = (uint8_t)(address >> 8);
-    payload[2] = id;
+    length = ZclCodec_SceneOfGroup(address, id, payload, sizeof(payload));
 
-    if (!groupSceneCast(groups, address, GROUP_SCENE_RECALL, payload, sizeof(payload)))
+    if (!groupSceneCast(groups, address, ZCL_CMD_SCENES_RECALL_SCENE, payload, length))
         return 0;
 
     row->action.hasScene = 1;

@@ -410,6 +410,29 @@ DcStatus ZdpCodec_ParseLqiTable(const uint8_t *asdu, uint32_t length, ZdpCodecLq
     return DC_OK;
 }
 
+uint8_t ZdpCodec_LogicalType(const uint8_t nodeDesc[ZDP_CODEC_NODE_DESC_LEN])
+{
+    return nodeDesc[0] & 0x07u;
+}
+
+uint8_t ZdpCodec_MacCapability(const uint8_t nodeDesc[ZDP_CODEC_NODE_DESC_LEN])
+{
+    return nodeDesc[2];
+}
+
+int ZdpCodec_HasInputCluster(const ZdpSimpleDesc *desc, uint16_t cluster)
+{
+    uint32_t i;
+
+    for (i = 0; i < desc->inputCount; i++)
+    {
+        if (desc->inputClusters[i] == cluster)
+            return 1;
+    }
+
+    return 0;
+}
+
 uint16_t ZdpCodec_ManufacturerCode(const uint8_t nodeDesc[ZDP_CODEC_NODE_DESC_LEN])
 {
     U_BStream bs;

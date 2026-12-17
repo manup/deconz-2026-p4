@@ -55,7 +55,6 @@ void DeviceInterview_Handle(Devices *devices, ModelDevice *device, const Intervi
 /* An interview for device, now or once fewer run at once; none for one answered in full. */
 void DeviceInterview_Start(Devices *devices, ModelDevice *device, uint32_t nowMs);
 void DeviceInterview_StartWaiting(Devices *devices, uint32_t nowMs);
-int Model_ServesBasic(const ZdpSimpleDesc *desc);
 /* A device profile answer to the current step; 0 when it is not that answer. */
 int DeviceInterview_ReadZdp(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, InterviewEvent *event);
 /* The Read Attributes Response of the Basic step; 0 when it is not that answer. */

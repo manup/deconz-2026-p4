@@ -15,10 +15,6 @@
 #include "u_bstream.h"
 #include "zcl_server.h"
 
-#define ZCL_SERVER_PROFILE_GP 0xa1e0        /* Green Power's, whose frames get no Default Response here */
-#define ZCL_SERVER_ENDPOINT_BROADCAST 0xff
-#define ZCL_SERVER_BROADCAST_MIN 0xfff8     /* network addresses from here on are reserved or broadcasts */
-
 #define ZCL_SERVER_ZCL_VERSION 0x02         /* deCONZ v2's, though p4 follows R8 */
 #define ZCL_SERVER_DEVICE_CONFIGURATION_TOOL 0x0005 /* the endpoint's device id (HA) */
 #define ZCL_SERVER_ATTRIBUTES_MAX 16        /* a Read Attributes answered, at most; more are not asked in one frame */
@@ -1031,10 +1027,10 @@ void ZclServer_OnIndication(ZclServer *server, const ZigbeeApsDataIndication *in
     ZclCodecHeader header;
     uint8_t status = 0;
     int isUnicast = indication->dstAddrMode == ZIGBEE_ADDR_MODE_IEEE ||
-                    (indication->dstAddrMode == ZIGBEE_ADDR_MODE_NWK && indication->dstAddress < ZCL_SERVER_BROADCAST_MIN);
+                    (indication->dstAddrMode == ZIGBEE_ADDR_MODE_NWK && indication->dstAddress < ZIGBEE_BROADCAST_MIN);
 
-    if (!isUnicast || indication->profileId == ZDP_PROFILE || indication->profileId == ZCL_SERVER_PROFILE_GP ||
-        (indication->dstEndpoint != ZCL_SERVER_ENDPOINT && indication->dstEndpoint != ZCL_SERVER_ENDPOINT_BROADCAST) ||
+    if (!isUnicast || indication->profileId == ZDP_PROFILE || indication->profileId == ZCL_PROFILE_GP ||
+        (indication->dstEndpoint != ZCL_SERVER_ENDPOINT && indication->dstEndpoint != ZIGBEE_ENDPOINT_BROADCAST) ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
         return;
 
@@ -1060,7 +1056,7 @@ void ZclServer_OnIndication(ZclServer *server, const ZigbeeApsDataIndication *in
         taken = zclServerAnswerRead(server, device, indication, &header, zclServerNoAttribute, 0);
 
     if (!ZclCodec_DefaultStatus(&header, taken, ZclServer_IsServer(indication->clusterId),
-                                indication->dstEndpoint == ZCL_SERVER_ENDPOINT_BROADCAST, &status))
+                                indication->dstEndpoint == ZIGBEE_ENDPOINT_BROADCAST, &status))
         return;
 
     if (!device)

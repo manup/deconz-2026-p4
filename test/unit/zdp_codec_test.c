@@ -55,6 +55,8 @@ static void testNodeDescAndEndpoints(void)
           header.status == ZDP_STATUS_SUCCESS && header.networkAddress == 0x6409, "a response's header is read");
     CHECK(ZdpCodec_ParseNodeDesc(node, sizeof(node), desc) == DC_OK && ZdpCodec_ManufacturerCode(desc) == 0x1189,
           "a node descriptor names its manufacturer code");
+    CHECK(ZdpCodec_LogicalType(desc) == ZDP_LOGICAL_TYPE_ROUTER && ZdpCodec_MacCapability(desc) == 0x8e,
+          "and its logical type and MAC capability flags");
     CHECK(ZdpCodec_ParseNodeDesc(node, sizeof(node) - 1, desc) == DC_ERR_INVALID, "a cut one is refused");
     CHECK(ZdpCodec_ParseActiveEp(active, sizeof(active), endpoints, &count) == DC_OK && count == 2 &&
           endpoints[0] == 0x01 && endpoints[1] == 0xf2, "the active endpoints are read in order");
@@ -80,6 +82,8 @@ static void testSimpleDesc(void)
           desc.inputClusters[9] == 0xfc07, "its ten input clusters");
     CHECK(desc.outputCount == 4 && desc.outputClusters[0] == 0x0019 && desc.outputClusters[3] == 0x0406,
           "its four output clusters");
+    CHECK(ZdpCodec_HasInputCluster(&desc, 0x0000) && ZdpCodec_HasInputCluster(&desc, 0x0702) &&
+          !ZdpCodec_HasInputCluster(&desc, 0x0019), "it serves its input clusters, not its output ones");
 
     Dc_memcpy(octets, s_plugSimple, sizeof(octets));
     octets[4] = 0x23;

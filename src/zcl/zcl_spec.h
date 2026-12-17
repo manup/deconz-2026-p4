@@ -18,6 +18,7 @@
    profile's. */
 
 #define ZCL_PROFILE_HA 0x0104
+#define ZCL_PROFILE_GP 0xa1e0              /* Green Power's */
 
 /* frame control (2.4.1.1) */
 #define ZCL_FC_FRAME_TYPE_MASK 0x03
@@ -154,6 +155,18 @@
 #define ZCL_COLOR_CAPABILITY_COLOR_LOOP 0x04
 #define ZCL_COLOR_CAPABILITY_XY 0x08
 #define ZCL_COLOR_CAPABILITY_COLOR_TEMPERATURE 0x10
+
+/* Groups (3.6.2.3, 3.6.2.4): a response has its request's id */
+#define ZCL_CMD_GROUPS_ADD_GROUP 0x00
+#define ZCL_CMD_GROUPS_GET_GROUP_MEMBERSHIP 0x02
+#define ZCL_CMD_GROUPS_REMOVE_GROUP 0x03
+
+/* Scenes (3.7.2.4, 3.7.2.5): a response has its request's id */
+#define ZCL_CMD_SCENES_ADD_SCENE 0x00
+#define ZCL_CMD_SCENES_REMOVE_SCENE 0x02
+#define ZCL_CMD_SCENES_STORE_SCENE 0x04
+#define ZCL_CMD_SCENES_RECALL_SCENE 0x05
+#define ZCL_CMD_SCENES_ENHANCED_ADD_SCENE 0x40
 
 /* OTA Upgrade (11.10, 11.13) */
 #define ZCL_ATTR_OTA_CURRENT_FILE_VERSION 0x0002

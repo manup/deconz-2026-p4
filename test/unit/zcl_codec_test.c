@@ -397,9 +397,44 @@ static void testStringTexts(const char *casesPath, const char *expectedPath, int
         CHECK(total > 400 && agreed == total, "every character string becomes the text deCONZ v2's Attr.val holds");
 }
 
+static void testGroupsAndScenes(void)
+{
+    static const uint8_t added[] = { 0x34, 0x12, 0x00 };
+    static const uint8_t scene[] = { 0x34, 0x12, 0x07, 0x0a, 0x00, 0x00 };
+    static const uint8_t groupRsp[] = { 0x8b, 0x34, 0x12 };
+    static const uint8_t sceneRsp[] = { 0x00, 0x34, 0x12, 0x07 };
+    static const uint8_t membership[] = { 0x05, 0x03, 0x01, 0x00, 0x02, 0x00, 0x03 };
+    uint8_t out[8];
+    uint16_t groups[4];
+    uint16_t group = 0;
+    uint8_t status = 0;
+    uint8_t id = 0;
+
+    CHECK(ZclCodec_AddGroup(0x1234, out, sizeof(out)) == sizeof(added) && Dc_memcmp(out, added, sizeof(added)) == 0,
+          "an Add Group names the group, low octet first, and no name");
+    CHECK(ZclCodec_RemoveGroup(0x1234, out, sizeof(out)) == 2 && ZclCodec_GetGroupMembership(out, sizeof(out)) == 1 &&
+          out[0] == 0, "a Remove Group names the group; a Get Group Membership lists none, so asks for every one");
+    CHECK(ZclCodec_AddScene(0x1234, 7, 10, out, sizeof(out)) == sizeof(scene) && Dc_memcmp(out, scene, sizeof(scene)) == 0,
+          "an Add Scene names the group, the scene and its transition time, and no name");
+    CHECK(ZclCodec_SceneOfGroup(0x1234, 7, out, sizeof(out)) == 3 && ZclCodec_SceneOfGroup(0x1234, 7, out, 2) == 0,
+          "a scene of a group is three octets, not written into too little room");
+    CHECK(ZclCodec_ParseGroupResponse(groupRsp, sizeof(groupRsp), &status, &group) == DC_OK && status == 0x8b &&
+          group == 0x1234 && ZclCodec_ParseGroupResponse(groupRsp, 2, &status, &group) == DC_ERR_INVALID,
+          "a group's response gives its status and group, a cut one refused");
+    CHECK(ZclCodec_ParseRemoveSceneResponse(sceneRsp, sizeof(sceneRsp), &status, &group, &id) == DC_OK &&
+          status == 0 && group == 0x1234 && id == 7 &&
+          ZclCodec_ParseRemoveSceneResponse(sceneRsp, 3, &status, &group, &id) == DC_ERR_INVALID,
+          "a Remove Scene Response gives its status, group and scene, a cut one refused");
+    CHECK(ZclCodec_ParseGroupMembership(membership, sizeof(membership), groups, 4) == 2 && groups[0] == 1 &&
+          groups[1] == 2, "a membership's whole groups are read, the one cut short not");
+    CHECK(ZclCodec_ParseGroupMembership(membership, sizeof(membership), groups, 1) == 1,
+          "and no more than there is room for");
+}
+
 int main(int argc, char **argv)
 {
     testHeader();
+    testGroupsAndScenes();
     testReadAttributes();
     testUnsigned();
     testReadStatusRecord();
