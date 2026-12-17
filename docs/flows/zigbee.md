@@ -8,6 +8,29 @@ This doc follows a Zigbee frame, ZCL or ZDP, through deCONZ p4 in both direction
 
 The network thread runs the stack and talks to the radio, but knows nothing about devices. Only the core thread knows them.
 
+## Where each primitive is
+
+The specification's primitives and frames, and the code that makes, sends and takes each.
+
+| Primitive | Made by | Sent or handled in | Its confirm or answer taken by |
+| --- | --- | --- | --- |
+| APSDE-DATA.request | `Apsde_ZdpUnicast`, `Apsde_ZclUnicast`, `Apsde_ZclGroupcast` | `Apsde_DataRequest`, then `ZIGBEE_M_APS_DATA_REQUEST` to `Zigbee_ApsDataRequest`, then `Zb_StackApsRequest` | `Apsde_OnConfirm`, which names the owner |
+| APSDE-DATA.confirm | the stack's `ZB_EVENT_SENT` | `zigbeeOnApsDataConfirm`, then `ZIGBEE_M_APS_DATA_CONFIRM` to `Core_OnConfirm` | its owner: `Device_OnConfirm` or `MgmtLqi_OnConfirm` |
+| APSDE-DATA.indication | the stack's `ZB_EVENT_DATA` | `zigbeeOnApsDataIndication`, then `ZIGBEE_M_APS_DATA_INDICATION` to `Core_OnIndication` | `MgmtLqi_OnIndication`, `Device_OnIndication`, `Group_OnIndication`, `ZclServer_OnIndication`, in that order |
+| Device_annce | the stack's `ZB_EVENT_DEVICE_JOINED` | `zigbeeOnDeviceAnnce`, then `ZIGBEE_M_DEVICE_ANNCE` to `Core_OnDeviceAnnce` | `Device_OnDeviceAnnce` |
+| Node_Desc_req, Active_EP_req, Simple_Desc_req | `ZdpCodec_NodeDescReq`, `ZdpCodec_ActiveEpReq`, `ZdpCodec_SimpleDescReq` | the interview, `device_interview.c` | `DeviceInterview_OnZdpRsp` with `ZdpCodec_ParseNodeDescRsp` and its kin |
+| Bind_req, Unbind_req, Mgmt_Bind_req | `ZdpCodec_BindReq`, `ZdpCodec_UnbindReq`, `ZdpCodec_MgmtBindReq` | the binding round, `device_bind.c` | `DeviceBind_OnIndication` with `ZdpCodec_ParseBindRsp`, `ZdpCodec_ParseMgmtBindRsp` |
+| Mgmt_Lqi_req | `ZdpCodec_MgmtLqiReq` | the neighbour tables' round, `mgmt_lqi.c` | `MgmtLqi_OnIndication` with `ZdpCodec_ParseMgmtLqiRsp` |
+| Mgmt_Leave_req | `ZdpCodec_MgmtLeaveReq` | `Device_Delete` | no one waits for it |
+| Mgmt_Permit_Joining_req | `ZdpCodec_MgmtPermitJoiningReq` | zigbee itself, `zigbee.c` | zigbee |
+| Read Attributes | `ZclCodec_ReadAttributes`, `ZclCodec_ReadAttributesMfr` | the item reads, `device_read.c`; the interview; a change's read back | `DeviceRead_OnIndication`; the values set by `DeviceParse_Indication` |
+| Configure Reporting, Read Reporting Configuration | `ZclCodec_ConfigureReporting`, `ZclCodec_ReadReportingConfig` | the binding round, `device_bind.c` | `DeviceBind_OnIndication` |
+| Report Attributes | the device | `Device_OnIndication` | `DeviceParse_Indication` |
+| Write Attributes | `ZclCodec_WriteAttribute` | a change, `device_change.c` | `DeviceChange_OnIndication` with `ZclCodec_ParseWriteAttributesRsp` |
+| A cluster's command | `ZclCodec_Command` | a change, `Device_ChangeByCommands`; to a group, `Device_GroupCommands` | `DeviceChange_OnIndication`; a groupcast, no one |
+| Groups and Scenes commands | `ZclCodec_AddGroup`, `ZclCodec_SceneOfGroup` and their kin | group, `group.c` | `Group_OnIndication` |
+| Default Response | `ZclCodec_DefaultResponse` | zcl_server, `ZclServer_OnIndication` | — |
+
 ## Receiving
 
 A frame comes in on the network thread and is sorted twice: first by the stack, then by the device layer.
