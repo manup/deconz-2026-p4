@@ -34,7 +34,7 @@ The REST and stats actors share the core thread, so they call in directly, witho
 
 **core_keypad**: alarm system 1 on its keypads: the panel status and seconds left set on each keypad sensor's `state/panel` and `state/seconds_remaining`, and a keypad's IAS ACE Arm, Emergency, Fire and Panic commands handed to the alarm system and set as its `state/action`.
 
-**core_log**: the core actor's log lines, one for each thing the layers report: a device found, interviewed, bound, an item changed, a request ended.
+**core_log**: the core actor's log lines, one for each thing the layers report: a device found, interviewed, bound, an item changed, a request ended, a DDF tried. Each event's line is built apart from being written, so `unit.core_log` reads it.
 
 **core_daylight**: the gateway's Daylight sensor. The core makes it when deCONZ v2 left none, and every ten seconds sets its sunrise, sunset, daylight and dark from the sun's times at its configured place.
 

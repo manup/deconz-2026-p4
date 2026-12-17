@@ -473,6 +473,11 @@ const char *DdfIndex_Path(const DdfIndex *index, uint32_t entry)
     return index->pool + index->entries[entry].path;
 }
 
+int DdfIndex_IsUser(const DdfIndex *index, uint32_t entry)
+{
+    return index->entries[entry].location == DDF_LOCATION_USER;
+}
+
 const char *DdfIndex_MatchExpr(const DdfIndex *index, uint32_t entry)
 {
     if (index->entries[entry].matchExpr == 0)

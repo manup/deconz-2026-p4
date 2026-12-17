@@ -9,8 +9,8 @@
  */
 
 #include "core_log.h"
-#include "dc_log.h"
 #include "u_sstream_ex.h"
+#include "zcl_codec.h"
 
 static void coreLogPutIeee(DcLogLine *line, uint64_t ieee)
 {
@@ -26,8 +26,34 @@ static void coreLogPutDevice(DcLogLine *line, const ModelDevice *device)
     U_sstream_put_hex_u64(&line->ss, device->networkAddress, 4, 1);
 }
 
-/* What the chosen DDF makes of the device: its sub-devices, by type. */
-static void coreLogPutCompiled(DcLogLine *line, const DcAtoms *atoms, const DdfDevice *ddf)
+static void coreLogPutDeviceItem(DcLogLine *line, const DcAtoms *atoms, const ModelDevice *device,
+                                 const ModelResource *resource, const ModelItem *item)
+{
+    coreLogPutDevice(line, device);
+    U_sstream_put_str(&line->ss, " ");
+    U_sstream_put_str(&line->ss, DcAtoms_Text(atoms, resource->type).text);
+    U_sstream_put_str(&line->ss, " ");
+    U_sstream_put_str(&line->ss, DcAtoms_Text(atoms, item->def->name).text);
+}
+
+static void coreLogPutItemValue(DcLogLine *line, const ModelItem *item)
+{
+    char text[MODEL_ITEM_TEXT_MAX];
+
+    (void)ModelItem_Text(item, text, sizeof(text));
+    U_sstream_put_str(&line->ss, " = ");
+    U_sstream_put_str(&line->ss, text);
+}
+
+static void coreLogPutClusterOfEndpoint(DcLogLine *line, uint16_t cluster, uint8_t endpoint)
+{
+    U_sstream_put_str(&line->ss, " cluster 0x");
+    U_sstream_put_hex_u64(&line->ss, cluster, 4, 1);
+    U_sstream_put_str(&line->ss, " of endpoint 0x");
+    U_sstream_put_hex_u64(&line->ss, endpoint, 2, 1);
+}
+
+static void coreLogPutSubDeviceTypes(DcLogLine *line, const DcAtoms *atoms, const DdfDevice *ddf)
 {
     uint32_t i;
 
@@ -92,368 +118,444 @@ static void coreLogPutResources(DcLogLine *line, const Devices *devices, const M
     U_sstream_put_str(&line->ss, " sub-devices, ");
     U_sstream_put_ulonglong(&line->ss, items);
     U_sstream_put_str(&line->ss, " items");
-    coreLogPutCompiled(line, model->atoms, Device_StateOfConst(devices, device)->ddfDevice);
+    coreLogPutSubDeviceTypes(line, model->atoms, Device_StateOfConst(devices, device)->ddfDevice);
 }
 
-/* What its interview, or the earlier run that kept it, holds of the device. */
-static void coreLogInterviewed(const Devices *devices, const ModelDevice *device, const char *how)
+static int coreLogLineDevice(DcLogLine *line, DcLogLevel level, const ModelDevice *device, const char *what)
 {
-    DcLogLine line;
+    DcLog_LineBegin(line, level, DC_LOG_COMP_MODEL);
+    coreLogPutDevice(line, device);
+    U_sstream_put_str(&line->ss, what);
+    return 1;
+}
+
+static int coreLogLineDeviceSummary(DcLogLine *line, const Devices *devices, const ModelDevice *device,
+                                    const char *how)
+{
+    const DcAtoms *atoms = devices->model->atoms;
     uint32_t i;
 
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
-    coreLogPutDevice(&line, device);
-    U_sstream_put_str(&line.ss, how);
-    U_sstream_put_str(&line.ss, ": endpoints");
+    coreLogLineDevice(line, DC_LOG_LEVEL_INFO, device, how);
+    U_sstream_put_str(&line->ss, ": endpoints");
 
     for (i = 0; i < device->endpointCount; i++)
     {
-        U_sstream_put_str(&line.ss, " ");
-        U_sstream_put_hex_u64(&line.ss, device->endpoints[i], 2, 1);
+        U_sstream_put_str(&line->ss, " ");
+        U_sstream_put_hex_u64(&line->ss, device->endpoints[i], 2, 1);
     }
 
     if (device->endpointCount == 0)
-        U_sstream_put_str(&line.ss, " none");
+        U_sstream_put_str(&line->ss, " none");
 
     if (device->basicEndpoint == 0)
     {
-        U_sstream_put_str(&line.ss, ", no Basic");
+        U_sstream_put_str(&line->ss, ", no Basic");
     }
     else
     {
-        U_sstream_put_str(&line.ss, ", \"");
-        U_sstream_put_str(&line.ss, DcAtoms_Text(devices->model->atoms, device->manufacturer).text);
-        U_sstream_put_str(&line.ss, "\" \"");
-        U_sstream_put_str(&line.ss, DcAtoms_Text(devices->model->atoms, device->model).text);
-        U_sstream_put_str(&line.ss, "\"");
+        U_sstream_put_str(&line->ss, ", \"");
+        U_sstream_put_str(&line->ss, DcAtoms_Text(atoms, device->manufacturer).text);
+        U_sstream_put_str(&line->ss, "\" \"");
+        U_sstream_put_str(&line->ss, DcAtoms_Text(atoms, device->model).text);
+        U_sstream_put_str(&line->ss, "\"");
     }
 
-    coreLogPutDdf(&line, devices, device);
-    DcLog_LineEnd(&line);
+    coreLogPutDdf(line, devices, device);
+    return 1;
 }
 
-/* An item a DDF script set: changed at info, the same value again at debug. Items hold no key. */
-static void coreLogItem(const Model *model, const ModelEvent *event)
+static int coreLogLineVirtualItem(DcLogLine *line, const Model *model, const ModelEvent *event)
 {
-    char text[MODEL_ITEM_TEXT_MAX];
+    if (!event->item || event->type == MODEL_EVENT_ITEM_SET)
+        return 0;
+
+    DcLog_LineBegin(line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+    U_sstream_put_str(&line->ss, "virtual sensor ");
+    U_sstream_put_ulonglong(&line->ss, event->virtualId);
+    U_sstream_put_str(&line->ss, " ");
+    U_sstream_put_str(&line->ss, DcAtoms_Text(model->atoms, event->item->def->name).text);
+    coreLogPutItemValue(line, event->item);
+    return 1;
+}
+
+static int coreLogLineItem(DcLogLine *line, const Model *model, const ModelEvent *event)
+{
     DcLogLevel level = DC_LOG_LEVEL_INFO;
-    DcLogLine line;
 
     if (event->type == MODEL_EVENT_ITEM_SET)
         level = DC_LOG_LEVEL_DEBUG;
 
-    (void)ModelItem_Text(event->item, text, sizeof(text));
-    DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
-    coreLogPutDevice(&line, event->device);
-    U_sstream_put_str(&line.ss, " ");
-    U_sstream_put_str(&line.ss, DcAtoms_Text(model->atoms, event->resource->type).text);
-    U_sstream_put_str(&line.ss, " ");
-    U_sstream_put_str(&line.ss, DcAtoms_Text(model->atoms, event->item->def->name).text);
-    U_sstream_put_str(&line.ss, " = ");
-    U_sstream_put_str(&line.ss, text);
+    DcLog_LineBegin(line, level, DC_LOG_COMP_MODEL);
+    coreLogPutDeviceItem(line, model->atoms, event->device, event->resource, event->item);
+    coreLogPutItemValue(line, event->item);
 
     if (event->type == MODEL_EVENT_ITEM_SET)
-        U_sstream_put_str(&line.ss, " (unchanged)");
+        U_sstream_put_str(&line->ss, " (unchanged)");
 
-    DcLog_LineEnd(&line);
+    return 1;
 }
 
-/* a request's results in words, by StateChange's codes */
-static const char *const s_changeResults[] = { "open", "finished", "failed", "refused", "cancelled", "replaced",
-                                                 "gone" };
+static int coreLogLineRestored(DcLogLine *line, const Devices *devices, const ModelDevice *device)
+{
+    if (Device_StateOfConst(devices, device)->interview.state == INTERVIEW_DONE)
+        return coreLogLineDeviceSummary(line, devices, device, " kept");
 
-static void coreLogRequest(const DeviceEvent *event)
+    return coreLogLineDevice(line, DC_LOG_LEVEL_INFO, device,
+                             " kept from an earlier run, too little of it to match a DDF: interviewed again, a "
+                             "sleeping device once it is heard");
+}
+
+static int coreLogLineUnreachable(DcLogLine *line, const ModelDevice *device)
+{
+    coreLogLineDevice(line, DC_LOG_LEVEL_WARN, device, " not reachable: ");
+    U_sstream_put_ulonglong(&line->ss, DEVICE_UNREACHABLE_AFTER + 1);
+    U_sstream_put_str(&line->ss, " requests failed in a row; not read until heard");
+    return 1;
+}
+
+static int coreLogLineHidden(DcLogLine *line, const ModelEvent *event)
+{
+    DcLog_LineBegin(line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+    U_sstream_put_str(&line->ss, "sensor ");
+    U_sstream_put_ulonglong(&line->ss, event->resource->restId);
+    U_sstream_put_str(&line->ss, " of ");
+    coreLogPutDevice(line, event->device);
+    U_sstream_put_str(&line->ss, " deleted alone: its row deleted, the device kept");
+    return 1;
+}
+
+static int coreLogLineTableFull(DcLogLine *line, uint64_t ieee)
+{
+    DcLog_LineBegin(line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
+    U_sstream_put_str(&line->ss, "no room for device ");
+    coreLogPutIeee(line, ieee);
+    return 1;
+}
+
+static int coreLogLineOtaVersion(DcLogLine *line, const ModelDevice *device)
+{
+    coreLogLineDevice(line, DC_LOG_LEVEL_INFO, device, " OTA version 0x");
+    U_sstream_put_hex_u64(&line->ss, device->otaVersion, 8, 1);
+    return 1;
+}
+
+int CoreLogLine_ModelEvent(DcLogLine *line, const Devices *devices, const ModelEvent *event)
+{
+    if (event->virtualId != 0)
+        return coreLogLineVirtualItem(line, devices->model, event);
+
+    switch (event->type)
+    {
+    case MODEL_EVENT_ADDED:
+        return coreLogLineDevice(line, DC_LOG_LEVEL_INFO, event->device, " announced: interviewing");
+    case MODEL_EVENT_TABLE_FULL:
+        return coreLogLineTableFull(line, event->ieee);
+    case MODEL_EVENT_RESOURCES:
+        coreLogLineDevice(line, DC_LOG_LEVEL_INFO, event->device, "");
+        coreLogPutResources(line, devices, event->device);
+        return 1;
+    case MODEL_EVENT_ITEM_SET:
+    case MODEL_EVENT_ITEM_CHANGED:
+        return coreLogLineItem(line, devices->model, event);
+    case MODEL_EVENT_RESTORED:
+        return coreLogLineRestored(line, devices, event->device);
+    case MODEL_EVENT_ADDRESS:
+        return coreLogLineDevice(line, DC_LOG_LEVEL_INFO, event->device, " has a new network address");
+    case MODEL_EVENT_UNREACHABLE:
+        return coreLogLineUnreachable(line, event->device);
+    case MODEL_EVENT_REACHABLE:
+        return coreLogLineDevice(line, DC_LOG_LEVEL_INFO, event->device, " heard: reachable again");
+    case MODEL_EVENT_OTA_VERSION:
+        return coreLogLineOtaVersion(line, event->device);
+    case MODEL_EVENT_HIDDEN:
+        return coreLogLineHidden(line, event);
+    case MODEL_EVENT_DELETED:
+        return 0;
+    }
+
+    return 0;
+}
+
+static int coreLogLineRequest(DcLogLine *line, const DeviceEvent *event)
 {
     const StateChange *change = &event->request->change;
     DcLogLevel level = DC_LOG_LEVEL_INFO;
-    DcLogLine line;
     uint32_t t;
 
     if (change->result == STATE_CHANGE_FAILED || change->result == STATE_CHANGE_REFUSED)
         level = DC_LOG_LEVEL_WARN;
 
-    DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
-    coreLogPutDevice(&line, event->device);
-    U_sstream_put_str(&line.ss, " request ");
-    U_sstream_put_ulonglong(&line.ss, event->request->id);
-    U_sstream_put_str(&line.ss, " ");
+    coreLogLineDevice(line, level, event->device, " request ");
+    U_sstream_put_ulonglong(&line->ss, event->request->id);
+    U_sstream_put_str(&line->ss, " ");
+    U_sstream_put_str(&line->ss, StateChange_ResultName((StateChangeResult)change->result));
 
-    if ((uint32_t)change->result < sizeof(s_changeResults) / sizeof(s_changeResults[0]))
-        U_sstream_put_str(&line.ss, s_changeResults[change->result]);
-
-    for (t = 0; change->result == STATE_CHANGE_REFUSED && t < change->targetCount; t++)
+    if (change->result == STATE_CHANGE_REFUSED)
     {
-        if (change->targets[t].status != 0)
+        for (t = 0; t < change->targetCount; t++)
         {
-            U_sstream_put_str(&line.ss, " status ");
-            U_sstream_put_hex_u64(&line.ss, change->targets[t].status, 2, 1);
+            if (change->targets[t].status == 0)
+                continue;
+
+            U_sstream_put_str(&line->ss, " status 0x");
+            U_sstream_put_hex_u64(&line->ss, change->targets[t].status, 2, 1);
         }
     }
 
-    U_sstream_put_str(&line.ss, ", sends ");
-    U_sstream_put_ulonglong(&line.ss, change->sendsSent);
-    U_sstream_put_str(&line.ss, ", writes ");
-    U_sstream_put_ulonglong(&line.ss, change->writesSent);
-    U_sstream_put_str(&line.ss, ", reads ");
-    U_sstream_put_ulonglong(&line.ss, change->reads);
-    DcLog_LineEnd(&line);
+    U_sstream_put_str(&line->ss, ", sends ");
+    U_sstream_put_ulonglong(&line->ss, change->sendsSent);
+    U_sstream_put_str(&line->ss, ", writes ");
+    U_sstream_put_ulonglong(&line->ss, change->writesSent);
+    U_sstream_put_str(&line->ss, ", reads ");
+    U_sstream_put_ulonglong(&line->ss, change->reads);
+    return 1;
 }
 
-/* A binding made, its reports configured, or a round's end. */
-static void coreLogBinding(const Devices *devices, const DeviceEvent *event)
+static void coreLogPutStrayTarget(DcLogLine *line, const Model *model, const BindRoundStray *stray)
+{
+    if (stray->dstMode == ZDP_ADDR_MODE_GROUP)
+    {
+        U_sstream_put_str(&line->ss, " to group ");
+        U_sstream_put_ulonglong(&line->ss, stray->group);
+        return;
+    }
+
+    if (stray->dstIeee == model->coordinator)
+    {
+        U_sstream_put_str(&line->ss, " to the coordinator's 0x");
+        U_sstream_put_hex_u64(&line->ss, stray->dstEndpoint, 2, 1);
+        return;
+    }
+
+    U_sstream_put_str(&line->ss, " to device ");
+    coreLogPutIeee(line, stray->dstIeee);
+    U_sstream_put_str(&line->ss, " endpoint 0x");
+    U_sstream_put_hex_u64(&line->ss, stray->dstEndpoint, 2, 1);
+}
+
+static int coreLogLineStray(DcLogLine *line, const Model *model, const DeviceEvent *event)
 {
     DcLogLevel level = DC_LOG_LEVEL_INFO;
-    DcLogLine line;
 
-    if (event->type == DEVICE_EVENT_BINDINGS_FAILED || event->type == DEVICE_EVENT_UNBIND_REFUSED)
+    if (event->type == DEVICE_EVENT_UNBIND_REFUSED)
         level = DC_LOG_LEVEL_WARN;
 
-    DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
-    coreLogPutDevice(&line, event->device);
+    coreLogLineDevice(line, level, event->device, "");
+    coreLogPutClusterOfEndpoint(line, event->stray.clusterId, event->stray.srcEndpoint);
+    coreLogPutStrayTarget(line, model, &event->stray);
 
-    if (event->type == DEVICE_EVENT_UNBOUND || event->type == DEVICE_EVENT_UNBIND_REFUSED)
-    {
-        U_sstream_put_str(&line.ss, " cluster 0x");
-        U_sstream_put_hex_u64(&line.ss, event->stray.clusterId, 4, 1);
-        U_sstream_put_str(&line.ss, " of endpoint 0x");
-        U_sstream_put_hex_u64(&line.ss, event->stray.srcEndpoint, 2, 1);
-
-        if (event->stray.dstMode == ZDP_ADDR_MODE_GROUP)
-        {
-            U_sstream_put_str(&line.ss, " to group ");
-            U_sstream_put_ulonglong(&line.ss, event->stray.group);
-        }
-        else if (event->stray.dstIeee != devices->model->coordinator)
-        {
-            U_sstream_put_str(&line.ss, " to ");
-            coreLogPutIeee(&line, event->stray.dstIeee);
-            U_sstream_put_str(&line.ss, " 0x");
-            U_sstream_put_hex_u64(&line.ss, event->stray.dstEndpoint, 2, 1);
-            U_sstream_put_str(&line.ss, ", unknown,");
-        }
-        else
-        {
-            U_sstream_put_str(&line.ss, " to the coordinator's 0x");
-            U_sstream_put_hex_u64(&line.ss, event->stray.dstEndpoint, 2, 1);
-        }
-    }
-
-    if (event->binding)
-    {
-        U_sstream_put_str(&line.ss, " cluster 0x");
-        U_sstream_put_hex_u64(&line.ss, event->binding->ddf->cluster, 4, 1);
-        U_sstream_put_str(&line.ss, " of endpoint 0x");
-        U_sstream_put_hex_u64(&line.ss, event->binding->ddf->srcEp, 2, 1);
-    }
-
-    if (event->type == DEVICE_EVENT_BOUND && event->binding->isGroupcast)
-    {
-        U_sstream_put_str(&line.ss, " bound to group ");
-        U_sstream_put_ulonglong(&line.ss, event->binding->group);
-    }
-    else if (event->type == DEVICE_EVENT_BOUND)
-    {
-        U_sstream_put_str(&line.ss, " bound to the coordinator");
-    }
-    else if (event->type == DEVICE_EVENT_REPORTING)
-    {
-        U_sstream_put_str(&line.ss, " reports configured: ");
-        U_sstream_put_ulonglong(&line.ss, event->count);
-    }
-    else if (event->type == DEVICE_EVENT_UNBOUND)
-    {
-        U_sstream_put_str(&line.ss, " unbound: its DDF, config/group or the network no longer names it");
-    }
-    else if (event->type == DEVICE_EVENT_UNBIND_REFUSED)
-    {
-        U_sstream_put_str(&line.ss, " not unbound: the device refused, asked again next round");
-    }
-    else if (event->type == DEVICE_EVENT_BINDINGS_CHECKED)
-    {
-        U_sstream_put_str(&line.ss, " bindings checked, round ");
-        U_sstream_put_ulonglong(&line.ss, Device_StateOfConst(devices, event->device)->bind.round);
-        U_sstream_put_str(&line.ss, ": reports checked ");
-        U_sstream_put_ulonglong(&line.ss, event->count);
-    }
+    if (event->type == DEVICE_EVENT_UNBOUND)
+        U_sstream_put_str(&line->ss, " unbound: its DDF, config/group or the network no longer names it");
     else
-    {
-        U_sstream_put_str(&line.ss, " binding round failed: tried again, told once until one is done");
-    }
+        U_sstream_put_str(&line->ss, " not unbound: the device refused, asked again next round");
 
-    DcLog_LineEnd(&line);
+    return 1;
 }
 
-static void coreLogDevice(const ModelDevice *device, DcLogLevel level, const char *what)
+static int coreLogLineBindingEntry(DcLogLine *line, const DeviceEvent *event)
 {
-    DcLogLine line;
+    const BindRoundEntry *binding = event->binding;
 
-    DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
-    coreLogPutDevice(&line, device);
-    U_sstream_put_str(&line.ss, what);
-    DcLog_LineEnd(&line);
+    coreLogLineDevice(line, DC_LOG_LEVEL_INFO, event->device, "");
+    coreLogPutClusterOfEndpoint(line, binding->ddf->cluster, binding->ddf->srcEp);
+
+    if (event->type == DEVICE_EVENT_REPORTING)
+    {
+        U_sstream_put_str(&line->ss, " reports configured: ");
+        U_sstream_put_ulonglong(&line->ss, event->count);
+        return 1;
+    }
+
+    if (!binding->isGroupcast)
+    {
+        U_sstream_put_str(&line->ss, " bound to the coordinator");
+        return 1;
+    }
+
+    U_sstream_put_str(&line->ss, " bound to group ");
+    U_sstream_put_ulonglong(&line->ss, binding->group);
+    return 1;
+}
+
+static int coreLogLineBindingsChecked(DcLogLine *line, const Devices *devices, const DeviceEvent *event)
+{
+    coreLogLineDevice(line, DC_LOG_LEVEL_INFO, event->device, " bindings checked, round ");
+    U_sstream_put_ulonglong(&line->ss, Device_StateOfConst(devices, event->device)->bind.round);
+    U_sstream_put_str(&line->ss, ": reports checked ");
+    U_sstream_put_ulonglong(&line->ss, event->count);
+    return 1;
+}
+
+static int coreLogLineScriptError(DcLogLine *line, const Model *model, const DeviceEvent *event)
+{
+    DcLog_LineBegin(line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
+    coreLogPutDeviceItem(line, model->atoms, event->device, event->resource, event->item);
+    U_sstream_put_str(&line->ss, " script failed: ");
+    U_sstream_put_str(&line->ss, Js_ErrorName(event->error->kind));
+
+    if (event->error->message)
+    {
+        U_sstream_put_str(&line->ss, ": ");
+        U_sstream_put_str(&line->ss, event->error->message);
+    }
+
+    U_sstream_put_str(&line->ss, " (logged once per item in this run)");
+    return 1;
+}
+
+static int coreLogLineMoveRefused(DcLogLine *line, const Model *model, const DeviceEvent *event)
+{
+    DcLog_LineBegin(line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
+    coreLogPutDeviceItem(line, model->atoms, event->device, event->resource, event->item);
+    U_sstream_put_str(&line->ss, " not moved by its offset: past what it takes, left as it was");
+    return 1;
+}
+
+static int coreLogLineAnnounced(DcLogLine *line, const Devices *devices, const ModelDevice *device)
+{
+    if (Device_StateOfConst(devices, device)->interview.state == INTERVIEW_DONE)
+        return coreLogLineDevice(line, DC_LOG_LEVEL_INFO, device, " announced again: already interviewed");
+
+    return coreLogLineDevice(line, DC_LOG_LEVEL_INFO, device, " announced again");
+}
+
+int CoreLogLine_DeviceEvent(DcLogLine *line, const Devices *devices, const DeviceEvent *event)
+{
+    switch (event->type)
+    {
+    case DEVICE_EVENT_INTERVIEWED:
+        return coreLogLineDeviceSummary(line, devices, event->device, " interviewed");
+    case DEVICE_EVENT_INTERVIEW_FAILED:
+        return coreLogLineDevice(line, DC_LOG_LEVEL_WARN, event->device, " did not answer its interview");
+    case DEVICE_EVENT_ANNOUNCED:
+        return coreLogLineAnnounced(line, devices, event->device);
+    case DEVICE_EVENT_BOUND:
+    case DEVICE_EVENT_REPORTING:
+        return coreLogLineBindingEntry(line, event);
+    case DEVICE_EVENT_BINDINGS_CHECKED:
+        return coreLogLineBindingsChecked(line, devices, event);
+    case DEVICE_EVENT_BINDINGS_FAILED:
+        return coreLogLineDevice(line, DC_LOG_LEVEL_WARN, event->device,
+                                 " binding round failed after one that succeeded: tried again");
+    case DEVICE_EVENT_UNBOUND:
+    case DEVICE_EVENT_UNBIND_REFUSED:
+        return coreLogLineStray(line, devices->model, event);
+    case DEVICE_EVENT_HEARD:
+        return coreLogLineDevice(line, DC_LOG_LEVEL_INFO, event->device,
+                                 " heard without an announcement: interviewing");
+    case DEVICE_EVENT_POLLED:
+        return coreLogLineDevice(line, DC_LOG_LEVEL_INFO, event->device,
+                                 " polled for the first time in this run; later polls only counted");
+    case DEVICE_EVENT_SCRIPT_ERROR:
+        return coreLogLineScriptError(line, devices->model, event);
+    case DEVICE_EVENT_REQUEST_HANDLED:
+        return coreLogLineRequest(line, event);
+    case DEVICE_EVENT_MOVE_REFUSED:
+        return coreLogLineMoveRefused(line, devices->model, event);
+    }
+
+    return 0;
+}
+
+static int coreLogIsCompiledWhole(const DdfLoadEntry *loaded)
+{
+    if (loaded->state != DDF_LOAD_COMPILED)
+        return 0;
+
+    return loaded->scriptsRefused == 0 && loaded->functionsUnknown == 0;
+}
+
+static void coreLogPutNotCompiled(DcLogLine *line, const DdfLoadEntry *loaded)
+{
+    U_sstream_put_str(&line->ss, " not compiled, left out of the match: ");
+    U_sstream_put_str(&line->ss, DdfLoad_RefusalText((DdfLoadState)loaded->state));
+
+    if (!loaded->refusal)
+        return;
+
+    U_sstream_put_str(&line->ss, ": ");
+    U_sstream_put_str(&line->ss, loaded->refusal);
+}
+
+static void coreLogPutCompiledWithout(DcLogLine *line, const DdfLoadEntry *loaded)
+{
+    U_sstream_put_str(&line->ss, " compiled");
+
+    if (loaded->scriptsRefused != 0)
+    {
+        U_sstream_put_str(&line->ss, "; JavaScript not compiled: ");
+        U_sstream_put_ulonglong(&line->ss, loaded->scriptsRefused);
+
+        if (loaded->scriptRefusal)
+        {
+            U_sstream_put_str(&line->ss, ", the first: ");
+            U_sstream_put_str(&line->ss, loaded->scriptRefusal);
+        }
+    }
+
+    if (loaded->functionsUnknown != 0)
+    {
+        U_sstream_put_str(&line->ss, "; functions neither native nor of a function file: ");
+        U_sstream_put_ulonglong(&line->ss, loaded->functionsUnknown);
+        U_sstream_put_str(&line->ss, ", their items not parsed, read or written");
+    }
+}
+
+int CoreLogLine_DdfTried(DcLogLine *line, const DdfLoad *load, uint32_t entry)
+{
+    const DdfLoadEntry *loaded = DdfLoad_Entry(load, entry);
+
+    if (coreLogIsCompiledWhole(loaded))
+        return 0;
+
+    DcLog_LineBegin(line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
+    U_sstream_put_str(&line->ss, "DDF ");
+
+    if (DdfIndex_IsUser(load->index, entry))
+        U_sstream_put_str(&line->ss, "of the user's ");
+
+    U_sstream_put_str(&line->ss, DdfIndex_Path(load->index, entry));
+
+    if (loaded->state == DDF_LOAD_COMPILED)
+        coreLogPutCompiledWithout(line, loaded);
+    else
+        coreLogPutNotCompiled(line, loaded);
+
+    return 1;
 }
 
 void CoreLog_ModelEvent(const Devices *devices, const ModelEvent *event)
 {
-    DcLogLevel level = DC_LOG_LEVEL_INFO;
     DcLogLine line;
-    char text[MODEL_ITEM_TEXT_MAX];
 
-    /* a virtual sensor's, of no device: its id and item */
-    if (event->virtualId != 0)
-    {
-        if (!event->item || event->type == MODEL_EVENT_ITEM_SET)
-            return;
-
-        (void)ModelItem_Text(event->item, text, sizeof(text));
-        DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
-        U_sstream_put_str(&line.ss, "virtual sensor ");
-        U_sstream_put_ulonglong(&line.ss, event->virtualId);
-        U_sstream_put_str(&line.ss, " ");
-        U_sstream_put_str(&line.ss, DcAtoms_Text(devices->model->atoms, event->item->def->name).text);
-        U_sstream_put_str(&line.ss, " = ");
-        U_sstream_put_str(&line.ss, text);
+    if (CoreLogLine_ModelEvent(&line, devices, event))
         DcLog_LineEnd(&line);
-        return;
-    }
-
-    if (event->type == MODEL_EVENT_RESTORED && Device_StateOfConst(devices, event->device)->interview.state == INTERVIEW_DONE)
-    {
-        coreLogInterviewed(devices, event->device, " kept");
-        return;
-    }
-
-    if (event->type == MODEL_EVENT_TABLE_FULL)
-    {
-        DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
-        U_sstream_put_str(&line.ss, "no room for device ");
-        coreLogPutIeee(&line, event->ieee);
-        DcLog_LineEnd(&line);
-        return;
-    }
-
-    if (event->type == MODEL_EVENT_ITEM_SET || event->type == MODEL_EVENT_ITEM_CHANGED)
-    {
-        coreLogItem(devices->model, event);
-        return;
-    }
-
-    /* the deletion's own line tells it, with its rows and link key */
-    if (event->type == MODEL_EVENT_DELETED)
-        return;
-
-    if (event->type == MODEL_EVENT_UNREACHABLE)
-        level = DC_LOG_LEVEL_WARN;
-
-    DcLog_LineBegin(&line, level, DC_LOG_COMP_MODEL);
-    coreLogPutDevice(&line, event->device);
-
-    if (event->type == MODEL_EVENT_ADDED)
-        U_sstream_put_str(&line.ss, " announced: interviewing");
-    else if (event->type == MODEL_EVENT_RESOURCES)
-        coreLogPutResources(&line, devices, event->device);
-    else if (event->type == MODEL_EVENT_RESTORED)
-        U_sstream_put_str(&line.ss, " kept from an earlier run without what a match needs: interviewed, a sleeper when heard");
-    else if (event->type == MODEL_EVENT_ADDRESS)
-        U_sstream_put_str(&line.ss, " has a new network address");
-    else if (event->type == MODEL_EVENT_UNREACHABLE)
-        U_sstream_put_str(&line.ss, " not reachable: 17 requests failed in a row; not read until heard");
-    else if (event->type == MODEL_EVENT_REACHABLE)
-        U_sstream_put_str(&line.ss, " heard: reachable again");
-    else if (event->type == MODEL_EVENT_OTA_VERSION)
-    {
-        U_sstream_put_str(&line.ss, " OTA version 0x");
-        U_sstream_put_hex_u64(&line.ss, event->device->otaVersion, 8, 1);
-    }
-
-    DcLog_LineEnd(&line);
 }
 
 void CoreLog_DeviceEvent(const Devices *devices, const DeviceEvent *event)
 {
     DcLogLine line;
 
-    if (event->type == DEVICE_EVENT_INTERVIEWED)
-    {
-        coreLogInterviewed(devices, event->device, " interviewed");
-        return;
-    }
-
-    if (event->type == DEVICE_EVENT_SCRIPT_ERROR)
-    {
-        DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
-        coreLogPutDevice(&line, event->device);
-        U_sstream_put_str(&line.ss, " ");
-        U_sstream_put_str(&line.ss, DcAtoms_Text(devices->model->atoms, event->resource->type).text);
-        U_sstream_put_str(&line.ss, " ");
-        U_sstream_put_str(&line.ss, DcAtoms_Text(devices->model->atoms, event->item->def->name).text);
-        U_sstream_put_str(&line.ss, " script failed: ");
-        U_sstream_put_str(&line.ss, Js_ErrorName(event->error->kind));
-
-        if (event->error->message)
-        {
-            U_sstream_put_str(&line.ss, ": ");
-            U_sstream_put_str(&line.ss, event->error->message);
-        }
-
-        U_sstream_put_str(&line.ss, " (told once an item in the run)");
+    if (CoreLogLine_DeviceEvent(&line, devices, event))
         DcLog_LineEnd(&line);
-        return;
-    }
+}
 
-    if (event->type == DEVICE_EVENT_MOVE_REFUSED)
-    {
-        DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
-        coreLogPutDevice(&line, event->device);
-        U_sstream_put_str(&line.ss, " ");
-        U_sstream_put_str(&line.ss, DcAtoms_Text(devices->model->atoms, event->resource->type).text);
-        U_sstream_put_str(&line.ss, " ");
-        U_sstream_put_str(&line.ss, DcAtoms_Text(devices->model->atoms, event->item->def->name).text);
-        U_sstream_put_str(&line.ss, " not moved by its offset: past what it takes, left as it was");
+void CoreLog_DdfTried(const DdfLoad *load, uint32_t entry)
+{
+    DcLogLine line;
+
+    if (CoreLogLine_DdfTried(&line, load, entry))
         DcLog_LineEnd(&line);
-        return;
-    }
-
-    if (event->type >= DEVICE_EVENT_BOUND && event->type <= DEVICE_EVENT_UNBIND_REFUSED)
-    {
-        coreLogBinding(devices, event);
-        return;
-    }
-
-    if (event->type == DEVICE_EVENT_REQUEST_HANDLED)
-    {
-        coreLogRequest(event);
-        return;
-    }
-
-    if (event->type == DEVICE_EVENT_ANNOUNCED && Device_StateOfConst(devices, event->device)->interview.state == INTERVIEW_DONE)
-        coreLogDevice(event->device, DC_LOG_LEVEL_INFO, " announced again: already interviewed");
-    else if (event->type == DEVICE_EVENT_ANNOUNCED)
-        coreLogDevice(event->device, DC_LOG_LEVEL_INFO, " announced again");
-    else if (event->type == DEVICE_EVENT_HEARD)
-        coreLogDevice(event->device, DC_LOG_LEVEL_INFO, " heard without an announcement: interviewing");
-    else if (event->type == DEVICE_EVENT_POLLED)
-        coreLogDevice(event->device, DC_LOG_LEVEL_INFO, " polled: awake, its other polls in this run counted");
-    else if (event->type == DEVICE_EVENT_INTERVIEW_FAILED)
-        coreLogDevice(event->device, DC_LOG_LEVEL_WARN, " did not answer its interview");
 }
 
 void CoreLog_DefaultResponse(const ZclServerEvent *event)
 {
     DcLogLine line;
-    const char *word = "MALFORMED_COMMAND";
-
-    if (event->status == ZCL_STATUS_SUCCESS)
-        word = "SUCCESS";
-    else if (event->status == ZCL_STATUS_UNSUP_COMMAND)
-        word = "UNSUP_COMMAND";
-    else if (event->status == ZCL_STATUS_UNSUPPORTED_CLUSTER)
-        word = "UNSUPPORTED_CLUSTER";
 
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_ZCL_SERVER);
     coreLogPutDevice(&line, event->device);
     U_sstream_put_str(&line.ss, " answered with a Default Response ");
-    U_sstream_put_str(&line.ss, word);
+    U_sstream_put_str(&line.ss, ZclCodec_StatusName(event->status));
     U_sstream_put_str(&line.ss, ": cluster 0x");
     U_sstream_put_hex_u64(&line.ss, event->cluster, 4, 1);
 
@@ -463,7 +565,7 @@ void CoreLog_DefaultResponse(const ZclServerEvent *event)
         U_sstream_put_str(&line.ss, ", general command 0x");
 
     U_sstream_put_hex_u64(&line.ss, event->command, 2, 1);
-    U_sstream_put_str(&line.ss, "; its others of this status in this run counted");
+    U_sstream_put_str(&line.ss, "; later ones of this status in this run only counted");
     DcLog_LineEnd(&line);
 }
 
@@ -613,15 +715,26 @@ void CoreLog_DbLoaded(const CoreDbLoadReport *report)
     DcLog_LineEnd(&line);
 }
 
-static void coreLogRefusal(const Model *model, const char *what, uint32_t count)
+static void coreLogCountGrew(const char *what, uint32_t count)
+{
+    DcLogLine line;
+
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
+    U_sstream_put_str(&line.ss, what);
+    U_sstream_put_str(&line.ss, " (");
+    U_sstream_put_ulonglong(&line.ss, count);
+    U_sstream_put_str(&line.ss, " so far)");
+    DcLog_LineEnd(&line);
+}
+
+static void coreLogStringsRefused(const Model *model, uint32_t count)
 {
     DcAtomStats atoms;
     DcLogLine line;
 
     DcAtoms_Stats(model->atoms, &atoms);
     DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
-    U_sstream_put_str(&line.ss, what);
-    U_sstream_put_str(&line.ss, " (");
+    U_sstream_put_str(&line.ss, "a device's manufacturer or model the atom table refused: it matches no DDF (");
     U_sstream_put_ulonglong(&line.ss, count);
     U_sstream_put_str(&line.ss, " so far; atoms ");
     U_sstream_put_ulonglong(&line.ss, atoms.count);
@@ -631,126 +744,57 @@ static void coreLogRefusal(const Model *model, const char *what, uint32_t count)
     DcLog_LineEnd(&line);
 }
 
-void CoreLog_Refusals(const Model *model, CoreLogRefusals *logged)
+static void coreLogGroupsOverlong(uint32_t count)
 {
-    if (model->stats.stringsRefused != logged->names)
+    DcLogLine line;
+
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
+    U_sstream_put_str(&line.ss, "a config/group longer than its ");
+    U_sstream_put_ulonglong(&line.ss, MODEL_GROUP_TEXT_MAX);
+    U_sstream_put_str(&line.ss, " octets, left as it is (");
+    U_sstream_put_ulonglong(&line.ss, count);
+    U_sstream_put_str(&line.ss, " so far)");
+    DcLog_LineEnd(&line);
+}
+
+void CoreLog_Refusals(const Model *model, CoreLogCounts *logged)
+{
+    if (model->stats.stringsRefused != logged->stringsRefused)
     {
-        logged->names = model->stats.stringsRefused;
-        coreLogRefusal(model, "a device's manufacturer or model the atom table refused: it matches no DDF", logged->names);
+        logged->stringsRefused = model->stats.stringsRefused;
+        coreLogStringsRefused(model, logged->stringsRefused);
     }
 
     if (model->groups.overlong != logged->groupsOverlong)
     {
         logged->groupsOverlong = model->groups.overlong;
-        coreLogRefusal(model, "a config/group too long for its 64 octets, left as it is", logged->groupsOverlong);
+        coreLogGroupsOverlong(logged->groupsOverlong);
     }
 
     if (model->groups.refused != logged->groupsRefused)
     {
         logged->groupsRefused = model->groups.refused;
-        coreLogRefusal(model, "a group config/group names had no room", logged->groupsRefused);
+        coreLogCountGrew("a group a config/group names could not be made: the group table is full",
+                         logged->groupsRefused);
     }
 }
 
-static const char *coreLogLoadRefusal(DdfLoadState state)
+void CoreLog_DeviceDeleted(const ModelDevice *device)
 {
-    if (state == DDF_LOAD_UNREADABLE)
-        return "its file cannot be read";
-
-    if (state == DDF_LOAD_CHANGED)
-        return "its file changed since the start";
-
-    if (state == DDF_LOAD_FULL)
-        return "the DDF arena is full";
-
-    return "the compile refused it";
-}
-
-static void coreLogCompile(const DdfLoad *load, uint32_t entry)
-{
-    const DdfLoadEntry *loaded = DdfLoad_Entry(load, entry);
     DcLogLine line;
 
-    if (loaded->state == DDF_LOAD_COMPILED && loaded->scriptsRefused == 0 && loaded->functionsUnknown == 0)
-        return;
-
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
-    U_sstream_put_str(&line.ss, "DDF ");
-
-    if (load->index->entries[entry].location == DDF_LOCATION_USER)
-        U_sstream_put_str(&line.ss, "of the user's ");
-
-    U_sstream_put_str(&line.ss, DdfIndex_Path(load->index, entry));
-
-    if (loaded->state != DDF_LOAD_COMPILED)
-    {
-        U_sstream_put_str(&line.ss, " not compiled, left out of the match: ");
-        U_sstream_put_str(&line.ss, coreLogLoadRefusal((DdfLoadState)loaded->state));
-
-        if (loaded->refusal)
-        {
-            U_sstream_put_str(&line.ss, ": ");
-            U_sstream_put_str(&line.ss, loaded->refusal);
-        }
-
-        DcLog_LineEnd(&line);
-        return;
-    }
-
-    U_sstream_put_str(&line.ss, " compiled");
-
-    if (loaded->scriptsRefused != 0)
-    {
-        U_sstream_put_str(&line.ss, "; JavaScript not compiled: ");
-        U_sstream_put_ulonglong(&line.ss, loaded->scriptsRefused);
-
-        if (loaded->scriptRefusal)
-        {
-            U_sstream_put_str(&line.ss, ", the first: ");
-            U_sstream_put_str(&line.ss, loaded->scriptRefusal);
-        }
-    }
-
-    if (loaded->functionsUnknown != 0)
-    {
-        U_sstream_put_str(&line.ss, "; functions neither native nor of a function file: ");
-        U_sstream_put_ulonglong(&line.ss, loaded->functionsUnknown);
-        U_sstream_put_str(&line.ss, ", their items not parsed, read or written");
-    }
-
+    coreLogLineDevice(&line, DC_LOG_LEVEL_INFO, device, " deleted: asked to leave, its rows deleted, its link key forgotten");
     DcLog_LineEnd(&line);
 }
 
-void CoreLog_Compiles(const DdfLoad *load, CoreLogRefusals *logged)
-{
-    if (!load)
-        return;
-
-    while (logged->ddfsLogged < load->triedCount)
-    {
-        coreLogCompile(load, load->tried[logged->ddfsLogged]);
-        logged->ddfsLogged++;
-    }
-}
-
-void CoreLog_Deleted(const ModelDevice *device, uint64_t ieee)
+void CoreLog_NodeDeleted(uint64_t ieee)
 {
     DcLogLine line;
 
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
-
-    if (device)
-    {
-        coreLogPutDevice(&line, device);
-        U_sstream_put_str(&line.ss, " deleted: asked to leave, its rows deleted, its link key forgotten");
-    }
-    else
-    {
-        U_sstream_put_str(&line.ss, "device ");
-        coreLogPutIeee(&line, ieee);
-        U_sstream_put_str(&line.ss, " deleted, known to the network alone: its link key forgotten");
-    }
-
+    U_sstream_put_str(&line.ss, "device ");
+    coreLogPutIeee(&line, ieee);
+    U_sstream_put_str(&line.ss, " deleted, known to the network alone: its link key forgotten");
     DcLog_LineEnd(&line);
 }
 

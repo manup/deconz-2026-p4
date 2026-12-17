@@ -150,6 +150,7 @@ void DdfIndex_Match(const DdfIndex *index, const char *manufacturer, const char 
                     DdfMatch *match);
 
 const char *DdfIndex_Path(const DdfIndex *index, uint32_t entry);
+int DdfIndex_IsUser(const DdfIndex *index, uint32_t entry);
 /* The entry's matchexpr, or 0. */
 const char *DdfIndex_MatchExpr(const DdfIndex *index, uint32_t entry);
 

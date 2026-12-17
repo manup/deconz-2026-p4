@@ -32,7 +32,7 @@ typedef struct CoreActor
     int isStopping;
     uint16_t stopTag;
     uint8_t alarmPanelLogged;
-    CoreLogRefusals refusalsLogged;
+    CoreLogCounts countsLogged;
     CoreActorWatchers watchers;
 } CoreActor;
 
@@ -147,7 +147,6 @@ static void coreActorModelEvent(void *context, const ModelEvent *event)
     if (s_coreActor.watchers.model)
         s_coreActor.watchers.model(s_coreActor.watchers.context, event);
 
-    CoreLog_Compiles(s_coreActor.core.devices.ddfLoad, &s_coreActor.refusalsLogged);
     CoreLog_ModelEvent(&s_coreActor.core.devices, event);
 }
 
@@ -158,7 +157,6 @@ static void coreActorDeviceEvent(void *context, const DeviceEvent *event)
     if (s_coreActor.watchers.device)
         s_coreActor.watchers.device(s_coreActor.watchers.context, event);
 
-    CoreLog_Compiles(s_coreActor.core.devices.ddfLoad, &s_coreActor.refusalsLogged);
     CoreLog_DeviceEvent(&s_coreActor.core.devices, event);
 }
 
@@ -199,7 +197,17 @@ static void coreActorKeypadArmRefused(void *context, uint8_t armNotification)
 static void coreActorDeviceDeleting(void *context, const ModelDevice *device, uint64_t ieee)
 {
     (void)context;
-    CoreLog_Deleted(device, ieee);
+
+    if (device)
+        CoreLog_DeviceDeleted(device);
+    else
+        CoreLog_NodeDeleted(ieee);
+}
+
+static void coreActorDdfTried(void *context, const DdfLoad *load, uint32_t entry)
+{
+    (void)context;
+    CoreLog_DdfTried(load, entry);
 }
 
 static void coreActorReadClock(void)
@@ -515,8 +523,7 @@ static int coreActorOnMessage(struct am_message *msg)
         return status;
 
     Core_Turn(&s_coreActor.core);
-    CoreLog_Refusals(&s_coreActor.core.model, &s_coreActor.refusalsLogged);
-    CoreLog_Compiles(s_coreActor.core.devices.ddfLoad, &s_coreActor.refusalsLogged);
+    CoreLog_Refusals(&s_coreActor.core.model, &s_coreActor.countsLogged);
     coreActorArmTimerAndSaveNext();
     coreActorReportStoppedWhenFlushed();
     return status;
@@ -543,6 +550,10 @@ DcStatus CoreActor_Init(const CoreSetup *setup)
 
     Dc_memset(&s_coreActor, 0, sizeof(s_coreActor));
     Core_Init(&s_coreActor.core, &sink, setup);
+
+    if (setup->ddfLoad)
+        DdfLoad_Watch(setup->ddfLoad, coreActorDdfTried, 0);
+
     coreActorReadClock();
     AM_INIT_ACTOR(&s_coreActor.actor, RT_ACTOR_MODEL, coreActorOnMessage);
     return Rt_RegisterActor(&s_coreActor.actor, RT_QUEUE_CORE);

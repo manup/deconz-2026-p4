@@ -58,6 +58,9 @@ static DcStatus ddfLoadTried(DdfLoad *load, uint32_t entry, DdfLoadState state)
     else
         load->stats.full++;
 
+    if (load->onTried)
+        load->onTried(load->onTriedContext, load, entry);
+
     return ddfLoadStatusOf(loaded);
 }
 
@@ -138,4 +141,30 @@ const DdfDevice *DdfLoad_Compiled(const DdfLoad *load, uint32_t entry)
 const DdfLoadEntry *DdfLoad_Entry(const DdfLoad *load, uint32_t entry)
 {
     return &load->entries[entry];
+}
+
+void DdfLoad_Watch(DdfLoad *load, DdfLoadTried onTried, void *context)
+{
+    load->onTried = onTried;
+    load->onTriedContext = context;
+}
+
+const char *DdfLoad_RefusalText(DdfLoadState state)
+{
+    switch (state)
+    {
+    case DDF_LOAD_UNREADABLE:
+        return "its file cannot be read";
+    case DDF_LOAD_CHANGED:
+        return "its file changed since the start";
+    case DDF_LOAD_INVALID:
+        return "the compile refused it";
+    case DDF_LOAD_FULL:
+        return "the DDF arena is full";
+    case DDF_LOAD_NOT_TRIED:
+    case DDF_LOAD_COMPILED:
+        break;
+    }
+
+    return 0;
 }

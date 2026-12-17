@@ -53,6 +53,8 @@ typedef enum StateChangeResult
     STATE_CHANGE_GONE = 6           /* the device left, or its resources were made anew */
 } StateChangeResult;
 
+const char *StateChange_ResultName(StateChangeResult result);
+
 typedef enum StateChangeVerified
 {
     STATE_CHANGE_UNKNOWN = 0,       /* not heard since it was written */

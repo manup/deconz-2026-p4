@@ -96,6 +96,9 @@ int ZclCodec_DefaultStatus(const ZclCodecHeader *header, ZclCodecTaken taken, in
    command, the direction turned, its own default response disabled, manufacturer
    specific with the frame's code when the frame was, the frame's sequence number, its
    command and status; its length, 0 when cap is too small. */
+/* The ZCL status's name as the Cluster Library spells it; "" for one not named here. */
+const char *ZclCodec_StatusName(uint8_t status);
+
 uint32_t ZclCodec_DefaultResponse(const ZclCodecHeader *header, uint8_t status, uint8_t *out, uint32_t cap);
 
 /* A Read Attributes Response's read attribute status record (2.5.2.1): the attribute,

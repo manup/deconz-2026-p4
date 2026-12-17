@@ -468,3 +468,26 @@ int StateChange_Deadline(const StateChange *change, uint32_t *atMs)
 
     return 1;
 }
+
+const char *StateChange_ResultName(StateChangeResult result)
+{
+    switch (result)
+    {
+    case STATE_CHANGE_OPEN:
+        return "open";
+    case STATE_CHANGE_FINISHED:
+        return "finished";
+    case STATE_CHANGE_FAILED:
+        return "failed";
+    case STATE_CHANGE_REFUSED:
+        return "refused";
+    case STATE_CHANGE_CANCELLED:
+        return "cancelled";
+    case STATE_CHANGE_REPLACED:
+        return "replaced";
+    case STATE_CHANGE_GONE:
+        return "gone";
+    }
+
+    return "";
+}

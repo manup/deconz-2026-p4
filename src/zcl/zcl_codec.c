@@ -881,3 +881,20 @@ int ZclCodec_StringOf(const ZclCodecRecord *record, char *out, uint32_t cap)
 
     return ZclCodec_StringText(record->value + 1, (uint32_t)record->length - 1, out, cap, &written) == DC_OK;
 }
+
+const char *ZclCodec_StatusName(uint8_t status)
+{
+    switch (status)
+    {
+    case ZCL_STATUS_SUCCESS:
+        return "SUCCESS";
+    case ZCL_STATUS_MALFORMED_COMMAND:
+        return "MALFORMED_COMMAND";
+    case ZCL_STATUS_UNSUP_COMMAND:
+        return "UNSUP_COMMAND";
+    case ZCL_STATUS_UNSUPPORTED_CLUSTER:
+        return "UNSUPPORTED_CLUSTER";
+    default:
+        return "";
+    }
+}

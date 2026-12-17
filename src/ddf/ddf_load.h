@@ -56,7 +56,10 @@ typedef struct DdfLoadStats
     uint32_t functionsUnknown;
 } DdfLoadStats;
 
-typedef struct DdfLoad
+typedef struct DdfLoad DdfLoad;
+typedef void (*DdfLoadTried)(void *context, const DdfLoad *load, uint32_t entry);
+
+struct DdfLoad
 {
     const DdfIndex *index;
     const DdfGeneric *generic;
@@ -67,7 +70,14 @@ typedef struct DdfLoad
     uint32_t triedCount;
     uint16_t tried[DDF_INDEX_MAX];  /* the entries in the order they were first asked for */
     DdfLoadStats stats;
-} DdfLoad;
+    DdfLoadTried onTried;
+    void *onTriedContext;
+};
+
+/* onTried called once for each entry's first try, after its outcome is kept. */
+void DdfLoad_Watch(DdfLoad *load, DdfLoadTried onTried, void *context);
+/* Why an entry was not compiled, in words; 0 for one compiled. */
+const char *DdfLoad_RefusalText(DdfLoadState state);
 
 /* Nothing compiled yet; the system's files under systemRoot, the user's under userRoot. */
 void DdfLoad_Init(DdfLoad *load, const DdfIndex *index, const DdfGeneric *generic, Arena *arena, DdfReader *reader,
