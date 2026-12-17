@@ -16,7 +16,7 @@ W = 1072
 XQ, XR, BW, BH = 200, 560, 240, 30
 
 PATHS = ['src/zdp/zdp_spec.h', 'src/zdp/zdp_codec.c', 'src/device/device_interview.c', 'src/device/device_bind.c',
-         'src/mgmt_lqi/mgmt_lqi.c', 'src/device/device.c']
+         'src/zdp/zdp_mgmt_lqi.c', 'src/device/device.c']
 SYMBOLS = ['ZDP_RESPONSE', 'ZDP_NODE_DESC_REQ', 'ZDP_ACTIVE_EP_REQ', 'ZDP_SIMPLE_DESC_REQ', 'ZDP_BIND_REQ',
            'ZDP_UNBIND_REQ', 'ZDP_MGMT_BIND_REQ', 'ZDP_MGMT_LQI_REQ', 'ZDP_MGMT_LEAVE_REQ', 'ZDP_NODE_DESC_RSP',
            'ZDP_ACTIVE_EP_RSP', 'ZDP_SIMPLE_DESC_RSP', 'ZDP_MGMT_BIND_RSP', 'ZDP_MGMT_LQI_RSP']

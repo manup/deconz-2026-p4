@@ -195,10 +195,10 @@ target_include_directories(deconz_apsde PUBLIC src/apsde)
 target_link_libraries(deconz_apsde PUBLIC deconz_model deconz_zigbee)
 deconz_target_rules(deconz_apsde)
 
-add_library(deconz_mgmt_lqi STATIC src/mgmt_lqi/mgmt_lqi.c)
-target_include_directories(deconz_mgmt_lqi PUBLIC src/mgmt_lqi)
-target_link_libraries(deconz_mgmt_lqi PUBLIC deconz_apsde deconz_model)
-deconz_target_rules(deconz_mgmt_lqi)
+add_library(deconz_zdp_mgmt_lqi STATIC src/zdp/zdp_mgmt_lqi.c)
+target_include_directories(deconz_zdp_mgmt_lqi PUBLIC src/zdp)
+target_link_libraries(deconz_zdp_mgmt_lqi PUBLIC deconz_apsde deconz_model)
+deconz_target_rules(deconz_zdp_mgmt_lqi)
 
 add_library(deconz_device STATIC src/device/device.c src/device/interview.c src/device/bind_round.c src/device/item_read.c src/device/state_change.c src/device/device_interview.c src/device/device_match.c src/device/device_bind.c src/device/device_read.c src/device/device_change.c src/device/device_parse.c src/device/device_tag.c src/device/device_stamp.c src/device/device_sensor.c)
 target_include_directories(deconz_device PUBLIC src/device)
@@ -252,7 +252,7 @@ deconz_target_rules(deconz_api_write)
 
 add_library(deconz_core STATIC src/core/core_actor.c src/core/core.c src/core/core_events.c src/core/core_write.c src/core/core_db_sync.c src/core/core_keypad.c src/core/core_daylight.c src/core/core_log.c)
 target_include_directories(deconz_core PUBLIC src/core)
-target_link_libraries(deconz_core PUBLIC deconz_sun deconz_device deconz_mgmt_lqi deconz_zcl_server deconz_group deconz_schedule deconz_alarm deconz_rule
+target_link_libraries(deconz_core PUBLIC deconz_sun deconz_device deconz_zdp_mgmt_lqi deconz_zcl_server deconz_group deconz_schedule deconz_alarm deconz_rule
                       deconz_api_write deconz_crypto)
 deconz_target_rules(deconz_core)
 

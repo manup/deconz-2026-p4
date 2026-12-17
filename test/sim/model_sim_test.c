@@ -20,7 +20,7 @@
 #include "device.h"
 #include "device_tag.h"
 #include "harness.h"
-#include "mgmt_lqi.h"
+#include "zdp_mgmt_lqi.h"
 #include "model.h"
 #include "zcl_server.h"
 #include "ddf_commands.h"
@@ -148,7 +148,7 @@ typedef struct Test
     Model model;
     Apsde apsde;
     Devices devices;
-    MgmtLqi mgmtLqi;
+    ZdpMgmtLqi mgmtLqi;
     uint32_t nowMs;
     int hasPlug;
     int hasRouter;
@@ -267,12 +267,12 @@ static void testOnState(const ZigbeeInfo *info)
 {
     if (info->state == ZIGBEE_STATE_UP)
     {
-        MgmtLqi_Start(&s_test.mgmtLqi, s_test.nowMs);
+        ZdpMgmtLqi_Start(&s_test.mgmtLqi, s_test.nowMs);
     }
     else
     {
         Apsde_OnNetworkDown(&s_test.apsde);
-        MgmtLqi_Stop(&s_test.mgmtLqi);
+        ZdpMgmtLqi_Stop(&s_test.mgmtLqi);
     }
 
     Device_OnState(&s_test.devices, info, s_test.nowMs);
@@ -287,7 +287,7 @@ static void testOnConfirm(const ZigbeeApsDataConfirm *confirm)
     if (owner == APSDE_OWNER_MGMT_LQI)
     {
         s_test.neighborConfirms++;
-        MgmtLqi_OnConfirm(&s_test.mgmtLqi, ownerTag, confirm, s_test.nowMs);
+        ZdpMgmtLqi_OnConfirm(&s_test.mgmtLqi, ownerTag, confirm, s_test.nowMs);
     }
     else if (owner == APSDE_OWNER_DEVICE_MACHINE || owner == APSDE_OWNER_DEVICE)
     {
@@ -311,7 +311,7 @@ static void testDeliver(void)
             Device_OnDeviceAnnce(&s_test.devices, &event->joined, s_test.nowMs);
         else if (event->type == ZIGBEE_EVENT_APS_DATA_INDICATION)
         {
-            if (!MgmtLqi_OnIndication(&s_test.mgmtLqi, &event->indication, s_test.nowMs) ||
+            if (!ZdpMgmtLqi_OnIndication(&s_test.mgmtLqi, &event->indication, s_test.nowMs) ||
                 Model_ByAddress(&s_test.model, event->indication.srcAddress))
                 Device_OnIndication(&s_test.devices, &event->indication, s_test.nowMs);
         }
@@ -337,7 +337,7 @@ static void testTurn(void)
     Zigbee_Turn(&s_test.net, s_test.nowMs, 0);
     testDeliver();
     Device_Turn(&s_test.devices, s_test.nowMs);
-    MgmtLqi_Turn(&s_test.mgmtLqi, s_test.nowMs);
+    ZdpMgmtLqi_Turn(&s_test.mgmtLqi, s_test.nowMs);
 
     if (s_test.hasPlug)
         Dev_Turn(&s_test.plug, s_test.nowMs, 0);
@@ -417,7 +417,7 @@ static void testSetUp(void)
     Model_Init(&s_test.model, &sink, Harness_Atoms());
     Apsde_Init(&s_test.apsde, &apsdeSink);
     Device_Init(&s_test.devices, &s_test.model, &s_test.apsde, &deviceSink);
-    MgmtLqi_Init(&s_test.mgmtLqi, &s_test.model, &s_test.apsde);
+    ZdpMgmtLqi_Init(&s_test.mgmtLqi, &s_test.model, &s_test.apsde);
 
     if (s_hasDdf)
         Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
@@ -1078,7 +1078,7 @@ static void testNewRun(const ModelDbDevice *kept, uint32_t count)
     Model_Init(&s_test.model, &sink, Harness_Atoms());
     Apsde_Init(&s_test.apsde, &apsdeSink);
     Device_Init(&s_test.devices, &s_test.model, &s_test.apsde, &deviceSink);
-    MgmtLqi_Init(&s_test.mgmtLqi, &s_test.model, &s_test.apsde);
+    ZdpMgmtLqi_Init(&s_test.mgmtLqi, &s_test.model, &s_test.apsde);
     Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     Device_SetCommands(&s_test.devices, &s_ddfGeneric);
     Model_SetWallClock(&s_test.model, s_wallMs);
@@ -1788,14 +1788,14 @@ static void testNeighborsRead(void)
         return;
 
     plug = (uint16_t)Model_IndexOf(&s_test.model, device);
-    testRunFor(MGMT_LQI_FIRST_MS);
+    testRunFor(ZDP_MGMT_LQI_FIRST_MS);
     child = testNeighborOf(MODEL_NEIGHBOR_COORDINATOR, TEST_PLUG_IEEE);
     CHECK(child && child->networkAddress == device->networkAddress && child->deviceType == 1 &&
               child->relationship == 2 && child->lqi > 0,
           "the coordinator's table, read by its loopback: the plug, a router, a sibling as R23's mesh has it");
     CHECK(testNeighborOf(plug, TEST_COORDINATOR_IEEE) == 0, "the plug's not yet: one table a minute");
 
-    testRunFor(MGMT_LQI_EVERY_MS + 2000);
+    testRunFor(ZDP_MGMT_LQI_EVERY_MS + 2000);
     parent = testNeighborOf(plug, TEST_COORDINATOR_IEEE);
     CHECK(parent && parent->networkAddress == 0x0000 && parent->deviceType == 0 && parent->relationship == 2,
           "then the plug's, over the air: the coordinator, a sibling");
@@ -1805,7 +1805,7 @@ static void testNeighborsRead(void)
     CHECK(s_test.model.stats.indicationsUnknown == 0 && s_test.model.stats.confirmsUnmatched == 0,
           "the coordinator's answer from its own address, and every confirm, taken");
 
-    testRunFor(MGMT_LQI_EVERY_MS);
+    testRunFor(ZDP_MGMT_LQI_EVERY_MS);
     CHECK(s_test.mgmtLqi.tablesRead == 3 && testNeighborOf(MODEL_NEIGHBOR_COORDINATOR, TEST_PLUG_IEEE),
           "and round again: the coordinator's once more");
     CHECK(s_test.apsde.requestsOut == 0 && s_test.neighborConfirms == s_test.neighborRequestsSent &&
@@ -1814,7 +1814,7 @@ static void testNeighborsRead(void)
 
     /* the plug silent: its read fails, the table read before it kept */
     s_test.hasPlug = 0;
-    testRunFor(MGMT_LQI_EVERY_MS + MGMT_LQI_ANSWER_MS);
+    testRunFor(ZDP_MGMT_LQI_EVERY_MS + ZDP_MGMT_LQI_ANSWER_MS);
     CHECK(s_test.mgmtLqi.tablesFailed == 1 && !s_test.mgmtLqi.isReading &&
               testNeighborOf(plug, TEST_COORDINATOR_IEEE) != 0,
           "a router silent: its read fails, the table before kept");

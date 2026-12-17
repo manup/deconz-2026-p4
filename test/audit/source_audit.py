@@ -47,7 +47,7 @@ FORBIDDEN_CALLS = {
 # The layers in ranks, bottom up: a layer may include its own headers and those of the ranks
 # below it, and none of a peer of its own rank. vendor/ headers are below every layer.
 RANKS = [["base"], ["platform"], ["sun"], ["json"], ["log"], ["openssl"], ["tls", "crypto"], ["runtime"], ["http"], ["discovery"], ["graphics"], ["store"], ["zcl", "zdp"], ["model"], ["zigbee"], ["apsde"],
-         ["js"], ["ddf"], ["api_path"], ["device", "zcl_server", "group", "mgmt_lqi", "schedule", "rule", "alarm"], ["api_state"], ["api_write"], ["core"],
+         ["js"], ["ddf"], ["api_path"], ["device", "zcl_server", "group", "zdp_mgmt_lqi", "schedule", "rule", "alarm"], ["api_state"], ["api_write"], ["core"],
          ["rest"], ["webapp"], ["app"]]
 LAYERS = [layer for rank in RANKS for layer in rank]
 
@@ -169,7 +169,24 @@ def audit_collisions(root, findings):
                 findings.append(f"{rel}:{number}: collision: {declared.group(1)} is declared in vendor/ too")
 
 
+# A layer that shares its protocol's directory with a lower one: its files are those of the
+# directory whose name starts with the layer's.
+SHARED_DIRS = {"zdp_mgmt_lqi": "zdp"}
+
+
+def file_layer(rel):
+    for layer, directory in SHARED_DIRS.items():
+        if rel.parts[1] == directory and rel.name.startswith(layer):
+            return layer
+
+    return rel.parts[1]
+
+
 def header_layer(root, header):
+    for layer, directory in SHARED_DIRS.items():
+        if header.startswith(layer) and (root / "src" / directory / header).exists():
+            return layer
+
     for layer in LAYERS:
         if (root / "src" / layer / header).exists():
             return layer
@@ -204,14 +221,14 @@ def audit_common(rel, raw, code, findings):
 
 def audit_source(root, path, findings):
     rel = path.relative_to(root)
-    layer = rel.parts[1]
+    layer = file_layer(rel)
     raw = path.read_text()
     code = strip_comments_and_strings(raw)
 
     audit_common(rel, raw, code, findings)
 
     if rank_of(layer) is None:
-        findings.append(f"{rel}: layer: src/{layer} is in no rank of the audit")
+        findings.append(f"{rel}: layer: {layer} is in no rank of the audit")
         return
 
     for number, (raw_line, line) in enumerate(zip(raw.splitlines(), code.splitlines()), start=1):

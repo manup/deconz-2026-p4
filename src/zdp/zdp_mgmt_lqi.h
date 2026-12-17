@@ -8,8 +8,8 @@
  *
  */
 
-#ifndef MGMT_LQI_H
-#define MGMT_LQI_H
+#ifndef ZDP_MGMT_LQI_H
+#define ZDP_MGMT_LQI_H
 
 /* The round of neighbour tables: the coordinator's, by its APS loopback, and each
    reachable router's in turn, read page by page by Mgmt_Lqi_req, a table replaced in the
@@ -20,14 +20,14 @@
 #include "model.h"
 #include "zdp_codec.h"
 
-#define MGMT_LQI_FIRST_MS 30000             /* the first table read after the network is up */
-#define MGMT_LQI_EVERY_MS 60000             /* between two tables read */
-#define MGMT_LQI_ANSWER_MS 10000            /* a page's Mgmt_Lqi_rsp awaited */
-#define MGMT_LQI_BUSY_MS 1000               /* again so soon when as many requests are out as are allowed */
-#define MGMT_LQI_RECORD_MAX 64              /* one table's records gathered; a router lists up to some 30 */
-#define MGMT_LQI_PAGES_MAX 24               /* one table's pages asked */
+#define ZDP_MGMT_LQI_FIRST_MS 30000             /* the first table read after the network is up */
+#define ZDP_MGMT_LQI_EVERY_MS 60000             /* between two tables read */
+#define ZDP_MGMT_LQI_ANSWER_MS 10000            /* a page's Mgmt_Lqi_rsp awaited */
+#define ZDP_MGMT_LQI_BUSY_MS 1000               /* again so soon when as many requests are out as are allowed */
+#define ZDP_MGMT_LQI_RECORD_MAX 64              /* one table's records gathered; a router lists up to some 30 */
+#define ZDP_MGMT_LQI_PAGES_MAX 24               /* one table's pages asked */
 
-typedef struct MgmtLqi
+typedef struct ZdpMgmtLqi
 {
     Model *model;
     Apsde *apsde;
@@ -42,23 +42,23 @@ typedef struct MgmtLqi
     uint32_t deadlineMs;
     uint32_t nextAtMs;
     uint32_t count;
-    ZdpCodecNeighborRecord records[MGMT_LQI_RECORD_MAX];
+    ZdpCodecNeighborRecord records[ZDP_MGMT_LQI_RECORD_MAX];
     uint32_t tablesRead;
     uint32_t tablesFailed;                  /* no answer, a refusal, or a send that failed */
-} MgmtLqi;
+} ZdpMgmtLqi;
 
-void MgmtLqi_Init(MgmtLqi *lqi, Model *model, Apsde *apsde);
+void ZdpMgmtLqi_Init(ZdpMgmtLqi *lqi, Model *model, Apsde *apsde);
 
 /* The round scheduled while the network is up, stopped while it is not. */
-void MgmtLqi_Start(MgmtLqi *lqi, uint32_t nowMs);
-void MgmtLqi_Stop(MgmtLqi *lqi);
+void ZdpMgmtLqi_Start(ZdpMgmtLqi *lqi, uint32_t nowMs);
+void ZdpMgmtLqi_Stop(ZdpMgmtLqi *lqi);
 
-void MgmtLqi_Turn(MgmtLqi *lqi, uint32_t nowMs);
-int MgmtLqi_NextDeadline(const MgmtLqi *lqi, uint32_t *atMs);
+void ZdpMgmtLqi_Turn(ZdpMgmtLqi *lqi, uint32_t nowMs);
+int ZdpMgmtLqi_NextDeadline(const ZdpMgmtLqi *lqi, uint32_t *atMs);
 
 /* 1 when the indication is a Mgmt_Lqi_rsp: taken by the round, or dropped as stale. */
-int MgmtLqi_OnIndication(MgmtLqi *lqi, const ZigbeeApsDataIndication *indication, uint32_t nowMs);
+int ZdpMgmtLqi_OnIndication(ZdpMgmtLqi *lqi, const ZigbeeApsDataIndication *indication, uint32_t nowMs);
 /* The confirm of a page asked, its tag the page's sequence number. */
-void MgmtLqi_OnConfirm(MgmtLqi *lqi, uint32_t ownerTag, const ZigbeeApsDataConfirm *confirm, uint32_t nowMs);
+void ZdpMgmtLqi_OnConfirm(ZdpMgmtLqi *lqi, uint32_t ownerTag, const ZigbeeApsDataConfirm *confirm, uint32_t nowMs);
 
-#endif /* MGMT_LQI_H */
+#endif /* ZDP_MGMT_LQI_H */

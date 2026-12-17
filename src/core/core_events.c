@@ -309,7 +309,7 @@ void CoreEvents_InitBehaviours(Core *core, DcAtoms *atoms)
     Model_Init(&core->model, &modelSink, atoms);
     Apsde_Init(&core->apsde, &apsSink);
     Device_Init(&core->devices, &core->model, &core->apsde, &deviceSink);
-    MgmtLqi_Init(&core->mgmtLqi, &core->model, &core->apsde);
+    ZdpMgmtLqi_Init(&core->mgmtLqi, &core->model, &core->apsde);
     ZclServer_Init(&core->zclServer, &core->model, &core->apsde, &serverSink);
     Group_Init(&core->groups, &core->model, &core->apsde, &groupSink);
     Schedules_Init(&core->schedules, &scheduleSink);

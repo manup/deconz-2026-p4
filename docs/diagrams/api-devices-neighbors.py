@@ -16,8 +16,8 @@ from figure import MX, S2, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/mgmt_lqi/mgmt_lqi.c', 'src/mgmt_lqi/mgmt_lqi.h', 'src/model/model_neighbor.h']
-SYMBOLS = ['MGMT_LQI_FIRST_MS', 'MGMT_LQI_EVERY_MS', 'MgmtLqi', 'ZDP_MGMT_LQI_REQ',
+PATHS = ['src/zdp/zdp_mgmt_lqi.c', 'src/zdp/zdp_mgmt_lqi.h', 'src/model/model_neighbor.h']
+SYMBOLS = ['ZDP_MGMT_LQI_FIRST_MS', 'ZDP_MGMT_LQI_EVERY_MS', 'ZdpMgmtLqi', 'ZDP_MGMT_LQI_REQ',
            'neighbors', 'lastread']
 
 NW, NH = 190, 50

@@ -23,7 +23,7 @@ SW = (X1 - X0 - 5 * G) / 6.0    # a sender's width
 
 PATHS = ['src/apsde/apsde.h', 'src/apsde/apsde.c', 'src/device/device.h', 'src/device/device.c', 'src/device/device_read.c',
          'src/device/device_change.c', 'src/device/device_interview.c', 'src/device/device_bind.c',
-         'src/device/device_match.c', 'src/mgmt_lqi/mgmt_lqi.c', 'src/group/group.c', 'src/zcl_server/zcl_server.c', 'src/core/core_actor.c', 'src/core/core.c', 'src/zigbee/zigbee_requests.h', 'src/zigbee/zigbee.c',
+         'src/device/device_match.c', 'src/zdp/zdp_mgmt_lqi.c', 'src/group/group.c', 'src/zcl_server/zcl_server.c', 'src/core/core_actor.c', 'src/core/core.c', 'src/zigbee/zigbee_requests.h', 'src/zigbee/zigbee.c',
          'vendor/phoscon_zbstack/src/stack/zb_stack.h']
 SYMBOLS = ['DEVICE_INTERVIEWS_AT_ONCE', 'DEVICE_BINDINGS_AT_ONCE', 'APSDE_REQUESTS_OUT_MAX',
            'ZIGBEE_REQUESTS_CAPACITY', 'ZIGBEE_REQUEST_TIMEOUT_MS']

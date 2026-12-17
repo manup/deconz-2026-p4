@@ -62,8 +62,13 @@ Its APS data service keeps the specification's names: `ZigbeeApsDataRequest`,
 
 The requests of the core thread leave through `apsde`, named for the specification's APS data
 entity, which phoscon_zbstack's own `aps` and `Aps_` names leave free; it takes the place of the
-planned `aps_scheduler`. The neighbour tables' round left the device layer for `mgmt_lqi`, named
-for the request it sends (2026-12-17, the review of the Zigbee path the owner asked for).
+planned `aps_scheduler`. The neighbour tables' round left the device layer for `zdp_mgmt_lqi`
+(2026-12-17, the review of the Zigbee path the owner asked for).
+
+Code sits in the directory of the protocol it speaks, so a reader who knows the specification
+finds it there; ZDO's and ZDP's code alike is in `src/zdp/` (the owner, 2026-12-17). A module of a
+higher rank may share its protocol's directory with a lower one: its files are those whose names
+start with its own, `zdp_mgmt_lqi` beside `zdp_codec`, and the audit's `SHARED_DIRS` names it.
 
 The core's load, restore and writes of zll.db are a pure module of the core, `core_db_sync`, called
 by the core actor as `zigbee_db_sync` is by zigbee's; moving `model_db` into the `db` layer stays step 6
@@ -142,7 +147,7 @@ documents that cite paths, the figures in `docs/diagrams/`.
    `Device_OnConfirm`, the budgets, the OTA answer. (`apsde` built 2026-12-17: every request
    leaves through `Apsde_DataRequest`, every confirm goes back to its owner, the sequence
    numbers and the count of requests out are its; the Mgmt_Lqi round a module of its own,
-   `mgmt_lqi`. Left: the indications routed, their ZCL header parsed once.) Done when a frame reaches `device` and
+   `zdp_mgmt_lqi`. Left: the indications routed, their ZCL header parsed once.) Done when a frame reaches `device` and
    `zcl_server` through `aps_router` alone, and every request leaves through `aps_scheduler`.
    (`zcl_server` begun 2026-11-27, `zcl-server-plan.md`: the core gives it each frame after
    `device`, with what `device` made of it; the OTA answer and the Default Response moved

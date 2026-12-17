@@ -68,7 +68,7 @@ void Core_OnIndication(Core *core, const ZigbeeApsDataIndication *indication)
     ZclCodecHandling handling;
 
     /* a Mgmt_Lqi_rsp, the coordinator's own from its address among them, which is no device */
-    if (MgmtLqi_OnIndication(&core->mgmtLqi, indication, nowMs) &&
+    if (ZdpMgmtLqi_OnIndication(&core->mgmtLqi, indication, nowMs) &&
         !Model_ByAddress(&core->model, indication->srcAddress))
         return;
 
@@ -91,7 +91,7 @@ void Core_OnConfirm(Core *core, const ZigbeeApsDataConfirm *confirm)
         Device_OnConfirm(&core->devices, owner, ownerTag, confirm, nowMs);
         break;
     case APSDE_OWNER_MGMT_LQI:
-        MgmtLqi_OnConfirm(&core->mgmtLqi, ownerTag, confirm, nowMs);
+        ZdpMgmtLqi_OnConfirm(&core->mgmtLqi, ownerTag, confirm, nowMs);
         break;
     case APSDE_OWNER_NONE:
         break;
@@ -131,12 +131,12 @@ void Core_OnState(Core *core, const ZigbeeInfo *info)
        it is back: no request is waited for, and no table read */
     if (info->state == ZIGBEE_STATE_UP)
     {
-        MgmtLqi_Start(&core->mgmtLqi, nowMs);
+        ZdpMgmtLqi_Start(&core->mgmtLqi, nowMs);
     }
     else
     {
         Apsde_OnNetworkDown(&core->apsde);
-        MgmtLqi_Stop(&core->mgmtLqi);
+        ZdpMgmtLqi_Stop(&core->mgmtLqi);
     }
 
     Device_OnState(&core->devices, info, nowMs);
@@ -201,7 +201,7 @@ void Core_Turn(Core *core)
     DcWindow_CloseWhenEnded(&core->joining, nowMs);
     DcWindow_CloseWhenEnded(&core->unlock, nowMs);
     Device_Turn(&core->devices, nowMs);
-    MgmtLqi_Turn(&core->mgmtLqi, nowMs);
+    ZdpMgmtLqi_Turn(&core->mgmtLqi, nowMs);
 
     if (core->isRestored)
         coreTurnRestored(core);
@@ -247,7 +247,7 @@ int Core_NextDeadline(const Core *core, uint32_t *atMs)
     if (Device_NextDeadline(&core->devices, &atMsOf))
         DcDeadline_KeepEarlier(&deadline, atMsOf);
 
-    if (MgmtLqi_NextDeadline(&core->mgmtLqi, &atMsOf))
+    if (ZdpMgmtLqi_NextDeadline(&core->mgmtLqi, &atMsOf))
         DcDeadline_KeepEarlier(&deadline, atMsOf);
 
     coreKeepWindowEnd(&core->joining, &deadline);

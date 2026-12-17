@@ -9,8 +9,8 @@ Boxes:     the coordinator, two reachable routers, an unreachable router, an end
            reads in time
 Arrows:    the mesh's links; time along the reads
 Highlight: on the site, the device whose table is read; still, router 1
-Motion:    one loop of 18 s, 3 s a read, not to scale: MGMT_LQI_FIRST_MS is 30 s,
-           MGMT_LQI_EVERY_MS a minute after the last table was read; a token from the
+Motion:    one loop of 18 s, 3 s a read, not to scale: ZDP_MGMT_LQI_FIRST_MS is 30 s,
+           ZDP_MGMT_LQI_EVERY_MS a minute after the last table was read; a token from the
            coordinator to a router for its Mgmt_Lqi_req
 Left out:  pages of a table, the answer's timeout, a read deferred while the network is busy,
            the table's fields

@@ -22,7 +22,7 @@ Each module is a library that links only the modules below it.
 
 **webapp** feeds the web app its snapshots. The page itself is a directory of static files, read as it is asked for: p4's own, installed with the program, or one of your own named by `--http-root` ([guide](guides/custom-webapp.md)).
 
-**core** owns the devices. It holds the model, apsde, the device layer, zcl_server, group, mgmt_lqi, schedule, rule and alarm, and it feeds them the network's messages and the time, so none of them has to deal with threads.
+**core** owns the devices. It holds the model, apsde, the device layer, zcl_server, group, zdp_mgmt_lqi, schedule, rule and alarm, and it feeds them the network's messages and the time, so none of them has to deal with threads.
 
 **device** decides what to do with a device: interview it when it joins, bind it, read it, and carry out REST commands.
 
@@ -46,7 +46,7 @@ Each module is a library that links only the modules below it.
 
 **apsde** is the APS data service as the core thread uses it. Every request to a device leaves through `Apsde_DataRequest`, tagged with whoever waits for its confirm, and `Apsde_OnConfirm` hands each confirm back to that owner. It keeps the ZCL and ZDP sequence numbers and the count of requests not yet confirmed.
 
-**mgmt_lqi** reads the neighbour tables, the coordinator's and each router's in turn, with Mgmt_Lqi_req.
+**zdp_mgmt_lqi**, in `src/zdp/` beside the codec, reads the neighbour tables, the coordinator's and each router's in turn, with Mgmt_Lqi_req.
 
 **zigbee** runs one Zigbee network. It owns the Zigbee stack and the radio and knows nothing about devices. It saves the network's state in zll.db, so the network comes back after a restart. At every start of a kept network it moves its frame counter on past what the last run may have sent unsaved.
 

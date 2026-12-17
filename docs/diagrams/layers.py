@@ -28,7 +28,7 @@ ROWS = [
     ([('core', 'the model and the behaviours, and their actor')], []),
     ([('api_write', 'deCONZ v2\'s writes: a client\'s, a rule\'s, a schedule\'s')], []),
     ([('api_state', 'what the API reads: the object a path names')], []),
-    ([('device', 'what devices do: interview, bind, read, ask'), ('mgmt_lqi', 'neighbour tables')], []),
+    ([('device', 'what devices do: interview, bind, read, ask'), ('zdp_mgmt_lqi', 'neighbour tables')], []),
     ([('api_path', 'deCONZ v2\'s API paths: what a path names for a method')], []),
     ([('apsde', 'APS data requests: one send, each confirm to its owner')], []),
     ([('model', 'what devices are, and what is kept of them'), ('discovery', 'SSDP and description.xml')], []),
@@ -48,7 +48,9 @@ BASE = ('base', 'text, atoms, arenas, digests')
 VENDOR_PLATFORM = ('u_threads', 'pthreads %s Win32' % D)
 VENDOR_BASE = ('u_bstream %s u_sstream' % D, 'u_base64 too')
 
-PATHS = (['src/%s' % n for row in ROWS for n, _s in row[0]] +
+# a module that shares its protocol's directory, as the layer audit's SHARED_DIRS
+SHARED = {'zdp_mgmt_lqi': 'src/zdp/zdp_mgmt_lqi.c'}
+PATHS = ([SHARED.get(n, 'src/%s' % n) for row in ROWS for n, _s in row[0]] +
          ['src/platform/pl_posix.c', 'src/platform/pl_net_posix.c', 'src/platform/pl_win32.c',
           'src/platform/pl_net_win32.c', 'src/platform/pl.h', 'src/platform/pl_net.h', 'src/base',
           'vendor/phoscon_zbstack', 'vendor/cj', 'vendor/sqlite3', 'vendor/actor_model',

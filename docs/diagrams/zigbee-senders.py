@@ -24,9 +24,9 @@ BH, RG = 48, 14                  # a sender's height, the gap between them
 
 PATHS = ['src/apsde/apsde.h', 'src/apsde/apsde.c', 'src/rest/rest_devices_api.c', 'src/device/device_change.c', 'src/device/device_interview.c',
          'src/device/device_bind.c', 'src/device/device_read.c', 'src/device/device_match.c',
-         'src/device/device.c', 'src/group/group.c', 'src/zcl_server/zcl_server.c', 'src/mgmt_lqi/mgmt_lqi.c']
+         'src/device/device.c', 'src/group/group.c', 'src/zcl_server/zcl_server.c', 'src/zdp/zdp_mgmt_lqi.c']
 SYMBOLS = ['Device_ChangeByCommands', 'DeviceInterview_Start', 'DeviceBind_Start', 'DeviceRead_Tick',
-           'DeviceMatch_OtaFrame', 'Apsde_DataRequest', 'Group_Turn', 'ZclServer_OnIndication', 'MgmtLqi_Turn']
+           'DeviceMatch_OtaFrame', 'Apsde_DataRequest', 'Group_Turn', 'ZclServer_OnIndication', 'ZdpMgmtLqi_Turn']
 
 # (sender, what it sends, what starts it: two lines)
 SENDERS = [('request', 'its commands, then reads', None),
@@ -47,7 +47,7 @@ def build():
     col = n * BH + (n - 1) * RG
 
     f.band(TX0 - PAD, y0 - 34, BX + BW + PAD - (TX0 - PAD), col + 34 + 44, 'CORE THREAD')
-    f.group(SX, y0 - 10, SW, 'senders', 'device, group, zcl_server, mgmt_lqi')
+    f.group(SX, y0 - 10, SW, 'senders', 'device, group, zcl_server, zdp_mgmt_lqi')
 
     mids = []
     for i, (name, sub, start) in enumerate(SENDERS):
