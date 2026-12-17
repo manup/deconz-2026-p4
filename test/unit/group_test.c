@@ -25,6 +25,7 @@
 
 static Model s_model;
 static Groups s_groups;
+static Apsde s_apsde;
 static ZigbeeApsDataRequest s_sent[12];
 static uint32_t s_sentCount;
 static uint32_t s_changed;
@@ -35,10 +36,9 @@ static void testNoEvent(void *context, const ModelEvent *event)
     (void)event;
 }
 
-static DcStatus testSend(void *context, const ModelDevice *device, ZigbeeApsDataRequest *request)
+static DcStatus testSend(void *context, const ZigbeeApsDataRequest *request)
 {
     (void)context;
-    (void)device;
 
     if (s_sentCount < 12)
     {
@@ -47,12 +47,6 @@ static DcStatus testSend(void *context, const ModelDevice *device, ZigbeeApsData
     }
 
     return DC_OK;
-}
-
-static uint8_t testSequence(void *context)
-{
-    (void)context;
-    return 0x42;
 }
 
 static void testChanged(void *context, uint16_t lightId)
@@ -130,6 +124,7 @@ static void testInit(int isHeard, const char *groups)
     ModelRestIds sensors;
     ModelDevice *device;
     GroupSink sink;
+    ApsdeSink apsdeSink;
     ModelSink modelSink;
 
     modelSink.event = testNoEvent;
@@ -150,15 +145,17 @@ static void testInit(int isHeard, const char *groups)
         device->heardMs = 1500;
     }
 
-    sink.send = testSend;
-    sink.nextSequence = testSequence;
     sink.lightGroupsChanged = testChanged;
     sink.readBack = testReadBack;
     sink.stateChanged = testStateChanged;
     s_readBackCount = 0;
     s_stateToldCount = 0;
     sink.context = 0;
-    Group_Init(&s_groups, &s_model, &sink);
+    apsdeSink.dataRequest = testSend;
+    apsdeSink.context = 0;
+    Apsde_Init(&s_apsde, &apsdeSink);
+    s_apsde.zclSequence = 0x41;
+    Group_Init(&s_groups, &s_model, &s_apsde, &sink);
     s_sentCount = 0;
     s_changed = 0;
 }

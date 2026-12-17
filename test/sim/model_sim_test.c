@@ -20,6 +20,7 @@
 #include "device.h"
 #include "device_tag.h"
 #include "harness.h"
+#include "mgmt_lqi.h"
 #include "model.h"
 #include "zcl_server.h"
 #include "ddf_commands.h"
@@ -61,19 +62,23 @@
 #define TEST_INTERVIEW_WITHIN_MS 20000
 #define TEST_FAIL_WITHIN_MS 200000
 #define TEST_BIND_WITHIN_MS 20000
-/* the machine that asked (device_tag.h): 0 an interview, 1 a binding round, 2 a read, 3 a request, 4 neighbours;
-   TEST_TAG_ANSWER an answer to a device's frame */
+/* who asked: the device layer's machine (device_tag.h), 0 an interview, 1 a binding round, 2 a
+   read, 3 a request; 4 the round of neighbour tables; TEST_TAG_ANSWER a frame no one waits on */
+#define TEST_TAG_NEIGHBORS 4
 #define TEST_TAG_ANSWER 99
 
 static uint32_t testTagKind(uint32_t tag)
 {
     DeviceTagParts parts;
+    ApsdeOwner owner = (ApsdeOwner)(tag >> 28);
 
-    DeviceTag_Read(tag, &parts);
+    if (owner == APSDE_OWNER_MGMT_LQI)
+        return TEST_TAG_NEIGHBORS;
 
-    if (parts.isAnswer)
+    if (owner != APSDE_OWNER_DEVICE_MACHINE)
         return TEST_TAG_ANSWER;
 
+    DeviceTag_Read(tag & APSDE_OWNER_TAG_MASK, &parts);
     return (uint32_t)parts.kind;
 }
 
@@ -141,7 +146,9 @@ typedef struct Test
     Zigbee net;
     ZigbeeConfig config;
     Model model;
+    Apsde apsde;
     Devices devices;
+    MgmtLqi mgmtLqi;
     uint32_t nowMs;
     int hasPlug;
     int hasRouter;
@@ -203,7 +210,7 @@ static DcStatus testModelRequest(void *context, const ZigbeeApsDataRequest *requ
         s_test.readRequestsSent++;
     else if (TEST_TAG_KIND(request->tag) == 3)
         s_test.changeRequestsSent++;
-    else if (TEST_TAG_KIND(request->tag) == 4)
+    else if (TEST_TAG_KIND(request->tag) == TEST_TAG_NEIGHBORS)
         s_test.neighborRequestsSent++;
     else if (TEST_TAG_KIND(request->tag) == TEST_TAG_ANSWER)
     {
@@ -254,6 +261,40 @@ static ZbStatus testEntropy(void *context, uint8_t *out, uint32_t len)
     return ZB_OK;
 }
 
+/* The network's state as the core takes it: the round of neighbour tables while it is up,
+   no request waited for while it is down. */
+static void testOnState(const ZigbeeInfo *info)
+{
+    if (info->state == ZIGBEE_STATE_UP)
+    {
+        MgmtLqi_Start(&s_test.mgmtLqi, s_test.nowMs);
+    }
+    else
+    {
+        Apsde_OnNetworkDown(&s_test.apsde);
+        MgmtLqi_Stop(&s_test.mgmtLqi);
+    }
+
+    Device_OnState(&s_test.devices, info, s_test.nowMs);
+}
+
+/* A confirm given to its owner, as the core routes it. */
+static void testOnConfirm(const ZigbeeApsDataConfirm *confirm)
+{
+    uint32_t ownerTag;
+    ApsdeOwner owner = Apsde_OnConfirm(&s_test.apsde, confirm, &ownerTag);
+
+    if (owner == APSDE_OWNER_MGMT_LQI)
+    {
+        s_test.neighborConfirms++;
+        MgmtLqi_OnConfirm(&s_test.mgmtLqi, ownerTag, confirm, s_test.nowMs);
+    }
+    else if (owner == APSDE_OWNER_DEVICE_MACHINE || owner == APSDE_OWNER_DEVICE)
+    {
+        Device_OnConfirm(&s_test.devices, owner, ownerTag, confirm, s_test.nowMs);
+    }
+}
+
 /* What the core actor does with each network message. */
 static void testDeliver(void)
 {
@@ -265,17 +306,18 @@ static void testDeliver(void)
         event = &s_test.queue[i];
 
         if (event->type == ZIGBEE_EVENT_STATE)
-            Device_OnState(&s_test.devices, &event->info, s_test.nowMs);
+            testOnState(&event->info);
         else if (event->type == ZIGBEE_EVENT_DEVICE_ANNCE)
             Device_OnDeviceAnnce(&s_test.devices, &event->joined, s_test.nowMs);
         else if (event->type == ZIGBEE_EVENT_APS_DATA_INDICATION)
-            Device_OnIndication(&s_test.devices, &event->indication, s_test.nowMs);
+        {
+            if (!MgmtLqi_OnIndication(&s_test.mgmtLqi, &event->indication, s_test.nowMs) ||
+                Model_ByAddress(&s_test.model, event->indication.srcAddress))
+                Device_OnIndication(&s_test.devices, &event->indication, s_test.nowMs);
+        }
         else if (event->type == ZIGBEE_EVENT_APS_DATA_CONFIRM)
         {
-            if (TEST_TAG_KIND(event->confirm.tag) == 4)
-                s_test.neighborConfirms++;
-
-            Device_OnConfirm(&s_test.devices, &event->confirm, s_test.nowMs);
+            testOnConfirm(&event->confirm);
         }
         else if (event->type == ZIGBEE_EVENT_LEFT)
             Device_OnLeft(&s_test.devices, &event->left, s_test.nowMs);
@@ -295,6 +337,7 @@ static void testTurn(void)
     Zigbee_Turn(&s_test.net, s_test.nowMs, 0);
     testDeliver();
     Device_Turn(&s_test.devices, s_test.nowMs);
+    MgmtLqi_Turn(&s_test.mgmtLqi, s_test.nowMs);
 
     if (s_test.hasPlug)
         Dev_Turn(&s_test.plug, s_test.nowMs, 0);
@@ -358,19 +401,23 @@ static void testSetUp(void)
 {
     ModelSink sink;
     DeviceSink deviceSink;
+    ApsdeSink apsdeSink;
 
     memset(&s_test, 0, sizeof(s_test));
     Sim_InitAir(&s_test.air);
     Sim_InitNode(&s_test.coordinator, TEST_COORDINATOR_IEEE);
     Sim_AddNode(&s_test.air, &s_test.coordinator);
     Zigbee_Init(&s_test.net, testNetSink, 0);
-    deviceSink.request = testModelRequest;
+    apsdeSink.dataRequest = testModelRequest;
+    apsdeSink.context = 0;
     deviceSink.event = testDeviceEvent;
     deviceSink.context = 0;
     sink.event = testModelEvent;
     sink.context = 0;
     Model_Init(&s_test.model, &sink, Harness_Atoms());
-    Device_Init(&s_test.devices, &s_test.model, &deviceSink);
+    Apsde_Init(&s_test.apsde, &apsdeSink);
+    Device_Init(&s_test.devices, &s_test.model, &s_test.apsde, &deviceSink);
+    MgmtLqi_Init(&s_test.mgmtLqi, &s_test.model, &s_test.apsde);
 
     if (s_hasDdf)
         Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
@@ -515,12 +562,6 @@ static void testIndication(uint8_t srcEndpoint, const uint8_t *asdu, uint32_t le
     Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
 }
 
-static DcStatus testSendAnswer(void *context, const ModelDevice *device, ZigbeeApsDataRequest *request)
-{
-    (void)context;
-    return Device_SendAnswer(&s_test.devices, device, request);
-}
-
 static void testZclServerEvent(void *context, const ZclServerEvent *event)
 {
     (void)context;
@@ -534,12 +575,11 @@ static void testZclServer(void)
     ZclServerSink sink;
 
     Dc_memset(&sink, 0, sizeof(sink));
-    sink.send = testSendAnswer;
     sink.event = testZclServerEvent;
     sink.wallMs = 0;
     sink.utcOffset = 0;
     sink.context = 0;
-    ZclServer_Init(&s_test.zclServer, &s_test.model, &sink);
+    ZclServer_Init(&s_test.zclServer, &s_test.model, &s_test.apsde, &sink);
     s_test.zclServerEvents = 0;
 }
 
@@ -1026,15 +1066,19 @@ static void testNewRun(const ModelDbDevice *kept, uint32_t count)
 {
     ModelSink sink;
     DeviceSink deviceSink;
+    ApsdeSink apsdeSink;
     ZigbeeInfo info;
 
-    deviceSink.request = testModelRequest;
+    apsdeSink.dataRequest = testModelRequest;
+    apsdeSink.context = 0;
     deviceSink.event = testDeviceEvent;
     deviceSink.context = 0;
     sink.event = testModelEvent;
     sink.context = 0;
     Model_Init(&s_test.model, &sink, Harness_Atoms());
-    Device_Init(&s_test.devices, &s_test.model, &deviceSink);
+    Apsde_Init(&s_test.apsde, &apsdeSink);
+    Device_Init(&s_test.devices, &s_test.model, &s_test.apsde, &deviceSink);
+    MgmtLqi_Init(&s_test.mgmtLqi, &s_test.model, &s_test.apsde);
     Device_SetDdf(&s_test.devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     Device_SetCommands(&s_test.devices, &s_ddfGeneric);
     Model_SetWallClock(&s_test.model, s_wallMs);
@@ -1043,7 +1087,7 @@ static void testNewRun(const ModelDbDevice *kept, uint32_t count)
     memset(&info, 0, sizeof(info));
     info.state = ZIGBEE_STATE_UP;
     info.ieee = TEST_COORDINATOR_IEEE;
-    Device_OnState(&s_test.devices, &info, s_test.nowMs);
+    testOnState(&info);
 }
 
 /* The bound plug kept in deCONZ v2's tables, through SQL as the store writes and reads them. */
@@ -1744,34 +1788,34 @@ static void testNeighborsRead(void)
         return;
 
     plug = (uint16_t)Model_IndexOf(&s_test.model, device);
-    testRunFor(DEVICE_NEIGHBORS_FIRST_MS);
+    testRunFor(MGMT_LQI_FIRST_MS);
     child = testNeighborOf(MODEL_NEIGHBOR_COORDINATOR, TEST_PLUG_IEEE);
     CHECK(child && child->networkAddress == device->networkAddress && child->deviceType == 1 &&
               child->relationship == 2 && child->lqi > 0,
           "the coordinator's table, read by its loopback: the plug, a router, a sibling as R23's mesh has it");
     CHECK(testNeighborOf(plug, TEST_COORDINATOR_IEEE) == 0, "the plug's not yet: one table a minute");
 
-    testRunFor(DEVICE_NEIGHBORS_EVERY_MS + 2000);
+    testRunFor(MGMT_LQI_EVERY_MS + 2000);
     parent = testNeighborOf(plug, TEST_COORDINATOR_IEEE);
     CHECK(parent && parent->networkAddress == 0x0000 && parent->deviceType == 0 && parent->relationship == 2,
           "then the plug's, over the air: the coordinator, a sibling");
-    CHECK(s_test.devices.neighbors.tablesRead == 2 && s_test.devices.neighbors.tablesFailed == 0 &&
+    CHECK(s_test.mgmtLqi.tablesRead == 2 && s_test.mgmtLqi.tablesFailed == 0 &&
               s_test.neighborRequestsSent == 2,
           "two tables, a page each, nothing failed");
     CHECK(s_test.model.stats.indicationsUnknown == 0 && s_test.model.stats.confirmsUnmatched == 0,
           "the coordinator's answer from its own address, and every confirm, taken");
 
-    testRunFor(DEVICE_NEIGHBORS_EVERY_MS);
-    CHECK(s_test.devices.neighbors.tablesRead == 3 && testNeighborOf(MODEL_NEIGHBOR_COORDINATOR, TEST_PLUG_IEEE),
+    testRunFor(MGMT_LQI_EVERY_MS);
+    CHECK(s_test.mgmtLqi.tablesRead == 3 && testNeighborOf(MODEL_NEIGHBOR_COORDINATOR, TEST_PLUG_IEEE),
           "and round again: the coordinator's once more");
-    CHECK(s_test.devices.requestsOut == 0 && s_test.neighborConfirms == s_test.neighborRequestsSent &&
+    CHECK(s_test.apsde.requestsOut == 0 && s_test.neighborConfirms == s_test.neighborRequestsSent &&
               s_test.neighborRequestsSent == 3,
           "each of the round's requests confirmed, the loopback's too: none left out");
 
     /* the plug silent: its read fails, the table read before it kept */
     s_test.hasPlug = 0;
-    testRunFor(DEVICE_NEIGHBORS_EVERY_MS + DEVICE_NEIGHBORS_ANSWER_MS);
-    CHECK(s_test.devices.neighbors.tablesFailed == 1 && !s_test.devices.neighbors.isReading &&
+    testRunFor(MGMT_LQI_EVERY_MS + MGMT_LQI_ANSWER_MS);
+    CHECK(s_test.mgmtLqi.tablesFailed == 1 && !s_test.mgmtLqi.isReading &&
               testNeighborOf(plug, TEST_COORDINATOR_IEEE) != 0,
           "a router silent: its read fails, the table before kept");
 }
@@ -2045,7 +2089,7 @@ static void testPlugWritten(void)
     id = testRequest("config/on/startup", 1, &refusal);
     memset(&info, 0, sizeof(info));
     info.state = ZIGBEE_STATE_LOST;
-    Device_OnState(&s_test.devices, &info, s_test.nowMs);
+    testOnState(&info);
     handled = Device_RequestOf(&s_test.devices, id);
     CHECK(handled && handled->change.state == STATE_CHANGE_CALL && device && Device_StateOf(&s_test.devices, device)->changeSending == 0,
           "the network lost: its write not waited for, to be written again");
@@ -2053,7 +2097,7 @@ static void testPlugWritten(void)
     CHECK(Device_RequestOf(&s_test.devices, id) && s_test.changeRequestsSent == 3, "and nothing sent while it is down");
     info.state = ZIGBEE_STATE_UP;
     info.ieee = TEST_COORDINATOR_IEEE;
-    Device_OnState(&s_test.devices, &info, s_test.nowMs);
+    testOnState(&info);
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
     CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->change.writesSent == 2 &&

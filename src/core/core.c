@@ -65,7 +65,14 @@ void Core_SetClock(Core *core, const CoreClock *clock)
 void Core_OnIndication(Core *core, const ZigbeeApsDataIndication *indication)
 {
     uint32_t nowMs = core->clock.monotonicMs;
-    ZclCodecTaken taken = Device_OnIndication(&core->devices, indication, nowMs);
+    ZclCodecTaken taken;
+
+    /* a Mgmt_Lqi_rsp, the coordinator's own from its address among them, which is no device */
+    if (MgmtLqi_OnIndication(&core->mgmtLqi, indication, nowMs) &&
+        !Model_ByAddress(&core->model, indication->srcAddress))
+        return;
+
+    taken = Device_OnIndication(&core->devices, indication, nowMs);
 
     taken = Group_OnIndication(&core->groups, indication, taken);
     ZclServer_OnIndication(&core->zclServer, indication, taken, nowMs);
@@ -73,7 +80,22 @@ void Core_OnIndication(Core *core, const ZigbeeApsDataIndication *indication)
 
 void Core_OnConfirm(Core *core, const ZigbeeApsDataConfirm *confirm)
 {
-    Device_OnConfirm(&core->devices, confirm, core->clock.monotonicMs);
+    uint32_t nowMs = core->clock.monotonicMs;
+    uint32_t ownerTag;
+    ApsdeOwner owner = Apsde_OnConfirm(&core->apsde, confirm, &ownerTag);
+
+    switch (owner)
+    {
+    case APSDE_OWNER_DEVICE_MACHINE:
+    case APSDE_OWNER_DEVICE:
+        Device_OnConfirm(&core->devices, owner, ownerTag, confirm, nowMs);
+        break;
+    case APSDE_OWNER_MGMT_LQI:
+        MgmtLqi_OnConfirm(&core->mgmtLqi, ownerTag, confirm, nowMs);
+        break;
+    case APSDE_OWNER_NONE:
+        break;
+    }
 }
 
 void Core_OnDeviceAnnce(Core *core, const ZigbeeDeviceAnnce *joined)
@@ -103,7 +125,21 @@ void Core_OnPolled(Core *core, const ZigbeePolled *polled)
 
 void Core_OnState(Core *core, const ZigbeeInfo *info)
 {
-    Device_OnState(&core->devices, info, core->clock.monotonicMs);
+    uint32_t nowMs = core->clock.monotonicMs;
+
+    /* down, what the network held is confirmed by a stop or a failed start, or comes once
+       it is back: no request is waited for, and no table read */
+    if (info->state == ZIGBEE_STATE_UP)
+    {
+        MgmtLqi_Start(&core->mgmtLqi, nowMs);
+    }
+    else
+    {
+        Apsde_OnNetworkDown(&core->apsde);
+        MgmtLqi_Stop(&core->mgmtLqi);
+    }
+
+    Device_OnState(&core->devices, info, nowMs);
 
     if (core->isRestored)
         CoreDaylight_Make(&core->model);
@@ -165,6 +201,7 @@ void Core_Turn(Core *core)
     DcWindow_CloseWhenEnded(&core->joining, nowMs);
     DcWindow_CloseWhenEnded(&core->unlock, nowMs);
     Device_Turn(&core->devices, nowMs);
+    MgmtLqi_Turn(&core->mgmtLqi, nowMs);
 
     if (core->isRestored)
         coreTurnRestored(core);
@@ -205,10 +242,13 @@ static void coreKeepWindowEnd(const DcWindow *window, DcDeadline *deadline)
 int Core_NextDeadline(const Core *core, uint32_t *atMs)
 {
     DcDeadline deadline = { 0, 0 };
-    uint32_t deviceAtMs;
+    uint32_t atMsOf;
 
-    if (Device_NextDeadline(&core->devices, &deviceAtMs))
-        DcDeadline_KeepEarlier(&deadline, deviceAtMs);
+    if (Device_NextDeadline(&core->devices, &atMsOf))
+        DcDeadline_KeepEarlier(&deadline, atMsOf);
+
+    if (MgmtLqi_NextDeadline(&core->mgmtLqi, &atMsOf))
+        DcDeadline_KeepEarlier(&deadline, atMsOf);
 
     coreKeepWindowEnd(&core->joining, &deadline);
     coreKeepWindowEnd(&core->unlock, &deadline);

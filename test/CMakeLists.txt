@@ -141,6 +141,7 @@ deconz_unit_test(model_virtual deconz_model)
 deconz_unit_test(model_rest_id deconz_model)
 deconz_unit_test(model_neighbor deconz_model)
 deconz_unit_test(model_uid deconz_model)
+deconz_unit_test(apsde deconz_apsde)
 deconz_unit_test(device_tag deconz_device)
 deconz_unit_test(model deconz_harness_device deconz_harness_rest)
 deconz_unit_test(zcl_server deconz_zcl_server)
@@ -265,7 +266,7 @@ add_test(NAME sim.devices COMMAND sim_devices)
 set_tests_properties(sim.devices PROPERTIES LABELS sim TIMEOUT 120)
 
 add_executable(sim_model sim/model_sim_test.c)
-target_link_libraries(sim_model PRIVATE deconz_harness deconz_harness_device deconz_harness_rest deconz_sim deconz_devices
+target_link_libraries(sim_model PRIVATE deconz_harness deconz_mgmt_lqi deconz_harness_device deconz_harness_rest deconz_sim deconz_devices
                       deconz_ddf_builtin)
 deconz_target_rules(sim_model)
 add_test(NAME sim.model COMMAND sim_model ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/ddf)

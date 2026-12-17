@@ -29,6 +29,7 @@
 #define FUZZ_PARSE_ADDRESS 0x1234
 #define FUZZ_PARSE_IEEE 0x00212EFFFF001234u
 
+static Apsde s_apsde;
 static const char s_ddf[] =
     "{\"schema\": \"devcap1.schema.json\", \"manufacturername\": \"M\", \"modelid\": \"F\", \"status\": \"Gold\", "
     "\"subdevices\": [{\"type\": \"Smart plug\", \"restapi\": \"/lights\", \"uuid\": [\"$address.ext\", \"0x01\"], "
@@ -155,14 +156,17 @@ static const ModelDevice *fuzzDevice(void)
     ZigbeeDeviceAnnce joined;
     ModelSink sink;
     DeviceSink deviceSink;
+    ApsdeSink apsdeSink;
 
-    deviceSink.request = fuzzRequest;
+    apsdeSink.dataRequest = fuzzRequest;
+    apsdeSink.context = 0;
     deviceSink.event = 0;
     deviceSink.context = 0;
     sink.event = fuzzEvent;
     sink.context = 0;
     Model_Init(&s_model, &sink, s_atoms);
-    Device_Init(&s_devices, &s_model, &deviceSink);
+    Apsde_Init(&s_apsde, &apsdeSink);
+    Device_Init(&s_devices, &s_model, &s_apsde, &deviceSink);
     Device_SetDdf(&s_devices, &s_ddfLoad, DDF_STATUS_DEFAULT);
     joined.ieee = FUZZ_PARSE_IEEE;
     joined.networkAddress = FUZZ_PARSE_ADDRESS;

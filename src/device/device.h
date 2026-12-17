@@ -14,10 +14,10 @@
 /* The devices' behaviour on the model's data: interview and DDF match, binding rounds,
    item reads, frames parsed by their items' DDF functions, requests' state changes and
    commands. Turned by its caller with the time: the network's events go in through the
-   Device_On* calls, its requests come out through Devices.sink. No actor, no thread, no
-   clock. */
+   Device_On* calls, its requests leave through apsde. No actor, no thread, no clock. */
 
 #include <stdint.h>
+#include "apsde.h"
 #include "zcl_codec.h"
 #include "model.h"
 #include "ddf_index.h"
@@ -36,12 +36,6 @@
 #define DEVICE_READ_BOOT_MS 8000         /* the first visit after the network is up */
 #define DEVICE_READ_TICK_MS 1000         /* from one device's visit to the next's */
 #define DEVICE_READ_VISIT_MS 10000       /* the tick moves on from a visit not done */
-#define DEVICE_REQUESTS_OUT_MAX 4        /* no visit while as many requests wait for their confirm */
-#define DEVICE_NEIGHBORS_FIRST_MS 30000  /* the first neighbour table read after the network is up */
-#define DEVICE_NEIGHBORS_EVERY_MS 60000  /* between two tables read */
-#define DEVICE_NEIGHBORS_ANSWER_MS 10000 /* a page's answer awaited */
-#define DEVICE_NEIGHBORS_RECORD_MAX 64   /* one table's records gathered; a router lists up to some 30 */
-#define DEVICE_NEIGHBORS_PAGES_MAX 24    /* one table's pages asked */
 #define DEVICE_UNREACHABLE_AFTER 16      /* more confirms failed in a row, not reachable */
 #define DEVICE_REQUEST_MAX 32            /* requests open, every device's */
 #define DEVICE_AWAKE_MS 8000             /* a sleeper heard within it is sent to */
@@ -171,8 +165,10 @@ typedef struct DeviceState
     const DdfDevice *ddfDevice;     /* the DDF its resources are of; 0: none */
     Interview interview;
     uint16_t awaitedCluster;        /* the answer the current step waits for */
+    uint8_t interviewSequence;      /* the ZDP or ZCL sequence number the current step was asked with */
     BindRound bind;                 /* its bindings, once it has resources */
     uint32_t bindFailures;          /* rounds failed in a row */
+    uint8_t bindSequence;           /* the ZDP or ZCL sequence number the round's step was asked with */
     int isPolled;                   /* polled in this run: told once */
     ItemRead read;
     uint32_t confirmsFailed;        /* in a row */
@@ -183,32 +179,9 @@ typedef struct DeviceState
 
 typedef struct DeviceSink
 {
-    /* DC_OK when the request went to the network, which then confirms it */
-    DcStatus (*request)(void *context, const ZigbeeApsDataRequest *request);
     void (*event)(void *context, const DeviceEvent *event);
     void *context;
 } DeviceSink;
-
-/* The round of neighbour tables, the coordinator's by its APS loopback and each reachable
-   router's in turn, read page by page by Mgmt_Lqi_req, a table replaced in the model once
-   read whole. */
-typedef struct DeviceNeighborRound
-{
-    uint8_t isScheduled;            /* the network is up: nextAtMs holds */
-    uint8_t isReading;              /* a table is being read: deadlineMs holds */
-    uint16_t owner;                 /* the one read: a device's index, or MODEL_NEIGHBOR_COORDINATOR */
-    uint8_t step;                   /* the ZDP sequence number and the tag's step of the page asked */
-    uint8_t startIndex;
-    uint8_t pages;
-    uint16_t address;
-    uint32_t cursor;                /* the next to read: 0 the coordinator, i + 1 device i */
-    uint32_t deadlineMs;
-    uint32_t nextAtMs;
-    uint32_t count;
-    ZdpCodecLqiRecord records[DEVICE_NEIGHBORS_RECORD_MAX];
-    uint32_t tablesRead;
-    uint32_t tablesFailed;          /* no answer, a refusal, or a send that failed */
-} DeviceNeighborRound;
 
 /* The names of the items the layer's sensor behaviour looks up, added when it is made. */
 typedef struct DeviceSensorNames
@@ -228,6 +201,7 @@ typedef struct Devices
     Model *model;
     DeviceSensorNames sensorNames;
     DeviceSink sink;
+    Apsde *apsde;
     ZigbeeInfo network;                /* the network's state as it told it last */
     const DdfIndex *ddfIndex;       /* the DDFs, read-only; 0: none */
     DdfLoad *ddfLoad;               /* those compiled, compiling a match's when asked for */
@@ -240,17 +214,13 @@ typedef struct Devices
     uint64_t learned[DEVICE_LEARNED_MAX];
     Arena scratch;                  /* a script run's, rewound after it */
     uint64_t scratchStorage[DEVICE_SCRATCH_BYTES / 8];
-    uint32_t requestsOut;           /* sent, not confirmed yet */
     int hasReadTick;                /* the network is up: devices are visited */
     uint32_t nextVisitMs;
     uint32_t readIter;              /* the device the tick visits next */
     uint32_t visiting;              /* the device the tick visits now, its index + 1; 0: none */
     uint32_t visitStartMs;
     uint32_t lastRequestId;
-    uint8_t zclSequence;            /* the last a read or a request's frame was sent with: one count, so no
-                                       answer is taken for another's */
     DeviceRequest requests[DEVICE_REQUEST_MAX];
-    DeviceNeighborRound neighbors;
     ModelDbDevice remade;           /* scratch: a device's kept state, its groups, while its resources are made again */
     ModelDbItem remadeItems[MODEL_DB_ITEMS_WRITE_MAX];      /* and its items' values */
     ModelResourceSpec specs[MODEL_RESOURCE_MAX];            /* scratch: a device's resources while they are made */
@@ -260,7 +230,7 @@ typedef struct Devices
     DeviceItem items[MODEL_ITEM_MAX];                       /* beside each model item, by its index */
 } Devices;
 
-void Device_Init(Devices *devices, Model *model, const DeviceSink *sink);
+void Device_Init(Devices *devices, Model *model, Apsde *apsde, const DeviceSink *sink);
 
 void Device_Tell(Devices *devices, DeviceEventType type, const ModelDevice *device, uint64_t ieee);
 
@@ -328,14 +298,11 @@ ZclCodecTaken Device_OnIndication(Devices *devices, const ZigbeeApsDataIndicatio
    it are the caller's to have deleted and forgotten. */
 DcStatus Device_Delete(Devices *devices, uint64_t ieee, uint32_t nowMs);
 
-/* The next ZCL sequence number of a read or a request's frame, zcl_server's own among them. */
-uint8_t Device_NextSequence(Devices *devices);
-
-/* Another behaviour's answer to device, zcl_server's, tagged as an answer and sent within
-   the layer's budget of requests out, which its confirm frees as any. */
-DcStatus Device_SendAnswer(Devices *devices, const ModelDevice *device, ZigbeeApsDataRequest *request);
-
-void Device_OnConfirm(Devices *devices, const ZigbeeApsDataConfirm *confirm, uint32_t nowMs);
+/* A confirm of the layer's: owner APSDE_OWNER_DEVICE_MACHINE, ownerTag a DeviceTag, for the
+   machine that asked; APSDE_OWNER_DEVICE, ownerTag the device's index, for a frame no machine
+   waits on. Either is counted for its device, which is unreachable after too many failed. */
+void Device_OnConfirm(Devices *devices, ApsdeOwner owner, uint32_t ownerTag, const ZigbeeApsDataConfirm *confirm,
+                      uint32_t nowMs);
 
 void Device_OnLeft(Devices *devices, const ZigbeeLeft *left, uint32_t nowMs);
 

@@ -37,12 +37,12 @@ ROWS = [('DDF', 'payloads; reads items', [('ZCL payload', 'amb', 120)]),
                                                      ('MAC', 'tag', HW), ('Spinel', 'tag', HW)]),
         ('RCP', 'the radio', [])]
 
-PATHS = ['src/zcl/zcl_codec.c', 'src/zdp/zdp_codec.c', 'src/device/device.c', 'src/device/device_parse.c',
+PATHS = ['src/apsde/apsde.h', 'src/apsde/apsde.c', 'src/zcl/zcl_codec.c', 'src/zdp/zdp_codec.c', 'src/device/device.c', 'src/device/device_parse.c',
          'src/zigbee/zigbee.c', 'src/zigbee/zigbee_msg.c',
          'vendor/phoscon_zbstack/src/zb/aps/aps_frame.c', 'vendor/phoscon_zbstack/src/zb/zdo/zdo.c',
          'vendor/phoscon_zbstack/src/zb/nwk/nwk_frame.c', 'vendor/phoscon_zbstack/src/zb/mac_frame.c',
          'vendor/phoscon_zbstack/src/rcp/spinel.c']
-SYMBOLS = ['Device_Send', 'ZigbeeApsDataRequest', 'ZclCodec_Command', 'ZdpCodec_NodeDescReq',
+SYMBOLS = ['Apsde_DataRequest', 'ZigbeeApsDataRequest', 'ZclCodec_Command', 'ZdpCodec_NodeDescReq',
            'DeviceParse_CommandPayload', 'DeviceParse_Indication']
 
 

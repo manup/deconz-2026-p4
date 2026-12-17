@@ -12,8 +12,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import figure  # noqa: E402
 from figure import D, S2, S4  # noqa: E402
 
-PATHS = ['src/device/device_tag.h', 'src/device/device.c', 'src/core/core_actor.c', 'src/core/core.c']
-SYMBOLS = ['DeviceTag_Make', 'DeviceTag_IsStep', 'Device_Send', 'Device_OnConfirm', 'Device_OnIndication',
+PATHS = ['src/apsde/apsde.h', 'src/apsde/apsde.c', 'src/device/device_tag.h', 'src/device/device.c', 'src/core/core_actor.c', 'src/core/core.c']
+SYMBOLS = ['DeviceTag_Make', 'DeviceTag_IsStep', 'Apsde_DataRequest', 'Device_OnConfirm', 'Device_OnIndication',
            'Device_Turn', 'INTERVIEW_ACT_SEND', 'INTERVIEW_EV_CONFIRMED', 'INTERVIEW_EV_ANSWER',
            'INTERVIEW_EV_DEADLINE']
 

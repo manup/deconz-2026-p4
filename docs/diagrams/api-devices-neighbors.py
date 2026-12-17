@@ -16,8 +16,8 @@ from figure import MX, S2, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/device/device_neighbors.c', 'src/device/device.h', 'src/model/model_neighbor.h']
-SYMBOLS = ['DEVICE_NEIGHBORS_FIRST_MS', 'DEVICE_NEIGHBORS_EVERY_MS', 'DeviceNeighborRound', 'ZDP_MGMT_LQI_REQ',
+PATHS = ['src/mgmt_lqi/mgmt_lqi.c', 'src/mgmt_lqi/mgmt_lqi.h', 'src/model/model_neighbor.h']
+SYMBOLS = ['MGMT_LQI_FIRST_MS', 'MGMT_LQI_EVERY_MS', 'MgmtLqi', 'ZDP_MGMT_LQI_REQ',
            'neighbors', 'lastread']
 
 NW, NH = 190, 50

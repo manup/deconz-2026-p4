@@ -17,10 +17,11 @@
 #define GROUP_HELD_MAX 255                  /* a membership answer's count, one octet */
 #define GROUP_PAYLOAD_MAX 8                 /* the payload of a Groups or Scenes command p4 sends */
 
-void Group_Init(Groups *groups, Model *model, const GroupSink *sink)
+void Group_Init(Groups *groups, Model *model, Apsde *apsde, const GroupSink *sink)
 {
     Dc_memset(groups, 0, sizeof(*groups));
     groups->model = model;
+    groups->apsde = apsde;
     groups->sink = *sink;
 }
 
@@ -663,7 +664,7 @@ static int groupSend(Groups *groups, const GroupOp *op, const ModelRestId *light
     uint8_t payload[GROUP_PAYLOAD_MAX];
     uint32_t length = 0;
     uint8_t command = 0;
-    uint8_t sequence = 0;
+    uint16_t cluster = ZCL_CLUSTER_GROUPS;
 
     switch (op->kind)
     {
@@ -685,25 +686,14 @@ static int groupSend(Groups *groups, const GroupOp *op, const ModelRestId *light
         break;
     }
 
-    if (groups->sink.nextSequence)
-        sequence = groups->sink.nextSequence(groups->sink.context);
-
-    Dc_memset(&request, 0, sizeof(request));
-    request.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
-    request.dstAddress = device->networkAddress;
-    request.dstEndpoint = light->endpoint;
-    request.srcEndpoint = MODEL_ENDPOINT;
-    request.profileId = ZCL_PROFILE_HA;
-    request.clusterId = ZCL_CLUSTER_GROUPS;
-    request.txOptions = ZIGBEE_TX_OPTION_ACK;
-
     if (op->kind == GROUP_OP_REMOVE_SCENE)
-        request.clusterId = ZCL_CLUSTER_SCENES;
+        cluster = ZCL_CLUSTER_SCENES;
 
-    request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC, 0, sequence, command, payload, length,
-                                                    request.asdu, ZIGBEE_ASDU_MAX);
-    return request.asduLength > 0 && groups->sink.send &&
-           groups->sink.send(groups->sink.context, device, &request) == DC_OK;
+    Apsde_ZclUnicast(&request, device->networkAddress, light->endpoint, cluster, 1);
+    request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC, 0, Apsde_NextZclSequence(groups->apsde), command,
+                                                    payload, length, request.asdu, ZIGBEE_ASDU_MAX);
+    return request.asduLength > 0 &&
+           Apsde_DataRequest(groups->apsde, APSDE_OWNER_DEVICE, Model_IndexOf(groups->model, device), &request) == DC_OK;
 }
 
 /* A membership read queued for one light due: heard lately, not read for a while. */
@@ -945,39 +935,17 @@ static void groupSceneTake(Groups *groups, ModelScene *scene)
     }
 }
 
-/* A Scenes cluster command groupcast to the group of address, by a member's device; 1 when
-   the network took it. */
+/* A Scenes cluster command groupcast to the group of address; 1 when the network took it. */
 static int groupSceneCast(Groups *groups, uint16_t address, uint8_t command, const uint8_t *payload, uint32_t length)
 {
-    const ModelDevice *device = 0;
     ZigbeeApsDataRequest request;
-    uint32_t i;
-    uint8_t sequence = 0;
 
-    /* a member's device, for the request's tag alone */
-    for (i = 0; !device && i < groups->model->lights.count; i++)
-    {
-        if (ModelRestId_HasGroup(&groups->model->lights.entries[i], address))
-            device = Model_ByIeee(groups->model, groups->model->lights.entries[i].ieee);
-    }
+    Apsde_ZclGroupcast(&request, address, ZCL_CLUSTER_SCENES);
+    request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_DISABLE_DEFAULT_RESPONSE, 0,
+                                                    Apsde_NextZclSequence(groups->apsde), command, payload, length,
+                                                    request.asdu, ZIGBEE_ASDU_MAX);
 
-    if (!device || !groups->sink.send)
-        return 0;
-
-    if (groups->sink.nextSequence)
-        sequence = groups->sink.nextSequence(groups->sink.context);
-
-    Dc_memset(&request, 0, sizeof(request));
-    request.dstAddrMode = ZIGBEE_ADDR_MODE_GROUP;
-    request.dstAddress = address;
-    request.dstEndpoint = ZIGBEE_ENDPOINT_BROADCAST;
-    request.srcEndpoint = MODEL_ENDPOINT;
-    request.profileId = ZCL_PROFILE_HA;
-    request.clusterId = ZCL_CLUSTER_SCENES;
-    request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_DISABLE_DEFAULT_RESPONSE, 0, sequence,
-                                                    command, payload, length, request.asdu, ZIGBEE_ASDU_MAX);
-
-    if (request.asduLength == 0 || groups->sink.send(groups->sink.context, device, &request) != DC_OK)
+    if (request.asduLength == 0 || Apsde_DataRequest(groups->apsde, APSDE_OWNER_NONE, 0, &request) != DC_OK)
         return 0;
 
     groups->stats.sent++;

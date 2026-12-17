@@ -8,8 +8,8 @@
 <text class="f-lab" x="536" y="116">the request table</text>
 <path class="f-rule" d="M536 123 L808 123"/>
 <rect class="f-blk" x="36" y="128" width="132" height="52" rx="2"/>
-<text class="f-id" x="48" y="151">device</text>
-<text class="f-sub" x="48" y="167">the one send</text>
+<text class="f-id" x="48" y="151">apsde</text>
+<text class="f-sub" x="48" y="167">Apsde_DataRequest</text>
 <rect class="f-blk" x="192" y="128" width="132" height="52" rx="2"/>
 <text class="f-id" x="204" y="151">core actor</text>
 <text class="f-sub" x="204" y="167">a net message</text>

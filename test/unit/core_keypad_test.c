@@ -22,6 +22,7 @@
 #define TEST_ITEMS 3
 #define TEST_TEXT_MAX 32
 
+static Apsde s_apsde;
 static Model s_model;
 static Devices s_devices;
 static AlarmSystem s_alarm;
@@ -101,6 +102,7 @@ static const ModelDevice *testInit(void)
     char uniqueId[MODEL_UID_MAX];
     ModelSink modelSink;
     DeviceSink deviceSink;
+    ApsdeSink apsdeSink;
     AlarmSink alarmSink;
     ModelResourceSpec resource;
     ModelGroupList first;
@@ -110,10 +112,12 @@ static const ModelDevice *testInit(void)
     modelSink.event = testNoModelEvent;
     modelSink.context = 0;
     Model_Init(&s_model, &modelSink, Harness_Atoms());
-    deviceSink.request = testNoRequest;
+    apsdeSink.dataRequest = testNoRequest;
+    apsdeSink.context = 0;
+    Apsde_Init(&s_apsde, &apsdeSink);
     deviceSink.event = testNoDeviceEvent;
     deviceSink.context = 0;
-    Device_Init(&s_devices, &s_model, &deviceSink);
+    Device_Init(&s_devices, &s_model, &s_apsde, &deviceSink);
     Dc_memset(s_specs, 0, sizeof(s_specs));
     testSpec(0, "state/panel", "String");
     testSpec(1, "state/seconds_remaining", "UInt8");

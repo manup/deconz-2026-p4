@@ -14,14 +14,14 @@ from figure import MX, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/device/device.c', 'src/zcl_server/zcl_server.h', 'src/core/core_actor.c', 'src/core/core.c']
-SYMBOLS = ['Device_NextSequence', 'ZclServerSink']
+PATHS = ['src/apsde/apsde.h', 'src/apsde/apsde.c', 'src/device/device.c', 'src/zcl_server/zcl_server.h', 'src/core/core_actor.c', 'src/core/core.c']
+SYMBOLS = ['Apsde_NextZclSequence', 'ZclServerSink']
 
 
 def build():
-    f = figure.Fig(W, 700, 'ONE SEQUENCE COUNTER',
-                   'reads and requests take the next number, so two answers from one device never mix')
-    seq = figure.Seq(f, {'ctr': (120, 'the counter', 'the device layer\'s'),
+    f = figure.Fig(W, 700, 'THE ZCL SEQUENCE COUNTER',
+                   'every ZCL frame takes the next number of apsde\'s counter, so two answers from one device never mix')
+    seq = figure.Seq(f, {'ctr': (120, 'the counter', 'apsde\'s ZCL one'),
                          'rd': (360, 'item read', None),
                          'rq': (600, 'a request', 'its commands'),
                          'zb': (900, 'one light', None)}, f.top + 8, head_w=170)
@@ -34,8 +34,8 @@ def build():
     seq.msg('zb', 'rd', 'Read Attributes Response  seq 41', 'found by its number', back=True, amber=True)
     end = seq.end()
 
-    f.text(MX, end + 26, 'zcl_server\'s own frames take theirs from the same counter, through its sink; a Default '
-           'Response repeats the frame\'s', 'f-sub')
+    f.text(MX, end + 26, 'the interview, the binding round, group and zcl_server take theirs from it too, ZDP '
+           'frames from a counter of their own; a Default Response repeats the frame\'s', 'f-sub')
     ly = f.legend(end + 60, [('out', 'a number taken, a frame'), ('back', 'an answer'),
                              ('now', 'an answer matched to its sender')])
     f.h = ly + S4

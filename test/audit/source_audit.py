@@ -46,8 +46,8 @@ FORBIDDEN_CALLS = {
 
 # The layers in ranks, bottom up: a layer may include its own headers and those of the ranks
 # below it, and none of a peer of its own rank. vendor/ headers are below every layer.
-RANKS = [["base"], ["platform"], ["sun"], ["json"], ["log"], ["openssl"], ["tls", "crypto"], ["runtime"], ["http"], ["discovery"], ["graphics"], ["store"], ["zcl", "zdp"], ["model"], ["zigbee"],
-         ["js"], ["ddf"], ["api_path"], ["device", "zcl_server", "group", "schedule", "rule", "alarm"], ["api_state"], ["api_write"], ["core"],
+RANKS = [["base"], ["platform"], ["sun"], ["json"], ["log"], ["openssl"], ["tls", "crypto"], ["runtime"], ["http"], ["discovery"], ["graphics"], ["store"], ["zcl", "zdp"], ["model"], ["zigbee"], ["apsde"],
+         ["js"], ["ddf"], ["api_path"], ["device", "zcl_server", "group", "mgmt_lqi", "schedule", "rule", "alarm"], ["api_state"], ["api_write"], ["core"],
          ["rest"], ["webapp"], ["app"]]
 LAYERS = [layer for rank in RANKS for layer in rank]
 

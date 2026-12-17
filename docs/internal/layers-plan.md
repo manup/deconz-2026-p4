@@ -18,7 +18,7 @@ what act/ does perhaps find a better name to it", "ext/ is also not descriptive"
 | --- | --- | --- |
 | `zcl`, `zdp` | ZCL frames, and ZDP frames, bytes both ways, peers | anything above, and each other |
 | `model` | **all the data, passive:** resources of every kind (a device, a sub-device, a group, a virtual sensor, the config) and their items, each item with its definition, read from the item files (name, type, access, range, values); setters, change events, a read-only view | the network, DDFs, scripts, REST |
-| `aps_scheduler` | every request to a device: pacing, at most so many out at once and to one device, a sleeper's held until it is awake, priority. `zigbee` stays the transport; the budgets now spread over the model (`DEVICE_REQUESTS_OUT_MAX`, `DEVICE_INTERVIEWS_AT_ONCE`, `DEVICE_BINDINGS_AT_ONCE`) move here | behaviour |
+| `apsde` | every APSDE-DATA.request of the core thread through one send, tagged with the owner its confirm goes back to; the ZCL and ZDP sequence numbers; the count of requests out every sender keeps below `APSDE_REQUESTS_OUT_MAX`. Still to come: pacing to one device, a sleeper's held until it is awake, priority, and the per-device budgets (`DEVICE_INTERVIEWS_AT_ONCE`, `DEVICE_BINDINGS_AT_ONCE`) | behaviour |
 | `aps_router` | every frame from a device given to the behaviours it concerns; a ZCL default response decided once all have had it | behaviour's state |
 | `api_path` | deCONZ v2's API paths: a path split as deCONZ v2 splits a request's, and what it names for a method, the one table a client's call and a rule's action are routed by | the model's data, behaviour |
 | behaviours, peers | `device` (interview, DDF match, bindings, reads, requests and commands, the DDF functions on frames), `zcl_server` (the coordinator answering devices: OTA, Time, Basic, IAS enrolment, Poll Control), later `group`, `alarm`, `gateway`, `rule`, `schedule` | each other: they meet in the model's events |
@@ -59,6 +59,11 @@ The module of the Zigbee network is named for its protocol, `zigbee`, not `net` 
 2026-12-17), so that a Thread or Matter network can later sit beside it under its own name.
 Its APS data service keeps the specification's names: `ZigbeeApsDataRequest`,
 `ZIGBEE_M_APS_DATA_CONFIRM`, `ZIGBEE_M_DEVICE_ANNCE` and their kin.
+
+The requests of the core thread leave through `apsde`, named for the specification's APS data
+entity, which phoscon_zbstack's own `aps` and `Aps_` names leave free; it takes the place of the
+planned `aps_scheduler`. The neighbour tables' round left the device layer for `mgmt_lqi`, named
+for the request it sends (2026-12-17, the review of the Zigbee path the owner asked for).
 
 The core's load, restore and writes of zll.db are a pure module of the core, `core_db_sync`, called
 by the core actor as `zigbee_db_sync` is by zigbee's; moving `model_db` into the `db` layer stays step 6
@@ -133,8 +138,11 @@ documents that cite paths, the figures in `docs/diagrams/`.
    `model` is below `ddf` in the audit's order and nothing in `src/` names an item but
    to find it. Its surveys, the rules and what is open: `item-definitions.md`.
 6. **`db`**: `model_db`, `model_restore` moved; the device's rows written from the items' definitions, not by name. Done when the model knows no table.
-7. **`aps_router`, `aps_scheduler`, `zcl_server`**: the routing of `Device_OnIndication` and
-   `Device_OnConfirm`, the budgets, the OTA answer. Done when a frame reaches `device` and
+7. **`apsde`, `aps_router`, `zcl_server`**: the routing of `Device_OnIndication` and
+   `Device_OnConfirm`, the budgets, the OTA answer. (`apsde` built 2026-12-17: every request
+   leaves through `Apsde_DataRequest`, every confirm goes back to its owner, the sequence
+   numbers and the count of requests out are its; the Mgmt_Lqi round a module of its own,
+   `mgmt_lqi`. Left: the indications routed, their ZCL header parsed once.) Done when a frame reaches `device` and
    `zcl_server` through `aps_router` alone, and every request leaves through `aps_scheduler`.
    (`zcl_server` begun 2026-11-27, `zcl-server-plan.md`: the core gives it each frame after
    `device`, with what `device` made of it; the OTA answer and the Default Response moved

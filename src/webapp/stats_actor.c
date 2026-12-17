@@ -213,7 +213,7 @@ static void statsReadLocal(void)
     Stats_Counter(report, DC_STR("readsGivenUp"), model->stats.readsGivenUp);
     Stats_Counter(report, DC_STR("attributesUnsupported"), model->stats.attributesUnsupported);
     Stats_Counter(report, DC_STR("devicesUnreachable"), model->stats.devicesUnreachable);
-    Stats_Counter(report, DC_STR("requestsOut"), layer->requestsOut);
+    Stats_Counter(report, DC_STR("requestsOut"), layer->apsde->requestsOut);
     Stats_Counter(report, DC_STR("groupCommandsSent"), state->groups->stats.sent);
     Stats_Counter(report, DC_STR("groupCommandsDone"), state->groups->stats.done);
     Stats_Counter(report, DC_STR("groupCommandsGivenUp"), state->groups->stats.givenUp);

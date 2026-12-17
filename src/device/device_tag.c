@@ -9,18 +9,17 @@
  */
 
 #include "dc_status.h"
+#include "apsde.h"
 #include "device_tag.h"
 
-#define DEVICE_TAG_SLOT_SHIFT 16u
+#define DEVICE_TAG_SLOT_SHIFT 9u
 #define DEVICE_TAG_KIND_SHIFT 6u
 #define DEVICE_TAG_KIND_MASK 7u
-#define DEVICE_TAG_INDEX_MASK 0xffffu
 
-DC_STATIC_ASSERT(deviceTagKindsFit, DEVICE_TAG_NEIGHBORS <= DEVICE_TAG_KIND_MASK);
+DC_STATIC_ASSERT(deviceTagKindsFit, DEVICE_TAG_CHANGE <= DEVICE_TAG_KIND_MASK);
 DC_STATIC_ASSERT(deviceTagFieldsApart, (DEVICE_TAG_KIND_MASK << DEVICE_TAG_KIND_SHIFT) < (1u << DEVICE_TAG_SLOT_SHIFT) &&
                                            DEVICE_TAG_STEP_MASK < (1u << DEVICE_TAG_KIND_SHIFT));
-DC_STATIC_ASSERT(deviceTagAnswerAboveSlots, DEVICE_TAG_DEVICE_MAX + 1u == DEVICE_TAG_ANSWER &&
-                                                DEVICE_TAG_DEVICE_MAX - 1u <= DEVICE_TAG_INDEX_MASK);
+DC_STATIC_ASSERT(deviceTagFitsOwnerTag, (DEVICE_TAG_DEVICE_MAX << DEVICE_TAG_SLOT_SHIFT) <= APSDE_OWNER_TAG_MASK);
 
 uint32_t DeviceTag_Make(uint32_t index, DeviceTagKind kind, uint32_t step)
 {
@@ -28,24 +27,11 @@ uint32_t DeviceTag_Make(uint32_t index, DeviceTagKind kind, uint32_t step)
            (step & DEVICE_TAG_STEP_MASK);
 }
 
-uint32_t DeviceTag_Answer(uint32_t index)
-{
-    return (DEVICE_TAG_ANSWER << DEVICE_TAG_SLOT_SHIFT) | (index & DEVICE_TAG_INDEX_MASK);
-}
-
 void DeviceTag_Read(uint32_t tag, DeviceTagParts *out)
 {
-    out->slot = tag >> DEVICE_TAG_SLOT_SHIFT;
+    out->slot = (tag >> DEVICE_TAG_SLOT_SHIFT) & DEVICE_TAG_DEVICE_MAX;
     out->kind = (DeviceTagKind)((tag >> DEVICE_TAG_KIND_SHIFT) & DEVICE_TAG_KIND_MASK);
     out->step = tag & DEVICE_TAG_STEP_MASK;
-    out->isAnswer = out->slot == DEVICE_TAG_ANSWER;
-
-    if (out->isAnswer)
-    {
-        out->slot = (tag & DEVICE_TAG_INDEX_MASK) + 1u;
-        out->kind = DEVICE_TAG_INTERVIEW;
-        out->step = 0;
-    }
 }
 
 int DeviceTag_IsStep(uint32_t tag, uint32_t step)

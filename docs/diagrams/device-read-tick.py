@@ -15,9 +15,9 @@ from figure import MX, S2, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/device/device_read.c', 'src/device/device.h']
+PATHS = ['src/apsde/apsde.h', 'src/apsde/apsde.c', 'src/device/device_read.c', 'src/device/device.h']
 SYMBOLS = ['DeviceRead_Tick', 'DeviceRead_Heard', 'DEVICE_READ_BOOT_MS', 'DEVICE_READ_TICK_MS',
-           'DEVICE_READ_VISIT_MS', 'DEVICE_REQUESTS_OUT_MAX']
+           'DEVICE_READ_VISIT_MS', 'APSDE_REQUESTS_OUT_MAX']
 
 T = 17.0
 TX0, TX1 = 210, W - MX - 6

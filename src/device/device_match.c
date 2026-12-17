@@ -186,7 +186,7 @@ int DeviceMatch_ReadItem(Devices *devices, ModelDevice *device, const ZigbeeApsD
 
     if (indication->srcEndpoint != read->endpoint ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        header.sequence != (uint8_t)state->interview.step || (header.frameControl & ZCL_FC_CLUSTER_SPECIFIC) != 0)
+        header.sequence != state->interviewSequence || (header.frameControl & ZCL_FC_CLUSTER_SPECIFIC) != 0)
         return 0;
 
     payload = indication->asdu + header.payloadOffset;

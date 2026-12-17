@@ -120,20 +120,14 @@ static void deviceChangeSendFrame(Devices *devices, DeviceRequest *request, uint
 
     state = Device_StateOf(devices, device);
     state->changeStep++;
-    Dc_memset(&net, 0, sizeof(net));
-    net.tag = DeviceTag_Make(request->device, DEVICE_TAG_CHANGE, state->changeStep);
-    net.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
-    net.dstAddress = device->networkAddress;
-    net.dstEndpoint = send->endpoint;
-    net.srcEndpoint = MODEL_ENDPOINT;
-    net.profileId = ZCL_PROFILE_HA;
-    net.clusterId = send->cluster;
-    send->sequence = Device_NextSequence(devices);
+    Apsde_ZclUnicast(&net, device->networkAddress, send->endpoint, send->cluster, 0);
+    send->sequence = Apsde_NextZclSequence(devices->apsde);
     net.asduLength = (uint16_t)ZclCodec_Command(send->frameControl, send->mf, (uint8_t)send->sequence,
                                                 send->command, send->payload, send->length, net.asdu, ZIGBEE_ASDU_MAX);
 
     if (net.dstEndpoint != DDF_EP_AUTO && net.dstEndpoint != DDF_EP_ANY && net.asduLength > 0 &&
-        Device_Send(devices, &net) == DC_OK)
+        Apsde_DataRequest(devices->apsde, APSDE_OWNER_DEVICE_MACHINE,
+                        DeviceTag_Make(request->device, DEVICE_TAG_CHANGE, state->changeStep), &net) == DC_OK)
     {
         state->changeSending = deviceSlotOf(devices, request) + 1;
         model->stats.commandsSent++;
@@ -178,14 +172,7 @@ static void deviceChangeSend(Devices *devices, DeviceRequest *request, const Sta
 
     state = Device_StateOf(devices, device);
     state->changeStep++;
-    Dc_memset(&net, 0, sizeof(net));
-    net.tag = DeviceTag_Make(request->device, DEVICE_TAG_CHANGE, state->changeStep);
-    net.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
-    net.dstAddress = device->networkAddress;
-    net.dstEndpoint = DDF_EP_AUTO;
-    net.srcEndpoint = MODEL_ENDPOINT;
-    net.profileId = ZCL_PROFILE_HA;
-    net.clusterId = fn->cluster;
+    Apsde_ZclUnicast(&net, device->networkAddress, DDF_EP_AUTO, fn->cluster, 0);
 
     if (fn->hasEp)
         net.dstEndpoint = fn->ep;
@@ -202,7 +189,7 @@ static void deviceChangeSend(Devices *devices, DeviceRequest *request, const Sta
         if (action->type == STATE_CHANGE_ACT_WRITE)
             payloadItem = &request->targets[action->target];
 
-        sequence = Device_NextSequence(devices);
+        sequence = Apsde_NextZclSequence(devices->apsde);
 
         /* a scripted function's write is acknowledged, as every write but zcl:cmd's */
         if (itemFn->fn == DDF_FN_SCRIPTED && action->type == STATE_CHANGE_ACT_WRITE)
@@ -245,18 +232,19 @@ static void deviceChangeSend(Devices *devices, DeviceRequest *request, const Sta
         }
 
         net.txOptions = ZIGBEE_TX_OPTION_ACK;
-        request->sequences[action->target] = Device_NextSequence(devices);
+        request->sequences[action->target] = Apsde_NextZclSequence(devices->apsde);
         net.asduLength = (uint16_t)ZclCodec_WriteAttribute((uint8_t)request->sequences[action->target], mf,
                                                            fn->at[0], fn->dt, value, length, net.asdu, ZIGBEE_ASDU_MAX);
     }
     else
     {
-        net.asduLength = (uint16_t)ZclCodec_ReadItem(Device_NextSequence(devices), mf, fn->at, fn->atCount, net.asdu,
+        net.asduLength = (uint16_t)ZclCodec_ReadItem(Apsde_NextZclSequence(devices->apsde), mf, fn->at, fn->atCount, net.asdu,
                                                      ZIGBEE_ASDU_MAX);
     }
 
     if (net.dstEndpoint != DDF_EP_AUTO && net.dstEndpoint != DDF_EP_ANY && net.asduLength > 0 &&
-        Device_Send(devices, &net) == DC_OK)
+        Apsde_DataRequest(devices->apsde, APSDE_OWNER_DEVICE_MACHINE,
+                        DeviceTag_Make(request->device, DEVICE_TAG_CHANGE, state->changeStep), &net) == DC_OK)
     {
         state->changeSending = deviceSlotOf(devices, request) + 1;
 
@@ -297,14 +285,14 @@ static void deviceChangeApply(Devices *devices, DeviceRequest *request, const St
         deviceChangeSend(devices, request, &action, event->nowMs);
 }
 
-/* The network takes a frame for the device: it is up, fewer than DEVICE_REQUESTS_OUT_MAX
+/* The network takes a frame for the device: it is up, fewer than APSDE_REQUESTS_OUT_MAX
    requests wait, none of the device's own is out, and the device listens: its receiver on
    and reachable, or a sleeper heard within DEVICE_AWAKE_MS. */
 static int deviceMaySend(const Devices *devices, const ModelDevice *device, uint32_t nowMs)
 {
     const DeviceState *state = Device_StateOfConst(devices, device);
 
-    if (!devices->hasReadTick || devices->requestsOut >= DEVICE_REQUESTS_OUT_MAX || state->changeSending != 0 ||
+    if (!devices->hasReadTick || Apsde_IsBusy(devices->apsde) || state->changeSending != 0 ||
         device->resourceCount == 0)
         return 0;
 
@@ -1475,19 +1463,12 @@ DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, const Devi
             continue;
 
         *refused = i;
-        Dc_memset(&net, 0, sizeof(net));
-        net.tag = DeviceTag_Answer(Model_IndexOf(model, makers[i]));   /* no machine waits for its confirm */
-        net.dstAddrMode = ZIGBEE_ADDR_MODE_GROUP;
-        net.dstAddress = address;
-        net.dstEndpoint = ZIGBEE_ENDPOINT_BROADCAST;
-        net.srcEndpoint = MODEL_ENDPOINT;
-        net.profileId = ZCL_PROFILE_HA;
-        net.clusterId = sends[i].cluster;
-        net.asduLength = (uint16_t)ZclCodec_Command(sends[i].frameControl, sends[i].mf, Device_NextSequence(devices),
-                                                    sends[i].command, sends[i].payload, sends[i].length, net.asdu,
-                                                    ZIGBEE_ASDU_MAX);
+        Apsde_ZclGroupcast(&net, address, sends[i].cluster);
+        net.asduLength = (uint16_t)ZclCodec_Command(sends[i].frameControl, sends[i].mf,
+                                                    Apsde_NextZclSequence(devices->apsde), sends[i].command,
+                                                    sends[i].payload, sends[i].length, net.asdu, ZIGBEE_ASDU_MAX);
 
-        if (net.asduLength == 0 || Device_Send(devices, &net) != DC_OK)
+        if (net.asduLength == 0 || Apsde_DataRequest(devices->apsde, APSDE_OWNER_NONE, 0, &net) != DC_OK)
         {
             model->stats.requestsRefused++;
             return DEVICE_REFUSED_NOT_SENT;

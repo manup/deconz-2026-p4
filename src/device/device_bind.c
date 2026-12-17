@@ -118,25 +118,20 @@ static void deviceBindSend(Devices *devices, ModelDevice *device, const BindRoun
     uint16_t ids[ZCL_CODEC_REPORTING_MAX];
     ZigbeeApsDataRequest request;
     BindRoundEvent busy;
-    uint8_t sequence = (uint8_t)action->step;
+    uint8_t sequence;
     uint32_t i;
-
-    Dc_memset(&request, 0, sizeof(request));
-    request.tag = DeviceTag_Make(Model_IndexOf(model, device), DEVICE_TAG_BIND, action->step);
-    request.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
-    request.dstAddress = device->networkAddress;
-    request.profileId = ZDP_PROFILE;
-    request.txOptions = ZIGBEE_TX_OPTION_ACK;
 
     switch (action->request)
     {
     case BIND_ROUND_REQ_MGMT_BIND:
-        request.clusterId = ZDP_MGMT_BIND_REQ;
+        sequence = Apsde_NextZdpSequence(devices->apsde);
+        Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_MGMT_BIND_REQ);
         request.asduLength = (uint16_t)ZdpCodec_MgmtBindReq(sequence, action->startIndex, request.asdu, ZIGBEE_ASDU_MAX);
         break;
 
     case BIND_ROUND_REQ_UNBIND:
-        request.clusterId = ZDP_UNBIND_REQ;
+        sequence = Apsde_NextZdpSequence(devices->apsde);
+        Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_UNBIND_REQ);
 
         if (action->stray.dstMode == ZDP_ADDR_MODE_GROUP)
             request.asduLength = (uint16_t)ZdpCodec_BindGroupReq(sequence, device->ieee, action->stray.srcEndpoint,
@@ -150,7 +145,8 @@ static void deviceBindSend(Devices *devices, ModelDevice *device, const BindRoun
         break;
 
     case BIND_ROUND_REQ_BIND:
-        request.clusterId = ZDP_BIND_REQ;
+        sequence = Apsde_NextZdpSequence(devices->apsde);
+        Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_BIND_REQ);
 
         if (entry->isGroupcast)
             request.asduLength = (uint16_t)ZdpCodec_BindGroupReq(sequence, device->ieee, entry->ddf->srcEp,
@@ -164,10 +160,8 @@ static void deviceBindSend(Devices *devices, ModelDevice *device, const BindRoun
         break;
 
     default:
-        request.dstEndpoint = entry->ddf->srcEp;
-        request.srcEndpoint = MODEL_ENDPOINT;
-        request.profileId = ZCL_PROFILE_HA;
-        request.clusterId = entry->ddf->cluster;
+        sequence = Apsde_NextZclSequence(devices->apsde);
+        Apsde_ZclUnicast(&request, device->networkAddress, entry->ddf->srcEp, entry->ddf->cluster, 1);
 
         for (i = 0; i < action->recordCount; i++)
             ids[i] = action->records[i].attributeId;
@@ -184,7 +178,11 @@ static void deviceBindSend(Devices *devices, ModelDevice *device, const BindRoun
         break;
     }
 
-    if (Device_Send(devices, &request) == DC_OK)
+    state->bindSequence = sequence;
+
+    if (Apsde_DataRequest(devices->apsde, APSDE_OWNER_DEVICE_MACHINE,
+                        DeviceTag_Make(Model_IndexOf(model, device), DEVICE_TAG_BIND, action->step),
+                        &request) == DC_OK)
         return;
 
     model->stats.requestsRefused++;
@@ -237,6 +235,7 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const ZigbeeApsData
 {
     Model *model = devices->model;
     const BindRound *bind = &Device_StateOf(devices, device)->bind;
+    uint8_t asked = Device_StateOf(devices, device)->bindSequence;
     const BindRoundEntry *entry = &bind->bindings[bind->bindingIter];
     ZclCodecReporting records[ZCL_CODEC_REPORTING_MAX];
     ZdpCodecBindTable table;
@@ -254,7 +253,7 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const ZigbeeApsData
     {
         if (bind->state == BIND_ROUND_READ_TABLE && indication->clusterId == ZDP_MGMT_BIND_RSP &&
             ZdpCodec_ParseBindTable(indication->asdu, indication->asduLength, &table) == DC_OK &&
-            table.sequence == (uint8_t)bind->step)
+            table.sequence == asked)
         {
             if (table.isMalformed)
                 model->stats.answersMalformed++;
@@ -265,13 +264,13 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const ZigbeeApsData
         }
         else if (bind->state == BIND_ROUND_CREATE && (indication->clusterId & ZDP_RESPONSE) != 0 &&
                  ZdpCodec_ParseStatus(indication->asdu, indication->asduLength, &sequence, &event.status) == DC_OK &&
-                 sequence == (uint8_t)bind->step)
+                 sequence == asked)
         {
             event.type = BIND_ROUND_EV_BOUND;
         }
         else if (bind->state == BIND_ROUND_REMOVE && (indication->clusterId & ZDP_RESPONSE) != 0 &&
                  ZdpCodec_ParseStatus(indication->asdu, indication->asduLength, &sequence, &event.status) == DC_OK &&
-                 sequence == (uint8_t)bind->step)
+                 sequence == asked)
         {
             event.type = BIND_ROUND_EV_UNBOUND;
         }
@@ -300,7 +299,7 @@ int DeviceBind_Answer(Devices *devices, ModelDevice *device, const ZigbeeApsData
         event.recordCount = ZclCodec_ParseReportingConfig(payload, length, records, ZCL_CODEC_REPORTING_MAX);
         event.records = records;
     }
-    else if (header.sequence != (uint8_t)bind->step)
+    else if (header.sequence != asked)
     {
         return 0;
     }

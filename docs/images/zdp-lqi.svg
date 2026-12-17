@@ -4,14 +4,14 @@
 <text class="f-title" x="24" y="34">A NEIGHBOUR TABLE, PAGE BY PAGE</text>
 <text class="f-lead" x="24" y="54">each answer holds at most three records; the next request starts where it ended</text>
 <rect class="f-hd" x="45" y="86" width="170" height="40" rx="2"/>
-<text class="f-head" x="130" y="103" text-anchor="middle">device layer</text>
+<text class="f-head" x="130" y="103" text-anchor="middle">mgmt_lqi</text>
 <text class="f-sub" x="130" y="119" text-anchor="middle">core thread</text>
 <rect class="f-hd" x="435" y="86" width="170" height="40" rx="2"/>
 <text class="f-head" x="520" y="103" text-anchor="middle">a router</text>
 <text class="f-sub" x="520" y="119" text-anchor="middle">its endpoint 0</text>
 <text class="f-msg" x="142" y="158">Mgmt_Lqi_req  start 0</text>
 <path class="f-out" d="M132 164 L518 164" marker-end="url(#a-ink)"/>
-<text class="f-sub" x="142" y="179">its step as sequence number</text>
+<text class="f-sub" x="142" y="179">apsde's next ZDP sequence number</text>
 <text class="f-msg" x="508" y="204" text-anchor="end">Mgmt_Lqi_rsp  3 of 7 from 0</text>
 <path class="f-back" d="M518 210 L132 210" marker-end="url(#a-line)"/>
 <text class="f-sub" x="508" y="225" text-anchor="end">entries, start index, the page's records</text>

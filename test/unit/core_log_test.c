@@ -19,6 +19,7 @@
 
 #define TEST_PLUG 0x00124B0001A2B3C4u
 
+static Apsde s_apsde;
 static struct
 {
     Model model;
@@ -48,12 +49,14 @@ static DcStatus testNoRequest(void *context, const ZigbeeApsDataRequest *request
 static const ModelDevice *testInit(void)
 {
     ModelSink modelSink = { .event = testNoModelEvent, .context = 0 };
-    DeviceSink deviceSink = { .request = testNoRequest, .event = testNoDeviceEvent, .context = 0 };
+    ApsdeSink apsdeSink = { .dataRequest = testNoRequest, .context = 0 };
+    DeviceSink deviceSink = { .event = testNoDeviceEvent, .context = 0 };
     ModelDbDevice kept;
 
     Dc_memset(&s_test, 0, sizeof(s_test));
     Model_Init(&s_test.model, &modelSink, Harness_Atoms());
-    Device_Init(&s_test.devices, &s_test.model, &deviceSink);
+    Apsde_Init(&s_apsde, &apsdeSink);
+    Device_Init(&s_test.devices, &s_test.model, &s_apsde, &deviceSink);
     Dc_memset(&kept, 0, sizeof(kept));
     kept.ieee = TEST_PLUG;
     kept.networkAddress = 0x1234;

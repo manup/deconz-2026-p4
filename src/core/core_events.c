@@ -45,16 +45,6 @@ static int coreAlarmCodeVerify(void *context, DcStr hash, DcStr code)
     return core->sink.alarmCodeVerify(core->sink.context, hash, code);
 }
 
-static uint8_t coreNextSequence(void *context)
-{
-    return Device_NextSequence(&((Core *)context)->devices);
-}
-
-static DcStatus coreSendAnswer(void *context, const ModelDevice *device, ZigbeeApsDataRequest *request)
-{
-    return Device_SendAnswer(&((Core *)context)->devices, device, request);
-}
-
 static DcStatus coreApsDataRequest(void *context, const ZigbeeApsDataRequest *request)
 {
     Core *core = (Core *)context;
@@ -287,19 +277,16 @@ static void coreOnDeviceEvent(void *context, const DeviceEvent *event)
 void CoreEvents_InitBehaviours(Core *core, DcAtoms *atoms)
 {
     ModelSink modelSink = { .event = coreOnModelEvent, .context = core };
-    DeviceSink deviceSink = { .request = coreApsDataRequest, .event = coreOnDeviceEvent, .context = core };
-    ZclServerSink serverSink = { .send = coreSendAnswer,
-                                 .event = coreOnZclServerEvent,
-                                 .nextSequence = coreNextSequence,
+    ApsdeSink apsSink = { .dataRequest = coreApsDataRequest, .context = core };
+    DeviceSink deviceSink = { .event = coreOnDeviceEvent, .context = core };
+    ZclServerSink serverSink = { .event = coreOnZclServerEvent,
                                  .wallMs = coreWallMs,
                                  .utcOffset = coreUtcOffset,
                                  .aceArm = coreAceArm,
                                  .acePanel = coreAcePanel,
                                  .aceAlarm = coreAceAlarm,
                                  .context = core };
-    GroupSink groupSink = { .send = coreSendAnswer,
-                            .nextSequence = coreNextSequence,
-                            .lightGroupsChanged = coreLightGroupsChanged,
+    GroupSink groupSink = { .lightGroupsChanged = coreLightGroupsChanged,
                             .readBack = coreReadBack,
                             .stateChanged = coreGroupStateChanged,
                             .context = core };
@@ -320,9 +307,11 @@ void CoreEvents_InitBehaviours(Core *core, DcAtoms *atoms)
                             .context = core };
 
     Model_Init(&core->model, &modelSink, atoms);
-    Device_Init(&core->devices, &core->model, &deviceSink);
-    ZclServer_Init(&core->zclServer, &core->model, &serverSink);
-    Group_Init(&core->groups, &core->model, &groupSink);
+    Apsde_Init(&core->apsde, &apsSink);
+    Device_Init(&core->devices, &core->model, &core->apsde, &deviceSink);
+    MgmtLqi_Init(&core->mgmtLqi, &core->model, &core->apsde);
+    ZclServer_Init(&core->zclServer, &core->model, &core->apsde, &serverSink);
+    Group_Init(&core->groups, &core->model, &core->apsde, &groupSink);
     Schedules_Init(&core->schedules, &scheduleSink);
     Rules_Init(&core->rules, &ruleSink);
     Alarm_Init(&core->alarm, &alarmSink);

@@ -18,6 +18,7 @@
    go out through the sink, on the device layer's budget, and their answers are taken here. */
 
 #include <stdint.h>
+#include "apsde.h"
 #include "dc_sizes.h"
 #include "model.h"
 #include "zigbee_types.h"
@@ -66,9 +67,6 @@ typedef enum GroupStateItem
 
 typedef struct GroupSink
 {
-    /* DC_OK when the request went to the network, on the device layer's budget */
-    DcStatus (*send)(void *context, const ModelDevice *device, ZigbeeApsDataRequest *request);
-    uint8_t (*nextSequence)(void *context);
     void (*lightGroupsChanged)(void *context, uint16_t lightId);  /* its groups changed: its row to be written */
     void (*readBack)(void *context, uint16_t lightId);      /* its state items read at its next visit */
     /* the item (state/any_on or state/all_on) of /groups/<groupId>, the All group 0, is now value;
@@ -99,6 +97,7 @@ typedef struct GroupOnTold
 typedef struct Groups
 {
     Model *model;
+    Apsde *apsde;
     GroupSink sink;
     GroupOp ops[GROUP_OPS_MAX];
     GroupRemoved removed[GROUP_REMOVED_MAX];
@@ -109,7 +108,7 @@ typedef struct Groups
     GroupStats stats;
 } Groups;
 
-void Group_Init(Groups *groups, Model *model, const GroupSink *sink);
+void Group_Init(Groups *groups, Model *model, Apsde *apsde, const GroupSink *sink);
 
 /* The light of lightId added to the group of address: listed at once, Add Group to be sent;
    0 when the light is not known or lists as many groups as it may. */
@@ -150,15 +149,15 @@ void Group_ReadBack(Groups *groups, uint16_t address, uint32_t delayMs, uint32_t
 
 /* A scene of the group of address made at id, or the lowest free one when id is 0, named
    name, or "Scene <id>" when it is empty: each reachable member's state taken into
-   it, and stored on the lights. Its id, or 0 when there is no room, or no member to send by. */
+   it, and stored on the lights. Its id, or 0 when there is no room, or the network took no more. */
 uint8_t Group_SceneMake(Groups *groups, uint16_t address, uint8_t id, DcStr name, uint32_t nowMs);
 
 /* The scene stored again: each reachable member's state taken into it anew, its transition time
-   tt when hasTt. 0 for no such scene, or no member to send by. */
+   tt when hasTt. 0 for no such scene, or the network took no more. */
 int Group_SceneStore(Groups *groups, uint16_t address, uint8_t id, int hasTt, uint16_t tt, uint32_t nowMs);
 
 /* The scene recalled, the group's action.scene set, its members read back after its
-   transition. 0 for no such scene, or no member to send by. */
+   transition. 0 for no such scene, or the network took no more. */
 int Group_SceneRecall(Groups *groups, uint16_t address, uint8_t id, uint32_t nowMs);
 
 /* The scene deleted: its row to be deleted, Remove Scene sent to each member. 0 for none. */

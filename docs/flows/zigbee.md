@@ -30,9 +30,9 @@ A sleeper whose parent is a router polls the router, which holds its frames inst
 
 ## Sending
 
-Every sender hands its request to the device layer's one send. From there, the way to the radio is the same for all.
+Every sender hands its request to apsde's one send, `Apsde_DataRequest`. From there, the way to the radio is the same for all.
 
-![One row from left to right, from the device layer on the core thread to the RCP. The device layer's one send hands the request to the core actor, which crosses it to the network thread as a zigbee message. There the zigbee actor takes it into the request table, highlighted, where it waits twice: queued until the stack takes it, then sent until the stack reports its outcome. The stack sends it out through the RCP. Dashed lines drop from the zigbee actor and from both table states into one confirm line, which runs back to the device layer: a request not taken, a request refused or flushed, and a request's outcome or deadline all end the same way, as its one confirm.](../images/zigbee-sending.png)
+![One row from left to right, from apsde on the core thread to the RCP. Its one send, Apsde_DataRequest, hands the request to the core actor, which crosses it to the network thread as a zigbee message. There the zigbee actor takes it into the request table, highlighted, where it waits twice: queued until the stack takes it, then sent until the stack reports its outcome. The stack sends it out through the RCP. Dashed lines drop from the zigbee actor and from both table states into one confirm line, which runs back to apsde: a request not taken, a request refused or flushed, and a request's outcome or deadline all end the same way, as its one confirm.](../images/zigbee-sending.png)
 
 Every request gets exactly one confirm, whether the frame went out, failed, or never got that far.
 
@@ -50,9 +50,9 @@ A ZCL payload has three sources. A REST command's comes from its DDF command, an
 
 ## Senders
 
-Five senders in the device layer start requests to devices.
+Eight senders on the core thread start requests to devices, and each sends through apsde's one send, `Apsde_DataRequest`.
 
-![A column of five senders inside the core thread, all with arrows into one highlighted box, the one send, which leads on to zigbee on the network thread. The first sender, the request, is started by a REST client through rest. The other four start on their own, each with its cause written beside it: the interview on a join or on a frame from a device not interviewed yet; the binding round when its interview is done, on an announcement, or when it is due again; the item reads on the read tick, one device at a time while the network is up; the OTA answer when a device asks for a new image. A note under them says the core actor's one timer wakes each sender at its next deadline.](../images/zigbee-senders.png)
+![A column of eight senders inside the core thread, all with arrows into one highlighted box, apsde, its Apsde_DataRequest, which leads on to zigbee on the network thread. The first sender, the request, is started by a REST client through rest. The other seven start on their own, each with its cause written beside it: the interview on a join or on a frame from a device not interviewed yet; the binding round when its interview is done, on an announcement, or when it is due again; the item reads on the read tick, one device at a time while the network is up; the OTA answer when a device asks for a new image; group when a group or a scene changed or a light was heard; zcl_server on a device's frame or a zone to enrol; the Mgmt_Lqi round a minute after its last table while the network is up. A note under them says the core actor's one timer wakes each sender at its next deadline.](../images/zigbee-senders.png)
 
 Only the request comes from a user. The others start on what the network reports, or on the core actor's timer.
 
@@ -66,7 +66,13 @@ Only the request comes from a user. The others start on what the network reports
 
 **OTA answer.** A device that asks for a new firmware image is told at once that none is available. Nothing waits for this answer.
 
-The stack also sends on its own, outside the one send. It answers ZDP requests to the coordinator.
+**group.** Adds lights to groups and removes them with the Groups cluster, reads their membership, and stores and recalls scenes with the Scenes cluster. A scene's store and recall go to the group as a groupcast.
+
+**zcl_server.** Answers a device's frames as the coordinator's endpoint, and enrols IAS zones.
+
+**Mgmt_Lqi round.** Reads the coordinator's neighbour table and each reachable router's in turn, one a minute, page by page with Mgmt_Lqi_req.
+
+The stack also sends on its own, outside apsde. It answers ZDP requests to the coordinator.
 
 ## Answers
 
@@ -74,7 +80,7 @@ An answer comes back at three levels, and each finds what was sent in its own wa
 
 ![A sequence with four lifelines: a REST client, the core thread, the network thread and the device. In the first part, a REST client posts commands and gets the request's id back at once. The core thread sends a data request with a tag, the network sends the ZCL command, and the network's confirm comes back with the same tag. Later the device reports its attributes, and the indication through the DDF sets the item at its target; that answer is highlighted, and the core thread sends the handled event with the request id to the REST client. In the second part, a sender waiting for a reply sends a read; the device's response comes up as an indication found by its device, cluster and sequence number, highlighted, and the confirm with the same tag can arrive after it.](../images/zigbee-answers.png)
 
-- **The network's confirm** carries the tag the device layer gave the request. The tag names the device, the sender and its step. So the confirm goes straight to its sender, and a late confirm from an earlier step isn't taken for the current one.
+- **The network's confirm** carries the tag apsde gave the request. Its top four bits name the owner: a machine of the device layer, a device no machine waits on, the Mgmt_Lqi round, or no one. A machine's tag also names the device, the machine and its step. So the confirm goes straight to its sender, and a late confirm from an earlier step isn't taken for the current one.
 - **A device's reply** comes up as an indication like any other frame. Only the device layer decides whether a frame is a reply. Each sender waiting on that device looks for its own by cluster and sequence number, and takes it even if it comes before the confirm.
 - **The REST client** gets the request's id at once. Later it learns on the WebSocket, under the same id, how the request ended.
 
@@ -82,7 +88,7 @@ Two senders can wait on the same device at once, and the cluster doesn't always 
 
 ![A sequence between a counter, an item read, a request and one light. The item read takes number 41 from the counter and sends Read Attributes with it. The request takes 42 and sends Move to Level. The light answers the command first, with a Default Response numbered 42, which reaches the request. Then it answers the read with its response numbered 41, which reaches the item read. Both answers are highlighted as matched.](../images/zigbee-seq.png)
 
-Item reads, a request's frames and zcl_server's own frames take their numbers from one counter in the device layer, so their answers never mix. The interview and the binding round number their frames by their step.
+Every ZCL frame takes its number from apsde's ZCL counter, and every ZDP request from its ZDP counter, so their answers never mix. Each sender keeps the number it sent and takes only the answer that carries it.
 
 A request ends when its items are at their targets. It usually sees that in the device's own frames, once the DDF has set the items. A Default Response that refuses one of its commands ends it early, as refused.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The way out: the one send, the request table, and the one confirm each request gets.
+"""The way out: apsde's one send, the request table, and the one confirm each request gets.
 
     python3 diagrams/sending.py --root <deconz-2026-p4>    # images/sending.png
 Brief: sending.brief.md
@@ -16,7 +16,7 @@ BH = 52
 G = 24
 CROSS = 56                       # the gap where the request crosses to the network thread
 # (name, sub, kind, width)
-COLS = [('device', 'the one send', 'blk', 132),
+COLS = [('apsde', 'Apsde_DataRequest', 'blk', 132),
         ('core actor', 'a net message', 'blk', 132),
         ('zigbee actor', 'takes it', 'blk', 132),
         ('queued', 'until the stack', 'amb', 124),
@@ -37,9 +37,9 @@ def xs():
 X, XR = xs()
 W = XR + EW + MX
 
-PATHS = ['vendor/phoscon_zbstack/src/stack/zb_stack.h', 'src/zigbee/zigbee_requests.c', 'src/zigbee/zigbee.c',
+PATHS = ['src/apsde/apsde.h', 'src/apsde/apsde.c', 'vendor/phoscon_zbstack/src/stack/zb_stack.h', 'src/zigbee/zigbee_requests.c', 'src/zigbee/zigbee.c',
          'src/zigbee/zigbee_actor.c', 'src/core/core_actor.c', 'src/core/core.c', 'src/device/device.c']
-SYMBOLS = ['Device_Send', 'ZIGBEE_REQUESTS_QUEUED', 'ZIGBEE_REQUESTS_SENT', 'ZIGBEE_M_APS_DATA_REQUEST', 'ZIGBEE_M_APS_DATA_CONFIRM',
+SYMBOLS = ['Apsde_DataRequest', 'ZIGBEE_REQUESTS_QUEUED', 'ZIGBEE_REQUESTS_SENT', 'ZIGBEE_M_APS_DATA_REQUEST', 'ZIGBEE_M_APS_DATA_CONFIRM',
            'Device_OnConfirm']
 
 

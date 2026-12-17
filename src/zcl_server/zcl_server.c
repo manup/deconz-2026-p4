@@ -40,10 +40,11 @@ static const uint16_t s_servers[] = { ZCL_CLUSTER_BASIC, ZCL_CLUSTER_ON_OFF, ZCL
 static const uint16_t s_clients[] = { ZCL_CLUSTER_POWER_CONFIGURATION, ZCL_CLUSTER_POLL_CONTROL, ZCL_CLUSTER_IAS_ZONE,
                                       ZCL_CLUSTER_IAS_WD };
 
-void ZclServer_Init(ZclServer *server, Model *model, const ZclServerSink *sink)
+void ZclServer_Init(ZclServer *server, Model *model, Apsde *apsde, const ZclServerSink *sink)
 {
     Dc_memset(server, 0, sizeof(*server));
     server->model = model;
+    server->apsde = apsde;
     server->sink = *sink;
     Arena_Init(&server->scratch, server->scratchStorage, sizeof(server->scratchStorage));
 }
@@ -141,7 +142,8 @@ static void zclServerAnswerTo(const ModelDevice *device, const ZigbeeApsDataIndi
 
 static int zclServerSend(ZclServer *server, const ModelDevice *device, ZigbeeApsDataRequest *request)
 {
-    if (request->asduLength == 0 || !server->sink.send || server->sink.send(server->sink.context, device, request) != DC_OK)
+    if (request->asduLength == 0 ||
+        Apsde_DataRequest(server->apsde, APSDE_OWNER_DEVICE, Model_IndexOf(server->model, device), request) != DC_OK)
     {
         server->model->stats.requestsRefused++;
         return 0;
@@ -609,21 +611,10 @@ static int zclServerZoneSend(ZclServer *server, const ModelDevice *device, uint8
                              const uint8_t *payload, uint32_t length)
 {
     ZigbeeApsDataRequest request;
-    uint8_t sequence = 0;
 
-    if (server->sink.nextSequence)
-        sequence = server->sink.nextSequence(server->sink.context);
-
-    Dc_memset(&request, 0, sizeof(request));
-    request.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
-    request.dstAddress = device->networkAddress;
-    request.dstEndpoint = zclServerZoneEndpoint(device);
-    request.srcEndpoint = ZCL_SERVER_ENDPOINT;
-    request.profileId = ZCL_PROFILE_HA;
-    request.clusterId = ZCL_CLUSTER_IAS_ZONE;
-    request.txOptions = ZIGBEE_TX_OPTION_ACK;
-    request.asduLength = (uint16_t)ZclCodec_Command(frameControl, 0, sequence, command, payload, length, request.asdu,
-                                                    ZIGBEE_ASDU_MAX);
+    Apsde_ZclUnicast(&request, device->networkAddress, zclServerZoneEndpoint(device), ZCL_CLUSTER_IAS_ZONE, 1);
+    request.asduLength = (uint16_t)ZclCodec_Command(frameControl, 0, Apsde_NextZclSequence(server->apsde), command, payload,
+                                                    length, request.asdu, ZIGBEE_ASDU_MAX);
     return zclServerSend(server, device, &request);
 }
 
@@ -1013,7 +1004,7 @@ static int zclServerQuirkReply(ZclServer *server, const ModelDevice *device, con
 
     zclServerAnswerTo(device, indication, &request);
     request.asduLength = (uint16_t)ZclCodec_Command(quirk->replyControl, 0,
-                                                    server->sink.nextSequence(server->sink.context),
+                                                    Apsde_NextZclSequence(server->apsde),
                                                     quirk->replyCommand, payload, length, request.asdu, ZIGBEE_ASDU_MAX);
     (void)zclServerSend(server, device, &request);
     return 1;

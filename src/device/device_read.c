@@ -50,19 +50,11 @@ static void deviceReadSend(Devices *devices, ModelDevice *device, const ItemRead
     uint32_t length = 0;
     uint16_t mf = 0;
 
-    Dc_memset(&request, 0, sizeof(request));
-
     /* a scripted function whose file reads nothing: the visit skips it, so this is never reached */
     if (!fn)
         fn = itemFn;
 
-    request.tag = DeviceTag_Make(Model_IndexOf(model, device), DEVICE_TAG_READ, action->step);
-    request.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
-    request.dstAddress = device->networkAddress;
-    request.dstEndpoint = DDF_EP_AUTO;
-    request.srcEndpoint = MODEL_ENDPOINT;
-    request.profileId = ZCL_PROFILE_HA;
-    request.clusterId = fn->cluster;
+    Apsde_ZclUnicast(&request, device->networkAddress, DDF_EP_AUTO, fn->cluster, 0);
 
     if (fn->hasEp)
         request.dstEndpoint = fn->ep;
@@ -73,7 +65,7 @@ static void deviceReadSend(Devices *devices, ModelDevice *device, const ItemRead
     if (fn->hasMf)
         mf = fn->mf;
 
-    state->readSequence = Device_NextSequence(devices);
+    state->readSequence = Apsde_NextZclSequence(devices->apsde);
 
     if (fn->fn == DDF_FN_ZCL_CMD)
     {
@@ -101,7 +93,8 @@ static void deviceReadSend(Devices *devices, ModelDevice *device, const ItemRead
 
     /* an endpoint still not known is no read */
     if (request.dstEndpoint != DDF_EP_AUTO && request.dstEndpoint != DDF_EP_ANY && request.asduLength > 0 &&
-        Device_Send(devices, &request) == DC_OK)
+        Apsde_DataRequest(devices->apsde, APSDE_OWNER_DEVICE_MACHINE,
+                        DeviceTag_Make(Model_IndexOf(model, device), DEVICE_TAG_READ, action->step), &request) == DC_OK)
     {
         model->stats.readsSent++;
         return;
@@ -156,7 +149,7 @@ void DeviceRead_Handle(Devices *devices, ModelDevice *device, const ItemReadEven
     deviceReadAct(devices, device, &action, event->nowMs);
 }
 
-/* A visit of the device's items due, while fewer than DEVICE_REQUESTS_OUT_MAX requests
+/* A visit of the device's items due, while fewer than APSDE_REQUESTS_OUT_MAX requests
    wait and none of its own runs; 1 when one started. */
 static int deviceReadVisit(Devices *devices, ModelDevice *device, uint32_t nowMs)
 {
@@ -170,7 +163,7 @@ static int deviceReadVisit(Devices *devices, ModelDevice *device, uint32_t nowMs
     uint32_t r;
     uint32_t i;
 
-    if (device->resourceCount == 0 || ItemRead_IsRunning(&state->read) || devices->requestsOut >= DEVICE_REQUESTS_OUT_MAX)
+    if (device->resourceCount == 0 || ItemRead_IsRunning(&state->read) || Apsde_IsBusy(devices->apsde))
         return 0;
 
     for (r = 0; r < device->resourceCount && count <= ITEM_READ_QUEUE_MAX; r++)
@@ -299,7 +292,7 @@ void DeviceRead_Tick(Devices *devices, uint32_t nowMs)
 
     devices->nextVisitMs = nowMs + DEVICE_READ_TICK_MS;
 
-    if (devices->requestsOut >= DEVICE_REQUESTS_OUT_MAX ||
+    if (Apsde_IsBusy(devices->apsde) ||
         (devices->visiting != 0 && nowMs - devices->visitStartMs < DEVICE_READ_VISIT_MS))
         return;
 

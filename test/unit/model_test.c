@@ -86,6 +86,7 @@ static TestEvent testEventOfDevice(const DeviceEvent *event)
 typedef struct Test
 {
     Model model;
+    Apsde apsde;
     Devices devices;
     uint32_t nowMs;
     int isRefusing;
@@ -138,15 +139,18 @@ static void testInit(void)
 {
     ModelSink sink;
     DeviceSink deviceSink;
+    ApsdeSink apsdeSink;
 
     Dc_memset(&s_test, 0, sizeof(s_test));
-    deviceSink.request = testRequest;
+    apsdeSink.dataRequest = testRequest;
+    apsdeSink.context = 0;
     deviceSink.event = testDeviceEvent;
     deviceSink.context = 0;
     sink.event = testEvent;
     sink.context = 0;
     Model_Init(&s_test.model, &sink, Harness_Atoms());
-    Device_Init(&s_test.devices, &s_test.model, &deviceSink);
+    Apsde_Init(&s_test.apsde, &apsdeSink);
+    Device_Init(&s_test.devices, &s_test.model, &s_test.apsde, &deviceSink);
     s_test.nowMs = 1000;
 }
 
@@ -216,6 +220,15 @@ static const ZigbeeApsDataRequest *testLastTo(uint16_t address)
     return 0;
 }
 
+/* A confirm routed as the core routes it: counted by apsde, given to the device layer. */
+static void testConfirmFrame(const ZigbeeApsDataConfirm *confirm)
+{
+    uint32_t ownerTag;
+    ApsdeOwner owner = Apsde_OnConfirm(&s_test.apsde, confirm, &ownerTag);
+
+    Device_OnConfirm(&s_test.devices, owner, ownerTag, confirm, s_test.nowMs);
+}
+
 static void testConfirm(const ZigbeeApsDataRequest *request, ZigbeeConfirmStatus status)
 {
     ZigbeeApsDataConfirm confirm;
@@ -223,7 +236,7 @@ static void testConfirm(const ZigbeeApsDataRequest *request, ZigbeeConfirmStatus
     Dc_memset(&confirm, 0, sizeof(confirm));
     confirm.tag = request->tag;
     confirm.status = (uint8_t)status;
-    Device_OnConfirm(&s_test.devices, &confirm, s_test.nowMs);
+    testConfirmFrame(&confirm);
 }
 
 /* A device profile answer to request, from address, with body after its header. */
@@ -492,9 +505,9 @@ static void testForeignFrames(void)
     testInit();
     Dc_memset(&confirm, 0, sizeof(confirm));
     confirm.tag = 0x0001;
-    Device_OnConfirm(&s_test.devices, &confirm, s_test.nowMs);
+    Device_OnConfirm(&s_test.devices, APSDE_OWNER_DEVICE_MACHINE, confirm.tag, &confirm, s_test.nowMs);
     confirm.tag = DeviceTag_Make(MODEL_DEVICE_MAX, DEVICE_TAG_INTERVIEW, 0);
-    Device_OnConfirm(&s_test.devices, &confirm, s_test.nowMs);
+    Device_OnConfirm(&s_test.devices, APSDE_OWNER_DEVICE_MACHINE, confirm.tag, &confirm, s_test.nowMs);
     CHECK(s_test.model.stats.confirmsUnmatched == 2, "a confirm naming no device's slot is counted, not taken");
 
     Dc_memset(&indication, 0, sizeof(indication));
@@ -1607,6 +1620,8 @@ static void testGroupCommands(void)
     DeviceGroupMember members[3];
     uint32_t before = s_test.requestCount;
     uint32_t bad = 9;
+    uint32_t framesFailed;
+    uint32_t i;
 
     Dc_memset(commands, 0, sizeof(commands));
     params[0].name = DC_STR("bri");
@@ -1658,8 +1673,16 @@ static void testGroupCommands(void)
     before = s_test.requestCount;
     CHECK(Device_RequestGroup(&s_test.devices, 0x0005, members, 3, commands, 1, &bad) == DEVICE_REFUSED_NONE &&
               s_test.requestCount == before + 1 && s_test.requests[before].clusterId == 0x0006 &&
-              s_test.requests[before].tag == DeviceTag_Answer(Model_IndexOf(&s_test.model, testDevice(0))),
-          "a member not offered the command, and one of no such sub-device, passed over: the bulb's frame and tag");
+              s_test.requests[before].tag == APSDE_OWNER_NONE,
+          "a member not offered the command, and one of no such sub-device, passed over: the bulb's frame, a "
+          "groupcast no one waits on");
+    framesFailed = testDevice(0)->framesFailed;
+
+    for (i = 0; i <= DEVICE_UNREACHABLE_AFTER; i++)
+        testConfirm(&s_test.requests[before], ZIGBEE_CONFIRM_FAILED);
+
+    CHECK(testDevice(0)->framesFailed == framesFailed && !testDevice(0)->isUnreachable,
+          "the groupcast's confirms failed are no member's: the bulb stays reachable");
     member.ieee = 0x1234;
     CHECK(Device_RequestGroup(&s_test.devices, 0x0005, &member, 1, commands, 1, &bad) == DEVICE_REFUSED_NO_DEVICE,
           "no member a device: no device");
@@ -2631,17 +2654,18 @@ static void testRequestsOut(void)
     testInit();
     testAnnounce(0);
     asked = testLastTo(testAddress(0));
-    CHECK(asked && s_test.devices.requestsOut == 1, "an interview's first question: one out");
+    CHECK(asked && s_test.apsde.requestsOut == 1, "an interview's first question: one out");
     testConfirm(asked, ZIGBEE_CONFIRM_SUCCESS);
     testConfirm(asked, ZIGBEE_CONFIRM_SUCCESS);
-    CHECK(s_test.devices.requestsOut == 0, "confirmed, and a second confirm leaves none, not fewer");
+    CHECK(s_test.apsde.requestsOut == 0, "confirmed, and a second confirm leaves none, not fewer");
 
     testAnnounce(1);
-    CHECK(s_test.devices.requestsOut == 1, "another out");
+    CHECK(s_test.apsde.requestsOut == 1, "another out");
     Dc_memset(&info, 0, sizeof(info));
     info.state = ZIGBEE_STATE_LOST;
+    Apsde_OnNetworkDown(&s_test.apsde);
     Device_OnState(&s_test.devices, &info, s_test.nowMs);
-    CHECK(s_test.devices.requestsOut == 0 && !s_test.devices.hasReadTick, "the network down: none waited for, no visits");
+    CHECK(s_test.apsde.requestsOut == 0 && !s_test.devices.hasReadTick, "the network down: none waited for, no visits");
 }
 
 /* Five DDFs of one pair told apart by their matchexprs, as deCONZ v2's are (the 25 of its
@@ -3031,11 +3055,10 @@ static void testOtaVersion(void)
           "its state/on, heard on before, is carried to the new resources");
 
     Dc_memset(&confirm, 0, sizeof(confirm));
-    confirm.tag = DeviceTag_Answer(Model_IndexOf(&s_test.model, device));
     confirm.status = ZIGBEE_CONFIRM_SUCCESS;
     i = s_test.model.stats.confirmsUnmatched;
-    Device_OnConfirm(&s_test.devices, &confirm, s_test.nowMs);
-    CHECK(s_test.model.stats.confirmsUnmatched == i, "an answer's confirm is the device's, waited for by no machine");
+    Device_OnConfirm(&s_test.devices, APSDE_OWNER_DEVICE, Model_IndexOf(&s_test.model, device), &confirm, s_test.nowMs);
+    CHECK(s_test.model.stats.confirmsUnmatched == i, "a frame's confirm is the device's, waited for by no machine");
 
     events = s_test.eventCount;
     testOtaFrame(5, 1, 11, 0x117c, 0x23079630);

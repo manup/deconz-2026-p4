@@ -8,7 +8,7 @@ Every frame p4 sends to a device goes out as an APS data request, and every requ
 
 The figure shows every place a request can wait, from the sender that makes it down to the radio.
 
-![Layers from top to bottom. A band for the core thread holds the device layer's five senders in a row, each with its own limit: interviews and binding rounds run for a few devices at once, no visit of item reads starts and no REST request sends while a few requests are out, and the OTA answer is never held back. A note says each sender but the OTA answer waits on one request for a device at a time. All five lead down into the one send, which hands each request to the network thread and counts it until its confirm. In a band for the network thread, zigbee's request table is highlighted: it holds a fixed number of requests from every device, confirms each within a deadline of being taken, and answers "no room" at once when full. Inside it a request is queued until the network is up and the stack has room, then sent until the stack's confirm. Below, outside p4, phoscon_zbstack takes a request when it has room and sends it through the RCP. On the right, the confirm climbs back up: from the stack to the table by zigbee's tag, and from the table to the one send by the sender's own tag.](../images/aps-limits.png)
+![Layers from top to bottom. A band for the core thread holds six senders in a row, each with its own limit: interviews and binding rounds run for a few devices at once; no visit of item reads starts, no REST request sends and no Mgmt_Lqi round reads while a few requests are out; the answers of the OTA, group and zcl_server are never held back. A note says the device layer's senders wait on one request for a device at a time. All lead down into apsde, whose Apsde_DataRequest hands each request to the network thread and counts it until its confirm. In a band for the network thread, zigbee's request table is highlighted: it holds a fixed number of requests from every device, confirms each within a deadline of being taken, and answers "no room" at once when full. Inside it a request is queued until the network is up and the stack has room, then sent until the stack's confirm. Below, outside p4, phoscon_zbstack takes a request when it has room and sends it through the RCP. On the right, the confirm climbs back up: from the stack to the table by zigbee's tag, and from the table to apsde, whose Apsde_OnConfirm names its owner.](../images/aps-limits.png)
 
 Each sender limits itself. The network's request table is the only limit they share, and every device's requests go into it.
 
@@ -18,7 +18,7 @@ The table doesn't know about devices, so below the device layer nothing stops on
 
 ## Forms
 
-**A request** is made by a sender in the device layer and goes out through the one send. It is addressed to one device, carries a ZCL or ZDP frame, and lives until its confirm.
+**A request** is made by a sender on the core thread and goes out through apsde's one send, `Apsde_DataRequest`. It is addressed to one device or to a group, carries a ZCL or ZDP frame, and lives until its confirm.
 
 Interviews, binding rounds, attribute writes and OTA answers ask the device for an APS acknowledgement. Item reads and command frames don't, so for them a good confirm means only that the frame left.
 
@@ -65,7 +65,7 @@ Two failures between the threads end differently from the rest:
 
 ## Rules
 
-- Send to a device only through the one send, with a tag that names the device, the sender and its step.
+- Send only through `Apsde_DataRequest`, with the owner its confirm goes back to and, for a machine, a tag that names the device, the machine and its step.
 - Give every request a deadline of your own, and ignore a confirm or an answer from an earlier step.
 - Send to a sleeping device only right after it was heard.
 - Give a sender that runs for many devices its own limit, because the network's table is shared by all of them.

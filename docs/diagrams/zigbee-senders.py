@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What starts a send: five senders in the device layer, one send they share.
+"""What starts a send: eight senders on the core thread, one send they share, apsde's.
 
     python3 diagrams/senders.py --root <deconz-2026-p4>    # images/senders.png
 Brief: senders.brief.md
@@ -22,29 +22,32 @@ NX, NW = BX + BW + 46, 110       # where it goes on
 W = NX + NW + MX
 BH, RG = 48, 14                  # a sender's height, the gap between them
 
-PATHS = ['src/rest/rest_devices_api.c', 'src/device/device_request.c', 'src/device/device_interview.c',
+PATHS = ['src/apsde/apsde.h', 'src/apsde/apsde.c', 'src/rest/rest_devices_api.c', 'src/device/device_request.c', 'src/device/device_interview.c',
          'src/device/device_bind.c', 'src/device/device_read.c', 'src/device/device_match.c',
-         'src/device/device.c']
+         'src/device/device.c', 'src/group/group.c', 'src/zcl_server/zcl_server.c', 'src/mgmt_lqi/mgmt_lqi.c']
 SYMBOLS = ['Device_RequestCommands', 'DeviceInterview_Start', 'DeviceBind_Start', 'DeviceRead_Tick',
-           'DeviceMatch_OtaFrame', 'Device_Send']
+           'DeviceMatch_OtaFrame', 'Apsde_DataRequest', 'Group_Turn', 'ZclServer_OnIndication', 'MgmtLqi_Turn']
 
 # (sender, what it sends, what starts it: two lines)
 SENDERS = [('request', 'its commands, then reads', None),
            ('interview', 'asks what a device is', ['a join, or a frame from a', 'device not interviewed yet']),
            ('binding round', 'bindings and reports', ['its interview done, an', 'announcement, or due again']),
            ('item reads', 'items that fall due', ['the read tick, one device', 'at a time, network up']),
-           ('OTA answer', 'no image available', ['a device asks for', 'a new image'])]
+           ('OTA answer', 'no image available', ['a device asks for', 'a new image']),
+           ('group', 'Groups and Scenes', ['a group or a scene', 'changed, a light heard']),
+           ('zcl_server', 'answers, IAS Zone', ['a device\'s frame, a', 'zone to enrol']),
+           ('Mgmt_Lqi round', 'neighbour tables', ['a minute after the last', 'table, network up'])]
 
 
 def build():
     f = figure.Fig(W, 600, 'SENDERS',
-                   'five senders, all in the device layer; only the request comes from a user')
+                   'eight senders, all on the core thread; only the request comes from a user')
     y0 = f.top + 46
     n = len(SENDERS)
     col = n * BH + (n - 1) * RG
 
     f.band(TX0 - PAD, y0 - 34, BX + BW + PAD - (TX0 - PAD), col + 34 + 44, 'CORE THREAD')
-    f.group(SX, y0 - 10, SW, 'device', 'its senders')
+    f.group(SX, y0 - 10, SW, 'senders', 'device, group, zcl_server, mgmt_lqi')
 
     mids = []
     for i, (name, sub, start) in enumerate(SENDERS):
@@ -67,8 +70,8 @@ def build():
     f.arrow([(XO + OW + 1, ym), (rx - 2, ym)])
     f.arrow([(TX1 + 1, ym), (SX - 2, ym)])
 
-    # the one send, and on to the network thread
-    f.block(BX, y0, BW, col, 'the one send', 'every frame', 'amb', center=True)
+    # apsde's one send, and on to the network thread
+    f.block(BX, y0, BW, col, 'apsde', 'Apsde_DataRequest', 'amb', center=True)
     yc = y0 + col / 2.0
     f.block(NX, yc - 26, NW, 52, 'zigbee', 'network thread', 'tag', center=True)
     f.arrow([(BX + BW + 1, yc), (NX - 2, yc)])

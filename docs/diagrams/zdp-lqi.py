@@ -15,9 +15,9 @@ from figure import S2, S4  # noqa: E402
 W = 1072
 TX, TW, RH = 690, 358, 26            # the table gathered: x, width, a row's height
 
-PATHS = ['src/zdp/zdp_codec.c', 'src/zdp/zdp_codec.h', 'src/device/device_neighbors.c', 'src/device/device.h']
+PATHS = ['src/zdp/zdp_codec.c', 'src/zdp/zdp_codec.h', 'src/mgmt_lqi/mgmt_lqi.c', 'src/mgmt_lqi/mgmt_lqi.h']
 SYMBOLS = ['ZdpCodec_MgmtLqiReq', 'ZdpCodec_ParseLqiTable', 'ZDP_CODEC_LQI_RECORD_MAX', 'ZDP_MGMT_LQI_REQ',
-           'ZDP_MGMT_LQI_RSP', 'DEVICE_NEIGHBORS_RECORD_MAX', 'DEVICE_NEIGHBORS_PAGES_MAX', 'DEVICE_NEIGHBORS_EVERY_MS']
+           'ZDP_MGMT_LQI_RSP', 'MGMT_LQI_RECORD_MAX', 'MGMT_LQI_PAGES_MAX', 'MGMT_LQI_EVERY_MS']
 
 PAGES = [(0, 3), (3, 3), (6, 1)]     # (start index, records) of a table of 7
 ENTRIES = 7
@@ -26,11 +26,11 @@ ENTRIES = 7
 def build():
     f = figure.Fig(W, 700, 'A NEIGHBOUR TABLE, PAGE BY PAGE',
                    'each answer holds at most three records; the next request starts where it ended')
-    seq = figure.Seq(f, {'dev': (130, 'device layer', 'core thread'),
+    seq = figure.Seq(f, {'dev': (130, 'mgmt_lqi', 'core thread'),
                          'rt': (520, 'a router', 'its endpoint 0')}, f.top + 8, head_w=170)
     rows = []
     for i, (start, n) in enumerate(PAGES):
-        seq.msg('dev', 'rt', 'Mgmt_Lqi_req  start %d' % start, 'its step as sequence number' if i == 0 else None)
+        seq.msg('dev', 'rt', 'Mgmt_Lqi_req  start %d' % start, 'apsde\'s next ZDP sequence number' if i == 0 else None)
         y = seq.msg('rt', 'dev', 'Mgmt_Lqi_rsp  %d of %d from %d' % (n, ENTRIES, start),
                     'entries, start index, the page\'s records' if i == 0 else None, back=True)
         rows.append(y)

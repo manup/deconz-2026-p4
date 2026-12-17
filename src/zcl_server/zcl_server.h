@@ -18,6 +18,7 @@
    caller's. */
 
 #include <stdint.h>
+#include "apsde.h"
 #include "dc_status.h"
 #include "model.h"
 #include "dc_time.h"
@@ -67,10 +68,6 @@ void ZclServer_TimeOf(int64_t utcS, DcTimeUtcOffset offset, void *context, ZclSe
 
 typedef struct ZclServerSink
 {
-    /* DC_OK when the request went to the network, an answer to device, counted in the
-       device layer's budget; its tag the sink's */
-    DcStatus (*send)(void *context, const ModelDevice *device, ZigbeeApsDataRequest *request);
-    uint8_t (*nextSequence)(void *context);  /* a frame of zcl_server's own: the device layer's counter */
     void (*event)(void *context, const ZclServerEvent *event);
     uint64_t (*wallMs)(void *context);      /* the wall clock, 0 when none: Pl_WallClockMs */
     DcTimeUtcOffset utcOffset;           /* the system's time zone: Pl_UtcOffset */
@@ -112,6 +109,7 @@ typedef struct ZclServerZone
 typedef struct ZclServer
 {
     Model *model;
+    Apsde *apsde;
     ZclServerSink sink;
     char modelId[ZCL_SERVER_NAME_MAX + 1];  /* Basic's model identifier: the RCP's name */
     char swBuild[ZCL_SERVER_NAME_MAX + 1];  /* Basic's SW build id: the program's version */
@@ -124,7 +122,7 @@ typedef struct ZclServer
     uint8_t scratchStorage[ZCL_SERVER_SCRATCH_BYTES];
 } ZclServer;
 
-void ZclServer_Init(ZclServer *server, Model *model, const ZclServerSink *sink);
+void ZclServer_Init(ZclServer *server, Model *model, Apsde *apsde, const ZclServerSink *sink);
 
 /* The vendor quirks, read-only, which outlive the server. */
 void ZclServer_SetQuirks(ZclServer *server, const DdfQuirks *quirks);

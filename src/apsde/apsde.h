@@ -1,0 +1,86 @@
+/*
+ * Copyright (c) 2026 dresden elektronik ingenieurtechnik gmbh.
+ * All rights reserved.
+ *
+ * The software in this package is published under the terms of the BSD
+ * style license a copy of which has been included with this distribution in
+ * the LICENSE.txt file.
+ *
+ */
+
+#ifndef APSDE_H
+#define APSDE_H
+
+/* The APS data service as the core thread uses it: every APSDE-DATA.request leaves
+   through Apsde_DataRequest, every APSDE-DATA.confirm comes back through Apsde_OnConfirm to
+   the owner its tag names. Here are the ZCL and the ZDP sequence numbers, and the count
+   of requests not yet confirmed that every sender keeps below APSDE_REQUESTS_OUT_MAX. Pure:
+   the network is reached through the sink. */
+
+#include <stdint.h>
+#include "dc_status.h"
+#include "zigbee_types.h"
+
+#define APSDE_REQUESTS_OUT_MAX 4              /* no visit, read or table round while as many wait for their confirm */
+#define APSDE_OWNER_TAG_MASK 0x0fffffffu      /* the owner's part of a tag */
+
+/* Whose a confirm is. */
+typedef enum ApsdeOwner
+{
+    APSDE_OWNER_NONE = 0,                     /* no one waits: a groupcast, a Mgmt_Leave_req */
+    APSDE_OWNER_DEVICE_MACHINE = 1,           /* a machine of the device layer; the owner's tag a DeviceTag */
+    APSDE_OWNER_DEVICE = 2,                   /* a frame to a device no machine waits on; the owner's tag its index */
+    APSDE_OWNER_MGMT_LQI = 3                  /* the round of neighbour tables; the owner's tag its step */
+} ApsdeOwner;
+
+typedef struct ApsdeSink
+{
+    /* DC_OK when the network took the request, which it then confirms */
+    DcStatus (*dataRequest)(void *context, const ZigbeeApsDataRequest *request);
+    void *context;
+} ApsdeSink;
+
+typedef struct ApsdeStats
+{
+    uint32_t requestsSent;
+    uint32_t requestsRefused;               /* the network took no more */
+    uint32_t confirms;
+} ApsdeStats;
+
+typedef struct Apsde
+{
+    ApsdeSink sink;
+    uint32_t requestsOut;                   /* sent, not confirmed yet */
+    uint8_t zclSequence;                    /* the last ZCL transaction sequence number given */
+    uint8_t zdpSequence;                    /* the last ZDP transaction sequence number given */
+    ApsdeStats stats;
+} Apsde;
+
+void Apsde_Init(Apsde *apsde, const ApsdeSink *sink);
+
+/* The next ZCL or ZDP transaction sequence number: one count each for every sender. */
+uint8_t Apsde_NextZclSequence(Apsde *apsde);
+uint8_t Apsde_NextZdpSequence(Apsde *apsde);
+
+/* A request's addressing, the rest of it zeroed: a ZDP request to a node, APS
+   acknowledged; a ZCL frame from the coordinator's endpoint to a node's, acknowledged
+   when isAcked; a ZCL frame to a group, to every endpoint of its members. */
+void Apsde_ZdpUnicast(ZigbeeApsDataRequest *request, uint16_t networkAddress, uint16_t clusterId);
+void Apsde_ZclUnicast(ZigbeeApsDataRequest *request, uint16_t networkAddress, uint8_t endpoint, uint16_t clusterId,
+                    int isAcked);
+void Apsde_ZclGroupcast(ZigbeeApsDataRequest *request, uint16_t group, uint16_t clusterId);
+
+/* The request tagged for owner and sent: DC_ERR_NO_SPACE when the network takes no more. */
+DcStatus Apsde_DataRequest(Apsde *apsde, ApsdeOwner owner, uint32_t ownerTag, ZigbeeApsDataRequest *request);
+
+/* A confirm counted: its owner, and the owner's tag in *ownerTag. */
+ApsdeOwner Apsde_OnConfirm(Apsde *apsde, const ZigbeeApsDataConfirm *confirm, uint32_t *ownerTag);
+
+/* The network down: what it held is confirmed by a stop or a failed start, or comes
+   once it is back, so the count starts again. */
+void Apsde_OnNetworkDown(Apsde *apsde);
+
+/* 1 when as many requests wait for their confirm as APSDE_REQUESTS_OUT_MAX. */
+int Apsde_IsBusy(const Apsde *apsde);
+
+#endif /* APSDE_H */

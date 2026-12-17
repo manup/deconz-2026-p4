@@ -3,11 +3,11 @@
 <path class="f-life" d="M360 128 V402"/>
 <path class="f-life" d="M600 128 V402"/>
 <path class="f-life" d="M900 128 V402"/>
-<text class="f-title" x="24" y="34">ONE SEQUENCE COUNTER</text>
-<text class="f-lead" x="24" y="54">reads and requests take the next number, so two answers from one device never mix</text>
+<text class="f-title" x="24" y="34">THE ZCL SEQUENCE COUNTER</text>
+<text class="f-lead" x="24" y="54">every ZCL frame takes the next number of apsde's counter, so two answers from one device never mix</text>
 <rect class="f-hd" x="35" y="86" width="170" height="40" rx="2"/>
 <text class="f-head" x="120" y="103" text-anchor="middle">the counter</text>
-<text class="f-sub" x="120" y="119" text-anchor="middle">the device layer's</text>
+<text class="f-sub" x="120" y="119" text-anchor="middle">apsde's ZCL one</text>
 <rect class="f-hd" x="275" y="86" width="170" height="30" rx="2"/>
 <text class="f-head" x="360" y="105.5" text-anchor="middle">item read</text>
 <rect class="f-hd" x="515" y="86" width="170" height="40" rx="2"/>
@@ -32,7 +32,7 @@
 <path class="f-back" d="M898 358 L362 358" marker-end="url(#a-line)"/>
 <rect class="f-now" x="386" y="351" width="8" height="14" rx="1"/>
 <text class="f-sub" x="888" y="373" text-anchor="end">found by its number</text>
-<text class="f-sub" x="24" y="428">zcl_server's own frames take theirs from the same counter, through its sink; a Default Response repeats the frame's</text>
+<text class="f-sub" x="24" y="428">the interview, the binding round, group and zcl_server take theirs from it too, ZDP frames from a counter of their own; a Default Response repeats the frame's</text>
 <path class="f-out" d="M24 459 L42 459"/>
 <text class="f-sub" x="50" y="462">a number taken, a frame</text>
 <path class="f-back" d="M195.44 459 L213.44 459"/>

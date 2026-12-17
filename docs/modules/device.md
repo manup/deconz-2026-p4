@@ -4,7 +4,7 @@
 
 The device layer decides what happens to each device on the network. It interviews a device that joins, matches it to its DDF, binds it, reads its items and carries out REST commands. It behaves like deCONZ v2, the older program p4 replaces, so a device acts the same under both.
 
-![The device layer as a band in the middle, its neighbours above and below. Above, the core actor hands it the network's events and the time, and takes back the requests to send and the layer's events through its sink. Beside the core actor, the REST API sends commands and cancels through the core actor, and reads the commands on offer and the open requests straight from the layer. Inside the band, one entry part hands each frame, confirm and deadline to its concern. Four of the concerns are a file of glue over a pure machine, and the four machines are highlighted: interview, bind round, item read and state change. The neighbour round, the frame parsing and the match have no machine; the match sits below the round, above the DDFs it reads. Below the band, the layer sets the model's tables, frames its messages with the ZCL and ZDP codecs, reads the DDFs without changing them, and runs their scripts through js.](../images/device-overview.png)
+![The device layer as a band in the middle, its neighbours above and below. Above, the core actor hands it the network's events and the time, and takes back the layer's events through its sink; the requests leave through apsde. Beside the core actor, the REST API sends commands and cancels through the core actor, and reads the commands on offer and the open requests straight from the layer. Inside the band, one entry part hands each frame, confirm and deadline to its concern. Four of the concerns are a file of glue over a pure machine, and the four machines are highlighted: interview, bind round, item read and state change. The sensor's held state, the frame parsing and the match have no machine; the match sits below them, above the DDFs it reads. Below the band, the layer sets the model's tables, frames its messages with the ZCL and ZDP codecs, reads the DDFs without changing them, and runs their scripts through js.](../images/device-overview.png)
 
 The core actor turns the layer, and everything the layer wants sent leaves through its sink.
 
@@ -23,8 +23,6 @@ The core actor turns the layer, and everything the layer wants sent leaves throu
 **device_request** carries out a REST command. It checks the whole request before it sends anything, so a request is either taken whole or refused with a reason.
 
 **state_change** sees a request through. It sends the frames and watches the items until the device shows the new values. If they don't arrive, it reads them back or sends again.
-
-**device_neighbors** reads the coordinator's and each reachable router's neighbour table in turn, one a minute, page by page with ZDP's Mgmt_Lqi_req. The coordinator answers its own through the stack's loopback. A table replaces the old one in the model only once it is read whole.
 
 **device_parse** runs the DDF's scripts. A frame from a device sets its items through their parse functions. The DDF's match expressions, writes and command values run through it too.
 
@@ -58,9 +56,9 @@ The interview, the binding round, the item read and the state change all talk to
 
 A machine never sees a frame. Its glue turns frames, confirms and deadlines into the machine's events, and the machine's actions into requests.
 
-The tag on each request names the device, the machine and its step. Because the step is in the tag, a confirm that comes too late can't move a machine on.
+The tag on each request names its owner for apsde and, below it, the device, the machine and its step. Because the step is in the tag, a confirm that comes too late can't move a machine on.
 
-![Two 16-bit layouts, bit 15 on the left. A machine's request: seven bits of slot, the device's index plus one; three bits of kind, the machine; six bits of step. An example below reads slot 5, kind 2 for a read, step 37. An answer to a device, for which no machine waits, has 0x7f in the slot's bits and the device's index in the other nine. Answers from zcl_server, group commands and the request that asks a device to leave carry this tag. A key lists the five kinds, interview, bind, read, change and neighbours, and three free. At the bottom two confirms of the read come back while it waits at step 37. The confirm of step 37, highlighted, is taken. The confirm of step 36 is late, so it is counted and dropped.](../images/device-tag.png)
+![Two 32-bit layouts, bit 31 on the left. Every request: four bits of owner, who waits for the confirm, over the owner's own 28 bits; the example's owner is 1, a machine. A machine's owner tag below: three free bits, sixteen bits of slot, the device's index plus one; three bits of kind, the machine; six bits of step. An example reads slot 5, kind 2 for a read, step 37. A key lists the four owners, none for a groupcast or a Mgmt_Leave_req, a device's machine, a device no machine waits on for zcl_server's and group's frames, and the Mgmt_Lqi round; and the four kinds, interview, bind, read and change, and four free. At the bottom two confirms of the read come back while it waits at step 37. The confirm of step 37, 0x10000aa5, highlighted, is taken. The confirm of step 36 is late, so it is counted and dropped.](../images/device-tag.png)
 
 ### The interview
 
@@ -110,11 +108,11 @@ A command is handled differently from a write. A toggle sent twice undoes itself
 
 - Every entry point that can change a device ends by bringing the devices' own items up to date, because the REST API reads the model between calls. A new entry point must do the same.
 - The core actor arms one timer from the layer's next deadline. A new kind of deadline must be part of that next deadline and be handled when the layer is turned, or it never fires.
-- Every request goes out through `Device_Send`. It counts the unconfirmed requests, and reads and request frames wait while there are too many.
-- Reads and request frames share one ZCL sequence counter, so an answer is never taken for another request's.
+- Every request goes out through `Apsde_DataRequest`. apsde counts the unconfirmed requests of every sender, and visits, reads and request frames wait while `Apsde_IsBusy`.
+- Every ZCL frame takes its sequence number from apsde's ZCL counter, every ZDP request from its ZDP counter, and each machine matches its answer by the number it kept, so an answer is never taken for another request's.
 - Releasing a device's resources moves the later resources and items down. State kept beside them must move with them, as `Device_ReleaseResources` does for the layer's own.
 - Bindings to nodes the network doesn't know are removed only after `Device_KnowAllNodes`. Calling it before every kept device and node is loaded deletes bindings that are still in use.
-- The tag has room for eight kinds of request, and five are taken. A step is told apart from the 63 before it.
+- The tag has room for eight kinds of request, and four are taken. A step is told apart from the 63 before it.
 
 ## Testing
 

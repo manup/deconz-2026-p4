@@ -25,33 +25,29 @@ static void deviceSend(Devices *devices, ModelDevice *device, const InterviewAct
     const DeviceMatchRead *read;
     ZigbeeApsDataRequest request;
     InterviewEvent busy;
-    uint8_t sequence = (uint8_t)action->step;
-
-    Dc_memset(&request, 0, sizeof(request));
-    request.tag = DeviceTag_Make(Model_IndexOf(model, device), DEVICE_TAG_INTERVIEW, action->step);
-    request.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
-    request.dstAddress = device->networkAddress;
-    request.profileId = ZDP_PROFILE;
-    request.txOptions = ZIGBEE_TX_OPTION_ACK;
+    uint8_t sequence;
 
     switch (action->request)
     {
     case INTERVIEW_REQ_NODE_DESC:
-        request.clusterId = ZDP_NODE_DESC_REQ;
+        sequence = Apsde_NextZdpSequence(devices->apsde);
+        Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_NODE_DESC_REQ);
         request.asduLength = (uint16_t)ZdpCodec_NodeDescReq(sequence, device->networkAddress, request.asdu,
                                                             ZIGBEE_ASDU_MAX);
         state->awaitedCluster = ZDP_NODE_DESC_RSP;
         break;
 
     case INTERVIEW_REQ_ACTIVE_EP:
-        request.clusterId = ZDP_ACTIVE_EP_REQ;
+        sequence = Apsde_NextZdpSequence(devices->apsde);
+        Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_ACTIVE_EP_REQ);
         request.asduLength = (uint16_t)ZdpCodec_ActiveEpReq(sequence, device->networkAddress, request.asdu,
                                                             ZIGBEE_ASDU_MAX);
         state->awaitedCluster = ZDP_ACTIVE_EP_RSP;
         break;
 
     case INTERVIEW_REQ_SIMPLE_DESC:
-        request.clusterId = ZDP_SIMPLE_DESC_REQ;
+        sequence = Apsde_NextZdpSequence(devices->apsde);
+        Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_SIMPLE_DESC_REQ);
         request.asduLength = (uint16_t)ZdpCodec_SimpleDescReq(sequence, device->networkAddress,
                                                               device->endpoints[action->endpointIndex], request.asdu,
                                                               ZIGBEE_ASDU_MAX);
@@ -60,27 +56,27 @@ static void deviceSend(Devices *devices, ModelDevice *device, const InterviewAct
 
     case INTERVIEW_REQ_READ:
         read = &state->matchReads[action->readIndex];
-        request.dstEndpoint = read->endpoint;
-        request.srcEndpoint = MODEL_ENDPOINT;
-        request.profileId = ZCL_PROFILE_HA;
-        request.clusterId = read->cluster;
+        sequence = Apsde_NextZclSequence(devices->apsde);
+        Apsde_ZclUnicast(&request, device->networkAddress, read->endpoint, read->cluster, 1);
         request.asduLength = (uint16_t)ZclCodec_ReadItem(sequence, read->mf, &read->attribute, 1, request.asdu,
                                                          ZIGBEE_ASDU_MAX);
         state->awaitedCluster = read->cluster;
         break;
 
     default:
-        request.dstEndpoint = device->basicEndpoint;
-        request.srcEndpoint = MODEL_ENDPOINT;
-        request.profileId = ZCL_PROFILE_HA;
-        request.clusterId = ZCL_CLUSTER_BASIC;
+        sequence = Apsde_NextZclSequence(devices->apsde);
+        Apsde_ZclUnicast(&request, device->networkAddress, device->basicEndpoint, ZCL_CLUSTER_BASIC, 1);
         request.asduLength = (uint16_t)ZclCodec_ReadAttributes(sequence, s_basicAttributes, 2, request.asdu,
                                                                ZIGBEE_ASDU_MAX);
         state->awaitedCluster = ZCL_CLUSTER_BASIC;
         break;
     }
 
-    if (Device_Send(devices, &request) == DC_OK)
+    state->interviewSequence = sequence;
+
+    if (Apsde_DataRequest(devices->apsde, APSDE_OWNER_DEVICE_MACHINE,
+                        DeviceTag_Make(Model_IndexOf(model, device), DEVICE_TAG_INTERVIEW, action->step),
+                        &request) == DC_OK)
         return;
 
     /* nothing left: tried again as the network's own full table would be */
@@ -189,7 +185,7 @@ int DeviceInterview_ReadZdp(Devices *devices, ModelDevice *device, const ZigbeeA
     uint32_t index = state->interview.endpointIndex;
 
     if (ZdpCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        header.sequence != (uint8_t)state->interview.step)
+        header.sequence != state->interviewSequence)
         return 0;
 
     if (header.status != ZDP_STATUS_SUCCESS)
@@ -262,7 +258,7 @@ int DeviceInterview_ReadBasic(Devices *devices, ModelDevice *device, const Zigbe
 
     if (indication->srcEndpoint != device->basicEndpoint ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        header.sequence != (uint8_t)state->interview.step || header.command != ZCL_CMD_READ_ATTRIBUTES_RESPONSE ||
+        header.sequence != state->interviewSequence || header.command != ZCL_CMD_READ_ATTRIBUTES_RESPONSE ||
         (header.frameControl & (ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_MANUFACTURER_SPECIFIC)) != 0)
         return 0;
 

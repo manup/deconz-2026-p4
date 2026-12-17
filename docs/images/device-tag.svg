@@ -1,135 +1,156 @@
-<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="702" viewBox="-24 0 1120 702"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<svg class="diag" xmlns="http://www.w3.org/2000/svg" width="1120" height="842" viewBox="-24 0 1120 842"><defs><marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-ink"/></marker><marker id="a-ink-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-ink"/></marker><marker id="a-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="k-line"/></marker><marker id="a-line-r" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10 z" class="k-line"/></marker><pattern id="f-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="f-hatchbg" width="6" height="6"/><line class="f-hatchl" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
 <text class="f-title" x="24" y="34">THE TAG OF A REQUEST</text>
-<text class="f-lead" x="24" y="54">16 bits its confirm brings back: the device, the machine that asked, and the step it asked at</text>
-<text class="f-cap" x="24" y="96">A MACHINE'S REQUEST, DeviceTag_Make</text>
-<text class="f-bit" x="1014" y="112" text-anchor="middle">0</text>
-<text class="f-bit" x="954" y="112" text-anchor="middle">1</text>
-<text class="f-bit" x="894" y="112" text-anchor="middle">2</text>
-<text class="f-bit" x="834" y="112" text-anchor="middle">3</text>
-<text class="f-bit" x="774" y="112" text-anchor="middle">4</text>
-<text class="f-bit" x="714" y="112" text-anchor="middle">5</text>
-<text class="f-bit" x="654" y="112" text-anchor="middle">6</text>
-<text class="f-bit" x="594" y="112" text-anchor="middle">7</text>
-<text class="f-bit" x="534" y="112" text-anchor="middle">8</text>
-<text class="f-bit" x="474" y="112" text-anchor="middle">9</text>
-<text class="f-bit" x="414" y="112" text-anchor="middle">10</text>
-<text class="f-bit" x="354" y="112" text-anchor="middle">11</text>
-<text class="f-bit" x="294" y="112" text-anchor="middle">12</text>
-<text class="f-bit" x="234" y="112" text-anchor="middle">13</text>
-<text class="f-bit" x="174" y="112" text-anchor="middle">14</text>
-<text class="f-bit" x="114" y="112" text-anchor="middle">15</text>
-<rect class="f-blk" x="84" y="118" width="420" height="48" rx="2"/>
-<text class="f-id" x="294" y="139" text-anchor="middle">slot</text>
-<text class="f-sub" x="294" y="155" text-anchor="middle">the device's index + 1</text>
-<rect class="f-blk" x="504" y="118" width="180" height="48" rx="2"/>
-<text class="f-id" x="594" y="139" text-anchor="middle">kind</text>
-<text class="f-sub" x="594" y="155" text-anchor="middle">the machine</text>
-<rect class="f-blk" x="684" y="118" width="360" height="48" rx="2"/>
-<text class="f-id" x="864" y="139" text-anchor="middle">step</text>
-<text class="f-sub" x="864" y="155" text-anchor="middle">its low 6 bits</text>
-<text class="f-num" x="114" y="190" text-anchor="middle">0</text>
-<text class="f-num" x="174" y="190" text-anchor="middle">0</text>
-<text class="f-num" x="234" y="190" text-anchor="middle">0</text>
-<text class="f-num" x="294" y="190" text-anchor="middle">0</text>
-<text class="f-num" x="354" y="190" text-anchor="middle">1</text>
-<text class="f-num" x="414" y="190" text-anchor="middle">0</text>
-<text class="f-num" x="474" y="190" text-anchor="middle">1</text>
-<text class="f-num" x="534" y="190" text-anchor="middle">0</text>
-<text class="f-num" x="594" y="190" text-anchor="middle">1</text>
-<text class="f-num" x="654" y="190" text-anchor="middle">0</text>
-<text class="f-num" x="714" y="190" text-anchor="middle">1</text>
-<text class="f-num" x="774" y="190" text-anchor="middle">0</text>
-<text class="f-num" x="834" y="190" text-anchor="middle">0</text>
-<text class="f-num" x="894" y="190" text-anchor="middle">1</text>
-<text class="f-num" x="954" y="190" text-anchor="middle">0</text>
-<text class="f-num" x="1014" y="190" text-anchor="middle">1</text>
+<text class="f-lead" x="24" y="54">32 bits its confirm brings back: who waits for it, and, for a machine, the device, the machine and the step</text>
+<text class="f-cap" x="24" y="96">EVERY REQUEST, Apsde_DataRequest</text>
+<text class="f-bit" x="1029" y="112" text-anchor="middle">0</text>
+<text class="f-bit" x="909" y="112" text-anchor="middle">4</text>
+<text class="f-bit" x="849" y="112" text-anchor="middle">6</text>
+<text class="f-bit" x="789" y="112" text-anchor="middle">8</text>
+<text class="f-bit" x="759" y="112" text-anchor="middle">9</text>
+<text class="f-bit" x="669" y="112" text-anchor="middle">12</text>
+<text class="f-bit" x="549" y="112" text-anchor="middle">16</text>
+<text class="f-bit" x="429" y="112" text-anchor="middle">20</text>
+<text class="f-bit" x="309" y="112" text-anchor="middle">24</text>
+<text class="f-bit" x="279" y="112" text-anchor="middle">25</text>
+<text class="f-bit" x="189" y="112" text-anchor="middle">28</text>
+<text class="f-bit" x="99" y="112" text-anchor="middle">31</text>
+<rect class="f-tag" x="84" y="118" width="120" height="48" rx="2"/>
+<text class="f-id" x="144" y="139" text-anchor="middle">owner</text>
+<text class="f-sub" x="144" y="155" text-anchor="middle">who waits</text>
+<rect class="f-blk" x="204" y="118" width="840" height="48" rx="2"/>
+<text class="f-id" x="624" y="139" text-anchor="middle">the owner's tag</text>
+<text class="f-sub" x="624" y="155" text-anchor="middle">its own 28 bits</text>
+<text class="f-num" x="99" y="190" text-anchor="middle">0</text>
+<text class="f-num" x="129" y="190" text-anchor="middle">0</text>
+<text class="f-num" x="159" y="190" text-anchor="middle">0</text>
+<text class="f-num" x="189" y="190" text-anchor="middle">1</text>
 <text class="f-sub" x="24" y="190">e.g.</text>
-<text class="f-sub" x="294" y="210" text-anchor="middle">5: device 4</text>
-<text class="f-sub" x="594" y="210" text-anchor="middle">2: a read</text>
-<text class="f-sub" x="864" y="210" text-anchor="middle">37</text>
-<text class="f-cap" x="24" y="252">AN ANSWER TO A DEVICE, DeviceTag_Answer: NO MACHINE WAITS</text>
-<text class="f-bit" x="1014" y="268" text-anchor="middle">0</text>
-<text class="f-bit" x="954" y="268" text-anchor="middle">1</text>
-<text class="f-bit" x="894" y="268" text-anchor="middle">2</text>
-<text class="f-bit" x="834" y="268" text-anchor="middle">3</text>
-<text class="f-bit" x="774" y="268" text-anchor="middle">4</text>
-<text class="f-bit" x="714" y="268" text-anchor="middle">5</text>
-<text class="f-bit" x="654" y="268" text-anchor="middle">6</text>
-<text class="f-bit" x="594" y="268" text-anchor="middle">7</text>
-<text class="f-bit" x="534" y="268" text-anchor="middle">8</text>
-<text class="f-bit" x="474" y="268" text-anchor="middle">9</text>
-<text class="f-bit" x="414" y="268" text-anchor="middle">10</text>
-<text class="f-bit" x="354" y="268" text-anchor="middle">11</text>
-<text class="f-bit" x="294" y="268" text-anchor="middle">12</text>
-<text class="f-bit" x="234" y="268" text-anchor="middle">13</text>
-<text class="f-bit" x="174" y="268" text-anchor="middle">14</text>
-<text class="f-bit" x="114" y="268" text-anchor="middle">15</text>
-<rect class="f-tag" x="84" y="274" width="420" height="48" rx="2"/>
-<text class="f-id" x="294" y="295" text-anchor="middle">0x7f</text>
-<text class="f-sub" x="294" y="311" text-anchor="middle">DEVICE_TAG_ANSWER</text>
-<rect class="f-blk" x="504" y="274" width="540" height="48" rx="2"/>
-<text class="f-id" x="774" y="295" text-anchor="middle">index</text>
-<text class="f-sub" x="774" y="311" text-anchor="middle">the device's index</text>
-<text class="f-sub" x="84" y="342">on zcl_server's answers, a group command, a device asked to leave</text>
-<text class="f-lab" x="24" y="382">kind</text>
-<text class="f-sub" x="60.896" y="382">which machine the confirm goes to</text>
-<path class="f-rule" d="M24 389 L1048 389"/>
-<text class="f-num" x="24" y="410">0</text>
-<text class="f-lab" x="68" y="410">DEVICE_TAG_INTERVIEW</text>
-<text class="f-num" x="365.333" y="410">1</text>
-<text class="f-lab" x="409.333" y="410">DEVICE_TAG_BIND</text>
-<text class="f-num" x="706.667" y="410">2</text>
-<text class="f-lab" x="750.667" y="410">DEVICE_TAG_READ</text>
-<text class="f-num" x="24" y="432">3</text>
-<text class="f-lab" x="68" y="432">DEVICE_TAG_CHANGE</text>
-<text class="f-num" x="365.333" y="432">4</text>
-<text class="f-lab" x="409.333" y="432">DEVICE_TAG_NEIGHBORS</text>
-<text class="f-num" x="706.667" y="432">5 6 7</text>
-<text class="f-sub" x="750.667" y="432">free</text>
-<text class="f-lab" x="24" y="488">a confirm</text>
-<text class="f-sub" x="97.016" y="488">Device_OnConfirm reads its tag, DeviceTag_Read; the read waits at step 37</text>
-<path class="f-rule" d="M24 495 L1048 495"/>
-<rect class="f-blk" x="24" y="512" width="200" height="46" rx="2"/>
-<text class="f-id" x="124" y="532" text-anchor="middle">0x0aa5</text>
-<text class="f-sub" x="124" y="548" text-anchor="middle">slot 5, kind 2, step 37</text>
-<rect class="f-gap" x="24" y="572" width="200" height="46" rx="2"/>
-<text class="f-id" x="124" y="592" text-anchor="middle">0x0aa4</text>
-<text class="f-sub" x="124" y="608" text-anchor="middle">slot 5, kind 2, step 36</text>
-<text class="f-sub" x="248" y="539">the step it waits for: taken</text>
-<text class="f-sub" x="248" y="599">a step behind, too late: counted, dropped, nothing moves</text>
-<g class="mo-device-tag-still"><text class="f-msg" x="24" y="658">a step told apart from the 63 before it; eight kinds, five taken</text></g>
-<g class="mo-device-tag-still"><rect class="f-amb" x="24" y="512" width="200" height="46" rx="2"/><text class="f-aid" x="124" y="532" text-anchor="middle">0x0aa5</text><text class="f-asub" x="124" y="548" text-anchor="middle">slot 5, kind 2, step 37</text></g>
-<g class="mo-device-tag mo-device-tag-0"><text class="f-msg" x="24" y="658">confirm · tag 0x0aa5 · SUCCESS</text></g>
-<g class="mo-device-tag mo-device-tag-1"><text class="f-sub" x="24" y="678">a read's confirm comes back from the network</text></g>
-<g class="mo-device-tag mo-device-tag-2"><rect class="f-now" x="24" y="512" width="200" height="46" rx="2"/></g>
-<g class="mo-device-tag mo-device-tag-3"><text class="f-aid" x="124" y="532" text-anchor="middle">0x0aa5</text></g>
-<g class="mo-device-tag mo-device-tag-4"><text class="f-asub" x="124" y="548" text-anchor="middle">slot 5, kind 2, step 37</text></g>
-<g class="mo-device-tag mo-device-tag-5"><rect class="f-now" x="84" y="118" width="420" height="48" rx="2"/></g>
-<g class="mo-device-tag mo-device-tag-6"><text class="f-aid" x="294" y="139" text-anchor="middle">slot</text></g>
-<g class="mo-device-tag mo-device-tag-7"><text class="f-asub" x="294" y="155" text-anchor="middle">the device's index + 1</text></g>
-<g class="mo-device-tag mo-device-tag-8"><text class="f-msg" x="24" y="658">slot 5 · not 0x7f</text></g>
-<g class="mo-device-tag mo-device-tag-9"><text class="f-sub" x="24" y="678">a machine's: the device in slot 5, index 4, its frames counted</text></g>
-<g class="mo-device-tag mo-device-tag-10"><rect class="f-now" x="504" y="118" width="180" height="48" rx="2"/></g>
-<g class="mo-device-tag mo-device-tag-11"><text class="f-aid" x="594" y="139" text-anchor="middle">kind</text></g>
-<g class="mo-device-tag mo-device-tag-12"><text class="f-asub" x="594" y="155" text-anchor="middle">the machine</text></g>
-<g class="mo-device-tag mo-device-tag-13"><rect class="f-now" x="702.667" y="396" width="333.333" height="20" rx="2"/></g>
-<g class="mo-device-tag mo-device-tag-14"><text class="f-aid" x="706.667" y="410">2</text></g>
-<g class="mo-device-tag mo-device-tag-15"><text class="f-aid" x="750.667" y="410">DEVICE_TAG_READ</text></g>
-<g class="mo-device-tag mo-device-tag-16"><text class="f-msg" x="24" y="658">kind 2 · DeviceRead_Confirm</text></g>
-<g class="mo-device-tag mo-device-tag-17"><text class="f-sub" x="24" y="678">handed to the device's item read</text></g>
-<g class="mo-device-tag mo-device-tag-18"><rect class="f-now" x="684" y="118" width="360" height="48" rx="2"/></g>
-<g class="mo-device-tag mo-device-tag-19"><text class="f-aid" x="864" y="139" text-anchor="middle">step</text></g>
-<g class="mo-device-tag mo-device-tag-20"><text class="f-asub" x="864" y="155" text-anchor="middle">its low 6 bits</text></g>
-<g class="mo-device-tag mo-device-tag-21"><text class="f-msg" x="24" y="658">step 37 · the read's step is 37</text></g>
-<g class="mo-device-tag mo-device-tag-22"><text class="f-sub" x="24" y="678">DeviceTag_IsStep: the read it waits for is confirmed</text></g>
-<g class="mo-device-tag mo-device-tag-23"><rect class="f-now" x="24" y="572" width="200" height="46" rx="2"/></g>
-<g class="mo-device-tag mo-device-tag-24"><text class="f-aid" x="124" y="592" text-anchor="middle">0x0aa4</text></g>
-<g class="mo-device-tag mo-device-tag-25"><text class="f-asub" x="124" y="608" text-anchor="middle">slot 5, kind 2, step 36</text></g>
-<g class="mo-device-tag mo-device-tag-26"><rect class="f-now" x="684" y="118" width="360" height="48" rx="2"/></g>
-<g class="mo-device-tag mo-device-tag-27"><text class="f-aid" x="864" y="139" text-anchor="middle">step</text></g>
-<g class="mo-device-tag mo-device-tag-28"><text class="f-asub" x="864" y="155" text-anchor="middle">its low 6 bits</text></g>
-<g class="mo-device-tag mo-device-tag-29"><text class="f-msg" x="24" y="658">step 36 · the read's step is 37</text></g>
-<g class="mo-device-tag mo-device-tag-30"><text class="f-sub" x="24" y="678">a confirm that came too late: counted, dropped, nothing moves</text></g>
+<text class="f-sub" x="144" y="210" text-anchor="middle">1: a machine</text>
+<text class="f-cap" x="24" y="232">A MACHINE'S OWNER TAG, DeviceTag_Make</text>
+<text class="f-bit" x="1029" y="248" text-anchor="middle">0</text>
+<text class="f-bit" x="909" y="248" text-anchor="middle">4</text>
+<text class="f-bit" x="849" y="248" text-anchor="middle">6</text>
+<text class="f-bit" x="789" y="248" text-anchor="middle">8</text>
+<text class="f-bit" x="759" y="248" text-anchor="middle">9</text>
+<text class="f-bit" x="669" y="248" text-anchor="middle">12</text>
+<text class="f-bit" x="549" y="248" text-anchor="middle">16</text>
+<text class="f-bit" x="429" y="248" text-anchor="middle">20</text>
+<text class="f-bit" x="309" y="248" text-anchor="middle">24</text>
+<text class="f-bit" x="279" y="248" text-anchor="middle">25</text>
+<text class="f-bit" x="189" y="248" text-anchor="middle">28</text>
+<text class="f-bit" x="99" y="248" text-anchor="middle">31</text>
+<rect class="f-gap" x="204" y="254" width="90" height="48" rx="2"/>
+<text class="f-id" x="249" y="282.5" text-anchor="middle"></text>
+<rect class="f-blk" x="294" y="254" width="480" height="48" rx="2"/>
+<text class="f-id" x="534" y="275" text-anchor="middle">slot</text>
+<text class="f-sub" x="534" y="291" text-anchor="middle">the device's index + 1</text>
+<rect class="f-blk" x="774" y="254" width="90" height="48" rx="2"/>
+<text class="f-id" x="819" y="275" text-anchor="middle">kind</text>
+<text class="f-sub" x="819" y="291" text-anchor="middle">the machine</text>
+<rect class="f-blk" x="864" y="254" width="180" height="48" rx="2"/>
+<text class="f-id" x="954" y="275" text-anchor="middle">step</text>
+<text class="f-sub" x="954" y="291" text-anchor="middle">low 6 bits</text>
+<text class="f-num" x="309" y="326" text-anchor="middle">0</text>
+<text class="f-num" x="339" y="326" text-anchor="middle">0</text>
+<text class="f-num" x="369" y="326" text-anchor="middle">0</text>
+<text class="f-num" x="399" y="326" text-anchor="middle">0</text>
+<text class="f-num" x="429" y="326" text-anchor="middle">0</text>
+<text class="f-num" x="459" y="326" text-anchor="middle">0</text>
+<text class="f-num" x="489" y="326" text-anchor="middle">0</text>
+<text class="f-num" x="519" y="326" text-anchor="middle">0</text>
+<text class="f-num" x="549" y="326" text-anchor="middle">0</text>
+<text class="f-num" x="579" y="326" text-anchor="middle">0</text>
+<text class="f-num" x="609" y="326" text-anchor="middle">0</text>
+<text class="f-num" x="639" y="326" text-anchor="middle">0</text>
+<text class="f-num" x="669" y="326" text-anchor="middle">0</text>
+<text class="f-num" x="699" y="326" text-anchor="middle">1</text>
+<text class="f-num" x="729" y="326" text-anchor="middle">0</text>
+<text class="f-num" x="759" y="326" text-anchor="middle">1</text>
+<text class="f-num" x="789" y="326" text-anchor="middle">0</text>
+<text class="f-num" x="819" y="326" text-anchor="middle">1</text>
+<text class="f-num" x="849" y="326" text-anchor="middle">0</text>
+<text class="f-num" x="879" y="326" text-anchor="middle">1</text>
+<text class="f-num" x="909" y="326" text-anchor="middle">0</text>
+<text class="f-num" x="939" y="326" text-anchor="middle">0</text>
+<text class="f-num" x="969" y="326" text-anchor="middle">1</text>
+<text class="f-num" x="999" y="326" text-anchor="middle">0</text>
+<text class="f-num" x="1029" y="326" text-anchor="middle">1</text>
+<text class="f-sub" x="24" y="326">e.g.</text>
+<text class="f-sub" x="534" y="346" text-anchor="middle">5: device 4</text>
+<text class="f-sub" x="819" y="346" text-anchor="middle">2: a read</text>
+<text class="f-sub" x="954" y="346" text-anchor="middle">37</text>
+<text class="f-lab" x="24" y="390">owner</text>
+<text class="f-sub" x="68.12" y="390">whom Apsde_OnConfirm hands the confirm to, in the core</text>
+<path class="f-rule" d="M24 397 L1048 397"/>
+<text class="f-num" x="24" y="418">0</text>
+<text class="f-lab" x="68" y="418">APSDE_OWNER_NONE</text>
+<text class="f-sub" x="364" y="418">a groupcast, a Mgmt_Leave_req: counted alone</text>
+<text class="f-num" x="24" y="440">1</text>
+<text class="f-lab" x="68" y="440">APSDE_OWNER_DEVICE_MACHINE</text>
+<text class="f-sub" x="364" y="440">the machine its tag names, below</text>
+<text class="f-num" x="24" y="462">2</text>
+<text class="f-lab" x="68" y="462">APSDE_OWNER_DEVICE</text>
+<text class="f-sub" x="364" y="462">zcl_server's and group's frames: the device's counts</text>
+<text class="f-num" x="24" y="484">3</text>
+<text class="f-lab" x="68" y="484">APSDE_OWNER_MGMT_LQI</text>
+<text class="f-sub" x="364" y="484">the round of neighbour tables</text>
+<text class="f-lab" x="24" y="526">kind</text>
+<text class="f-sub" x="60.896" y="526">which machine of the device layer the confirm goes to</text>
+<path class="f-rule" d="M24 533 L1048 533"/>
+<text class="f-num" x="24" y="554">0</text>
+<text class="f-lab" x="68" y="554">DEVICE_TAG_INTERVIEW</text>
+<text class="f-num" x="365.333" y="554">1</text>
+<text class="f-lab" x="409.333" y="554">DEVICE_TAG_BIND</text>
+<text class="f-num" x="706.667" y="554">2</text>
+<text class="f-lab" x="750.667" y="554">DEVICE_TAG_READ</text>
+<text class="f-num" x="24" y="576">3</text>
+<text class="f-lab" x="68" y="576">DEVICE_TAG_CHANGE</text>
+<text class="f-num" x="365.333" y="576">4-7</text>
+<text class="f-sub" x="409.333" y="576">free</text>
+<text class="f-lab" x="24" y="628">a confirm</text>
+<text class="f-sub" x="97.016" y="628">Device_OnConfirm reads its tag, DeviceTag_Read; the read waits at step 37</text>
+<path class="f-rule" d="M24 635 L1048 635"/>
+<rect class="f-blk" x="24" y="652" width="200" height="46" rx="2"/>
+<text class="f-id" x="124" y="672" text-anchor="middle">0x10000aa5</text>
+<text class="f-sub" x="124" y="688" text-anchor="middle">slot 5, kind 2, step 37</text>
+<rect class="f-gap" x="24" y="712" width="200" height="46" rx="2"/>
+<text class="f-id" x="124" y="732" text-anchor="middle">0x10000aa4</text>
+<text class="f-sub" x="124" y="748" text-anchor="middle">slot 5, kind 2, step 36</text>
+<text class="f-sub" x="248" y="679">the step it waits for: taken</text>
+<text class="f-sub" x="248" y="739">a step behind, too late: counted, dropped, nothing moves</text>
+<g class="mo-device-tag-still"><text class="f-msg" x="24" y="798">a step told apart from the 63 before it; eight kinds, four taken</text></g>
+<g class="mo-device-tag-still"><rect class="f-amb" x="24" y="652" width="200" height="46" rx="2"/><text class="f-aid" x="124" y="672" text-anchor="middle">0x10000aa5</text><text class="f-asub" x="124" y="688" text-anchor="middle">slot 5, kind 2, step 37</text></g>
+<g class="mo-device-tag mo-device-tag-0"><text class="f-msg" x="24" y="798">confirm · tag 0x10000aa5 · SUCCESS</text></g>
+<g class="mo-device-tag mo-device-tag-1"><text class="f-sub" x="24" y="818">owner 1: the core hands it to the device layer</text></g>
+<g class="mo-device-tag mo-device-tag-2"><rect class="f-now" x="24" y="652" width="200" height="46" rx="2"/></g>
+<g class="mo-device-tag mo-device-tag-3"><text class="f-aid" x="124" y="672" text-anchor="middle">0x10000aa5</text></g>
+<g class="mo-device-tag mo-device-tag-4"><text class="f-asub" x="124" y="688" text-anchor="middle">slot 5, kind 2, step 37</text></g>
+<g class="mo-device-tag mo-device-tag-5"><rect class="f-now" x="294" y="254" width="480" height="48" rx="2"/></g>
+<g class="mo-device-tag mo-device-tag-6"><text class="f-aid" x="534" y="275" text-anchor="middle">slot</text></g>
+<g class="mo-device-tag mo-device-tag-7"><text class="f-asub" x="534" y="291" text-anchor="middle">the device's index + 1</text></g>
+<g class="mo-device-tag mo-device-tag-8"><text class="f-msg" x="24" y="798">slot 5</text></g>
+<g class="mo-device-tag mo-device-tag-9"><text class="f-sub" x="24" y="818">the device in slot 5, index 4: its frames counted</text></g>
+<g class="mo-device-tag mo-device-tag-10"><rect class="f-now" x="774" y="254" width="90" height="48" rx="2"/></g>
+<g class="mo-device-tag mo-device-tag-11"><text class="f-aid" x="819" y="275" text-anchor="middle">kind</text></g>
+<g class="mo-device-tag mo-device-tag-12"><text class="f-asub" x="819" y="291" text-anchor="middle">the machine</text></g>
+<g class="mo-device-tag mo-device-tag-13"><rect class="f-now" x="702.667" y="540" width="333.333" height="20" rx="2"/></g>
+<g class="mo-device-tag mo-device-tag-14"><text class="f-aid" x="706.667" y="554">2</text></g>
+<g class="mo-device-tag mo-device-tag-15"><text class="f-aid" x="750.667" y="554">DEVICE_TAG_READ</text></g>
+<g class="mo-device-tag mo-device-tag-16"><text class="f-msg" x="24" y="798">kind 2 · DeviceRead_Confirm</text></g>
+<g class="mo-device-tag mo-device-tag-17"><text class="f-sub" x="24" y="818">handed to the device's item read</text></g>
+<g class="mo-device-tag mo-device-tag-18"><rect class="f-now" x="864" y="254" width="180" height="48" rx="2"/></g>
+<g class="mo-device-tag mo-device-tag-19"><text class="f-aid" x="954" y="275" text-anchor="middle">step</text></g>
+<g class="mo-device-tag mo-device-tag-20"><text class="f-asub" x="954" y="291" text-anchor="middle">its low 6 bits</text></g>
+<g class="mo-device-tag mo-device-tag-21"><text class="f-msg" x="24" y="798">step 37 · the read's step is 37</text></g>
+<g class="mo-device-tag mo-device-tag-22"><text class="f-sub" x="24" y="818">DeviceTag_IsStep: the read it waits for is confirmed</text></g>
+<g class="mo-device-tag mo-device-tag-23"><rect class="f-now" x="24" y="712" width="200" height="46" rx="2"/></g>
+<g class="mo-device-tag mo-device-tag-24"><text class="f-aid" x="124" y="732" text-anchor="middle">0x10000aa4</text></g>
+<g class="mo-device-tag mo-device-tag-25"><text class="f-asub" x="124" y="748" text-anchor="middle">slot 5, kind 2, step 36</text></g>
+<g class="mo-device-tag mo-device-tag-26"><rect class="f-now" x="864" y="254" width="180" height="48" rx="2"/></g>
+<g class="mo-device-tag mo-device-tag-27"><text class="f-aid" x="954" y="275" text-anchor="middle">step</text></g>
+<g class="mo-device-tag mo-device-tag-28"><text class="f-asub" x="954" y="291" text-anchor="middle">its low 6 bits</text></g>
+<g class="mo-device-tag mo-device-tag-29"><text class="f-msg" x="24" y="798">step 36 · the read's step is 37</text></g>
+<g class="mo-device-tag mo-device-tag-30"><text class="f-sub" x="24" y="818">a confirm that came too late: counted, dropped, nothing moves</text></g>
 <style>.mo-device-tag { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
 figure.diagram .mo-device-tag { animation-duration: 13s; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }

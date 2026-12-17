@@ -18,10 +18,11 @@
 
 DC_STATIC_ASSERT(deviceSlotFitsTag, MODEL_DEVICE_MAX <= DEVICE_TAG_DEVICE_MAX);
 
-void Device_Init(Devices *devices, Model *model, const DeviceSink *sink)
+void Device_Init(Devices *devices, Model *model, Apsde *apsde, const DeviceSink *sink)
 {
     Dc_memset(devices, 0, sizeof(*devices));
     devices->model = model;
+    devices->apsde = apsde;
     devices->sink = *sink;
     (void)Arena_Init(&devices->scratch, devices->scratchStorage, sizeof(devices->scratchStorage));
     (void)DcAtoms_Add(model->atoms, DC_STR("state/presence"), &devices->sensorNames.presence);
@@ -405,29 +406,6 @@ int Device_ToDbDevice(const Devices *devices, const ModelDevice *device, ModelDb
     return Model_ToDbDevice(devices->model, device, out);
 }
 
-uint8_t Device_NextSequence(Devices *devices)
-{
-    devices->zclSequence++;
-    return devices->zclSequence;
-}
-
-DcStatus Device_SendAnswer(Devices *devices, const ModelDevice *device, ZigbeeApsDataRequest *request)
-{
-    request->tag = DeviceTag_Answer(Model_IndexOf(devices->model, device));
-    return Device_Send(devices, request);
-}
-
-DcStatus Device_Send(Devices *devices, const ZigbeeApsDataRequest *request)
-{
-    Model *model = devices->model;
-
-    if (!devices->sink.request || devices->sink.request(model->sink.context, request) != DC_OK)
-        return DC_ERR_NO_SPACE;
-
-    devices->requestsOut++;
-    return DC_OK;
-}
-
 static int deviceIsRunning(const Devices *devices, const ModelDevice *device)
 {
     const DeviceState *state = Device_StateOfConst(devices, device);
@@ -677,15 +655,10 @@ static void deviceOnState(Devices *devices, const ZigbeeInfo *info, uint32_t now
 
     devices->network = *info;
 
-    /* the device tick runs while the network is up, its first visit a while after. Down,
-       the count of requests out starts again: a stop or a failed start has confirmed
-       what the network held, and a lost network still holds it, its confirms coming
-       once the radio is back or the network's deadline is past */
+    /* the device tick runs while the network is up, its first visit a while after */
     if (info->state != ZIGBEE_STATE_UP)
     {
         devices->hasReadTick = 0;
-        devices->requestsOut = 0;
-        DeviceNeighbors_Stop(devices);
 
         for (i = 0; i < MODEL_DEVICE_MAX; i++)
         {
@@ -704,7 +677,6 @@ static void deviceOnState(Devices *devices, const ZigbeeInfo *info, uint32_t now
     {
         devices->hasReadTick = 1;
         devices->nextVisitMs = nowMs + DEVICE_READ_BOOT_MS;
-        DeviceNeighbors_Start(devices, nowMs);
     }
 
     if (info->state != ZIGBEE_STATE_UP || info->ieee == 0 || model->coordinator == info->ieee)
@@ -851,10 +823,6 @@ static ZclCodecTaken deviceOnIndication(Devices *devices, const ZigbeeApsDataInd
 
     *deviceOut = device;
 
-    /* a neighbour table's page, the coordinator's from its own address, which is no device */
-    if (DeviceNeighbors_Answer(devices, indication, nowMs) && !device)
-        return ZCL_CODEC_ANSWERED;
-
     if (!device)
     {
         model->stats.indicationsUnknown++;
@@ -981,35 +949,13 @@ void Device_OnPolled(Devices *devices, const ZigbeePolled *polled, uint32_t nowM
     Device_SyncAll(devices);
 }
 
-static void deviceOnConfirm(Devices *devices, const ZigbeeApsDataConfirm *confirm, uint32_t nowMs)
+/* A confirm counted for its device, sent well or not; one the network never sent is no
+   frame of it. */
+static void deviceCountConfirm(Devices *devices, ModelDevice *device, const ZigbeeApsDataConfirm *confirm)
 {
     Model *model = devices->model;
-    DeviceTagParts tag;
-    ModelDevice *device;
-    InterviewEvent event;
+    DeviceState *state = Device_StateOf(devices, device);
 
-    DeviceTag_Read(confirm->tag, &tag);
-
-    /* every confirm is of a request the model sent */
-    if (devices->requestsOut > 0)
-        devices->requestsOut--;
-
-    /* the neighbour round's, the coordinator's too, whose slot is past the devices' */
-    if (!tag.isAnswer && tag.kind == DEVICE_TAG_NEIGHBORS)
-    {
-        DeviceNeighbors_Confirm(devices, confirm, tag.step, nowMs);
-        return;
-    }
-
-    if (tag.slot == 0 || tag.slot > MODEL_DEVICE_MAX || !model->devices[tag.slot - 1].isUsed)
-    {
-        model->stats.confirmsUnmatched++;
-        return;
-    }
-
-    device = &model->devices[tag.slot - 1];
-
-    /* sent, well or not; one the network never sent is no frame of it */
     if (confirm->status == ZIGBEE_CONFIRM_SUCCESS)
         device->framesOut++;
     else if (confirm->status == ZIGBEE_CONFIRM_FAILED || confirm->status == ZIGBEE_CONFIRM_TIMEOUT)
@@ -1019,34 +965,39 @@ static void deviceOnConfirm(Devices *devices, const ZigbeeApsDataConfirm *confir
     }
 
     if (confirm->status == ZIGBEE_CONFIRM_SUCCESS)
-        Device_StateOf(devices, device)->confirmsFailed = 0;
+        state->confirmsFailed = 0;
     else if (confirm->status == ZIGBEE_CONFIRM_FAILED || confirm->status == ZIGBEE_CONFIRM_TIMEOUT)
-        Device_StateOf(devices, device)->confirmsFailed++;
+        state->confirmsFailed++;
 
-    if (Device_StateOf(devices, device)->confirmsFailed > DEVICE_UNREACHABLE_AFTER && !device->isUnreachable)
+    if (state->confirmsFailed > DEVICE_UNREACHABLE_AFTER && !device->isUnreachable)
     {
         device->isUnreachable = 1;
-        Device_StateOf(devices, device)->confirmsFailed = 0;
+        state->confirmsFailed = 0;
         model->stats.devicesUnreachable++;
         Model_Tell(model, MODEL_EVENT_UNREACHABLE, device, device->ieee);
     }
+}
 
-    if (tag.isAnswer)
-        return;
+/* A machine's confirm, handed to the machine its tag names. */
+static void deviceOnMachineConfirm(Devices *devices, ModelDevice *device, const DeviceTagParts *tag,
+                                   const ZigbeeApsDataConfirm *confirm, uint32_t nowMs)
+{
+    InterviewEvent event;
 
-    if (tag.kind == DEVICE_TAG_BIND)
+
+    if (tag->kind == DEVICE_TAG_BIND)
     {
         DeviceBind_Confirm(devices, device, confirm, nowMs);
         return;
     }
 
-    if (tag.kind == DEVICE_TAG_READ)
+    if (tag->kind == DEVICE_TAG_READ)
     {
         DeviceRead_Confirm(devices, device, confirm, nowMs);
         return;
     }
 
-    if (tag.kind == DEVICE_TAG_CHANGE)
+    if (tag->kind == DEVICE_TAG_CHANGE)
     {
         DeviceRequest_Confirm(devices, device, confirm, nowMs);
         return;
@@ -1070,9 +1021,34 @@ static void deviceOnConfirm(Devices *devices, const ZigbeeApsDataConfirm *confir
     DeviceInterview_Handle(devices, device, &event);
 }
 
-void Device_OnConfirm(Devices *devices, const ZigbeeApsDataConfirm *confirm, uint32_t nowMs)
+void Device_OnConfirm(Devices *devices, ApsdeOwner owner, uint32_t ownerTag, const ZigbeeApsDataConfirm *confirm,
+                      uint32_t nowMs)
 {
-    deviceOnConfirm(devices, confirm, nowMs);
+    Model *model = devices->model;
+    DeviceTagParts tag;
+    ModelDevice *device;
+    uint32_t index = ownerTag;
+
+    if (owner != APSDE_OWNER_DEVICE_MACHINE && owner != APSDE_OWNER_DEVICE)
+        return;
+
+    DeviceTag_Read(ownerTag, &tag);
+
+    if (owner == APSDE_OWNER_DEVICE_MACHINE)
+        index = tag.slot - 1u;
+
+    if (index >= MODEL_DEVICE_MAX || !model->devices[index].isUsed)
+    {
+        model->stats.confirmsUnmatched++;
+        return;
+    }
+
+    device = &model->devices[index];
+    deviceCountConfirm(devices, device, confirm);
+
+    if (owner == APSDE_OWNER_DEVICE_MACHINE)
+        deviceOnMachineConfirm(devices, device, &tag, confirm, nowMs);
+
     Device_SyncAll(devices);
 }
 
@@ -1113,16 +1089,12 @@ DcStatus Device_Delete(Devices *devices, uint64_t ieee, uint32_t nowMs)
         return DC_ERR_NOT_FOUND;
 
     /* asked to leave, once: a sleeper's waits at its parent for its next poll */
-    Dc_memset(&request, 0, sizeof(request));
-    request.tag = DeviceTag_Answer(Model_IndexOf(model, device));
-    request.dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
-    request.dstAddress = device->networkAddress;
-    request.profileId = ZDP_PROFILE;
-    request.clusterId = ZDP_MGMT_LEAVE_REQ;
-    request.txOptions = ZIGBEE_TX_OPTION_ACK;
-    request.asduLength = (uint16_t)ZdpCodec_MgmtLeaveReq(Device_NextSequence(devices), ieee, request.asdu, ZIGBEE_ASDU_MAX);
+    Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_MGMT_LEAVE_REQ);
+    request.asduLength = (uint16_t)ZdpCodec_MgmtLeaveReq(Apsde_NextZdpSequence(devices->apsde), ieee, request.asdu,
+                                                         ZIGBEE_ASDU_MAX);
 
-    if (Device_Send(devices, &request) != DC_OK)
+    /* the device's slot is freed now: its confirm is counted alone */
+    if (Apsde_DataRequest(devices->apsde, APSDE_OWNER_NONE, 0, &request) != DC_OK)
         model->stats.requestsRefused++;
 
     if (deviceIsRunning(devices, device))
@@ -1210,7 +1182,6 @@ static void deviceTurn(Devices *devices, uint32_t nowMs)
     /* a user waits for a request, not for a read: requests are sent first */
     DeviceRequest_Tick(devices, nowMs);
     DeviceRead_Tick(devices, nowMs);
-    DeviceNeighbors_Tick(devices, nowMs);
 }
 
 void Device_Turn(Devices *devices, uint32_t nowMs)
@@ -1255,9 +1226,6 @@ int Device_NextDeadline(const Devices *devices, uint32_t *atMs)
 
     if (devices->hasReadTick)
         DcDeadline_KeepEarlier(&earliest, devices->nextVisitMs);
-
-    if (DeviceNeighbors_Deadline(devices, &deadline))
-        DcDeadline_KeepEarlier(&earliest, deadline);
 
     if (DeviceSensor_Deadline(devices, &deadline))
         DcDeadline_KeepEarlier(&earliest, deadline);

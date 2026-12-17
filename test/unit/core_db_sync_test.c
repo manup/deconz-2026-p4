@@ -23,6 +23,7 @@
 #define TEST_NOW_MS 1000u
 #define TEST_JOBS_MAX 8                 /* the jobs whose tags the suite keeps */
 
+static Apsde s_apsde;
 static struct
 {
     Model model;
@@ -103,6 +104,7 @@ static void testInit(void)
 {
     ModelSink modelSink;
     DeviceSink deviceSink;
+    ApsdeSink apsdeSink;
     RuleSink ruleSink;
     ScheduleSink scheduleSink;
     AlarmSink alarmSink;
@@ -113,10 +115,12 @@ static void testInit(void)
     modelSink.event = testNoModelEvent;
     modelSink.context = 0;
     Model_Init(&s_test.model, &modelSink, Harness_Atoms());
-    deviceSink.request = testNoRequest;
+    apsdeSink.dataRequest = testNoRequest;
+    apsdeSink.context = 0;
+    Apsde_Init(&s_apsde, &apsdeSink);
     deviceSink.event = testNoDeviceEvent;
     deviceSink.context = 0;
-    Device_Init(&s_test.devices, &s_test.model, &deviceSink);
+    Device_Init(&s_test.devices, &s_test.model, &s_apsde, &deviceSink);
     Dc_memset(&ruleSink, 0, sizeof(ruleSink));
     s_test.state.model = &s_test.model;
     s_test.state.devices = &s_test.devices;

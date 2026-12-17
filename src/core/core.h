@@ -20,6 +20,7 @@
 #include "dc_window.h"
 #include "device.h"
 #include "group.h"
+#include "mgmt_lqi.h"
 #include "rule.h"
 #include "schedule.h"
 #include "alarm.h"
@@ -70,7 +71,9 @@ typedef struct Core
     CoreSink sink;
     CoreClock clock;
     Model model;
+    Apsde apsde;
     Devices devices;
+    MgmtLqi mgmtLqi;
     ZclServer zclServer;
     Groups groups;
     Schedules schedules;

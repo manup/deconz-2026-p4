@@ -26,7 +26,7 @@ def col(i):
 PATHS = ['src/core/core_actor.c', 'src/core/core.c', 'src/rest/rest_devices_api.c', 'src/device/device.c',
          'src/device/device_interview.c', 'src/device/device_bind.c', 'src/device/device_read.c',
          'src/device/device_request.c', 'src/device/device_match.c', 'src/device/device_parse.c',
-         'src/device/device_neighbors.c',
+         'src/device/device_sensor.c',
          'src/device/interview.c', 'src/device/bind_round.c', 'src/device/item_read.c',
          'src/device/state_change.c', 'src/model/model.h', 'src/zcl/zcl_codec.h',
          'src/zdp/zdp_codec.h', 'src/ddf/ddf_index.h', 'src/js/js_run.h']
@@ -64,7 +64,7 @@ def build():
     bx = MX + caW - 60
     f.arrow([(bx, bandTop - 2), (bx, y + BH + 2)])
     f.text(bx - S2, y + BH + 30, 'requests ' + D + ' events', 'f-msg', 'end')
-    f.text(bx - S2, y + BH + 45, 'through its sink', 'f-sub', 'end')
+    f.text(bx - S2, y + BH + 45, 'through apsde, its sink', 'f-sub', 'end')
     qx = rx + rw / 2.0
     f.arrow([(qx, y + BH + 2), (qx, bandTop - 2)])
     f.text(qx + S2, y + BH + 30, 'reads', 'f-msg')
@@ -92,7 +92,7 @@ def build():
         f.block(x, ym, CW, BH, mname, msub, 'amb')
 
     # the three concerns without a machine
-    for i, (name, sub) in ((4, ('device_neighbors', 'routers\' tables')),
+    for i, (name, sub) in ((4, ('device_sensor', 'a sensor\'s held state')),
                            (5, ('device_parse', 'a frame to its items'))):
         x = col(i)
         f.arrow([(x + CW / 2.0, yb + BH + 2), (x + CW / 2.0, yg - 2)])

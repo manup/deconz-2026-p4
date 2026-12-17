@@ -30,9 +30,6 @@ void Device_SyncAll(Devices *devices);
    kept, and told; MODEL_ITEM_REFUSED for a value the item does not take, or a reference. */
 ModelItemResult Device_SetHeard(Devices *devices, ModelDevice *device, ModelResource *resource, ModelItem *item,
                                 const ModelValue *value, uint32_t nowMs);
-/* Time passed deadline at nowMs, across the wrap of a 32-bit millisecond clock. */
-/* The request to the network, counted while its confirm is out. */
-DcStatus Device_Send(Devices *devices, const ZigbeeApsDataRequest *request);
 /* A node known though the table holds no device of it; one that finds no room ends the
    removal of bindings to unknown nodes. */
 void Device_Learn(Devices *devices, uint64_t ieee);
@@ -131,16 +128,6 @@ int DeviceSensor_Deadline(const Devices *devices, uint32_t *atMs);
    range; a ZHAThermostat's moves nothing. */
 void DeviceSensor_ClientSet(Devices *devices, ModelDevice *device, ModelResource *resource, const ModelItem *item,
                             int64_t previous);
-
-/* device_neighbors.c */
-
-void DeviceNeighbors_Start(Devices *devices, uint32_t nowMs);
-void DeviceNeighbors_Stop(Devices *devices);
-void DeviceNeighbors_Tick(Devices *devices, uint32_t nowMs);
-int DeviceNeighbors_Deadline(const Devices *devices, uint32_t *atMs);
-/* 1 when indication is a Mgmt_Lqi_rsp, taken by the round or dropped as stale. */
-int DeviceNeighbors_Answer(Devices *devices, const ZigbeeApsDataIndication *indication, uint32_t nowMs);
-void DeviceNeighbors_Confirm(Devices *devices, const ZigbeeApsDataConfirm *confirm, uint32_t step, uint32_t nowMs);
 
 void DeviceRequest_Event(Devices *devices, DeviceRequest *request, StateChangeEventType type, uint32_t nowMs);
 /* The device's oldest request that wants to send, sent, when the device may be sent to. */

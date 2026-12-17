@@ -3,32 +3,36 @@
 <text class="f-lead" x="24" y="54">each sender holds itself back; the network's table is the one limit every request meets</text>
 <rect class="f-band" x="24" y="86" width="996" height="216" rx="3"/>
 <text class="f-cap" x="32" y="100">CORE THREAD</text>
-<text class="f-lab" x="36" y="120">device</text>
-<text class="f-sub" x="87.344" y="120">the senders: each but the OTA answer waits on one request for a device at a time</text>
+<text class="f-lab" x="36" y="120">senders</text>
+<text class="f-sub" x="94.568" y="120">the device layer's wait on one request for a device at a time; the answers never wait</text>
 <path class="f-rule" d="M36 127 L964 127"/>
-<rect class="f-blk" x="36" y="134" width="176" height="56" rx="2"/>
+<rect class="f-blk" x="36" y="134" width="144.667" height="56" rx="2"/>
 <text class="f-id" x="48" y="159">interview</text>
 <text class="f-sub" x="48" y="175">4 devices at once</text>
-<rect class="f-blk" x="224" y="134" width="176" height="56" rx="2"/>
-<text class="f-id" x="236" y="159">binding round</text>
-<text class="f-sub" x="236" y="175">4 devices at once</text>
-<rect class="f-blk" x="412" y="134" width="176" height="56" rx="2"/>
-<text class="f-id" x="424" y="159">item reads</text>
-<text class="f-sub" x="424" y="175">no visit while 4 are out</text>
-<rect class="f-blk" x="600" y="134" width="176" height="56" rx="2"/>
-<text class="f-id" x="612" y="159">REST request</text>
-<text class="f-sub" x="612" y="175">none while 4 are out</text>
-<rect class="f-blk" x="788" y="134" width="176" height="56" rx="2"/>
-<text class="f-id" x="800" y="159">OTA answer</text>
-<text class="f-sub" x="800" y="175">never held back</text>
+<rect class="f-blk" x="192.667" y="134" width="144.667" height="56" rx="2"/>
+<text class="f-id" x="204.667" y="159">binding round</text>
+<text class="f-sub" x="204.667" y="175">4 devices at once</text>
+<rect class="f-blk" x="349.333" y="134" width="144.667" height="56" rx="2"/>
+<text class="f-id" x="361.333" y="159">item reads</text>
+<text class="f-sub" x="361.333" y="175">no visit while 4 are out</text>
+<rect class="f-blk" x="506" y="134" width="144.667" height="56" rx="2"/>
+<text class="f-id" x="518" y="159">REST request</text>
+<text class="f-sub" x="518" y="175">none while 4 are out</text>
+<rect class="f-blk" x="662.667" y="134" width="144.667" height="56" rx="2"/>
+<text class="f-id" x="674.667" y="159">Mgmt_Lqi round</text>
+<text class="f-sub" x="674.667" y="175">none while 4 are out</text>
+<rect class="f-blk" x="819.333" y="134" width="144.667" height="56" rx="2"/>
+<text class="f-id" x="831.333" y="159">answers</text>
+<text class="f-sub" x="831.333" y="175">OTA, group, zcl_server</text>
 <rect class="f-blk" x="36" y="234" width="928" height="56" rx="2"/>
-<text class="f-id" x="48" y="259">one send</text>
-<text class="f-sub" x="48" y="275">hands each request to the network thread, counts it until its confirm, and gives the confirm to the sender its tag names</text>
-<path class="f-out" d="M124 191 L124 232" marker-end="url(#a-ink)"/>
-<path class="f-out" d="M312 191 L312 232" marker-end="url(#a-ink)"/>
-<path class="f-out" d="M500 191 L500 232" marker-end="url(#a-ink)"/>
-<path class="f-out" d="M688 191 L688 232" marker-end="url(#a-ink)"/>
-<path class="f-out" d="M876 191 L876 232" marker-end="url(#a-ink)"/>
+<text class="f-id" x="48" y="259">apsde</text>
+<text class="f-sub" x="48" y="275">Apsde_DataRequest hands each request to the network thread and counts it until its confirm; Apsde_OnConfirm names the owner it goes back to</text>
+<path class="f-out" d="M108.333 191 L108.333 232" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M265 191 L265 232" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M421.667 191 L421.667 232" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M578.333 191 L578.333 232" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M735 191 L735 232" marker-end="url(#a-ink)"/>
+<path class="f-out" d="M891.667 191 L891.667 232" marker-end="url(#a-ink)"/>
 <rect class="f-band" x="24" y="330" width="996" height="176" rx="3"/>
 <text class="f-cap" x="32" y="344">NETWORK THREAD</text>
 <text class="f-lab" x="36" y="364">zigbee</text>

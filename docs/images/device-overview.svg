@@ -15,7 +15,7 @@
 <text class="f-sub" x="92" y="179">the time: Device_Turn</text>
 <path class="f-out" d="M470 186 L470 136" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="462" y="164" text-anchor="end">requests · events</text>
-<text class="f-sub" x="462" y="179" text-anchor="end">through its sink</text>
+<text class="f-sub" x="462" y="179" text-anchor="end">through apsde, its sink</text>
 <path class="f-out" d="M881.333 136 L881.333 186" marker-end="url(#a-ink)"/>
 <text class="f-msg" x="889.333" y="164">reads</text>
 <text class="f-sub" x="889.333" y="179">commands offered, open requests</text>
@@ -64,8 +64,8 @@
 <text class="f-asub" x="554" y="425">one per open request</text>
 <path class="f-out" d="M795 272 L795 300" marker-end="url(#a-ink)"/>
 <rect class="f-blk" x="714.667" y="302" width="160.667" height="52" rx="2"/>
-<text class="f-id" x="726.667" y="325">device_neighbors</text>
-<text class="f-sub" x="726.667" y="341">routers' tables</text>
+<text class="f-id" x="726.667" y="325">device_sensor</text>
+<text class="f-sub" x="726.667" y="341">a sensor's held state</text>
 <path class="f-out" d="M967.667 272 L967.667 300" marker-end="url(#a-ink)"/>
 <rect class="f-blk" x="887.333" y="302" width="160.667" height="52" rx="2"/>
 <text class="f-id" x="899.333" y="325">device_parse</text>

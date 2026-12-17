@@ -31,7 +31,7 @@ static ZclServer s_server;
 static ZigbeeApsDataRequest s_sent[TEST_SENT_MAX];
 static uint32_t s_sentCount;
 static uint32_t s_events;
-static uint8_t s_sequence;
+static Apsde s_apsde;
 
 static void testNoEvent(void *context, const ModelEvent *event)
 {
@@ -39,10 +39,9 @@ static void testNoEvent(void *context, const ModelEvent *event)
     (void)event;
 }
 
-static DcStatus testSend(void *context, const ModelDevice *device, ZigbeeApsDataRequest *request)
+static DcStatus testSend(void *context, const ZigbeeApsDataRequest *request)
 {
     (void)context;
-    (void)device;
 
     if (s_sentCount < TEST_SENT_MAX)
     {
@@ -51,13 +50,6 @@ static DcStatus testSend(void *context, const ModelDevice *device, ZigbeeApsData
     }
 
     return DC_OK;
-}
-
-static uint8_t testNextSequence(void *context)
-{
-    (void)context;
-    s_sequence++;
-    return s_sequence;
 }
 
 static void testEvent(void *context, const ZclServerEvent *event)
@@ -172,6 +164,7 @@ static void testInit(void)
 {
     ModelSink modelSink;
     ZclServerSink sink;
+    ApsdeSink apsdeSink;
     ModelDevice *device;
 
     modelSink.event = testNoEvent;
@@ -183,16 +176,17 @@ static void testInit(void)
     if (device)
         device->networkAddress = TEST_ADDRESS;
 
-    sink.send = testSend;
-    sink.nextSequence = testNextSequence;
     sink.event = testEvent;
     sink.wallMs = testWallMs;
     sink.utcOffset = testBerlin;
     sink.context = 0;
-    ZclServer_Init(&s_server, &s_model, &sink);
+    apsdeSink.dataRequest = testSend;
+    apsdeSink.context = 0;
+    Apsde_Init(&s_apsde, &apsdeSink);
+    ZclServer_Init(&s_server, &s_model, &s_apsde, &sink);
     s_sentCount = 0;
     s_events = 0;
-    s_sequence = 0x3f;
+    s_apsde.zclSequence = 0x3f;
 }
 
 /* A frame from address of cluster to the coordinator's endpoint; 1 when something was sent back, the last in *out. */
@@ -733,7 +727,7 @@ static void testZone(void)
     ZclServer_Enroll(&s_server, device, 1000 + 4000);
     CHECK(s_sentCount == before, "not before 5 s");
     ZclServer_Enroll(&s_server, device, 1000 + 5001);
-    CHECK(s_sentCount == before + 1 && testIsEnrollResponse(&s_sent[before], s_sequence) &&
+    CHECK(s_sentCount == before + 1 && testIsEnrollResponse(&s_sent[before], s_apsde.zclSequence) &&
               zone->state == ZCL_SERVER_ZONE_WAIT_ENROLL,
           "then the Enroll Response unasked, a sequence number of its own");
     ZclServer_Enroll(&s_server, device, 1000 + 7002);

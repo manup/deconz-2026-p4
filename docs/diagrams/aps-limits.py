@@ -19,13 +19,13 @@ X0 = MX + 12                    # the blocks' left edge, inside the bands
 LANE = W - MX - 96              # the confirm's way back up
 X1 = LANE - 36                  # the blocks' right edge
 G = 12
-SW = (X1 - X0 - 4 * G) / 5.0    # a sender's width
+SW = (X1 - X0 - 5 * G) / 6.0    # a sender's width
 
-PATHS = ['src/device/device.h', 'src/device/device.c', 'src/device/device_read.c',
+PATHS = ['src/apsde/apsde.h', 'src/apsde/apsde.c', 'src/device/device.h', 'src/device/device.c', 'src/device/device_read.c',
          'src/device/device_request.c', 'src/device/device_interview.c', 'src/device/device_bind.c',
-         'src/device/device_match.c', 'src/core/core_actor.c', 'src/core/core.c', 'src/zigbee/zigbee_requests.h', 'src/zigbee/zigbee.c',
+         'src/device/device_match.c', 'src/mgmt_lqi/mgmt_lqi.c', 'src/group/group.c', 'src/zcl_server/zcl_server.c', 'src/core/core_actor.c', 'src/core/core.c', 'src/zigbee/zigbee_requests.h', 'src/zigbee/zigbee.c',
          'vendor/phoscon_zbstack/src/stack/zb_stack.h']
-SYMBOLS = ['DEVICE_INTERVIEWS_AT_ONCE', 'DEVICE_BINDINGS_AT_ONCE', 'DEVICE_REQUESTS_OUT_MAX',
+SYMBOLS = ['DEVICE_INTERVIEWS_AT_ONCE', 'DEVICE_BINDINGS_AT_ONCE', 'APSDE_REQUESTS_OUT_MAX',
            'ZIGBEE_REQUESTS_CAPACITY', 'ZIGBEE_REQUEST_TIMEOUT_MS']
 
 
@@ -41,7 +41,7 @@ def const(rel, name):
 def build():
     interviews = const('src/device/device.h', 'DEVICE_INTERVIEWS_AT_ONCE')
     rounds = const('src/device/device.h', 'DEVICE_BINDINGS_AT_ONCE')
-    out = const('src/device/device.h', 'DEVICE_REQUESTS_OUT_MAX')
+    out = const('src/apsde/apsde.h', 'APSDE_REQUESTS_OUT_MAX')
     capacity = const('src/zigbee/zigbee_requests.h', 'ZIGBEE_REQUESTS_CAPACITY')
     timeout = const('src/zigbee/zigbee_requests.h', 'ZIGBEE_REQUEST_TIMEOUT_MS') // 1000
 
@@ -56,19 +56,20 @@ def build():
     y1 = ys + BH + 44
     yce = y1 + BH + S3
     f.band(MX, yc, LANE - MX + 20, yce - yc, 'CORE THREAD')
-    f.group(X0, ys - 14, X1 - X0, 'device', 'the senders: each but the OTA answer waits on one request for a device at a time')
+    f.group(X0, ys - 14, X1 - X0, 'senders', 'the device layer\'s wait on one request for a device at a time; the answers never wait')
     senders = [('interview', '%d devices at once' % interviews, 'blk'),
                ('binding round', '%d devices at once' % rounds, 'blk'),
                ('item reads', 'no visit while %d are out' % out, 'blk'),
                ('REST request', 'none while %d are out' % out, 'blk'),
-               ('OTA answer', 'never held back', 'blk')]
-    xs = [X0 + i * (SW + G) for i in range(5)]
+               ('Mgmt_Lqi round', 'none while %d are out' % out, 'blk'),
+               ('answers', 'OTA, group, zcl_server', 'blk')]
+    xs = [X0 + i * (SW + G) for i in range(6)]
     for x, (name, sub, kind) in zip(xs, senders):
         f.block(x, ys, SW, BH, name, sub, kind)
 
-    f.block(X0, y1, X1 - X0, BH, 'one send',
-            'hands each request to the network thread, counts it until its confirm, and gives the '
-            'confirm to the sender its tag names')
+    f.block(X0, y1, X1 - X0, BH, 'apsde',
+            'Apsde_DataRequest hands each request to the network thread and counts it until its confirm; '
+            'Apsde_OnConfirm names the owner it goes back to')
     for x in xs:
         f.arrow([(x + SW / 2.0, ys + BH + 1), (x + SW / 2.0, y1 - 2)])
 
