@@ -80,13 +80,13 @@ static void testReadBack(void *context, uint16_t lightId)
 static int32_t s_stateTold[4][4];
 static uint32_t s_stateToldCount;
 
-static void testStateChanged(void *context, uint16_t address, GroupStateItem item, int value, int previous)
+static void testStateChanged(void *context, uint16_t groupId, GroupStateItem item, int value, int previous)
 {
     (void)context;
 
     if (s_stateToldCount < 4)
     {
-        s_stateTold[s_stateToldCount][0] = address;
+        s_stateTold[s_stateToldCount][0] = groupId;
         s_stateTold[s_stateToldCount][1] = (int32_t)item;
         s_stateTold[s_stateToldCount][2] = value;
         s_stateTold[s_stateToldCount][3] = previous;
@@ -476,6 +476,13 @@ static void testState(void)
               s_stateTold[3][1] == GROUP_STATE_ALL_ON && s_stateTold[3][2] == 0 && s_stateTold[3][3] == 1,
           "Group_OnLightState tells group 5's any_on 0, then its all_on 0, each previous 1");
     CHECK(!Group_BriRange(&s_model, 5, &lowest, &highest), "nor a range");
+    s_model.groups.allAddress = 5;
+    s_stateToldCount = 0;
+    device->isUnreachable = 0;
+    Model_SyncDevice(&s_model, device);
+    Group_OnLightState(&s_groups, 3);
+    CHECK(s_stateToldCount == 2 && s_stateTold[0][0] == 0 && s_stateTold[1][0] == 0,
+          "the All group's state told as group 0, the id deCONZ v2's rules name it by");
 }
 
 /* the All group and a group deleted: neither learnt nor added again */
