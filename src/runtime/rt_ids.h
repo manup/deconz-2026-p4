@@ -26,7 +26,7 @@
 #define RT_ACTOR_SUPERVISOR     2
 #define RT_ACTOR_TIMER          3
 #define RT_ACTOR_STORE          4
-#define RT_ACTOR_MODEL          5
+#define RT_ACTOR_CORE           5
 #define RT_ACTOR_HTTP           6
 #define RT_ACTOR_STATS          7   /* the web app's stats, on the core queue */
 #define RT_ACTOR_REST           8   /* the REST API, on the core queue */

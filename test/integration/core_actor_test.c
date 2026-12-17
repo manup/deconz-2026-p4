@@ -83,7 +83,7 @@ static Test s_test;
 /* the scripted network last, as the real one starts after the model has loaded what it keeps */
 static const SupervisorComponent s_components[3] = {
     { "store", RT_ACTOR_STORE, 2000, 2000 },
-    { "model", RT_ACTOR_MODEL, 5000, 5000 },     /* its load through the store, slow on an SD card */
+    { "core", RT_ACTOR_CORE, 5000, 5000 },     /* its load through the store, slow on an SD card */
     { "net0", RT_ACTOR_NET0, 1000, 1000 }
 };
 
@@ -107,7 +107,7 @@ static void testSendToModel(struct am_message *msg)
 static void testConfirm(const NetDataRequest *request, NetConfirmStatus status)
 {
     NetDataConfirm confirm;
-    struct am_message *msg = Rt_NewMessage(RT_ACTOR_NET0, RT_ACTOR_MODEL, NET_M_DATA_CONFIRM);
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_NET0, RT_ACTOR_CORE, NET_M_DATA_CONFIRM);
 
     memset(&confirm, 0, sizeof(confirm));
     confirm.tag = request->tag;
@@ -169,7 +169,7 @@ static void testAnswer(const NetDataRequest *request)
         s_test.isPlugDone = 1;
     }
 
-    msg = Rt_NewMessage(RT_ACTOR_NET0, RT_ACTOR_MODEL, NET_M_DATA_INDICATION);
+    msg = Rt_NewMessage(RT_ACTOR_NET0, RT_ACTOR_CORE, NET_M_DATA_INDICATION);
 
     if (msg)
         NetMsg_PutDataIndication(msg, &answer);
@@ -196,13 +196,13 @@ static int testOnMessage(struct am_message *msg)
     }
 
     /* as a network whose stack refuses: joining stays as it was, and nothing is told */
-    if (msg->src == RT_ACTOR_MODEL && msg->id == NET_M_PERMIT_JOIN)
+    if (msg->src == RT_ACTOR_CORE && msg->id == NET_M_PERMIT_JOIN)
     {
         s_test.permitAsked++;
         return AM_CB_STATUS_OK;
     }
 
-    if (msg->src != RT_ACTOR_MODEL || msg->id != NET_M_DATA_REQUEST)
+    if (msg->src != RT_ACTOR_CORE || msg->id != NET_M_DATA_REQUEST)
         return AM_CB_STATUS_UNSUPPORTED;
 
     if (NetMsg_GetDataRequest(msg, &request) != DC_OK)
@@ -242,7 +242,7 @@ static void testOnDone(int hasFailed)
 static void testAnnounce(uint64_t ieee, uint16_t networkAddress)
 {
     NetJoined joined;
-    struct am_message *msg = Rt_NewMessage(RT_ACTOR_NET0, RT_ACTOR_MODEL, NET_M_JOINED);
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_NET0, RT_ACTOR_CORE, NET_M_JOINED);
 
     joined.ieee = ieee;
     joined.networkAddress = networkAddress;
@@ -321,7 +321,7 @@ static void testJoiner(am_msg_id id)
 static void testJoining(uint8_t seconds)
 {
     NetJoining joining;
-    struct am_message *msg = Rt_NewMessage(RT_ACTOR_NET0, RT_ACTOR_MODEL, NET_M_JOINING);
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_NET0, RT_ACTOR_CORE, NET_M_JOINING);
 
     joining.seconds = seconds;
 
@@ -335,7 +335,7 @@ static void testJoining(uint8_t seconds)
 static void testState(void)
 {
     NetInfo info;
-    struct am_message *msg = Rt_NewMessage(RT_ACTOR_NET0, RT_ACTOR_MODEL, NET_M_STATE);
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_NET0, RT_ACTOR_CORE, NET_M_STATE);
 
     memset(&info, 0, sizeof(info));
     info.state = NET_STATE_UP;

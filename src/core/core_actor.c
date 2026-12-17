@@ -40,7 +40,7 @@ static CoreActor s_coreActor;
 
 static DcStatus coreActorApsDataRequest(void *context, const NetDataRequest *request)
 {
-    struct am_message *msg = Rt_NewMessage(RT_ACTOR_MODEL, RT_ACTOR_NET0, NET_M_DATA_REQUEST);
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_CORE, RT_ACTOR_NET0, NET_M_DATA_REQUEST);
 
     (void)context;
 
@@ -60,7 +60,7 @@ static DcStatus coreActorApsDataRequest(void *context, const NetDataRequest *req
 
 static DcStatus coreActorPermitJoin(void *context, uint8_t seconds)
 {
-    struct am_message *msg = Rt_NewMessage(RT_ACTOR_MODEL, RT_ACTOR_NET0, NET_M_PERMIT_JOIN);
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_CORE, RT_ACTOR_NET0, NET_M_PERMIT_JOIN);
     NetPermitJoin permit;
 
     (void)context;
@@ -81,7 +81,7 @@ static DcStatus coreActorPermitJoin(void *context, uint8_t seconds)
 
 static DcStatus coreActorSendForgetLinkKey(uint64_t ieee)
 {
-    struct am_message *msg = Rt_NewMessage(RT_ACTOR_MODEL, RT_ACTOR_NET0, NET_M_FORGET);
+    struct am_message *msg = Rt_NewMessage(RT_ACTOR_CORE, RT_ACTOR_NET0, NET_M_FORGET);
     NetForget forget;
 
     if (!msg)
@@ -104,7 +104,7 @@ static void coreActorForgetLinkKey(void *context, uint64_t ieee)
 static DcStatus coreActorSubmit(void *context, uint16_t tag, StoreJob *job)
 {
     (void)context;
-    return Store_Submit(RT_ACTOR_MODEL, tag, job);
+    return Store_Submit(RT_ACTOR_CORE, tag, job);
 }
 
 static uint32_t coreActorRandom(void *context)
@@ -223,13 +223,13 @@ static void coreActorStarted(const CoreDbLoadReport *report)
 {
     s_coreActor.alarmPanelLogged = Alarm_Panel(&s_coreActor.core.alarm);
     CoreLog_DbLoaded(report);
-    Lifecycle_Report(RT_ACTOR_MODEL, s_coreActor.startTag, LIFECYCLE_STARTED);
+    Lifecycle_Report(RT_ACTOR_CORE, s_coreActor.startTag, LIFECYCLE_STARTED);
 }
 
 static void coreActorStopTimer(void)
 {
     if (s_coreActor.isArmed)
-        (void)Timer_Stop(RT_ACTOR_MODEL, s_coreActor.armedTimerId);
+        (void)Timer_Stop(RT_ACTOR_CORE, s_coreActor.armedTimerId);
 
     s_coreActor.isArmed = 0;
 }
@@ -255,7 +255,7 @@ static void coreActorArmTimer(void)
     coreActorStopTimer();
     s_coreActor.armedTimerId++;
     s_coreActor.armedAtMs = atMs;
-    s_coreActor.isArmed = Timer_Start(RT_ACTOR_MODEL, s_coreActor.armedTimerId, inMs) == DC_OK;
+    s_coreActor.isArmed = Timer_Start(RT_ACTOR_CORE, s_coreActor.armedTimerId, inMs) == DC_OK;
 }
 
 static void coreActorSaveNext(void)
@@ -282,7 +282,7 @@ static void coreActorReportStoppedWhenFlushed(void)
 
     s_coreActor.isStopping = 0;
     CoreLog_Stopped(&s_coreActor.core.model);
-    Lifecycle_Report(RT_ACTOR_MODEL, s_coreActor.stopTag, LIFECYCLE_STOPPED);
+    Lifecycle_Report(RT_ACTOR_CORE, s_coreActor.stopTag, LIFECYCLE_STOPPED);
 }
 
 static void coreActorOnJobDone(uint16_t tag, DcStatus status)
@@ -555,7 +555,7 @@ DcStatus CoreActor_Init(const CoreSetup *setup)
         DdfLoad_Watch(setup->ddfLoad, coreActorDdfTried, 0);
 
     coreActorReadClock();
-    AM_INIT_ACTOR(&s_coreActor.actor, RT_ACTOR_MODEL, coreActorOnMessage);
+    AM_INIT_ACTOR(&s_coreActor.actor, RT_ACTOR_CORE, coreActorOnMessage);
     return Rt_RegisterActor(&s_coreActor.actor, RT_QUEUE_CORE);
 }
 

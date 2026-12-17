@@ -123,7 +123,7 @@ static void coreLogPutResources(DcLogLine *line, const Devices *devices, const M
 
 static int coreLogLineDevice(DcLogLine *line, DcLogLevel level, const ModelDevice *device, const char *what)
 {
-    DcLog_LineBegin(line, level, DC_LOG_COMP_MODEL);
+    DcLog_LineBegin(line, level, DC_LOG_COMP_CORE);
     coreLogPutDevice(line, device);
     U_sstream_put_str(&line->ss, what);
     return 1;
@@ -169,7 +169,7 @@ static int coreLogLineVirtualItem(DcLogLine *line, const Model *model, const Mod
     if (!event->item || event->type == MODEL_EVENT_ITEM_SET)
         return 0;
 
-    DcLog_LineBegin(line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+    DcLog_LineBegin(line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_CORE);
     U_sstream_put_str(&line->ss, "virtual sensor ");
     U_sstream_put_ulonglong(&line->ss, event->virtualId);
     U_sstream_put_str(&line->ss, " ");
@@ -185,7 +185,7 @@ static int coreLogLineItem(DcLogLine *line, const Model *model, const ModelEvent
     if (event->type == MODEL_EVENT_ITEM_SET)
         level = DC_LOG_LEVEL_DEBUG;
 
-    DcLog_LineBegin(line, level, DC_LOG_COMP_MODEL);
+    DcLog_LineBegin(line, level, DC_LOG_COMP_CORE);
     coreLogPutDeviceItem(line, model->atoms, event->device, event->resource, event->item);
     coreLogPutItemValue(line, event->item);
 
@@ -215,7 +215,7 @@ static int coreLogLineUnreachable(DcLogLine *line, const ModelDevice *device)
 
 static int coreLogLineHidden(DcLogLine *line, const ModelEvent *event)
 {
-    DcLog_LineBegin(line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+    DcLog_LineBegin(line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_CORE);
     U_sstream_put_str(&line->ss, "sensor ");
     U_sstream_put_ulonglong(&line->ss, event->resource->restId);
     U_sstream_put_str(&line->ss, " of ");
@@ -226,7 +226,7 @@ static int coreLogLineHidden(DcLogLine *line, const ModelEvent *event)
 
 static int coreLogLineTableFull(DcLogLine *line, uint64_t ieee)
 {
-    DcLog_LineBegin(line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
+    DcLog_LineBegin(line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE);
     U_sstream_put_str(&line->ss, "no room for device ");
     coreLogPutIeee(line, ieee);
     return 1;
@@ -388,7 +388,7 @@ static int coreLogLineBindingsChecked(DcLogLine *line, const Devices *devices, c
 
 static int coreLogLineScriptError(DcLogLine *line, const Model *model, const DeviceEvent *event)
 {
-    DcLog_LineBegin(line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
+    DcLog_LineBegin(line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE);
     coreLogPutDeviceItem(line, model->atoms, event->device, event->resource, event->item);
     U_sstream_put_str(&line->ss, " script failed: ");
     U_sstream_put_str(&line->ss, Js_ErrorName(event->error->kind));
@@ -405,7 +405,7 @@ static int coreLogLineScriptError(DcLogLine *line, const Model *model, const Dev
 
 static int coreLogLineMoveRefused(DcLogLine *line, const Model *model, const DeviceEvent *event)
 {
-    DcLog_LineBegin(line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
+    DcLog_LineBegin(line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE);
     coreLogPutDeviceItem(line, model->atoms, event->device, event->resource, event->item);
     U_sstream_put_str(&line->ss, " not moved by its offset: past what it takes, left as it was");
     return 1;
@@ -508,7 +508,7 @@ int CoreLogLine_DdfTried(DcLogLine *line, const DdfLoad *load, uint32_t entry)
     if (coreLogIsCompiledWhole(loaded))
         return 0;
 
-    DcLog_LineBegin(line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
+    DcLog_LineBegin(line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE);
     U_sstream_put_str(&line->ss, "DDF ");
 
     if (DdfIndex_IsUser(load->index, entry))
@@ -573,7 +573,7 @@ void CoreLog_Coordinator(const Model *model)
 {
     DcLogLine line;
 
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_CORE);
     U_sstream_put_str(&line.ss, "coordinator ");
     coreLogPutIeee(&line, model->coordinator);
     U_sstream_put_str(&line.ss, " known: devices with resources are bound to it");
@@ -582,38 +582,38 @@ void CoreLog_Coordinator(const Model *model)
 
 void CoreLog_LoadRefused(void)
 {
-    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "the store refused the load job");
+    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE, "the store refused the load job");
 }
 
 void CoreLog_JobFailed(CoreDbSyncResult result)
 {
     if (result == CORE_DB_SYNC_DELETE_FAILED)
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a deleted device's or sensor's rows could not be deleted from zll.db");
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE, "a deleted device's or sensor's rows could not be deleted from zll.db");
 
     if (result == CORE_DB_SYNC_SAVE_FAILED)
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a row could not be written to zll.db");
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE, "a row could not be written to zll.db");
 }
 
 void CoreLog_SaveRefusedAtStop(void)
 {
-    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "the store refused a save job at the stop: rows not written");
+    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE, "the store refused a save job at the stop: rows not written");
 }
 
 void CoreLog_ForgetLinkKeyNotSent(void)
 {
-    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "network 0 not told to forget a deleted device's link key");
+    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE, "network 0 not told to forget a deleted device's link key");
 }
 
 void CoreLog_TimerRefused(void)
 {
-    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "no timer for the core's deadlines");
+    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE, "no timer for the core's deadlines");
 }
 
 void CoreLog_AlarmPanel(uint8_t panel)
 {
     DcLogLine line;
 
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_CORE);
     U_sstream_put_str(&line.ss, "alarm system 1 ");
     U_sstream_put_strn(&line.ss, Alarm_PanelName(panel).text, Alarm_PanelName(panel).length);
     DcLog_LineEnd(&line);
@@ -643,18 +643,18 @@ void CoreLog_AlarmRefused(AlarmRefusal refusal)
     const char *text = coreLogAlarmRefusalText(refusal);
 
     if (text)
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, text);
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE, text);
 }
 
 void CoreLog_KeypadArmRefused(uint8_t armNotification)
 {
     if (armNotification == ZCL_IAS_ACE_ARM_NOTIFICATION_NOT_READY_TO_ARM)
     {
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "a keypad's arm answered not ready: it is in no alarm system");
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE, "a keypad's arm answered not ready: it is in no alarm system");
         return;
     }
 
-    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "alarm system 1: a keypad's arm refused, its code not the system's");
+    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE, "alarm system 1: a keypad's arm refused, its code not the system's");
 }
 
 static void coreLogAlarmRestored(const CoreDbLoadReport *report)
@@ -663,14 +663,14 @@ static void coreLogAlarmRestored(const CoreDbLoadReport *report)
 
     if (report->alarmRowsNotRestored > 0)
     {
-        DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
+        DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE);
         U_sstream_put_str(&line.ss, "alarm system 1: rows not restored: ");
         U_sstream_put_ulonglong(&line.ss, report->alarmRowsNotRestored);
         DcLog_LineEnd(&line);
     }
 
     if (report->alarmStart == ALARM_START_NO_DB)
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL,
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE,
                    "alarm system 1: made as new, zll.db not loaded: its rows are not written");
 }
 
@@ -682,11 +682,11 @@ void CoreLog_DbLoaded(const CoreDbLoadReport *report)
 
     if (report->load != CORE_DB_LOAD_LOADED)
     {
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL, "zll.db not loaded: no kept device is known, no row is written");
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE, "zll.db not loaded: no kept device is known, no row is written");
         return;
     }
 
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_CORE);
     U_sstream_put_str(&line.ss, "kept: ");
     U_sstream_put_ulonglong(&line.ss, report->devices);
     U_sstream_put_str(&line.ss, " devices (");
@@ -719,7 +719,7 @@ static void coreLogCountGrew(const char *what, uint32_t count)
 {
     DcLogLine line;
 
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE);
     U_sstream_put_str(&line.ss, what);
     U_sstream_put_str(&line.ss, " (");
     U_sstream_put_ulonglong(&line.ss, count);
@@ -733,7 +733,7 @@ static void coreLogStringsRefused(const Model *model, uint32_t count)
     DcLogLine line;
 
     DcAtoms_Stats(model->atoms, &atoms);
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE);
     U_sstream_put_str(&line.ss, "a device's manufacturer or model the atom table refused: it matches no DDF (");
     U_sstream_put_ulonglong(&line.ss, count);
     U_sstream_put_str(&line.ss, " so far; atoms ");
@@ -748,7 +748,7 @@ static void coreLogGroupsOverlong(uint32_t count)
 {
     DcLogLine line;
 
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_MODEL);
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE);
     U_sstream_put_str(&line.ss, "a config/group longer than its ");
     U_sstream_put_ulonglong(&line.ss, MODEL_GROUP_TEXT_MAX);
     U_sstream_put_str(&line.ss, " octets, left as it is (");
@@ -791,7 +791,7 @@ void CoreLog_NodeDeleted(uint64_t ieee)
 {
     DcLogLine line;
 
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_CORE);
     U_sstream_put_str(&line.ss, "device ");
     coreLogPutIeee(&line, ieee);
     U_sstream_put_str(&line.ss, " deleted, known to the network alone: its link key forgotten");
@@ -802,7 +802,7 @@ void CoreLog_PermitJoin(uint8_t seconds)
 {
     DcLogLine line;
 
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_CORE);
 
     if (seconds == 0)
     {
@@ -822,14 +822,14 @@ void CoreLog_Stopped(const Model *model)
 {
     DcLogLine line;
 
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_CORE);
     U_sstream_put_str(&line.ss, "items kept: ");
     U_sstream_put_ulonglong(&line.ss, model->stats.itemsStored);
     U_sstream_put_str(&line.ss, " in the run, the last at the stop; restored at the start ");
     U_sstream_put_ulonglong(&line.ss, model->stats.itemsRestored);
     DcLog_LineEnd(&line);
 
-    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_CORE);
     U_sstream_put_str(&line.ss, "children's polls in this run: ");
     U_sstream_put_ulonglong(&line.ss, model->stats.polls);
     U_sstream_put_str(&line.ss, ", of children not known ");

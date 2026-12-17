@@ -43,7 +43,7 @@ typedef enum DcLogComponent
     DC_LOG_COMP_TIMER = 2,
     DC_LOG_COMP_NET = 3,
     DC_LOG_COMP_STORE = 4,
-    DC_LOG_COMP_MODEL = 5,
+    DC_LOG_COMP_CORE = 5,
     DC_LOG_COMP_HTTP = 6,
     DC_LOG_COMP_REST = 7,
     DC_LOG_COMP_ZCL_SERVER = 8,

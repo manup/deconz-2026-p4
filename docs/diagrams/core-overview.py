@@ -25,7 +25,7 @@ PATHS = ['src/core/core_actor.c', 'src/core/core.c', 'src/core/core_actor.h', 's
          'src/net/net_msg.h',
          'src/net/net_msg.h', 'src/store/store.h', 'src/runtime/timer.h', 'src/runtime/lifecycle.h',
          'src/rest/rest_actor.c', 'src/webapp/stats_actor.c']
-SYMBOLS = ['RT_QUEUE_CORE', 'RT_ACTOR_MODEL', 'RT_ACTOR_NET0', 'RT_ACTOR_STORE', 'RT_ACTOR_TIMER',
+SYMBOLS = ['RT_QUEUE_CORE', 'RT_ACTOR_CORE', 'RT_ACTOR_NET0', 'RT_ACTOR_STORE', 'RT_ACTOR_TIMER',
            'RT_ACTOR_REST', 'RT_ACTOR_STATS', 'CoreActor_Watch', 'Device_RequestCommands',
            'ZclServer_OnIndication', 'Group_OnIndication', 'Schedules_Turn', 'Rules_OnItem', 'Alarm_Turn', 'ApiWrite_Action', 'Device_SendAnswer', 'NET_M_FORGET']
 

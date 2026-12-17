@@ -157,10 +157,9 @@ three zcl_server held (TRADFRI's application version, Legrand's 0xF000, Busch-Ja
 ABORT) are `devices/quirks/`'s (`ddf-quirks.md`).
 
 **Left of the refactoring, 2026-11-29** (paused there for the release plan,
-`release-plan.md`): REST's reads given the state by a `CoreActor_ApiState()` of their
-own rather than through `CoreActor_ActionInputs()`, the writes' (`rest_actor.c`);
-`RT_ACTOR_MODEL` named for the core actor; `api_path`'s `ApiRoute_` prefix beside
-`ApiState_` and `ApiWrite_`; `RestGroups_Group`, which only a suite calls; the sims'
-raw 0x0104; `api_state` in the core's figure and `core.md`; `/devices`' writes through
-`api_write`, not straight into `CoreActor_*`. Both rules the owner had
-left open stay (2026-11-29, `coding-rules.md` §5 and §6).
+`release-plan.md`): `api_path`'s `ApiRoute_` prefix beside `ApiState_` and `ApiWrite_`;
+`RestGroups_Group`, which only a suite calls; the sims' raw 0x0104; `api_state` in the
+core's figure and `core.md`. Done 2026-12-17: REST reads the state through
+`CoreActor_State`, the core actor is `RT_ACTOR_CORE`, and `/devices`' writes go through
+`api_write`. Both rules the owner had left open stay (2026-11-29, `coding-rules.md` §5
+and §6).

@@ -25,8 +25,8 @@
 #define APP_STORE_DEADLINE_MS 5000
 #define APP_NET_START_DEADLINE_MS 15000     /* an RCP's bring-up and the load before it */
 #define APP_NET_STOP_DEADLINE_MS 5000       /* the last save and the RCP's reset */
-#define APP_MODEL_DEADLINE_MS 5000          /* its load of the kept devices, through the store */
-#define APP_MODEL_STOP_DEADLINE_MS 5000     /* its last save of every item changed, the store's own deadline */
+#define APP_CORE_DEADLINE_MS 5000          /* its load of the kept devices, through the store */
+#define APP_CORE_STOP_DEADLINE_MS 5000     /* its last save of every item changed, the store's own deadline */
 #define APP_HTTP_DEADLINE_MS 2000
 
 #define APP_SITE_WEBAPP 0               /* the http actor's sites, in the order it looks */
@@ -405,7 +405,7 @@ DcStatus AppSetup_FromArgs(const AppArgs *args, AppSetup *setup)
     appDdf(args, setup);
     appGraphics(args, setup);
     appComponent(setup, "store", RT_ACTOR_STORE, APP_STORE_DEADLINE_MS, APP_STORE_DEADLINE_MS);
-    appComponent(setup, "model", RT_ACTOR_MODEL, APP_MODEL_DEADLINE_MS, APP_MODEL_STOP_DEADLINE_MS);
+    appComponent(setup, "core", RT_ACTOR_CORE, APP_CORE_DEADLINE_MS, APP_CORE_STOP_DEADLINE_MS);
     appHttp(args, setup);
 
     /* the keys known before the API's port opens */
@@ -432,7 +432,7 @@ DcStatus AppSetup_FromArgs(const AppArgs *args, AppSetup *setup)
         appLogNumber("the RCP's link at baud ", args->baud);
     }
 
-    setup->net.client = RT_ACTOR_MODEL;
+    setup->net.client = RT_ACTOR_CORE;
     setup->net.hasStore = 1;
     setup->net.net.path = setup->device;
     setup->net.net.channel = 0;

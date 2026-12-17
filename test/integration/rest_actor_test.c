@@ -72,7 +72,7 @@ static char s_shipped[PL_PATH_MAX];
 /* the probe last: once it starts, every component before it has */
 static const SupervisorComponent s_components[5] = {
     {"store", RT_ACTOR_STORE, 2000, 2000},
-    {"model", RT_ACTOR_MODEL, 2000, 2000},
+    {"core", RT_ACTOR_CORE, 2000, 2000},
     {"rest", RT_ACTOR_REST, 2000, 2000},
     {"http", RT_ACTOR_HTTP, 2000, 2000},
     {"probe", TEST_PROBE, 2000, 2000},
