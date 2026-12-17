@@ -121,7 +121,7 @@ static int coreRunAction(void *context, DcStr address, DcStr method, DcStr body)
 {
     Core *core = (Core *)context;
 
-    return ApiWrite_Action(&core->ruleActionWrite, &core->apiWriteInputs, address, method, body);
+    return ApiWrite_Action(&core->actionWrite, &core->apiWriteInputs, address, method, body);
 }
 
 static int coreRuleItem(void *context, const RuleItemRef *ref, RuleItem *out)
@@ -177,7 +177,7 @@ static void coreAlarmChanged(void *context, uint8_t parts)
     core->sink.alarmChanged(core->sink.context, parts);
 }
 
-static void coreRulesOnLastUpdated(Core *core, uint16_t sensorId, DcStr name)
+static void coreRulesTouchLastUpdated(Core *core, uint16_t sensorId, DcStr name)
 {
     if (!DcStr_StartsWith(name, DC_STR("state/")))
         return;
@@ -213,16 +213,13 @@ static void coreRulesOnModelItem(Core *core, const ModelEvent *event)
     coreRulesOnItem(core, resource, id, name, event->item->number, event->previous);
 
     if (resource == RULE_RESOURCE_SENSOR)
-        coreRulesOnLastUpdated(core, id, name);
+        coreRulesTouchLastUpdated(core, id, name);
     else
         coreGroupsOnLightState(core, id, name);
 }
 
 static void coreAlarmOnModelItem(Core *core, const ModelEvent *event)
 {
-    if (!core->alarm.isStarted)
-        return;
-
     if (!event->device || !event->resource)
         return;
 
@@ -243,19 +240,19 @@ static void coreOnModelEvent(void *context, const ModelEvent *event)
     core->sink.modelEvent(core->sink.context, event);
 
     if (coreIsItemEvent(event) && core->isRestored)
+    {
         coreRulesOnModelItem(core, event);
-
-    if (coreIsItemEvent(event))
         coreAlarmOnModelItem(core, event);
+    }
 
     CoreDbSync_OnModelEvent(&core->dbSync, event);
 }
 
-static void coreUnhideSensors(Core *core, const ModelDevice *device)
+static void coreUnhideSensors(Core *core, uint64_t ieee)
 {
-    ModelDevice *mutableDevice = &core->model.devices[Model_IndexOf(&core->model, device)];
+    ModelDevice *device = Model_ByIeee(&core->model, ieee);
 
-    if (Model_UnhideSensors(&core->model, mutableDevice) > 0)
+    if (device && Model_UnhideSensors(&core->model, device) > 0)
         CoreDbSync_MarkDeviceRowDue(&core->dbSync, device);
 }
 
@@ -264,7 +261,7 @@ static void coreOnDeviceOfEvent(Core *core, const DeviceEvent *event)
     switch (event->type)
     {
     case DEVICE_EVENT_ANNOUNCED:
-        coreUnhideSensors(core, event->device);
+        coreUnhideSensors(core, event->device->ieee);
         break;
     case DEVICE_EVENT_INTERVIEWED:
     case DEVICE_EVENT_BINDINGS_CHECKED:
@@ -287,7 +284,7 @@ static void coreOnDeviceEvent(void *context, const DeviceEvent *event)
     core->sink.deviceEvent(core->sink.context, event);
 }
 
-void CoreEvents_Init(Core *core, DcAtoms *atoms)
+void CoreEvents_InitBehaviours(Core *core, DcAtoms *atoms)
 {
     ModelSink modelSink = { .event = coreOnModelEvent, .context = core };
     DeviceSink deviceSink = { .request = coreApsDataRequest, .event = coreOnDeviceEvent, .context = core };
@@ -302,20 +299,20 @@ void CoreEvents_Init(Core *core, DcAtoms *atoms)
                                  .context = core };
     GroupSink groupSink = { .send = coreSendAnswer,
                             .nextSequence = coreNextSequence,
-                            .lightChanged = coreLightGroupsChanged,
+                            .lightGroupsChanged = coreLightGroupsChanged,
                             .readBack = coreReadBack,
                             .stateChanged = coreGroupStateChanged,
                             .context = core };
     ScheduleSink scheduleSink = { .act = coreRunAction,
-                                  .offset = core->sink.utcOffset,
-                                  .offsetContext = core->sink.context,
+                                  .offset = coreUtcOffset,
+                                  .offsetContext = core,
                                   .random = coreRandom,
                                   .context = core };
     RuleSink ruleSink = { .item = coreRuleItem,
                           .idOf = coreRuleIdOf,
                           .act = coreRunAction,
-                          .offset = core->sink.utcOffset,
-                          .offsetContext = core->sink.context,
+                          .offset = coreUtcOffset,
+                          .offsetContext = core,
                           .context = core };
     AlarmSink alarmSink = { .hash = coreAlarmCodeHash,
                             .verify = coreAlarmCodeVerify,

@@ -614,7 +614,10 @@ void CoreDbSync_Flush(CoreDbSync *sync)
 
 int CoreDbSync_IsFlushed(const CoreDbSync *sync)
 {
-    return sync->isFlushing && !sync->isSaving;
+    if (!sync->isFlushing || sync->isSaving)
+        return 0;
+
+    return sync->load != CORE_DB_LOAD_LOADING;
 }
 
 static CoreDbSyncResult coreDbSyncNotItsJob(CoreDbSync *sync)

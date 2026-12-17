@@ -74,8 +74,8 @@ static int groupList(Groups *groups, ModelRestId *light, uint16_t address)
     light->groupCount++;
     light->isGroupsChanged = 1;
 
-    if (groups->sink.lightChanged)
-        groups->sink.lightChanged(groups->sink.context, light->id);
+    if (groups->sink.lightGroupsChanged)
+        groups->sink.lightGroupsChanged(groups->sink.context, light->id);
 
     return 1;
 }
@@ -93,8 +93,8 @@ static int groupUnlist(Groups *groups, ModelRestId *light, uint16_t address)
         Dc_memmove(&light->groups[i], &light->groups[i + 1], (light->groupCount - i) * sizeof(light->groups[0]));
         light->isGroupsChanged = 1;
 
-        if (groups->sink.lightChanged)
-            groups->sink.lightChanged(groups->sink.context, light->id);
+        if (groups->sink.lightGroupsChanged)
+            groups->sink.lightGroupsChanged(groups->sink.context, light->id);
 
         return 1;
     }

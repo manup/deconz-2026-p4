@@ -21,15 +21,25 @@
 #include "store.h"
 #include "timer.h"
 
+typedef enum CoreActorPhase
+{
+    CORE_ACTOR_IDLE = 0,
+    CORE_ACTOR_LOADING,
+    CORE_ACTOR_RUNNING,
+    CORE_ACTOR_STOPPING,
+    CORE_ACTOR_STOPPED
+} CoreActorPhase;
+
 typedef struct CoreActor
 {
     struct am_actor actor;
     Core core;
+    CoreActorPhase phase;
     uint32_t armedTimerId;
     int isArmed;
+    int isTimerRefused;
     uint32_t armedAtMs;
     uint16_t startTag;
-    int isStopping;
     uint16_t stopTag;
     uint8_t alarmPanelLogged;
     CoreLogCounts countsLogged;
@@ -223,6 +233,11 @@ static void coreActorStarted(const CoreDbLoadReport *report)
 {
     s_coreActor.alarmPanelLogged = Alarm_Panel(&s_coreActor.core.alarm);
     CoreLog_DbLoaded(report);
+
+    if (s_coreActor.phase != CORE_ACTOR_LOADING)
+        return;
+
+    s_coreActor.phase = CORE_ACTOR_RUNNING;
     Lifecycle_Report(RT_ACTOR_CORE, s_coreActor.startTag, LIFECYCLE_STARTED);
 }
 
@@ -239,6 +254,9 @@ static void coreActorArmTimer(void)
     uint32_t nowMs = s_coreActor.core.clock.monotonicMs;
     uint32_t inMs = 0;
     uint32_t atMs;
+
+    if (s_coreActor.isTimerRefused)
+        return;
 
     if (!Core_NextDeadline(&s_coreActor.core, &atMs))
     {
@@ -260,27 +278,40 @@ static void coreActorArmTimer(void)
 
 static void coreActorSaveNext(void)
 {
-    if (Core_SaveNext(&s_coreActor.core) != DC_OK && s_coreActor.isStopping)
+    if (Core_SaveNext(&s_coreActor.core) == DC_OK)
+        return;
+
+    if (s_coreActor.phase == CORE_ACTOR_STOPPING)
         CoreLog_SaveRefusedAtStop();
 }
 
 static void coreActorArmTimerAndSaveNext(void)
 {
-    if (!s_coreActor.isStopping)
+    switch (s_coreActor.phase)
+    {
+    case CORE_ACTOR_RUNNING:
         coreActorArmTimer();
-
-    coreActorSaveNext();
+        coreActorSaveNext();
+        break;
+    case CORE_ACTOR_STOPPING:
+        coreActorSaveNext();
+        break;
+    case CORE_ACTOR_IDLE:
+    case CORE_ACTOR_LOADING:
+    case CORE_ACTOR_STOPPED:
+        break;
+    }
 }
 
 static void coreActorReportStoppedWhenFlushed(void)
 {
-    if (!s_coreActor.isStopping)
+    if (s_coreActor.phase != CORE_ACTOR_STOPPING)
         return;
 
     if (!Core_IsFlushed(&s_coreActor.core))
         return;
 
-    s_coreActor.isStopping = 0;
+    s_coreActor.phase = CORE_ACTOR_STOPPED;
     CoreLog_Stopped(&s_coreActor.core.model);
     Lifecycle_Report(RT_ACTOR_CORE, s_coreActor.stopTag, LIFECYCLE_STOPPED);
 }
@@ -311,6 +342,7 @@ static void coreActorOnStart(uint16_t tag)
     CoreDbLoadReport report;
 
     s_coreActor.startTag = tag;
+    s_coreActor.phase = CORE_ACTOR_LOADING;
 
     if (Core_Load(&s_coreActor.core, &report) == DC_OK)
         return;
@@ -322,7 +354,7 @@ static void coreActorOnStart(uint16_t tag)
 static void coreActorOnStop(uint16_t tag)
 {
     coreActorStopTimer();
-    s_coreActor.isStopping = 1;
+    s_coreActor.phase = CORE_ACTOR_STOPPING;
     s_coreActor.stopTag = tag;
     Core_Flush(&s_coreActor.core);
 }
@@ -366,6 +398,7 @@ static int coreActorOnTimer(struct am_message *msg)
         return AM_CB_STATUS_OK;
 
     s_coreActor.isArmed = 0;
+    s_coreActor.isTimerRefused = 1;
     CoreLog_TimerRefused();
     return AM_CB_STATUS_OK;
 }
@@ -517,6 +550,10 @@ static int coreActorOnMessage(struct am_message *msg)
     int status;
 
     coreActorReadClock();
+
+    if (msg->src != RT_ACTOR_TIMER)
+        s_coreActor.isTimerRefused = 0;
+
     status = coreActorDecode(msg);
 
     if (status == AM_CB_STATUS_UNSUPPORTED)

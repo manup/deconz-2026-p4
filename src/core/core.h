@@ -80,7 +80,7 @@ typedef struct Core
     uint32_t searchRound;
     uint64_t searchStartWallMs;
     CoreDbSync dbSync;
-    ApiWrite ruleActionWrite;
+    ApiWrite actionWrite;
     ApiWriteSink writeSink;
     ApiWriteInputs apiWriteInputs;
     DeviceGroupMember groupMembers[MODEL_REST_ID_MAX];

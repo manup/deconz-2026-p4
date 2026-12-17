@@ -15,9 +15,7 @@
 
 int64_t Core_WallS(const Core *core);
 
-/* The model, the device layer, zcl_server, groups, schedules, rules and alarm system 1 made, each
-   with its sink into the core. */
-void CoreEvents_Init(Core *core, DcAtoms *atoms);
+void CoreEvents_InitBehaviours(Core *core, DcAtoms *atoms);
 
 void CoreWrite_Init(Core *core);
 

@@ -69,7 +69,7 @@ typedef struct GroupSink
     /* DC_OK when the request went to the network, on the device layer's budget */
     DcStatus (*send)(void *context, const ModelDevice *device, NetDataRequest *request);
     uint8_t (*nextSequence)(void *context);
-    void (*lightChanged)(void *context, uint16_t lightId);  /* its groups changed: its row to be written */
+    void (*lightGroupsChanged)(void *context, uint16_t lightId);  /* its groups changed: its row to be written */
     void (*readBack)(void *context, uint16_t lightId);      /* its state items read at its next visit */
     /* the item (state/any_on or state/all_on) of /groups/<groupId>, the All group 0, is now value;
        previous is the value told before, 0 the first time */

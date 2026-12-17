@@ -45,7 +45,8 @@ void Core_Init(Core *core, const CoreSink *sink, const CoreSetup *setup)
 
     Dc_memset(core, 0, sizeof(*core));
     core->sink = *sink;
-    CoreEvents_Init(core, setup->atoms);
+    CoreDbSync_Init(&core->dbSync, &dbCalls, &dbOwners);
+    CoreEvents_InitBehaviours(core, setup->atoms);
     CoreWrite_Init(core);
     coreSetZclServer(core, setup);
 
@@ -53,7 +54,6 @@ void Core_Init(Core *core, const CoreSink *sink, const CoreSetup *setup)
         Device_SetDdf(&core->devices, setup->ddfLoad, setup->ddfStatusMask);
 
     Device_SetCommands(&core->devices, setup->ddfGeneric);
-    CoreDbSync_Init(&core->dbSync, &dbCalls, &dbOwners);
 }
 
 void Core_SetClock(Core *core, const CoreClock *clock)
@@ -120,7 +120,6 @@ static void coreRestore(Core *core, CoreDbLoadReport *report)
 
     CoreDbSync_Restore(&core->dbSync, nowMs, Core_WallS(core), report);
     Alarm_Start(&core->alarm, report->alarmStart, nowMs);
-    report->alarmRowsNotRestored += core->alarm.stats.unreadable;
     core->isRestored = 1;
     CoreKeypad_ShowPanel(&core->devices, &core->alarm);
     CoreDaylight_Make(&core->model);

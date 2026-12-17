@@ -152,7 +152,7 @@ static void testInit(int isHeard, const char *groups)
 
     sink.send = testSend;
     sink.nextSequence = testSequence;
-    sink.lightChanged = testChanged;
+    sink.lightGroupsChanged = testChanged;
     sink.readBack = testReadBack;
     sink.stateChanged = testStateChanged;
     s_readBackCount = 0;

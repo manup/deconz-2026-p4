@@ -241,8 +241,11 @@ uint32_t Alarm_RestoreDb(AlarmSystem *alarm, const ModelDbAlarm *loaded)
     uint32_t i;
 
     for (i = 0; i < loaded->itemCount; i++)
-        (void)Alarm_RestoreItem(alarm, DcStr_Bounded(loaded->items[i].suffix, sizeof(loaded->items[i].suffix)),
-                                DcStr_Make(loaded->items[i].value, loaded->items[i].valueLength));
+    {
+        if (!Alarm_RestoreItem(alarm, DcStr_Bounded(loaded->items[i].suffix, sizeof(loaded->items[i].suffix)),
+                               DcStr_Make(loaded->items[i].value, loaded->items[i].valueLength)))
+            unrestored++;
+    }
 
     for (i = 0; i < loaded->deviceCount; i++)
     {
@@ -250,8 +253,8 @@ uint32_t Alarm_RestoreDb(AlarmSystem *alarm, const ModelDbAlarm *loaded)
 
         if (ModelUid_DeviceOf(uniqueId, &ieee) != DC_OK)
             unrestored++;
-        else
-            (void)Alarm_RestoreDevice(alarm, uniqueId, ieee, loaded->devices[i].flags);
+        else if (!Alarm_RestoreDevice(alarm, uniqueId, ieee, loaded->devices[i].flags))
+            unrestored++;
     }
 
     if (loaded->codeLength == 0)
