@@ -287,17 +287,26 @@ static void coreUnlock(void *context, uint32_t seconds)
 {
     Core *core = (Core *)context;
 
-    CoreGateway_Unlock(&core->gateway, seconds, core->clock.monotonicMs);
+    DcWindow_Open(&core->unlock, seconds, core->clock.monotonicMs);
+}
+
+static void coreSearchStarted(Core *core, int wasJoiningOpen)
+{
+    if (wasJoiningOpen && core->searchRound != 0)
+        return;
+
+    core->searchRound++;
+    core->searchStartWallMs = core->clock.wallMs;
 }
 
 static DcStatus coreSearch(void *context, uint8_t seconds)
 {
     Core *core = (Core *)context;
-    int wasOpen = CoreGateway_PermitLeft(&core->gateway, core->clock.monotonicMs) > 0;
+    int wasJoiningOpen = DcWindow_SecondsLeft(&core->joining, core->clock.monotonicMs) > 0;
     DcStatus status = corePermitJoin(core, seconds);
 
     if (status == DC_OK)
-        CoreGateway_Searched(&core->gateway, wasOpen, core->clock.wallMs);
+        coreSearchStarted(core, wasJoiningOpen);
 
     return status;
 }

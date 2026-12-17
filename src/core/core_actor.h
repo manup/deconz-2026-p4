@@ -27,8 +27,8 @@ const ApiWriteInputs *CoreActor_ApiWriteInputs(void);
 const CoreClock *CoreActor_Clock(void);
 const CoreDbSyncStats *CoreActor_DbSyncStats(void);
 
-/* The last search's round, 0 before any, and when it began (*startMs). */
-uint32_t CoreActor_SearchRound(uint64_t *startMs);
+/* The last search's round, 0 before any, and when it began (*startWallMs unless it is 0). */
+uint32_t CoreActor_SearchRound(uint64_t *startWallMs);
 int CoreActor_IsUnlocked(void);
 uint32_t CoreActor_JoiningSecondsLeft(void);
 

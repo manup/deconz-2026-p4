@@ -17,7 +17,7 @@
 #include "api_write.h"
 #include "core_daylight.h"
 #include "core_db_sync.h"
-#include "core_gateway.h"
+#include "dc_deadline.h"
 #include "device.h"
 #include "group.h"
 #include "rule.h"
@@ -75,7 +75,10 @@ typedef struct Core
     Schedules schedules;
     Rules rules;
     AlarmSystem alarm;
-    CoreGateway gateway;
+    DcWindow joining;
+    DcWindow unlock;
+    uint32_t searchRound;
+    uint64_t searchStartWallMs;
     CoreDbSync dbSync;
     ApiWrite ruleActionWrite;
     ApiWriteSink writeSink;

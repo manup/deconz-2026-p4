@@ -316,6 +316,29 @@ static void testDelete(void)
           "a device neither the model nor the network knows: DC_ERR_NOT_FOUND, nothing told");
 }
 
+static void testSearch(void)
+{
+    const ApiWriteSink *sink;
+    NetJoining joining = { 0 };
+
+    testInit();
+    sink = Core_ApiWriteInputs(&s_test.core)->sink;
+    joining.seconds = 60;
+    Core_OnJoining(&s_test.core, &joining);
+    CHECK(sink->search(sink->context, 60) == DC_OK && s_test.core.searchRound == 1 &&
+              s_test.core.searchStartWallMs == s_test.core.clock.wallMs,
+          "the first search a round of its own, though joining was open for another reason");
+    testClock(2000);
+    CHECK(sink->search(sink->context, 60) == DC_OK && s_test.core.searchRound == 1,
+          "a search asked again while joining is open: the same round, what it found kept");
+    joining.seconds = 0;
+    Core_OnJoining(&s_test.core, &joining);
+    testClock(3000);
+    CHECK(sink->search(sink->context, 60) == DC_OK && s_test.core.searchRound == 2 &&
+              s_test.core.searchStartWallMs == s_test.core.clock.wallMs,
+          "joining closed since: a new round");
+}
+
 static void testPin(void)
 {
     const ApiWriteSink *sink;
@@ -355,6 +378,7 @@ int main(void)
     testWriteThenSave();
     testPermitJoinWhileDown();
     testDelete();
+    testSearch();
     testPin();
     testAlarmRefused();
     return Harness_Finish("unit.core");

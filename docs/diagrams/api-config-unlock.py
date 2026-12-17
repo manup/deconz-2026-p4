@@ -15,9 +15,9 @@ from figure import MX, S2, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/rest/rest_actor.c', 'src/core/core_gateway.c', 'src/http/http_view.c',
+PATHS = ['src/rest/rest_actor.c', 'src/core/core_write.c', 'src/http/http_view.c',
          'src/api_write/api_write_config.c']
-SYMBOLS = ['restCreateUser', 'restIsLocalHost', 'HttpView_IsLocal', 'CoreActor_IsUnlocked', 'CoreGateway_Unlock',
+SYMBOLS = ['restCreateUser', 'restIsLocalHost', 'HttpView_IsLocal', 'CoreActor_IsUnlocked', 'DcWindow_Open',
            'REST_ERR_LINK_BUTTON', 'API_WRITE_UNLOCK_MAX', 'linkbutton']
 
 BW, BH = 280, 50

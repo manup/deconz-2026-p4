@@ -589,19 +589,22 @@ const CoreDbSyncStats *CoreActor_DbSyncStats(void)
     return &s_coreActor.core.dbSync.stats;
 }
 
-uint32_t CoreActor_SearchRound(uint64_t *startMs)
+uint32_t CoreActor_SearchRound(uint64_t *startWallMs)
 {
-    return CoreGateway_Round(&s_coreActor.core.gateway, startMs);
+    if (startWallMs)
+        *startWallMs = s_coreActor.core.searchStartWallMs;
+
+    return s_coreActor.core.searchRound;
 }
 
 int CoreActor_IsUnlocked(void)
 {
-    return CoreGateway_IsUnlocked(&s_coreActor.core.gateway, s_coreActor.core.clock.monotonicMs);
+    return DcWindow_SecondsLeft(&s_coreActor.core.unlock, s_coreActor.core.clock.monotonicMs) > 0;
 }
 
 uint32_t CoreActor_JoiningSecondsLeft(void)
 {
-    return CoreGateway_PermitLeft(&s_coreActor.core.gateway, s_coreActor.core.clock.monotonicMs);
+    return DcWindow_SecondsLeft(&s_coreActor.core.joining, s_coreActor.core.clock.monotonicMs);
 }
 
 void CoreActor_Watch(const CoreActorWatchers *watchers)

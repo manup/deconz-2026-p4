@@ -97,7 +97,7 @@ void Core_OnPolled(Core *core, const NetPolled *polled)
 
     Device_OnPolled(&core->devices, polled, nowMs);
 
-    if (CoreGateway_PermitLeft(&core->gateway, nowMs) > 0)
+    if (DcWindow_SecondsLeft(&core->joining, nowMs) > 0)
         ZclServer_Enroll(&core->zclServer, Model_ByAddress(&core->model, polled->networkAddress), nowMs);
 }
 
@@ -111,7 +111,7 @@ void Core_OnState(Core *core, const NetInfo *info)
 
 void Core_OnJoining(Core *core, const NetJoining *joining)
 {
-    CoreGateway_Permitted(&core->gateway, joining->seconds, core->clock.monotonicMs);
+    DcWindow_Open(&core->joining, joining->seconds, core->clock.monotonicMs);
 }
 
 static void coreRestore(Core *core, CoreDbLoadReport *report)

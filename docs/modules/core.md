@@ -38,7 +38,7 @@ The REST and stats actors share the core thread, so they call in directly, witho
 
 **core_daylight**: the gateway's Daylight sensor. The core makes it when deCONZ v2 left none and the coordinator is known, and every ten seconds sets its sunrise, sunset, daylight and dark from the sun's times at its configured place (`src/sun`). Where the sun does not set that day it is daylight all day; where it does not rise, none.
 
-**core_gateway**: PUT /config's unlock, which lets any host make an API key until it ends, and a sensor search's rounds, which GET /sensors/new tells.
+**windows**: joining as network 0 last told it, and PUT /config's unlock, which lets any host make an API key until it ends, are `DcWindow`s of the core; a sensor search's round, which GET /sensors/new tells, begins anew unless joining was open still.
 
 The core actor hands each APS request it sends, each confirm and each indication to its watchers; the REST API keeps a request until its confirm, for the web app's network map.
 
