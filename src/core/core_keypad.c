@@ -12,59 +12,59 @@
 #include "dc_mem.h"
 #include "zcl_spec.h"
 
-/* a bound on the names set as text: Alarm_PanelName's, Alarm_ArmResponseName's and the alarm
-   commands', the longest "already_disarmed" */
-#define CORE_KEYPAD_NAME_MAX 24
-
-static ModelValue coreKeypadText(const char *text)
+static ModelValue coreKeypadText(DcStr text)
 {
     ModelValue value;
 
     Dc_memset(&value, 0, sizeof(value));
     value.kind = MODEL_VALUE_STRING;
-    value.text = DcStr_Bounded(text, CORE_KEYPAD_NAME_MAX);
+    value.text = text;
     return value;
+}
+
+static void coreKeypadShowPanelOn(Devices *devices, const AlarmDevice *keypad, const ModelValue *panel,
+                                  const ModelValue *seconds)
+{
+    const Model *model = devices->model;
+    ModelRestObject object;
+    uint16_t id = Model_RestIdOf(model, MODEL_REST_KIND_SENSORS, DcStr_Make(keypad->uniqueId, keypad->uniqueIdLength));
+
+    if (id == 0)
+        return;
+
+    if (!Model_SensorOf(model, id, &object) || !object.device)
+        return;
+
+    (void)Device_SetItemNamed(devices, object.device->ieee, object.resource, "state/panel", panel);
+    (void)Device_SetItemNamed(devices, object.device->ieee, object.resource, "state/seconds_remaining", seconds);
 }
 
 void CoreKeypad_ShowPanel(Devices *devices, const AlarmSystem *alarm)
 {
-    const Model *model = devices->model;
-    const AlarmDevice *keypad;
-    ModelRestObject object;
     ModelValue panel = coreKeypadText(Alarm_PanelName(Alarm_Panel(alarm)));
+    const AlarmDevice *keypad;
     ModelValue seconds;
-    uint16_t id;
-    uint32_t i;
+    uint32_t at = 0;
 
     Dc_memset(&seconds, 0, sizeof(seconds));
     seconds.kind = MODEL_VALUE_NUMBER;
     seconds.number = Alarm_SecondsShown(alarm);
+    keypad = Alarm_NextKeypad(alarm, &at);
 
-    for (i = 0; i < ALARM_DEVICES_MAX; i++)
+    while (keypad)
     {
-        keypad = &alarm->devices[i];
-
-        if (keypad->ieee == 0 || keypad->isDeleted || (keypad->flags & ALARM_FLAG_KEYPAD) == 0)
-            continue;
-
-        id = Model_RestIdOf(model, MODEL_REST_KIND_SENSORS, DcStr_Make(keypad->uniqueId, keypad->uniqueIdLength));
-
-        if (id == 0 || !Model_SensorOf(model, id, &object) || !object.device)
-            continue;
-
-        (void)Device_SetItemNamed(devices, object.device->ieee, object.resource, "state/panel", &panel);
-        (void)Device_SetItemNamed(devices, object.device->ieee, object.resource, "state/seconds_remaining", &seconds);
+        coreKeypadShowPanelOn(devices, keypad, &panel, &seconds);
+        keypad = Alarm_NextKeypad(alarm, &at);
     }
 }
 
-/* text set as state/action of each of the device's sensors on endpoint */
-static void coreKeypadAction(Devices *devices, const ModelDevice *device, uint8_t endpoint, const char *text)
+static void coreKeypadSetAction(Devices *devices, const ModelDevice *device, uint8_t endpoint, DcStr action)
 {
     const ModelResource *resource;
-    ModelValue value = coreKeypadText(text);
+    ModelValue value = coreKeypadText(action);
     uint32_t i;
 
-    for (i = 0; i < device->resourceCount && device->firstResource + i < MODEL_RESOURCE_MAX; i++)
+    for (i = 0; i < device->resourceCount; i++)
     {
         resource = &devices->model->resources[device->firstResource + i];
 
@@ -73,32 +73,49 @@ static void coreKeypadAction(Devices *devices, const ModelDevice *device, uint8_
     }
 }
 
-uint8_t CoreKeypad_Arm(Devices *devices, AlarmSystem *alarm, const ModelDevice *device, uint8_t endpoint,
-                       uint8_t mode, DcStr code, int isWhole, uint32_t nowMs)
+static uint8_t coreKeypadArmNotification(AlarmSystem *alarm, const ModelDevice *device, uint8_t aceArmMode, DcStr code,
+                                         int isCodeWhole, uint32_t nowMs)
 {
-    uint8_t answer = ZCL_IAS_ACE_ARM_NOTIFICATION_INVALID_ARM_DISARM_CODE;
+    AlarmMode mode;
 
-    if (isWhole)
-        answer = Alarm_KeypadArm(alarm, device->ieee, (AlarmMode)mode, code, nowMs);
+    if (!isCodeWhole)
+        return ZCL_IAS_ACE_ARM_NOTIFICATION_INVALID_ARM_DISARM_CODE;
 
-    coreKeypadAction(devices, device, endpoint, Alarm_ArmResponseName(answer));
-    return answer;
+    if (!Alarm_ModeOfAceArmMode(aceArmMode, &mode))
+        return ZCL_IAS_ACE_ARM_NOTIFICATION_NOT_READY_TO_ARM;
+
+    return Alarm_KeypadArm(alarm, device->ieee, mode, code, nowMs);
+}
+
+uint8_t CoreKeypad_Arm(Devices *devices, AlarmSystem *alarm, const ModelDevice *device, uint8_t endpoint,
+                       uint8_t aceArmMode, DcStr code, int isCodeWhole, uint32_t nowMs)
+{
+    uint8_t notification = coreKeypadArmNotification(alarm, device, aceArmMode, code, isCodeWhole, nowMs);
+
+    coreKeypadSetAction(devices, device, endpoint, Alarm_ArmResponseName(notification));
+    return notification;
 }
 
 void CoreKeypad_Trigger(Devices *devices, AlarmSystem *alarm, const ModelDevice *device, uint8_t endpoint,
-                      uint8_t command, uint32_t nowMs)
+                        uint8_t command, uint32_t nowMs)
 {
-    const char *name;
+    DcStr action;
 
-    if (command == ZCL_CMD_IAS_ACE_EMERGENCY)
-        name = "emergency";
-    else if (command == ZCL_CMD_IAS_ACE_FIRE)
-        name = "fire";
-    else if (command == ZCL_CMD_IAS_ACE_PANIC)
-        name = "panic";
-    else
+    switch (command)
+    {
+    case ZCL_CMD_IAS_ACE_EMERGENCY:
+        action = DC_STR("emergency");
+        break;
+    case ZCL_CMD_IAS_ACE_FIRE:
+        action = DC_STR("fire");
+        break;
+    case ZCL_CMD_IAS_ACE_PANIC:
+        action = DC_STR("panic");
+        break;
+    default:
         return;
+    }
 
-    coreKeypadAction(devices, device, endpoint, name);
+    coreKeypadSetAction(devices, device, endpoint, action);
     Alarm_Trigger(alarm, device->ieee, nowMs);
 }

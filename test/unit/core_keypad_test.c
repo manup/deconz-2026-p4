@@ -142,9 +142,20 @@ static const ModelDevice *testInit(void)
     return keypad;
 }
 
+static ModelValue testTextValue(const char *text)
+{
+    ModelValue value;
+
+    Dc_memset(&value, 0, sizeof(value));
+    value.kind = MODEL_VALUE_STRING;
+    value.text = DcStr_Bounded(text, 16);
+    return value;
+}
+
 int main(void)
 {
     const ModelDevice *keypad = testInit();
+    ModelValue marker;
     uint8_t answer;
 
     if (!keypad)
@@ -153,15 +164,15 @@ int main(void)
     CoreKeypad_ShowPanel(&s_devices, &s_alarm);
     CHECK(Dc_streq(testText("state/panel"), "disarmed") && Dc_streq(testText("state/seconds_remaining"), "0"),
           "CoreKeypad_ShowPanel sets state/panel \"disarmed\" and state/seconds_remaining 0");
-    CHECK(CoreKeypad_Arm(&s_devices, &s_alarm, keypad, 0x01, ALARM_MODE_ARMED_AWAY, DC_STR("12"), 0, 2000) ==
+    CHECK(CoreKeypad_Arm(&s_devices, &s_alarm, keypad, 0x01, ZCL_IAS_ACE_ARM_MODE_ARM_ALL_ZONES, DC_STR("12"), 0, 2000) ==
               ZCL_IAS_ACE_ARM_NOTIFICATION_INVALID_ARM_DISARM_CODE,
           "an Arm whose code arrived cut is answered as an invalid code");
-    CHECK(Dc_streq(testText("state/action"),
-                   Alarm_ArmResponseName(ZCL_IAS_ACE_ARM_NOTIFICATION_INVALID_ARM_DISARM_CODE)),
+    CHECK(DcStr_EqualText(Alarm_ArmResponseName(ZCL_IAS_ACE_ARM_NOTIFICATION_INVALID_ARM_DISARM_CODE),
+                          testText("state/action")),
           "and that answer's name set as state/action");
-    answer = CoreKeypad_Arm(&s_devices, &s_alarm, keypad, 0x01, ALARM_MODE_ARMED_AWAY, DC_STR("1234"), 1, 2000);
+    answer = CoreKeypad_Arm(&s_devices, &s_alarm, keypad, 0x01, ZCL_IAS_ACE_ARM_MODE_ARM_ALL_ZONES, DC_STR("1234"), 1, 2000);
     CHECK(answer != ZCL_IAS_ACE_ARM_NOTIFICATION_INVALID_ARM_DISARM_CODE &&
-              Dc_streq(testText("state/action"), Alarm_ArmResponseName(answer)),
+              DcStr_EqualText(Alarm_ArmResponseName(answer), testText("state/action")),
           "an Arm with the system's code goes to Alarm_KeypadArm; its answer's name set as state/action");
     CoreKeypad_ShowPanel(&s_devices, &s_alarm);
     CHECK(!Dc_streq(testText("state/panel"), "disarmed"), "CoreKeypad_ShowPanel then shows the armed panel status");
@@ -175,5 +186,16 @@ int main(void)
     CHECK(Dc_streq(testText("state/action"), "fire"), "Bypass, none of the three: state/action unchanged");
     CoreKeypad_Trigger(&s_devices, &s_alarm, keypad, 0x02, ZCL_CMD_IAS_ACE_PANIC, 3000);
     CHECK(Dc_streq(testText("state/action"), "fire"), "Panic from an endpoint with no sensor: state/action unchanged");
+    CHECK(CoreKeypad_Arm(&s_devices, &s_alarm, keypad, 0x01, ZCL_IAS_ACE_ARM_MODE_MAX + 1, DC_STR("1234"), 1, 4000) ==
+              ZCL_IAS_ACE_ARM_NOTIFICATION_NOT_READY_TO_ARM,
+          "an arm mode the Cluster Library does not name: not ready");
+    CHECK(Alarm_RemoveDevice(&s_alarm, TEST_KEYPAD) &&
+              CoreKeypad_Arm(&s_devices, &s_alarm, keypad, 0x01, ZCL_IAS_ACE_ARM_MODE_DISARM, DC_STR("1234"), 1, 4000) ==
+                  ZCL_IAS_ACE_ARM_NOTIFICATION_NOT_READY_TO_ARM,
+          "a keypad no longer in the alarm system: not ready");
+    marker = testTextValue("removed");
+    (void)Device_SetItemNamed(&s_devices, TEST_KEYPAD, 0, "state/panel", &marker);
+    CoreKeypad_ShowPanel(&s_devices, &s_alarm);
+    CHECK(Dc_streq(testText("state/panel"), "removed"), "a removed keypad's state/panel no longer set");
     return Harness_Finish("unit.core_keypad");
 }

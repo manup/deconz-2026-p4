@@ -31,6 +31,8 @@ typedef struct DcStr
 
 /* A view of a string literal. */
 #define DC_STR(literal) DcStr_Make((literal), (uint32_t)(sizeof(literal) - 1))
+/* The same in a static initializer. */
+#define DC_STR_INIT(literal) { (literal), (uint32_t)(sizeof(literal) - 1) }
 
 /* The size of a DcText field for text of up to maxLength octets: its prefix of one to
    three octets (to 2^21 - 1), the text, the terminator. */

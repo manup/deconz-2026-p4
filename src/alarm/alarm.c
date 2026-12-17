@@ -33,9 +33,12 @@ static const char *const s_delayNames[ALARM_DELAY_COUNT] = {
 static const char *const s_modeNames[ALARM_MODE_COUNT] = { "disarmed", "armed_stay", "armed_night", "armed_away" };
 
 /* IAS ACE's panel statuses by their value, as state/armstate writes them */
-static const char *const s_panelNames[] = { "disarmed", "armed_stay", "armed_night", "armed_away", "exit_delay",
-                                            "entry_delay", "not_ready", "in_alarm", "arming_stay", "arming_night",
-                                            "arming_away" };
+static const DcStr s_panelNames[] = { DC_STR_INIT("disarmed"),     DC_STR_INIT("armed_stay"),
+                                      DC_STR_INIT("armed_night"),  DC_STR_INIT("armed_away"),
+                                      DC_STR_INIT("exit_delay"),   DC_STR_INIT("entry_delay"),
+                                      DC_STR_INIT("not_ready"),    DC_STR_INIT("in_alarm"),
+                                      DC_STR_INIT("arming_stay"),  DC_STR_INIT("arming_night"),
+                                      DC_STR_INIT("arming_away") };
 
 /* each mode's delays, by AlarmMode */
 static const uint8_t s_exitDelay[ALARM_MODE_COUNT] = { ALARM_DELAY_DISARMED_EXIT, ALARM_DELAY_ARMED_STAY_EXIT,
@@ -309,7 +312,7 @@ uint8_t Alarm_Panel(const AlarmSystem *alarm)
     }
 }
 
-const char *Alarm_PanelName(uint8_t panel)
+DcStr Alarm_PanelName(uint8_t panel)
 {
     if (panel < sizeof(s_panelNames) / sizeof(s_panelNames[0]))
         return s_panelNames[panel];
@@ -430,6 +433,45 @@ AlarmRefusal Alarm_Arm(AlarmSystem *alarm, AlarmMode mode, DcStr code, uint32_t 
     return ALARM_REFUSED_NONE;
 }
 
+int Alarm_ModeOfAceArmMode(uint8_t aceArmMode, AlarmMode *mode)
+{
+    switch (aceArmMode)
+    {
+    case ZCL_IAS_ACE_ARM_MODE_DISARM:
+        *mode = ALARM_MODE_DISARMED;
+        return 1;
+    case ZCL_IAS_ACE_ARM_MODE_ARM_DAY_HOME_ZONES_ONLY:
+        *mode = ALARM_MODE_ARMED_STAY;
+        return 1;
+    case ZCL_IAS_ACE_ARM_MODE_ARM_NIGHT_SLEEP_ZONES_ONLY:
+        *mode = ALARM_MODE_ARMED_NIGHT;
+        return 1;
+    case ZCL_IAS_ACE_ARM_MODE_ARM_ALL_ZONES:
+        *mode = ALARM_MODE_ARMED_AWAY;
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+static uint8_t alarmArmNotificationOf(AlarmMode mode)
+{
+    switch (mode)
+    {
+    case ALARM_MODE_ARMED_STAY:
+        return ZCL_IAS_ACE_ARM_NOTIFICATION_ONLY_DAY_HOME_ZONES_ARMED;
+    case ALARM_MODE_ARMED_NIGHT:
+        return ZCL_IAS_ACE_ARM_NOTIFICATION_ONLY_NIGHT_SLEEP_ZONES_ARMED;
+    case ALARM_MODE_ARMED_AWAY:
+        return ZCL_IAS_ACE_ARM_NOTIFICATION_ALL_ZONES_ARMED;
+    case ALARM_MODE_DISARMED:
+    case ALARM_MODE_COUNT:
+        break;
+    }
+
+    return ZCL_IAS_ACE_ARM_NOTIFICATION_ALL_ZONES_DISARMED;
+}
+
 uint8_t Alarm_KeypadArm(AlarmSystem *alarm, uint64_t ieee, AlarmMode mode, DcStr code, uint32_t nowMs)
 {
     if (!alarmDeviceOf(alarm, ieee))
@@ -444,9 +486,8 @@ uint8_t Alarm_KeypadArm(AlarmSystem *alarm, uint64_t ieee, AlarmMode mode, DcStr
     if (mode == ALARM_MODE_DISARMED && alarm->mode == ALARM_MODE_DISARMED)
         return ZCL_IAS_ACE_ARM_NOTIFICATION_ALREADY_DISARMED;
 
-    /* its notification the mode's own value */
     alarmSetMode(alarm, mode, nowMs);
-    return (uint8_t)mode;
+    return alarmArmNotificationOf(mode);
 }
 
 int Alarm_KeypadPanel(const AlarmSystem *alarm, uint64_t ieee, uint8_t *status, uint8_t *seconds)
@@ -459,15 +500,17 @@ int Alarm_KeypadPanel(const AlarmSystem *alarm, uint64_t ieee, uint8_t *status, 
     return 1;
 }
 
-const char *Alarm_ArmResponseName(uint8_t notification)
+DcStr Alarm_ArmResponseName(uint8_t notification)
 {
-    static const char *const names[] = { "disarmed", "armed_stay", "armed_night", "armed_away", "invalid_code",
-                                         "not_ready", "already_disarmed" };
+    static const DcStr names[] = { DC_STR_INIT("disarmed"),     DC_STR_INIT("armed_stay"),
+                                   DC_STR_INIT("armed_night"),  DC_STR_INIT("armed_away"),
+                                   DC_STR_INIT("invalid_code"), DC_STR_INIT("not_ready"),
+                                   DC_STR_INIT("already_disarmed") };
 
     if (notification < sizeof(names) / sizeof(names[0]))
         return names[notification];
 
-    return "not_ready";
+    return DC_STR("not_ready");
 }
 
 AlarmRefusal Alarm_PutDevice(AlarmSystem *alarm, DcStr uniqueId, uint64_t ieee, uint32_t flags)
@@ -777,4 +820,28 @@ void Alarm_ToDbRow(const AlarmRow *row, ModelDbAlarmRow *out)
     out->value = row->value;
     out->uniqueId = row->uniqueId;
     out->flags = row->flags;
+}
+
+static int alarmIsKeypad(const AlarmDevice *device)
+{
+    if (device->ieee == 0 || device->isDeleted)
+        return 0;
+
+    return (device->flags & ALARM_FLAG_KEYPAD) != 0;
+}
+
+const AlarmDevice *Alarm_NextKeypad(const AlarmSystem *alarm, uint32_t *at)
+{
+    const AlarmDevice *device;
+
+    while (*at < ALARM_DEVICES_MAX)
+    {
+        device = &alarm->devices[*at];
+        *at += 1;
+
+        if (alarmIsKeypad(device))
+            return device;
+    }
+
+    return 0;
 }

@@ -38,7 +38,7 @@ static void restAlarmState(const AlarmSystem *alarm, uint8_t seconds, JsonWrite 
 {
     JsonWrite_ObjectBegin(out);
     JsonWrite_Key(out, DC_STR("armstate"));
-    JsonWrite_String(out, DcStr_Bounded(Alarm_PanelName(Alarm_Panel(alarm)), 16));
+    JsonWrite_String(out, Alarm_PanelName(Alarm_Panel(alarm)));
     JsonWrite_Key(out, DC_STR("seconds_remaining"));
     JsonWrite_UInt(out, seconds);
     JsonWrite_ObjectEnd(out);

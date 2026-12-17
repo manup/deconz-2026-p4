@@ -142,12 +142,12 @@ static int coreIsKeypadArmRefused(uint8_t armNotification)
     return armNotification == ZCL_IAS_ACE_ARM_NOTIFICATION_NOT_READY_TO_ARM;
 }
 
-static uint8_t coreAceArm(void *context, const ModelDevice *device, uint8_t endpoint, uint8_t mode, DcStr code,
-                          int isWhole)
+static uint8_t coreAceArm(void *context, const ModelDevice *device, uint8_t endpoint, uint8_t aceArmMode, DcStr code,
+                          int isCodeWhole)
 {
     Core *core = (Core *)context;
-    uint8_t armNotification = CoreKeypad_Arm(&core->devices, &core->alarm, device, endpoint, mode, code, isWhole,
-                                             core->clock.monotonicMs);
+    uint8_t armNotification = CoreKeypad_Arm(&core->devices, &core->alarm, device, endpoint, aceArmMode, code,
+                                             isCodeWhole, core->clock.monotonicMs);
 
     if (coreIsKeypadArmRefused(armNotification))
         core->sink.keypadArmRefused(core->sink.context, armNotification);

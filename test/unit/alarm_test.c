@@ -97,7 +97,7 @@ static void testDefaults(void)
     CHECK(!Alarm_NextRow(&s_alarm, &row), "nothing due before the start");
 
     Alarm_Start(&s_alarm, ALARM_START_NEW, TEST_START);
-    CHECK(Alarm_Panel(&s_alarm) == ZCL_IAS_ACE_PANEL_STATUS_DISARMED && strcmp(Alarm_PanelName(Alarm_Panel(&s_alarm)), "disarmed") == 0,
+    CHECK(Alarm_Panel(&s_alarm) == ZCL_IAS_ACE_PANEL_STATUS_DISARMED && DcStr_EqualText(Alarm_PanelName(Alarm_Panel(&s_alarm)), "disarmed"),
           "a new system disarmed, not not_ready");
     CHECK(DcStr_EqualText(Alarm_Name(&s_alarm), "default"), "named default");
     CHECK(Alarm_NextRow(&s_alarm, &row) && row.kind == MODEL_DB_ALARM_SYSTEM, "its alarm_systems row first");
@@ -334,8 +334,9 @@ static void testKeypad(void)
           "its code: armed night, the notification the mode's value");
     CHECK(Alarm_KeypadPanel(&s_alarm, TEST_IEEE, &status, &seconds) && status == TEST_EXIT && seconds == 120,
           "its panel: the exit delay, its seconds");
-    CHECK(strcmp(Alarm_ArmResponseName(ZCL_IAS_ACE_ARM_NOTIFICATION_ALREADY_DISARMED), "already_disarmed") == 0 &&
-              strcmp(Alarm_ArmResponseName(ALARM_MODE_ARMED_NIGHT), "armed_night") == 0,
+    CHECK(DcStr_EqualText(Alarm_ArmResponseName(ZCL_IAS_ACE_ARM_NOTIFICATION_ALREADY_DISARMED), "already_disarmed") &&
+              DcStr_EqualText(Alarm_ArmResponseName(ZCL_IAS_ACE_ARM_NOTIFICATION_ONLY_NIGHT_SLEEP_ZONES_ARMED),
+                              "armed_night"),
           "the answers' names, as state/action takes them");
 }
 

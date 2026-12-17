@@ -189,7 +189,7 @@ void Alarm_Start(AlarmSystem *alarm, AlarmStart start, uint32_t nowMs);
 /* IAS ACE's panel status of the system, deCONZ v2's state/armstate. */
 uint8_t Alarm_Panel(const AlarmSystem *alarm);
 /* The panel status's name, as state/armstate writes it. */
-const char *Alarm_PanelName(uint8_t panel);
+DcStr Alarm_PanelName(uint8_t panel);
 /* The mode's name, as config/armmode writes it. */
 const char *Alarm_ModeName(AlarmMode mode);
 /* seconds_remaining as the object writes it: in the delays, else 0. */
@@ -218,11 +218,16 @@ AlarmRefusal Alarm_PutDevice(AlarmSystem *alarm, DcStr uniqueId, uint64_t ieee, 
 int Alarm_RemoveDevice(AlarmSystem *alarm, uint64_t ieee);
 /* The device of ieee; 0 for none. */
 const AlarmDevice *Alarm_Device(const AlarmSystem *alarm, uint64_t ieee);
+/* The next device from *at flagged ALARM_FLAG_KEYPAD and not deleted, *at past it; 0 when none is left. */
+const AlarmDevice *Alarm_NextKeypad(const AlarmSystem *alarm, uint32_t *at);
 /* The device's arm mask, "A", "S", "N" in that order, "none" for none. */
 const char *Alarm_ArmMask(uint32_t flags, char out[4]);
 
 /* A trigger of the device of ieee: armed in a mode its arm mask holds, the entry delay begun. */
 void Alarm_Trigger(AlarmSystem *alarm, uint64_t ieee, uint32_t nowMs);
+
+/* The mode of an IAS ACE Arm's arm mode; 0 for one the Cluster Library does not name. */
+int Alarm_ModeOfAceArmMode(uint8_t aceArmMode, AlarmMode *mode);
 
 /* A keypad's Arm of mode with code: its Arm Response's notification, the mode set, invalid
    code, already disarmed, or not ready from a device not added. */
@@ -230,7 +235,7 @@ uint8_t Alarm_KeypadArm(AlarmSystem *alarm, uint64_t ieee, AlarmMode mode, DcStr
 /* A keypad's Get Panel Status: 1 and its status and seconds left, or 0 for a device not added. */
 int Alarm_KeypadPanel(const AlarmSystem *alarm, uint64_t ieee, uint8_t *status, uint8_t *seconds);
 /* The name of an Arm Response's notification, as a keypad's state/action is set to it. */
-const char *Alarm_ArmResponseName(uint8_t notification);
+DcStr Alarm_ArmResponseName(uint8_t notification);
 
 /* An item of the device of ieee set to value, isChanged when it changed: a trigger when it is
    one, a sensor's state/presence, state/open or state/vibration set true, any

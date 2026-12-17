@@ -615,7 +615,7 @@ void CoreLog_AlarmPanel(uint8_t panel)
 
     DcLog_LineBegin(&line, DC_LOG_LEVEL_INFO, DC_LOG_COMP_MODEL);
     U_sstream_put_str(&line.ss, "alarm system 1 ");
-    U_sstream_put_str(&line.ss, Alarm_PanelName(panel));
+    U_sstream_put_strn(&line.ss, Alarm_PanelName(panel).text, Alarm_PanelName(panel).length);
     DcLog_LineEnd(&line);
 }
 
