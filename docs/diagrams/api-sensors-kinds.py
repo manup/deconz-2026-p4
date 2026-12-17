@@ -17,7 +17,7 @@ W = 1072
 
 PATHS = ['src/core/core_daylight.c', 'src/core/core_daylight.h', 'src/model/model_virtual.h',
          'src/api_write/api_write_sensor.c']
-SYMBOLS = ['CORE_DAYLIGHT_EVERY_MS', 'CoreDaylight_Turn', 'ApiWriteSensor_Create', 'ApiWriteSensor_State',
+SYMBOLS = ['CORE_DAYLIGHT_TURN_INTERVAL_MS', 'CoreDaylight_Turn', 'ApiWriteSensor_Create', 'ApiWriteSensor_State',
            'buttonevent']
 
 # (who makes it, how), (the sensor, its uniqueid), (who sets its state, how)

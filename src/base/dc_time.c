@@ -144,6 +144,13 @@ static int64_t dcTimeDays(uint32_t year, uint32_t month, uint32_t day)
     return (int64_t)era * 146097 + (int64_t)dayOfEra - 719468;
 }
 
+void DcTime_UtcTextZ(uint64_t epochMs, char *out)
+{
+    DcTime_UtcText(epochMs, out);
+    out[DC_TIME_TEXT_LENGTH] = 'Z';
+    out[DC_TIME_TEXT_Z_LENGTH] = '\0';
+}
+
 DcStatus DcTime_Parse(const char *text, uint32_t length, int64_t *epochMs, int *hasZone)
 {
     uint32_t at = 0;

@@ -9,7 +9,6 @@
  */
 
 #include "core_inner.h"
-#include "core_daylight.h"
 #include "core_keypad.h"
 #include "dc_deadline.h"
 #include "dc_mem.h"
@@ -105,6 +104,9 @@ void Core_OnPolled(Core *core, const NetPolled *polled)
 void Core_OnState(Core *core, const NetInfo *info)
 {
     Device_OnState(&core->devices, info, core->clock.monotonicMs);
+
+    if (core->isRestored)
+        CoreDaylight_Make(&core->model);
 }
 
 void Core_OnJoining(Core *core, const NetJoining *joining)
@@ -121,6 +123,7 @@ static void coreRestore(Core *core, CoreDbLoadReport *report)
     report->alarmRowsNotRestored += core->alarm.stats.unreadable;
     core->isRestored = 1;
     CoreKeypad_ShowPanel(&core->devices, &core->alarm);
+    CoreDaylight_Make(&core->model);
 }
 
 DcStatus Core_Load(Core *core, CoreDbLoadReport *report)
@@ -152,12 +155,7 @@ static void coreTurnRestored(Core *core)
     Schedules_Turn(&core->schedules, wallS);
     Rules_Turn(&core->rules, wallS);
     Alarm_Turn(&core->alarm, nowMs);
-
-    if (!DcDeadline_IsReached(core->daylightAtMs, nowMs))
-        return;
-
-    CoreDaylight_Turn(&core->model, core->clock.wallMs);
-    core->daylightAtMs = nowMs + CORE_DAYLIGHT_EVERY_MS;
+    CoreDaylight_Turn(&core->daylight, &core->model, nowMs, core->clock.wallMs);
 }
 
 void Core_Turn(Core *core)
@@ -187,7 +185,7 @@ static void coreKeepRestoredDeadline(const Core *core, DcDeadline *deadline)
     if (Alarm_NextDeadline(&core->alarm, &atMs))
         DcDeadline_KeepEarlier(deadline, atMs);
 
-    DcDeadline_KeepEarlier(deadline, core->daylightAtMs);
+    DcDeadline_KeepEarlier(deadline, core->daylight.turnAtMs);
 }
 
 int Core_NextDeadline(const Core *core, uint32_t *atMs)

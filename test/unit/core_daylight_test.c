@@ -8,62 +8,20 @@
  *
  */
 
-/* src/core/core_daylight: the sun's times as suncalc's own test gives them (the day of 2013-03-05
-   at 50.5 N, 30.5 E), to the second, in time order. */
+/* src/core/core_daylight: the Daylight sensor made once the coordinator is known, nothing reckoned
+   without a place; at noon of 2013-03-05 at 50.5 N, 30.5 E daylight, not dark, the phase after
+   solar noon, its sunrise suncalc's; its evening dark; at 70 N at midsummer daylight all day, at
+   midwinter dark all day; a latitude past 90 degrees no place. */
 
 #include "harness.h"
 #include "harness_atoms.h"
 #include "dc_mem.h"
 #include "core_daylight.h"
 
-#define TEST_DAY_MS 1362441600000ll      /* 2013-03-05T00:00:00Z */
-
-typedef struct TestTime
-{
-    int phase;
-    int64_t atMs;                       /* suncalc's, to the second */
-} TestTime;
-
-/* suncalc's test times, as milliseconds since 1970 */
-static const TestTime s_expected[] = {
-    { CORE_DAYLIGHT_NADIR, 1362435057000ll },          /* 2013-03-04T22:10:57Z */
-    { CORE_DAYLIGHT_NIGHT_END, 1362451577000ll },      /* 02:46:17 */
-    { CORE_DAYLIGHT_NAUTICAL_DAWN, 1362453871000ll },  /* 03:24:31 */
-    { CORE_DAYLIGHT_DAWN, 1362456137000ll },           /* 04:02:17 */
-    { CORE_DAYLIGHT_SUNRISE_START, 1362458096000ll },  /* 04:34:56 */
-    { CORE_DAYLIGHT_SUNRISE_END, 1362458299000ll },    /* 04:38:19 */
-    { CORE_DAYLIGHT_GOLDEN_HOUR1, 1362460741000ll },   /* 05:19:01 */
-    { CORE_DAYLIGHT_SOLAR_NOON, 1362478257000ll },     /* 10:10:57 */
-    { CORE_DAYLIGHT_GOLDEN_HOUR2, 1362495772000ll },   /* 15:02:52 */
-    { CORE_DAYLIGHT_SUNSET_START, 1362498214000ll },   /* 15:43:34 */
-    { CORE_DAYLIGHT_SUNSET_END, 1362498417000ll },     /* 15:46:57 */
-    { CORE_DAYLIGHT_DUSK, 1362500376000ll },           /* 16:19:36 */
-    { CORE_DAYLIGHT_NAUTICAL_DUSK, 1362502642000ll },  /* 16:57:22 */
-    { CORE_DAYLIGHT_NIGHT_START, 1362504936000ll },    /* 17:35:36 */
-};
-
-static void testTimes(void)
-{
-    CoreDaylightTime times[CORE_DAYLIGHT_TIMES];
-    int isOrdered = 1;
-    int isPhase = 1;
-    int isNear = 1;
-    int64_t delta;
-    uint32_t i;
-
-    CoreDaylight_Times(TEST_DAY_MS, 50.5, 30.5, times);
-
-    for (i = 0; i < CORE_DAYLIGHT_TIMES; i++)
-    {
-        delta = times[i].atMs - s_expected[i].atMs;
-        isPhase = isPhase && times[i].phase == s_expected[i].phase;
-        isNear = isNear && delta > -1000 && delta < 1000;
-        isOrdered = isOrdered && (i == 0 || times[i - 1].atMs <= times[i].atMs);
-    }
-
-    CHECK(isPhase && isOrdered, "the phases in time order, nadir first");
-    CHECK(isNear, "each within a second of suncalc's own test");
-}
+#define TEST_DAY_MS 1362441600000ll         /* 2013-03-05T00:00:00Z */
+#define TEST_MIDSUMMER_MS 1782000000000ll   /* 2026-06-21T00:00:00Z */
+#define TEST_MIDWINTER_MS 1797811200000ll   /* 2026-12-21T00:00:00Z */
+#define TEST_HOUR_MS 3600000ll
 
 static Model s_model;
 static ModelItemDef s_defs[10];
@@ -153,26 +111,42 @@ static void testSetText(uint16_t id, const char *name, const char *text)
     (void)Model_SetVirtualItem(&s_model, id, atom, &value);
 }
 
+static CoreDaylight s_daylight;
+static uint32_t s_nowMs;
+
+/* a turn CORE_DAYLIGHT_TURN_INTERVAL_MS after the last, the wall clock at wallMs */
+static void testTurnAt(int64_t wallMs)
+{
+    s_nowMs += CORE_DAYLIGHT_TURN_INTERVAL_MS;
+    CoreDaylight_Turn(&s_daylight, &s_model, s_nowMs, (uint64_t)wallMs);
+}
+
 static void testTurn(void)
 {
     const ModelVirtual *daylight;
     const ModelItem *sunrise;
 
     testModel();
-    CoreDaylight_Turn(&s_model, TEST_DAY_MS);
+    CoreDaylight_Make(&s_model);
     CHECK(s_model.virtuals.entries[0].isUsed == 0, "no Daylight sensor before the coordinator is known");
 
     s_model.coordinator = 0x00212EFFFF0E212Eull;
-    CoreDaylight_Turn(&s_model, TEST_DAY_MS);
+    CoreDaylight_Make(&s_model);
+    CoreDaylight_Make(&s_model);
+    testTurnAt(TEST_DAY_MS);
     daylight = &s_model.virtuals.entries[0];
-    CHECK(daylight->isUsed && daylight->id == 1 &&
+    CHECK(daylight->isUsed && daylight->id == 1 && !s_model.virtuals.entries[1].isUsed &&
               Dc_streq(DC_TEXT_GET(daylight->uniqueId).text, "00:21:2e:ff:ff:0e:21:2e-01") &&
               Dc_streq(DC_TEXT_GET(daylight->modelId).text, "PHDL00") && !testItem(daylight, "state/daylight")->isSet,
-          "made as deCONZ v2 makes it, its uniqueid the coordinator's mac and -01, nothing reckoned without a place");
+          "made once, as deCONZ v2 makes it, its uniqueid the coordinator's mac and -01, nothing reckoned without a "
+          "place");
 
     testSetText(1, "config/lat", "50.5");
     testSetText(1, "config/long", "30.5");
-    CoreDaylight_Turn(&s_model, TEST_DAY_MS + 12ll * 3600000ll);
+    CoreDaylight_Turn(&s_daylight, &s_model, s_nowMs + 1, (uint64_t)(TEST_DAY_MS + 12ll * TEST_HOUR_MS));
+    CHECK(testItem(daylight, "config/configured")->number == 0, "not reckoned again before its interval");
+
+    testTurnAt(TEST_DAY_MS + 12ll * TEST_HOUR_MS);
     sunrise = testItem(daylight, "state/sunrise");
     CHECK(testItem(daylight, "config/configured")->number == 1 && testItem(daylight, "state/daylight")->number == 1 &&
               testItem(daylight, "state/dark")->number == 0 &&
@@ -180,15 +154,32 @@ static void testTurn(void)
           "noon of a place: configured, daylight, not dark, the phase after solar noon");
     CHECK(sunrise->isSet && sunrise->number >= 1362458095000ll && sunrise->number <= 1362458097000ll,
           "its sunrise of the day, suncalc's, to the second");
-    CoreDaylight_Turn(&s_model, TEST_DAY_MS + 20ll * 3600000ll);
+    testTurnAt(TEST_DAY_MS + 20ll * TEST_HOUR_MS);
     CHECK(testItem(daylight, "state/daylight")->number == 0 && testItem(daylight, "state/dark")->number == 1 &&
               testItem(daylight, "state/status")->number == CORE_DAYLIGHT_NIGHT_START,
           "its evening: dark, the night's phase");
 }
 
+static void testPolar(void)
+{
+    const ModelVirtual *daylight = &s_model.virtuals.entries[0];
+
+    testSetText(1, "config/lat", "70");
+    testSetText(1, "config/long", "20");
+    testTurnAt(TEST_MIDSUMMER_MS);
+    CHECK(testItem(daylight, "state/daylight")->number == 1 && testItem(daylight, "state/dark")->number == 0,
+          "70 N at midsummer midnight: daylight, not dark, as the sun does not set");
+    testTurnAt(TEST_MIDWINTER_MS + 11ll * TEST_HOUR_MS);
+    CHECK(testItem(daylight, "state/daylight")->number == 0, "70 N at midwinter noon: no daylight, as the sun does not rise");
+
+    testSetText(1, "config/lat", "500");
+    testTurnAt(TEST_DAY_MS);
+    CHECK(testItem(daylight, "config/configured")->number == 0, "a latitude past 90 degrees: no place");
+}
+
 int main(void)
 {
-    testTimes();
     testTurn();
+    testPolar();
     return Harness_Finish("unit.core_daylight");
 }

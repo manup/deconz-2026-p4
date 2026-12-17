@@ -305,7 +305,7 @@ int RestDevices_Neighbors(const Model *model, DcStr uniqueId, JsonWrite *out)
 {
     const ModelDevice *device = RestDevices_Find(model, uniqueId);
     const ModelNeighbors *neighbors;
-    char text[DC_TIME_TEXT_LENGTH + 2];
+    char text[DC_TIME_TEXT_Z_LENGTH + 1];
     uint64_t readAtMs = 0;
     uint64_t ieee = 0;
     uint32_t owner;
@@ -340,9 +340,8 @@ int RestDevices_Neighbors(const Model *model, DcStr uniqueId, JsonWrite *out)
     }
     else
     {
-        DcTime_UtcText(readAtMs, text);
-        text[DC_TIME_TEXT_LENGTH] = 'Z';
-        JsonWrite_String(out, DcStr_Make(text, DC_TIME_TEXT_LENGTH + 1));
+        DcTime_UtcTextZ(readAtMs, text);
+        JsonWrite_String(out, DcStr_Make(text, DC_TIME_TEXT_Z_LENGTH));
     }
 
     JsonWrite_Key(out, DC_STR("neighbors"));
@@ -384,7 +383,7 @@ static void restItemValue(const ModelItem *item, JsonWrite *out)
    read back from zll.db, "" when never */
 static void restLastUpdated(const ModelItem *item, uint32_t nowMs, uint64_t wallMs, JsonWrite *out)
 {
-    char text[DC_TIME_TEXT_LENGTH + 2];
+    char text[DC_TIME_TEXT_Z_LENGTH + 1];
     uint32_t ago = nowMs - item->heardAtMs;
     uint64_t atMs = wallMs - ago;
 
@@ -397,9 +396,8 @@ static void restLastUpdated(const ModelItem *item, uint32_t nowMs, uint64_t wall
         return;
     }
 
-    DcTime_UtcText(atMs, text);
-    text[DC_TIME_TEXT_LENGTH] = 'Z';
-    JsonWrite_String(out, DcStr_Make(text, DC_TIME_TEXT_LENGTH + 1));
+    DcTime_UtcTextZ(atMs, text);
+    JsonWrite_String(out, DcStr_Make(text, DC_TIME_TEXT_Z_LENGTH));
 }
 
 static void restSortEntries(RestEntry *entries, uint32_t count, int byName)

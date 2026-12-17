@@ -11,44 +11,40 @@
 #ifndef CORE_DAYLIGHT_H
 #define CORE_DAYLIGHT_H
 
-/* The gateway's Daylight sensor as deCONZ v2 keeps it: its state reckoned every
-   CORE_DAYLIGHT_EVERY_MS from the sun's times at config/lat and config/long. */
-
 #include <stdint.h>
 #include "model.h"
 
-#define CORE_DAYLIGHT_EVERY_MS 10000u
-#define CORE_DAYLIGHT_TIMES 14
+#define CORE_DAYLIGHT_TURN_INTERVAL_MS 10000u
 
-/* deCONZ v2's phases of the day, state/status */
-#define CORE_DAYLIGHT_NADIR 100
-#define CORE_DAYLIGHT_NIGHT_END 110
-#define CORE_DAYLIGHT_NAUTICAL_DAWN 120
-#define CORE_DAYLIGHT_DAWN 130
-#define CORE_DAYLIGHT_SUNRISE_START 140
-#define CORE_DAYLIGHT_SUNRISE_END 150
-#define CORE_DAYLIGHT_GOLDEN_HOUR1 160
-#define CORE_DAYLIGHT_SOLAR_NOON 170
-#define CORE_DAYLIGHT_GOLDEN_HOUR2 180
-#define CORE_DAYLIGHT_SUNSET_START 190
-#define CORE_DAYLIGHT_SUNSET_END 200
-#define CORE_DAYLIGHT_DUSK 210
-#define CORE_DAYLIGHT_NAUTICAL_DUSK 220
-#define CORE_DAYLIGHT_NIGHT_START 230
-
-/* A time of the day: its phase and when, in milliseconds since 1970. */
-typedef struct CoreDaylightTime
+/* deCONZ v2's phases of the day, the Daylight sensor's state/status */
+typedef enum CoreDaylightStatus
 {
-    int phase;
-    int64_t atMs;
-} CoreDaylightTime;
+    CORE_DAYLIGHT_NADIR = 100,
+    CORE_DAYLIGHT_NIGHT_END = 110,
+    CORE_DAYLIGHT_NAUTICAL_DAWN = 120,
+    CORE_DAYLIGHT_DAWN = 130,
+    CORE_DAYLIGHT_SUNRISE_START = 140,
+    CORE_DAYLIGHT_SUNRISE_END = 150,
+    CORE_DAYLIGHT_GOLDEN_HOUR1 = 160,
+    CORE_DAYLIGHT_SOLAR_NOON = 170,
+    CORE_DAYLIGHT_GOLDEN_HOUR2 = 180,
+    CORE_DAYLIGHT_SUNSET_START = 190,
+    CORE_DAYLIGHT_SUNSET_END = 200,
+    CORE_DAYLIGHT_DUSK = 210,
+    CORE_DAYLIGHT_NAUTICAL_DUSK = 220,
+    CORE_DAYLIGHT_NIGHT_START = 230
+} CoreDaylightStatus;
 
-/* The sun's times of the day of atMs at lat and lng, in degrees, in time order, as suncalc's
-   getTimes gives them; CORE_DAYLIGHT_TIMES of them. */
-void CoreDaylight_Times(int64_t atMs, double lat, double lng, CoreDaylightTime out[CORE_DAYLIGHT_TIMES]);
+typedef struct CoreDaylight
+{
+    uint32_t turnAtMs;
+} CoreDaylight;
 
-/* The Daylight sensor made when the model has none and knows its coordinator, then its state
-   reckoned at wallMs, each item set when it changed. */
-void CoreDaylight_Turn(Model *model, uint64_t wallMs);
+/* The Daylight sensor made when the model has none and knows its coordinator. */
+void CoreDaylight_Make(Model *model);
+
+/* Its state reckoned once turnAtMs is reached, from the sun's times at its config/lat and
+   config/long, each item set when it holds another value. */
+void CoreDaylight_Turn(CoreDaylight *daylight, Model *model, uint32_t nowMs, uint64_t wallMs);
 
 #endif /* CORE_DAYLIGHT_H */

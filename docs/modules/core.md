@@ -36,7 +36,7 @@ The REST and stats actors share the core thread, so they call in directly, witho
 
 **core_log**: the core actor's log lines, one for each thing the layers report: a device found, interviewed, bound, an item changed, a request ended, a DDF tried. Each event's line is built apart from being written, so `unit.core_log` reads it.
 
-**core_daylight**: the gateway's Daylight sensor. The core makes it when deCONZ v2 left none, and every ten seconds sets its sunrise, sunset, daylight and dark from the sun's times at its configured place.
+**core_daylight**: the gateway's Daylight sensor. The core makes it when deCONZ v2 left none and the coordinator is known, and every ten seconds sets its sunrise, sunset, daylight and dark from the sun's times at its configured place (`src/sun`). Where the sun does not set that day it is daylight all day; where it does not rise, none.
 
 **core_gateway**: PUT /config's unlock, which lets any host make an API key until it ends, and a sensor search's rounds, which GET /sensors/new tells.
 

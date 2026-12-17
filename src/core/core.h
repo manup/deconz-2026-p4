@@ -15,6 +15,7 @@
 
 #include <stdint.h>
 #include "api_write.h"
+#include "core_daylight.h"
 #include "core_db_sync.h"
 #include "core_gateway.h"
 #include "device.h"
@@ -80,8 +81,8 @@ typedef struct Core
     ApiWriteSink writeSink;
     ApiWriteInputs apiWriteInputs;
     DeviceGroupMember groupMembers[MODEL_REST_ID_MAX];
+    CoreDaylight daylight;
     int isRestored;
-    uint32_t daylightAtMs;
 } Core;
 
 void Core_Init(Core *core, const CoreSink *sink, const CoreSetup *setup);

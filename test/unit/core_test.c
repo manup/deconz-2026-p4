@@ -246,8 +246,8 @@ static void testLoadAndDaylight(void)
     CHECK(Core_NextDeadline(&s_test.core, &atMs) && (int32_t)(atMs - 1000u) <= 0,
           "the Daylight sensor's deadline is due at once after the restore");
     Core_Turn(&s_test.core);
-    CHECK(s_test.core.daylightAtMs == 1000u + CORE_DAYLIGHT_EVERY_MS,
-          "after a turn the Daylight sensor's next deadline is CORE_DAYLIGHT_EVERY_MS from the clock set");
+    CHECK(s_test.core.daylight.turnAtMs == 1000u + CORE_DAYLIGHT_TURN_INTERVAL_MS,
+          "after a turn the Daylight sensor's next deadline is CORE_DAYLIGHT_TURN_INTERVAL_MS from the clock set");
 }
 
 static void testLoadRefused(void)

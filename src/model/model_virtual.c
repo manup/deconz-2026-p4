@@ -166,6 +166,19 @@ void ModelVirtuals_Saved(ModelVirtual *virtual)
     virtual->isSaveDue = 0;
 }
 
+ModelVirtual *ModelVirtuals_ByType(ModelVirtuals *virtuals, DcAtom type)
+{
+    uint32_t i;
+
+    for (i = 0; i < MODEL_VIRTUAL_MAX; i++)
+    {
+        if (virtuals->entries[i].isUsed && virtuals->entries[i].type == type)
+            return &virtuals->entries[i];
+    }
+
+    return 0;
+}
+
 ModelVirtual *ModelVirtuals_NextSaveDue(ModelVirtuals *virtuals)
 {
     uint32_t i;

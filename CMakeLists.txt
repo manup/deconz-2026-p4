@@ -101,6 +101,11 @@ endif ()
 target_link_libraries(deconz_platform PUBLIC ${CMAKE_DL_LIBS})   # Pl_LibraryOpen
 deconz_target_rules(deconz_platform)
 
+add_library(deconz_sun STATIC src/sun/sun.c)
+target_include_directories(deconz_sun PUBLIC src/sun)
+target_link_libraries(deconz_sun PUBLIC deconz_platform deconz_base)
+deconz_target_rules(deconz_sun)
+
 add_library(deconz_json STATIC src/json/json_write.c src/json/json_parse.c src/json/json_canon.c src/json/json_keys.c)
 target_include_directories(deconz_json PUBLIC src/json)
 target_link_libraries(deconz_json PUBLIC deconz_platform cj)
@@ -237,7 +242,7 @@ deconz_target_rules(deconz_api_write)
 
 add_library(deconz_core STATIC src/core/core_actor.c src/core/core.c src/core/core_events.c src/core/core_write.c src/core/core_db_sync.c src/core/core_keypad.c src/core/core_daylight.c src/core/core_gateway.c src/core/core_log.c)
 target_include_directories(deconz_core PUBLIC src/core)
-target_link_libraries(deconz_core PUBLIC deconz_device deconz_zcl_server deconz_group deconz_schedule deconz_alarm deconz_rule
+target_link_libraries(deconz_core PUBLIC deconz_sun deconz_device deconz_zcl_server deconz_group deconz_schedule deconz_alarm deconz_rule
                       deconz_api_write deconz_crypto)
 deconz_target_rules(deconz_core)
 

@@ -17,7 +17,7 @@ W = 1072
 
 PATHS = ['src/core/core_actor.c', 'src/core/core.c', 'src/base/dc_deadline.c', 'src/core/core_daylight.h', 'src/runtime/timer.h']
 SYMBOLS = ['DcDeadline_KeepEarlier', 'DcDeadline_MonotonicOfWallSecond', 'Device_NextDeadline', 'Group_NextDeadline', 'Schedules_NextDeadline', 'Rules_NextDeadline',
-           'Alarm_NextDeadline', 'CORE_DAYLIGHT_EVERY_MS', 'Timer_Start', 'Timer_Stop']
+           'Alarm_NextDeadline', 'CORE_DAYLIGHT_TURN_INTERVAL_MS', 'Timer_Start', 'Timer_Stop']
 
 BH = 46
 # (behaviour, what its deadline is, in ms from now: an example)

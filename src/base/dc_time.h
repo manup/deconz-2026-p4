@@ -24,6 +24,10 @@
 /* Terminated into out, which holds at least DC_TIME_TEXT_LENGTH + 1; years past 9999 are 9999's. */
 void DcTime_UtcText(uint64_t epochMs, char *out);
 
+#define DC_TIME_TEXT_Z_LENGTH (DC_TIME_TEXT_LENGTH + 1)     /* "2026-11-20T12:34:56Z" */
+/* DcTime_UtcText with a Z, terminated into out, which holds at least DC_TIME_TEXT_Z_LENGTH + 1. */
+void DcTime_UtcTextZ(uint64_t epochMs, char *out);
+
 /* The milliseconds since 1970 of an ISO 8601 time in the extended format, all of text:
    YYYY-MM-DD, then optionally Thh, :mm, :ss and a fraction after '.' or ',', its first three
    digits read as milliseconds, the rest dropped; a second 60 read as 59, as deCONZ v2's
