@@ -179,8 +179,9 @@ int Alarm_RestoreCode(AlarmSystem *alarm, DcStr hash);
 /* An alarm_systems_devices row taken back; 0 when it does not fit. */
 int Alarm_RestoreDevice(AlarmSystem *alarm, DcStr uniqueId, uint64_t ieee, uint32_t flags);
 
-/* The rows zll.db kept, before the start; how many it could not take back. */
-uint32_t Alarm_RestoreDb(AlarmSystem *alarm, const ModelDbAlarm *loaded);
+/* The rows zll.db kept, before the start: the start they make, and *notRestored the rows it could
+   not take back. */
+AlarmStart Alarm_RestoreDb(AlarmSystem *alarm, const ModelDbAlarm *loaded, uint32_t *notRestored);
 
 /* The system begun at nowMs in its kept mode, armed at once when armed; a new one or one not
    kept named "default", a new one's alarm_systems row and name due. */

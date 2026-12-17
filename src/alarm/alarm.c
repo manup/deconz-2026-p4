@@ -233,7 +233,7 @@ static void alarmTakeDelays(AlarmSystem *alarm)
         alarm->triggerS = alarm->delays[s_triggerDuration[mode]];
 }
 
-uint32_t Alarm_RestoreDb(AlarmSystem *alarm, const ModelDbAlarm *loaded)
+static uint32_t alarmRestoreDbRows(AlarmSystem *alarm, const ModelDbAlarm *loaded)
 {
     uint32_t unrestored = loaded->dropped;
     DcStr uniqueId;
@@ -264,6 +264,16 @@ uint32_t Alarm_RestoreDb(AlarmSystem *alarm, const ModelDbAlarm *loaded)
         unrestored++;
 
     return unrestored;
+}
+
+AlarmStart Alarm_RestoreDb(AlarmSystem *alarm, const ModelDbAlarm *loaded, uint32_t *notRestored)
+{
+    *notRestored = alarmRestoreDbRows(alarm, loaded);
+
+    if (loaded->itemCount > 0)
+        return ALARM_START_FROM_DB;
+
+    return ALARM_START_NEW;
 }
 
 void Alarm_Start(AlarmSystem *alarm, AlarmStart start, uint32_t nowMs)

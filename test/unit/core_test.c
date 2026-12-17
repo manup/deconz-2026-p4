@@ -131,10 +131,16 @@ static void testAlarmChanged(void *context, uint8_t parts)
     (void)parts;
 }
 
-static void testDeleting(void *context, const ModelDevice *device, uint64_t ieee)
+static void testDeleting(void *context, const ModelDevice *device)
 {
     (void)context;
     (void)device;
+    s_test.deleting++;
+}
+
+static void testNodeDeleting(void *context, uint64_t ieee)
+{
+    (void)context;
     (void)ieee;
     s_test.deleting++;
 }
@@ -188,6 +194,7 @@ static void testInit(void)
                       .alarmRefused = testTellAlarmRefused,
                       .keypadArmRefused = testKeypadArmRefused,
                       .deviceDeleting = testDeleting,
+                      .nodeDeleting = testNodeDeleting,
                       .context = 0 };
     CoreSetup setup = { .atoms = Harness_Atoms() };
 
@@ -200,7 +207,7 @@ static void testInit(void)
 /* the load submitted and answered DC_OK with nothing in it; submits reset to 0 */
 static void testLoaded(void)
 {
-    CoreDbLoadReport report;
+    CoreDbSyncLoadReport report;
 
     (void)Core_Load(&s_test.core, &report);
     (void)Core_OnJobDone(&s_test.core, CORE_DB_SYNC_TAG_LOAD, DC_OK, &report);
@@ -233,14 +240,14 @@ static void testJoinAsks(void)
 
 static void testLoadAndDaylight(void)
 {
-    CoreDbLoadReport report;
+    CoreDbSyncLoadReport report;
 
     testInit();
     CHECK(Core_Load(&s_test.core, &report) == DC_OK && s_test.submits == 1 && s_test.tags[0] == CORE_DB_SYNC_TAG_LOAD,
           "Core_Load submits the load job through CoreSink.submit");
     CHECK(!s_test.core.isRestored, "nothing restored before its answer");
-    CHECK(Core_OnJobDone(&s_test.core, CORE_DB_SYNC_TAG_LOAD, DC_OK, &report) == CORE_DB_SYNC_LOADED &&
-              s_test.core.isRestored && s_test.core.alarm.isStarted && report.load == CORE_DB_LOAD_LOADED,
+    CHECK(Core_OnJobDone(&s_test.core, CORE_DB_SYNC_TAG_LOAD, DC_OK, &report) == CORE_DB_SYNC_ANSWER_LOADED &&
+              s_test.core.isRestored && s_test.core.alarm.isStarted && report.load == CORE_DB_SYNC_LOAD_LOADED,
           "its answer restores the core and starts the alarm system");
     CHECK(s_test.core.daylight.turnAtMs == 1000u, "the Daylight sensor's first turn due at the restore");
     Core_Turn(&s_test.core);
@@ -250,7 +257,7 @@ static void testLoadAndDaylight(void)
 
 static void testLoadRefused(void)
 {
-    CoreDbLoadReport report;
+    CoreDbSyncLoadReport report;
 
     testInit();
     s_test.isRefusing = 1;
@@ -274,13 +281,13 @@ static void testWriteThenSave(void)
     (void)Core_SaveNext(&s_test.core);
 
     /* the new alarm system's rows are submitted first */
-    for (i = 0; i < TEST_JOBS_MAX && s_test.core.dbSync.saveRow.kind != CORE_DB_ROW_GROUP; i++)
+    for (i = 0; i < TEST_JOBS_MAX && s_test.core.dbSync.saveRow.kind != CORE_DB_SYNC_ROW_GROUP; i++)
     {
         (void)Core_OnJobDone(&s_test.core, CORE_DB_SYNC_TAG_SAVE, DC_OK, 0);
         (void)Core_SaveNext(&s_test.core);
     }
 
-    CHECK(s_test.core.dbSync.saveRow.kind == CORE_DB_ROW_GROUP && s_test.tags[0] == CORE_DB_SYNC_TAG_SAVE,
+    CHECK(s_test.core.dbSync.saveRow.kind == CORE_DB_SYNC_ROW_GROUP && s_test.tags[0] == CORE_DB_SYNC_TAG_SAVE,
           "Core_SaveNext submits the group's row, after the alarm system's");
     Core_Flush(&s_test.core);
     CHECK(!Core_IsFlushed(&s_test.core), "after Core_Flush, not flushed while a save is with the store");

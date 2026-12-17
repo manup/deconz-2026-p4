@@ -11,9 +11,6 @@
 #ifndef CORE_DB_SYNC_H
 #define CORE_DB_SYNC_H
 
-/* The store thread writes loaded and reads saveRow from a job's submit until its STORE_M_JOB_DONE;
-   neither is touched in between. */
-
 #include <stdint.h>
 #include "store.h"
 #include "model_db.h"
@@ -27,74 +24,74 @@
 #define CORE_DB_SYNC_QUEUED_DELETES_MAX 8
 #define CORE_DB_SYNC_RETRY_AFTER_MS 10000u
 
-typedef enum CoreDbLoad
+typedef enum CoreDbSyncLoad
 {
-    CORE_DB_LOAD_NOT_SUBMITTED = 0,
-    CORE_DB_LOAD_LOADING,
-    CORE_DB_LOAD_LOADED,
-    CORE_DB_LOAD_FAILED
-} CoreDbLoad;
+    CORE_DB_SYNC_LOAD_NOT_SUBMITTED = 0,
+    CORE_DB_SYNC_LOAD_LOADING,
+    CORE_DB_SYNC_LOAD_LOADED,
+    CORE_DB_SYNC_LOAD_FAILED
+} CoreDbSyncLoad;
 
-typedef enum CoreDbRowKind
+typedef enum CoreDbSyncRowKind
 {
-    CORE_DB_ROW_NONE = 0,
-    CORE_DB_ROW_DEVICE_DELETE,
-    CORE_DB_ROW_SENSOR_DELETE,
-    CORE_DB_ROW_DEVICE_AND_ITEMS,
-    CORE_DB_ROW_RULE,
-    CORE_DB_ROW_SCHEDULE,
-    CORE_DB_ROW_RESOURCE_LINK,
-    CORE_DB_ROW_ALARM,
-    CORE_DB_ROW_SCENE,
-    CORE_DB_ROW_GROUP,
-    CORE_DB_ROW_COORDINATOR_PIN,
-    CORE_DB_ROW_VIRTUAL_SENSOR
-} CoreDbRowKind;
+    CORE_DB_SYNC_ROW_NONE = 0,
+    CORE_DB_SYNC_ROW_DEVICE_DELETE,
+    CORE_DB_SYNC_ROW_SENSOR_DELETE,
+    CORE_DB_SYNC_ROW_DEVICE_AND_ITEMS,
+    CORE_DB_SYNC_ROW_RULE,
+    CORE_DB_SYNC_ROW_SCHEDULE,
+    CORE_DB_SYNC_ROW_RESOURCE_LINK,
+    CORE_DB_SYNC_ROW_ALARM,
+    CORE_DB_SYNC_ROW_SCENE,
+    CORE_DB_SYNC_ROW_GROUP,
+    CORE_DB_SYNC_ROW_COORDINATOR_PIN,
+    CORE_DB_SYNC_ROW_VIRTUAL_SENSOR
+} CoreDbSyncRowKind;
 
-typedef struct CoreDbDeviceRows
+typedef struct CoreDbSyncDeviceRows
 {
     uint32_t deviceIndex;
     int hasDeviceRow;
     ModelDbDevice device;
     ModelDbItems items;
     ModelItemsDue due;
-} CoreDbDeviceRows;
+} CoreDbSyncDeviceRows;
 
-typedef struct CoreDbJsonRow
+typedef struct CoreDbSyncJsonRow
 {
     uint16_t id;
     uint8_t isDeleted;
     uint32_t length;
     char text[MODEL_RESOURCELINK_TEXT_MAX];
-} CoreDbJsonRow;
+} CoreDbSyncJsonRow;
 
-typedef struct CoreDbRow
+typedef struct CoreDbSyncRow
 {
-    CoreDbRowKind kind;
+    CoreDbSyncRowKind kind;
     union
     {
         uint64_t deviceDeleteIeee;
         uint16_t sensorDeleteId;
-        CoreDbDeviceRows device;
+        CoreDbSyncDeviceRows device;
         RuleDbRow rule;
-        CoreDbJsonRow schedule;
-        CoreDbJsonRow resourceLink;
+        CoreDbSyncJsonRow schedule;
+        CoreDbSyncJsonRow resourceLink;
         AlarmRow alarm;
         ModelScene scene;
         ModelGroup group;
         ModelCoordinatorPin coordinatorPin;
         ModelDbVirtualWrite virtualSensor;
     } as;
-} CoreDbRow;
+} CoreDbSyncRow;
 
-typedef struct CoreDbOwners
+typedef struct CoreDbSyncOwners
 {
     Model *model;
     Devices *devices;
     Rules *rules;
     Schedules *schedules;
     AlarmSystem *alarm;
-} CoreDbOwners;
+} CoreDbSyncOwners;
 
 typedef struct CoreDbSyncCalls
 {
@@ -102,16 +99,16 @@ typedef struct CoreDbSyncCalls
     DcStatus (*submit)(void *context, uint16_t tag, StoreJob *job);
 } CoreDbSyncCalls;
 
-typedef enum CoreDbSyncResult
+typedef enum CoreDbSyncAnswer
 {
-    CORE_DB_SYNC_NOT_ITS_JOB = 0,
-    CORE_DB_SYNC_LOADED,
-    CORE_DB_SYNC_LOAD_FAILED,
-    CORE_DB_SYNC_SAVED,
-    CORE_DB_SYNC_SAVED_AGAIN,               /* the first save answered DC_OK after a failed one */
-    CORE_DB_SYNC_SAVE_FAILED,               /* the first of failed saves in a row */
-    CORE_DB_SYNC_SAVE_FAILED_AGAIN
-} CoreDbSyncResult;
+    CORE_DB_SYNC_ANSWER_NOT_ITS_JOB = 0,
+    CORE_DB_SYNC_ANSWER_LOADED,
+    CORE_DB_SYNC_ANSWER_LOAD_FAILED,
+    CORE_DB_SYNC_ANSWER_SAVED,
+    CORE_DB_SYNC_ANSWER_SAVED_AGAIN,        /* the first save answered DC_OK after a failed one */
+    CORE_DB_SYNC_ANSWER_SAVE_FAILED,        /* the first of failed saves in a row */
+    CORE_DB_SYNC_ANSWER_SAVE_FAILED_AGAIN
+} CoreDbSyncAnswer;
 
 typedef struct CoreDbSyncStats
 {
@@ -122,9 +119,9 @@ typedef struct CoreDbSyncStats
     uint32_t deletesDropped;                /* a failed delete with its queue full again */
 } CoreDbSyncStats;
 
-typedef struct CoreDbLoadReport
+typedef struct CoreDbSyncLoadReport
 {
-    CoreDbLoad load;
+    CoreDbSyncLoad load;
     AlarmStart alarmStart;
     uint32_t devices;
     uint32_t devicesToInterview;
@@ -136,15 +133,15 @@ typedef struct CoreDbLoadReport
     uint32_t rulesNotRestored;
     uint32_t schedulesNotRestored;
     uint32_t alarmRowsNotRestored;
-} CoreDbLoadReport;
+} CoreDbSyncLoadReport;
 
 typedef struct CoreDbSync
 {
     CoreDbSyncCalls calls;
-    CoreDbOwners owners;
-    CoreDbLoad load;
+    CoreDbSyncOwners owners;
+    CoreDbSyncLoad load;
     StoreJob loadJob;
-    ModelDbLoaded loaded;
+    ModelDbLoaded loaded;                   /* the store thread's from the load's submit to its answer */
     StoreJob saveJob;
     int isSaving;
     int isFlushing;
@@ -153,7 +150,7 @@ typedef struct CoreDbSync
     uint32_t retryAtMs;
     int isDeviceTurn;
     uint32_t nextDeviceIndex;
-    CoreDbRow saveRow;
+    CoreDbSyncRow saveRow;                  /* the store thread's from a save's submit to its answer */
     uint32_t deviceDeleteCount;
     uint64_t deviceDeletes[CORE_DB_SYNC_QUEUED_DELETES_MAX];
     uint32_t sensorDeleteCount;
@@ -163,13 +160,13 @@ typedef struct CoreDbSync
     CoreDbSyncStats stats;
 } CoreDbSync;
 
-void CoreDbSync_Init(CoreDbSync *sync, const CoreDbSyncCalls *calls, const CoreDbOwners *owners);
+void CoreDbSync_Init(CoreDbSync *sync, const CoreDbSyncCalls *calls, const CoreDbSyncOwners *owners);
 
 DcStatus CoreDbSync_Load(CoreDbSync *sync);
 
 /* After the load's answer, or the store's refusal of it: each owner restores its rows, groups and
-   REST ids before the rules, which look them up, and the devices last. loaded is cleared then. */
-void CoreDbSync_Restore(CoreDbSync *sync, uint32_t nowMs, int64_t wallS, CoreDbLoadReport *report);
+   REST ids before the rules, which look them up, and the devices last. */
+void CoreDbSync_Restore(CoreDbSync *sync, uint32_t nowMs, int64_t wallS, CoreDbSyncLoadReport *report);
 
 void CoreDbSync_OnModelEvent(CoreDbSync *sync, const ModelEvent *event);
 void CoreDbSync_OnDeviceEvent(CoreDbSync *sync, const DeviceEvent *event);
@@ -193,6 +190,6 @@ void CoreDbSync_Flush(CoreDbSync *sync);
 int CoreDbSync_IsFlushed(const CoreDbSync *sync);
 
 /* A failed delete or device save is due again; another owner's row only once it changes again. */
-CoreDbSyncResult CoreDbSync_OnJobDone(CoreDbSync *sync, uint16_t tag, DcStatus status, uint32_t nowMs);
+CoreDbSyncAnswer CoreDbSync_OnJobDone(CoreDbSync *sync, uint16_t tag, DcStatus status, uint32_t nowMs);
 
 #endif /* CORE_DB_SYNC_H */

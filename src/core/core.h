@@ -31,15 +31,16 @@ typedef struct CoreClock
     uint64_t wallMs;                        /* 0 when the wall clock is not known */
 } CoreClock;
 
+/* What it points to outlives the core; 0 or empty for none. */
 typedef struct CoreSetup
 {
-    DdfLoad *ddfLoad;                       /* 0 for none; it, ddfGeneric, atoms and quirks outlive the core */
+    DdfLoad *ddfLoad;
     uint32_t ddfStatusMask;
     const DdfGeneric *ddfGeneric;
     DcAtoms *atoms;
-    DcStr coordinatorModelId;               /* what Basic tells devices of the coordinator; empty: none */
-    DcStr coordinatorSwBuild;
-    const DdfQuirks *quirks;                /* 0 for none */
+    DcStr basicModelId;
+    DcStr basicSwBuild;
+    const DdfQuirks *quirks;
 } CoreSetup;
 
 typedef struct CoreSink
@@ -59,8 +60,8 @@ typedef struct CoreSink
     void (*alarmChanged)(void *context, uint8_t parts);
     void (*alarmRefused)(void *context, AlarmRefusal refusal);
     void (*keypadArmRefused)(void *context, uint8_t armNotification);
-    /* device 0 for one network 0 alone knows */
-    void (*deviceDeleting)(void *context, const ModelDevice *device, uint64_t ieee);
+    void (*deviceDeleting)(void *context, const ModelDevice *device);
+    void (*nodeDeleting)(void *context, uint64_t ieee);
     void *context;
 } CoreSink;
 
@@ -83,7 +84,7 @@ typedef struct Core
     ApiWrite actionWrite;
     ApiWriteSink writeSink;
     ApiWriteInputs apiWriteInputs;
-    DeviceGroupMember groupMembers[MODEL_REST_ID_MAX];
+    DeviceGroupMember actGroupMembers[MODEL_REST_ID_MAX];
     CoreDaylight daylight;
     int isRestored;
 } Core;
@@ -102,9 +103,9 @@ void Core_OnState(Core *core, const NetInfo *info);
 void Core_OnJoining(Core *core, const NetJoining *joining);
 
 /* The store's refusal of the load restores at once, without zll.db, into *report. */
-DcStatus Core_Load(Core *core, CoreDbLoadReport *report);
+DcStatus Core_Load(Core *core, CoreDbSyncLoadReport *report);
 /* After the load's answer the restore has run, into *report. */
-CoreDbSyncResult Core_OnJobDone(Core *core, uint16_t tag, DcStatus status, CoreDbLoadReport *report);
+CoreDbSyncAnswer Core_OnJobDone(Core *core, uint16_t tag, DcStatus status, CoreDbSyncLoadReport *report);
 
 void Core_Turn(Core *core);
 int Core_NextDeadline(const Core *core, uint32_t *atMs);
@@ -112,7 +113,7 @@ DcStatus Core_SaveNext(Core *core);
 /* For the stop: every changed item written; Core_IsFlushed once the last save is answered. */
 void Core_Flush(Core *core);
 int Core_IsFlushed(const Core *core);
-CoreDbRowKind Core_LastSaveRowKind(const Core *core);
+CoreDbSyncRowKind Core_LastSaveRowKind(const Core *core);
 
 const ApiWriteInputs *Core_ApiWriteInputs(const Core *core);
 int Core_IsUnlocked(const Core *core);

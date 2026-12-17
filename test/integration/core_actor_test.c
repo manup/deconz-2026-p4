@@ -260,9 +260,9 @@ static int testOnPin(struct am_message *msg)
     const ApiWriteSink *sink = CoreActor_ApiWriteInputs()->sink;
 
     (void)msg;
-    CoreActor_BeginCall();
+    CoreActor_ReadClock();
     s_test.pinned = sink->pin(sink->context, TEST_COORDINATOR_IEEE, 1, TEST_PIN_X, TEST_PIN_Y);
-    CoreActor_EndCall();
+    CoreActor_ArmTimerAndSaveNext();
     return AM_CB_STATUS_OK;
 }
 
@@ -287,9 +287,9 @@ static int testOnJoiner(struct am_message *msg)
 
     if (msg->id == TEST_JOIN_ASK)
     {
-        CoreActor_BeginCall();
+        CoreActor_ReadClock();
         s_test.joinAsked = sink->permitJoin(sink->context, 30);
-        CoreActor_EndCall();
+        CoreActor_ArmTimerAndSaveNext();
         s_test.leftAsked = CoreActor_JoiningSecondsLeft();
     }
     else if (msg->id == TEST_JOIN_READ_OPEN)

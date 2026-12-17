@@ -48,9 +48,9 @@ static void testSuncalc(void)
 
     for (i = 0; i < SUN_EVENT_COUNT; i++)
     {
-        delta = times.atMs[i] - s_expected[i];
+        delta = times.epochMs[i] - s_expected[i];
 
-        if (!times.has[i] || delta <= -1000 || delta >= 1000)
+        if (!times.isReached[i] || delta <= -1000 || delta >= 1000)
             isEach = 0;
     }
 
@@ -62,11 +62,11 @@ static void testPolar(void)
     SunTimes times;
 
     Sun_Times(TEST_MIDSUMMER_MS, 70.0, 20.0, &times);
-    CHECK(!times.has[SUN_SUNRISE] && !times.has[SUN_SUNSET] && times.isAbove[SUN_SUNRISE] && times.has[SUN_SOLAR_NOON],
+    CHECK(!times.isReached[SUN_SUNRISE] && !times.isReached[SUN_SUNSET] && times.isAbove[SUN_SUNRISE] && times.isReached[SUN_SOLAR_NOON],
           "70 N at midsummer: no sunrise or sunset, the sun above the horizon all day");
 
     Sun_Times(TEST_MIDWINTER_MS, 70.0, 20.0, &times);
-    CHECK(!times.has[SUN_SUNRISE] && !times.isAbove[SUN_SUNRISE] && times.has[SUN_DAWN] && times.has[SUN_DUSK],
+    CHECK(!times.isReached[SUN_SUNRISE] && !times.isAbove[SUN_SUNRISE] && times.isReached[SUN_DAWN] && times.isReached[SUN_DUSK],
           "70 N at midwinter: no sunrise, the sun below all day, yet a dawn and a dusk");
 }
 

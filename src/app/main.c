@@ -383,8 +383,8 @@ static DcStatus mainCoreActorInit(void)
                         .ddfStatusMask = DDF_STATUS_DEFAULT,
                         .ddfGeneric = &s_ddfGeneric,
                         .atoms = &s_atoms,
-                        .coordinatorModelId = DcStr_Bounded(s_setup.radioName, sizeof(s_setup.radioName)),
-                        .coordinatorSwBuild = DC_STR(DECONZ_VERSION),
+                        .basicModelId = DcStr_Bounded(s_setup.radioName, sizeof(s_setup.radioName)),
+                        .basicSwBuild = DC_STR(DECONZ_VERSION),
                         .quirks = &s_ddfQuirks };
 
     return CoreActor_Init(&setup);

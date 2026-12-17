@@ -35,9 +35,9 @@ typedef enum SunEvent
 
 typedef struct SunTimes
 {
-    uint8_t has[SUN_EVENT_COUNT];           /* 0: the sun does not reach the event's altitude that day */
-    uint8_t isAbove[SUN_EVENT_COUNT];       /* without the event: the sun above its altitude all day */
-    int64_t atMs[SUN_EVENT_COUNT];          /* milliseconds since 1970 */
+    uint8_t isReached[SUN_EVENT_COUNT];     /* the sun reaches the event's altitude that day */
+    uint8_t isAbove[SUN_EVENT_COUNT];       /* not reached: the sun above that altitude all day */
+    int64_t epochMs[SUN_EVENT_COUNT];
 } SunTimes;
 
 /* suncalc's getTimes of the day of atMs at latDeg, lngDeg. */

@@ -27,8 +27,8 @@ static DcStatus coreSubmit(void *context, uint16_t tag, StoreJob *job)
 
 static void coreSetZclServer(Core *core, const CoreSetup *setup)
 {
-    if (setup->coordinatorModelId.length > 0)
-        ZclServer_SetIdentity(&core->zclServer, setup->coordinatorModelId, setup->coordinatorSwBuild);
+    if (setup->basicModelId.length > 0)
+        ZclServer_SetIdentity(&core->zclServer, setup->basicModelId, setup->basicSwBuild);
 
     if (setup->quirks)
         ZclServer_SetQuirks(&core->zclServer, setup->quirks);
@@ -37,7 +37,7 @@ static void coreSetZclServer(Core *core, const CoreSetup *setup)
 void Core_Init(Core *core, const CoreSink *sink, const CoreSetup *setup)
 {
     CoreDbSyncCalls dbCalls = { .context = core, .submit = coreSubmit };
-    CoreDbOwners dbOwners = { .model = &core->model,
+    CoreDbSyncOwners dbOwners = { .model = &core->model,
                               .devices = &core->devices,
                               .rules = &core->rules,
                               .schedules = &core->schedules,
@@ -114,7 +114,7 @@ void Core_OnJoining(Core *core, const NetJoining *joining)
     DcWindow_Open(&core->joining, joining->seconds, core->clock.monotonicMs);
 }
 
-static void coreRestore(Core *core, CoreDbLoadReport *report)
+static void coreRestore(Core *core, CoreDbSyncLoadReport *report)
 {
     uint32_t nowMs = core->clock.monotonicMs;
 
@@ -126,7 +126,7 @@ static void coreRestore(Core *core, CoreDbLoadReport *report)
     CoreDaylight_Start(&core->daylight, nowMs);
 }
 
-DcStatus Core_Load(Core *core, CoreDbLoadReport *report)
+DcStatus Core_Load(Core *core, CoreDbSyncLoadReport *report)
 {
     DcStatus status = CoreDbSync_Load(&core->dbSync);
 
@@ -136,11 +136,11 @@ DcStatus Core_Load(Core *core, CoreDbLoadReport *report)
     return status;
 }
 
-CoreDbSyncResult Core_OnJobDone(Core *core, uint16_t tag, DcStatus status, CoreDbLoadReport *report)
+CoreDbSyncAnswer Core_OnJobDone(Core *core, uint16_t tag, DcStatus status, CoreDbSyncLoadReport *report)
 {
-    CoreDbSyncResult result = CoreDbSync_OnJobDone(&core->dbSync, tag, status, core->clock.monotonicMs);
+    CoreDbSyncAnswer result = CoreDbSync_OnJobDone(&core->dbSync, tag, status, core->clock.monotonicMs);
 
-    if (result == CORE_DB_SYNC_LOADED || result == CORE_DB_SYNC_LOAD_FAILED)
+    if (result == CORE_DB_SYNC_ANSWER_LOADED || result == CORE_DB_SYNC_ANSWER_LOAD_FAILED)
         coreRestore(core, report);
 
     return result;
@@ -250,7 +250,7 @@ uint32_t Core_JoiningSecondsLeft(const Core *core)
     return DcWindow_SecondsLeft(&core->joining, core->clock.monotonicMs);
 }
 
-CoreDbRowKind Core_LastSaveRowKind(const Core *core)
+CoreDbSyncRowKind Core_LastSaveRowKind(const Core *core)
 {
     return core->dbSync.saveRow.kind;
 }

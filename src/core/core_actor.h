@@ -14,13 +14,10 @@
 #include "dc_status.h"
 #include "core.h"
 
-/* Registers the actor on the core queue, which main.c creates and serves. */
 DcStatus CoreActor_Init(const CoreSetup *setup);
 
-/* Around another core queue actor's work with the core: before it the clocks read; after it the
-   timer armed for the earliest deadline and the next row due submitted. */
-void CoreActor_BeginCall(void);
-void CoreActor_EndCall(void);
+void CoreActor_ReadClock(void);
+void CoreActor_ArmTimerAndSaveNext(void);
 
 const ApiState *CoreActor_State(void);
 const ApiWriteInputs *CoreActor_ApiWriteInputs(void);

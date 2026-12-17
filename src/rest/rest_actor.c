@@ -1213,9 +1213,9 @@ static void restOnRequest(struct am_message *msg)
     s_rest.isAnswering = 1;
     room = HttpStore_Begin(store, &cap);
     JsonWrite_Init(&answer.json, (char *)room, cap);
-    CoreActor_BeginCall();
+    CoreActor_ReadClock();
     restHandle(&request, bodyLength, &answer);
-    CoreActor_EndCall();
+    CoreActor_ArmTimerAndSaveNext();
     restForgetBodyFile(request.bodyFile);
     status = DC_OK;
 

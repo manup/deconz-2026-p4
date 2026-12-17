@@ -117,10 +117,10 @@ static void sunAltitudeTimes(const SunDay *day, const SunAltitude *altitude, Sun
         return;
 
     set = sunSolarTransit(sunApproxTransit(Pl_Acos(hourAngleCos), day->lw, day->n), day->m, day->l);
-    out->has[altitude->rise] = 1;
-    out->atMs[altitude->rise] = sunMsOfJulian(day->noon - (set - day->noon));
-    out->has[altitude->set] = 1;
-    out->atMs[altitude->set] = sunMsOfJulian(set);
+    out->isReached[altitude->rise] = 1;
+    out->epochMs[altitude->rise] = sunMsOfJulian(day->noon - (set - day->noon));
+    out->isReached[altitude->set] = 1;
+    out->epochMs[altitude->set] = sunMsOfJulian(set);
 }
 
 void Sun_Times(int64_t atMs, double latDeg, double lngDeg, SunTimes *out)
@@ -130,10 +130,10 @@ void Sun_Times(int64_t atMs, double latDeg, double lngDeg, SunTimes *out)
 
     Dc_memset(out, 0, sizeof(*out));
     sunDay(atMs, latDeg, lngDeg, &day);
-    out->has[SUN_SOLAR_NOON] = 1;
-    out->atMs[SUN_SOLAR_NOON] = sunMsOfJulian(day.noon);
-    out->has[SUN_NADIR] = 1;
-    out->atMs[SUN_NADIR] = sunMsOfJulian(day.noon - 0.5);
+    out->isReached[SUN_SOLAR_NOON] = 1;
+    out->epochMs[SUN_SOLAR_NOON] = sunMsOfJulian(day.noon);
+    out->isReached[SUN_NADIR] = 1;
+    out->epochMs[SUN_NADIR] = sunMsOfJulian(day.noon - 0.5);
 
     for (i = 0; i < sizeof(s_altitudes) / sizeof(s_altitudes[0]); i++)
         sunAltitudeTimes(&day, &s_altitudes[i], out);

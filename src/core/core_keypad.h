@@ -19,13 +19,13 @@
    the seconds it shows. */
 void CoreKeypad_ShowPanel(Devices *devices, const AlarmSystem *alarm);
 
-/* A keypad's IAS ACE Arm: Alarm_KeypadArm when its code arrived whole; the Arm Response's
-   notification, its name set as state/action of the keypad's sensors on endpoint. */
+/* A keypad's IAS ACE Arm: the Arm Response's notification. Its name is set as state/action on the
+   keypad's sensors of endpoint. */
 uint8_t CoreKeypad_Arm(Devices *devices, AlarmSystem *alarm, const ModelDevice *device, uint8_t endpoint,
                        uint8_t aceArmMode, DcStr code, int isCodeWhole, uint32_t nowMs);
 
-/* A keypad's IAS ACE Emergency, Fire or Panic: its name set as state/action of the keypad's sensors
-   on endpoint, and the alarm system triggered. */
+/* A keypad's IAS ACE Emergency, Fire or Panic triggers the alarm system. The command's name is set as
+   state/action on the keypad's sensors of endpoint. */
 void CoreKeypad_Trigger(Devices *devices, AlarmSystem *alarm, const ModelDevice *device, uint8_t endpoint,
                         uint8_t command, uint32_t nowMs);
 

@@ -168,13 +168,13 @@ static int coreDaylightPlace(Model *model, ModelVirtual *sensor, CoreDaylightPla
 static int coreDaylightIsAbove(const SunTimes *times, SunEvent rise, SunEvent set, const CoreDaylightPlace *place,
                                int64_t nowMs)
 {
-    if (!times->has[rise] || !times->has[set])
+    if (!times->isReached[rise] || !times->isReached[set])
         return times->isAbove[rise];
 
-    if (nowMs <= times->atMs[rise] + place->sunriseOffsetMs)
+    if (nowMs <= times->epochMs[rise] + place->sunriseOffsetMs)
         return 0;
 
-    return nowMs < times->atMs[set] + place->sunsetOffsetMs;
+    return nowMs < times->epochMs[set] + place->sunsetOffsetMs;
 }
 
 static int coreDaylightStatus(const SunTimes *times, int64_t nowMs, CoreDaylightStatus *status)
@@ -185,14 +185,14 @@ static int coreDaylightStatus(const SunTimes *times, int64_t nowMs, CoreDaylight
 
     for (i = 0; i < SUN_EVENT_COUNT; i++)
     {
-        if (!times->has[i] || times->atMs[i] > nowMs)
+        if (!times->isReached[i] || times->epochMs[i] > nowMs)
             continue;
 
-        if (hasOne && times->atMs[i] < latestMs)
+        if (hasOne && times->epochMs[i] < latestMs)
             continue;
 
         hasOne = 1;
-        latestMs = times->atMs[i];
+        latestMs = times->epochMs[i];
         *status = s_statusOfEvent[i];
     }
 
@@ -206,11 +206,11 @@ static void coreDaylightReckon(Model *model, ModelVirtual *sensor, const CoreDay
 
     Sun_Times(nowMs, place->latDeg, place->lngDeg, &times);
 
-    if (times.has[SUN_SUNRISE])
-        coreDaylightSetTime(model, sensor, DC_STR("state/sunrise"), times.atMs[SUN_SUNRISE]);
+    if (times.isReached[SUN_SUNRISE])
+        coreDaylightSetTime(model, sensor, DC_STR("state/sunrise"), times.epochMs[SUN_SUNRISE]);
 
-    if (times.has[SUN_SUNSET])
-        coreDaylightSetTime(model, sensor, DC_STR("state/sunset"), times.atMs[SUN_SUNSET]);
+    if (times.isReached[SUN_SUNSET])
+        coreDaylightSetTime(model, sensor, DC_STR("state/sunset"), times.epochMs[SUN_SUNSET]);
 
     coreDaylightSetNumber(model, sensor, DC_STR("state/daylight"), MODEL_VALUE_BOOL,
                           coreDaylightIsAbove(&times, SUN_SUNRISE, SUN_SUNSET, place, nowMs));

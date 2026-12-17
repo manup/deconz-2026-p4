@@ -23,7 +23,7 @@ static int coreDbSyncHasItemRows(const ModelDbItems *items)
     return items->count > 0 || items->ownCount > 0;
 }
 
-static DcStatus coreDbSyncWriteDeviceRows(SqlDb *db, const CoreDbDeviceRows *rows)
+static DcStatus coreDbSyncWriteDeviceRows(SqlDb *db, const CoreDbSyncDeviceRows *rows)
 {
     DcStatus status;
 
@@ -56,36 +56,36 @@ static DcStatus coreDbSyncWriteCoordinatorPin(SqlDb *db, const ModelCoordinatorP
 
 static DcStatus coreDbSyncSaveJob(SqlDb *db, void *context)
 {
-    const CoreDbRow *row = (const CoreDbRow *)context;
+    const CoreDbSyncRow *row = (const CoreDbSyncRow *)context;
 
     switch (row->kind)
     {
-    case CORE_DB_ROW_DEVICE_DELETE:
+    case CORE_DB_SYNC_ROW_DEVICE_DELETE:
         return ModelDb_Delete(db, row->as.deviceDeleteIeee);
-    case CORE_DB_ROW_SENSOR_DELETE:
+    case CORE_DB_SYNC_ROW_SENSOR_DELETE:
         return ModelDb_DeleteSensor(db, row->as.sensorDeleteId);
-    case CORE_DB_ROW_DEVICE_AND_ITEMS:
+    case CORE_DB_SYNC_ROW_DEVICE_AND_ITEMS:
         return coreDbSyncWriteDeviceRows(db, &row->as.device);
-    case CORE_DB_ROW_RULE:
+    case CORE_DB_SYNC_ROW_RULE:
         return ModelDb_WriteRule(db, &row->as.rule.row);
-    case CORE_DB_ROW_SCHEDULE:
+    case CORE_DB_SYNC_ROW_SCHEDULE:
         return ModelDb_WriteSchedule(db, row->as.schedule.id, row->as.schedule.text, row->as.schedule.length,
                                      row->as.schedule.isDeleted);
-    case CORE_DB_ROW_RESOURCE_LINK:
+    case CORE_DB_SYNC_ROW_RESOURCE_LINK:
         return ModelDb_WriteResourceLink(db, row->as.resourceLink.id,
                                          DcStr_Make(row->as.resourceLink.text, row->as.resourceLink.length),
                                          row->as.resourceLink.isDeleted);
-    case CORE_DB_ROW_ALARM:
+    case CORE_DB_SYNC_ROW_ALARM:
         return coreDbSyncWriteAlarm(db, &row->as.alarm);
-    case CORE_DB_ROW_SCENE:
+    case CORE_DB_SYNC_ROW_SCENE:
         return ModelDb_WriteScene(db, &row->as.scene);
-    case CORE_DB_ROW_GROUP:
+    case CORE_DB_SYNC_ROW_GROUP:
         return ModelDb_WriteGroupRow(db, &row->as.group);
-    case CORE_DB_ROW_COORDINATOR_PIN:
+    case CORE_DB_SYNC_ROW_COORDINATOR_PIN:
         return coreDbSyncWriteCoordinatorPin(db, &row->as.coordinatorPin);
-    case CORE_DB_ROW_VIRTUAL_SENSOR:
+    case CORE_DB_SYNC_ROW_VIRTUAL_SENSOR:
         return ModelDb_WriteVirtual(db, &row->as.virtualSensor);
-    case CORE_DB_ROW_NONE:
+    case CORE_DB_SYNC_ROW_NONE:
         break;
     }
 
@@ -97,7 +97,7 @@ static DcStatus coreDbSyncLoadJob(SqlDb *db, void *context)
     return ModelDb_Read(db, (ModelDbLoaded *)context);
 }
 
-void CoreDbSync_Init(CoreDbSync *sync, const CoreDbSyncCalls *calls, const CoreDbOwners *owners)
+void CoreDbSync_Init(CoreDbSync *sync, const CoreDbSyncCalls *calls, const CoreDbSyncOwners *owners)
 {
     Dc_memset(sync, 0, sizeof(*sync));
     sync->calls = *calls;
@@ -112,15 +112,15 @@ DcStatus CoreDbSync_Load(CoreDbSync *sync)
 {
     DcStatus status = sync->calls.submit(sync->calls.context, CORE_DB_SYNC_TAG_LOAD, &sync->loadJob);
 
-    sync->load = CORE_DB_LOAD_LOADING;
+    sync->load = CORE_DB_SYNC_LOAD_LOADING;
 
     if (status != DC_OK)
-        sync->load = CORE_DB_LOAD_FAILED;
+        sync->load = CORE_DB_SYNC_LOAD_FAILED;
 
     return status;
 }
 
-static void coreDbSyncReportLoaded(const CoreDbSync *sync, CoreDbLoadReport *report)
+static void coreDbSyncReportLoaded(const CoreDbSync *sync, CoreDbSyncLoadReport *report)
 {
     const ModelDbLoaded *loaded = &sync->loaded;
     const ModelResourceLinkStats *links = &sync->owners.model->resourceLinks.stats;
@@ -140,7 +140,7 @@ static void coreDbSyncReportLoaded(const CoreDbSync *sync, CoreDbLoadReport *rep
     report->schedulesNotRestored = loaded->schedules.dropped + schedules->full + schedules->tooLong;
 }
 
-void CoreDbSync_Restore(CoreDbSync *sync, uint32_t nowMs, int64_t wallS, CoreDbLoadReport *report)
+void CoreDbSync_Restore(CoreDbSync *sync, uint32_t nowMs, int64_t wallS, CoreDbSyncLoadReport *report)
 {
     const ModelDbLoaded *loaded = &sync->loaded;
 
@@ -148,18 +148,13 @@ void CoreDbSync_Restore(CoreDbSync *sync, uint32_t nowMs, int64_t wallS, CoreDbL
     report->load = sync->load;
     report->alarmStart = ALARM_START_NO_DB;
 
-    if (sync->load != CORE_DB_LOAD_LOADED)
+    if (sync->load != CORE_DB_SYNC_LOAD_LOADED)
         return;
 
     Model_RestoreDb(sync->owners.model, loaded);
     Schedules_RestoreDb(sync->owners.schedules, &loaded->schedules, wallS);
     Rules_RestoreDb(sync->owners.rules, &loaded->rules);
-    report->alarmRowsNotRestored = Alarm_RestoreDb(sync->owners.alarm, &loaded->alarm);
-    report->alarmStart = ALARM_START_NEW;
-
-    if (loaded->alarm.itemCount > 0)
-        report->alarmStart = ALARM_START_FROM_DB;
-
+    report->alarmStart = Alarm_RestoreDb(sync->owners.alarm, &loaded->alarm, &report->alarmRowsNotRestored);
     Device_RestoreDb(sync->owners.devices, loaded, nowMs);
     coreDbSyncReportLoaded(sync, report);
     Dc_memset(&sync->loaded, 0, sizeof(sync->loaded));
@@ -230,7 +225,7 @@ int CoreDbSync_CanDeleteDevice(const CoreDbSync *sync)
 
 DcStatus CoreDbSync_DeleteSensor(CoreDbSync *sync, uint16_t id)
 {
-    if (sync->load == CORE_DB_LOAD_FAILED)
+    if (sync->load == CORE_DB_SYNC_LOAD_FAILED)
         return DC_OK;
 
     if (!CoreDbSync_CanDeleteSensor(sync))
@@ -245,7 +240,7 @@ DcStatus CoreDbSync_DeleteDevice(CoreDbSync *sync, const ModelDevice *device)
 {
     uint32_t index = Model_IndexOf(sync->owners.model, device);
 
-    if (sync->load == CORE_DB_LOAD_FAILED)
+    if (sync->load == CORE_DB_SYNC_LOAD_FAILED)
         return DC_OK;
 
     if (!CoreDbSync_CanDeleteDevice(sync))
@@ -269,7 +264,7 @@ static DcStatus coreDbSyncSubmitSave(CoreDbSync *sync)
     }
 
     sync->isSaving = 1;
-    sync->isDeviceTurn = sync->saveRow.kind != CORE_DB_ROW_DEVICE_AND_ITEMS;
+    sync->isDeviceTurn = sync->saveRow.kind != CORE_DB_SYNC_ROW_DEVICE_AND_ITEMS;
     return DC_OK;
 }
 
@@ -282,7 +277,7 @@ static DcStatus coreDbSyncSubmitDeviceDelete(CoreDbSync *sync, int *isDue)
     if (!*isDue)
         return DC_OK;
 
-    sync->saveRow.kind = CORE_DB_ROW_DEVICE_DELETE;
+    sync->saveRow.kind = CORE_DB_SYNC_ROW_DEVICE_DELETE;
     sync->saveRow.as.deviceDeleteIeee = sync->deviceDeletes[0];
     status = coreDbSyncSubmitSave(sync);
 
@@ -303,7 +298,7 @@ static DcStatus coreDbSyncSubmitSensorDelete(CoreDbSync *sync, int *isDue)
     if (!*isDue)
         return DC_OK;
 
-    sync->saveRow.kind = CORE_DB_ROW_SENSOR_DELETE;
+    sync->saveRow.kind = CORE_DB_SYNC_ROW_SENSOR_DELETE;
     sync->saveRow.as.sensorDeleteId = sync->sensorDeletes[0];
     status = coreDbSyncSubmitSave(sync);
 
@@ -318,13 +313,13 @@ static DcStatus coreDbSyncSubmitSensorDelete(CoreDbSync *sync, int *isDue)
 static int coreDbSyncCopyDeviceRows(CoreDbSync *sync, uint32_t index)
 {
     Model *model = sync->owners.model;
-    CoreDbDeviceRows *rows = &sync->saveRow.as.device;
+    CoreDbSyncDeviceRows *rows = &sync->saveRow.as.device;
     const ModelDevice *device = &model->devices[index];
 
     if (!sync->isDeviceRowDue[index] && !sync->isItemRowsDue[index])
         return 0;
 
-    sync->saveRow.kind = CORE_DB_ROW_DEVICE_AND_ITEMS;
+    sync->saveRow.kind = CORE_DB_SYNC_ROW_DEVICE_AND_ITEMS;
     Dc_memset(rows, 0, sizeof(*rows));
     rows->deviceIndex = index;
 
@@ -344,7 +339,7 @@ static int coreDbSyncCopyDeviceRows(CoreDbSync *sync, uint32_t index)
 
 static DcStatus coreDbSyncSubmitDeviceRows(CoreDbSync *sync, uint32_t index)
 {
-    CoreDbDeviceRows *rows = &sync->saveRow.as.device;
+    CoreDbSyncDeviceRows *rows = &sync->saveRow.as.device;
     DcStatus status = coreDbSyncSubmitSave(sync);
 
     if (status != DC_OK)
@@ -377,7 +372,7 @@ static DcStatus coreDbSyncSubmitDevice(CoreDbSync *sync, int *isDue)
     return DC_OK;
 }
 
-static void coreDbSyncCopyJsonRow(CoreDbJsonRow *row, uint16_t id, uint8_t isDeleted, DcStr text)
+static void coreDbSyncCopyJsonRow(CoreDbSyncJsonRow *row, uint16_t id, uint8_t isDeleted, DcStr text)
 {
     row->id = id;
     row->isDeleted = isDeleted;
@@ -396,7 +391,7 @@ static DcStatus coreDbSyncSubmitRule(CoreDbSync *sync, int *isDue)
     if (!rule)
         return DC_OK;
 
-    sync->saveRow.kind = CORE_DB_ROW_RULE;
+    sync->saveRow.kind = CORE_DB_SYNC_ROW_RULE;
     Rules_ToDbRow(rules, rule, &sync->saveRow.as.rule);
     status = coreDbSyncSubmitSave(sync);
 
@@ -417,7 +412,7 @@ static DcStatus coreDbSyncSubmitSchedule(CoreDbSync *sync, int *isDue)
     if (!schedule)
         return DC_OK;
 
-    sync->saveRow.kind = CORE_DB_ROW_SCHEDULE;
+    sync->saveRow.kind = CORE_DB_SYNC_ROW_SCHEDULE;
     coreDbSyncCopyJsonRow(&sync->saveRow.as.schedule, schedule->id, schedule->isDeleted,
                           Schedules_Text(schedules, schedule));
     status = coreDbSyncSubmitSave(sync);
@@ -439,7 +434,7 @@ static DcStatus coreDbSyncSubmitResourceLink(CoreDbSync *sync, int *isDue)
     if (!link)
         return DC_OK;
 
-    sync->saveRow.kind = CORE_DB_ROW_RESOURCE_LINK;
+    sync->saveRow.kind = CORE_DB_SYNC_ROW_RESOURCE_LINK;
     coreDbSyncCopyJsonRow(&sync->saveRow.as.resourceLink, link->id, link->isDeleted,
                           ModelResourceLinks_Text(links, link));
     status = coreDbSyncSubmitSave(sync);
@@ -459,7 +454,7 @@ static DcStatus coreDbSyncSubmitAlarm(CoreDbSync *sync, int *isDue)
     if (!*isDue)
         return DC_OK;
 
-    sync->saveRow.kind = CORE_DB_ROW_ALARM;
+    sync->saveRow.kind = CORE_DB_SYNC_ROW_ALARM;
     status = coreDbSyncSubmitSave(sync);
 
     if (status == DC_OK)
@@ -478,7 +473,7 @@ static DcStatus coreDbSyncSubmitScene(CoreDbSync *sync, int *isDue)
     if (!scene)
         return DC_OK;
 
-    sync->saveRow.kind = CORE_DB_ROW_SCENE;
+    sync->saveRow.kind = CORE_DB_SYNC_ROW_SCENE;
     sync->saveRow.as.scene = *scene;
     status = coreDbSyncSubmitSave(sync);
 
@@ -498,7 +493,7 @@ static DcStatus coreDbSyncSubmitGroup(CoreDbSync *sync, int *isDue)
     if (!group)
         return DC_OK;
 
-    sync->saveRow.kind = CORE_DB_ROW_GROUP;
+    sync->saveRow.kind = CORE_DB_SYNC_ROW_GROUP;
     sync->saveRow.as.group = *group;
     status = coreDbSyncSubmitSave(sync);
 
@@ -518,7 +513,7 @@ static DcStatus coreDbSyncSubmitCoordinatorPin(CoreDbSync *sync, int *isDue)
     if (!*isDue)
         return DC_OK;
 
-    sync->saveRow.kind = CORE_DB_ROW_COORDINATOR_PIN;
+    sync->saveRow.kind = CORE_DB_SYNC_ROW_COORDINATOR_PIN;
     sync->saveRow.as.coordinatorPin = model->coordinatorPin;
     status = coreDbSyncSubmitSave(sync);
 
@@ -539,7 +534,7 @@ static DcStatus coreDbSyncSubmitVirtualSensor(CoreDbSync *sync, int *isDue)
     if (!virtual)
         return DC_OK;
 
-    sync->saveRow.kind = CORE_DB_ROW_VIRTUAL_SENSOR;
+    sync->saveRow.kind = CORE_DB_SYNC_ROW_VIRTUAL_SENSOR;
     Model_ToDbVirtualWrite(model, virtual, &sync->saveRow.as.virtualSensor);
     status = coreDbSyncSubmitSave(sync);
 
@@ -601,7 +596,7 @@ DcStatus CoreDbSync_Next(CoreDbSync *sync, uint32_t nowMs)
     DcStatus status;
     int isDue = 0;
 
-    if (sync->load != CORE_DB_LOAD_LOADED || sync->isSaving)
+    if (sync->load != CORE_DB_SYNC_LOAD_LOADED || sync->isSaving)
         return DC_OK;
 
     if (sync->isFailing && !DcDeadline_IsReached(sync->retryAtMs, nowMs))
@@ -640,10 +635,10 @@ int CoreDbSync_IsFlushed(const CoreDbSync *sync)
     if (!sync->isFlushing || sync->isSaving)
         return 0;
 
-    if (sync->load == CORE_DB_LOAD_LOADING)
+    if (sync->load == CORE_DB_SYNC_LOAD_LOADING)
         return 0;
 
-    if (sync->load != CORE_DB_LOAD_LOADED)
+    if (sync->load != CORE_DB_SYNC_LOAD_LOADED)
         return 1;
 
     if (sync->isFailing)
@@ -652,25 +647,25 @@ int CoreDbSync_IsFlushed(const CoreDbSync *sync)
     return sync->isNothingDue;
 }
 
-static CoreDbSyncResult coreDbSyncNotItsJob(CoreDbSync *sync)
+static CoreDbSyncAnswer coreDbSyncNotItsJob(CoreDbSync *sync)
 {
     sync->stats.answersNotItsJob++;
-    return CORE_DB_SYNC_NOT_ITS_JOB;
+    return CORE_DB_SYNC_ANSWER_NOT_ITS_JOB;
 }
 
-static CoreDbSyncResult coreDbSyncOnLoadDone(CoreDbSync *sync, DcStatus status)
+static CoreDbSyncAnswer coreDbSyncOnLoadDone(CoreDbSync *sync, DcStatus status)
 {
-    if (sync->load != CORE_DB_LOAD_LOADING)
+    if (sync->load != CORE_DB_SYNC_LOAD_LOADING)
         return coreDbSyncNotItsJob(sync);
 
     if (status != DC_OK)
     {
-        sync->load = CORE_DB_LOAD_FAILED;
-        return CORE_DB_SYNC_LOAD_FAILED;
+        sync->load = CORE_DB_SYNC_LOAD_FAILED;
+        return CORE_DB_SYNC_ANSWER_LOAD_FAILED;
     }
 
-    sync->load = CORE_DB_LOAD_LOADED;
-    return CORE_DB_SYNC_LOADED;
+    sync->load = CORE_DB_SYNC_LOAD_LOADED;
+    return CORE_DB_SYNC_ANSWER_LOADED;
 }
 
 static void coreDbSyncDeviceDeleteDueAgain(CoreDbSync *sync, uint64_t ieee)
@@ -699,7 +694,7 @@ static void coreDbSyncSensorDeleteDueAgain(CoreDbSync *sync, uint16_t id)
     sync->sensorDeleteCount++;
 }
 
-static void coreDbSyncDeviceRowsDueAgain(CoreDbSync *sync, const CoreDbDeviceRows *rows)
+static void coreDbSyncDeviceRowsDueAgain(CoreDbSync *sync, const CoreDbSyncDeviceRows *rows)
 {
     Model *model = sync->owners.model;
     const ModelDevice *device = &model->devices[rows->deviceIndex];
@@ -721,13 +716,13 @@ static void coreDbSyncRowDueAgain(CoreDbSync *sync)
 {
     switch (sync->saveRow.kind)
     {
-    case CORE_DB_ROW_DEVICE_DELETE:
+    case CORE_DB_SYNC_ROW_DEVICE_DELETE:
         coreDbSyncDeviceDeleteDueAgain(sync, sync->saveRow.as.deviceDeleteIeee);
         break;
-    case CORE_DB_ROW_SENSOR_DELETE:
+    case CORE_DB_SYNC_ROW_SENSOR_DELETE:
         coreDbSyncSensorDeleteDueAgain(sync, sync->saveRow.as.sensorDeleteId);
         break;
-    case CORE_DB_ROW_DEVICE_AND_ITEMS:
+    case CORE_DB_SYNC_ROW_DEVICE_AND_ITEMS:
         coreDbSyncDeviceRowsDueAgain(sync, &sync->saveRow.as.device);
         break;
     default:
@@ -735,7 +730,7 @@ static void coreDbSyncRowDueAgain(CoreDbSync *sync)
     }
 }
 
-static CoreDbSyncResult coreDbSyncOnSaveFailed(CoreDbSync *sync, uint32_t nowMs)
+static CoreDbSyncAnswer coreDbSyncOnSaveFailed(CoreDbSync *sync, uint32_t nowMs)
 {
     int wasFailing = sync->isFailing;
 
@@ -745,12 +740,12 @@ static CoreDbSyncResult coreDbSyncOnSaveFailed(CoreDbSync *sync, uint32_t nowMs)
     coreDbSyncRowDueAgain(sync);
 
     if (wasFailing)
-        return CORE_DB_SYNC_SAVE_FAILED_AGAIN;
+        return CORE_DB_SYNC_ANSWER_SAVE_FAILED_AGAIN;
 
-    return CORE_DB_SYNC_SAVE_FAILED;
+    return CORE_DB_SYNC_ANSWER_SAVE_FAILED;
 }
 
-static CoreDbSyncResult coreDbSyncOnSaveDone(CoreDbSync *sync, DcStatus status, uint32_t nowMs)
+static CoreDbSyncAnswer coreDbSyncOnSaveDone(CoreDbSync *sync, DcStatus status, uint32_t nowMs)
 {
     int wasFailing = sync->isFailing;
 
@@ -766,12 +761,12 @@ static CoreDbSyncResult coreDbSyncOnSaveDone(CoreDbSync *sync, DcStatus status, 
     sync->isFailing = 0;
 
     if (wasFailing)
-        return CORE_DB_SYNC_SAVED_AGAIN;
+        return CORE_DB_SYNC_ANSWER_SAVED_AGAIN;
 
-    return CORE_DB_SYNC_SAVED;
+    return CORE_DB_SYNC_ANSWER_SAVED;
 }
 
-CoreDbSyncResult CoreDbSync_OnJobDone(CoreDbSync *sync, uint16_t tag, DcStatus status, uint32_t nowMs)
+CoreDbSyncAnswer CoreDbSync_OnJobDone(CoreDbSync *sync, uint16_t tag, DcStatus status, uint32_t nowMs)
 {
     if (tag == CORE_DB_SYNC_TAG_LOAD)
         return coreDbSyncOnLoadDone(sync, status);

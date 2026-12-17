@@ -585,40 +585,40 @@ void CoreLog_LoadRefused(void)
     DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE, "the store refused the load job");
 }
 
-static const char *coreLogRowKindName(CoreDbRowKind kind)
+static const char *coreLogRowKindName(CoreDbSyncRowKind kind)
 {
     switch (kind)
     {
-    case CORE_DB_ROW_DEVICE_DELETE:
+    case CORE_DB_SYNC_ROW_DEVICE_DELETE:
         return "a deleted device's rows";
-    case CORE_DB_ROW_SENSOR_DELETE:
+    case CORE_DB_SYNC_ROW_SENSOR_DELETE:
         return "a deleted sensor's row";
-    case CORE_DB_ROW_DEVICE_AND_ITEMS:
+    case CORE_DB_SYNC_ROW_DEVICE_AND_ITEMS:
         return "a device's rows";
-    case CORE_DB_ROW_RULE:
+    case CORE_DB_SYNC_ROW_RULE:
         return "a rule's row";
-    case CORE_DB_ROW_SCHEDULE:
+    case CORE_DB_SYNC_ROW_SCHEDULE:
         return "a schedule's row";
-    case CORE_DB_ROW_RESOURCE_LINK:
+    case CORE_DB_SYNC_ROW_RESOURCE_LINK:
         return "a resource link's row";
-    case CORE_DB_ROW_ALARM:
+    case CORE_DB_SYNC_ROW_ALARM:
         return "an alarm system's row";
-    case CORE_DB_ROW_SCENE:
+    case CORE_DB_SYNC_ROW_SCENE:
         return "a scene's row";
-    case CORE_DB_ROW_GROUP:
+    case CORE_DB_SYNC_ROW_GROUP:
         return "a group's row";
-    case CORE_DB_ROW_COORDINATOR_PIN:
+    case CORE_DB_SYNC_ROW_COORDINATOR_PIN:
         return "the coordinator's pin";
-    case CORE_DB_ROW_VIRTUAL_SENSOR:
+    case CORE_DB_SYNC_ROW_VIRTUAL_SENSOR:
         return "a virtual sensor's row";
-    case CORE_DB_ROW_NONE:
+    case CORE_DB_SYNC_ROW_NONE:
         break;
     }
 
     return "a row";
 }
 
-void CoreLog_SaveFailed(CoreDbRowKind kind, DcStatus status)
+void CoreLog_SaveFailed(CoreDbSyncRowKind kind, DcStatus status)
 {
     DcLogLine line;
 
@@ -693,14 +693,16 @@ void CoreLog_KeypadArmRefused(uint8_t armNotification)
 {
     if (armNotification == ZCL_IAS_ACE_ARM_NOTIFICATION_NOT_READY_TO_ARM)
     {
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE, "a keypad's arm answered not ready: it is in no alarm system");
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE,
+                   "a keypad's arm answered not ready: the keypad is in no alarm system, or its arm mode unknown");
         return;
     }
 
-    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE, "alarm system 1: a keypad's arm refused, its code not the system's");
+    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE,
+               "alarm system 1: a keypad's arm refused, its code cut short or not the system's");
 }
 
-static void coreLogAlarmRestored(const CoreDbLoadReport *report)
+static void coreLogAlarmRestored(const CoreDbSyncLoadReport *report)
 {
     DcLogLine line;
 
@@ -712,20 +714,18 @@ static void coreLogAlarmRestored(const CoreDbLoadReport *report)
         DcLog_LineEnd(&line);
     }
 
-    if (report->alarmStart == ALARM_START_NO_DB)
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE,
-                   "alarm system 1: made as new, zll.db not loaded: its rows are not written");
 }
 
-void CoreLog_DbLoaded(const CoreDbLoadReport *report)
+void CoreLog_DbLoaded(const CoreDbSyncLoadReport *report)
 {
     DcLogLine line;
 
     coreLogAlarmRestored(report);
 
-    if (report->load != CORE_DB_LOAD_LOADED)
+    if (report->load != CORE_DB_SYNC_LOAD_LOADED)
     {
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE, "zll.db not loaded: no kept device is known, no row is written");
+        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE,
+                   "zll.db not loaded: no kept device is known, alarm system 1 made as new, no row is written");
         return;
     }
 
@@ -800,7 +800,7 @@ static void coreLogGroupsOverlong(uint32_t count)
     DcLog_LineEnd(&line);
 }
 
-void CoreLog_Refusals(const Model *model, CoreLogCounts *logged)
+void CoreLog_Refusals(const Model *model, CoreLogRefusalsLogged *logged)
 {
     if (model->stats.stringsRefused != logged->stringsRefused)
     {

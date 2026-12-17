@@ -44,7 +44,7 @@ typedef struct CoreActor
     uint16_t startTag;
     uint16_t stopTag;
     uint8_t alarmPanelLogged;
-    CoreLogCounts countsLogged;
+    CoreLogRefusalsLogged refusalsLogged;
     CoreActorWatchers watchers;
 } CoreActor;
 
@@ -206,14 +206,16 @@ static void coreActorKeypadArmRefused(void *context, uint8_t armNotification)
     CoreLog_KeypadArmRefused(armNotification);
 }
 
-static void coreActorDeviceDeleting(void *context, const ModelDevice *device, uint64_t ieee)
+static void coreActorDeviceDeleting(void *context, const ModelDevice *device)
 {
     (void)context;
+    CoreLog_DeviceDeleted(device);
+}
 
-    if (device)
-        CoreLog_DeviceDeleted(device);
-    else
-        CoreLog_NodeDeleted(ieee);
+static void coreActorNodeDeleting(void *context, uint64_t ieee)
+{
+    (void)context;
+    CoreLog_NodeDeleted(ieee);
 }
 
 static void coreActorDdfTried(void *context, const DdfLoad *load, uint32_t entry)
@@ -231,7 +233,7 @@ static void coreActorReadClock(void)
     Core_SetClock(&s_coreActor.core, &clock);
 }
 
-static void coreActorStarted(const CoreDbLoadReport *report)
+static void coreActorStarted(const CoreDbSyncLoadReport *report)
 {
     s_coreActor.alarmPanelLogged = Alarm_Panel(&s_coreActor.core.alarm);
     CoreLog_DbLoaded(report);
@@ -326,31 +328,31 @@ static void coreActorReportStoppedWhenFlushed(void)
 
 static void coreActorOnJobDone(uint16_t tag, DcStatus status)
 {
-    CoreDbLoadReport report;
-    CoreDbSyncResult result = Core_OnJobDone(&s_coreActor.core, tag, status, &report);
+    CoreDbSyncLoadReport report;
+    CoreDbSyncAnswer result = Core_OnJobDone(&s_coreActor.core, tag, status, &report);
 
     switch (result)
     {
-    case CORE_DB_SYNC_LOADED:
-    case CORE_DB_SYNC_LOAD_FAILED:
+    case CORE_DB_SYNC_ANSWER_LOADED:
+    case CORE_DB_SYNC_ANSWER_LOAD_FAILED:
         coreActorStarted(&report);
         break;
-    case CORE_DB_SYNC_SAVE_FAILED:
+    case CORE_DB_SYNC_ANSWER_SAVE_FAILED:
         CoreLog_SaveFailed(Core_LastSaveRowKind(&s_coreActor.core), status);
         break;
-    case CORE_DB_SYNC_SAVED_AGAIN:
+    case CORE_DB_SYNC_ANSWER_SAVED_AGAIN:
         CoreLog_SavedAgain();
         break;
-    case CORE_DB_SYNC_SAVE_FAILED_AGAIN:
-    case CORE_DB_SYNC_SAVED:
-    case CORE_DB_SYNC_NOT_ITS_JOB:
+    case CORE_DB_SYNC_ANSWER_SAVE_FAILED_AGAIN:
+    case CORE_DB_SYNC_ANSWER_SAVED:
+    case CORE_DB_SYNC_ANSWER_NOT_ITS_JOB:
         break;
     }
 }
 
 static void coreActorOnStart(uint16_t tag)
 {
-    CoreDbLoadReport report;
+    CoreDbSyncLoadReport report;
 
     s_coreActor.startTag = tag;
     s_coreActor.phase = CORE_ACTOR_LOADING;
@@ -461,14 +463,63 @@ static DcStatus coreActorOnState(struct am_message *msg)
     return DC_OK;
 }
 
+static DcStatus coreActorOnJoined(struct am_message *msg)
+{
+    NetJoined joined;
+    DcStatus status = NetMsg_GetJoined(msg, &joined);
+
+    if (status == DC_OK)
+        Core_OnJoined(&s_coreActor.core, &joined);
+
+    return status;
+}
+
+static DcStatus coreActorOnLeft(struct am_message *msg)
+{
+    NetLeft left;
+    DcStatus status = NetMsg_GetLeft(msg, &left);
+
+    if (status == DC_OK)
+        Core_OnLeft(&s_coreActor.core, &left);
+
+    return status;
+}
+
+static DcStatus coreActorOnAddress(struct am_message *msg)
+{
+    NetAddressChange address;
+    DcStatus status = NetMsg_GetAddress(msg, &address);
+
+    if (status == DC_OK)
+        Core_OnAddress(&s_coreActor.core, &address);
+
+    return status;
+}
+
+static DcStatus coreActorOnPolled(struct am_message *msg)
+{
+    NetPolled polled;
+    DcStatus status = NetMsg_GetPolled(msg, &polled);
+
+    if (status == DC_OK)
+        Core_OnPolled(&s_coreActor.core, &polled);
+
+    return status;
+}
+
+static DcStatus coreActorOnJoining(struct am_message *msg)
+{
+    NetJoining joining;
+    DcStatus status = NetMsg_GetJoining(msg, &joining);
+
+    if (status == DC_OK)
+        Core_OnJoining(&s_coreActor.core, &joining);
+
+    return status;
+}
+
 static int coreActorOnNetwork(struct am_message *msg)
 {
-    Core *core = &s_coreActor.core;
-    NetAddressChange address;
-    NetPolled polled;
-    NetJoined joined;
-    NetJoining joining;
-    NetLeft left;
     DcStatus status;
 
     switch (msg->id)
@@ -483,39 +534,19 @@ static int coreActorOnNetwork(struct am_message *msg)
         status = coreActorOnState(msg);
         break;
     case NET_M_JOINED:
-        status = NetMsg_GetJoined(msg, &joined);
-
-        if (status == DC_OK)
-            Core_OnJoined(core, &joined);
-
+        status = coreActorOnJoined(msg);
         break;
     case NET_M_LEFT:
-        status = NetMsg_GetLeft(msg, &left);
-
-        if (status == DC_OK)
-            Core_OnLeft(core, &left);
-
+        status = coreActorOnLeft(msg);
         break;
     case NET_M_ADDRESS:
-        status = NetMsg_GetAddress(msg, &address);
-
-        if (status == DC_OK)
-            Core_OnAddress(core, &address);
-
+        status = coreActorOnAddress(msg);
         break;
     case NET_M_POLLED:
-        status = NetMsg_GetPolled(msg, &polled);
-
-        if (status == DC_OK)
-            Core_OnPolled(core, &polled);
-
+        status = coreActorOnPolled(msg);
         break;
     case NET_M_JOINING:
-        status = NetMsg_GetJoining(msg, &joining);
-
-        if (status == DC_OK)
-            Core_OnJoining(core, &joining);
-
+        status = coreActorOnJoining(msg);
         break;
     default:
         return AM_CB_STATUS_UNSUPPORTED;
@@ -571,7 +602,7 @@ static int coreActorOnMessage(struct am_message *msg)
         return status;
 
     Core_Turn(&s_coreActor.core);
-    CoreLog_Refusals(&s_coreActor.core.model, &s_coreActor.countsLogged);
+    CoreLog_Refusals(&s_coreActor.core.model, &s_coreActor.refusalsLogged);
     coreActorArmTimerAndSaveNext();
     coreActorReportStoppedWhenFlushed();
     return status;
@@ -594,6 +625,7 @@ DcStatus CoreActor_Init(const CoreSetup *setup)
                       .alarmRefused = coreActorAlarmRefused,
                       .keypadArmRefused = coreActorKeypadArmRefused,
                       .deviceDeleting = coreActorDeviceDeleting,
+                      .nodeDeleting = coreActorNodeDeleting,
                       .context = 0 };
 
     Dc_memset(&s_coreActor, 0, sizeof(s_coreActor));
@@ -607,12 +639,12 @@ DcStatus CoreActor_Init(const CoreSetup *setup)
     return Rt_RegisterActor(&s_coreActor.actor, RT_QUEUE_CORE);
 }
 
-void CoreActor_BeginCall(void)
+void CoreActor_ReadClock(void)
 {
     coreActorReadClock();
 }
 
-void CoreActor_EndCall(void)
+void CoreActor_ArmTimerAndSaveNext(void)
 {
     coreActorArmTimerAndSaveNext();
 }

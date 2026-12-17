@@ -39,8 +39,8 @@ static uint32_t coreGroupMembers(Core *core, uint16_t address)
 
     while (device && count < MODEL_REST_ID_MAX)
     {
-        core->groupMembers[count].ieee = device->ieee;
-        core->groupMembers[count].resource = resource;
+        core->actGroupMembers[count].ieee = device->ieee;
+        core->actGroupMembers[count].resource = resource;
         count++;
         device = Group_NextLight(&core->model, address, &at, &resource);
     }
@@ -61,7 +61,7 @@ static DeviceRefusal coreActGroup(void *context, uint16_t address, const DeviceC
         return DEVICE_REFUSED_NO_DEVICE;
 
     memberCount = coreGroupMembers(core, address);
-    refusal = Device_RequestGroup(&core->devices, address, core->groupMembers, memberCount, commands, count,
+    refusal = Device_RequestGroup(&core->devices, address, core->actGroupMembers, memberCount, commands, count,
                                   &refused);
 
     if (refusal != DEVICE_REFUSED_NONE)
@@ -183,18 +183,15 @@ static uint16_t coreAddVirtual(void *context, DcStr type, DcStr uniqueId, DcStr 
 static DcStatus coreDeleteVirtual(void *context, uint16_t id)
 {
     Core *core = (Core *)context;
-    DcStatus status;
 
     if (!ModelVirtuals_ById(&core->model.virtuals, id))
         return DC_ERR_NOT_FOUND;
 
-    status = CoreDbSync_DeleteSensor(&core->dbSync, id);
-
-    if (status != DC_OK)
-        return status;
+    if (!CoreDbSync_CanDeleteSensor(&core->dbSync))
+        return DC_ERR_NO_SPACE;
 
     Model_DeleteVirtual(&core->model, id);
-    return DC_OK;
+    return CoreDbSync_DeleteSensor(&core->dbSync, id);
 }
 
 static DcStatus coreHideSensor(void *context, uint64_t ieee, uint32_t resource)
@@ -217,7 +214,7 @@ static DcStatus coreHideSensor(void *context, uint64_t ieee, uint32_t resource)
     return CoreDbSync_DeleteSensor(&core->dbSync, id);
 }
 
-static DcStatus coreDeleteKnownDevice(Core *core, const ModelDevice *device)
+static DcStatus coreDeleteModelDevice(Core *core, const ModelDevice *device)
 {
     uint32_t index = Model_IndexOf(&core->model, device);
     uint64_t ieee = device->ieee;
@@ -226,11 +223,22 @@ static DcStatus coreDeleteKnownDevice(Core *core, const ModelDevice *device)
     if (status != DC_OK)
         return status;
 
-    core->sink.deviceDeleting(core->sink.context, device, ieee);
+    core->sink.deviceDeleting(core->sink.context, device);
     status = Device_Delete(&core->devices, ieee, core->clock.monotonicMs);
     ZclServer_Forget(&core->zclServer, index);
     core->sink.forgetLinkKey(core->sink.context, ieee);
     return status;
+}
+
+static DcStatus coreDeleteNode(Core *core, uint64_t ieee)
+{
+    if (!Device_IsLearned(&core->devices, ieee))
+        return DC_ERR_NOT_FOUND;
+
+    core->sink.nodeDeleting(core->sink.context, ieee);
+    Device_Unlearn(&core->devices, ieee);
+    core->sink.forgetLinkKey(core->sink.context, ieee);
+    return DC_OK;
 }
 
 static DcStatus coreDeleteDevice(void *context, uint64_t ieee)
@@ -239,15 +247,9 @@ static DcStatus coreDeleteDevice(void *context, uint64_t ieee)
     const ModelDevice *device = Model_DeviceOf(&core->model, ieee);
 
     if (device)
-        return coreDeleteKnownDevice(core, device);
+        return coreDeleteModelDevice(core, device);
 
-    if (!Device_IsLearned(&core->devices, ieee))
-        return DC_ERR_NOT_FOUND;
-
-    core->sink.deviceDeleting(core->sink.context, 0, ieee);
-    Device_Unlearn(&core->devices, ieee);
-    core->sink.forgetLinkKey(core->sink.context, ieee);
-    return DC_OK;
+    return coreDeleteNode(core, ieee);
 }
 
 static DcStatus corePin(void *context, uint64_t ieee, int isPinned, int32_t x, int32_t y)
