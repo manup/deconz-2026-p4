@@ -44,7 +44,7 @@ Each module is a library that links only the modules below it.
 
 **model** is the data about the devices, and what of it is saved in zll.db. It is plain data. It reports what changed and sends nothing itself.
 
-**apsde** is the APS data service as the core thread uses it. Every request to a device leaves through `Apsde_DataRequest`, tagged with whoever waits for its confirm, and `Apsde_OnConfirm` hands each confirm back to that owner. It keeps the ZCL and ZDP sequence numbers and the count of requests not yet confirmed.
+**apsde** is the APS data service as the core thread uses it. Every request to a device leaves through `Apsde_DataRequest`, tagged with whoever waits for its confirm, and `Apsde_OnConfirm` hands each confirm back to that owner. `Apsde_OnIndication` reads each incoming frame's ZCL header once and hands the frame to each receiver in turn: the Mgmt_Lqi round, the device layer, group and zcl_server. It keeps the ZCL and ZDP sequence numbers and the count of requests not yet confirmed.
 
 **zdp_mgmt_lqi**, in `src/zdp/` beside the codec, reads the neighbour tables, the coordinator's and each router's in turn, with Mgmt_Lqi_req.
 

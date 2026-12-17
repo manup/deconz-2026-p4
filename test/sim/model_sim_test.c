@@ -186,6 +186,15 @@ static Arena s_ddfArena;
 ARENA_STORAGE(s_ddfStorage, TEST_DDF_ARENA_BYTES);
 static int s_hasDdf;
 
+/* An indication read as apsde reads it, given to the device layer. */
+static ZclCodecHandling testDeviceIndication(const ZigbeeApsDataIndication *aps)
+{
+    ApsdeIndication indication;
+
+    Apsde_ReadIndication(aps, &indication);
+    return Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+}
+
 static void testNetSink(void *context, const ZigbeeEvent *event)
 {
     (void)context;
@@ -311,9 +320,11 @@ static void testDeliver(void)
             Device_OnDeviceAnnce(&s_test.devices, &event->joined, s_test.nowMs);
         else if (event->type == ZIGBEE_EVENT_APS_DATA_INDICATION)
         {
-            if (!ZdpMgmtLqi_OnIndication(&s_test.mgmtLqi, &event->indication, s_test.nowMs) ||
-                Model_ByAddress(&s_test.model, event->indication.srcAddress))
-                Device_OnIndication(&s_test.devices, &event->indication, s_test.nowMs);
+            ApsdeIndication read;
+
+            Apsde_ReadIndication(&event->indication, &read);
+            ZdpMgmtLqi_OnIndication(&s_test.mgmtLqi, &read, s_test.nowMs);
+            Device_OnIndication(&s_test.devices, &read, s_test.nowMs);
         }
         else if (event->type == ZIGBEE_EVENT_APS_DATA_CONFIRM)
         {
@@ -559,7 +570,7 @@ static void testIndication(uint8_t srcEndpoint, const uint8_t *asdu, uint32_t le
     indication.clusterId = 0x0006;
     memcpy(indication.asdu, asdu, length);
     indication.asduLength = (uint16_t)length;
-    Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+    testDeviceIndication(&indication);
 }
 
 static void testZclServerEvent(void *context, const ZclServerEvent *event)
@@ -589,6 +600,7 @@ static int testFrameAnswered(uint16_t cluster, uint8_t dstAddrMode, uint16_t dst
                              const uint8_t *asdu, uint32_t length, ZigbeeApsDataRequest *answer)
 {
     ZigbeeApsDataIndication indication;
+    ApsdeIndication read;
     uint32_t before = s_test.answersSent;
 
     memset(&indication, 0, sizeof(indication));
@@ -602,7 +614,8 @@ static int testFrameAnswered(uint16_t cluster, uint8_t dstAddrMode, uint16_t dst
     indication.clusterId = cluster;
     memcpy(indication.asdu, asdu, length);
     indication.asduLength = (uint16_t)length;
-    ZclServer_OnIndication(&s_test.zclServer, &indication, Device_OnIndication(&s_test.devices, &indication, s_test.nowMs),
+    Apsde_ReadIndication(&indication, &read);
+    ZclServer_OnIndication(&s_test.zclServer, &read, Device_OnIndication(&s_test.devices, &read, s_test.nowMs),
                            s_test.nowMs);
     *answer = s_test.lastAnswer;
     return s_test.answersSent != before;
@@ -1380,7 +1393,7 @@ static void testHeardFromSleeper(uint16_t address)
     indication.clusterId = 0x0006;
     memcpy(indication.asdu, report, sizeof(report));
     indication.asduLength = (uint16_t)sizeof(report);
-    Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+    testDeviceIndication(&indication);
 }
 
 /* A kept plug without the names a match needs, as deCONZ v2 keeps a device whose Basic was never read:
@@ -1514,7 +1527,7 @@ static void testFrameFrom(uint16_t address, uint8_t srcEndpoint, uint16_t cluste
     indication.clusterId = clusterId;
     memcpy(indication.asdu, asdu, length);
     indication.asduLength = (uint16_t)length;
-    Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+    testDeviceIndication(&indication);
 }
 
 static int64_t testNumberOf(const ModelDevice *device, uint32_t resource, const char *name)
@@ -1882,7 +1895,7 @@ static void testFrameOf(uint16_t cluster, const uint8_t *asdu, uint32_t length)
     indication.clusterId = cluster;
     memcpy(indication.asdu, asdu, length);
     indication.asduLength = (uint16_t)length;
-    Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+    testDeviceIndication(&indication);
 }
 
 /* How many of the rows are of name, with value. */

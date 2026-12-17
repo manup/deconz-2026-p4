@@ -52,6 +52,36 @@ static DcStatus coreApsDataRequest(void *context, const ZigbeeApsDataRequest *re
     return core->sink.apsDataRequest(core->sink.context, request);
 }
 
+/* The receivers of an indication, in the order apsde hands it on: the neighbour tables'
+   round, the device layer, group, and zcl_server, which answers it last. */
+static ZclCodecHandling coreMgmtLqiIndication(void *context, const ApsdeIndication *indication,
+                                              ZclCodecHandling handling, uint32_t nowMs)
+{
+    ZdpMgmtLqi_OnIndication(&((Core *)context)->mgmtLqi, indication, nowMs);
+    return handling;
+}
+
+static ZclCodecHandling coreDeviceIndication(void *context, const ApsdeIndication *indication,
+                                             ZclCodecHandling handling, uint32_t nowMs)
+{
+    (void)handling;
+    return Device_OnIndication(&((Core *)context)->devices, indication, nowMs);
+}
+
+static ZclCodecHandling coreGroupIndication(void *context, const ApsdeIndication *indication,
+                                            ZclCodecHandling handling, uint32_t nowMs)
+{
+    (void)nowMs;
+    return Group_OnIndication(&((Core *)context)->groups, indication, handling);
+}
+
+static ZclCodecHandling coreZclServerIndication(void *context, const ApsdeIndication *indication,
+                                                ZclCodecHandling handling, uint32_t nowMs)
+{
+    ZclServer_OnIndication(&((Core *)context)->zclServer, indication, handling, nowMs);
+    return handling;
+}
+
 static void coreOnZclServerEvent(void *context, const ZclServerEvent *event)
 {
     Core *core = (Core *)context;
@@ -277,7 +307,10 @@ static void coreOnDeviceEvent(void *context, const DeviceEvent *event)
 void CoreEvents_InitBehaviours(Core *core, DcAtoms *atoms)
 {
     ModelSink modelSink = { .event = coreOnModelEvent, .context = core };
-    ApsdeSink apsSink = { .dataRequest = coreApsDataRequest, .context = core };
+    ApsdeSink apsdeSink = { .dataRequest = coreApsDataRequest, .context = core };
+    ApsdeReceiver receivers[] = { { coreMgmtLqiIndication, core }, { coreDeviceIndication, core },
+                                  { coreGroupIndication, core }, { coreZclServerIndication, core } };
+    uint32_t i;
     DeviceSink deviceSink = { .event = coreOnDeviceEvent, .context = core };
     ZclServerSink serverSink = { .event = coreOnZclServerEvent,
                                  .wallMs = coreWallMs,
@@ -307,11 +340,14 @@ void CoreEvents_InitBehaviours(Core *core, DcAtoms *atoms)
                             .context = core };
 
     Model_Init(&core->model, &modelSink, atoms);
-    Apsde_Init(&core->apsde, &apsSink);
+    Apsde_Init(&core->apsde, &apsdeSink);
     Device_Init(&core->devices, &core->model, &core->apsde, &deviceSink);
     ZdpMgmtLqi_Init(&core->mgmtLqi, &core->model, &core->apsde);
     ZclServer_Init(&core->zclServer, &core->model, &core->apsde, &serverSink);
     Group_Init(&core->groups, &core->model, &core->apsde, &groupSink);
+
+    for (i = 0; i < sizeof(receivers) / sizeof(receivers[0]); i++)
+        (void)Apsde_AddReceiver(&core->apsde, &receivers[i]);
     Schedules_Init(&core->schedules, &scheduleSink);
     Rules_Init(&core->rules, &ruleSink);
     Alarm_Init(&core->alarm, &alarmSink);

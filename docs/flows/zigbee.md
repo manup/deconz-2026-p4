@@ -16,7 +16,7 @@ The specification's primitives and frames, and the code that makes, sends and ta
 | --- | --- | --- | --- |
 | APSDE-DATA.request | `Apsde_ZdpUnicast`, `Apsde_ZclUnicast`, `Apsde_ZclGroupcast` | `Apsde_DataRequest`, then `ZIGBEE_M_APS_DATA_REQUEST` to `Zigbee_ApsDataRequest`, then `Zb_StackApsRequest` | `Apsde_OnConfirm`, which names the owner |
 | APSDE-DATA.confirm | the stack's `ZB_EVENT_SENT` | `zigbeeOnApsDataConfirm`, then `ZIGBEE_M_APS_DATA_CONFIRM` to `Core_OnConfirm` | its owner: `Device_OnConfirm` or `ZdpMgmtLqi_OnConfirm` |
-| APSDE-DATA.indication | the stack's `ZB_EVENT_DATA` | `zigbeeOnApsDataIndication`, then `ZIGBEE_M_APS_DATA_INDICATION` to `Core_OnIndication` | `ZdpMgmtLqi_OnIndication`, `Device_OnIndication`, `Group_OnIndication`, `ZclServer_OnIndication`, in that order |
+| APSDE-DATA.indication | the stack's `ZB_EVENT_DATA` | `zigbeeOnApsDataIndication`, then `ZIGBEE_M_APS_DATA_INDICATION` to `Core_OnIndication`, then `Apsde_OnIndication`, which reads its ZCL header once | each receiver in turn: `ZdpMgmtLqi_OnIndication`, `Device_OnIndication`, `Group_OnIndication`, `ZclServer_OnIndication` |
 | Device_annce | the stack's `ZB_EVENT_DEVICE_JOINED` | `zigbeeOnDeviceAnnce`, then `ZIGBEE_M_DEVICE_ANNCE` to `Core_OnDeviceAnnce` | `Device_OnDeviceAnnce` |
 | Node_Desc_req, Active_EP_req, Simple_Desc_req | `ZdpCodec_NodeDescReq`, `ZdpCodec_ActiveEpReq`, `ZdpCodec_SimpleDescReq` | the interview, `device_interview.c` | `DeviceInterview_OnZdpRsp` with `ZdpCodec_ParseNodeDescRsp` and its kin |
 | Bind_req, Unbind_req, Mgmt_Bind_req | `ZdpCodec_BindReq`, `ZdpCodec_UnbindReq`, `ZdpCodec_MgmtBindReq` | the binding round, `device_bind.c` | `DeviceBind_OnIndication` with `ZdpCodec_ParseBindRsp`, `ZdpCodec_ParseMgmtBindRsp` |

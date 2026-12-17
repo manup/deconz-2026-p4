@@ -32,7 +32,7 @@ struct DeviceRun
     ModelDevice *device;
     ModelResource *resource;
     ModelItem *item;
-    const ZigbeeApsDataIndication *indication;
+    const ApsdeIndication *indication;
     const ZclCodecHeader *header;
     const uint8_t *payload;
     uint32_t payloadLength;
@@ -486,8 +486,8 @@ static void deviceRunScript(DeviceRun *run, const DdfFunction *fn)
     host.hasItem = 1;
     host.hasAttr = run->attribute != 0 || run->hasScriptedAttr;
     host.hasFrame = 1;
-    host.srcEp = run->indication->srcEndpoint;
-    host.clusterId = run->indication->clusterId;
+    host.srcEp = run->indication->aps->srcEndpoint;
+    host.clusterId = run->indication->aps->clusterId;
 
     for (i = 0; i < run->device->endpointCount && i < JS_ENDPOINTS_MAX; i++)
         host.endpoints[i] = run->device->endpoints[i];
@@ -603,14 +603,14 @@ static void deviceParseItem(DeviceRun *run, const DdfFunction *fn, uint16_t manu
 
     endpoint = deviceEndpointOf(run->resource, fn);
 
-    if (run->indication->clusterId != fn->cluster || mf != manufacturer)
+    if (run->indication->aps->clusterId != fn->cluster || mf != manufacturer)
         return;
 
     if (!fn->hasCmd && isProfileWide && header->command != ZCL_CMD_READ_ATTRIBUTES_RESPONSE &&
         header->command != ZCL_CMD_REPORT_ATTRIBUTES)
         return;
 
-    if (endpoint < DDF_EP_ANY && endpoint != run->indication->srcEndpoint)
+    if (endpoint < DDF_EP_ANY && endpoint != run->indication->aps->srcEndpoint)
         return;
 
     if (fn->atCount == 0)
@@ -686,8 +686,8 @@ static void deviceParseZoneStatus(DeviceRun *run, const DdfFunction *fn)
     uint32_t status = 0x10000;              /* none found */
     JsValue value;
 
-    if (run->indication->clusterId != ZCL_CLUSTER_IAS_ZONE ||
-        deviceEndpointOf(run->resource, fn) != run->indication->srcEndpoint)
+    if (run->indication->aps->clusterId != ZCL_CLUSTER_IAS_ZONE ||
+        deviceEndpointOf(run->resource, fn) != run->indication->aps->srcEndpoint)
         return;
 
     if ((header->frameControl & ZCL_FC_FRAME_TYPE_MASK) == ZCL_FC_CLUSTER_SPECIFIC)
@@ -749,8 +749,8 @@ static void deviceParseScripted(DeviceRun *run, const DdfFunction *fn)
     host.hasAttr = 1;
     host.hasFrame = 1;
     host.hasParam = 1;
-    host.srcEp = run->indication->srcEndpoint;
-    host.clusterId = run->indication->clusterId;
+    host.srcEp = run->indication->aps->srcEndpoint;
+    host.clusterId = run->indication->aps->clusterId;
     host.attrGet = deviceAttrGet;
     host.attrSet = deviceAttrSet;
     host.frameAt = deviceFrameAt;
@@ -778,12 +778,12 @@ static void deviceParseScripted(DeviceRun *run, const DdfFunction *fn)
     Arena_Rewind(&devices->scratch, mark);
 }
 
-int DeviceParse_Indication(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, uint32_t nowMs,
+int DeviceParse_Indication(Devices *devices, ModelDevice *device, const ApsdeIndication *indication, uint32_t nowMs,
                            uint32_t *stateSet, int *isTaken)
 {
     Model *model = devices->model;
     const DdfFunction *fn;
-    ZclCodecHeader header;
+    const ZclCodecHeader *header = &indication->zcl;
     DeviceRun run;
     uint16_t manufacturer = 0;
     uint32_t r;
@@ -792,17 +792,17 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const ZigbeeAp
     *stateSet = 0;
     *isTaken = 0;
 
-    if (indication->profileId == ZDP_PROFILE || device->resourceCount == 0)
+    if (indication->aps->profileId == ZDP_PROFILE || device->resourceCount == 0)
         return 0;
 
-    if (ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
+    if (!indication->isZcl)
     {
         model->stats.framesMalformed++;
         return 0;
     }
 
-    if (header.frameControl & ZCL_FC_MANUFACTURER_SPECIFIC)
-        manufacturer = header.manufacturerCode;
+    if (header->frameControl & ZCL_FC_MANUFACTURER_SPECIFIC)
+        manufacturer = header->manufacturerCode;
 
     Dc_memset(&run, 0, sizeof(run));
     run.devices = devices;
@@ -810,9 +810,9 @@ int DeviceParse_Indication(Devices *devices, ModelDevice *device, const ZigbeeAp
     run.device = device;
     run.indication = indication;
     run.nowMs = nowMs;
-    run.header = &header;
-    run.payload = indication->asdu + header.payloadOffset;
-    run.payloadLength = indication->asduLength - header.payloadOffset;
+    run.header = header;
+    run.payload = indication->payload;
+    run.payloadLength = indication->payloadLength;
 
     for (r = 0; r < device->resourceCount; r++)
     {

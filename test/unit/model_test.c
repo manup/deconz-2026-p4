@@ -98,6 +98,15 @@ typedef struct Test
 
 static Test s_test;
 
+/* An indication read as apsde reads it, given to the device layer. */
+static ZclCodecHandling testDeviceIndication(const ZigbeeApsDataIndication *aps)
+{
+    ApsdeIndication indication;
+
+    Apsde_ReadIndication(aps, &indication);
+    return Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+}
+
 static DcStatus testRequest(void *context, const ZigbeeApsDataRequest *request)
 {
     (void)context;
@@ -254,7 +263,7 @@ static void testAnswerZdp(const ZigbeeApsDataRequest *request, uint16_t from, co
     indication.asdu[3] = (uint8_t)(from >> 8);
     Dc_memcpy(indication.asdu + 4, body, length);
     indication.asduLength = (uint16_t)(4 + length);
-    Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+    testDeviceIndication(&indication);
 }
 
 static const uint8_t s_nodeDesc[ZDP_CODEC_NODE_DESC_LEN] = { 0x01, 0x40, 0x8e, 0x89, 0x11, 0x4a, 0x94, 0x01, 0x00,
@@ -365,7 +374,7 @@ static void testHeardFrom(uint16_t address, uint64_t ieee)
     indication.asdu[0] = 0x18;
     indication.asdu[2] = 0x0a;
     indication.asduLength = 3;
-    Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+    testDeviceIndication(&indication);
 }
 
 /* deCONZ v2 interviews a device its core learns of, not only one that announces: a device first heard. */
@@ -387,8 +396,8 @@ static void testHeardDevice(void)
     CHECK(!testDevice(0) && s_test.model.stats.indicationsUnknown == 1 && s_test.requestCount == 0,
           "a frame whose sender the network knows by no IEEE address is only counted");
     testHeardFrom(0x0000, testIeee(99));
-    CHECK(s_test.model.stats.indicationsUnknown == 2 && s_test.model.stats.devicesHeard == 0,
-          "nor is the coordinator's own taken for a device");
+    CHECK(s_test.model.stats.indicationsUnknown == 1 && s_test.model.stats.devicesHeard == 0,
+          "the coordinator's own, by its loopback, is no device's, and not counted as unknown");
 
     testHeardFrom(testAddress(0), testIeee(0));
     asked = testLastTo(testAddress(0));
@@ -512,7 +521,7 @@ static void testForeignFrames(void)
 
     Dc_memset(&indication, 0, sizeof(indication));
     indication.srcAddress = 0x4321;
-    Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+    testDeviceIndication(&indication);
     CHECK(s_test.model.stats.indicationsUnknown == 1, "a frame from a device it does not know is counted");
 
     /* to the Basic step: one endpoint, which serves Basic */
@@ -532,7 +541,7 @@ static void testForeignFrames(void)
     indication.clusterId = 0x0000;
     indication.asdu[0] = asked->asdu[1];
     indication.asduLength = 10;
-    Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+    testDeviceIndication(&indication);
     CHECK(Device_StateOf(&s_test.devices, device)->interview.state == INTERVIEW_BASIC && Device_StateOf(&s_test.devices, device)->interview.attempts == 1 &&
           s_test.model.stats.answersMalformed == 0, "a device profile frame on cluster 0 is no answer to Basic");
     CHECK(s_test.model.stats.answersUnmatched == 1, "it is counted as unmatched");
@@ -741,7 +750,7 @@ static void testInterviewWith(uint32_t i, const char *manufacturer, const char *
     indication.clusterId = 0x0000;
     Dc_memcpy(indication.asdu, basic, length);
     indication.asduLength = length;
-    Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+    testDeviceIndication(&indication);
 }
 
 /* manufacturer M, model "X" digit */
@@ -776,7 +785,7 @@ static void testFrame(uint32_t i, uint8_t command, uint8_t on)
         indication.asduLength = sizeof(read);
     }
 
-    Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+    testDeviceIndication(&indication);
 }
 
 static void testReport(uint32_t i, uint8_t on)
@@ -970,7 +979,7 @@ static void testZoneStatus(uint32_t i, int isReport, uint16_t status)
         indication.asduLength = sizeof(report);
     }
 
-    (void)Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+    testDeviceIndication(&indication);
 }
 
 static int testZoneItem(uint32_t i, const char *name)
@@ -1046,7 +1055,7 @@ static void testOnOffCommand(uint32_t i, uint8_t command, uint8_t octet)
     indication.asdu[2] = command;
     indication.asdu[3] = octet;
     indication.asduLength = 4;
-    (void)Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+    testDeviceIndication(&indication);
 }
 
 static int64_t testButtonEvent(uint32_t i)
@@ -1196,10 +1205,10 @@ static void testZclCommandRead(void)
     answer.asdu[2] = 0x02;
     answer.asdu[3] = 0x01;
     answer.asduLength = 4;
-    (void)Device_OnIndication(&s_test.devices, &answer, s_test.nowMs);
+    testDeviceIndication(&answer);
     CHECK(s_test.model.stats.readsAnswered == answered, "a command of another sequence number answers no read");
     answer.asdu[1] = read->asdu[1];
-    (void)Device_OnIndication(&s_test.devices, &answer, s_test.nowMs);
+    testDeviceIndication(&answer);
     open = Model_ItemOf(&s_test.model, testDevice(1), 0, "state/open");
     CHECK(s_test.model.stats.readsAnswered == answered + 1 && open && open->isHeard && open->number == 1,
           "its own, a cluster command server to client, answers it; its parse sets the item");
@@ -1220,7 +1229,7 @@ static void testZclCommandRead(void)
     testConfirm(write, ZIGBEE_CONFIRM_SUCCESS);
     answer.asdu[1] = (uint8_t)(write->asdu[1] + 7);
     answer.asdu[3] = 0x00;
-    (void)Device_OnIndication(&s_test.devices, &answer, s_test.nowMs);
+    testDeviceIndication(&answer);
     Device_Turn(&s_test.devices, s_test.nowMs);
     CHECK(Device_ChangeOf(&s_test.devices, id) == 0 && open->number == 0,
           "its parse hears the item at its target: the request done");
@@ -1258,7 +1267,7 @@ static void testTuyaReport(uint32_t i, uint8_t on)
     indication.asdu[8] = 0x01;
     indication.asdu[9] = on;
     indication.asduLength = 10;
-    (void)Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+    testDeviceIndication(&indication);
 }
 
 static void testTuyaPlug(void)
@@ -1903,7 +1912,7 @@ static void testLockReport(uint32_t i, uint8_t lockState)
     Dc_memcpy(indication.asdu, report, sizeof(report));
     indication.asdu[sizeof(report)] = lockState;
     indication.asduLength = sizeof(report) + 1;
-    (void)Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+    testDeviceIndication(&indication);
 }
 
 /* device 0's answer to request when it reads Lock State: lockState */
@@ -1926,7 +1935,7 @@ static void testLockReadAnswer(const ZigbeeApsDataRequest *request, uint8_t lock
     indication.asdu[6] = 0x30;
     indication.asdu[7] = lockState;
     indication.asduLength = 8;
-    (void)Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+    testDeviceIndication(&indication);
 }
 
 /* device 0's Door Lock commands sent from request index first on, each confirmed: their count, the
@@ -2853,7 +2862,7 @@ static void testAnswerZoneType(uint32_t i, const ZigbeeApsDataRequest *asked, in
         indication.asduLength = sizeof(refused);
     }
 
-    Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+    testDeviceIndication(&indication);
 }
 
 /* What a matchexpr reads is read in the interview, before the match. */
@@ -2996,7 +3005,7 @@ static void testOtaFrame(uint32_t i, int isQuery, uint32_t length, uint16_t manu
         indication.asduLength = sizeof(read);
     }
 
-    Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+    testDeviceIndication(&indication);
 }
 
 /* The OTA version from the device's own frames, as deCONZ v2 takes it, the query
@@ -3592,7 +3601,7 @@ static void testReport16(uint32_t i, uint16_t cluster, uint8_t type, uint16_t nu
     indication.asdu[6] = (uint8_t)number;
     indication.asdu[7] = (uint8_t)(number >> 8);
     indication.asduLength = 8;
-    (void)Device_OnIndication(&s_test.devices, &indication, s_test.nowMs);
+    testDeviceIndication(&indication);
 }
 
 /* device i's climate sensor's item of name */

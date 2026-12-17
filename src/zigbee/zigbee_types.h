@@ -40,6 +40,7 @@ typedef struct ZigbeeSimpleDesc
 #define ZIGBEE_ADDR_MODE_NWK 0x02
 #define ZIGBEE_ADDR_MODE_IEEE 0x03
 
+#define ZIGBEE_COORDINATOR_ADDRESS 0x0000  /* the coordinator's network address, its own frames' by APS loopback */
 #define ZIGBEE_BROADCAST_MIN 0xFFF8         /* network addresses from here on are reserved or broadcasts (R23.1 Table 3-69) */
 #define ZIGBEE_BROADCAST_ROUTERS 0xFFFC     /* every router and the coordinator */
 #define ZIGBEE_ENDPOINT_BROADCAST 0xff      /* a data request's dstEndpoint: every endpoint (Table 2-2) */

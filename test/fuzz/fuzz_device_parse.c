@@ -87,6 +87,14 @@ static ModelItem s_madeItems[8];
 static ModelStats s_madeStats;
 static int s_isEventBad;
 
+static void fuzzIndication(const ZigbeeApsDataIndication *aps)
+{
+    ApsdeIndication indication;
+
+    Apsde_ReadIndication(aps, &indication);
+    (void)Device_OnIndication(&s_devices, &indication, 0);
+}
+
 static DcStatus fuzzRequest(void *context, const ZigbeeApsDataRequest *request)
 {
     (void)context;
@@ -145,7 +153,7 @@ static void fuzzAnswerZdp(const uint8_t *body, uint32_t length)
     indication.asdu[3] = (uint8_t)(FUZZ_PARSE_ADDRESS >> 8);
     memcpy(indication.asdu + 4, body, length);
     indication.asduLength = (uint16_t)(4 + length);
-    Device_OnIndication(&s_devices, &indication, 0);
+    fuzzIndication(&indication);
 }
 
 /* A fresh model with the device interviewed: manufacturer M, model F. */
@@ -183,7 +191,7 @@ static const ModelDevice *fuzzDevice(void)
     indication.profileId = 0x0104;
     memcpy(indication.asdu, basic, sizeof(basic));
     indication.asduLength = sizeof(basic);
-    Device_OnIndication(&s_devices, &indication, 0);
+    fuzzIndication(&indication);
     return Model_DeviceOf(&s_model, FUZZ_PARSE_IEEE);
 }
 
@@ -270,7 +278,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
                 indication.asdu[j] = Fuzz_Byte(&in);
         }
 
-        Device_OnIndication(&s_devices, &indication, 0);
+        fuzzIndication(&indication);
         FUZZ_REQUIRE(s_devices.scratch.used == 0);
     }
 

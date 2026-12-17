@@ -13,16 +13,19 @@
 
 /* The APS data service as the core thread uses it: every APSDE-DATA.request leaves
    through Apsde_DataRequest, every APSDE-DATA.confirm comes back through Apsde_OnConfirm to
-   the owner its tag names. Here are the ZCL and the ZDP sequence numbers, and the count
-   of requests not yet confirmed that every sender keeps below APSDE_REQUESTS_OUT_MAX. Pure:
-   the network is reached through the sink. */
+   the owner its tag names, and every APSDE-DATA.indication is read once and handed to each
+   receiver in turn by Apsde_OnIndication. Here are the ZCL and the ZDP sequence numbers,
+   and the count of requests not yet confirmed that every sender keeps below
+   APSDE_REQUESTS_OUT_MAX. Pure: the network is reached through the sink. */
 
 #include <stdint.h>
 #include "dc_status.h"
+#include "zcl_codec.h"
 #include "zigbee_types.h"
 
 #define APSDE_REQUESTS_OUT_MAX 4              /* no visit, read or table round while as many wait for their confirm */
 #define APSDE_OWNER_TAG_MASK 0x0fffffffu      /* the owner's part of a tag */
+#define APSDE_RECEIVERS_MAX 4                /* the behaviours an indication is handed to */
 
 /* Whose a confirm is. */
 typedef enum ApsdeOwner
@@ -40,11 +43,31 @@ typedef struct ApsdeSink
     void *context;
 } ApsdeSink;
 
+/* An indication as the receivers take it: the network's, its ZCL header read once. */
+typedef struct ApsdeIndication
+{
+    const ZigbeeApsDataIndication *aps;
+    int isZcl;                              /* of a profile other than ZDP's, its ZCL header whole */
+    ZclCodecHeader zcl;                     /* when isZcl */
+    const uint8_t *payload;                 /* the ZCL payload, after its header, when isZcl */
+    uint32_t payloadLength;
+} ApsdeIndication;
+
+/* A behaviour an indication is handed to: what it made of the frame, told what the
+   receivers before it made of it, the last one deciding the frame's Default Response. */
+typedef struct ApsdeReceiver
+{
+    ZclCodecHandling (*onIndication)(void *context, const ApsdeIndication *indication, ZclCodecHandling handling,
+                                     uint32_t nowMs);
+    void *context;
+} ApsdeReceiver;
+
 typedef struct ApsdeStats
 {
     uint32_t requestsSent;
     uint32_t requestsRefused;               /* the network took no more */
     uint32_t confirms;
+    uint32_t indications;
 } ApsdeStats;
 
 typedef struct Apsde
@@ -53,6 +76,8 @@ typedef struct Apsde
     uint32_t requestsOut;                   /* sent, not confirmed yet */
     uint8_t zclSequence;                    /* the last ZCL transaction sequence number given */
     uint8_t zdpSequence;                    /* the last ZDP transaction sequence number given */
+    uint32_t receiverCount;
+    ApsdeReceiver receivers[APSDE_RECEIVERS_MAX];
     ApsdeStats stats;
 } Apsde;
 
@@ -75,6 +100,15 @@ DcStatus Apsde_DataRequest(Apsde *apsde, ApsdeOwner owner, uint32_t ownerTag, Zi
 
 /* A confirm counted: its owner, and the owner's tag in *ownerTag. */
 ApsdeOwner Apsde_OnConfirm(Apsde *apsde, const ZigbeeApsDataConfirm *confirm, uint32_t *ownerTag);
+
+/* A receiver added after those before it: DC_ERR_NO_SPACE past APSDE_RECEIVERS_MAX. */
+DcStatus Apsde_AddReceiver(Apsde *apsde, const ApsdeReceiver *receiver);
+
+/* The indication's ZCL header read: what every receiver is handed. */
+void Apsde_ReadIndication(const ZigbeeApsDataIndication *aps, ApsdeIndication *out);
+
+/* The indication read once and handed to each receiver in the order they were added. */
+void Apsde_OnIndication(Apsde *apsde, const ZigbeeApsDataIndication *aps, uint32_t nowMs);
 
 /* The network down: what it held is confirmed by a stop or a failed start, or comes
    once it is back, so the count starts again. */

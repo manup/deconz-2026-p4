@@ -104,3 +104,39 @@ int Apsde_IsBusy(const Apsde *apsde)
 {
     return apsde->requestsOut >= APSDE_REQUESTS_OUT_MAX;
 }
+
+DcStatus Apsde_AddReceiver(Apsde *apsde, const ApsdeReceiver *receiver)
+{
+    if (apsde->receiverCount == APSDE_RECEIVERS_MAX)
+        return DC_ERR_NO_SPACE;
+
+    apsde->receivers[apsde->receiverCount] = *receiver;
+    apsde->receiverCount++;
+    return DC_OK;
+}
+
+void Apsde_ReadIndication(const ZigbeeApsDataIndication *aps, ApsdeIndication *out)
+{
+    Dc_memset(out, 0, sizeof(*out));
+    out->aps = aps;
+
+    if (aps->profileId == ZDP_PROFILE || ZclCodec_ParseHeader(aps->asdu, aps->asduLength, &out->zcl) != DC_OK)
+        return;
+
+    out->isZcl = 1;
+    out->payload = aps->asdu + out->zcl.payloadOffset;
+    out->payloadLength = aps->asduLength - out->zcl.payloadOffset;
+}
+
+void Apsde_OnIndication(Apsde *apsde, const ZigbeeApsDataIndication *aps, uint32_t nowMs)
+{
+    ApsdeIndication indication;
+    ZclCodecHandling handling = ZCL_CODEC_NOT_PROCESSED;
+    uint32_t i;
+
+    apsde->stats.indications++;
+    Apsde_ReadIndication(aps, &indication);
+
+    for (i = 0; i < apsde->receiverCount; i++)
+        handling = apsde->receivers[i].onIndication(apsde->receivers[i].context, &indication, handling, nowMs);
+}

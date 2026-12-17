@@ -175,7 +175,7 @@ void DeviceInterview_StartWaiting(Devices *devices, uint32_t nowMs)
     }
 }
 
-int DeviceInterview_OnZdpRsp(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, InterviewEvent *event)
+int DeviceInterview_OnZdpRsp(Devices *devices, ModelDevice *device, const ApsdeIndication *indication, InterviewEvent *event)
 {
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
@@ -184,31 +184,31 @@ int DeviceInterview_OnZdpRsp(Devices *devices, ModelDevice *device, const Zigbee
     DcStatus status = DC_OK;
     uint32_t index = state->interview.endpointIndex;
 
-    if (ZdpCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
+    if (ZdpCodec_ParseHeader(indication->aps->asdu, indication->aps->asduLength, &header) != DC_OK ||
         header.sequence != state->interviewSequence)
         return 0;
 
     if (header.status != ZDP_STATUS_SUCCESS)
         return 1;
 
-    if (indication->clusterId == ZDP_NODE_DESC_RSP)
+    if (indication->aps->clusterId == ZDP_NODE_DESC_RSP)
     {
-        status = ZdpCodec_ParseNodeDescRsp(indication->asdu, indication->asduLength, device->nodeDesc);
+        status = ZdpCodec_ParseNodeDescRsp(indication->aps->asdu, indication->aps->asduLength, device->nodeDesc);
         device->hasNodeDesc = status == DC_OK;
 
         /* the node descriptor's MAC capability flags, for a device heard before it announced */
         if (device->hasNodeDesc && !device->isAnnounced)
             device->capability = ZdpCodec_MacCapability(device->nodeDesc);
     }
-    else if (indication->clusterId == ZDP_ACTIVE_EP_RSP)
+    else if (indication->aps->clusterId == ZDP_ACTIVE_EP_RSP)
     {
-        status = ZdpCodec_ParseActiveEpRsp(indication->asdu, indication->asduLength, device->endpoints,
+        status = ZdpCodec_ParseActiveEpRsp(indication->aps->asdu, indication->aps->asduLength, device->endpoints,
                                         &device->endpointCount);
         event->endpointCount = device->endpointCount;
     }
     else
     {
-        status = ZdpCodec_ParseSimpleDescRsp(indication->asdu, indication->asduLength, &desc);
+        status = ZdpCodec_ParseSimpleDescRsp(indication->aps->asdu, indication->aps->asduLength, &desc);
 
         if (status == DC_OK && (index >= device->endpointCount || desc.endpoint != device->endpoints[index]))
             status = DC_ERR_INVALID;
@@ -245,25 +245,25 @@ static DcAtom deviceKeepString(Devices *devices, const ZclCodecRecord *record)
     return Model_Name(model, DcStr_Trimmed(DcStr_Bounded(text, sizeof(text))));
 }
 
-int DeviceInterview_OnBasicRsp(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication,
+int DeviceInterview_OnBasicRsp(Devices *devices, ModelDevice *device, const ApsdeIndication *indication,
                           InterviewEvent *event)
 {
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
 
     ZclCodecRecord records[ZCL_CODEC_RECORD_MAX];
-    ZclCodecHeader header;
+    const ZclCodecHeader *header = &indication->zcl;
     uint32_t count = 0;
     uint32_t i;
 
-    if (indication->srcEndpoint != device->basicEndpoint ||
-        ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        header.sequence != state->interviewSequence || header.command != ZCL_CMD_READ_ATTRIBUTES_RESPONSE ||
-        (header.frameControl & (ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_MANUFACTURER_SPECIFIC)) != 0)
+    if (indication->aps->srcEndpoint != device->basicEndpoint ||
+        !indication->isZcl ||
+        header->sequence != state->interviewSequence || header->command != ZCL_CMD_READ_ATTRIBUTES_RESPONSE ||
+        (header->frameControl & (ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_MANUFACTURER_SPECIFIC)) != 0)
         return 0;
 
-    if (ZclCodec_ParseReadResponse(indication->asdu + header.payloadOffset,
-                                   indication->asduLength - header.payloadOffset, records, ZCL_CODEC_RECORD_MAX,
+    if (ZclCodec_ParseReadResponse(indication->payload,
+                                   indication->payloadLength, records, ZCL_CODEC_RECORD_MAX,
                                    &count) != DC_OK)
     {
         model->stats.answersMalformed++;

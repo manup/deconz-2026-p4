@@ -56,8 +56,8 @@ void ZdpMgmtLqi_Stop(ZdpMgmtLqi *lqi);
 void ZdpMgmtLqi_Turn(ZdpMgmtLqi *lqi, uint32_t nowMs);
 int ZdpMgmtLqi_NextDeadline(const ZdpMgmtLqi *lqi, uint32_t *atMs);
 
-/* 1 when the indication is a Mgmt_Lqi_rsp: taken by the round, or dropped as stale. */
-int ZdpMgmtLqi_OnIndication(ZdpMgmtLqi *lqi, const ZigbeeApsDataIndication *indication, uint32_t nowMs);
+/* A Mgmt_Lqi_rsp taken by the round, or dropped as stale; any other frame passed over. */
+void ZdpMgmtLqi_OnIndication(ZdpMgmtLqi *lqi, const ApsdeIndication *indication, uint32_t nowMs);
 /* The confirm of a page asked, its tag the page's sequence number. */
 void ZdpMgmtLqi_OnConfirm(ZdpMgmtLqi *lqi, uint32_t ownerTag, const ZigbeeApsDataConfirm *confirm, uint32_t nowMs);
 

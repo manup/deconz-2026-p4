@@ -546,9 +546,9 @@ static void groupDefaultResponse(Groups *groups, const ModelRestId *light, uint1
     }
 }
 
-ZclCodecHandling Group_OnIndication(Groups *groups, const ZigbeeApsDataIndication *indication, ZclCodecHandling handling)
+ZclCodecHandling Group_OnIndication(Groups *groups, const ApsdeIndication *indication, ZclCodecHandling handling)
 {
-    ZclCodecHeader header;
+    const ZclCodecHeader *header = &indication->zcl;
     const uint8_t *payload;
     ModelDevice *device;
     ModelRestId *light;
@@ -560,33 +560,33 @@ ZclCodecHandling Group_OnIndication(Groups *groups, const ZigbeeApsDataIndicatio
 
     /* its sender by its network address, which the stack gives in either address mode, as the
        device layer finds it */
-    if ((indication->clusterId != ZCL_CLUSTER_GROUPS && indication->clusterId != ZCL_CLUSTER_SCENES) ||
-        ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        (header.frameControl & ZCL_FC_SERVER_TO_CLIENT) == 0)
+    if ((indication->aps->clusterId != ZCL_CLUSTER_GROUPS && indication->aps->clusterId != ZCL_CLUSTER_SCENES) ||
+        !indication->isZcl ||
+        (header->frameControl & ZCL_FC_SERVER_TO_CLIENT) == 0)
         return handling;
 
-    device = Model_ByAddress(groups->model, indication->srcAddress);
+    device = Model_ByAddress(groups->model, indication->aps->srcAddress);
     light = 0;
 
     if (device)
-        light = groupLightAt(groups, device->ieee, indication->srcEndpoint);
+        light = groupLightAt(groups, device->ieee, indication->aps->srcEndpoint);
 
-    payload = indication->asdu + header.payloadOffset;
-    length = indication->asduLength - header.payloadOffset;
+    payload = indication->payload;
+    length = indication->payloadLength;
 
     /* a Default Response: what it says applied, left to zcl_server as the core had it */
-    if ((header.frameControl & ZCL_FC_FRAME_TYPE_MASK) != ZCL_FC_CLUSTER_SPECIFIC)
+    if ((header->frameControl & ZCL_FC_FRAME_TYPE_MASK) != ZCL_FC_CLUSTER_SPECIFIC)
     {
-        if (light && header.command == ZCL_CMD_DEFAULT_RESPONSE)
-            groupDefaultResponse(groups, light, indication->clusterId, payload, length);
+        if (light && header->command == ZCL_CMD_DEFAULT_RESPONSE)
+            groupDefaultResponse(groups, light, indication->aps->clusterId, payload, length);
 
         return handling;
     }
 
     /* a Scenes cluster's answer: a Remove Scene Response done, any other taken */
-    if (indication->clusterId == ZCL_CLUSTER_SCENES)
+    if (indication->aps->clusterId == ZCL_CLUSTER_SCENES)
     {
-        if (light && header.command == ZCL_CMD_SCENES_REMOVE_SCENE &&
+        if (light && header->command == ZCL_CMD_SCENES_REMOVE_SCENE &&
             ZclCodec_ParseRemoveSceneResponse(payload, length, &status, &address, &scene) == DC_OK &&
             (status == ZCL_STATUS_SUCCESS || status == ZCL_STATUS_NOT_FOUND))
         {
@@ -605,7 +605,7 @@ ZclCodecHandling Group_OnIndication(Groups *groups, const ZigbeeApsDataIndicatio
     if (!light)
         return ZCL_CODEC_PROCESSED;
 
-    if (header.command == ZCL_CMD_GROUPS_GET_GROUP_MEMBERSHIP)
+    if (header->command == ZCL_CMD_GROUPS_GET_GROUP_MEMBERSHIP)
     {
         groupMembership(groups, light, payload, length);
         op = groupFind(groups, GROUP_OP_READ, light->id, 0);
@@ -619,11 +619,11 @@ ZclCodecHandling Group_OnIndication(Groups *groups, const ZigbeeApsDataIndicatio
         return ZCL_CODEC_PROCESSED;
     }
 
-    if ((header.command != ZCL_CMD_GROUPS_ADD_GROUP && header.command != ZCL_CMD_GROUPS_REMOVE_GROUP) ||
+    if ((header->command != ZCL_CMD_GROUPS_ADD_GROUP && header->command != ZCL_CMD_GROUPS_REMOVE_GROUP) ||
         ZclCodec_ParseGroupResponse(payload, length, &status, &address) != DC_OK)
         return ZCL_CODEC_PROCESSED;
 
-    if (header.command == ZCL_CMD_GROUPS_ADD_GROUP)
+    if (header->command == ZCL_CMD_GROUPS_ADD_GROUP)
     {
         op = groupFind(groups, GROUP_OP_ADD, light->id, address);
 

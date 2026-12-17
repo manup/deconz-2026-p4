@@ -803,11 +803,11 @@ static void deviceAwake(Devices *devices, ModelDevice *device, uint32_t nowMs)
 }
 
 /* The frame and what became of it, for its Default Response; *deviceOut its sender, 0 when unknown. */
-static ZclCodecHandling deviceOnIndication(Devices *devices, const ZigbeeApsDataIndication *indication, uint32_t nowMs,
+static ZclCodecHandling deviceOnIndication(Devices *devices, const ApsdeIndication *indication, uint32_t nowMs,
                                         ModelDevice **deviceOut)
 {
     Model *model = devices->model;
-    ModelDevice *device = Model_ByAddress(model, indication->srcAddress);
+    ModelDevice *device = Model_ByAddress(model, indication->aps->srcAddress);
     InterviewEvent event;
     ZclCodecHandling handling = ZCL_CODEC_NOT_PROCESSED;
     int isAnswer = 0;
@@ -818,10 +818,14 @@ static ZclCodecHandling deviceOnIndication(Devices *devices, const ZigbeeApsData
     uint32_t r;
     DeviceState *state;
 
-    if (!device && indication->srcAddrMode == ZIGBEE_ADDR_MODE_IEEE)
-        device = deviceHeard(devices, indication->srcAddress, indication->srcExtAddress);
+    if (!device && indication->aps->srcAddrMode == ZIGBEE_ADDR_MODE_IEEE)
+        device = deviceHeard(devices, indication->aps->srcAddress, indication->aps->srcExtAddress);
 
     *deviceOut = device;
+
+    /* the coordinator's own, by its loopback, is no device's */
+    if (!device && indication->aps->srcAddress == ZIGBEE_COORDINATOR_ADDRESS)
+        return ZCL_CODEC_NOT_PROCESSED;
 
     if (!device)
     {
@@ -833,7 +837,7 @@ static ZclCodecHandling deviceOnIndication(Devices *devices, const ZigbeeApsData
     deviceAwake(devices, device, nowMs);
     DeviceRead_Heard(devices, device, 0, nowMs);
 
-    if (indication->profileId != ZDP_PROFILE)
+    if (indication->aps->profileId != ZDP_PROFILE)
         DeviceStamp_Device(devices, device, MODEL_STAMP_HEARD, nowMs);
 
     Dc_memset(&event, 0, sizeof(event));
@@ -843,13 +847,13 @@ static ZclCodecHandling deviceOnIndication(Devices *devices, const ZigbeeApsData
     event.step = state->interview.step;
 
     /* a device profile answer is a response cluster; Basic's is no device profile frame */
-    if (deviceIsRunning(devices, device) && indication->clusterId == state->awaitedCluster)
+    if (deviceIsRunning(devices, device) && indication->aps->clusterId == state->awaitedCluster)
     {
-        if (indication->profileId == ZDP_PROFILE && (state->awaitedCluster & ZDP_RESPONSE) != 0)
+        if (indication->aps->profileId == ZDP_PROFILE && (state->awaitedCluster & ZDP_RESPONSE) != 0)
             isAnswer = DeviceInterview_OnZdpRsp(devices, device, indication, &event);
-        else if (indication->profileId != ZDP_PROFILE && state->interview.state == INTERVIEW_READ)
+        else if (indication->aps->profileId != ZDP_PROFILE && state->interview.state == INTERVIEW_READ)
             isAnswer = DeviceMatch_OnReadRsp(devices, device, indication, &event);
-        else if (indication->profileId != ZDP_PROFILE && state->awaitedCluster == ZCL_CLUSTER_BASIC)
+        else if (indication->aps->profileId != ZDP_PROFILE && state->awaitedCluster == ZCL_CLUSTER_BASIC)
             isAnswer = DeviceInterview_OnBasicRsp(devices, device, indication, &event);
     }
 
@@ -896,13 +900,13 @@ static ZclCodecHandling deviceOnIndication(Devices *devices, const ZigbeeApsData
     /* heard, it may be sent to: a sleeper's request goes now, before its reads */
     DeviceChange_Turn(devices, device, nowMs);
 
-    if (isAwake || (indication->profileId == ZCL_PROFILE_HA && indication->clusterId == ZCL_CLUSTER_POWER_CONFIGURATION))
+    if (isAwake || (indication->aps->profileId == ZCL_PROFILE_HA && indication->aps->clusterId == ZCL_CLUSTER_POWER_CONFIGURATION))
         DeviceRead_Heard(devices, device, 1, nowMs);
 
     return handling;
 }
 
-ZclCodecHandling Device_OnIndication(Devices *devices, const ZigbeeApsDataIndication *indication, uint32_t nowMs)
+ZclCodecHandling Device_OnIndication(Devices *devices, const ApsdeIndication *indication, uint32_t nowMs)
 {
     ModelDevice *device = 0;
     ZclCodecHandling handling = deviceOnIndication(devices, indication, nowMs, &device);

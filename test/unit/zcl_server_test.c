@@ -194,6 +194,7 @@ static int testFrame(uint16_t address, uint16_t cluster, const uint8_t *asdu, ui
                      const ZigbeeApsDataRequest **out)
 {
     ZigbeeApsDataIndication indication;
+    ApsdeIndication read;
     uint32_t before = s_sentCount;
 
     Dc_memset(&indication, 0, sizeof(indication));
@@ -206,7 +207,8 @@ static int testFrame(uint16_t address, uint16_t cluster, const uint8_t *asdu, ui
     indication.clusterId = cluster;
     Dc_memcpy(indication.asdu, asdu, length);
     indication.asduLength = (uint16_t)length;
-    ZclServer_OnIndication(&s_server, &indication, handling, 1000);
+    Apsde_ReadIndication(&indication, &read);
+    ZclServer_OnIndication(&s_server, &read, handling, 1000);
     *out = 0;
 
     if (s_sentCount > 0)

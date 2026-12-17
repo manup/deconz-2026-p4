@@ -68,7 +68,7 @@ static int zdpMgmtLqiNext(ZdpMgmtLqi *lqi)
         if (at == 0)
         {
             lqi->owner = MODEL_NEIGHBOR_COORDINATOR;
-            lqi->address = 0x0000;
+            lqi->address = ZIGBEE_COORDINATOR_ADDRESS;
             return 1;
         }
 
@@ -156,19 +156,19 @@ void ZdpMgmtLqi_Turn(ZdpMgmtLqi *lqi, uint32_t nowMs)
     zdpMgmtLqiAsk(lqi, nowMs);
 }
 
-int ZdpMgmtLqi_OnIndication(ZdpMgmtLqi *lqi, const ZigbeeApsDataIndication *indication, uint32_t nowMs)
+void ZdpMgmtLqi_OnIndication(ZdpMgmtLqi *lqi, const ApsdeIndication *indication, uint32_t nowMs)
 {
     ZdpCodecMgmtLqiRsp table;
     uint32_t i;
 
-    if (indication->profileId != ZDP_PROFILE || indication->clusterId != ZDP_MGMT_LQI_RSP)
-        return 0;
+    if (indication->aps->profileId != ZDP_PROFILE || indication->aps->clusterId != ZDP_MGMT_LQI_RSP)
+        return;
 
     /* none but the round asks for one: a stale or a stray one is dropped */
-    if (!lqi->isReading || indication->srcAddress != lqi->address ||
-        ZdpCodec_ParseMgmtLqiRsp(indication->asdu, indication->asduLength, &table) != DC_OK ||
+    if (!lqi->isReading || indication->aps->srcAddress != lqi->address ||
+        ZdpCodec_ParseMgmtLqiRsp(indication->aps->asdu, indication->aps->asduLength, &table) != DC_OK ||
         table.sequence != lqi->sequence)
-        return 1;
+        return;
 
     if (table.isMalformed)
         lqi->model->stats.answersMalformed++;
@@ -176,7 +176,7 @@ int ZdpMgmtLqi_OnIndication(ZdpMgmtLqi *lqi, const ZigbeeApsDataIndication *indi
     if (table.status != ZDP_STATUS_SUCCESS || (table.isMalformed && table.recordCount == 0))
     {
         zdpMgmtLqiFinish(lqi, 0, nowMs);
-        return 1;
+        return;
     }
 
     for (i = 0; i < table.recordCount && lqi->count < ZDP_MGMT_LQI_RECORD_MAX; i++)
@@ -192,11 +192,10 @@ int ZdpMgmtLqi_OnIndication(ZdpMgmtLqi *lqi, const ZigbeeApsDataIndication *indi
         lqi->pages >= ZDP_MGMT_LQI_PAGES_MAX)
     {
         zdpMgmtLqiFinish(lqi, 1, nowMs);
-        return 1;
+        return;
     }
 
     zdpMgmtLqiAsk(lqi, nowMs);
-    return 1;
 }
 
 void ZdpMgmtLqi_OnConfirm(ZdpMgmtLqi *lqi, uint32_t ownerTag, const ZigbeeApsDataConfirm *confirm, uint32_t nowMs)

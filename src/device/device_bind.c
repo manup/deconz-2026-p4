@@ -231,7 +231,7 @@ void DeviceBind_Start(Devices *devices, ModelDevice *device, uint32_t nowMs)
     DeviceBind_Tell(devices, device, BIND_ROUND_EV_DEADLINE, nowMs);
 }
 
-int DeviceBind_OnIndication(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, uint32_t nowMs)
+int DeviceBind_OnIndication(Devices *devices, ModelDevice *device, const ApsdeIndication *indication, uint32_t nowMs)
 {
     Model *model = devices->model;
     const BindRound *bind = &Device_StateOf(devices, device)->bind;
@@ -239,7 +239,7 @@ int DeviceBind_OnIndication(Devices *devices, ModelDevice *device, const ZigbeeA
     const BindRoundEntry *entry = &bind->bindings[bind->bindingIter];
     ZclCodecReporting records[ZCL_CODEC_REPORTING_MAX];
     ZdpCodecMgmtBindRsp table;
-    ZclCodecHeader header;
+    const ZclCodecHeader *header = &indication->zcl;
     BindRoundEvent event;
     const uint8_t *payload;
     uint32_t length;
@@ -249,10 +249,10 @@ int DeviceBind_OnIndication(Devices *devices, ModelDevice *device, const ZigbeeA
     event.nowMs = nowMs;
     event.step = bind->step;
 
-    if (indication->profileId == ZDP_PROFILE)
+    if (indication->aps->profileId == ZDP_PROFILE)
     {
-        if (bind->state == BIND_ROUND_READ_TABLE && indication->clusterId == ZDP_MGMT_BIND_RSP &&
-            ZdpCodec_ParseMgmtBindRsp(indication->asdu, indication->asduLength, &table) == DC_OK &&
+        if (bind->state == BIND_ROUND_READ_TABLE && indication->aps->clusterId == ZDP_MGMT_BIND_RSP &&
+            ZdpCodec_ParseMgmtBindRsp(indication->aps->asdu, indication->aps->asduLength, &table) == DC_OK &&
             table.sequence == asked)
         {
             if (table.isMalformed)
@@ -262,14 +262,14 @@ int DeviceBind_OnIndication(Devices *devices, ModelDevice *device, const ZigbeeA
             event.table = &table;
             event.unknownMask = Device_UnknownMask(devices, &table);
         }
-        else if (bind->state == BIND_ROUND_CREATE && (indication->clusterId & ZDP_RESPONSE) != 0 &&
-                 ZdpCodec_ParseBindRsp(indication->asdu, indication->asduLength, &sequence, &event.status) == DC_OK &&
+        else if (bind->state == BIND_ROUND_CREATE && (indication->aps->clusterId & ZDP_RESPONSE) != 0 &&
+                 ZdpCodec_ParseBindRsp(indication->aps->asdu, indication->aps->asduLength, &sequence, &event.status) == DC_OK &&
                  sequence == asked)
         {
             event.type = BIND_ROUND_EV_BOUND;
         }
-        else if (bind->state == BIND_ROUND_REMOVE && (indication->clusterId & ZDP_RESPONSE) != 0 &&
-                 ZdpCodec_ParseBindRsp(indication->asdu, indication->asduLength, &sequence, &event.status) == DC_OK &&
+        else if (bind->state == BIND_ROUND_REMOVE && (indication->aps->clusterId & ZDP_RESPONSE) != 0 &&
+                 ZdpCodec_ParseBindRsp(indication->aps->asdu, indication->aps->asduLength, &sequence, &event.status) == DC_OK &&
                  sequence == asked)
         {
             event.type = BIND_ROUND_EV_UNBOUND;
@@ -284,26 +284,26 @@ int DeviceBind_OnIndication(Devices *devices, ModelDevice *device, const ZigbeeA
     }
 
     if ((bind->state != BIND_ROUND_READ_CONFIG && bind->state != BIND_ROUND_CONFIGURE) ||
-        ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        (header.frameControl & ZCL_FC_CLUSTER_SPECIFIC) != 0)
+        !indication->isZcl ||
+        (header->frameControl & ZCL_FC_CLUSTER_SPECIFIC) != 0)
         return 0;
 
-    payload = indication->asdu + header.payloadOffset;
-    length = indication->asduLength - header.payloadOffset;
+    payload = indication->payload;
+    length = indication->payloadLength;
 
-    if (bind->state == BIND_ROUND_READ_CONFIG && header.command == ZCL_CMD_READ_REPORTING_CONFIGURATION_RESPONSE &&
-        indication->clusterId == entry->ddf->cluster)
+    if (bind->state == BIND_ROUND_READ_CONFIG && header->command == ZCL_CMD_READ_REPORTING_CONFIGURATION_RESPONSE &&
+        indication->aps->clusterId == entry->ddf->cluster)
     {
         event.type = BIND_ROUND_EV_CONFIG;
-        event.manufacturerCode = header.manufacturerCode;
+        event.manufacturerCode = header->manufacturerCode;
         event.recordCount = ZclCodec_ParseReadReportingConfigRsp(payload, length, records, ZCL_CODEC_REPORTING_MAX);
         event.records = records;
     }
-    else if (header.sequence != asked)
+    else if (header->sequence != asked)
     {
         return 0;
     }
-    else if (bind->state == BIND_ROUND_READ_CONFIG && header.command == ZCL_CMD_DEFAULT_RESPONSE && length >= 2 &&
+    else if (bind->state == BIND_ROUND_READ_CONFIG && header->command == ZCL_CMD_DEFAULT_RESPONSE && length >= 2 &&
              payload[0] == ZCL_CMD_READ_REPORTING_CONFIGURATION && payload[1] != ZCL_STATUS_SUCCESS)
     {
         /* a device that cannot read its configuration back: no record is as the DDF has it,
@@ -311,13 +311,13 @@ int DeviceBind_OnIndication(Devices *devices, ModelDevice *device, const ZigbeeA
         event.type = BIND_ROUND_EV_CONFIG;
         event.manufacturerCode = bind->manufacturerCode;
     }
-    else if (bind->state == BIND_ROUND_CONFIGURE && header.command == ZCL_CMD_CONFIGURE_REPORTING_RESPONSE &&
+    else if (bind->state == BIND_ROUND_CONFIGURE && header->command == ZCL_CMD_CONFIGURE_REPORTING_RESPONSE &&
              length >= 1)
     {
         event.type = BIND_ROUND_EV_CONFIGURED;
         event.status = payload[0];
     }
-    else if (bind->state == BIND_ROUND_CONFIGURE && header.command == ZCL_CMD_DEFAULT_RESPONSE && length >= 2 &&
+    else if (bind->state == BIND_ROUND_CONFIGURE && header->command == ZCL_CMD_DEFAULT_RESPONSE && length >= 2 &&
              payload[0] == ZCL_CMD_CONFIGURE_REPORTING)
     {
         event.type = BIND_ROUND_EV_CONFIGURED;

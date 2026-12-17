@@ -165,7 +165,7 @@ int Group_SceneDelete(Groups *groups, uint16_t address, uint8_t id);
 
 /* A frame from a device: a Groups cluster's answer handling, what it says applied; else taken as
    the core had it. */
-ZclCodecHandling Group_OnIndication(Groups *groups, const ZigbeeApsDataIndication *indication, ZclCodecHandling handling);
+ZclCodecHandling Group_OnIndication(Groups *groups, const ApsdeIndication *indication, ZclCodecHandling handling);
 
 /* The next command sent, when its pace allows; a membership read asked of a light due. */
 void Group_Turn(Groups *groups, uint32_t nowMs);

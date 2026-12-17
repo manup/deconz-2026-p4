@@ -19,7 +19,6 @@ what act/ does perhaps find a better name to it", "ext/ is also not descriptive"
 | `zcl`, `zdp` | ZCL frames, and ZDP frames, bytes both ways, peers | anything above, and each other |
 | `model` | **all the data, passive:** resources of every kind (a device, a sub-device, a group, a virtual sensor, the config) and their items, each item with its definition, read from the item files (name, type, access, range, values); setters, change events, a read-only view | the network, DDFs, scripts, REST |
 | `apsde` | every APSDE-DATA.request of the core thread through one send, tagged with the owner its confirm goes back to; the ZCL and ZDP sequence numbers; the count of requests out every sender keeps below `APSDE_REQUESTS_OUT_MAX`. Still to come: pacing to one device, a sleeper's held until it is awake, priority, and the per-device budgets (`DEVICE_INTERVIEWS_AT_ONCE`, `DEVICE_BINDINGS_AT_ONCE`) | behaviour |
-| `aps_router` | every frame from a device given to the behaviours it concerns; a ZCL default response decided once all have had it | behaviour's state |
 | `api_path` | deCONZ v2's API paths: a path split as deCONZ v2 splits a request's, and what it names for a method, the one table a client's call and a rule's action are routed by | the model's data, behaviour |
 | behaviours, peers | `device` (interview, DDF match, bindings, reads, requests and commands, the DDF functions on frames), `zcl_server` (the coordinator answering devices: OTA, Time, Basic, IAS enrolment, Poll Control), later `group`, `alarm`, `gateway`, `rule`, `schedule` | each other: they meet in the model's events |
 | `api_state` | what the API reads of the core, and the object a route names found in it: a GET's, a client's and a rule's | REST |
@@ -143,12 +142,15 @@ documents that cite paths, the figures in `docs/diagrams/`.
    `model` is below `ddf` in the audit's order and nothing in `src/` names an item but
    to find it. Its surveys, the rules and what is open: `item-definitions.md`.
 6. **`db`**: `model_db`, `model_restore` moved; the device's rows written from the items' definitions, not by name. Done when the model knows no table.
-7. **`apsde`, `aps_router`, `zcl_server`**: the routing of `Device_OnIndication` and
+7. **`apsde`, `zcl_server`**: the routing of `Device_OnIndication` and
    `Device_OnConfirm`, the budgets, the OTA answer. (`apsde` built 2026-12-17: every request
    leaves through `Apsde_DataRequest`, every confirm goes back to its owner, the sequence
    numbers and the count of requests out are its; the Mgmt_Lqi round a module of its own,
-   `zdp_mgmt_lqi`. Left: the indications routed, their ZCL header parsed once.) Done when a frame reaches `device` and
-   `zcl_server` through `aps_router` alone, and every request leaves through `aps_scheduler`.
+   `zdp_mgmt_lqi`; every indication read once by `Apsde_OnIndication`, its ZCL header with it,
+   and handed to the receivers the core adds in order, zcl_server last to decide the Default
+   Response. Left: pacing to one device, a sleeper's requests held until it is awake.) Done when a
+   frame reaches `device` and `zcl_server` through `apsde` alone, and every request leaves through
+   it.
    (`zcl_server` begun 2026-11-27, `zcl-server-plan.md`: the core gives it each frame after
    `device`, with what `device` made of it; the OTA answer and the Default Response moved
    into it; its answers go out through `device`'s budget until `aps_scheduler` holds it.)

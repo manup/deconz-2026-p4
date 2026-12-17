@@ -171,7 +171,7 @@ static void deviceTakeMatchValue(Devices *devices, ModelDevice *device, const De
     device->zoneTypeEndpoint = read->endpoint;
 }
 
-int DeviceMatch_OnReadRsp(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication,
+int DeviceMatch_OnReadRsp(Devices *devices, ModelDevice *device, const ApsdeIndication *indication,
                               InterviewEvent *event)
 {
     Model *model = devices->model;
@@ -179,24 +179,24 @@ int DeviceMatch_OnReadRsp(Devices *devices, ModelDevice *device, const ZigbeeAps
     const DeviceMatchRead *read = &state->matchReads[state->interview.readIndex];
     ZclCodecRecord records[ZCL_CODEC_RECORD_MAX];
     const uint8_t *payload;
-    ZclCodecHeader header;
+    const ZclCodecHeader *header = &indication->zcl;
     uint32_t length;
     uint32_t count = 0;
     uint32_t i;
 
-    if (indication->srcEndpoint != read->endpoint ||
-        ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        header.sequence != state->interviewSequence || (header.frameControl & ZCL_FC_CLUSTER_SPECIFIC) != 0)
+    if (indication->aps->srcEndpoint != read->endpoint ||
+        !indication->isZcl ||
+        header->sequence != state->interviewSequence || (header->frameControl & ZCL_FC_CLUSTER_SPECIFIC) != 0)
         return 0;
 
-    payload = indication->asdu + header.payloadOffset;
-    length = indication->asduLength - header.payloadOffset;
+    payload = indication->payload;
+    length = indication->payloadLength;
     event->isSuccess = 1;
 
-    if (header.command == ZCL_CMD_DEFAULT_RESPONSE && length >= 2 && payload[0] == ZCL_CMD_READ_ATTRIBUTES)
+    if (header->command == ZCL_CMD_DEFAULT_RESPONSE && length >= 2 && payload[0] == ZCL_CMD_READ_ATTRIBUTES)
         return 1;
 
-    if (header.command != ZCL_CMD_READ_ATTRIBUTES_RESPONSE)
+    if (header->command != ZCL_CMD_READ_ATTRIBUTES_RESPONSE)
         return 0;
 
     if (ZclCodec_ParseReadResponse(payload, length, records, ZCL_CODEC_RECORD_MAX, &count) != DC_OK)
@@ -309,31 +309,31 @@ static void deviceTakeOtaVersion(Devices *devices, ModelDevice *device, uint8_t 
         deviceRematch(devices, device, nowMs);
 }
 
-int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, uint32_t nowMs)
+int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const ApsdeIndication *indication, uint32_t nowMs)
 {
     ZclCodecRecord records[ZCL_CODEC_RECORD_MAX];
-    ZclCodecHeader header;
+    const ZclCodecHeader *header = &indication->zcl;
     const uint8_t *payload;
     uint32_t length;
     uint32_t count = 0;
     uint32_t version = 0;
     uint32_t i;
 
-    if (indication->profileId == ZDP_PROFILE || indication->clusterId != ZCL_CLUSTER_OTA_UPGRADE ||
-        ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
+    if (indication->aps->profileId == ZDP_PROFILE || indication->aps->clusterId != ZCL_CLUSTER_OTA_UPGRADE ||
+        !indication->isZcl)
         return 0;
 
-    payload = indication->asdu + header.payloadOffset;
-    length = indication->asduLength - header.payloadOffset;
+    payload = indication->payload;
+    length = indication->payloadLength;
 
-    if ((header.frameControl & (ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT)) == ZCL_FC_CLUSTER_SPECIFIC &&
-        header.command == ZCL_CMD_OTA_QUERY_NEXT_IMAGE_REQUEST)
+    if ((header->frameControl & (ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT)) == ZCL_FC_CLUSTER_SPECIFIC &&
+        header->command == ZCL_CMD_OTA_QUERY_NEXT_IMAGE_REQUEST)
     {
         /* field control, manufacturer, image type, file version, and a hardware version when the field says so */
         if (length >= 9 && ((payload[0] & 0x01) == 0 || length >= 11))
             version = (uint32_t)ZclCodec_Unsigned(payload + 5, 4);
     }
-    else if ((header.frameControl & ZCL_FC_CLUSTER_SPECIFIC) == 0 && header.command == ZCL_CMD_READ_ATTRIBUTES_RESPONSE &&
+    else if ((header->frameControl & ZCL_FC_CLUSTER_SPECIFIC) == 0 && header->command == ZCL_CMD_READ_ATTRIBUTES_RESPONSE &&
              ZclCodec_ParseReadResponse(payload, length, records, ZCL_CODEC_RECORD_MAX, &count) == DC_OK)
     {
         for (i = 0; i < count; i++)
@@ -349,7 +349,7 @@ int DeviceMatch_OtaFrame(Devices *devices, ModelDevice *device, const ZigbeeApsD
     }
 
     if (version != 0)
-        deviceTakeOtaVersion(devices, device, indication->srcEndpoint, version, nowMs);
+        deviceTakeOtaVersion(devices, device, indication->aps->srcEndpoint, version, nowMs);
 
     return 1;
 }

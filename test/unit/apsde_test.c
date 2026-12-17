@@ -10,8 +10,10 @@
 
 /* src/apsde: a request tagged with its owner and counted until its confirm, the confirm
    handed back to that owner with its own tag; the ZCL and ZDP sequence numbers counted
-   apart; the budget of requests out; the addressing of the three kinds of request. */
+   apart; the budget of requests out; the addressing of the three kinds of request; an
+   indication read once and handed to each receiver in turn. */
 
+#include <stdint.h>
 #include "harness.h"
 #include "apsde.h"
 #include "model.h"
@@ -149,11 +151,83 @@ static void testAddressing(void)
           "a groupcast: to the group, every endpoint of its members, not acknowledged");
 }
 
+static uint32_t s_order[APSDE_RECEIVERS_MAX + 1];
+static uint32_t s_orderCount;
+static const ApsdeIndication *s_seen;
+
+static ZclCodecHandling testReceive(void *context, const ApsdeIndication *indication, ZclCodecHandling handling,
+                                    uint32_t nowMs)
+{
+    uint32_t id = (uint32_t)(uintptr_t)context;
+
+    (void)nowMs;
+    s_seen = indication;
+
+    if (s_orderCount <= APSDE_RECEIVERS_MAX)
+    {
+        s_order[s_orderCount] = id * 10u + (uint32_t)handling;
+        s_orderCount++;
+    }
+
+    if (id == 2)
+        return ZCL_CODEC_PROCESSED;
+
+    return handling;
+}
+
+static void testIndications(void)
+{
+    static const uint8_t report[] = { 0x18, 0x07, 0x0a, 0x00, 0x00, 0x10, 0x01 };
+    static const uint8_t lqi[] = { 0x31, 0x00, 0x00 };
+    ZigbeeApsDataIndication aps;
+    ApsdeIndication read;
+    ApsdeReceiver receiver;
+    Apsde apsde;
+    uint32_t i;
+
+    testInit(&apsde);
+
+    for (i = 1; i <= APSDE_RECEIVERS_MAX; i++)
+    {
+        receiver.onIndication = testReceive;
+        receiver.context = (void *)(uintptr_t)i;
+        (void)Apsde_AddReceiver(&apsde, &receiver);
+    }
+
+    CHECK(Apsde_AddReceiver(&apsde, &receiver) == DC_ERR_NO_SPACE, "no more receivers than there is room for");
+    Dc_memset(&aps, 0, sizeof(aps));
+    aps.profileId = ZCL_PROFILE_HA;
+    aps.clusterId = ZCL_CLUSTER_ON_OFF;
+    Dc_memcpy(aps.asdu, report, sizeof(report));
+    aps.asduLength = sizeof(report);
+    s_orderCount = 0;
+    Apsde_OnIndication(&apsde, &aps, 1000);
+    CHECK(s_orderCount == 4 && s_order[0] == 10 + ZCL_CODEC_NOT_PROCESSED && s_order[1] == 20 + ZCL_CODEC_NOT_PROCESSED &&
+              s_order[2] == 30 + ZCL_CODEC_PROCESSED && s_order[3] == 40 + ZCL_CODEC_PROCESSED,
+          "each receiver in the order added, told what the ones before made of the frame");
+    CHECK(s_seen && s_seen->aps == &aps && s_seen->isZcl && s_seen->zcl.sequence == 0x07 &&
+              s_seen->zcl.command == ZCL_CMD_REPORT_ATTRIBUTES && s_seen->payload == aps.asdu + 3 &&
+              s_seen->payloadLength == 4 && apsde.stats.indications == 1,
+          "a ZCL frame's header read once, its payload after it");
+
+    aps.profileId = ZDP_PROFILE;
+    aps.clusterId = ZDP_MGMT_LQI_RSP;
+    Dc_memcpy(aps.asdu, lqi, sizeof(lqi));
+    aps.asduLength = sizeof(lqi);
+    Apsde_ReadIndication(&aps, &read);
+    CHECK(!read.isZcl && read.aps == &aps && read.payload == 0, "a ZDP frame has no ZCL header");
+    aps.profileId = ZCL_PROFILE_HA;
+    aps.asduLength = 2;
+    Apsde_ReadIndication(&aps, &read);
+    CHECK(!read.isZcl, "nor a ZCL frame cut short");
+}
+
 int main(void)
 {
     testOwners();
     testBudget();
     testSequences();
     testAddressing();
+    testIndications();
     return Harness_Finish("unit.apsde");
 }

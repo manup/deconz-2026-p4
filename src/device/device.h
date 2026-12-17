@@ -290,7 +290,7 @@ void Device_OnDeviceAnnce(Devices *devices, const ZigbeeDeviceAnnce *joined, uin
 
 /* A frame from a device; what the layer made of it, for zcl_server's answer: TAKEN when an
    item's parse ran on it, else NOT_TAKEN. */
-ZclCodecHandling Device_OnIndication(Devices *devices, const ZigbeeApsDataIndication *indication, uint32_t nowMs);
+ZclCodecHandling Device_OnIndication(Devices *devices, const ApsdeIndication *indication, uint32_t nowMs);
 
 /* A device deleted: asked to leave by a ZDP Mgmt_Leave_req, then released as one that
    leaves, its resources and requests ended, but not kept as known for the rest of the run;

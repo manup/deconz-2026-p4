@@ -189,38 +189,38 @@ static int deviceReadVisit(Devices *devices, ModelDevice *device, uint32_t nowMs
     return ItemRead_IsRunning(&state->read);
 }
 
-void DeviceRead_OnIndication(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, uint32_t nowMs)
+void DeviceRead_OnIndication(Devices *devices, ModelDevice *device, const ApsdeIndication *indication, uint32_t nowMs)
 {
     DeviceState *state = Device_StateOf(devices, device);
     const ItemReadEntry *entry = &state->read.queue[state->read.head];
     const DdfFunction *fn = Device_FrameFunction(devices, &devices->items[entry->item].ddf->read, 0);
     ZclCodecAttribute attribute;
-    ZclCodecHeader header;
+    const ZclCodecHeader *header = &indication->zcl;
     ItemReadEvent event;
     const uint8_t *payload;
     uint32_t length;
     uint32_t offset = 0;
 
-    if (!fn || !ItemRead_IsWaiting(&state->read) || indication->profileId != ZCL_PROFILE_HA ||
-        indication->clusterId != fn->cluster ||
-        ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        (header.sequence != state->readSequence && !fn->isNoSeq))
+    if (!fn || !ItemRead_IsWaiting(&state->read) || indication->aps->profileId != ZCL_PROFILE_HA ||
+        indication->aps->clusterId != fn->cluster ||
+        !indication->isZcl ||
+        (header->sequence != state->readSequence && !fn->isNoSeq))
         return;
 
-    payload = indication->asdu + header.payloadOffset;
-    length = indication->asduLength - header.payloadOffset;
+    payload = indication->payload;
+    length = indication->payloadLength;
     Dc_memset(&event, 0, sizeof(event));
     event.type = ITEM_READ_EV_ANSWERED;
     event.nowMs = nowMs;
     event.step = state->read.step;
 
     /* a cluster command server to client answers, its status taken as SUCCESS */
-    if (header.frameControl & ZCL_FC_CLUSTER_SPECIFIC)
+    if (header->frameControl & ZCL_FC_CLUSTER_SPECIFIC)
     {
-        if (fn->fn != DDF_FN_ZCL_CMD || !(header.frameControl & ZCL_FC_SERVER_TO_CLIENT))
+        if (fn->fn != DDF_FN_ZCL_CMD || !(header->frameControl & ZCL_FC_SERVER_TO_CLIENT))
             return;
     }
-    else if (header.command == ZCL_CMD_READ_ATTRIBUTES_RESPONSE)
+    else if (header->command == ZCL_CMD_READ_ATTRIBUTES_RESPONSE)
     {
         while (ZclCodec_NextAttribute(payload, length, 1, &offset, &attribute) == DC_OK)
         {
@@ -228,7 +228,7 @@ void DeviceRead_OnIndication(Devices *devices, ModelDevice *device, const Zigbee
                 event.isUnsupported = 1;
         }
     }
-    else if (header.command == ZCL_CMD_DEFAULT_RESPONSE && length >= 2 && payload[0] == ZCL_CMD_READ_ATTRIBUTES)
+    else if (header->command == ZCL_CMD_DEFAULT_RESPONSE && length >= 2 && payload[0] == ZCL_CMD_READ_ATTRIBUTES)
     {
         /* a Default Response to another command, a request's write, is no answer to the read */
         event.isUnsupported = payload[1] == ZCL_STATUS_UNSUPPORTED_ATTRIBUTE;

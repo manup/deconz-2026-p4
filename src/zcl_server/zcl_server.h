@@ -152,7 +152,7 @@ int ZclServer_IsServer(uint16_t cluster);
    - IAS Zone, as the zone's CIE, its client: a Zone Enroll Request answered, a Zone
      Status Change Notification handling; and the zone's enrolment moved on;
    - Poll Control, its client: a Check-in answered, no fast poll. */
-void ZclServer_OnIndication(ZclServer *server, const ZigbeeApsDataIndication *indication, ZclCodecHandling handling,
+void ZclServer_OnIndication(ZclServer *server, const ApsdeIndication *indication, ZclCodecHandling handling,
                             uint32_t nowMs);
 
 /* What zcl_server holds of the device of index forgotten: one deleted. */

@@ -26,6 +26,15 @@
 static Model s_model;
 static Groups s_groups;
 static Apsde s_apsde;
+
+/* An indication read as apsde reads it, given to group. */
+static ZclCodecHandling testGroupIndication(const ZigbeeApsDataIndication *aps)
+{
+    ApsdeIndication indication;
+
+    Apsde_ReadIndication(aps, &indication);
+    return Group_OnIndication(&s_groups, &indication, ZCL_CODEC_NOT_PROCESSED);
+}
 static ZigbeeApsDataRequest s_sent[12];
 static uint32_t s_sentCount;
 static uint32_t s_changed;
@@ -175,7 +184,7 @@ static ZclCodecHandling testAnswer(uint8_t command, const uint8_t *payload, uint
     indication.clusterId = ZCL_CLUSTER_GROUPS;
     indication.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT, 0, 7,
                                                        command, payload, length, indication.asdu, ZIGBEE_ASDU_MAX);
-    return Group_OnIndication(&s_groups, &indication, ZCL_CODEC_NOT_PROCESSED);
+    return testGroupIndication(&indication);
 }
 
 static const ModelRestId *testLight(void)
@@ -289,7 +298,7 @@ static void testDefaultResponse(void)
     indication.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_SERVER_TO_CLIENT, 0, 0x42, ZCL_CMD_DEFAULT_RESPONSE,
                                                        unsupported, sizeof(unsupported), indication.asdu, ZIGBEE_ASDU_MAX);
     CHECK(s_sentCount == 1 &&
-              Group_OnIndication(&s_groups, &indication, ZCL_CODEC_NOT_PROCESSED) == ZCL_CODEC_NOT_PROCESSED &&
+              testGroupIndication(&indication) == ZCL_CODEC_NOT_PROCESSED &&
               s_groups.stats.refused == 1,
           "UNSUP_COMMAND to Get Group Membership: refused, left to zcl_server");
     Group_Turn(&s_groups, 2000 + GROUP_RETRY_MS + GROUP_PACE_MS);
@@ -361,7 +370,7 @@ static ZclCodecHandling testSceneAnswer(uint8_t command, const uint8_t *payload,
     indication.clusterId = ZCL_CLUSTER_SCENES;
     indication.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT, 0, 7,
                                                        command, payload, length, indication.asdu, ZIGBEE_ASDU_MAX);
-    return Group_OnIndication(&s_groups, &indication, ZCL_CODEC_NOT_PROCESSED);
+    return testGroupIndication(&indication);
 }
 
 /* a group's scenes: made and stored as two groupcasts, recalled as one and read back, deleted

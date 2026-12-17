@@ -25,7 +25,7 @@
 /* 1 when the frame set an item its DDF marks awake: the device is awake. *stateSet the
    device's resources whose state/ items it set, a bit each by its index among them, the
    first 32; *isTaken 1 when an item's parse ran on it, for its Default Response. */
-int DeviceParse_Indication(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, uint32_t nowMs,
+int DeviceParse_Indication(Devices *devices, ModelDevice *device, const ApsdeIndication *indication, uint32_t nowMs,
                            uint32_t *stateSet, int *isTaken);
 
 /* 1 when a DDF's matchexpr is true of the device: R the device's own resource, its active

@@ -393,12 +393,12 @@ void DeviceChange_Heard(Devices *devices, ModelDevice *device, uint32_t nowMs)
     }
 }
 
-void DeviceChange_OnIndication(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, uint32_t nowMs)
+void DeviceChange_OnIndication(Devices *devices, ModelDevice *device, const ApsdeIndication *indication, uint32_t nowMs)
 {
     Model *model = devices->model;
     uint32_t index = Model_IndexOf(model, device);
     StateChangeEvent event;
-    ZclCodecHeader header;
+    const ZclCodecHeader *header = &indication->zcl;
     DeviceChange *change;
     const DdfFunction *fn;
     const uint8_t *payload;
@@ -407,23 +407,23 @@ void DeviceChange_OnIndication(Devices *devices, ModelDevice *device, const Zigb
     uint32_t i;
     uint32_t t;
 
-    if (indication->profileId != ZCL_PROFILE_HA ||
-        ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
-        (header.frameControl & ZCL_FC_CLUSTER_SPECIFIC) != 0)
+    if (indication->aps->profileId != ZCL_PROFILE_HA ||
+        !indication->isZcl ||
+        (header->frameControl & ZCL_FC_CLUSTER_SPECIFIC) != 0)
         return;
 
-    payload = indication->asdu + header.payloadOffset;
-    length = indication->asduLength - header.payloadOffset;
+    payload = indication->payload;
+    length = indication->payloadLength;
 
     /* a command's: of its frame's cluster, sequence number and command */
-    for (i = 0; header.command == ZCL_CMD_DEFAULT_RESPONSE && length >= 2 && i < DEVICE_CHANGE_MAX; i++)
+    for (i = 0; header->command == ZCL_CMD_DEFAULT_RESPONSE && length >= 2 && i < DEVICE_CHANGE_MAX; i++)
     {
         change = &devices->changes[i];
 
         for (t = 0; change->id != 0 && change->device == index && t < change->sendCount; t++)
         {
-            if (change->sends[t].cluster != indication->clusterId ||
-                change->sends[t].sequence != header.sequence || change->sends[t].command != payload[0])
+            if (change->sends[t].cluster != indication->aps->clusterId ||
+                change->sends[t].sequence != header->sequence || change->sends[t].command != payload[0])
                 continue;
 
             change->sends[t].sequence = 0xffff;
@@ -436,8 +436,8 @@ void DeviceChange_OnIndication(Devices *devices, ModelDevice *device, const Zigb
         }
     }
 
-    if (header.command != ZCL_CMD_WRITE_ATTRIBUTES_RESPONSE &&
-        (header.command != ZCL_CMD_DEFAULT_RESPONSE || length < 2 || payload[0] != ZCL_CMD_WRITE_ATTRIBUTES))
+    if (header->command != ZCL_CMD_WRITE_ATTRIBUTES_RESPONSE &&
+        (header->command != ZCL_CMD_DEFAULT_RESPONSE || length < 2 || payload[0] != ZCL_CMD_WRITE_ATTRIBUTES))
         return;
 
     for (i = 0; i < DEVICE_CHANGE_MAX; i++)
@@ -449,13 +449,13 @@ void DeviceChange_OnIndication(Devices *devices, ModelDevice *device, const Zigb
             fn = &Device_DdfItem(devices, deviceChangeItem(devices, change, t))->write;
 
             /* a target a command's frame sets is never written: its sequence number is none */
-            if (fn->cluster != indication->clusterId || change->sequences[t] != header.sequence ||
+            if (fn->cluster != indication->aps->clusterId || change->sequences[t] != header->sequence ||
                 change->stateChange.targets[t].isBySend)
                 continue;
 
             status = payload[1];
 
-            if (header.command == ZCL_CMD_WRITE_ATTRIBUTES_RESPONSE &&
+            if (header->command == ZCL_CMD_WRITE_ATTRIBUTES_RESPONSE &&
                 ZclCodec_ParseWriteAttributesRsp(payload, length, fn->at[0], &status) != DC_OK)
                 continue;
 
