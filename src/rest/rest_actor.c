@@ -737,11 +737,11 @@ static void restOnDeviceEvent(void *context, const DeviceEvent *event)
 
     (void)context;
 
-    if (event->type != DEVICE_EVENT_REQUEST_HANDLED || !event->request)
+    if (event->type != DEVICE_EVENT_CHANGE_HANDLED || !event->change)
         return;
 
     entry = restNextEvent(&out, REST_DEVICES_STREAM_REQUESTS);
-    RestDevices_Handled(CoreActor_State()->model, event->device, event->request, &out);
+    RestDevices_Handled(CoreActor_State()->model, event->device, event->change, &out);
     restQueueEvent(entry, &out);
 }
 

@@ -78,7 +78,7 @@ static uint32_t testTagKind(uint32_t tag)
     if (owner != APSDE_OWNER_DEVICE_MACHINE)
         return TEST_TAG_ANSWER;
 
-    DeviceTag_Read(tag & APSDE_OWNER_TAG_MASK, &parts);
+    DeviceTag_Split(tag & APSDE_OWNER_TAG_MASK, &parts);
     return (uint32_t)parts.kind;
 }
 
@@ -170,7 +170,7 @@ typedef struct Test
     ZclServer zclServer;            /* the coordinator answering devices, beside the device layer, as the core runs it */
     uint32_t zclServerEvents;
     uint32_t handledCount;          /* requests handled, each as its event told it */
-    DeviceRequest handled[TEST_HANDLED_MAX];
+    DeviceChange handled[TEST_HANDLED_MAX];
 } Test;
 
 static Test s_test;
@@ -246,9 +246,9 @@ static void testDeviceEvent(void *context, const DeviceEvent *event)
     (void)context;
 
     /* the request is forgotten once its event is told: what it was is kept here */
-    if (event->type == DEVICE_EVENT_REQUEST_HANDLED && s_test.handledCount < TEST_HANDLED_MAX)
+    if (event->type == DEVICE_EVENT_CHANGE_HANDLED && s_test.handledCount < TEST_HANDLED_MAX)
     {
-        s_test.handled[s_test.handledCount] = *event->request;
+        s_test.handled[s_test.handledCount] = *event->change;
         s_test.handledCount++;
     }
 
@@ -464,7 +464,7 @@ static void testStartPlug(void)
 static void testPlugIsInterviewed(void)
 {
     const ModelDevice *device;
-    const ZdpSimpleDesc *simple;
+    const ZdpCodecSimpleDesc *simple;
 
     testSetUp();
     CHECK(Zigbee_State(&s_test.net) == ZIGBEE_STATE_UP, "the coordinator is up");
@@ -1835,7 +1835,7 @@ static uint32_t testResourceOf(const ModelDevice *device, const char *name)
 }
 
 /* The request of id as its event told it; 0 while it is open. */
-static const DeviceRequest *testHandled(uint32_t id)
+static const DeviceChange *testHandled(uint32_t id)
 {
     uint32_t i;
 
@@ -1864,7 +1864,7 @@ static uint32_t testRequest(const char *name, double value, DeviceRefusal *refus
 
     target.name = DcStr_Bounded(name, 64);
     target.value = Js_Number(value);
-    return Device_Request(&s_test.devices, TEST_PLUG_IEEE, testResourceOf(device, "config/on/startup"), &target, 1,
+    return Device_Change(&s_test.devices, TEST_PLUG_IEEE, testResourceOf(device, "config/on/startup"), &target, 1,
                          s_test.nowMs, refusal, &refused);
 }
 
@@ -2028,7 +2028,7 @@ static void testPlugStamped(void)
 static void testPlugWritten(void)
 {
     const ModelDevice *device;
-    const DeviceRequest *handled;
+    const DeviceChange *handled;
     const ModelItem *startup;
     DevAttribute *attribute;
     DeviceRefusal refusal;
@@ -2049,16 +2049,16 @@ static void testPlugWritten(void)
     CHECK(startup && attribute && attribute->value[0] == 0xff, "the plug's StartUpOnOff is 0xff, its previous state");
 
     id = testRequest("config/on/startup", 0, &refusal);
-    CHECK(id != 0 && refusal == DEVICE_REFUSED_NONE && Device_RequestOf(&s_test.devices, id) != 0,
+    CHECK(id != 0 && refusal == DEVICE_REFUSED_NONE && Device_ChangeOf(&s_test.devices, id) != 0,
           "a request to switch it off at start-up: given an id, open");
     CHECK(s_test.changeRequestsSent == 1, "its write sent at once");
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && attribute && attribute->value[0] == 0x00 &&
+    CHECK(handled && handled->stateChange.result == STATE_CHANGE_FINISHED && attribute && attribute->value[0] == 0x00 &&
           s_test.plug.stats.writes == 1, "the plug takes the write, and the request is finished");
-    CHECK(handled && handled->change.writesSent == 1 && handled->change.reads == 1 && startup && startup->isHeard &&
+    CHECK(handled && handled->stateChange.writesSent == 1 && handled->stateChange.reads == 1 && startup && startup->isHeard &&
           startup->number == 0, "verified by a read after 5 s, the item now the plug's 0");
-    CHECK(Device_RequestOf(&s_test.devices, id) == 0 && s_test.handledCount == 1, "told once, then forgotten");
+    CHECK(Device_ChangeOf(&s_test.devices, id) == 0 && s_test.handledCount == 1, "told once, then forgotten");
 
     CHECK(testRequest("state/on", 1, &refusal) == 0 && refusal == DEVICE_REFUSED_NOT_WRITABLE,
           "state/on has no write function: refused at once");
@@ -2067,22 +2067,22 @@ static void testPlugWritten(void)
           "nor a value its enum8 cannot hold");
     target.name = DC_STR("config/on/startup");
     target.value = Js_Number(1);
-    CHECK(Device_Request(&s_test.devices, TEST_PLUG_IEEE, 9, &target, 1, s_test.nowMs, &refusal, &refused) == 0 &&
+    CHECK(Device_Change(&s_test.devices, TEST_PLUG_IEEE, 9, &target, 1, s_test.nowMs, &refusal, &refused) == 0 &&
           refusal == DEVICE_REFUSED_NO_RESOURCE &&
-          Device_Request(&s_test.devices, TEST_UNKNOWN_IEEE, 0, &target, 1, s_test.nowMs, &refusal, &refused) == 0 &&
+          Device_Change(&s_test.devices, TEST_UNKNOWN_IEEE, 0, &target, 1, s_test.nowMs, &refusal, &refused) == 0 &&
           refusal == DEVICE_REFUSED_NO_DEVICE, "nor a sub-device or a device it has not");
     CHECK(s_test.model.stats.requestsInvalid == 5 && s_test.changeRequestsSent == 2, "each counted, nothing sent");
 
     /* every slot taken, by requests of a device the table has not, which are never turned */
-    for (first = 0; first < DEVICE_REQUEST_MAX; first++)
+    for (first = 0; first < DEVICE_CHANGE_MAX; first++)
     {
-        s_test.devices.requests[first].id = 0x7fff0000u + first;
-        s_test.devices.requests[first].device = MODEL_DEVICE_MAX - 1;
+        s_test.devices.changes[first].id = 0x7fff0000u + first;
+        s_test.devices.changes[first].device = MODEL_DEVICE_MAX - 1;
     }
 
     CHECK(testRequest("config/on/startup", 1, &refusal) == 0 && refusal == DEVICE_REFUSED_FULL &&
           s_test.changeRequestsSent == 2, "32 open: one more refused at once");
-    memset(s_test.devices.requests, 0, sizeof(s_test.devices.requests));
+    memset(s_test.devices.changes, 0, sizeof(s_test.devices.changes));
 
     /* the network down while the write is out: sent again once it is up; the first
        write's confirm, when it comes, is no longer waited for */
@@ -2090,17 +2090,17 @@ static void testPlugWritten(void)
     memset(&info, 0, sizeof(info));
     info.state = ZIGBEE_STATE_LOST;
     testOnState(&info);
-    handled = Device_RequestOf(&s_test.devices, id);
-    CHECK(handled && handled->change.state == STATE_CHANGE_CALL && device && Device_StateOf(&s_test.devices, device)->changeSending == 0,
+    handled = Device_ChangeOf(&s_test.devices, id);
+    CHECK(handled && handled->stateChange.state == STATE_CHANGE_CALL && device && Device_StateOf(&s_test.devices, device)->changeSending == 0,
           "the network lost: its write not waited for, to be written again");
     testRunFor(2000);
-    CHECK(Device_RequestOf(&s_test.devices, id) && s_test.changeRequestsSent == 3, "and nothing sent while it is down");
+    CHECK(Device_ChangeOf(&s_test.devices, id) && s_test.changeRequestsSent == 3, "and nothing sent while it is down");
     info.state = ZIGBEE_STATE_UP;
     info.ieee = TEST_COORDINATOR_IEEE;
     testOnState(&info);
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->change.writesSent == 2 &&
+    CHECK(handled && handled->stateChange.result == STATE_CHANGE_FINISHED && handled->stateChange.writesSent == 2 &&
           attribute && attribute->value[0] == 0x01, "up again: written again, and finished");
 
     s_test.plug.quirks.refusesWrite = 1;
@@ -2108,36 +2108,36 @@ static void testPlugWritten(void)
     id = testRequest("config/on/startup", 1, &refusal);
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == STATE_CHANGE_REFUSED && handled->change.targets[0].status == 0x87 &&
-          handled->change.writesSent == 1, "a write the plug answers INVALID_VALUE: refused at its answer, not written again");
+    CHECK(handled && handled->stateChange.result == STATE_CHANGE_REFUSED && handled->stateChange.targets[0].status == 0x87 &&
+          handled->stateChange.writesSent == 1, "a write the plug answers INVALID_VALUE: refused at its answer, not written again");
     s_test.plug.quirks.refusesWrite = 0;
 
     first = testRequest("config/on/startup", 1, &refusal);
     id = testRequest("config/on/startup", 0xff, &refusal);
     handled = testHandled(first);
-    CHECK(first != 0 && id > first && handled && handled->change.result == STATE_CHANGE_REPLACED,
+    CHECK(first != 0 && id > first && handled && handled->stateChange.result == STATE_CHANGE_REPLACED,
           "a second request of the same item: the first gives way");
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && attribute && attribute->value[0] == 0xff,
+    CHECK(handled && handled->stateChange.result == STATE_CHANGE_FINISHED && attribute && attribute->value[0] == 0xff,
           "the second is written and finished");
 
     s_test.hasPlug = 0;
     id = testRequest("config/on/startup", 1, &refusal);
     testRunFor(1000);
-    CHECK(Device_RequestOf(&s_test.devices, id) != 0 && Device_Cancel(&s_test.devices, id, s_test.nowMs) == DC_OK,
+    CHECK(Device_ChangeOf(&s_test.devices, id) != 0 && Device_Cancel(&s_test.devices, id, s_test.nowMs) == DC_OK,
           "the plug silent: its request open, then cancelled");
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == STATE_CHANGE_CANCELLED && Device_RequestOf(&s_test.devices, id) == 0 &&
+    CHECK(handled && handled->stateChange.result == STATE_CHANGE_CANCELLED && Device_ChangeOf(&s_test.devices, id) == 0 &&
           Device_Cancel(&s_test.devices, id, s_test.nowMs) == DC_ERR_NOT_FOUND, "told cancelled, and not to be cancelled again");
 
     id = testRequest("config/on/startup", 1, &refusal);
     testRunFor(STATE_CHANGE_TIMEOUT_MS - 2000);
-    CHECK(Device_RequestOf(&s_test.devices, id) != 0, "another to the silent plug: open for the change's 180 s");
+    CHECK(Device_ChangeOf(&s_test.devices, id) != 0, "another to the silent plug: open for the change's 180 s");
     testRunUntilHandled(id, 4000);
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == STATE_CHANGE_FAILED, "then failed");
-    CHECK(handled && handled->change.writesSent <= DEVICE_UNREACHABLE_AFTER + 1 && device && device->isUnreachable,
+    CHECK(handled && handled->stateChange.result == STATE_CHANGE_FAILED, "then failed");
+    CHECK(handled && handled->stateChange.writesSent <= DEVICE_UNREACHABLE_AFTER + 1 && device && device->isUnreachable,
           "its writes bounded: once its confirms failed 16 times in a row it is unreachable, and not sent to");
     CHECK(s_test.model.stats.requestsFinished == 3 && s_test.model.stats.requestsFailed == 2 &&
           s_test.model.stats.requestsCancelled == 1 && s_test.model.stats.requestsReplaced == 1,
@@ -2149,7 +2149,7 @@ static void testPlugWritten(void)
     left.ieee = TEST_PLUG_IEEE;
     Device_OnLeft(&s_test.devices, &left, s_test.nowMs);
     handled = testHandled(id);
-    CHECK(id != 0 && handled && handled->change.result == STATE_CHANGE_GONE && Device_RequestOf(&s_test.devices, id) == 0,
+    CHECK(id != 0 && handled && handled->stateChange.result == STATE_CHANGE_GONE && Device_ChangeOf(&s_test.devices, id) == 0,
           "the plug gone: its open request ends gone, and is forgotten");
     s_test.hasPlug = 1;
 }
@@ -2180,7 +2180,7 @@ static void testRequestJson(uint32_t id)
 {
     static char json[2048];
     char expected[256];
-    const DeviceRequest *request = Device_RequestOf(&s_test.devices, id);
+    const DeviceChange *request = Device_ChangeOf(&s_test.devices, id);
     JsonWrite out;
     DcStr text;
 
@@ -2200,7 +2200,7 @@ static void testRequestJson(uint32_t id)
 
 /* Its handled event, for the requests' WebSocket (RestDevices_Handled): deCONZ v2's event keys
    in their order, its result and its target, verified, and its sub-device's uniqueid. */
-static void testHandledJson(const ModelDevice *device, const DeviceRequest *handled)
+static void testHandledJson(const ModelDevice *device, const DeviceChange *handled)
 {
     static char json[2048];
     char expected[320];
@@ -2278,7 +2278,7 @@ static uint32_t testCommandRequest(void *context, uint64_t ieee, uint32_t resour
                                    uint32_t count, DeviceRefusal *refusal, uint32_t *refused)
 {
     (void)context;
-    s_commandRequest = Device_RequestCommands(&s_test.devices, ieee, resource, commands, count, s_test.nowMs,
+    s_commandRequest = Device_ChangeByCommands(&s_test.devices, ieee, resource, commands, count, s_test.nowMs,
                                               refusal, refused);
     return s_commandRequest;
 }
@@ -2309,14 +2309,14 @@ static uint16_t testLightState(uint16_t id, const char *body)
 /* PUT /lights/1/state on the plug, as deCONZ v2's setLightState answers it. */
 static void testPlugLightState(const DevAttribute *onOff)
 {
-    const DeviceRequest *handled;
+    const DeviceChange *handled;
 
     CHECK(testLightState(1, "{\"on\": false, \"transitiontime\": 5}") == 200 &&
           strcmp(s_commandRest.json, "[{\"success\":{\"/lights/1/state/on\":false}}]") == 0 && s_commandRequest != 0,
           "on false: off asked for, its success; transitiontime no parameter of off");
     testRunUntilHandled(s_commandRequest, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(s_commandRequest);
-    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && onOff && onOff->value[0] == 0,
+    CHECK(handled && handled->stateChange.result == STATE_CHANGE_FINISHED && onOff && onOff->value[0] == 0,
           "and the plug is off");
 
     CHECK(testLightState(1, "{\"on\": true, \"xy\": [0.3, 0.3]}") == 200 &&
@@ -2332,7 +2332,7 @@ static void testPlugLightState(const DevAttribute *onOff)
           "alert select: an identify of 2 s, deCONZ v2's success");
     testRunUntilHandled(s_commandRequest, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(s_commandRequest);
-    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->count == 0 &&
+    CHECK(handled && handled->stateChange.result == STATE_CHANGE_FINISHED && handled->count == 0 &&
               handled->sendCount == 1 && handled->sends[0].cluster == 0x0003 && handled->sends[0].payload[0] == 2,
           "nothing to hear of it: finished once its frame is confirmed");
 
@@ -2361,7 +2361,7 @@ static uint32_t testCommands(const DeviceCommandIn *commands, uint32_t count, De
     const ModelDevice *device = Model_DeviceOf(&s_test.model, TEST_PLUG_IEEE);
     uint32_t refused;
 
-    return Device_RequestCommands(&s_test.devices, TEST_PLUG_IEEE, testResourceOf(device, "state/on"), commands, count,
+    return Device_ChangeByCommands(&s_test.devices, TEST_PLUG_IEEE, testResourceOf(device, "state/on"), commands, count,
                                  s_test.nowMs, refusal, &refused);
 }
 
@@ -2387,7 +2387,7 @@ static void testPlugCommanded(void)
     DeviceTarget param;
     ModelDbDevice kept;
     const ModelDevice *device;
-    const DeviceRequest *handled;
+    const DeviceChange *handled;
     DevAttribute *onOff;
     DeviceRefusal refusal;
     DdfCommand command;
@@ -2419,8 +2419,8 @@ static void testPlugCommanded(void)
     testRequestJson(id);
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->change.sendsSent == 1 &&
-          handled->change.writesSent == 0 && onOff && onOff->value[0] == 0, "its frame switches the plug off, finished");
+    CHECK(handled && handled->stateChange.result == STATE_CHANGE_FINISHED && handled->stateChange.sendsSent == 1 &&
+          handled->stateChange.writesSent == 0 && onOff && onOff->value[0] == 0, "its frame switches the plug off, finished");
     testHandledJson(device, handled);
     testDeviceJson(device);
     testLightJson(device);
@@ -2431,7 +2431,7 @@ static void testPlugCommanded(void)
     id = testCommands(commands, 2, &refusal);
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->sendCount == 2 &&
+    CHECK(handled && handled->stateChange.result == STATE_CHANGE_FINISHED && handled->sendCount == 2 &&
           handled->count == 1 && handled->targets[0].number == 1 && onOff && onOff->value[0] == 1,
           "off and on in one request: both sent in order, one target, on, and on it ends");
 
@@ -2447,13 +2447,13 @@ static void testPlugCommanded(void)
     first = testCommand("toggle", &refusal);
     id = testCommand("toggle", &refusal);
     handled = testHandled(first);
-    CHECK(first != 0 && id != 0 && handled && handled->change.result == STATE_CHANGE_REPLACED &&
+    CHECK(first != 0 && id != 0 && handled && handled->stateChange.result == STATE_CHANGE_REPLACED &&
           handled->targets[0].number == 0, "a toggle of the plug on is to switch it off; a second gives way to it");
-    handled = Device_RequestOf(&s_test.devices, id);
+    handled = Device_ChangeOf(&s_test.devices, id);
     CHECK(handled && handled->targets[0].number == 1, "the second, from off as the first left it to be, switches it on");
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->change.sendsSent == 1 && onOff &&
+    CHECK(handled && handled->stateChange.result == STATE_CHANGE_FINISHED && handled->stateChange.sendsSent == 1 && onOff &&
           onOff->value[0] == 1, "both sent, the plug is where it was, and the second was not sent again");
 
     testPlugLightState(onOff);
@@ -2468,8 +2468,8 @@ static void testPlugCommanded(void)
     testIndication(DEV_PLUG_ENDPOINT, stale, sizeof(stale));
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->change.sendsSent == 1 &&
-          handled->change.reads >= 1 && onOff && onOff->value[0] == 0,
+    CHECK(handled && handled->stateChange.result == STATE_CHANGE_FINISHED && handled->stateChange.sendsSent == 1 &&
+          handled->stateChange.reads >= 1 && onOff && onOff->value[0] == 0,
           "a stale report of on after a toggle to off: read back, found off, not toggled again");
 
     if (onOff)
@@ -2484,7 +2484,7 @@ static void testPlugCommanded(void)
     CHECK(id != 0, "on asks nothing of it: taken");
     testRunUntilHandled(id, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(id);
-    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED, "and finished");
+    CHECK(handled && handled->stateChange.result == STATE_CHANGE_FINISHED, "and finished");
 }
 
 static void testQuietDeviceFails(void)
@@ -2631,7 +2631,7 @@ static void testLockCommanded(void)
 {
     char expected[96];
     const ModelDevice *device;
-    const DeviceRequest *handled;
+    const DeviceChange *handled;
     const DevAttribute *lockState;
     const ModelItem *lock;
     uint32_t resource;
@@ -2663,7 +2663,7 @@ static void testLockCommanded(void)
     testRunUntilHandled(s_commandRequest, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(s_commandRequest);
     testRunUntilLock(lock, 1);
-    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->change.sendsSent == 1 &&
+    CHECK(handled && handled->stateChange.result == STATE_CHANGE_FINISHED && handled->stateChange.sendsSent == 1 &&
               lockState && lockState->value[0] == DEV_LOCK_STATE_LOCKED && lock && lock->number == 1,
           "Lock Door sent once and done, it locks, and its report of Lock State sets config/lock true");
 
@@ -2674,7 +2674,7 @@ static void testLockCommanded(void)
     testRunUntilHandled(s_commandRequest, TEST_HANDLED_WITHIN_MS);
     handled = testHandled(s_commandRequest);
     testRunUntilLock(lock, 0);
-    CHECK(handled && handled->change.result == STATE_CHANGE_FINISHED && handled->change.sendsSent == 1 && lockState &&
+    CHECK(handled && handled->stateChange.result == STATE_CHANGE_FINISHED && handled->stateChange.sendsSent == 1 && lockState &&
               lockState->value[0] == DEV_LOCK_STATE_UNLOCKED && lock && lock->number == 0,
           "Unlock Door unlocks it, config/lock false as reported");
 

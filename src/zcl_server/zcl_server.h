@@ -134,12 +134,12 @@ void ZclServer_SetIdentity(ZclServer *server, DcStr modelId, DcStr swBuild);
 /* The coordinator's endpoint: HA, a configuration tool; the server of Basic, On/Off, Time,
    OTA Upgrade and IAS ACE, the client of Power Configuration, Poll Control, IAS Zone and
    IAS WD. */
-void ZclServer_Endpoint(ZigbeeEndpoint *out);
+void ZclServer_Endpoint(ZigbeeSimpleDesc *out);
 
 /* 1 when the coordinator's endpoint is the server of cluster. */
 int ZclServer_IsServer(uint16_t cluster);
 
-/* A frame from a device, after the device layer: taken, what it made of it. Of a unicast
+/* A frame from a device, after the device layer: handling, what it made of it. Of a unicast
    ZCL frame, of any profile but ZDP and Green Power, to the coordinator's endpoint or the
    broadcast endpoint, a request to a server the coordinator plays is answered, then the
    Default Response it is due, sent to a device the model knows; one due to another is
@@ -150,9 +150,9 @@ int ZclServer_IsServer(uint16_t cluster);
    - IAS ACE: a keypad's Arm and Get Panel Status, client to server, answered by the
      sink's alarm system, not ready without one;
    - IAS Zone, as the zone's CIE, its client: a Zone Enroll Request answered, a Zone
-     Status Change Notification taken; and the zone's enrolment moved on;
+     Status Change Notification handling; and the zone's enrolment moved on;
    - Poll Control, its client: a Check-in answered, no fast poll. */
-void ZclServer_OnIndication(ZclServer *server, const ZigbeeApsDataIndication *indication, ZclCodecTaken taken,
+void ZclServer_OnIndication(ZclServer *server, const ZigbeeApsDataIndication *indication, ZclCodecHandling handling,
                             uint32_t nowMs);
 
 /* What zcl_server holds of the device of index forgotten: one deleted. */

@@ -18,7 +18,7 @@ W = 1072
 PATHS = ['src/apsde/apsde.h', 'src/apsde/apsde.c', 'src/device/device_tag.h', 'src/device/device_tag.c',
          'src/device/device.c', 'src/core/core.c']
 SYMBOLS = ['Apsde_DataRequest', 'Apsde_OnConfirm', 'APSDE_OWNER_NONE', 'APSDE_OWNER_DEVICE_MACHINE',
-           'APSDE_OWNER_DEVICE', 'APSDE_OWNER_MGMT_LQI', 'DeviceTag_Make', 'DeviceTag_Read', 'DeviceTag_IsStep',
+           'APSDE_OWNER_DEVICE', 'APSDE_OWNER_MGMT_LQI', 'DeviceTag_Make', 'DeviceTag_Split', 'DeviceTag_IsStep',
            'DEVICE_TAG_INTERVIEW', 'DEVICE_TAG_BIND', 'DEVICE_TAG_READ', 'DEVICE_TAG_CHANGE', 'DeviceRead_Confirm',
            'Device_OnConfirm']
 
@@ -99,7 +99,7 @@ def build():
 
     # how a confirm is read: two confirms of the read come back while it waits at step 37
     ry = ky + 28 + 2 * 22 + 30
-    f.group(MX, ry, W - 2 * MX, 'a confirm', 'Device_OnConfirm reads its tag, DeviceTag_Read; the read waits at step 37')
+    f.group(MX, ry, W - 2 * MX, 'a confirm', 'Device_OnConfirm reads its tag, DeviceTag_Split; the read waits at step 37')
     cw, ch = 200, 46
     cy1 = ry + 24
     cy2 = cy1 + ch + 14

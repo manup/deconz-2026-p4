@@ -15,7 +15,7 @@ from figure import S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/api_write/api_write_sensor.c', 'src/api_write/api_write_inner.h', 'src/device/device_request.c',
+PATHS = ['src/api_write/api_write_sensor.c', 'src/api_write/api_write_inner.h', 'src/device/device_change.c',
          'src/device/state_change.c']
 SYMBOLS = ['ApiWriteInner_SetObjectItems', 'DEVICE_AWAKE_MS', 'STATE_CHANGE_STATE_MS', 'delay', 'offset']
 

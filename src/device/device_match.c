@@ -171,7 +171,7 @@ static void deviceTakeMatchValue(Devices *devices, ModelDevice *device, const De
     device->zoneTypeEndpoint = read->endpoint;
 }
 
-int DeviceMatch_ReadItem(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication,
+int DeviceMatch_OnReadRsp(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication,
                               InterviewEvent *event)
 {
     Model *model = devices->model;

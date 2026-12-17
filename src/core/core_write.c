@@ -17,7 +17,7 @@ static uint32_t coreRequestCommands(void *context, uint64_t ieee, uint32_t resou
 {
     Core *core = (Core *)context;
 
-    return Device_RequestCommands(&core->devices, ieee, resource, commands, count, core->clock.monotonicMs, refusal,
+    return Device_ChangeByCommands(&core->devices, ieee, resource, commands, count, core->clock.monotonicMs, refusal,
                                   refused);
 }
 
@@ -61,7 +61,7 @@ static DeviceRefusal coreActGroup(void *context, uint16_t address, const DeviceC
         return DEVICE_REFUSED_NO_DEVICE;
 
     memberCount = coreGroupMembers(core, address);
-    refusal = Device_RequestGroup(&core->devices, address, core->actGroupMembers, memberCount, commands, count,
+    refusal = Device_GroupCommands(&core->devices, address, core->actGroupMembers, memberCount, commands, count,
                                   &refused);
 
     if (refusal != DEVICE_REFUSED_NONE)
@@ -139,7 +139,7 @@ static uint32_t coreRequestItems(void *context, uint64_t ieee, uint32_t resource
     Core *core = (Core *)context;
     uint32_t refused;
 
-    return Device_Request(&core->devices, ieee, resource, targets, count, core->clock.monotonicMs, refusal,
+    return Device_Change(&core->devices, ieee, resource, targets, count, core->clock.monotonicMs, refusal,
                           &refused);
 }
 

@@ -23,7 +23,7 @@
 #define ZIGBEE_CLUSTER_MAX 16
 
 /* One of the coordinator's endpoints, its simple descriptor (R23 2.3.2.5). */
-typedef struct ZigbeeEndpoint
+typedef struct ZigbeeSimpleDesc
 {
     uint8_t endpoint;
     uint16_t profileId;
@@ -33,7 +33,7 @@ typedef struct ZigbeeEndpoint
     uint16_t inputClusters[ZIGBEE_CLUSTER_MAX];
     uint8_t outputClusterCount;
     uint16_t outputClusters[ZIGBEE_CLUSTER_MAX];
-} ZigbeeEndpoint;
+} ZigbeeSimpleDesc;
 
 /* APS addressing modes, Table 2-2 */
 #define ZIGBEE_ADDR_MODE_GROUP 0x01

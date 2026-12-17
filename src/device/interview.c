@@ -207,7 +207,7 @@ void Interview_Handle(Interview *interview, const InterviewEvent *event, Intervi
         interviewWait(interview, event->nowMs + INTERVIEW_BUSY_RETRY_MS, action);
         break;
 
-    case INTERVIEW_EV_NOT_SENT:
+    case INTERVIEW_EV_NOT_CONFIRMED:
         interviewFailedAttempt(interview, event->nowMs, action);
         break;
 

@@ -113,12 +113,12 @@ static void testAttemptsRunOut(void)
 
     for (i = 1; i < INTERVIEW_ATTEMPTS; i++)
     {
-        testEvent(INTERVIEW_EV_NOT_SENT, s_interview.step);
+        testEvent(INTERVIEW_EV_NOT_CONFIRMED, s_interview.step);
         CHECK(s_action.type == INTERVIEW_ACT_SEND && s_action.request == INTERVIEW_REQ_NODE_DESC &&
               s_action.step == i + 1, "a request that was not delivered is sent again, under a new step");
     }
 
-    testEvent(INTERVIEW_EV_NOT_SENT, s_interview.step);
+    testEvent(INTERVIEW_EV_NOT_CONFIRMED, s_interview.step);
     CHECK(s_action.type == INTERVIEW_ACT_FAILED && s_interview.state == INTERVIEW_FAILED,
           "the last attempt failing fails the interview");
 
@@ -162,7 +162,7 @@ static void testLateEvents(void)
 
     testStart();
     step = s_interview.step;
-    testEvent(INTERVIEW_EV_NOT_SENT, step);
+    testEvent(INTERVIEW_EV_NOT_CONFIRMED, step);
     testEvent(INTERVIEW_EV_CONFIRMED, step);
     CHECK(s_action.type == INTERVIEW_ACT_NONE && s_interview.stale == 1 && !s_interview.isConfirmed,
           "a confirm of a step already given up is ignored and counted");

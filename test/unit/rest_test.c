@@ -240,7 +240,7 @@ static int testNeighbors(const char *uniqueId)
    known. */
 static void testNeighborTables(void)
 {
-    ZdpCodecLqiRecord records[2];
+    ZdpCodecNeighborRecord records[2];
     ModelSink sink;
     ModelDevice *device;
 

@@ -33,7 +33,7 @@ static uint32_t testCount(uint16_t owner)
 
 int main(void)
 {
-    ZdpCodecLqiRecord records[3];
+    ZdpCodecNeighborRecord records[3];
     uint32_t i;
 
     Dc_memset(records, 0, sizeof(records));

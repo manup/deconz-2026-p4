@@ -25,15 +25,15 @@ def col(i):
 
 PATHS = ['src/core/core_actor.c', 'src/core/core.c', 'src/rest/rest_devices_api.c', 'src/device/device.c',
          'src/device/device_interview.c', 'src/device/device_bind.c', 'src/device/device_read.c',
-         'src/device/device_request.c', 'src/device/device_match.c', 'src/device/device_parse.c',
+         'src/device/device_change.c', 'src/device/device_match.c', 'src/device/device_parse.c',
          'src/device/device_sensor.c',
          'src/device/interview.c', 'src/device/bind_round.c', 'src/device/item_read.c',
          'src/device/state_change.c', 'src/model/model.h', 'src/zcl/zcl_codec.h',
          'src/zdp/zdp_codec.h', 'src/ddf/ddf_index.h', 'src/js/js_run.h']
-SYMBOLS = ['DeviceSink', 'Device_RequestCommands', 'Device_Cancel', 'Device_Turn']
+SYMBOLS = ['DeviceSink', 'Device_ChangeByCommands', 'Device_Cancel', 'Device_Turn']
 
 GLUE = [('device_interview', 'ZDP and Basic frames'), ('device_bind', 'ZDP and reporting frames'),
-        ('device_read', 'the device tick'), ('device_request', 'requests and commands')]
+        ('device_read', 'the device tick'), ('device_change', 'requests and commands')]
 MACHINES = [('interview', 'what the device is'), ('bind_round', 'bindings, reporting'),
             ('item_read', 'its items read'), ('state_change', 'one per open request')]
 

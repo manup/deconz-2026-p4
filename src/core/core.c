@@ -65,17 +65,17 @@ void Core_SetClock(Core *core, const CoreClock *clock)
 void Core_OnIndication(Core *core, const ZigbeeApsDataIndication *indication)
 {
     uint32_t nowMs = core->clock.monotonicMs;
-    ZclCodecTaken taken;
+    ZclCodecHandling handling;
 
     /* a Mgmt_Lqi_rsp, the coordinator's own from its address among them, which is no device */
     if (MgmtLqi_OnIndication(&core->mgmtLqi, indication, nowMs) &&
         !Model_ByAddress(&core->model, indication->srcAddress))
         return;
 
-    taken = Device_OnIndication(&core->devices, indication, nowMs);
+    handling = Device_OnIndication(&core->devices, indication, nowMs);
 
-    taken = Group_OnIndication(&core->groups, indication, taken);
-    ZclServer_OnIndication(&core->zclServer, indication, taken, nowMs);
+    handling = Group_OnIndication(&core->groups, indication, handling);
+    ZclServer_OnIndication(&core->zclServer, indication, handling, nowMs);
 }
 
 void Core_OnConfirm(Core *core, const ZigbeeApsDataConfirm *confirm)

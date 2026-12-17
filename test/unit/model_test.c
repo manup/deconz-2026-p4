@@ -851,7 +851,7 @@ static int testIsCommand(const DdfCommand *command, const char *name)
 static void testCommandLookup(void)
 {
     DdfCommand command;
-    ZdpSimpleDesc *simple;
+    ZdpCodecSimpleDesc *simple;
 
     testInit();
     testLoadDdf();
@@ -892,7 +892,7 @@ static void testCommandLookup(void)
    while its value is not known. */
 static void testCommandSend(void)
 {
-    const DeviceRequest *request;
+    const DeviceChange *request;
     DeviceCommandIn command;
     DeviceRefusal refusal;
     uint32_t refused;
@@ -905,14 +905,14 @@ static void testCommandSend(void)
     testInterview(0, '2');
     Dc_memset(&command, 0, sizeof(command));
     command.name = DC_STR("vendor/pulse");
-    id = Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refusal, &refused);
-    request = Device_RequestOf(&s_test.devices, id);
+    id = Device_ChangeByCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refusal, &refused);
+    request = Device_ChangeOf(&s_test.devices, id);
     CHECK(request && request->sendCount == 1 && request->sends[0].command == 0x42 && request->sends[0].length == 2 &&
           request->sends[0].payload[0] == 0x01 && request->sends[0].payload[1] == 0xff,
           "Item is its target, state/on at true: the payload 01ff");
 
     command.name = DC_STR("vendor/metered");
-    CHECK(Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refusal, &refused) == 0 &&
+    CHECK(Device_ChangeByCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refusal, &refused) == 0 &&
           refusal == DEVICE_REFUSED_NOT_KNOWN, "R.item('state/power') not heard: refused, its value not known");
 }
 
@@ -1206,7 +1206,7 @@ static void testZclCommandRead(void)
 
     target.name = DC_STR("state/open");
     target.value = Js_Bool(0);
-    id = Device_Request(&s_test.devices, testIeee(1), 0, &target, 1, s_test.nowMs, &refusal, &refused);
+    id = Device_Change(&s_test.devices, testIeee(1), 0, &target, 1, s_test.nowMs, &refusal, &refused);
     Device_Turn(&s_test.devices, s_test.nowMs);
     write = testLastOf(0xfc00);
     CHECK(id != 0 && write && write->asduLength == 4 && write->asdu[0] == 0x11 && write->asdu[2] == 0x04 &&
@@ -1222,7 +1222,7 @@ static void testZclCommandRead(void)
     answer.asdu[3] = 0x00;
     (void)Device_OnIndication(&s_test.devices, &answer, s_test.nowMs);
     Device_Turn(&s_test.devices, s_test.nowMs);
-    CHECK(Device_RequestOf(&s_test.devices, id) == 0 && open->number == 0,
+    CHECK(Device_ChangeOf(&s_test.devices, id) == 0 && open->number == 0,
           "its parse hears the item at its target: the request done");
 }
 
@@ -1320,7 +1320,7 @@ static void testTuyaPlug(void)
 
     target.name = DC_STR("state/on");
     target.value = Js_Bool(0);
-    id = Device_Request(&s_test.devices, testIeee(1), 0, &target, 1, s_test.nowMs, &refused, &index);
+    id = Device_Change(&s_test.devices, testIeee(1), 0, &target, 1, s_test.nowMs, &refused, &index);
     Device_Turn(&s_test.devices, s_test.nowMs);
     sent = testLastOf(0xef00);
     CHECK(id != 0 && sent && sent->asduLength == 10 && sent->asdu[0] == 0x11 && sent->asdu[2] == 0x00 &&
@@ -1336,7 +1336,7 @@ static void testTuyaPlug(void)
     testConfirm(sent, ZIGBEE_CONFIRM_SUCCESS);
     testTuyaReport(1, 0);
     Device_Turn(&s_test.devices, s_test.nowMs);
-    CHECK(Device_RequestOf(&s_test.devices, id) == 0 && on->number == 0, "its report at the target: the request done");
+    CHECK(Device_ChangeOf(&s_test.devices, id) == 0 && on->number == 0, "its report at the target: the request done");
 }
 
 /* A device deleted: asked to leave by a ZDP
@@ -1381,7 +1381,7 @@ static uint32_t testActionLight(void *context, uint64_t ieee, uint32_t resource,
     *refusal = DEVICE_REFUSED_FULL;
 
     if (!s_isLightBusy)
-        s_lightRequest = Device_RequestCommands(&s_test.devices, ieee, resource, commands, count, s_test.nowMs,
+        s_lightRequest = Device_ChangeByCommands(&s_test.devices, ieee, resource, commands, count, s_test.nowMs,
                                                 refusal, refused);
 
     return s_lightRequest;
@@ -1461,7 +1461,7 @@ static uint16_t testPutState(const char *body)
    temperature taken into the command's range, bri refused while the light is off. */
 static void testLightState(void)
 {
-    const DeviceRequest *request;
+    const DeviceChange *request;
     const ModelItem *on;
 
     CHECK(testPutState("{\"bri\": 100}") == 200 &&
@@ -1473,8 +1473,8 @@ static void testLightState(void)
     CHECK(testPutState("{\"on\": true, \"bri\": 99.6, \"transitiontime\": 9.5}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/on\":true}},"
                                     "{\"success\":{\"/lights/1/state/bri\":100}}]") &&
-              Device_RequestOf(&s_test.devices, s_lightRequest) &&
-              Device_RequestOf(&s_test.devices, s_lightRequest)->sends[1].payload[1] == 10,
+              Device_ChangeOf(&s_test.devices, s_lightRequest) &&
+              Device_ChangeOf(&s_test.devices, s_lightRequest)->sends[1].payload[1] == 10,
           "a fraction rounded, as deCONZ v2's toUInt rounds a double with qRound64: bri 100, 1 s");
     CHECK(testPutState("{\"on\": true, \"bri_inc\": -10.5}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/on\":true}},"
@@ -1484,7 +1484,7 @@ static void testLightState(void)
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/on\":true}},"
                                     "{\"success\":{\"/lights/1/state/bri\":254}}]"),
           "on and bri: on first, 255 as 254");
-    request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    request = Device_ChangeOf(&s_test.devices, s_lightRequest);
     CHECK(request && request->sendCount == 2 && request->sends[0].cluster == 0x0006 &&
               request->sends[1].cluster == 0x0008 && request->sends[1].payload[0] == 254 &&
               request->sends[1].payload[1] == 20 && request->sends[1].payload[2] == 0,
@@ -1514,14 +1514,14 @@ static void testLightState(void)
     CHECK(testPutState("{\"ct\": 600}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/ct\":500}}]"),
           "a colour temperature past the command's range taken to its end");
-    request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    request = Device_ChangeOf(&s_test.devices, s_lightRequest);
     CHECK(request && request->sendCount == 1 && request->sends[0].cluster == 0x0300 &&
               request->sends[0].payload[0] == 0xf4 && request->sends[0].payload[1] == 0x01,
           "Move to Color Temperature to 500");
     CHECK(testPutState("{\"on\": false, \"bri\": 100, \"transitiontime\": 5}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/on\":false}}]"),
           "on false with bri and transitiontime: off alone, no bri answer, as deCONZ v2's");
-    request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    request = Device_ChangeOf(&s_test.devices, s_lightRequest);
     CHECK(request && request->sendCount == 1 && request->sends[0].cluster == 0x0006 && request->sends[0].command == 0x00,
           "Off");
 
@@ -1558,7 +1558,7 @@ static void testLightState(void)
 
     CHECK(ApiWrite_Action(&s_actionWrite, &s_actionIn,
                          DC_STR("/api/rule/lights/1/state"), DC_STR("PUT"), DC_STR("{\"on\": true}")) &&
-              s_lightRequest != 0 && Device_RequestOf(&s_test.devices, s_lightRequest)->sends[0].cluster == 0x0006,
+              s_lightRequest != 0 && Device_ChangeOf(&s_test.devices, s_lightRequest)->sends[0].cluster == 0x0006,
           "a rule's action on the light: its commands asked through api_write, as a client's PUT");
 
     s_test.model.devices[testDevice(0) - s_test.model.devices].isUnreachable = 1;
@@ -1598,14 +1598,14 @@ static void testParamBounds(void)
     {
         params[1].value = Js_Number(outside[i]);
         isEach = isEach &&
-                 Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad) == 0 &&
+                 Device_ChangeByCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad) == 0 &&
                  refused == DEVICE_REFUSED_NO_PARAM;
     }
 
     params[1].value = Js_Number(1.0 / 0.0);
-    isEach = isEach && Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad) == 0;
+    isEach = isEach && Device_ChangeByCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad) == 0;
     params[1].value = Js_Number(65535);
-    CHECK(isEach && Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad) != 0,
+    CHECK(isEach && Device_ChangeByCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad) != 0,
           "a UInt16 past 65535, below 0, a huge, a half and an infinity refused, 65535 taken");
 }
 
@@ -1632,7 +1632,7 @@ static void testGroupCommands(void)
     commands[1].name = DC_STR("bri/on");
     commands[1].params = params;
     commands[1].paramCount = 2;
-    CHECK(Device_RequestGroup(&s_test.devices, 0x0005, &member, 1, commands, 2, &bad) == DEVICE_REFUSED_NONE &&
+    CHECK(Device_GroupCommands(&s_test.devices, 0x0005, &member, 1, commands, 2, &bad) == DEVICE_REFUSED_NONE &&
               s_test.requestCount == before + 2,
           "on and bri to group 5: two requests");
     sent = &s_test.requests[before + 1];
@@ -1647,20 +1647,20 @@ static void testGroupCommands(void)
     params[0].value = Js_Number(300);
     commands[1].paramCount = 1;
     before = s_test.requestCount;
-    CHECK(Device_RequestGroup(&s_test.devices, 0x0005, &member, 1, commands, 2, &bad) == DEVICE_REFUSED_NO_PARAM &&
+    CHECK(Device_GroupCommands(&s_test.devices, 0x0005, &member, 1, commands, 2, &bad) == DEVICE_REFUSED_NO_PARAM &&
               bad == 1 && s_test.requestCount == before,
           "a parameter out of range: refused, the index told, nothing sent");
     commands[0].name = DC_STR("nothing");
-    CHECK(Device_RequestGroup(&s_test.devices, 0x0005, &member, 1, commands, 1, &bad) == DEVICE_REFUSED_NO_COMMAND,
+    CHECK(Device_GroupCommands(&s_test.devices, 0x0005, &member, 1, commands, 1, &bad) == DEVICE_REFUSED_NO_COMMAND,
           "a name that is no generic command: refused");
 
     params[0].value = Js_Number(100);
     commands[0].name = DC_STR("xy");
     before = s_test.requestCount;
-    CHECK(Device_RequestGroup(&s_test.devices, 0x0005, &member, 1, commands, 2, &bad) == DEVICE_REFUSED_NONE &&
+    CHECK(Device_GroupCommands(&s_test.devices, 0x0005, &member, 1, commands, 2, &bad) == DEVICE_REFUSED_NONE &&
               s_test.requestCount == before + 1 && s_test.requests[before].clusterId == 0x0008,
           "xy, which no member is offered: left out, the others sent");
-    CHECK(Device_RequestGroup(&s_test.devices, 0x0005, &member, 1, commands, 1, &bad) == DEVICE_REFUSED_NONE &&
+    CHECK(Device_GroupCommands(&s_test.devices, 0x0005, &member, 1, commands, 1, &bad) == DEVICE_REFUSED_NONE &&
               s_test.requestCount == before + 1,
           "none offered: nothing sent, as no light would act on it");
 
@@ -1671,7 +1671,7 @@ static void testGroupCommands(void)
     members[2] = member;
     commands[0].name = DC_STR("on");
     before = s_test.requestCount;
-    CHECK(Device_RequestGroup(&s_test.devices, 0x0005, members, 3, commands, 1, &bad) == DEVICE_REFUSED_NONE &&
+    CHECK(Device_GroupCommands(&s_test.devices, 0x0005, members, 3, commands, 1, &bad) == DEVICE_REFUSED_NONE &&
               s_test.requestCount == before + 1 && s_test.requests[before].clusterId == 0x0006 &&
               s_test.requests[before].tag == APSDE_OWNER_NONE,
           "a member not offered the command, and one of no such sub-device, passed over: the bulb's frame, a "
@@ -1684,7 +1684,7 @@ static void testGroupCommands(void)
     CHECK(testDevice(0)->framesFailed == framesFailed && !testDevice(0)->isUnreachable,
           "the groupcast's confirms failed are no member's: the bulb stays reachable");
     member.ieee = 0x1234;
-    CHECK(Device_RequestGroup(&s_test.devices, 0x0005, &member, 1, commands, 1, &bad) == DEVICE_REFUSED_NO_DEVICE,
+    CHECK(Device_GroupCommands(&s_test.devices, 0x0005, &member, 1, commands, 1, &bad) == DEVICE_REFUSED_NO_DEVICE,
           "no member a device: no device");
 
     CHECK(Device_ReadNow(&s_test.devices, testIeee(0), 0, "state/bri") &&
@@ -1698,7 +1698,7 @@ static void testGroupCommands(void)
    when none is given. */
 static void testLevelCommands(void)
 {
-    const DeviceRequest *request;
+    const DeviceChange *request;
     const char *refusal = 0;
     const DdfDevice *ddf = 0;
     DeviceCommandIn command;
@@ -1724,15 +1724,15 @@ static void testLevelCommands(void)
     command.name = DC_STR("bri");
     command.params = params;
     command.paramCount = 1;
-    id = Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad);
-    request = Device_RequestOf(&s_test.devices, id);
+    id = Device_ChangeByCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad);
+    request = Device_ChangeOf(&s_test.devices, id);
     CHECK(request && request->sendCount == 1 && request->sends[0].cluster == 0x0008 &&
               request->sends[0].command == 0x00 && request->sends[0].length == 3 && request->sends[0].payload[0] == 200 &&
               request->sends[0].payload[1] == 4 && request->sends[0].payload[2] == 0 && request->count == 1,
           "bri 200: Move to Level to 200 over 0.4 s, as deCONZ v2's light: the light not switched on");
     command.name = DC_STR("bri/on");
-    id = Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad);
-    request = Device_RequestOf(&s_test.devices, id);
+    id = Device_ChangeByCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad);
+    request = Device_ChangeOf(&s_test.devices, id);
     CHECK(request && request->sendCount == 1 && request->sends[0].command == 0x04 && request->count == 2,
           "bri/on: Move to Level with On/Off, its targets the brightness and on");
 
@@ -1742,8 +1742,8 @@ static void testLevelCommands(void)
     params[1].value = Js_Number(300);
     command.name = DC_STR("ct");
     command.paramCount = 2;
-    id = Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad);
-    request = Device_RequestOf(&s_test.devices, id);
+    id = Device_ChangeByCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad);
+    request = Device_ChangeOf(&s_test.devices, id);
     CHECK(request && request->sendCount == 1 && request->sends[0].cluster == 0x0300 &&
               request->sends[0].command == 0x0a && request->sends[0].length == 4 &&
               request->sends[0].payload[0] == 0x72 && request->sends[0].payload[1] == 0x01 &&
@@ -1754,7 +1754,7 @@ static void testLevelCommands(void)
     params[0].value = Js_Number(255);
     command.name = DC_STR("bri");
     command.paramCount = 1;
-    CHECK(Device_RequestCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad) == 0 &&
+    CHECK(Device_ChangeByCommands(&s_test.devices, testIeee(0), 0, &command, 1, s_test.nowMs, &refused, &bad) == 0 &&
               refused == DEVICE_REFUSED_NO_PARAM,
           "a brightness past 254 refused, its parameter's range");
 
@@ -1791,7 +1791,7 @@ static const uint8_t s_coveringSimple[] = { 0x0c, 0x01, 0x04, 0x01, 0x02, 0x02, 
 static const uint8_t s_sirenSimple[] = { 0x0c, 0x01, 0x04, 0x01, 0x03, 0x04, 0x00, 0x02, 0x00, 0x00, 0x02, 0x05, 0x00 };
 
 /* the command of name with up to two parameters asked of device i: its request, 0 when refused */
-static const DeviceRequest *testCommandOf(uint32_t i, const char *name, const char *param, double value,
+static const DeviceChange *testCommandOf(uint32_t i, const char *name, const char *param, double value,
                                           const char *param2, double value2)
 {
     DeviceCommandIn command;
@@ -1817,7 +1817,7 @@ static const DeviceRequest *testCommandOf(uint32_t i, const char *name, const ch
         params[1].value = Js_Number(value2);
         command.paramCount = 2;
     }
-    return Device_RequestOf(&s_test.devices, Device_RequestCommands(&s_test.devices, testIeee(i), 0, &command, 1,
+    return Device_ChangeOf(&s_test.devices, Device_ChangeByCommands(&s_test.devices, testIeee(i), 0, &command, 1,
                                                                     s_test.nowMs, &refused, &bad));
 }
 
@@ -1826,7 +1826,7 @@ static const DeviceRequest *testCommandOf(uint32_t i, const char *name, const ch
 static void testCoveringCommands(void)
 {
     const DdfDevice *ddf = 0;
-    const DeviceRequest *request;
+    const DeviceChange *request;
     DdfCommand offered;
     const char *refusal = 0;
 
@@ -1954,7 +1954,7 @@ static uint32_t testLockFrames(uint32_t first, ZigbeeApsDataRequest *last)
 static void testLockCommands(void)
 {
     const DdfDevice *ddf = 0;
-    const DeviceRequest *request;
+    const DeviceChange *request;
     ZigbeeApsDataRequest sent;
     const ModelItem *lock;
     ModelDevice *device;
@@ -2009,7 +2009,7 @@ static void testLockCommands(void)
               sent.asdu[2] == 0x00 && sent.dstEndpoint == 0x01,
           "sent as a cluster command to the lock, no default response asked for");
     testConfirm(&sent, ZIGBEE_CONFIRM_SUCCESS);
-    CHECK(id != 0 && Device_RequestOf(&s_test.devices, id) == 0, "done once its frame is confirmed, as deCONZ v2's task");
+    CHECK(id != 0 && Device_ChangeOf(&s_test.devices, id) == 0, "done once its frame is confirmed, as deCONZ v2's task");
 
     /* jammed: the bolt stops short and the lock says not fully locked */
     testLockReport(0, 0x00);
@@ -2176,7 +2176,7 @@ static void testColorItem(const char *name, const char *text)
 /* the open request's send at index: its cluster, command and payload as deCONZ v2's QDataStream writes it */
 static int testColorSend(uint32_t index, uint16_t cluster, uint8_t command, const uint8_t *payload, uint32_t length)
 {
-    const DeviceRequest *request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    const DeviceChange *request = Device_ChangeOf(&s_test.devices, s_lightRequest);
 
     return request && index < request->sendCount && request->sends[index].cluster == cluster &&
            request->sends[index].command == command && request->sends[index].length == length &&
@@ -2197,7 +2197,7 @@ static void testColorState(void)
     static const uint8_t ctDown[] = { 0x03, 0xc8, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00 };
     static const uint8_t select[] = { 0x02, 0x00 };
     static const uint8_t breathe[] = { 0x01, 0x00 };
-    const DeviceRequest *request;
+    const DeviceChange *request;
 
     testColorItem("config/color/execute_if_off", "false");
     CHECK(testPutState("{\"xy\": [0.3, 0.3]}") == 200 &&
@@ -2210,7 +2210,7 @@ static void testColorState(void)
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/xy\":[0.2988,0.35]}}]") &&
               testColorSend(0, 0x0300, 0x07, xy, sizeof(xy)),
           "with config/color/execute_if_off: Move to Color, x and y of 65535 cut, deCONZ v2's 4 tenths");
-    request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    request = Device_ChangeOf(&s_test.devices, s_lightRequest);
     CHECK(request && request->count == 1, "verified by state/colormode alone, as a light takes a point into its gamut");
     testColorItem("config/color/execute_if_off", "false");
 
@@ -2269,7 +2269,7 @@ static void testColorState(void)
                                     "{\"success\":{\"/lights/1/state/on\":false}}]") &&
               testColorSend(0, 0x0006, 0x00, 0, 0),
           "a loop a light cannot run, then off: its busy, the Off");
-    request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    request = Device_ChangeOf(&s_test.devices, s_lightRequest);
     CHECK(request && request->sendCount == 1,
           "no loop to stop before it, as deCONZ v2's flag is set only by a loop sent");
     testColorItem("cap/color/capabilities", "31");
@@ -2300,7 +2300,7 @@ static void testColorState(void)
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/bri\":150}}]") &&
               testColorSend(0, 0x0008, 0x02, briUp, sizeof(briUp)),
           "bri_inc: Step up, its success the brightness it gives, at state/bri as deCONZ v2's");
-    request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    request = Device_ChangeOf(&s_test.devices, s_lightRequest);
     CHECK(request && request->count == 0 && request->sendCount == 1,
           "nothing to verify, as deCONZ v2's step: a step sent again would step again from where the light is");
     CHECK(testPutState("{\"bri_inc\": -255}") == 200 &&
@@ -2326,7 +2326,7 @@ static void testColorState(void)
               testColorSend(0, 0x0300, 0x4c, ctDown, sizeof(ctDown)),
           "ct_inc: Step Color Temperature down from the 300 the open request is to give, the success "
           "within the light's range");
-    request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    request = Device_ChangeOf(&s_test.devices, s_lightRequest);
     CHECK(request && request->count == 0, "nothing to verify");
     CHECK(testPutState("{\"ct_inc\": 0}") == 200 && testColorSend(0, 0x0300, 0x47, 0, 0), "ct_inc 0: Stop Move Step");
 
@@ -2334,7 +2334,7 @@ static void testColorState(void)
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/alert\":\"select\"}}]") &&
               testColorSend(0, 0x0003, 0x00, select, sizeof(select)),
           "alert select: an Identify of 2 s");
-    request = Device_RequestOf(&s_test.devices, s_lightRequest);
+    request = Device_ChangeOf(&s_test.devices, s_lightRequest);
     CHECK(request && request->count == 0 && request->sendCount == 1, "a request of its frame alone");
     CHECK(testPutState("{\"alert\": \"breathe\"}") == 200 && testColorSend(0, 0x0003, 0x40, breathe, sizeof(breathe)),
           "breathe: Trigger Effect 1");
@@ -2344,12 +2344,12 @@ static void testColorState(void)
           "an alert deCONZ v2 has not: invalid value");
 
     CHECK(testPutState("{\"hue\": 1000, \"transitiontime\": 100}") == 200, "a hue over 10 s");
-    request = Device_RequestOf(&s_test.devices, s_lightRequest);
-    CHECK(request && request->change.moveMs == 11000 && request->change.stateTimeoutMs == STATE_CHANGE_STATE_MS,
+    request = Device_ChangeOf(&s_test.devices, s_lightRequest);
+    CHECK(request && request->stateChange.moveMs == 11000 && request->stateChange.stateTimeoutMs == STATE_CHANGE_STATE_MS,
           "its targets judged once the transition is over, a second after it; a read back waited for as long as deCONZ v2's");
     CHECK(testPutState("{\"hue\": 2000, \"transitiontime\": 30000}") == 200, "a hue over 50 min");
-    request = Device_RequestOf(&s_test.devices, s_lightRequest);
-    CHECK(request && (int32_t)(request->change.endMs - s_test.nowMs) == 2 * 3001000 + STATE_CHANGE_TIMEOUT_MS,
+    request = Device_ChangeOf(&s_test.devices, s_lightRequest);
+    CHECK(request && (int32_t)(request->stateChange.endMs - s_test.nowMs) == 2 * 3001000 + STATE_CHANGE_TIMEOUT_MS,
           "the change's timeout as much longer as two transitions, so a move sent again is judged too");
 }
 
@@ -2395,7 +2395,7 @@ static uint32_t testColorSentSince(uint32_t from, uint16_t cluster, uint8_t comm
 static void testColorOverlap(void)
 {
     ModelDevice *device = Model_ByIeee(&s_test.model, testIeee(0));
-    const DeviceRequest *request;
+    const DeviceChange *request;
     ZigbeeInfo info;
     uint32_t first;
     uint32_t from;
@@ -2419,11 +2419,11 @@ static void testColorOverlap(void)
     from = s_test.requestCount;
     CHECK(testPutState("{\"bri_inc\": 20}") == 200 && s_lightRequest != 0, "a step of the brightness");
     first = s_lightRequest;
-    CHECK(testPutState("{\"bri_inc\": 20}") == 200 && s_lightRequest != 0 && Device_RequestOf(&s_test.devices, first),
+    CHECK(testPutState("{\"bri_inc\": 20}") == 200 && s_lightRequest != 0 && Device_ChangeOf(&s_test.devices, first),
           "a second at once: the first, not yet out, still open");
     testColorSendAll();
-    CHECK(testColorSentSince(from, 0x0008, 0x02) == 2 && !Device_RequestOf(&s_test.devices, first) &&
-              !Device_RequestOf(&s_test.devices, s_lightRequest),
+    CHECK(testColorSentSince(from, 0x0008, 0x02) == 2 && !Device_ChangeOf(&s_test.devices, first) &&
+              !Device_ChangeOf(&s_test.devices, s_lightRequest),
           "both steps sent, as deCONZ v2's two tasks, each done once confirmed");
 
     from = s_test.requestCount;
@@ -2432,37 +2432,37 @@ static void testColorOverlap(void)
     CHECK(testPutState("{\"bri_inc\": 20}") == 200 &&
               Dc_streq(s_lightRest.json, "[{\"success\":{\"/lights/1/state/bri\":220}}]"),
           "then a step before the move is out: from the 200 the move is to give");
-    request = Device_RequestOf(&s_test.devices, first);
+    request = Device_ChangeOf(&s_test.devices, first);
     CHECK(request && request->count == 0 && request->sendCount == 1,
           "the move still to be sent or confirmed, its targets given up: the step would undo them");
     testColorSendAll();
     CHECK(testColorSentSince(from, 0x0008, 0x00) == 1 && testColorSentSince(from, 0x0008, 0x02) == 1 &&
-              !Device_RequestOf(&s_test.devices, first),
+              !Device_ChangeOf(&s_test.devices, first),
           "the move then the step, both done once confirmed");
 
     CHECK(testPutState("{\"bri\": 50, \"transitiontime\": 100}") == 200 && s_lightRequest != 0, "a slow move");
     first = s_lightRequest;
     testColorSendAll();
-    CHECK(Device_RequestOf(&s_test.devices, first), "sent, its target waited for");
-    CHECK(testPutState("{\"bri_inc\": 0}") == 200 && !Device_RequestOf(&s_test.devices, first),
+    CHECK(Device_ChangeOf(&s_test.devices, first), "sent, its target waited for");
+    CHECK(testPutState("{\"bri_inc\": 0}") == 200 && !Device_ChangeOf(&s_test.devices, first),
           "then a stop: the move, out, gives way, so it is not sent again over the stop");
 
     CHECK(testPutState("{\"xy\": [0.4, 0.4]}") == 200 && s_lightRequest != 0, "a colour by xy");
     first = s_lightRequest;
     testColorSendAll();
-    CHECK(testPutState("{\"ct\": 300}") == 200 && s_lightRequest != 0 && !Device_RequestOf(&s_test.devices, first),
+    CHECK(testPutState("{\"ct\": 300}") == 200 && s_lightRequest != 0 && !Device_ChangeOf(&s_test.devices, first),
           "then a colour temperature, of the same cluster: the xy, out, gives way, its colormode not sent for again");
 
     CHECK(testPutState("{\"ct\": 400}") == 200 && s_lightRequest != 0, "a colour temperature");
     first = s_lightRequest;
     CHECK(testPutState("{\"xy\": [0.3, 0.3]}") == 200 && s_lightRequest != 0, "then xy before it is out");
-    request = Device_RequestOf(&s_test.devices, first);
+    request = Device_ChangeOf(&s_test.devices, first);
     CHECK(request && request->count == 0, "the colour temperature verifies nothing more, so it does not undo the xy");
     testColorSendAll();
 
     CHECK(testPutState("{\"alert\": \"select\"}") == 200 && s_lightRequest != 0, "an identify");
     first = s_lightRequest;
-    CHECK(testPutState("{\"ct\": 350}") == 200 && Device_RequestOf(&s_test.devices, first),
+    CHECK(testPutState("{\"ct\": 350}") == 200 && Device_ChangeOf(&s_test.devices, first),
           "a colour temperature beside it: nothing shared, both open");
     testColorSendAll();
 
@@ -3756,7 +3756,7 @@ static uint32_t testSensorRequest(void *context, uint64_t ieee, uint32_t resourc
     uint32_t refused;
 
     (void)context;
-    return Device_Request(&s_test.devices, ieee, resource, targets, count, s_test.nowMs, refusal, &refused);
+    return Device_Change(&s_test.devices, ieee, resource, targets, count, s_test.nowMs, refusal, &refused);
 }
 
 static const ApiWriteSink s_sensorSink = { .setItem = testSensorSetItem, .requestItems = testSensorRequest };

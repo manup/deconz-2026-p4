@@ -15,9 +15,9 @@ import figure  # noqa: E402
 from figure import D, MX, S2, S4  # noqa: E402
 
 W = 1120
-SYMBOLS = ['HTTP_M_REQUEST', 'HTTP_M_ANSWER', 'HTTP_M_EVENT', 'Device_RequestCommands',
+SYMBOLS = ['HTTP_M_REQUEST', 'HTTP_M_ANSWER', 'HTTP_M_EVENT', 'Device_ChangeByCommands',
            'ZIGBEE_M_APS_DATA_REQUEST', 'ZIGBEE_M_APS_DATA_CONFIRM', 'ZIGBEE_M_APS_DATA_INDICATION',
-           'DEVICE_EVENT_REQUEST_HANDLED', 'Device_OnIndication']
+           'DEVICE_EVENT_CHANGE_HANDLED', 'Device_OnIndication']
 
 
 def build():
@@ -35,7 +35,7 @@ def build():
     s.label('NOW', x=MX)
     s.msg('cli', 'http', 'POST .../commands', 'a sub-device\'s commands')
     s.msg('http', 'core', 'HTTP_M_REQUEST', 'the body in a slot http lends')
-    s.self_msg('core', 'Device_RequestCommands', 'the model opens a request')
+    s.self_msg('core', 'Device_ChangeByCommands', 'the model opens a request')
     s.msg('core', 'http', 'HTTP_M_ANSWER', 'success, and the request\'s id', back=True)
     s.msg('http', 'cli', '200', 'the id', back=True, amber=True)
 

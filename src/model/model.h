@@ -99,7 +99,7 @@ typedef struct ModelDevice
     uint32_t endpointCount;
     uint8_t endpoints[ZDP_CODEC_ENDPOINT_MAX];
     uint32_t simpleCount;           /* simple descriptors read, in endpoint order */
-    ZdpSimpleDesc simple[ZDP_CODEC_ENDPOINT_MAX];
+    ZdpCodecSimpleDesc simple[ZDP_CODEC_ENDPOINT_MAX];
     uint8_t basicEndpoint;          /* 0: none serves Basic */
     DcAtom manufacturer;            /* atoms of the model's table; 0: none */
     DcAtom model;

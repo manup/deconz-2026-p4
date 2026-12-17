@@ -16,7 +16,7 @@ W = 1072
 TX, TW, RH = 690, 358, 26            # the table gathered: x, width, a row's height
 
 PATHS = ['src/zdp/zdp_codec.c', 'src/zdp/zdp_codec.h', 'src/mgmt_lqi/mgmt_lqi.c', 'src/mgmt_lqi/mgmt_lqi.h']
-SYMBOLS = ['ZdpCodec_MgmtLqiReq', 'ZdpCodec_ParseLqiTable', 'ZDP_CODEC_LQI_RECORD_MAX', 'ZDP_MGMT_LQI_REQ',
+SYMBOLS = ['ZdpCodec_MgmtLqiReq', 'ZdpCodec_ParseMgmtLqiRsp', 'ZDP_CODEC_NEIGHBOR_RECORD_MAX', 'ZDP_MGMT_LQI_REQ',
            'ZDP_MGMT_LQI_RSP', 'MGMT_LQI_RECORD_MAX', 'MGMT_LQI_PAGES_MAX', 'MGMT_LQI_EVERY_MS']
 
 PAGES = [(0, 3), (3, 3), (6, 1)]     # (start index, records) of a table of 7

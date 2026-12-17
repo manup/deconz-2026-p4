@@ -13,7 +13,7 @@ import figure  # noqa: E402
 from figure import S4  # noqa: E402
 
 PATHS = ['src/rest/rest_actor.c', 'src/rest/rest_devices_api.c', 'src/core/core_actor.h',
-         'src/device/device_request.c']
+         'src/device/device_change.c']
 SYMBOLS = ['HTTP_M_REQUEST', 'HTTP_M_ANSWER', 'HTTP_M_EVENT_READY', 'HTTP_M_EVENT']
 
 

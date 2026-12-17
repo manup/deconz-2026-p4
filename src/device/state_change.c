@@ -358,7 +358,7 @@ void StateChange_Handle(StateChange *change, const StateChangeEvent *event, Stat
         stateChangeConfirmed(change, event->nowMs, action);
         break;
 
-    case STATE_CHANGE_EV_NOT_SENT:
+    case STATE_CHANGE_EV_NOT_CONFIRMED:
         stateChangeNotSent(change);
         break;
 

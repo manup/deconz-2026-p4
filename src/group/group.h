@@ -163,9 +163,9 @@ int Group_SceneRecall(Groups *groups, uint16_t address, uint8_t id, uint32_t now
 /* The scene deleted: its row to be deleted, Remove Scene sent to each member. 0 for none. */
 int Group_SceneDelete(Groups *groups, uint16_t address, uint8_t id);
 
-/* A frame from a device: a Groups cluster's answer taken, what it says applied; else taken as
+/* A frame from a device: a Groups cluster's answer handling, what it says applied; else taken as
    the core had it. */
-ZclCodecTaken Group_OnIndication(Groups *groups, const ZigbeeApsDataIndication *indication, ZclCodecTaken taken);
+ZclCodecHandling Group_OnIndication(Groups *groups, const ZigbeeApsDataIndication *indication, ZclCodecHandling handling);
 
 /* The next command sent, when its pace allows; a membership read asked of a light due. */
 void Group_Turn(Groups *groups, uint32_t nowMs);

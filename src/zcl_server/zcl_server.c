@@ -90,7 +90,7 @@ void ZclServer_SetIdentity(ZclServer *server, DcStr modelId, DcStr swBuild)
     zclServerCopy(server->swBuild, swBuild);
 }
 
-void ZclServer_Endpoint(ZigbeeEndpoint *out)
+void ZclServer_Endpoint(ZigbeeSimpleDesc *out)
 {
     uint32_t i;
 
@@ -156,7 +156,7 @@ static int zclServerSend(ZclServer *server, const ModelDevice *device, ZigbeeAps
    image, or the status the device's quirk names; with its sequence number. The request's
    field control, manufacturer, image type and file version, and a hardware version when
    the field says so: 9 or 11 octets, else it is malformed. */
-static ZclCodecTaken zclServerOta(ZclServer *server, const ModelDevice *device, const ZigbeeApsDataIndication *indication,
+static ZclCodecHandling zclServerOta(ZclServer *server, const ModelDevice *device, const ZigbeeApsDataIndication *indication,
                                   const ZclCodecHeader *header)
 {
     uint32_t length = indication->asduLength - header->payloadOffset;
@@ -166,7 +166,7 @@ static ZclCodecTaken zclServerOta(ZclServer *server, const ModelDevice *device, 
 
     if ((header->frameControl & (ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT)) != ZCL_FC_CLUSTER_SPECIFIC ||
         header->command != ZCL_CMD_OTA_QUERY_NEXT_IMAGE_REQUEST)
-        return ZCL_CODEC_NOT_TAKEN;
+        return ZCL_CODEC_NOT_PROCESSED;
 
     if (length != 9 && length != 11)
         return ZCL_CODEC_MALFORMED;
@@ -181,7 +181,7 @@ static ZclCodecTaken zclServerOta(ZclServer *server, const ModelDevice *device, 
                                                     &status, 1, request.asdu, ZIGBEE_ASDU_MAX);
     server->model->stats.otaQueries++;
     (void)zclServerSend(server, device, &request);
-    return ZCL_CODEC_ANSWERED;
+    return ZCL_CODEC_RESPONDED;
 }
 
 static void zclServerString(U_BStream *bs, uint16_t attribute, const char *text)
@@ -191,7 +191,7 @@ static void zclServerString(U_BStream *bs, uint16_t attribute, const char *text)
 
     value[0] = (uint8_t)length;
     Dc_memcpy(value + 1, text, length);
-    ZclCodec_ReadStatusRecord(bs, attribute, ZCL_TYPE_CHARACTER_STRING, value, length + 1);
+    ZclCodec_PutReadStatusRecord(bs, attribute, ZCL_TYPE_CHARACTER_STRING, value, length + 1);
 }
 
 void ZclServer_TimeOf(int64_t utcS, DcTimeUtcOffset offset, void *context, ZclServerTime *out)
@@ -268,7 +268,7 @@ static void zclServerU32(U_BStream *bs, uint16_t attribute, uint8_t type, uint32
     value[1] = (uint8_t)(n >> 8);
     value[2] = (uint8_t)(n >> 16);
     value[3] = (uint8_t)(n >> 24);
-    ZclCodec_ReadStatusRecord(bs, attribute, type, value, 4);
+    ZclCodec_PutReadStatusRecord(bs, attribute, type, value, 4);
 }
 
 /* The attributes a Read Attributes asks, each answered by answer into its records; the
@@ -294,7 +294,7 @@ static const DdfQuirkAnswer *zclServerQuirkAnswer(const DdfQuirk *quirk, uint16_
     return 0;
 }
 
-static ZclCodecTaken zclServerAnswerRead(ZclServer *server, const ModelDevice *device,
+static ZclCodecHandling zclServerAnswerRead(ZclServer *server, const ModelDevice *device,
                                          const ZigbeeApsDataIndication *indication, const ZclCodecHeader *header,
                                          ZclServerAttribute answer, const void *data)
 {
@@ -312,7 +312,7 @@ static ZclCodecTaken zclServerAnswerRead(ZclServer *server, const ModelDevice *d
 
     if ((header->frameControl & (ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT)) != 0 ||
         header->command != ZCL_CMD_READ_ATTRIBUTES)
-        return ZCL_CODEC_NOT_TAKEN;
+        return ZCL_CODEC_NOT_PROCESSED;
 
     if (length == 0 || (length % 2) != 0 || length / 2 > ZCL_SERVER_ATTRIBUTES_MAX)
         return ZCL_CODEC_MALFORMED;
@@ -331,7 +331,7 @@ static ZclCodecTaken zclServerAnswerRead(ZclServer *server, const ModelDevice *d
         quirked = zclServerQuirkAnswer(quirk, indication->clusterId, attribute, mf);
 
         if (quirked)
-            ZclCodec_ReadStatusRecord(&bs, attribute, quirked->type, quirked->value, quirked->length);
+            ZclCodec_PutReadStatusRecord(&bs, attribute, quirked->type, quirked->value, quirked->length);
         else
             answer(server, device, data, mf, attribute, &bs);
     }
@@ -344,7 +344,7 @@ static ZclCodecTaken zclServerAnswerRead(ZclServer *server, const ModelDevice *d
                                                     ZCL_CMD_READ_ATTRIBUTES_RESPONSE, records,
                                                     (uint32_t)U_bstream_pos(&bs), request.asdu, ZIGBEE_ASDU_MAX);
     (void)zclServerSend(server, device, &request);
-    return ZCL_CODEC_ANSWERED;
+    return ZCL_CODEC_RESPONDED;
 }
 
 /* Time's attribute; any other UNSUPPORTED_ATTRIBUTE. */
@@ -360,7 +360,7 @@ static void zclServerTimeAttribute(ZclServer *server, const ModelDevice *device,
     if (attribute == ZCL_ATTR_TIME_TIME)
         zclServerU32(bs, attribute, ZCL_TYPE_UTC_TIME, time->time);
     else if (attribute == ZCL_ATTR_TIME_TIME_STATUS)
-        ZclCodec_ReadStatusRecord(bs, attribute, ZCL_TYPE_BITMAP8, &time->status, 1);
+        ZclCodec_PutReadStatusRecord(bs, attribute, ZCL_TYPE_BITMAP8, &time->status, 1);
     else if (attribute == ZCL_ATTR_TIME_TIME_ZONE)
         zclServerU32(bs, attribute, ZCL_TYPE_INT32, (uint32_t)time->timeZone);
     else if (attribute == ZCL_ATTR_TIME_DST_START)
@@ -378,7 +378,7 @@ static void zclServerTimeAttribute(ZclServer *server, const ModelDevice *device,
     else if (attribute == ZCL_ATTR_TIME_VALID_UNTIL_TIME)
         zclServerU32(bs, attribute, ZCL_TYPE_UTC_TIME, time->validUntil);
     else
-        ZclCodec_ReadStatusRecord(bs, attribute, 0, 0, 0);
+        ZclCodec_PutReadStatusRecord(bs, attribute, 0, 0, 0);
 }
 
 /* A server's attribute it does not give: every one of a server without attributes of its own here. */
@@ -389,7 +389,7 @@ static void zclServerNoAttribute(ZclServer *server, const ModelDevice *device, c
     (void)device;
     (void)data;
     (void)mf;
-    ZclCodec_ReadStatusRecord(bs, attribute, 0, 0, 0);
+    ZclCodec_PutReadStatusRecord(bs, attribute, 0, 0, 0);
 }
 
 /* Basic's attribute; any other UNSUPPORTED_ATTRIBUTE. */
@@ -405,17 +405,17 @@ static void zclServerBasicAttribute(ZclServer *server, const ModelDevice *device
     if (attribute == ZCL_ATTR_BASIC_ZCL_VERSION)
     {
         value[0] = ZCL_SERVER_ZCL_VERSION;
-        ZclCodec_ReadStatusRecord(bs, attribute, ZCL_TYPE_UINT8, value, 1);
+        ZclCodec_PutReadStatusRecord(bs, attribute, ZCL_TYPE_UINT8, value, 1);
     }
     else if (attribute == ZCL_ATTR_BASIC_APPLICATION_VERSION)
     {
         value[0] = 0;
-        ZclCodec_ReadStatusRecord(bs, attribute, ZCL_TYPE_UINT8, value, 1);
+        ZclCodec_PutReadStatusRecord(bs, attribute, ZCL_TYPE_UINT8, value, 1);
     }
     else if (attribute == ZCL_ATTR_BASIC_STACK_VERSION || attribute == ZCL_ATTR_BASIC_HW_VERSION)
     {
         value[0] = 0;
-        ZclCodec_ReadStatusRecord(bs, attribute, ZCL_TYPE_UINT8, value, 1);
+        ZclCodec_PutReadStatusRecord(bs, attribute, ZCL_TYPE_UINT8, value, 1);
     }
     else if (attribute == ZCL_ATTR_BASIC_MANUFACTURER_NAME)
         zclServerString(bs, attribute, "dresden elektronik");
@@ -424,17 +424,17 @@ static void zclServerBasicAttribute(ZclServer *server, const ModelDevice *device
     else if (attribute == ZCL_ATTR_BASIC_POWER_SOURCE)
     {
         value[0] = ZCL_BASIC_POWER_SOURCE_DC;
-        ZclCodec_ReadStatusRecord(bs, attribute, ZCL_TYPE_ENUM8, value, 1);
+        ZclCodec_PutReadStatusRecord(bs, attribute, ZCL_TYPE_ENUM8, value, 1);
     }
     else if (attribute == ZCL_ATTR_BASIC_SW_BUILD_ID)
         zclServerString(bs, attribute, server->swBuild);
     else
-        ZclCodec_ReadStatusRecord(bs, attribute, 0, 0, 0);
+        ZclCodec_PutReadStatusRecord(bs, attribute, 0, 0, 0);
 }
 
 /* Time's attributes now: the zone's transitions searched once a UTC day, as they are the
    year's; within the day only the time moves, and whether DST holds. */
-static ZclCodecTaken zclServerTime(ZclServer *server, const ModelDevice *device, const ZigbeeApsDataIndication *indication,
+static ZclCodecHandling zclServerTime(ZclServer *server, const ModelDevice *device, const ZigbeeApsDataIndication *indication,
                                    const ZclCodecHeader *header)
 {
     const ZclServerTime *zone = &server->timeZone;
@@ -509,7 +509,7 @@ static int zclServerIsKeypad(const ZclServer *server, const ModelDevice *device,
    emergency in alarm, or "not ready" from a keypad in none. Each response server to client,
    default response disabled, with the request's sequence number. Emergency, Fire and Panic
    are told the sink and taken unanswered; the rest are not supported. */
-static ZclCodecTaken zclServerAce(ZclServer *server, const ModelDevice *device, const ZigbeeApsDataIndication *indication,
+static ZclCodecHandling zclServerAce(ZclServer *server, const ModelDevice *device, const ZigbeeApsDataIndication *indication,
                                   const ZclCodecHeader *header)
 {
     const ZclServerSink *sink = &server->sink;
@@ -523,14 +523,14 @@ static ZclCodecTaken zclServerAce(ZclServer *server, const ModelDevice *device, 
 
     if ((header->frameControl & (ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT)) != ZCL_FC_CLUSTER_SPECIFIC ||
         !zclServerIsKeypad(server, device, indication->srcEndpoint))
-        return ZCL_CODEC_NOT_TAKEN;
+        return ZCL_CODEC_NOT_PROCESSED;
 
     if (header->command >= ZCL_CMD_IAS_ACE_EMERGENCY && header->command <= ZCL_CMD_IAS_ACE_PANIC)
     {
         if (sink->aceAlarm)
             sink->aceAlarm(sink->context, device, indication->srcEndpoint, header->command);
 
-        return ZCL_CODEC_TAKEN;
+        return ZCL_CODEC_PROCESSED;
     }
 
     if (header->command == ZCL_CMD_IAS_ACE_ARM)
@@ -575,7 +575,7 @@ static ZclCodecTaken zclServerAce(ZclServer *server, const ModelDevice *device, 
     }
     else
     {
-        return ZCL_CODEC_NOT_TAKEN;
+        return ZCL_CODEC_NOT_PROCESSED;
     }
 
     zclServerAnswerTo(device, indication, &request);
@@ -584,7 +584,7 @@ static ZclCodecTaken zclServerAce(ZclServer *server, const ModelDevice *device, 
                                                     0, header->sequence, command, answer, answerLength, request.asdu,
                                                     ZIGBEE_ASDU_MAX);
     (void)zclServerSend(server, device, &request);
-    return ZCL_CODEC_ANSWERED;
+    return ZCL_CODEC_RESPONDED;
 }
 
 /* The endpoint of the device's that serves IAS Zone; 0 for none. */
@@ -772,11 +772,11 @@ static void zclServerZoneRead(ZclServer *server, ZclServerZone *zone, const Zigb
 
 /* IAS Zone, the coordinator its CIE, the client: frames server to client alone. An Enroll
    Request answered at once with an Enroll Response, its sequence number, success and
-   ZCL_SERVER_ZONE_ID; a Status Change Notification taken, its items the device layer's
+   ZCL_SERVER_ZONE_ID; a Status Change Notification handling, its items the device layer's
    (ias:zonestatus); a read or report of the zone's attributes and a Write Attributes
    Response tell the enrolment; then the enrolment moved on. */
-static ZclCodecTaken zclServerZone(ZclServer *server, const ModelDevice *device, const ZigbeeApsDataIndication *indication,
-                                   const ZclCodecHeader *header, ZclCodecTaken taken, uint32_t nowMs)
+static ZclCodecHandling zclServerZone(ZclServer *server, const ModelDevice *device, const ZigbeeApsDataIndication *indication,
+                                   const ZclCodecHeader *header, ZclCodecHandling handling, uint32_t nowMs)
 {
     static const uint8_t enroll[] = { ZCL_IAS_ZONE_ENROLL_RESPONSE_SUCCESS, ZCL_SERVER_ZONE_ID };
     uint32_t index = Model_IndexOf(server->model, device);
@@ -785,7 +785,7 @@ static ZclCodecTaken zclServerZone(ZclServer *server, const ModelDevice *device,
     ZigbeeApsDataRequest request;
 
     if ((header->frameControl & ZCL_FC_SERVER_TO_CLIENT) == 0)
-        return taken;
+        return handling;
 
     if (index < MODEL_DEVICE_MAX && zclServerZoneEndpoint(device) != 0)
         zone = &server->zones[index];
@@ -802,11 +802,11 @@ static ZclCodecTaken zclServerZone(ZclServer *server, const ModelDevice *device,
             (zone->state == ZCL_SERVER_ZONE_DELAY_ENROLL || zone->state == ZCL_SERVER_ZONE_ENROLL))
             zclServerZoneEnter(zone, ZCL_SERVER_ZONE_WAIT_ENROLL, nowMs);
 
-        taken = ZCL_CODEC_ANSWERED;
+        handling = ZCL_CODEC_RESPONDED;
     }
-    else if (isCluster && header->command == ZCL_CMD_IAS_ZONE_ZONE_STATUS_CHANGE_NOTIFICATION && taken == ZCL_CODEC_NOT_TAKEN)
+    else if (isCluster && header->command == ZCL_CMD_IAS_ZONE_ZONE_STATUS_CHANGE_NOTIFICATION && handling == ZCL_CODEC_NOT_PROCESSED)
     {
-        taken = ZCL_CODEC_TAKEN;
+        handling = ZCL_CODEC_PROCESSED;
     }
     else if (!isCluster && zone &&
              (header->command == ZCL_CMD_READ_ATTRIBUTES_RESPONSE || header->command == ZCL_CMD_REPORT_ATTRIBUTES))
@@ -820,12 +820,12 @@ static ZclCodecTaken zclServerZone(ZclServer *server, const ModelDevice *device,
     }
 
     ZclServer_Enroll(server, device, nowMs);
-    return taken;
+    return handling;
 }
 
 /* Poll Control, the coordinator its client: a Check-in answered with a Check-in Response
    that starts no fast poll. */
-static ZclCodecTaken zclServerPollControl(ZclServer *server, const ModelDevice *device,
+static ZclCodecHandling zclServerPollControl(ZclServer *server, const ModelDevice *device,
                                           const ZigbeeApsDataIndication *indication, const ZclCodecHeader *header)
 {
     static const uint8_t noFastPoll[] = { 0x00, 0x00, 0x00 }; /* start fast polling: no; its timeout */
@@ -834,14 +834,14 @@ static ZclCodecTaken zclServerPollControl(ZclServer *server, const ModelDevice *
     if ((header->frameControl & (ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT)) !=
             (ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT) ||
         header->command != ZCL_CMD_POLL_CONTROL_CHECK_IN)
-        return ZCL_CODEC_NOT_TAKEN;
+        return ZCL_CODEC_NOT_PROCESSED;
 
     zclServerAnswerTo(device, indication, &request);
     request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_DISABLE_DEFAULT_RESPONSE, 0,
                                                     header->sequence, ZCL_CMD_POLL_CONTROL_CHECK_IN_RESPONSE, noFastPoll,
                                                     sizeof(noFastPoll), request.asdu, ZIGBEE_ASDU_MAX);
     (void)zclServerSend(server, device, &request);
-    return ZCL_CODEC_ANSWERED;
+    return ZCL_CODEC_RESPONDED;
 }
 
 /* The Default Response, its count, and the device's first of the status told. */
@@ -1010,7 +1010,7 @@ static int zclServerQuirkReply(ZclServer *server, const ModelDevice *device, con
     return 1;
 }
 
-void ZclServer_OnIndication(ZclServer *server, const ZigbeeApsDataIndication *indication, ZclCodecTaken taken,
+void ZclServer_OnIndication(ZclServer *server, const ZigbeeApsDataIndication *indication, ZclCodecHandling handling,
                             uint32_t nowMs)
 {
     Model *model = server->model;
@@ -1025,28 +1025,28 @@ void ZclServer_OnIndication(ZclServer *server, const ZigbeeApsDataIndication *in
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK)
         return;
 
-    if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_CLUSTER_OTA_UPGRADE)
-        taken = zclServerOta(server, device, indication, &header);
-    else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_CLUSTER_BASIC)
-        taken = zclServerAnswerRead(server, device, indication, &header, zclServerBasicAttribute, 0);
-    else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_CLUSTER_TIME)
-        taken = zclServerTime(server, device, indication, &header);
-    else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_CLUSTER_IAS_ACE)
-        taken = zclServerAce(server, device, indication, &header);
+    if (device && handling == ZCL_CODEC_NOT_PROCESSED && indication->clusterId == ZCL_CLUSTER_OTA_UPGRADE)
+        handling = zclServerOta(server, device, indication, &header);
+    else if (device && handling == ZCL_CODEC_NOT_PROCESSED && indication->clusterId == ZCL_CLUSTER_BASIC)
+        handling = zclServerAnswerRead(server, device, indication, &header, zclServerBasicAttribute, 0);
+    else if (device && handling == ZCL_CODEC_NOT_PROCESSED && indication->clusterId == ZCL_CLUSTER_TIME)
+        handling = zclServerTime(server, device, indication, &header);
+    else if (device && handling == ZCL_CODEC_NOT_PROCESSED && indication->clusterId == ZCL_CLUSTER_IAS_ACE)
+        handling = zclServerAce(server, device, indication, &header);
     else if (device && indication->clusterId == ZCL_CLUSTER_IAS_ZONE)
-        taken = zclServerZone(server, device, indication, &header, taken, nowMs);
-    else if (device && taken == ZCL_CODEC_NOT_TAKEN && indication->clusterId == ZCL_CLUSTER_POLL_CONTROL)
-        taken = zclServerPollControl(server, device, indication, &header);
+        handling = zclServerZone(server, device, indication, &header, handling, nowMs);
+    else if (device && handling == ZCL_CODEC_NOT_PROCESSED && indication->clusterId == ZCL_CLUSTER_POLL_CONTROL)
+        handling = zclServerPollControl(server, device, indication, &header);
 
     if (device && zclServerQuirkReply(server, device, indication, &header))
-        taken = ZCL_CODEC_ANSWERED;
+        handling = ZCL_CODEC_RESPONDED;
 
     /* every cluster has Read Attributes: one of a server the coordinator declares, On/Off's,
        OTA's or IAS ACE's, answered though it gives none of them */
-    if (device && taken == ZCL_CODEC_NOT_TAKEN && ZclServer_IsServer(indication->clusterId))
-        taken = zclServerAnswerRead(server, device, indication, &header, zclServerNoAttribute, 0);
+    if (device && handling == ZCL_CODEC_NOT_PROCESSED && ZclServer_IsServer(indication->clusterId))
+        handling = zclServerAnswerRead(server, device, indication, &header, zclServerNoAttribute, 0);
 
-    if (!ZclCodec_DefaultStatus(&header, taken, ZclServer_IsServer(indication->clusterId),
+    if (!ZclCodec_DefaultStatus(&header, handling, ZclServer_IsServer(indication->clusterId),
                                 indication->dstEndpoint == ZIGBEE_ENDPOINT_BROADCAST, &status))
         return;
 

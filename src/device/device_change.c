@@ -19,24 +19,24 @@
 
 /* Requests: their state changes, a device's sent one at a time. */
 
-static uint32_t deviceSlotOf(const Devices *devices, const DeviceRequest *request)
+static uint32_t deviceSlotOf(const Devices *devices, const DeviceChange *change)
 {
-    return (uint32_t)(request - devices->requests);
+    return (uint32_t)(change - devices->changes);
 }
 
-static ModelResource *deviceRequestResource(Devices *devices, const DeviceRequest *request)
+static ModelResource *deviceChangeResource(Devices *devices, const DeviceChange *change)
 {
     Model *model = devices->model;
-    const ModelDevice *device = &model->devices[request->device];
+    const ModelDevice *device = &model->devices[change->device];
 
-    return &model->resources[device->firstResource + request->resource];
+    return &model->resources[device->firstResource + change->resource];
 }
 
-static ModelItem *deviceRequestItem(Devices *devices, const DeviceRequest *request, uint32_t target)
+static ModelItem *deviceChangeItem(Devices *devices, const DeviceChange *change, uint32_t target)
 {
     Model *model = devices->model;
 
-    return &model->items[deviceRequestResource(devices, request)->firstItem + request->items[target]];
+    return &model->items[deviceChangeResource(devices, change)->firstItem + change->items[target]];
 }
 
 /* Two items at the same value: of one type and the same text, which is what deCONZ v2's
@@ -51,24 +51,24 @@ static int deviceItemEquals(const ModelItem *a, const ModelItem *b)
     return a->type == b->type && lengthA == lengthB && Dc_memcmp(textA, textB, lengthA) == 0;
 }
 
-/* The request's end, counted and told; then it is forgotten. */
-static void deviceRequestDone(Devices *devices, DeviceRequest *request)
+/* The change's end, counted and told; then it is forgotten. */
+static void deviceChangeDone(Devices *devices, DeviceChange *change)
 {
     Model *model = devices->model;
-    ModelDevice *device = &model->devices[request->device];
+    ModelDevice *device = &model->devices[change->device];
     DeviceEvent event;
     DeviceState *state;
 
     state = Device_StateOf(devices, device);
 
-    if (state->changeSending == deviceSlotOf(devices, request) + 1)
+    if (state->changeSending == deviceSlotOf(devices, change) + 1)
         state->changeSending = 0;
 
-    if (request->change.result == STATE_CHANGE_FINISHED)
+    if (change->stateChange.result == STATE_CHANGE_FINISHED)
         model->stats.requestsFinished++;
-    else if (request->change.result == STATE_CHANGE_CANCELLED)
+    else if (change->stateChange.result == STATE_CHANGE_CANCELLED)
         model->stats.requestsCancelled++;
-    else if (request->change.result == STATE_CHANGE_REPLACED)
+    else if (change->stateChange.result == STATE_CHANGE_REPLACED)
         model->stats.requestsReplaced++;
     else
         model->stats.requestsFailed++;
@@ -76,29 +76,29 @@ static void deviceRequestDone(Devices *devices, DeviceRequest *request)
     if (devices->sink.event)
     {
         Dc_memset(&event, 0, sizeof(event));
-        event.type = DEVICE_EVENT_REQUEST_HANDLED;
+        event.type = DEVICE_EVENT_CHANGE_HANDLED;
         event.device = device;
         event.ieee = device->ieee;
-        event.request = request;
+        event.change = change;
         devices->sink.event(devices->sink.context, &event);
     }
 
-    Dc_memset(request, 0, sizeof(*request));
+    Dc_memset(change, 0, sizeof(*change));
 }
 
-static void deviceChangeApply(Devices *devices, DeviceRequest *request, const StateChangeEvent *event);
+static void deviceChangeApply(Devices *devices, DeviceChange *change, const StateChangeEvent *event);
 
-void DeviceRequest_Event(Devices *devices, DeviceRequest *request, StateChangeEventType type, uint32_t nowMs)
+void DeviceChange_Event(Devices *devices, DeviceChange *change, StateChangeEventType type, uint32_t nowMs)
 {
     StateChangeEvent event;
 
     Dc_memset(&event, 0, sizeof(event));
     event.type = type;
     event.nowMs = nowMs;
-    deviceChangeApply(devices, request, &event);
+    deviceChangeApply(devices, change, &event);
 }
 
-static void deviceChangeEnd(Devices *devices, DeviceRequest *request, StateChangeResult result, uint32_t nowMs)
+static void deviceChangeEnd(Devices *devices, DeviceChange *change, StateChangeResult result, uint32_t nowMs)
 {
     StateChangeEvent event;
 
@@ -106,46 +106,46 @@ static void deviceChangeEnd(Devices *devices, DeviceRequest *request, StateChang
     event.type = STATE_CHANGE_EV_END;
     event.nowMs = nowMs;
     event.result = result;
-    deviceChangeApply(devices, request, &event);
+    deviceChangeApply(devices, change, &event);
 }
 
 /* A command's frame, without an APS acknowledgement. */
-static void deviceChangeSendFrame(Devices *devices, DeviceRequest *request, uint32_t index, uint32_t nowMs)
+static void deviceChangeSendFrame(Devices *devices, DeviceChange *change, uint32_t index, uint32_t nowMs)
 {
     Model *model = devices->model;
-    ModelDevice *device = &model->devices[request->device];
-    DeviceCommandFrame *send = &request->sends[index];
-    ZigbeeApsDataRequest net;
+    ModelDevice *device = &model->devices[change->device];
+    DeviceCommandFrame *send = &change->sends[index];
+    ZigbeeApsDataRequest apsReq;
     DeviceState *state;
 
     state = Device_StateOf(devices, device);
     state->changeStep++;
-    Apsde_ZclUnicast(&net, device->networkAddress, send->endpoint, send->cluster, 0);
+    Apsde_ZclUnicast(&apsReq, device->networkAddress, send->endpoint, send->cluster, 0);
     send->sequence = Apsde_NextZclSequence(devices->apsde);
-    net.asduLength = (uint16_t)ZclCodec_Command(send->frameControl, send->mf, (uint8_t)send->sequence,
-                                                send->command, send->payload, send->length, net.asdu, ZIGBEE_ASDU_MAX);
+    apsReq.asduLength = (uint16_t)ZclCodec_Command(send->frameControl, send->mf, (uint8_t)send->sequence,
+                                                send->command, send->payload, send->length, apsReq.asdu, ZIGBEE_ASDU_MAX);
 
-    if (net.dstEndpoint != DDF_EP_AUTO && net.dstEndpoint != DDF_EP_ANY && net.asduLength > 0 &&
+    if (apsReq.dstEndpoint != DDF_EP_AUTO && apsReq.dstEndpoint != DDF_EP_ANY && apsReq.asduLength > 0 &&
         Apsde_DataRequest(devices->apsde, APSDE_OWNER_DEVICE_MACHINE,
-                        DeviceTag_Make(request->device, DEVICE_TAG_CHANGE, state->changeStep), &net) == DC_OK)
+                        DeviceTag_Make(change->device, DEVICE_TAG_CHANGE, state->changeStep), &apsReq) == DC_OK)
     {
-        state->changeSending = deviceSlotOf(devices, request) + 1;
+        state->changeSending = deviceSlotOf(devices, change) + 1;
         model->stats.commandsSent++;
         return;
     }
 
     model->stats.requestsRefused++;
-    DeviceRequest_Event(devices, request, STATE_CHANGE_EV_NOT_SENT, nowMs);
+    DeviceChange_Event(devices, change, STATE_CHANGE_EV_NOT_CONFIRMED, nowMs);
 }
 
 /* A target's write to its function's endpoint, the sub-device's when it names none, APS
    acknowledged but a plain zcl:cmd's; or its read, as a read's. */
-static void deviceChangeSend(Devices *devices, DeviceRequest *request, const StateChangeAction *action, uint32_t nowMs)
+static void deviceChangeSend(Devices *devices, DeviceChange *change, const StateChangeAction *action, uint32_t nowMs)
 {
     Model *model = devices->model;
-    ModelDevice *device = &model->devices[request->device];
-    ModelResource *resource = deviceRequestResource(devices, request);
-    ModelItem *item = deviceRequestItem(devices, request, action->target);
+    ModelDevice *device = &model->devices[change->device];
+    ModelResource *resource = deviceChangeResource(devices, change);
+    ModelItem *item = deviceChangeItem(devices, change, action->target);
     ModelItem *payloadItem = item;
     const DdfFunction *itemFn = &Device_DdfItem(devices, item)->write;
     const DdfFunction *fn;
@@ -153,7 +153,7 @@ static void deviceChangeSend(Devices *devices, DeviceRequest *request, const Sta
     uint8_t sequence;
     DcStatus status;
     uint32_t length = 0;
-    ZigbeeApsDataRequest net;
+    ZigbeeApsDataRequest apsReq;
     uint16_t mf = 0;
     DeviceState *state;
 
@@ -166,19 +166,19 @@ static void deviceChangeSend(Devices *devices, DeviceRequest *request, const Sta
     if (!fn)
     {
         model->stats.requestsRefused++;
-        DeviceRequest_Event(devices, request, STATE_CHANGE_EV_NOT_SENT, nowMs);
+        DeviceChange_Event(devices, change, STATE_CHANGE_EV_NOT_CONFIRMED, nowMs);
         return;
     }
 
     state = Device_StateOf(devices, device);
     state->changeStep++;
-    Apsde_ZclUnicast(&net, device->networkAddress, DDF_EP_AUTO, fn->cluster, 0);
+    Apsde_ZclUnicast(&apsReq, device->networkAddress, DDF_EP_AUTO, fn->cluster, 0);
 
     if (fn->hasEp)
-        net.dstEndpoint = fn->ep;
+        apsReq.dstEndpoint = fn->ep;
 
-    if (net.dstEndpoint == DDF_EP_AUTO)
-        net.dstEndpoint = resource->endpoint;
+    if (apsReq.dstEndpoint == DDF_EP_AUTO)
+        apsReq.dstEndpoint = resource->endpoint;
 
     if (fn->hasMf)
         mf = fn->mf;
@@ -187,14 +187,14 @@ static void deviceChangeSend(Devices *devices, DeviceRequest *request, const Sta
     {
         /* for a write and a read alike: the write's Item the copy at its target */
         if (action->type == STATE_CHANGE_ACT_WRITE)
-            payloadItem = &request->targets[action->target];
+            payloadItem = &change->targets[action->target];
 
         sequence = Apsde_NextZclSequence(devices->apsde);
 
         /* a scripted function's write is acknowledged, as every write but zcl:cmd's */
         if (itemFn->fn == DDF_FN_SCRIPTED && action->type == STATE_CHANGE_ACT_WRITE)
         {
-            net.txOptions = ZIGBEE_TX_OPTION_ACK;
+            apsReq.txOptions = ZIGBEE_TX_OPTION_ACK;
             status = DeviceParse_ScriptedWrite(devices, device, resource, payloadItem, itemFn, fn, sequence, value,
                                                sizeof(value), &length);
         }
@@ -210,43 +210,43 @@ static void deviceChangeSend(Devices *devices, DeviceRequest *request, const Sta
 
         if (status == DC_OK)
         {
-            net.asduLength = (uint16_t)ZclCodec_Command(Device_CommandControl(fn), mf, sequence, (uint8_t)fn->cmd,
-                                                        value, length, net.asdu, ZIGBEE_ASDU_MAX);
+            apsReq.asduLength = (uint16_t)ZclCodec_Command(Device_CommandControl(fn), mf, sequence, (uint8_t)fn->cmd,
+                                                        value, length, apsReq.asdu, ZIGBEE_ASDU_MAX);
         }
         else if (action->type == STATE_CHANGE_ACT_WRITE)
         {
             model->stats.writesRefused++;
-            deviceChangeEnd(devices, request, STATE_CHANGE_REFUSED, nowMs);
+            deviceChangeEnd(devices, change, STATE_CHANGE_REFUSED, nowMs);
             return;
         }
     }
     else if (action->type == STATE_CHANGE_ACT_WRITE)
     {
-        /* the items its eval reads may have changed since the request was checked */
-        if (DeviceParse_WriteValue(devices, device, resource, &request->targets[action->target], fn, value,
+        /* the items its eval reads may have changed since the change was checked */
+        if (DeviceParse_WriteValue(devices, device, resource, &change->targets[action->target], fn, value,
                                   sizeof(value), &length) != DC_OK)
         {
             model->stats.writesRefused++;
-            deviceChangeEnd(devices, request, STATE_CHANGE_REFUSED, nowMs);
+            deviceChangeEnd(devices, change, STATE_CHANGE_REFUSED, nowMs);
             return;
         }
 
-        net.txOptions = ZIGBEE_TX_OPTION_ACK;
-        request->sequences[action->target] = Apsde_NextZclSequence(devices->apsde);
-        net.asduLength = (uint16_t)ZclCodec_WriteAttribute((uint8_t)request->sequences[action->target], mf,
-                                                           fn->at[0], fn->dt, value, length, net.asdu, ZIGBEE_ASDU_MAX);
+        apsReq.txOptions = ZIGBEE_TX_OPTION_ACK;
+        change->sequences[action->target] = Apsde_NextZclSequence(devices->apsde);
+        apsReq.asduLength = (uint16_t)ZclCodec_WriteAttribute((uint8_t)change->sequences[action->target], mf,
+                                                           fn->at[0], fn->dt, value, length, apsReq.asdu, ZIGBEE_ASDU_MAX);
     }
     else
     {
-        net.asduLength = (uint16_t)ZclCodec_ReadItem(Apsde_NextZclSequence(devices->apsde), mf, fn->at, fn->atCount, net.asdu,
+        apsReq.asduLength = (uint16_t)ZclCodec_ReadAttributesMfr(Apsde_NextZclSequence(devices->apsde), mf, fn->at, fn->atCount, apsReq.asdu,
                                                      ZIGBEE_ASDU_MAX);
     }
 
-    if (net.dstEndpoint != DDF_EP_AUTO && net.dstEndpoint != DDF_EP_ANY && net.asduLength > 0 &&
+    if (apsReq.dstEndpoint != DDF_EP_AUTO && apsReq.dstEndpoint != DDF_EP_ANY && apsReq.asduLength > 0 &&
         Apsde_DataRequest(devices->apsde, APSDE_OWNER_DEVICE_MACHINE,
-                        DeviceTag_Make(request->device, DEVICE_TAG_CHANGE, state->changeStep), &net) == DC_OK)
+                        DeviceTag_Make(change->device, DEVICE_TAG_CHANGE, state->changeStep), &apsReq) == DC_OK)
     {
-        state->changeSending = deviceSlotOf(devices, request) + 1;
+        state->changeSending = deviceSlotOf(devices, change) + 1;
 
         if (action->type == STATE_CHANGE_ACT_WRITE)
             model->stats.writesSent++;
@@ -255,34 +255,34 @@ static void deviceChangeSend(Devices *devices, DeviceRequest *request, const Sta
     }
 
     model->stats.requestsRefused++;
-    DeviceRequest_Event(devices, request, STATE_CHANGE_EV_NOT_SENT, nowMs);
+    DeviceChange_Event(devices, change, STATE_CHANGE_EV_NOT_CONFIRMED, nowMs);
 }
 
-static void deviceChangeApply(Devices *devices, DeviceRequest *request, const StateChangeEvent *event)
+static void deviceChangeApply(Devices *devices, DeviceChange *change, const StateChangeEvent *event)
 {
     Model *model = devices->model;
-    ModelDevice *device = &model->devices[request->device];
+    ModelDevice *device = &model->devices[change->device];
     StateChangeAction action;
     DeviceState *state;
 
-    StateChange_Handle(&request->change, event, &action);
+    StateChange_Handle(&change->stateChange, event, &action);
 
     /* a send's confirm no longer waited for: by its deadline, or its change's end */
     state = Device_StateOf(devices, device);
 
-    if (!StateChange_IsSending(&request->change) && state->changeSending == deviceSlotOf(devices, request) + 1)
+    if (!StateChange_IsSending(&change->stateChange) && state->changeSending == deviceSlotOf(devices, change) + 1)
         state->changeSending = 0;
 
     if (action.isDone)
     {
-        deviceRequestDone(devices, request);
+        deviceChangeDone(devices, change);
         return;
     }
 
     if (action.type == STATE_CHANGE_ACT_SEND)
-        deviceChangeSendFrame(devices, request, action.target, event->nowMs);
+        deviceChangeSendFrame(devices, change, action.target, event->nowMs);
     else if (action.type != STATE_CHANGE_ACT_NONE)
-        deviceChangeSend(devices, request, &action, event->nowMs);
+        deviceChangeSend(devices, change, &action, event->nowMs);
 }
 
 /* The network takes a frame for the device: it is up, fewer than APSDE_REQUESTS_OUT_MAX
@@ -302,31 +302,31 @@ static int deviceMaySend(const Devices *devices, const ModelDevice *device, uint
     return device->isHeard && nowMs - device->heardMs < DEVICE_AWAKE_MS;
 }
 
-void DeviceRequest_Turn(Devices *devices, ModelDevice *device, uint32_t nowMs)
+void DeviceChange_Turn(Devices *devices, ModelDevice *device, uint32_t nowMs)
 {
     Model *model = devices->model;
     uint32_t index = Model_IndexOf(model, device);
-    DeviceRequest *oldest = 0;
-    DeviceRequest *request;
+    DeviceChange *oldest = 0;
+    DeviceChange *change;
     uint32_t i;
 
     if (!deviceMaySend(devices, device, nowMs))
         return;
 
-    for (i = 0; i < DEVICE_REQUEST_MAX; i++)
+    for (i = 0; i < DEVICE_CHANGE_MAX; i++)
     {
-        request = &devices->requests[i];
+        change = &devices->changes[i];
 
-        if (request->id != 0 && request->device == index && StateChange_WantsTurn(&request->change) &&
-            (!oldest || request->id < oldest->id))
-            oldest = request;
+        if (change->id != 0 && change->device == index && StateChange_WantsTurn(&change->stateChange) &&
+            (!oldest || change->id < oldest->id))
+            oldest = change;
     }
 
     if (oldest)
-        DeviceRequest_Event(devices, oldest, STATE_CHANGE_EV_TURN, nowMs);
+        DeviceChange_Event(devices, oldest, STATE_CHANGE_EV_TURN, nowMs);
 }
 
-void DeviceRequest_Tick(Devices *devices, uint32_t nowMs)
+void DeviceChange_Tick(Devices *devices, uint32_t nowMs)
 {
     Model *model = devices->model;
     uint32_t i;
@@ -334,72 +334,72 @@ void DeviceRequest_Tick(Devices *devices, uint32_t nowMs)
     for (i = 0; i < MODEL_DEVICE_MAX; i++)
     {
         if (model->devices[i].isUsed)
-            DeviceRequest_Turn(devices, &model->devices[i], nowMs);
+            DeviceChange_Turn(devices, &model->devices[i], nowMs);
     }
 }
 
-void DeviceRequest_Confirm(Devices *devices, ModelDevice *device, const ZigbeeApsDataConfirm *confirm, uint32_t nowMs)
+void DeviceChange_Confirm(Devices *devices, ModelDevice *device, const ZigbeeApsDataConfirm *confirm, uint32_t nowMs)
 {
     DeviceState *state = Device_StateOf(devices, device);
-    DeviceRequest *request;
-    StateChangeEventType type = STATE_CHANGE_EV_NOT_SENT;
+    DeviceChange *change;
+    StateChangeEventType type = STATE_CHANGE_EV_NOT_CONFIRMED;
 
-    /* one of a request cancelled, or of a send whose confirm was given up on */
+    /* one of a change cancelled, or of a send whose confirm was given up on */
     if (state->changeSending == 0 || !DeviceTag_IsStep(confirm->tag, state->changeStep))
     {
         devices->model->stats.requestConfirmsLate++;
         return;
     }
 
-    request = &devices->requests[state->changeSending - 1];
+    change = &devices->changes[state->changeSending - 1];
     state->changeSending = 0;
 
     if (confirm->status == ZIGBEE_CONFIRM_SUCCESS)
         type = STATE_CHANGE_EV_CONFIRMED;
 
-    DeviceRequest_Event(devices, request, type, nowMs);
-    DeviceRequest_Turn(devices, device, nowMs);
+    DeviceChange_Event(devices, change, type, nowMs);
+    DeviceChange_Turn(devices, device, nowMs);
 }
 
-void DeviceRequest_Heard(Devices *devices, ModelDevice *device, uint32_t nowMs)
+void DeviceChange_Heard(Devices *devices, ModelDevice *device, uint32_t nowMs)
 {
     Model *model = devices->model;
     uint32_t index = Model_IndexOf(model, device);
     StateChangeEvent event;
-    DeviceRequest *request;
+    DeviceChange *change;
     ModelItem *item;
     uint32_t i;
     uint32_t t;
 
-    for (i = 0; i < DEVICE_REQUEST_MAX; i++)
+    for (i = 0; i < DEVICE_CHANGE_MAX; i++)
     {
-        request = &devices->requests[i];
+        change = &devices->changes[i];
 
-        for (t = 0; request->id != 0 && request->device == index && t < request->count; t++)
+        for (t = 0; change->id != 0 && change->device == index && t < change->count; t++)
         {
-            item = deviceRequestItem(devices, request, t);
+            item = deviceChangeItem(devices, change, t);
 
-            if (item->heardCount == request->heardCounts[t])
+            if (item->heardCount == change->heardCounts[t])
                 continue;
 
-            request->heardCounts[t] = item->heardCount;
+            change->heardCounts[t] = item->heardCount;
             Dc_memset(&event, 0, sizeof(event));
             event.type = STATE_CHANGE_EV_HEARD;
             event.nowMs = nowMs;
             event.target = t;
-            event.isSynced = deviceItemEquals(item, &request->targets[t]);
-            deviceChangeApply(devices, request, &event);
+            event.isSynced = deviceItemEquals(item, &change->targets[t]);
+            deviceChangeApply(devices, change, &event);
         }
     }
 }
 
-void DeviceRequest_Answer(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, uint32_t nowMs)
+void DeviceChange_OnIndication(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, uint32_t nowMs)
 {
     Model *model = devices->model;
     uint32_t index = Model_IndexOf(model, device);
     StateChangeEvent event;
     ZclCodecHeader header;
-    DeviceRequest *request;
+    DeviceChange *change;
     const DdfFunction *fn;
     const uint8_t *payload;
     uint32_t length;
@@ -416,23 +416,23 @@ void DeviceRequest_Answer(Devices *devices, ModelDevice *device, const ZigbeeAps
     length = indication->asduLength - header.payloadOffset;
 
     /* a command's: of its frame's cluster, sequence number and command */
-    for (i = 0; header.command == ZCL_CMD_DEFAULT_RESPONSE && length >= 2 && i < DEVICE_REQUEST_MAX; i++)
+    for (i = 0; header.command == ZCL_CMD_DEFAULT_RESPONSE && length >= 2 && i < DEVICE_CHANGE_MAX; i++)
     {
-        request = &devices->requests[i];
+        change = &devices->changes[i];
 
-        for (t = 0; request->id != 0 && request->device == index && t < request->sendCount; t++)
+        for (t = 0; change->id != 0 && change->device == index && t < change->sendCount; t++)
         {
-            if (request->sends[t].cluster != indication->clusterId ||
-                request->sends[t].sequence != header.sequence || request->sends[t].command != payload[0])
+            if (change->sends[t].cluster != indication->clusterId ||
+                change->sends[t].sequence != header.sequence || change->sends[t].command != payload[0])
                 continue;
 
-            request->sends[t].sequence = 0xffff;
+            change->sends[t].sequence = 0xffff;
             Dc_memset(&event, 0, sizeof(event));
             event.type = STATE_CHANGE_EV_SEND_STATUS;
             event.nowMs = nowMs;
             event.target = t;
             event.status = payload[1];
-            deviceChangeApply(devices, request, &event);
+            deviceChangeApply(devices, change, &event);
         }
     }
 
@@ -440,50 +440,50 @@ void DeviceRequest_Answer(Devices *devices, ModelDevice *device, const ZigbeeAps
         (header.command != ZCL_CMD_DEFAULT_RESPONSE || length < 2 || payload[0] != ZCL_CMD_WRITE_ATTRIBUTES))
         return;
 
-    for (i = 0; i < DEVICE_REQUEST_MAX; i++)
+    for (i = 0; i < DEVICE_CHANGE_MAX; i++)
     {
-        request = &devices->requests[i];
+        change = &devices->changes[i];
 
-        for (t = 0; request->id != 0 && request->device == index && t < request->count; t++)
+        for (t = 0; change->id != 0 && change->device == index && t < change->count; t++)
         {
-            fn = &Device_DdfItem(devices, deviceRequestItem(devices, request, t))->write;
+            fn = &Device_DdfItem(devices, deviceChangeItem(devices, change, t))->write;
 
             /* a target a command's frame sets is never written: its sequence number is none */
-            if (fn->cluster != indication->clusterId || request->sequences[t] != header.sequence ||
-                request->change.targets[t].isBySend)
+            if (fn->cluster != indication->clusterId || change->sequences[t] != header.sequence ||
+                change->stateChange.targets[t].isBySend)
                 continue;
 
             status = payload[1];
 
             if (header.command == ZCL_CMD_WRITE_ATTRIBUTES_RESPONSE &&
-                ZclCodec_WriteStatus(payload, length, fn->at[0], &status) != DC_OK)
+                ZclCodec_ParseWriteAttributesRsp(payload, length, fn->at[0], &status) != DC_OK)
                 continue;
 
-            request->sequences[t] = 0xffff;
+            change->sequences[t] = 0xffff;
             Dc_memset(&event, 0, sizeof(event));
             event.type = STATE_CHANGE_EV_WRITTEN;
             event.nowMs = nowMs;
             event.target = t;
             event.status = status;
-            deviceChangeApply(devices, request, &event);
+            deviceChangeApply(devices, change, &event);
         }
     }
 }
 
-void DeviceRequest_EndAll(Devices *devices, ModelDevice *device, StateChangeResult result, uint32_t nowMs)
+void DeviceChange_EndAll(Devices *devices, ModelDevice *device, StateChangeResult result, uint32_t nowMs)
 {
     Model *model = devices->model;
     uint32_t index = Model_IndexOf(model, device);
     uint32_t i;
 
-    for (i = 0; i < DEVICE_REQUEST_MAX; i++)
+    for (i = 0; i < DEVICE_CHANGE_MAX; i++)
     {
-        if (devices->requests[i].id != 0 && devices->requests[i].device == index)
-            deviceChangeEnd(devices, &devices->requests[i], result, nowMs);
+        if (devices->changes[i].id != 0 && devices->changes[i].device == index)
+            deviceChangeEnd(devices, &devices->changes[i], result, nowMs);
     }
 }
 
-/* An item a request may set: its write a zcl:attr of one attribute with a dt and an eval;
+/* An item a change may set: its write a zcl:attr of one attribute with a dt and an eval;
    or a zcl:cmd of a cluster, whose eval, when it has one, compiled. */
 static int deviceIsWritable(const Devices *devices, const ModelItem *item)
 {
@@ -538,11 +538,11 @@ static int deviceItemIndexNamed(const Devices *devices, const ModelResource *res
     return 0;
 }
 
-static int deviceIsSameRequest(const DeviceRequest *a, const DeviceRequest *b)
+static int deviceIsSameRequest(const DeviceChange *a, const DeviceChange *b)
 {
     uint32_t t;
 
-    /* a request of sends alone holds no item another could take over */
+    /* a change of sends alone holds no item another could take over */
     if (a->device != b->device || a->resource != b->resource || a->count != b->count || a->count == 0)
         return 0;
 
@@ -557,7 +557,7 @@ static int deviceIsSameRequest(const DeviceRequest *a, const DeviceRequest *b)
 
 /* Two requests of commands that move the same state: a target item or a send's cluster in
    common. The earlier, its target undone by the later, would send again over it. */
-static int deviceIsOverlapping(const DeviceRequest *a, const DeviceRequest *b)
+static int deviceIsOverlapping(const DeviceChange *a, const DeviceChange *b)
 {
     uint32_t i;
     uint32_t j;
@@ -586,10 +586,10 @@ static int deviceIsOverlapping(const DeviceRequest *a, const DeviceRequest *b)
     return 0;
 }
 
-/* The request's targets checked, each against its item and its write; the refusal, with
+/* The change's targets checked, each against its item and its write; the refusal, with
    the target refused in *refused, when one is. */
-static DeviceRefusal deviceRequestCheck(Devices *devices, ModelDevice *device, ModelResource *resource,
-                                      const DeviceTarget *targets, uint32_t count, DeviceRequest *made,
+static DeviceRefusal deviceChangeCheck(Devices *devices, ModelDevice *device, ModelResource *resource,
+                                      const DeviceTarget *targets, uint32_t count, DeviceChange *made,
                                       uint32_t *refused)
 {
     Model *model = devices->model;
@@ -842,7 +842,7 @@ int Device_CommandOf(const Devices *devices, const ModelDevice *device, uint32_t
     return deviceIsOffered(devices, device, resource, sub, out, entry != 0);
 }
 
-/* What a request asks: its items' targets, or its commands. */
+/* What a change asks: its items' targets, or its commands. */
 typedef struct DeviceAsk
 {
     const DeviceTarget *targets;
@@ -851,11 +851,11 @@ typedef struct DeviceAsk
     int isVerifyFirst;
 } DeviceAsk;
 
-/* Each item of the sub-device as it is to be: the target of its newest open request. */
-static void deviceExpected(Devices *devices, const DeviceRequest *made, ModelItem **expected, uint32_t count)
+/* Each item of the sub-device as it is to be: the target of its newest open change. */
+static void deviceExpected(Devices *devices, const DeviceChange *made, ModelItem **expected, uint32_t count)
 {
     uint32_t ids[DEVICE_SUB_ITEMS_MAX];
-    DeviceRequest *request;
+    DeviceChange *change;
     uint32_t index;
     uint32_t i;
     uint32_t t;
@@ -863,25 +863,25 @@ static void deviceExpected(Devices *devices, const DeviceRequest *made, ModelIte
     Dc_memset(expected, 0, count * sizeof(expected[0]));
     Dc_memset(ids, 0, sizeof(ids));
 
-    for (i = 0; i < DEVICE_REQUEST_MAX; i++)
+    for (i = 0; i < DEVICE_CHANGE_MAX; i++)
     {
-        request = &devices->requests[i];
+        change = &devices->changes[i];
 
-        for (t = 0; request->id != 0 && request->device == made->device && request->resource == made->resource &&
-                    t < request->count; t++)
+        for (t = 0; change->id != 0 && change->device == made->device && change->resource == made->resource &&
+                    t < change->count; t++)
         {
-            index = request->items[t];
+            index = change->items[t];
 
-            if (index < count && request->id > ids[index])
+            if (index < count && change->id > ids[index])
             {
-                ids[index] = request->id;
-                expected[index] = &request->targets[t];
+                ids[index] = change->id;
+                expected[index] = &change->targets[t];
             }
         }
     }
 }
 
-/* Its parameters' values, in the command's order: the request's, or else their defaults,
+/* Its parameters' values, in the command's order: the change's, or else their defaults,
    each of its type, an integer whole and within its datatype, and in its range. */
 static DeviceRefusal deviceCommandParams(Devices *devices, const DdfCommand *command, const DeviceCommandIn *in,
                                        JsValue *values)
@@ -957,7 +957,7 @@ static DeviceRefusal deviceCommandParams(Devices *devices, const DdfCommand *com
     return DEVICE_REFUSED_NONE;
 }
 
-/* A command's send as a frame of the request's, its payload made now. */
+/* A command's send as a frame of the change's, its payload made now. */
 static DeviceRefusal deviceCommandSend(Devices *devices, ModelDevice *device, ModelResource *resource,
                                      const DdfCommand *command, DeviceCommandScope *scope, DeviceCommandFrame *send)
 {
@@ -1028,10 +1028,10 @@ static void deviceTransitionWait(const Devices *devices, const DdfCommand *comma
     }
 }
 
-/* A request's commands checked and made: their targets, from the items as they are to
+/* A change's commands checked and made: their targets, from the items as they are to
    be, and their frames; *spec what its change is made of. */
 static DeviceRefusal deviceCommandsCheck(Devices *devices, ModelDevice *device, ModelResource *resource,
-                                       const DeviceAsk *ask, DeviceRequest *made, StateChangeSpec *spec,
+                                       const DeviceAsk *ask, DeviceChange *made, StateChangeSpec *spec,
                                        uint32_t *refused)
 {
     Model *model = devices->model;
@@ -1095,7 +1095,7 @@ static DeviceRefusal deviceCommandsCheck(Devices *devices, ModelDevice *device, 
                 return DEVICE_REFUSED_NOT_WRITABLE;
 
             /* a later command's target of the same item takes the earlier's place; this
-               request's targets are what its later commands and its send see */
+               change's targets are what its later commands and its send see */
             for (t = 0; t < made->count && made->items[t] != index; t++)
             {
             }
@@ -1141,7 +1141,7 @@ static DeviceRefusal deviceCommandsCheck(Devices *devices, ModelDevice *device, 
             made->sendCount++;
         }
 
-        /* the longest timeouts of its commands, as of a request's items */
+        /* the longest timeouts of its commands, as of a change's items */
         if (command.hasStateTimeout && command.stateTimeout * 1000u > spec->stateTimeoutMs)
             spec->stateTimeoutMs = command.stateTimeout * 1000u;
 
@@ -1153,16 +1153,16 @@ static DeviceRefusal deviceCommandsCheck(Devices *devices, ModelDevice *device, 
     return DEVICE_REFUSED_NONE;
 }
 
-static uint32_t deviceRequestMake(Devices *devices, uint64_t ieee, uint32_t resourceIndex, const DeviceAsk *ask,
+static uint32_t deviceChangeMake(Devices *devices, uint64_t ieee, uint32_t resourceIndex, const DeviceAsk *ask,
                                   uint32_t nowMs, DeviceRefusal *refusal, uint32_t *refused)
 {
     Model *model = devices->model;
-    DeviceRequest made;
+    DeviceChange made;
     StateChangeSpec spec;
     ModelDevice *device = Model_ByIeee(model, ieee);
     ModelResource *resource;
     const DdfItem *ddfItem;
-    uint32_t slot = DEVICE_REQUEST_MAX;
+    uint32_t slot = DEVICE_CHANGE_MAX;
     uint32_t max = STATE_CHANGE_TARGET_MAX;
     uint32_t i;
     uint32_t t;
@@ -1171,7 +1171,7 @@ static uint32_t deviceRequestMake(Devices *devices, uint64_t ieee, uint32_t reso
     *refused = 0;
 
     if (ask->commands)
-        max = DEVICE_REQUEST_COMMAND_MAX;
+        max = DEVICE_CHANGE_COMMAND_MAX;
 
     if (!device || device->resourceCount == 0)
         *refusal = DEVICE_REFUSED_NO_DEVICE;
@@ -1195,7 +1195,7 @@ static uint32_t deviceRequestMake(Devices *devices, uint64_t ieee, uint32_t reso
     if (ask->commands)
         *refusal = deviceCommandsCheck(devices, device, resource, ask, &made, &spec, refused);
     else
-        *refusal = deviceRequestCheck(devices, device, resource, ask->targets, ask->count, &made, refused);
+        *refusal = deviceChangeCheck(devices, device, resource, ask->targets, ask->count, &made, refused);
 
     if (*refusal != DEVICE_REFUSED_NONE)
     {
@@ -1203,34 +1203,34 @@ static uint32_t deviceRequestMake(Devices *devices, uint64_t ieee, uint32_t reso
         return 0;
     }
 
-    /* an open request of the same items in the same order gives way; of commands, one that
+    /* an open change of the same items in the same order gives way; of commands, one that
        moves the same state gives up what it would verify: once its frames are out it is
        replaced, before that they still go, in order */
-    for (i = 0; i < DEVICE_REQUEST_MAX; i++)
+    for (i = 0; i < DEVICE_CHANGE_MAX; i++)
     {
-        if (devices->requests[i].id == 0)
+        if (devices->changes[i].id == 0)
             continue;
 
-        if (deviceIsSameRequest(&devices->requests[i], &made) ||
-            (deviceIsOverlapping(&devices->requests[i], &made) &&
-             StateChange_IsSentOnce(&devices->requests[i].change)))
+        if (deviceIsSameRequest(&devices->changes[i], &made) ||
+            (deviceIsOverlapping(&devices->changes[i], &made) &&
+             StateChange_IsSentOnce(&devices->changes[i].stateChange)))
         {
-            deviceChangeEnd(devices, &devices->requests[i], STATE_CHANGE_REPLACED, nowMs);
+            deviceChangeEnd(devices, &devices->changes[i], STATE_CHANGE_REPLACED, nowMs);
         }
-        else if (deviceIsOverlapping(&devices->requests[i], &made))
+        else if (deviceIsOverlapping(&devices->changes[i], &made))
         {
-            devices->requests[i].count = 0;
-            StateChange_DropTargets(&devices->requests[i].change);
+            devices->changes[i].count = 0;
+            StateChange_DropTargets(&devices->changes[i].stateChange);
         }
     }
 
-    for (i = 0; i < DEVICE_REQUEST_MAX && slot == DEVICE_REQUEST_MAX; i++)
+    for (i = 0; i < DEVICE_CHANGE_MAX && slot == DEVICE_CHANGE_MAX; i++)
     {
-        if (devices->requests[i].id == 0)
+        if (devices->changes[i].id == 0)
             slot = i;
     }
 
-    if (slot == DEVICE_REQUEST_MAX)
+    if (slot == DEVICE_CHANGE_MAX)
     {
         *refusal = DEVICE_REFUSED_FULL;
         model->stats.requestsInvalid++;
@@ -1254,23 +1254,23 @@ static uint32_t deviceRequestMake(Devices *devices, uint64_t ieee, uint32_t reso
             spec.changeMs = ddfItem->write.changeTimeout * 1000u;
     }
 
-    devices->lastRequestId++;
+    devices->lastChangeId++;
 
-    if (devices->lastRequestId == 0)
-        devices->lastRequestId++;
+    if (devices->lastChangeId == 0)
+        devices->lastChangeId++;
 
-    made.id = devices->lastRequestId;
+    made.id = devices->lastChangeId;
     made.madeMs = nowMs;
     spec.targetCount = made.count;
     spec.isVerifyFirst = ask->isVerifyFirst;
-    StateChange_Start(&made.change, &spec, nowMs);
-    devices->requests[slot] = made;
+    StateChange_Start(&made.stateChange, &spec, nowMs);
+    devices->changes[slot] = made;
     model->stats.requestsMade++;
-    DeviceRequest_Turn(devices, device, nowMs);
+    DeviceChange_Turn(devices, device, nowMs);
     return made.id;
 }
 
-uint32_t Device_Request(Devices *devices, uint64_t ieee, uint32_t resource, const DeviceTarget *targets, uint32_t count,
+uint32_t Device_Change(Devices *devices, uint64_t ieee, uint32_t resource, const DeviceTarget *targets, uint32_t count,
                        uint32_t nowMs, DeviceRefusal *refusal, uint32_t *refused)
 {
     DeviceAsk ask;
@@ -1278,10 +1278,10 @@ uint32_t Device_Request(Devices *devices, uint64_t ieee, uint32_t resource, cons
     Dc_memset(&ask, 0, sizeof(ask));
     ask.targets = targets;
     ask.count = count;
-    return deviceRequestMake(devices, ieee, resource, &ask, nowMs, refusal, refused);
+    return deviceChangeMake(devices, ieee, resource, &ask, nowMs, refusal, refused);
 }
 
-uint32_t Device_RequestCommands(Devices *devices, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
+uint32_t Device_ChangeByCommands(Devices *devices, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
                                uint32_t count, uint32_t nowMs, DeviceRefusal *refusal, uint32_t *refused)
 {
     DeviceAsk ask;
@@ -1289,7 +1289,7 @@ uint32_t Device_RequestCommands(Devices *devices, uint64_t ieee, uint32_t resour
     Dc_memset(&ask, 0, sizeof(ask));
     ask.commands = commands;
     ask.count = count;
-    return deviceRequestMake(devices, ieee, resource, &ask, nowMs, refusal, refused);
+    return deviceChangeMake(devices, ieee, resource, &ask, nowMs, refusal, refused);
 }
 
 const ModelItem *Device_ItemToBe(const Devices *devices, const ModelDevice *device, uint32_t resource,
@@ -1298,7 +1298,7 @@ const ModelItem *Device_ItemToBe(const Devices *devices, const ModelDevice *devi
     const Model *model = devices->model;
     const ModelItem *toBe = item;
     const ModelResource *sub;
-    const DeviceRequest *request;
+    const DeviceChange *change;
     uint32_t newest = 0;
     uint32_t index;
     uint32_t i;
@@ -1315,17 +1315,17 @@ const ModelItem *Device_ItemToBe(const Devices *devices, const ModelDevice *devi
 
     index = (uint32_t)(item - &model->items[sub->firstItem]);
 
-    for (i = 0; i < DEVICE_REQUEST_MAX; i++)
+    for (i = 0; i < DEVICE_CHANGE_MAX; i++)
     {
-        request = &devices->requests[i];
+        change = &devices->changes[i];
 
-        for (t = 0; request->id != 0 && request->device == Model_IndexOf(model, device) &&
-                    request->resource == resource && t < request->count; t++)
+        for (t = 0; change->id != 0 && change->device == Model_IndexOf(model, device) &&
+                    change->resource == resource && t < change->count; t++)
         {
-            if (request->items[t] == index && request->id > newest)
+            if (change->items[t] == index && change->id > newest)
             {
-                newest = request->id;
-                toBe = &request->targets[t];
+                newest = change->id;
+                toBe = &change->targets[t];
             }
         }
     }
@@ -1333,14 +1333,14 @@ const ModelItem *Device_ItemToBe(const Devices *devices, const ModelDevice *devi
     return toBe;
 }
 
-const DeviceRequest *Device_RequestOf(const Devices *devices, uint32_t id)
+const DeviceChange *Device_ChangeOf(const Devices *devices, uint32_t id)
 {
     uint32_t i;
 
-    for (i = 0; id != 0 && i < DEVICE_REQUEST_MAX; i++)
+    for (i = 0; id != 0 && i < DEVICE_CHANGE_MAX; i++)
     {
-        if (devices->requests[i].id == id)
-            return &devices->requests[i];
+        if (devices->changes[i].id == id)
+            return &devices->changes[i];
     }
 
     return 0;
@@ -1350,11 +1350,11 @@ DcStatus Device_Cancel(Devices *devices, uint32_t id, uint32_t nowMs)
 {
     uint32_t i;
 
-    for (i = 0; id != 0 && i < DEVICE_REQUEST_MAX; i++)
+    for (i = 0; id != 0 && i < DEVICE_CHANGE_MAX; i++)
     {
-        if (devices->requests[i].id == id)
+        if (devices->changes[i].id == id)
         {
-            deviceChangeEnd(devices, &devices->requests[i], STATE_CHANGE_CANCELLED, nowMs);
+            deviceChangeEnd(devices, &devices->changes[i], STATE_CHANGE_CANCELLED, nowMs);
             return DC_OK;
         }
     }
@@ -1391,7 +1391,7 @@ static ModelDevice *deviceGroupMemberOf(Devices *devices, const DeviceGroupMembe
     return 0;
 }
 
-DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, const DeviceGroupMember *members,
+DeviceRefusal Device_GroupCommands(Devices *devices, uint16_t address, const DeviceGroupMember *members,
                                   uint32_t memberCount, const DeviceCommandIn *commands, uint32_t count,
                                   uint32_t *refused)
 {
@@ -1402,7 +1402,7 @@ DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, const Devi
     DeviceCommandScope scope;
     const DdfCommand *generic;
     ModelResource *sub = 0;
-    ZigbeeApsDataRequest net;
+    ZigbeeApsDataRequest apsReq;
     DeviceRefusal refusal;
     int anyDevice = 0;
     DcAtom atom;
@@ -1463,12 +1463,12 @@ DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, const Devi
             continue;
 
         *refused = i;
-        Apsde_ZclGroupcast(&net, address, sends[i].cluster);
-        net.asduLength = (uint16_t)ZclCodec_Command(sends[i].frameControl, sends[i].mf,
+        Apsde_ZclGroupcast(&apsReq, address, sends[i].cluster);
+        apsReq.asduLength = (uint16_t)ZclCodec_Command(sends[i].frameControl, sends[i].mf,
                                                     Apsde_NextZclSequence(devices->apsde), sends[i].command,
-                                                    sends[i].payload, sends[i].length, net.asdu, ZIGBEE_ASDU_MAX);
+                                                    sends[i].payload, sends[i].length, apsReq.asdu, ZIGBEE_ASDU_MAX);
 
-        if (net.asduLength == 0 || Apsde_DataRequest(devices->apsde, APSDE_OWNER_NONE, 0, &net) != DC_OK)
+        if (apsReq.asduLength == 0 || Apsde_DataRequest(devices->apsde, APSDE_OWNER_NONE, 0, &apsReq) != DC_OK)
         {
             model->stats.requestsRefused++;
             return DEVICE_REFUSED_NOT_SENT;

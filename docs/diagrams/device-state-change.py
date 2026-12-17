@@ -15,7 +15,7 @@ from figure import MX, S2, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/device/state_change.h', 'src/device/state_change.c', 'src/device/device_request.c']
+PATHS = ['src/device/state_change.h', 'src/device/state_change.c', 'src/device/device_change.c']
 SYMBOLS = ['STATE_CHANGE_CALL', 'STATE_CHANGE_WRITING', 'STATE_CHANGE_SYNC', 'STATE_CHANGE_READ',
            'STATE_CHANGE_READING', 'STATE_CHANGE_SENDING', 'STATE_CHANGE_FINISHED', 'STATE_CHANGE_FAILED',
            'STATE_CHANGE_REFUSED', 'STATE_CHANGE_CANCELLED', 'STATE_CHANGE_REPLACED', 'STATE_CHANGE_GONE',

@@ -81,7 +81,7 @@ static void zclCodecRequestHeader(U_BStream *bs, uint8_t sequence, uint16_t mf, 
     U_bstream_put_u8(bs, command);
 }
 
-uint32_t ZclCodec_ReadItem(uint8_t sequence, uint16_t mf, const uint16_t *ids, uint32_t count, uint8_t *out,
+uint32_t ZclCodec_ReadAttributesMfr(uint8_t sequence, uint16_t mf, const uint16_t *ids, uint32_t count, uint8_t *out,
                            uint32_t cap)
 {
     U_BStream bs;
@@ -134,22 +134,22 @@ uint32_t ZclCodec_Command(uint8_t frameControl, uint16_t mf, uint8_t sequence, u
     return zclCodecLength(&bs);
 }
 
-int ZclCodec_DefaultStatus(const ZclCodecHeader *header, ZclCodecTaken taken, int isServed, int isAnyEndpoint,
+int ZclCodec_DefaultStatus(const ZclCodecHeader *header, ZclCodecHandling handling, int isServed, int isAnyEndpoint,
                            uint8_t *status)
 {
     int isGeneral = (header->frameControl & ZCL_FC_CLUSTER_SPECIFIC) == 0;
     uint8_t command = header->command;
 
-    if ((isGeneral && command == ZCL_CMD_DEFAULT_RESPONSE) || taken == ZCL_CODEC_ANSWERED)
+    if ((isGeneral && command == ZCL_CMD_DEFAULT_RESPONSE) || handling == ZCL_CODEC_RESPONDED)
         return 0;
 
     if (isGeneral && (command == ZCL_CMD_REPORT_ATTRIBUTES || command == ZCL_CMD_READ_ATTRIBUTES_RESPONSE ||
                       command == ZCL_CMD_WRITE_ATTRIBUTES_RESPONSE ||
                       command == ZCL_CMD_CONFIGURE_REPORTING_RESPONSE ||
                       command == ZCL_CMD_READ_REPORTING_CONFIGURATION_RESPONSE))
-        taken = ZCL_CODEC_TAKEN;
+        handling = ZCL_CODEC_PROCESSED;
 
-    if (taken == ZCL_CODEC_TAKEN)
+    if (handling == ZCL_CODEC_PROCESSED)
     {
         *status = ZCL_STATUS_SUCCESS;
         return (header->frameControl & ZCL_FC_DISABLE_DEFAULT_RESPONSE) == 0;
@@ -160,7 +160,7 @@ int ZclCodec_DefaultStatus(const ZclCodecHeader *header, ZclCodecTaken taken, in
 
     *status = ZCL_STATUS_UNSUP_COMMAND;
 
-    if (taken == ZCL_CODEC_MALFORMED)
+    if (handling == ZCL_CODEC_MALFORMED)
         *status = ZCL_STATUS_MALFORMED_COMMAND;
     else if ((header->frameControl & ZCL_FC_SERVER_TO_CLIENT) == 0 && !isServed)
         *status = ZCL_STATUS_UNSUPPORTED_CLUSTER;
@@ -244,7 +244,7 @@ uint32_t ZclCodec_EncodeString(const char *text, uint32_t length, uint8_t *out, 
     return length + 1;
 }
 
-DcStatus ZclCodec_WriteStatus(const uint8_t *payload, uint32_t length, uint16_t id, uint8_t *status)
+DcStatus ZclCodec_ParseWriteAttributesRsp(const uint8_t *payload, uint32_t length, uint16_t id, uint8_t *status)
 {
     uint32_t offset;
 
@@ -341,7 +341,7 @@ uint32_t ZclCodec_ConfigureReporting(uint8_t sequence, uint16_t mf, const ZclCod
     return zclCodecLength(&bs);
 }
 
-uint32_t ZclCodec_ParseReportingConfig(const uint8_t *payload, uint32_t length, ZclCodecReporting *out,
+uint32_t ZclCodec_ParseReadReportingConfigRsp(const uint8_t *payload, uint32_t length, ZclCodecReporting *out,
                                        uint32_t max)
 {
     U_BStream bs;
@@ -552,7 +552,7 @@ DcStatus ZclCodec_ParseReadResponse(const uint8_t *payload, uint32_t length, Zcl
     return DC_OK;
 }
 
-void ZclCodec_ReadStatusRecord(U_BStream *bs, uint16_t attribute, uint8_t type, const uint8_t *value, uint32_t length)
+void ZclCodec_PutReadStatusRecord(U_BStream *bs, uint16_t attribute, uint8_t type, const uint8_t *value, uint32_t length)
 {
     uint32_t i;
 

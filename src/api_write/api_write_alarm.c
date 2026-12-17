@@ -326,7 +326,7 @@ static int apiWriteAlarmIsKeypad(const ApiWrite *write, const ModelRestObject *o
     const Model *model = write->in->state.model;
     const ModelDevice *device = object->device;
     uint8_t endpoint = model->resources[device->firstResource + object->resource].endpoint;
-    const ZdpSimpleDesc *simple;
+    const ZdpCodecSimpleDesc *simple;
     uint32_t i;
     uint32_t c;
 

@@ -14,7 +14,7 @@ from figure import S2, S4  # noqa: E402
 
 W = 1072
 
-PATHS = ['src/device/state_change.c', 'src/device/device_request.c', 'devices/generic/commands/toggle_command.json']
+PATHS = ['src/device/state_change.c', 'src/device/device_change.c', 'devices/generic/commands/toggle_command.json']
 SYMBOLS = ['STATE_CHANGE_SENDING', 'STATE_CHANGE_SYNC', 'STATE_CHANGE_READ', 'STATE_CHANGE_FINISHED',
            'STATE_CHANGE_STATE_MS']
 

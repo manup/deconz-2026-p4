@@ -414,7 +414,7 @@ static void bindRoundStartRound(BindRound *bind, uint32_t nowMs, BindRoundAction
 }
 
 /* A binding the DDF does not name, kept for the end of the round. */
-static void bindRoundStray(BindRound *bind, const ZdpCodecBindRecord *record)
+static void bindRoundStray(BindRound *bind, const ZdpCodecBindingRecord *record)
 {
     BindRoundStray *stray;
 
@@ -436,7 +436,7 @@ static void bindRoundStray(BindRound *bind, const ZdpCodecBindRecord *record)
 }
 
 /* A unicast record to the coordinator: 1 when it is a binding of ours, which is bound now. */
-static int bindRoundTakeUnicast(BindRound *bind, const ZdpCodecBindRecord *record, uint32_t nowMs)
+static int bindRoundTakeUnicast(BindRound *bind, const ZdpCodecBindingRecord *record, uint32_t nowMs)
 {
     BindRoundEntry *entry;
     int isOurs = 0;
@@ -460,7 +460,7 @@ static int bindRoundTakeUnicast(BindRound *bind, const ZdpCodecBindRecord *recor
 
 /* A group record: bound when a groupcast binding of its cluster and endpoint names its
    group; a stray when one names another, or none; else none of the DDF's business. */
-static void bindRoundTakeGroup(BindRound *bind, const ZdpCodecBindRecord *record, uint32_t nowMs)
+static void bindRoundTakeGroup(BindRound *bind, const ZdpCodecBindingRecord *record, uint32_t nowMs)
 {
     BindRoundEntry *entry;
     int hasBinding = 0;
@@ -492,8 +492,8 @@ static void bindRoundTakeGroup(BindRound *bind, const ZdpCodecBindRecord *record
    coordinator that is none of ours, to another group, or to a node not known is a stray. */
 static void bindRoundTable(BindRound *bind, const BindRoundEvent *event, BindRoundAction *action)
 {
-    const ZdpCodecBindTable *table = event->table;
-    const ZdpCodecBindRecord *record;
+    const ZdpCodecMgmtBindRsp *table = event->table;
+    const ZdpCodecBindingRecord *record;
     uint32_t i;
 
     if (table->status != ZDP_STATUS_SUCCESS)
@@ -741,7 +741,7 @@ void BindRound_Handle(BindRound *bind, const BindRoundEvent *event, BindRoundAct
         bind->isAwake = 1;
         break;
 
-    case BIND_ROUND_EV_NOT_SENT:
+    case BIND_ROUND_EV_NOT_CONFIRMED:
     case BIND_ROUND_EV_DEADLINE:
         bindRoundFailed(bind, event->nowMs, action);
         break;

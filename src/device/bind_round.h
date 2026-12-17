@@ -59,7 +59,7 @@ typedef enum BindRoundEventType
     BIND_ROUND_EV_DEADLINE = 1,
     BIND_ROUND_EV_AWAKE = 2,        /* the device was heard */
     BIND_ROUND_EV_CONFIRMED = 3,    /* the step's request was delivered */
-    BIND_ROUND_EV_NOT_SENT = 4,
+    BIND_ROUND_EV_NOT_CONFIRMED = 4,
     BIND_ROUND_EV_BUSY = 5,         /* the network was full: the round starts again */
     BIND_ROUND_EV_TABLE = 6,        /* a Mgmt_Bind_rsp: table */
     BIND_ROUND_EV_BOUND = 7,        /* a Bind_rsp: status */
@@ -76,7 +76,7 @@ typedef struct BindRoundEvent
     uint32_t step;                  /* the step it belongs to; DEADLINE and AWAKE in READY name none */
     int isAtCapacity;               /* DEADLINE and AWAKE: as many rounds run as may at once; one due waits */
     uint8_t status;
-    const ZdpCodecBindTable *table;
+    const ZdpCodecMgmtBindRsp *table;
     uint8_t unknownMask;            /* TABLE: bit i, the record i's IEEE destination is a device the network does not know */
     uint16_t manufacturerCode;
     uint32_t recordCount;

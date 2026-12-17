@@ -109,7 +109,7 @@ static void testModelEvents(void)
 static void testDeviceEvents(void)
 {
     const ModelDevice *plug = testInit();
-    DeviceRequest request;
+    DeviceChange request;
     DeviceEvent event;
 
     Dc_memset(&event, 0, sizeof(event));
@@ -121,12 +121,12 @@ static void testDeviceEvents(void)
 
     Dc_memset(&request, 0, sizeof(request));
     request.id = 12;
-    request.change.result = STATE_CHANGE_REFUSED;
-    request.change.targetCount = 2;
-    request.change.targets[1].status = 0x86;
-    request.change.writesSent = 1;
-    event.type = DEVICE_EVENT_REQUEST_HANDLED;
-    event.request = &request;
+    request.stateChange.result = STATE_CHANGE_REFUSED;
+    request.stateChange.targetCount = 2;
+    request.stateChange.targets[1].status = 0x86;
+    request.stateChange.writesSent = 1;
+    event.type = DEVICE_EVENT_CHANGE_HANDLED;
+    event.change = &request;
     CHECK(CoreLogLine_DeviceEvent(&s_test.line, &s_test.devices, &event) && s_test.line.level == DC_LOG_LEVEL_WARN &&
               testLineHas(" request 12 refused status 0x86, sends 0, writes 1, reads 0"),
           "a refused request: a warning, the status of the target that has one");

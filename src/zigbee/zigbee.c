@@ -492,7 +492,7 @@ static void zigbeeExpire(Zigbee *net)
     }
 }
 
-static void zigbeeStackEndpoint(const ZigbeeEndpoint *from, Af_SimpleDescriptor *to)
+static void zigbeeStackEndpoint(const ZigbeeSimpleDesc *from, Af_SimpleDescriptor *to)
 {
     uint32_t i;
 

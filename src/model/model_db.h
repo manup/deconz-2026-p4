@@ -133,7 +133,7 @@ typedef struct ModelDbDevice
     int hasNodeDesc;
     uint8_t nodeDesc[ZDP_CODEC_NODE_DESC_LEN];
     uint32_t simpleCount;               /* in endpoint order */
-    ZdpSimpleDesc simple[ZDP_CODEC_ENDPOINT_MAX];
+    ZdpCodecSimpleDesc simple[ZDP_CODEC_ENDPOINT_MAX];
     uint8_t manufacturer[DC_TEXT_SIZE(MODEL_DB_NAME_MAX)];      /* both empty when not known */
     uint8_t model[DC_TEXT_SIZE(MODEL_DB_NAME_MAX)];
     uint32_t otaVersion;                /* from dev_resource_items, else zcl_values: 0 when none */

@@ -26,7 +26,7 @@
 static void fuzzSimpleBody(const uint8_t *body, uint32_t length)
 {
     uint8_t out[FUZZ_ZDP_MAX];
-    ZdpSimpleDesc desc;
+    ZdpCodecSimpleDesc desc;
     uint32_t written;
 
     if (ZdpCodec_ParseSimpleBody(body, length, &desc) != DC_OK)
@@ -41,16 +41,16 @@ static void fuzzSimpleBody(const uint8_t *body, uint32_t length)
    nor than the octets after the header carry whole. */
 static void fuzzLqiTable(const uint8_t *asdu, uint32_t length)
 {
-    ZdpCodecLqiTable table;
+    ZdpCodecMgmtLqiRsp table;
 
-    if (ZdpCodec_ParseLqiTable(asdu, length, &table) != DC_OK)
+    if (ZdpCodec_ParseMgmtLqiRsp(asdu, length, &table) != DC_OK)
     {
         FUZZ_REQUIRE(length < 2);
         return;
     }
 
     FUZZ_REQUIRE(table.sequence == asdu[0] && table.status == asdu[1]);
-    FUZZ_REQUIRE(table.recordCount <= ZDP_CODEC_LQI_RECORD_MAX && table.recordCount <= table.count);
+    FUZZ_REQUIRE(table.recordCount <= ZDP_CODEC_NEIGHBOR_RECORD_MAX && table.recordCount <= table.count);
 
     if (table.status != ZDP_STATUS_SUCCESS || length < 5)
     {
@@ -58,22 +58,22 @@ static void fuzzLqiTable(const uint8_t *asdu, uint32_t length)
         return;
     }
 
-    FUZZ_REQUIRE(5 + table.recordCount * ZDP_CODEC_LQI_RECORD_LEN <= length);
+    FUZZ_REQUIRE(5 + table.recordCount * ZDP_CODEC_NEIGHBOR_RECORD_LEN <= length);
     FUZZ_REQUIRE(table.isMalformed || table.recordCount == table.count);
 }
 
 static void fuzzBindTable(const uint8_t *asdu, uint32_t length)
 {
-    ZdpCodecBindTable table;
+    ZdpCodecMgmtBindRsp table;
     uint32_t consumed = 5;
     uint32_t expected;
     uint8_t sequence;
     uint8_t status;
     uint32_t i;
 
-    FUZZ_REQUIRE((ZdpCodec_ParseStatus(asdu, length, &sequence, &status) == DC_OK) == (length >= 2));
+    FUZZ_REQUIRE((ZdpCodec_ParseBindRsp(asdu, length, &sequence, &status) == DC_OK) == (length >= 2));
 
-    if (ZdpCodec_ParseBindTable(asdu, length, &table) != DC_OK)
+    if (ZdpCodec_ParseMgmtBindRsp(asdu, length, &table) != DC_OK)
     {
         FUZZ_REQUIRE(length < 2);
         return;
@@ -89,8 +89,8 @@ static void fuzzBindTable(const uint8_t *asdu, uint32_t length)
 
     expected = table.count;
 
-    if (expected > ZDP_CODEC_BIND_RECORD_MAX)
-        expected = ZDP_CODEC_BIND_RECORD_MAX;
+    if (expected > ZDP_CODEC_BINDING_RECORD_MAX)
+        expected = ZDP_CODEC_BINDING_RECORD_MAX;
 
     FUZZ_REQUIRE(table.recordCount <= expected);
     FUZZ_REQUIRE(table.isMalformed == (table.recordCount < expected));
@@ -112,8 +112,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     uint8_t asdu[FUZZ_ZDP_MAX];
     uint8_t node[ZDP_CODEC_NODE_DESC_LEN];
     uint8_t endpoints[ZDP_CODEC_ENDPOINT_MAX];
-    ZdpSimpleDesc desc;
-    ZdpSimpleDesc before;
+    ZdpCodecSimpleDesc desc;
+    ZdpCodecSimpleDesc before;
     ZdpCodecHeader header;
     uint32_t length = (uint32_t)size;
     uint32_t count = 0xffffffffu;
@@ -129,10 +129,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     if (ZdpCodec_ParseHeader(asdu, length, &header) == DC_OK)
         FUZZ_REQUIRE(length >= 4);
 
-    if (ZdpCodec_ParseNodeDesc(asdu, length, node) == DC_OK)
+    if (ZdpCodec_ParseNodeDescRsp(asdu, length, node) == DC_OK)
         FUZZ_REQUIRE(length >= 4 + ZDP_CODEC_NODE_DESC_LEN && Dc_memcmp(node, asdu + 4, ZDP_CODEC_NODE_DESC_LEN) == 0);
 
-    if (ZdpCodec_ParseActiveEp(asdu, length, endpoints, &count) == DC_OK)
+    if (ZdpCodec_ParseActiveEpRsp(asdu, length, endpoints, &count) == DC_OK)
         FUZZ_REQUIRE(count <= ZDP_CODEC_ENDPOINT_MAX && 5 + count <= length);
     else
         FUZZ_REQUIRE(count == 0xffffffffu);
@@ -140,7 +140,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     Dc_memset(&desc, 0xa5, sizeof(desc));
     before = desc;
 
-    if (ZdpCodec_ParseSimpleDesc(asdu, length, &desc) == DC_OK)
+    if (ZdpCodec_ParseSimpleDescRsp(asdu, length, &desc) == DC_OK)
     {
         FUZZ_REQUIRE(desc.inputCount <= ZDP_CODEC_CLUSTER_MAX && desc.outputCount <= ZDP_CODEC_CLUSTER_MAX);
         FUZZ_REQUIRE(5u + asdu[4] <= length);

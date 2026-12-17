@@ -278,7 +278,7 @@ int CoreLogLine_ModelEvent(DcLogLine *line, const Devices *devices, const ModelE
 
 static int coreLogLineRequest(DcLogLine *line, const DeviceEvent *event)
 {
-    const StateChange *change = &event->request->change;
+    const StateChange *change = &event->change->stateChange;
     DcLogLevel level = DC_LOG_LEVEL_INFO;
     uint32_t t;
 
@@ -286,7 +286,7 @@ static int coreLogLineRequest(DcLogLine *line, const DeviceEvent *event)
         level = DC_LOG_LEVEL_WARN;
 
     coreLogLineDevice(line, level, event->device, " request ");
-    U_sstream_put_ulonglong(&line->ss, event->request->id);
+    U_sstream_put_ulonglong(&line->ss, event->change->id);
     U_sstream_put_str(&line->ss, " ");
     U_sstream_put_str(&line->ss, StateChange_ResultName((StateChangeResult)change->result));
 
@@ -448,7 +448,7 @@ int CoreLogLine_DeviceEvent(DcLogLine *line, const Devices *devices, const Devic
                                  " polled for the first time in this run; later polls only counted");
     case DEVICE_EVENT_SCRIPT_ERROR:
         return coreLogLineScriptError(line, devices->model, event);
-    case DEVICE_EVENT_REQUEST_HANDLED:
+    case DEVICE_EVENT_CHANGE_HANDLED:
         return coreLogLineRequest(line, event);
     case DEVICE_EVENT_MOVE_REFUSED:
         return coreLogLineMoveRefused(line, devices->model, event);

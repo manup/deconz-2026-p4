@@ -27,7 +27,7 @@ uint32_t DeviceTag_Make(uint32_t index, DeviceTagKind kind, uint32_t step)
            (step & DEVICE_TAG_STEP_MASK);
 }
 
-void DeviceTag_Read(uint32_t tag, DeviceTagParts *out)
+void DeviceTag_Split(uint32_t tag, DeviceTagParts *out)
 {
     out->slot = (tag >> DEVICE_TAG_SLOT_SHIFT) & DEVICE_TAG_DEVICE_MAX;
     out->kind = (DeviceTagKind)((tag >> DEVICE_TAG_KIND_SHIFT) & DEVICE_TAG_KIND_MASK);

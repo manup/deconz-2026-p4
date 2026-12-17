@@ -42,7 +42,7 @@ typedef struct MgmtLqi
     uint32_t deadlineMs;
     uint32_t nextAtMs;
     uint32_t count;
-    ZdpCodecLqiRecord records[MGMT_LQI_RECORD_MAX];
+    ZdpCodecNeighborRecord records[MGMT_LQI_RECORD_MAX];
     uint32_t tablesRead;
     uint32_t tablesFailed;                  /* no answer, a refusal, or a send that failed */
 } MgmtLqi;

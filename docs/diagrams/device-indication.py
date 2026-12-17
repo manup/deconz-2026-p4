@@ -17,8 +17,8 @@ W = 1072
 
 PATHS = ['src/device/device.c']
 SYMBOLS = ['Device_OnIndication', 'Model_ByAddress', 'DeviceRead_Heard', 'DeviceInterview_Handle',
-           'DeviceMatch_OtaFrame', 'DeviceBind_Answer', 'DeviceParse_Indication', 'DeviceRead_Answer',
-           'DeviceRequest_Answer', 'DeviceBind_Tell', 'DeviceRequest_Turn', 'Device_SyncAll']
+           'DeviceMatch_OtaFrame', 'DeviceBind_OnIndication', 'DeviceParse_Indication', 'DeviceRead_OnIndication',
+           'DeviceChange_OnIndication', 'DeviceBind_Tell', 'DeviceChange_Turn', 'Device_SyncAll']
 
 BW, BH, G = 232, 52, 32
 ST = [  # name, what it does, what it does for the report played
@@ -26,13 +26,13 @@ ST = [  # name, what it does, what it does for the report played
     ('DeviceRead_Heard', 'heard: reachable, reads\' rest over', 'heard: its reads\' rest, if any, is over'),
     ('DeviceMatch_OtaFrame', 'a new OTA version: matched again', 'no OTA frame: passed'),
     ('DeviceInterview_Handle', 'the answer an interview awaits', 'no interview runs: passed'),
-    ('DeviceBind_Answer', 'the answer a round awaits', 'no round runs: passed'),
+    ('DeviceBind_OnIndication', 'the answer a round awaits', 'no round runs: passed'),
     ('DeviceParse_Indication', 'its items set by their parse', 'state/on set to true by its parse'),
-    ('DeviceRead_Answer', 'the answer a read awaits', 'no read awaited: passed'),
-    ('DeviceRequest_Answer', 'the open requests\' verdicts', 'a toggle\'s target heard at its value: '
+    ('DeviceRead_OnIndication', 'the answer a read awaits', 'no read awaited: passed'),
+    ('DeviceChange_OnIndication', 'the open requests\' verdicts', 'a toggle\'s target heard at its value: '
      'FINISHED'),
     ('DeviceBind_Tell', 'awake: a round that waited starts', 'its receiver is on: nothing waited'),
-    ('DeviceRequest_Turn', 'awake: a request that waited goes', 'nothing waits to be sent'),
+    ('DeviceChange_Turn', 'awake: a request that waited goes', 'nothing waits to be sent'),
     ('DeviceRead_Heard', 'an awake frame: items due read', 'a report is no awake frame: no visit'),
     ('Device_SyncAll', 'the devices\' own items up to date', 'lastupdated and the rest, for the REST API'),
 ]

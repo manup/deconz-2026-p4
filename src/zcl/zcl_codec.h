@@ -70,26 +70,26 @@ typedef struct ZclCodecReporting
 } ZclCodecReporting;
 
 /* What became of a frame received, for its Default Response. */
-typedef enum ZclCodecTaken
+typedef enum ZclCodecHandling
 {
-    ZCL_CODEC_NOT_TAKEN = 0,
-    ZCL_CODEC_TAKEN = 1,            /* executed: an item parsed it */
-    ZCL_CODEC_ANSWERED = 2,         /* another command was sent with its sequence number */
+    ZCL_CODEC_NOT_PROCESSED = 0,
+    ZCL_CODEC_PROCESSED = 1,            /* executed: an item parsed it */
+    ZCL_CODEC_RESPONDED = 2,         /* another command was sent with its sequence number */
     ZCL_CODEC_MALFORMED = 3         /* a command known, its fields wrong */
-} ZclCodecTaken;
+} ZclCodecHandling;
 
 DcStatus ZclCodec_ParseHeader(const uint8_t *asdu, uint32_t length, ZclCodecHeader *header);
 
 /* The Default Response due to a unicast frame received (2.5.12.2): 1 and *status, or 0
    for none. None to a Default Response, nor to a frame answered otherwise. SUCCESS to one
-   taken, or to a general command a client receives (Report Attributes, and the responses
+   handling, or to a general command a client receives (Report Attributes, and the responses
    to Read and Write Attributes, Configure Reporting and Read Reporting Configuration),
    only when its default response is not disabled; else an error, even when it is:
    MALFORMED_COMMAND, UNSUPPORTED_CLUSTER for a frame to the server side of a cluster
    isServed says the endpoint has not, UNSUP_COMMAND for any other. The coordinator is
    the client of every cluster, so a frame from a server is never of a cluster it has
    not. isAnyEndpoint, a frame to the broadcast endpoint, draws no error (2.3.2.1). */
-int ZclCodec_DefaultStatus(const ZclCodecHeader *header, ZclCodecTaken taken, int isServed, int isAnyEndpoint,
+int ZclCodec_DefaultStatus(const ZclCodecHeader *header, ZclCodecHandling handling, int isServed, int isAnyEndpoint,
                            uint8_t *status);
 
 /* The Default Response to a frame received, header its header (2.5.12.1): a general
@@ -103,7 +103,7 @@ uint32_t ZclCodec_DefaultResponse(const ZclCodecHeader *header, uint8_t status, 
 
 /* A Read Attributes Response's read attribute status record (2.5.2.1): the attribute,
    SUCCESS, its type and value; or UNSUPPORTED_ATTRIBUTE alone when type is 0. */
-void ZclCodec_ReadStatusRecord(U_BStream *bs, uint16_t attribute, uint8_t type, const uint8_t *value, uint32_t length);
+void ZclCodec_PutReadStatusRecord(U_BStream *bs, uint16_t attribute, uint8_t type, const uint8_t *value, uint32_t length);
 
 /* An unsigned integer of 1 to 8 octets, low octet first as the Cluster Library writes it. */
 uint64_t ZclCodec_Unsigned(const uint8_t *octets, uint32_t length);
@@ -119,7 +119,7 @@ uint32_t ZclCodec_ReadAttributes(uint8_t sequence, const uint16_t *ids, uint32_t
 
 /* A Read Attributes as deCONZ v2 sends one for an item's read: default response disabled,
    manufacturer specific when mf is not 0; its length, 0 when cap is too small. */
-uint32_t ZclCodec_ReadItem(uint8_t sequence, uint16_t mf, const uint16_t *ids, uint32_t count, uint8_t *out,
+uint32_t ZclCodec_ReadAttributesMfr(uint8_t sequence, uint16_t mf, const uint16_t *ids, uint32_t count, uint8_t *out,
                            uint32_t cap);
 
 /* A Write Attributes of one attribute as deCONZ v2 sends one for an item's write: default
@@ -166,7 +166,7 @@ uint32_t ZclCodec_EncodeString(const char *text, uint32_t length, uint8_t *out, 
 /* The status a Write Attributes Response's payload gives attribute id: its one status
    octet when all were written, else its record's; DC_ERR_NOT_FOUND when it names none
    of id, DC_ERR_INVALID when cut short. */
-DcStatus ZclCodec_WriteStatus(const uint8_t *payload, uint32_t length, uint16_t id, uint8_t *status);
+DcStatus ZclCodec_ParseWriteAttributesRsp(const uint8_t *payload, uint32_t length, uint16_t id, uint8_t *status);
 
 /* The octets of a type's reportable change: deCONZ v2's analog types, the integers, the
    floats, time of day, date and UTC time; 0 for any other, which has none. */
@@ -182,7 +182,7 @@ uint32_t ZclCodec_ConfigureReporting(uint8_t sequence, uint16_t mf, const ZclCod
 
 /* The records of a Read Reporting Configuration Response's payload, as deCONZ v2 reads
    them: up to max, the first cut short ending the list; how many. */
-uint32_t ZclCodec_ParseReportingConfig(const uint8_t *payload, uint32_t length, ZclCodecReporting *out,
+uint32_t ZclCodec_ParseReadReportingConfigRsp(const uint8_t *payload, uint32_t length, ZclCodecReporting *out,
                                        uint32_t max);
 
 /* The records of a Read Attributes Response payload. DC_ERR_INVALID when a record is

@@ -83,7 +83,7 @@ static void testStatus(BindRoundEventType type, uint8_t status)
     BindRound_Handle(&s_bind, &event, &s_action);
 }
 
-static void testTable(const ZdpCodecBindTable *table)
+static void testTable(const ZdpCodecMgmtBindRsp *table)
 {
     BindRoundEvent event;
 
@@ -128,7 +128,7 @@ static void testConfig(int isValid)
     BindRound_Handle(&s_bind, &event, &s_action);
 }
 
-static void testRecord(ZdpCodecBindRecord *record, uint64_t dst, uint16_t cluster, uint8_t dstEndpoint)
+static void testRecord(ZdpCodecBindingRecord *record, uint64_t dst, uint16_t cluster, uint8_t dstEndpoint)
 {
     Dc_memset(record, 0, sizeof(*record));
     record->srcIeee = TEST_IEEE;
@@ -196,7 +196,7 @@ static void testMerge(void)
 /* Two bindings, On/Off bound already, metering not; a stray to the coordinator's endpoint 2. */
 static void testRound(void)
 {
-    ZdpCodecBindTable table;
+    ZdpCodecMgmtBindRsp table;
     uint32_t atMs = 0;
 
     testReport(0, 0x0000, 0x10, 0);
@@ -327,7 +327,7 @@ static void testChunks(void)
 
 static void testFailures(void)
 {
-    ZdpCodecBindTable table;
+    ZdpCodecMgmtBindRsp table;
     uint32_t atMs = 0;
     uint32_t step;
 
@@ -336,7 +336,7 @@ static void testFailures(void)
     testDdf(1);
     testStart(1);
     step = s_bind.step;
-    testEvent(BIND_ROUND_EV_NOT_SENT, step);
+    testEvent(BIND_ROUND_EV_NOT_CONFIRMED, step);
     CHECK(s_action.notes.isRoundFailed && s_bind.state == BIND_ROUND_READY &&
           s_action.deadlineMs == s_nowMs + BIND_ROUND_TICK_MS, "a request not delivered fails the round: again in 5 s");
     testEvent(BIND_ROUND_EV_CONFIRMED, step);
@@ -406,7 +406,7 @@ static void testBackoff(void)
     /* switched off: each request confirmed not sent, the round failed */
     for (i = 1; i <= 14; i++)
     {
-        testEvent(BIND_ROUND_EV_NOT_SENT, s_bind.step);
+        testEvent(BIND_ROUND_EV_NOT_CONFIRMED, s_bind.step);
 
         if (!BindRound_Deadline(&s_bind, &atMs) || atMs != s_nowMs + BindRound_RetryMs(i))
             break;
@@ -416,7 +416,7 @@ static void testBackoff(void)
     }
 
     CHECK(i == 15 && s_bind.failures == 14, "fourteen rounds failed, each waited for longer");
-    testEvent(BIND_ROUND_EV_NOT_SENT, s_bind.step);
+    testEvent(BIND_ROUND_EV_NOT_CONFIRMED, s_bind.step);
     CHECK(s_action.deadlineMs == s_nowMs + BIND_ROUND_CHECK_MS, "now an hour apart");
     s_nowMs += BIND_ROUND_TICK_MS;
     testEvent(BIND_ROUND_EV_AWAKE, s_bind.step);
@@ -425,13 +425,13 @@ static void testBackoff(void)
     /* it announces itself again: the round starts at once, and a failure waits the tick */
     BindRound_Start(&s_bind, TEST_COORDINATOR, s_nowMs, 1);
     testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
-    testEvent(BIND_ROUND_EV_NOT_SENT, s_bind.step);
+    testEvent(BIND_ROUND_EV_NOT_CONFIRMED, s_bind.step);
     CHECK(s_bind.failures == 1 && s_action.deadlineMs == s_nowMs + BIND_ROUND_TICK_MS, "started over: 5 s");
 
     /* a round done starts over too */
     s_nowMs += BIND_ROUND_TICK_MS;
     testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
-    testEvent(BIND_ROUND_EV_NOT_SENT, s_bind.step);
+    testEvent(BIND_ROUND_EV_NOT_CONFIRMED, s_bind.step);
     s_nowMs += 2 * BIND_ROUND_TICK_MS;
     testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
     testStatus(BIND_ROUND_EV_BOUND, ZDP_STATUS_SUCCESS);
@@ -452,7 +452,7 @@ static void testSleeper(void)
     CHECK(s_action.request == BIND_ROUND_REQ_BIND, "a sleeper's first round runs at once: it was just heard");
     testEvent(BIND_ROUND_EV_CONFIRMED, s_bind.step);
     CHECK(s_action.deadlineMs == s_nowMs + BIND_ROUND_ANSWER_RX_OFF_MS, "its answers are waited for 8 s");
-    testEvent(BIND_ROUND_EV_NOT_SENT, s_bind.step);
+    testEvent(BIND_ROUND_EV_NOT_CONFIRMED, s_bind.step);
     s_nowMs += BIND_ROUND_TICK_MS;
     testEvent(BIND_ROUND_EV_DEADLINE, s_bind.step);
     CHECK(s_action.type == BIND_ROUND_ACT_NONE && s_bind.isWaitingOnAwake && !BindRound_Deadline(&s_bind, &atMs),
@@ -485,7 +485,7 @@ static void testSleeper(void)
 
 static void testUnbindRefused(void)
 {
-    ZdpCodecBindTable table;
+    ZdpCodecMgmtBindRsp table;
     uint32_t i;
 
     testReport(0, 0x0000, 0x10, 0);
@@ -520,7 +520,7 @@ static void testUnbindRefused(void)
           "one that says it removed it but keeps it is unbound 16 times, then left until the next hour");
 }
 
-static void testGroupRecord(ZdpCodecBindRecord *record, uint16_t cluster, uint16_t group)
+static void testGroupRecord(ZdpCodecBindingRecord *record, uint16_t cluster, uint16_t group)
 {
     testRecord(record, 0, cluster, 0);
     record->dstMode = ZDP_ADDR_MODE_GROUP;
@@ -532,7 +532,7 @@ static void testGroupRecord(ZdpCodecBindRecord *record, uint16_t cluster, uint16
 static void testGroupcast(void)
 {
     static const uint16_t s_groups[1] = { 20000 };
-    ZdpCodecBindTable table;
+    ZdpCodecMgmtBindRsp table;
 
     testReport(0, 0x0021, 0x20, 0);
     testBinding(0, 0x0006, 0x01, 0, 0);
@@ -590,7 +590,7 @@ static void testGroupcast(void)
 /* deCONZ v2's binding to a device its core does not know: a stray only as the model marks it. */
 static void testUnknownDevice(void)
 {
-    ZdpCodecBindTable table;
+    ZdpCodecMgmtBindRsp table;
     BindRoundEvent event;
 
     testReport(0, 0x0000, 0x10, 0);
@@ -652,7 +652,7 @@ static void testBusyCountedOnce(void)
 /* What devices answer that deCONZ v2's handlers take too. */
 static void testDeviceAnswers(void)
 {
-    ZdpCodecBindTable table;
+    ZdpCodecMgmtBindRsp table;
     BindRoundEvent event;
 
     testReport(0, 0x0000, 0x10, 0);

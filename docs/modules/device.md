@@ -20,7 +20,7 @@ The core actor turns the layer, and everything the layer wants sent leaves throu
 
 **item_read** reads the items whose values are stale, so the REST API shows current values. A sleeping device is read when it wakes up.
 
-**device_request** carries out a REST command. It checks the whole request before it sends anything, so a request is either taken whole or refused with a reason.
+**device_change** carries out a REST command. It checks the whole request before it sends anything, so a request is either taken whole or refused with a reason.
 
 **state_change** sees a request through. It sends the frames and watches the items until the device shows the new values. If they don't arrive, it reads them back or sends again.
 

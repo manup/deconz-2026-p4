@@ -835,7 +835,7 @@ static DcStr restState(const StateChange *change)
 }
 
 /* Each target's item, the value it is to have and whether the device was heard at it. */
-static void restTargets(const Model *model, const DeviceRequest *request, JsonWrite *out)
+static void restTargets(const Model *model, const DeviceChange *request, JsonWrite *out)
 {
     const StateChangeTarget *target;
     uint32_t t;
@@ -844,7 +844,7 @@ static void restTargets(const Model *model, const DeviceRequest *request, JsonWr
 
     for (t = 0; t < request->count; t++)
     {
-        target = &request->change.targets[t];
+        target = &request->stateChange.targets[t];
         JsonWrite_ObjectBegin(out);
         JsonWrite_Key(out, DC_STR("item"));
         JsonWrite_String(out, DcAtoms_Text(model->atoms, request->targets[t].def->name));
@@ -865,13 +865,13 @@ static void restTargets(const Model *model, const DeviceRequest *request, JsonWr
     JsonWrite_ArrayEnd(out);
 }
 
-void RestDevices_Request(const Model *model, const DeviceRequest *request, JsonWrite *out)
+void RestDevices_Request(const Model *model, const DeviceChange *request, JsonWrite *out)
 {
     JsonWrite_ObjectBegin(out);
     JsonWrite_Key(out, DC_STR("id"));
     JsonWrite_UInt(out, request->id);
     JsonWrite_Key(out, DC_STR("state"));
-    JsonWrite_String(out, restState(&request->change));
+    JsonWrite_String(out, restState(&request->stateChange));
     JsonWrite_Key(out, DC_STR("targets"));
     restTargets(model, request, out);
     JsonWrite_ObjectEnd(out);
@@ -880,7 +880,7 @@ void RestDevices_Request(const Model *model, const DeviceRequest *request, JsonW
 /* a change's result by its StateChangeResult */
 static const char *const s_results[] = {"open", "finished", "failed", "refused", "cancelled", "replaced", "gone"};
 
-void RestDevices_Handled(const Model *model, const ModelDevice *device, const DeviceRequest *request, JsonWrite *out)
+void RestDevices_Handled(const Model *model, const ModelDevice *device, const DeviceChange *request, JsonWrite *out)
 {
     const ModelResource *resource;
     char uniqueId[MODEL_UID_MAX];
@@ -895,8 +895,8 @@ void RestDevices_Handled(const Model *model, const ModelDevice *device, const De
     JsonWrite_String(out, DC_STR("requests"));
     JsonWrite_Key(out, DC_STR("result"));
 
-    if ((uint32_t)request->change.result < sizeof(s_results) / sizeof(s_results[0]))
-        JsonWrite_String(out, DcStr_Bounded(s_results[request->change.result], 16));
+    if ((uint32_t)request->stateChange.result < sizeof(s_results) / sizeof(s_results[0]))
+        JsonWrite_String(out, DcStr_Bounded(s_results[request->stateChange.result], 16));
     else
         JsonWrite_String(out, DC_STR("unknown"));
 
@@ -1008,7 +1008,7 @@ DcStatus RestDevices_ParseCommands(DcStr body, RestDevicesCommands *out, uint32_
 
     count = JsonParse_Count(&json, 0);
 
-    if (count > DEVICE_REQUEST_COMMAND_MAX)
+    if (count > DEVICE_CHANGE_COMMAND_MAX)
         return DC_ERR_NO_SPACE;
 
     for (i = 0; i < count; i++)
@@ -1045,7 +1045,7 @@ DcStatus RestDevices_ParseCommands(DcStr body, RestDevicesCommands *out, uint32_
             if (restHasNul(JsonParse_Raw(&json, name)))
                 return DC_ERR_INVALID;
 
-            if (out->paramCount == DEVICE_REQUEST_COMMAND_MAX * DDF_COMMAND_PARAM_MAX ||
+            if (out->paramCount == DEVICE_CHANGE_COMMAND_MAX * DDF_COMMAND_PARAM_MAX ||
                 !JsonParse_String(&json, name, out->text + out->textUsed, REST_COMMANDS_TEXT_MAX - out->textUsed))
                 return DC_ERR_NO_SPACE;
 

@@ -127,7 +127,7 @@ typedef struct ZigbeeConfig
     ZigbeeEntropy entropy;
     void *entropyContext;
     uint32_t endpointCount;
-    ZigbeeEndpoint endpoints[ZIGBEE_ENDPOINT_MAX];
+    ZigbeeSimpleDesc endpoints[ZIGBEE_ENDPOINT_MAX];
 } ZigbeeConfig;
 
 typedef struct ZigbeeStats

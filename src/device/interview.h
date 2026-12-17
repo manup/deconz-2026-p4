@@ -44,7 +44,7 @@ typedef enum InterviewEventType
 {
     INTERVIEW_EV_START = 1,         /* the device announced itself or was heard, or a kept one is asked again */
     INTERVIEW_EV_CONFIRMED = 2,     /* the step's request was delivered */
-    INTERVIEW_EV_NOT_SENT = 3,      /* it was not: failed, refused, expired */
+    INTERVIEW_EV_NOT_CONFIRMED = 3,      /* it was not: failed, refused, expired */
     INTERVIEW_EV_BUSY = 4,          /* the network was full: try again later */
     INTERVIEW_EV_ANSWER = 5,
     INTERVIEW_EV_DEADLINE = 6

@@ -102,9 +102,9 @@ static BindRoundEventType fuzzAwaited(const BindRound *bind, BindRoundEventType 
     }
 }
 
-static void fuzzTable(FuzzInput *in, ZdpCodecBindTable *table)
+static void fuzzTable(FuzzInput *in, ZdpCodecMgmtBindRsp *table)
 {
-    ZdpCodecBindRecord *record;
+    ZdpCodecBindingRecord *record;
     uint8_t byte;
     uint32_t i;
 
@@ -263,7 +263,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     static BindRound bind;
     static BindRound before;
     ZclCodecReporting records[ZCL_CODEC_REPORTING_MAX];
-    ZdpCodecBindTable table;
+    ZdpCodecMgmtBindRsp table;
     BindRoundEvent event;
     BindRoundAction action;
     FuzzInput in;

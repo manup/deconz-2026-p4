@@ -27,7 +27,7 @@
 typedef struct ModelNeighbor
 {
     uint16_t owner;
-    uint8_t deviceType;                         /* ZdpCodecLqiRecord's */
+    uint8_t deviceType;                         /* ZdpCodecNeighborRecord's */
     uint8_t rxOnWhenIdle;
     uint8_t relationship;
     uint8_t depth;
@@ -47,7 +47,7 @@ typedef struct ModelNeighbors
 void ModelNeighbors_Init(ModelNeighbors *neighbors);
 
 /* owner's table replaced by count records, read at wallMs; those beyond the room counted. */
-void ModelNeighbors_Replace(ModelNeighbors *neighbors, uint16_t owner, const ZdpCodecLqiRecord *records,
+void ModelNeighbors_Replace(ModelNeighbors *neighbors, uint16_t owner, const ZdpCodecNeighborRecord *records,
                             uint32_t count, uint64_t wallMs);
 
 /* owner's table gone, as when its device leaves. */

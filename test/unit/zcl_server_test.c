@@ -190,7 +190,7 @@ static void testInit(void)
 }
 
 /* A frame from address of cluster to the coordinator's endpoint; 1 when something was sent back, the last in *out. */
-static int testFrame(uint16_t address, uint16_t cluster, const uint8_t *asdu, uint32_t length, ZclCodecTaken taken,
+static int testFrame(uint16_t address, uint16_t cluster, const uint8_t *asdu, uint32_t length, ZclCodecHandling handling,
                      const ZigbeeApsDataRequest **out)
 {
     ZigbeeApsDataIndication indication;
@@ -206,7 +206,7 @@ static int testFrame(uint16_t address, uint16_t cluster, const uint8_t *asdu, ui
     indication.clusterId = cluster;
     Dc_memcpy(indication.asdu, asdu, length);
     indication.asduLength = (uint16_t)length;
-    ZclServer_OnIndication(&s_server, &indication, taken, 1000);
+    ZclServer_OnIndication(&s_server, &indication, handling, 1000);
     *out = 0;
 
     if (s_sentCount > 0)
@@ -226,7 +226,7 @@ static void testEndpoint(void)
 {
     static const uint16_t servers[] = { 0x0000, 0x0006, 0x000a, 0x0019, 0x0501 };
     static const uint16_t clients[] = { 0x0001, 0x0020, 0x0500, 0x0502 };
-    ZigbeeEndpoint endpoint;
+    ZigbeeSimpleDesc endpoint;
 
     ZclServer_Endpoint(&endpoint);
     CHECK(endpoint.endpoint == 0x01 && endpoint.profileId == 0x0104 && endpoint.deviceId == 0x0005 &&
@@ -252,10 +252,10 @@ static void testQuirkReply(void)
     testQuirks();
     testFrameQuirk();
     s_wallS = 1767225600 + 10 * 86400;      /* January 2026: CET, an hour ahead */
-    CHECK(testFrame(TEST_ADDRESS, 0xef00, request, sizeof(request), ZCL_CODEC_TAKEN, &sent) && s_sentCount == 1 &&
+    CHECK(testFrame(TEST_ADDRESS, 0xef00, request, sizeof(request), ZCL_CODEC_PROCESSED, &sent) && s_sentCount == 1 &&
               testSentIs(sent, 0xef00, answer, sizeof(answer)) && sent->dstEndpoint == 0x01,
           "the reply script's payload, the quirk's command and frame control, the zone's offset given, nothing else");
-    CHECK(!testFrame(TEST_ADDRESS, 0xef00, other, sizeof(other), ZCL_CODEC_TAKEN, &sent) && s_sentCount == 1,
+    CHECK(!testFrame(TEST_ADDRESS, 0xef00, other, sizeof(other), ZCL_CODEC_PROCESSED, &sent) && s_sentCount == 1,
           "another command of the cluster, taken: nothing");
     s_wallS = TEST_JULY;
 }
@@ -278,15 +278,15 @@ static void testOta(void)
     const ZigbeeApsDataRequest *sent;
 
     testInit();
-    CHECK(testFrame(TEST_ADDRESS, 0x0019, query, sizeof(query), ZCL_CODEC_NOT_TAKEN, &sent) && s_sentCount == 1 &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0019, query, sizeof(query), ZCL_CODEC_NOT_PROCESSED, &sent) && s_sentCount == 1 &&
               testSentIs(sent, 0x0019, noImage, sizeof(noImage)) && s_model.stats.otaQueries == 1,
           "a Query Next Image Request: no image available, its sequence number, and no Default Response beside it");
-    CHECK(testFrame(TEST_ADDRESS, 0x0019, queryWithHardware, sizeof(queryWithHardware), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0019, queryWithHardware, sizeof(queryWithHardware), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               testSentIs(sent, 0x0019, noImageAgain, sizeof(noImageAgain)),
           "with a hardware version, the same");
     device = Model_ByAddress(&s_model, TEST_ADDRESS);
     testQuirks();
-    CHECK(testFrame(TEST_ADDRESS, 0x0019, queryAbort, sizeof(queryAbort), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0019, queryAbort, sizeof(queryAbort), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               testSentIs(sent, 0x0019, noImageQuirk, sizeof(noImageQuirk)),
           "a device another quirk is of, or none: no image available");
 
@@ -297,14 +297,14 @@ static void testOta(void)
         device->nodeDesc[4] = 0x11;
     }
 
-    CHECK(testFrame(TEST_ADDRESS, 0x0019, queryBuschJaeger, sizeof(queryBuschJaeger), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0019, queryBuschJaeger, sizeof(queryBuschJaeger), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               testSentIs(sent, 0x0019, abort, sizeof(abort)),
           "one whose quirk, by its node descriptor's manufacturer code, names ABORT: abort");
 
     if (device)
         device->hasNodeDesc = 0;
 
-    CHECK(testFrame(TEST_ADDRESS, 0x0019, queryShort, sizeof(queryShort), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0019, queryShort, sizeof(queryShort), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               testSentIs(sent, 0x0019, malformed, sizeof(malformed)) && s_model.stats.defaultMalformed == 1,
           "one cut short: MALFORMED_COMMAND");
 }
@@ -319,18 +319,18 @@ static void testDefaults(void)
     const ZigbeeApsDataRequest *sent;
 
     testInit();
-    CHECK(testFrame(TEST_ADDRESS, 0x0006, report, sizeof(report), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0006, report, sizeof(report), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               testSentIs(sent, 0x0006, success, sizeof(success)) && s_model.stats.defaultSuccess == 1 && s_events == 1,
           "a report asking for one: SUCCESS, told");
-    CHECK(testFrame(TEST_ADDRESS, 0x0006, report, sizeof(report), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0006, report, sizeof(report), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               s_model.stats.defaultSuccess == 2 && s_events == 1,
           "again: counted, not told again");
-    CHECK(testFrame(TEST_ADDRESS, 0x0006, strange, sizeof(strange), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0006, strange, sizeof(strange), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               testSentIs(sent, 0x0006, unsupported, sizeof(unsupported)) && s_events == 2,
           "a command nothing took: UNSUP_COMMAND, its first told");
-    CHECK(!testFrame(TEST_ADDRESS, 0x0006, strange, sizeof(strange), ZCL_CODEC_ANSWERED, &sent),
+    CHECK(!testFrame(TEST_ADDRESS, 0x0006, strange, sizeof(strange), ZCL_CODEC_RESPONDED, &sent),
           "one answered otherwise: none");
-    CHECK(!testFrame(0x1234, 0x0006, strange, sizeof(strange), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(!testFrame(0x1234, 0x0006, strange, sizeof(strange), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               s_model.stats.defaultNotSent == 1,
           "to a sender the model does not know: none, counted");
 }
@@ -362,11 +362,11 @@ static void testBasic(void)
 
     testInit();
     ZclServer_SetIdentity(&s_server, DC_STR("ConBee II"), DC_STR("0.1.0"));
-    CHECK(testFrame(TEST_ADDRESS, 0x0000, read, sizeof(read), ZCL_CODEC_NOT_TAKEN, &sent) && s_sentCount == 1 &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0000, read, sizeof(read), ZCL_CODEC_NOT_PROCESSED, &sent) && s_sentCount == 1 &&
               testSentIs(sent, 0x0000, answer, sizeof(answer)),
           "a Read Attributes of Basic: ZCL version 2, the manufacturer, the radio's name, DC, the program's version, "
           "an attribute it has not unsupported; its sequence number, server to client, no Default Response beside it");
-    CHECK(testFrame(TEST_ADDRESS, 0x0000, readVersion, sizeof(readVersion), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0000, readVersion, sizeof(readVersion), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               sent->asduLength == 8 && sent->asdu[7] == 0x00,
           "the application version: 0");
     device = Model_ByAddress(&s_model, TEST_ADDRESS);
@@ -378,7 +378,7 @@ static void testBasic(void)
         device->model = Model_Name(&s_model, DC_STR("TRADFRI remote control"));
     }
 
-    CHECK(testFrame(TEST_ADDRESS, 0x0000, readVersion, sizeof(readVersion), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0000, readVersion, sizeof(readVersion), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               testSentIs(sent, 0x0000, version17, sizeof(version17)),
           "the application version a device's quirk answers, by its manufacturer and model: 17");
 
@@ -388,17 +388,17 @@ static void testBasic(void)
         device->model = Model_Name(&s_model, DC_STR("Contactor"));
     }
 
-    CHECK(testFrame(TEST_ADDRESS, 0x0000, legrand, sizeof(legrand), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0000, legrand, sizeof(legrand), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               testSentIs(sent, 0x0000, legrandAnswer, sizeof(legrandAnswer)),
           "a manufacturer's attribute its quirk answers, to the read of its code: 0x000000D5, the code in the answer");
-    CHECK(testFrame(TEST_ADDRESS, 0x0000, notLegrand, sizeof(notLegrand), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0000, notLegrand, sizeof(notLegrand), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               testSentIs(sent, 0x0000, unsupported, sizeof(unsupported)),
           "the same attribute read without the manufacturer's code: unsupported");
-    CHECK(testFrame(TEST_ADDRESS, 0x0000, fromServer, sizeof(fromServer), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0000, fromServer, sizeof(fromServer), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               sent->asdu[2] == 0x0b && sent->asdu[4] == 0x81,
           "a Read Attributes server to client, of a Basic client the coordinator does not have attributes of: "
           "UNSUP_COMMAND");
-    CHECK(testFrame(TEST_ADDRESS, 0x0000, odd, sizeof(odd), ZCL_CODEC_NOT_TAKEN, &sent) && sent->asdu[2] == 0x0b &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0000, odd, sizeof(odd), ZCL_CODEC_NOT_PROCESSED, &sent) && sent->asdu[2] == 0x0b &&
               sent->asdu[4] == 0x80,
           "one of an odd length: MALFORMED_COMMAND");
 }
@@ -412,10 +412,10 @@ static void testServerWithoutAttributes(void)
     const ZigbeeApsDataRequest *sent;
 
     testInit();
-    CHECK(testFrame(TEST_ADDRESS, 0x0006, readOnOff, sizeof(readOnOff), ZCL_CODEC_NOT_TAKEN, &sent) && s_sentCount == 1 &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0006, readOnOff, sizeof(readOnOff), ZCL_CODEC_NOT_PROCESSED, &sent) && s_sentCount == 1 &&
               testSentIs(sent, 0x0006, unsupported, sizeof(unsupported)),
           "a read of the coordinator's On/Off: its Read Attributes Response, each attribute unsupported");
-    CHECK(testFrame(TEST_ADDRESS, 0x0201, readThermostat, sizeof(readThermostat), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0201, readThermostat, sizeof(readThermostat), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               sent->asdu[2] == 0x0b && sent->asdu[4] == 0xc3,
           "of a cluster it does not serve: UNSUPPORTED_CLUSTER");
 }
@@ -477,7 +477,7 @@ static void testTime(void)
     answer[30] = (uint8_t)(local >> 16);
     answer[31] = (uint8_t)(local >> 24);
     testInit();
-    CHECK(testFrame(TEST_ADDRESS, 0x000a, read, sizeof(read), ZCL_CODEC_NOT_TAKEN, &sent) && s_sentCount == 1 &&
+    CHECK(testFrame(TEST_ADDRESS, 0x000a, read, sizeof(read), ZCL_CODEC_NOT_PROCESSED, &sent) && s_sentCount == 1 &&
               testSentIs(sent, 0x000a, answer, sizeof(answer)),
           "a Read Attributes of Time: the time UTC, master, the zone, local time, an attribute it has not "
           "unsupported; no Default Response beside it");
@@ -494,7 +494,7 @@ static void testTime(void)
     answer[29] = (uint8_t)(local >> 8);
     answer[30] = (uint8_t)(local >> 16);
     answer[31] = (uint8_t)(local >> 24);
-    CHECK(testFrame(TEST_ADDRESS, 0x000a, read, sizeof(read), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x000a, read, sizeof(read), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               testSentIs(sent, 0x000a, answer, sizeof(answer)) && s_server.timeDay == (TEST_JULY / 86400),
           "an hour on, from the day's zone: the time and local time an hour on");
     s_wallS = TEST_JULY;
@@ -518,7 +518,7 @@ static void testAce(void)
     ModelDevice *device;
 
     testInit();
-    CHECK(testFrame(TEST_ADDRESS, 0x0501, panel, sizeof(panel), ZCL_CODEC_NOT_TAKEN, &sent) && sent->asdu[2] == 0x0b &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0501, panel, sizeof(panel), ZCL_CODEC_NOT_PROCESSED, &sent) && sent->asdu[2] == 0x0b &&
               sent->asdu[4] == 0x81,
           "from a device that is no keypad: not answered, UNSUP_COMMAND, where deCONZ v2 drops it");
     device = Model_ByAddress(&s_model, TEST_ADDRESS);
@@ -531,23 +531,23 @@ static void testAce(void)
         device->resourceCount = 1;
     }
 
-    CHECK(testFrame(TEST_ADDRESS, 0x0501, arm, sizeof(arm), ZCL_CODEC_NOT_TAKEN, &sent) && s_sentCount == 2 &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0501, arm, sizeof(arm), ZCL_CODEC_NOT_PROCESSED, &sent) && s_sentCount == 2 &&
               testSentIs(sent, 0x0501, notReady, sizeof(notReady)),
           "a keypad's Arm: not ready, as without an alarm system; server to client, its sequence number");
-    CHECK(testFrame(TEST_ADDRESS, 0x0501, armLong, sizeof(armLong), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0501, armLong, sizeof(armLong), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               testSentIs(sent, 0x0501, invalidCode, sizeof(invalidCode)),
           "a code longer than the frame: invalid code");
-    CHECK(testFrame(TEST_ADDRESS, 0x0501, armMode, sizeof(armMode), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0501, armMode, sizeof(armMode), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               sent->asdu[2] == 0x0b && sent->asdu[4] == 0x80,
           "an arm mode that is none: MALFORMED_COMMAND, where deCONZ v2 answers nothing");
-    CHECK(testFrame(TEST_ADDRESS, 0x0501, panel, sizeof(panel), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0501, panel, sizeof(panel), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               testSentIs(sent, 0x0501, panelStatus, sizeof(panelStatus)),
           "Get Panel Status: not ready, no seconds, the default sound, no alarm; its default response disabled, "
           "where deCONZ v2's asks for one");
-    CHECK(testFrame(TEST_ADDRESS, 0x0501, panic, sizeof(panic), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0501, panic, sizeof(panic), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               testSentIs(sent, 0x0501, panicSuccess, sizeof(panicSuccess)),
-          "Panic, asking for one: taken, SUCCESS");
-    CHECK(testFrame(TEST_ADDRESS, 0x0501, bypass, sizeof(bypass), ZCL_CODEC_NOT_TAKEN, &sent) &&
+          "Panic, asking for one: handling, SUCCESS");
+    CHECK(testFrame(TEST_ADDRESS, 0x0501, bypass, sizeof(bypass), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               testSentIs(sent, 0x0501, bypassUnsupported, sizeof(bypassUnsupported)),
           "Bypass, though it asks for none: UNSUP_COMMAND, as deCONZ v2 handles it not");
 }
@@ -620,17 +620,17 @@ static void testAceSystem(void)
         device->resourceCount = 1;
     }
 
-    CHECK(testFrame(TEST_ADDRESS, 0x0501, arm, sizeof(arm), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0501, arm, sizeof(arm), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               testSentIs(sent, 0x0501, armed, sizeof(armed)) && s_aceMode == 3 && Dc_streq(s_aceCode, "1234"),
           "an Arm away of its code: the system's answer, all zones armed");
-    CHECK(testFrame(TEST_ADDRESS, 0x0501, wrong, sizeof(wrong), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0501, wrong, sizeof(wrong), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               testSentIs(sent, 0x0501, invalidCode, sizeof(invalidCode)),
           "a disarm of another code: invalid code");
-    CHECK(testFrame(TEST_ADDRESS, 0x0501, panel, sizeof(panel), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0501, panel, sizeof(panel), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               testSentIs(sent, 0x0501, inAlarm, sizeof(inAlarm)),
           "Get Panel Status in alarm: in alarm, the default sound, an emergency");
     s_sentCount = 0;
-    CHECK(!testFrame(TEST_ADDRESS, 0x0501, fire, sizeof(fire), ZCL_CODEC_NOT_TAKEN, &sent) && s_aceAlarm == 0x03,
+    CHECK(!testFrame(TEST_ADDRESS, 0x0501, fire, sizeof(fire), ZCL_CODEC_NOT_PROCESSED, &sent) && s_aceAlarm == 0x03,
           "Fire: told the system, taken unanswered");
 }
 
@@ -668,7 +668,7 @@ static void testZoneAnswer(uint8_t sequence, uint8_t zoneState, uint64_t cie)
     for (i = 0; i < 8; i++)
         read[12 + i] = (uint8_t)(cie >> (8 * i));
 
-    (void)testFrame(TEST_ADDRESS, 0x0500, read, sizeof(read), ZCL_CODEC_NOT_TAKEN, &sent);
+    (void)testFrame(TEST_ADDRESS, 0x0500, read, sizeof(read), ZCL_CODEC_NOT_PROCESSED, &sent);
 }
 
 static int testIsZoneRead(const ZigbeeApsDataRequest *sent)
@@ -703,7 +703,7 @@ static void testZone(void)
     testInit();
     device = testZoneDevice();
     zone = &s_server.zones[0];
-    CHECK(testFrame(TEST_ADDRESS, 0x0500, enrollRequest, sizeof(enrollRequest), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0500, enrollRequest, sizeof(enrollRequest), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               s_sentCount == 2 && testIsEnrollResponse(&s_sent[0], 0x30) && testIsZoneRead(&s_sent[1]),
           "an Enroll Request: the Enroll Response at once, its sequence number, success, zone 100, no Default "
           "Response beside it; and the enrolment begun, the zone's attributes read");
@@ -717,7 +717,7 @@ static void testZone(void)
               sent->asdu[3] == 0x10 && sent->asdu[4] == 0x00 && sent->asdu[5] == 0xf0 && sent->asdu[6] == 0x2e &&
               sent->asdu[13] == 0x00,
           "no address, not enrolled: the coordinator's IEEE address written to the CIE address");
-    (void)testFrame(TEST_ADDRESS, 0x0500, writeAnswer, sizeof(writeAnswer), ZCL_CODEC_NOT_TAKEN, &sent);
+    (void)testFrame(TEST_ADDRESS, 0x0500, writeAnswer, sizeof(writeAnswer), ZCL_CODEC_NOT_PROCESSED, &sent);
     CHECK(zone->state == ZCL_SERVER_ZONE_WAIT_READ && testIsZoneRead(&s_sent[s_sentCount - 1]),
           "its Write Attributes Response: read again");
     testZoneAnswer(s_sent[s_sentCount - 1].asdu[1], 0, TEST_COORDINATOR);
@@ -741,10 +741,10 @@ static void testZone(void)
     ZclServer_Enroll(&s_server, device, 60000);
     CHECK(s_sentCount == before, "and nothing more asked");
 
-    CHECK(testFrame(TEST_ADDRESS, 0x0500, statusChange, sizeof(statusChange), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0500, statusChange, sizeof(statusChange), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               testSentIs(sent, 0x0500, success, sizeof(success)),
           "a Status Change Notification asking for one, no item taking it: taken by the CIE, SUCCESS");
-    CHECK(testFrame(TEST_ADDRESS, 0x0500, toServer, sizeof(toServer), ZCL_CODEC_NOT_TAKEN, &sent) &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0500, toServer, sizeof(toServer), ZCL_CODEC_NOT_PROCESSED, &sent) &&
               sent->asdu[2] == 0x0b && sent->asdu[4] == 0xc3,
           "a frame client to server: to an IAS Zone server the coordinator is not, UNSUPPORTED_CLUSTER");
 
@@ -779,7 +779,7 @@ static void testPollControl(void)
     const ZigbeeApsDataRequest *sent;
 
     testInit();
-    CHECK(testFrame(TEST_ADDRESS, 0x0020, checkIn, sizeof(checkIn), ZCL_CODEC_NOT_TAKEN, &sent) && s_sentCount == 1 &&
+    CHECK(testFrame(TEST_ADDRESS, 0x0020, checkIn, sizeof(checkIn), ZCL_CODEC_NOT_PROCESSED, &sent) && s_sentCount == 1 &&
               testSentIs(sent, 0x0020, noFastPoll, sizeof(noFastPoll)),
           "a Check-in: its Check-in Response, client to server, no fast poll, no Default Response beside it");
 }

@@ -53,14 +53,14 @@ static void testNodeDescAndEndpoints(void)
 
     CHECK(ZdpCodec_ParseHeader(node, sizeof(node), &header) == DC_OK && header.sequence == 0x31 &&
           header.status == ZDP_STATUS_SUCCESS && header.networkAddress == 0x6409, "a response's header is read");
-    CHECK(ZdpCodec_ParseNodeDesc(node, sizeof(node), desc) == DC_OK && ZdpCodec_ManufacturerCode(desc) == 0x1189,
+    CHECK(ZdpCodec_ParseNodeDescRsp(node, sizeof(node), desc) == DC_OK && ZdpCodec_ManufacturerCode(desc) == 0x1189,
           "a node descriptor names its manufacturer code");
     CHECK(ZdpCodec_LogicalType(desc) == ZDP_LOGICAL_TYPE_ROUTER && ZdpCodec_MacCapability(desc) == 0x8e,
           "and its logical type and MAC capability flags");
-    CHECK(ZdpCodec_ParseNodeDesc(node, sizeof(node) - 1, desc) == DC_ERR_INVALID, "a cut one is refused");
-    CHECK(ZdpCodec_ParseActiveEp(active, sizeof(active), endpoints, &count) == DC_OK && count == 2 &&
+    CHECK(ZdpCodec_ParseNodeDescRsp(node, sizeof(node) - 1, desc) == DC_ERR_INVALID, "a cut one is refused");
+    CHECK(ZdpCodec_ParseActiveEpRsp(active, sizeof(active), endpoints, &count) == DC_OK && count == 2 &&
           endpoints[0] == 0x01 && endpoints[1] == 0xf2, "the active endpoints are read in order");
-    CHECK(ZdpCodec_ParseActiveEp(activeCut, sizeof(activeCut), endpoints, &count) == DC_ERR_INVALID,
+    CHECK(ZdpCodec_ParseActiveEpRsp(activeCut, sizeof(activeCut), endpoints, &count) == DC_ERR_INVALID,
           "a count beyond the octets is refused");
     CHECK(ZdpCodec_ParseHeader(failed, sizeof(failed), &header) == DC_OK && header.status == 0x84,
           "a failed response still has its header, with its status");
@@ -71,10 +71,10 @@ static void testSimpleDesc(void)
 {
     uint8_t octets[sizeof(s_plugSimple)];
     uint8_t many[5 + 8 + 2 * 40];
-    ZdpSimpleDesc desc;
+    ZdpCodecSimpleDesc desc;
     uint32_t i;
 
-    CHECK(ZdpCodec_ParseSimpleDesc(s_plugSimple, sizeof(s_plugSimple), &desc) == DC_OK,
+    CHECK(ZdpCodec_ParseSimpleDescRsp(s_plugSimple, sizeof(s_plugSimple), &desc) == DC_OK,
           "the bench plug's simple descriptor is read");
     CHECK(desc.endpoint == 0x01 && desc.profileId == 0x0104 && desc.deviceId == 0x010a && desc.deviceVersion == 1,
           "its endpoint, profile, device and version");
@@ -87,9 +87,9 @@ static void testSimpleDesc(void)
 
     Dc_memcpy(octets, s_plugSimple, sizeof(octets));
     octets[4] = 0x23;
-    CHECK(ZdpCodec_ParseSimpleDesc(octets, sizeof(octets), &desc) == DC_ERR_INVALID,
+    CHECK(ZdpCodec_ParseSimpleDescRsp(octets, sizeof(octets), &desc) == DC_ERR_INVALID,
           "a length that disagrees with its fields is refused");
-    CHECK(ZdpCodec_ParseSimpleDesc(s_plugSimple, sizeof(s_plugSimple) - 1, &desc) == DC_ERR_INVALID,
+    CHECK(ZdpCodec_ParseSimpleDescRsp(s_plugSimple, sizeof(s_plugSimple) - 1, &desc) == DC_ERR_INVALID,
           "and a descriptor cut short");
 
     Dc_memset(many, 0, sizeof(many));
@@ -101,7 +101,7 @@ static void testSimpleDesc(void)
         many[12 + 2 * i] = (uint8_t)i;
 
     many[12 + 80] = 0;
-    CHECK(ZdpCodec_ParseSimpleDesc(many, 5 + 7 + 80 + 1, &desc) == DC_ERR_NO_SPACE,
+    CHECK(ZdpCodec_ParseSimpleDescRsp(many, 5 + 7 + 80 + 1, &desc) == DC_ERR_NO_SPACE,
           "more clusters than the model keeps are refused, not cut");
 }
 
@@ -139,15 +139,15 @@ static void testBindResponses(void)
                                        0x34, 0x12 };
     static const uint8_t refused[] = { 0x43, 0x84 };
     static const uint8_t bound[] = { 0x44, 0x00 };
-    ZdpCodecBindTable out;
+    ZdpCodecMgmtBindRsp out;
     uint8_t sequence = 0;
     uint8_t status = 0xff;
 
-    CHECK(ZdpCodec_ParseStatus(bound, sizeof(bound), &sequence, &status) == DC_OK && sequence == 0x44 &&
+    CHECK(ZdpCodec_ParseBindRsp(bound, sizeof(bound), &sequence, &status) == DC_OK && sequence == 0x44 &&
           status == ZDP_STATUS_SUCCESS, "a Bind_rsp is its sequence and status");
-    CHECK(ZdpCodec_ParseStatus(bound, 1, &sequence, &status) == DC_ERR_INVALID, "and is no shorter");
+    CHECK(ZdpCodec_ParseBindRsp(bound, 1, &sequence, &status) == DC_ERR_INVALID, "and is no shorter");
 
-    CHECK(ZdpCodec_ParseBindTable(table, sizeof(table), &out) == DC_OK && out.sequence == 0x42 &&
+    CHECK(ZdpCodec_ParseMgmtBindRsp(table, sizeof(table), &out) == DC_OK && out.sequence == 0x42 &&
           out.entries == 3 && out.startIndex == 0 && out.count == 2 && out.recordCount == 2 && !out.isMalformed,
           "a Mgmt_Bind_rsp page: the table holds three, this page two from index 0");
     CHECK(out.records[0].srcIeee == 0xF0D1B8FFFE000001u && out.records[0].srcEndpoint == 0x01 &&
@@ -156,15 +156,15 @@ static void testBindResponses(void)
           "a unicast record: source, cluster, the destination's address and endpoint");
     CHECK(out.records[1].clusterId == 0x0008 && out.records[1].dstMode == ZDP_ADDR_MODE_GROUP &&
           out.records[1].dstGroup == 0x549a, "a group record: the group, and no endpoint");
-    CHECK(ZdpCodec_ParseBindTable(table, sizeof(table) - 1, &out) == DC_OK && out.recordCount == 1 && out.isMalformed,
+    CHECK(ZdpCodec_ParseMgmtBindRsp(table, sizeof(table) - 1, &out) == DC_OK && out.recordCount == 1 && out.isMalformed,
           "a record cut short ends the list, the whole ones before it kept");
-    CHECK(ZdpCodec_ParseBindTable(oddMode, sizeof(oddMode), &out) == DC_OK && out.recordCount == 0 && out.isMalformed,
+    CHECK(ZdpCodec_ParseMgmtBindRsp(oddMode, sizeof(oddMode), &out) == DC_OK && out.recordCount == 0 && out.isMalformed,
           "and so does one of a mode whose length is not known");
-    CHECK(ZdpCodec_ParseBindTable(refused, sizeof(refused), &out) == DC_OK && out.status == ZDP_STATUS_NOT_SUPPORTED &&
+    CHECK(ZdpCodec_ParseMgmtBindRsp(refused, sizeof(refused), &out) == DC_OK && out.status == ZDP_STATUS_NOT_SUPPORTED &&
           out.entries == 0 && out.recordCount == 0, "a refusal is its status alone");
-    CHECK(ZdpCodec_ParseBindTable(table, 4, &out) == DC_OK && out.entries == 0 && out.count == 0,
+    CHECK(ZdpCodec_ParseMgmtBindRsp(table, 4, &out) == DC_OK && out.entries == 0 && out.count == 0,
           "a success too short for its counts reads as an empty table, as deCONZ v2 reads it");
-    CHECK(ZdpCodec_ParseBindTable(table, 1, &out) == DC_ERR_INVALID, "one without a status is refused");
+    CHECK(ZdpCodec_ParseMgmtBindRsp(table, 1, &out) == DC_ERR_INVALID, "one without a status is refused");
 }
 
 /* Mgmt_Lqi (R23.1 2.4.3.3.2, 2.4.4.3.2): the request its StartIndex; a page of the
@@ -186,7 +186,7 @@ static void testLqi(void)
     uint8_t out[8];
     uint8_t leave[10];
     uint8_t permit[3];
-    ZdpCodecLqiTable table;
+    ZdpCodecMgmtLqiRsp table;
 
     CHECK(ZdpCodec_MgmtLqiReq(0x17, 3, out, sizeof(out)) == 2 && out[0] == 0x17 && out[1] == 3,
           "Mgmt_Lqi_req: its sequence number and StartIndex");
@@ -199,7 +199,7 @@ static void testLqi(void)
               ZdpCodec_MgmtPermitJoiningReq(0x19, 65, permit, sizeof(permit)) == 3 && permit[0] == 0x19 &&
               permit[1] == 65 && permit[2] == 0x01,
           "Mgmt_Permit_Joining_req: its sequence number, the seconds, TC_Significance 1; none where it does not fit");
-    CHECK(ZdpCodec_ParseLqiTable(page, sizeof(page), &table) == DC_OK && table.sequence == 0x17 && table.entries == 5 &&
+    CHECK(ZdpCodec_ParseMgmtLqiRsp(page, sizeof(page), &table) == DC_OK && table.sequence == 0x17 && table.entries == 5 &&
               table.startIndex == 3 && table.count == 2 && table.recordCount == 2 && !table.isMalformed,
           "a page: five in the table, two from the fourth");
     CHECK(table.records[0].ieee == 0x000B57FFFE265680u && table.records[0].networkAddress == 0xef51 &&
@@ -210,14 +210,14 @@ static void testLqi(void)
     CHECK(table.records[1].ieee == 0x00158D00010FFD66u && table.records[1].deviceType == 2 &&
               table.records[1].rxOnWhenIdle == 0 && table.records[1].relationship == 1 && table.records[1].lqi == 127,
           "an end device, its child");
-    CHECK(ZdpCodec_ParseLqiTable(page, sizeof(page) - 1, &table) == DC_OK && table.recordCount == 1 && table.isMalformed,
+    CHECK(ZdpCodec_ParseMgmtLqiRsp(page, sizeof(page) - 1, &table) == DC_OK && table.recordCount == 1 && table.isMalformed,
           "a record cut short ends the list, malformed");
-    CHECK(ZdpCodec_ParseLqiTable(tooMany, sizeof(tooMany), &table) == DC_OK && table.isMalformed && table.recordCount == 0,
+    CHECK(ZdpCodec_ParseMgmtLqiRsp(tooMany, sizeof(tooMany), &table) == DC_OK && table.isMalformed && table.recordCount == 0,
           "more records than a page holds: malformed");
-    CHECK(ZdpCodec_ParseLqiTable(refused, sizeof(refused), &table) == DC_OK && table.status == ZDP_STATUS_NOT_SUPPORTED &&
+    CHECK(ZdpCodec_ParseMgmtLqiRsp(refused, sizeof(refused), &table) == DC_OK && table.status == ZDP_STATUS_NOT_SUPPORTED &&
               table.count == 0,
           "a refusal: its status, no records");
-    CHECK(ZdpCodec_ParseLqiTable(page, 1, &table) == DC_ERR_INVALID, "one without a status is refused");
+    CHECK(ZdpCodec_ParseMgmtLqiRsp(page, 1, &table) == DC_ERR_INVALID, "one without a status is refused");
 }
 
 int main(void)

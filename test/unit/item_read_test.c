@@ -125,7 +125,7 @@ static void testVisit(void)
     s_nowMs++;
     testEvent(ITEM_READ_EV_DEADLINE, 2);
     CHECK(s_action.type == ITEM_READ_ACT_SEND && s_action.item == 8 && s_action.step == 3, "no answer: again");
-    testEvent(ITEM_READ_EV_NOT_SENT, 3);
+    testEvent(ITEM_READ_EV_NOT_CONFIRMED, 3);
     CHECK(s_action.type == ITEM_READ_ACT_SEND && s_action.item == 8 && !s_action.notes.isGivenUp,
           "a confirm failed: again, the third");
     testEvent(ITEM_READ_EV_CONFIRMED, 2);
@@ -197,18 +197,18 @@ static void testQuiet(void)
     ItemRead_Visit(&s_read, items, 3, s_nowMs, &s_action);
     CHECK(s_action.type == ITEM_READ_ACT_SEND && s_action.item == 1, "then a visit");
 
-    testEvent(ITEM_READ_EV_NOT_SENT, s_read.step);
-    testEvent(ITEM_READ_EV_NOT_SENT, s_read.step);
-    testEvent(ITEM_READ_EV_NOT_SENT, s_read.step);
+    testEvent(ITEM_READ_EV_NOT_CONFIRMED, s_read.step);
+    testEvent(ITEM_READ_EV_NOT_CONFIRMED, s_read.step);
+    testEvent(ITEM_READ_EV_NOT_CONFIRMED, s_read.step);
     CHECK(s_read.quiet == 2 && s_read.restUntilMs == s_nowMs + 10000, "quiet again: 10 s");
 
     ItemRead_Heard(&s_read);
     ItemRead_Visit(&s_read, items, 3, s_nowMs, &s_action);
     CHECK(s_action.type == ITEM_READ_ACT_SEND && s_read.quiet == 0, "a frame from it: no rest");
     testAnswer(0);
-    testEvent(ITEM_READ_EV_NOT_SENT, s_read.step);
-    testEvent(ITEM_READ_EV_NOT_SENT, s_read.step);
-    testEvent(ITEM_READ_EV_NOT_SENT, s_read.step);
+    testEvent(ITEM_READ_EV_NOT_CONFIRMED, s_read.step);
+    testEvent(ITEM_READ_EV_NOT_CONFIRMED, s_read.step);
+    testEvent(ITEM_READ_EV_NOT_CONFIRMED, s_read.step);
     CHECK(s_action.notes.isGivenUp && s_action.type == ITEM_READ_ACT_SEND && s_action.item == 3,
           "one answered in the visit: a given-up item does not end it");
 }

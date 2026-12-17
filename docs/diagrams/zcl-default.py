@@ -18,7 +18,7 @@ BW, BH = 200, 56
 X = [MX, MX + 270, MX + 540, MX + 810]
 
 PATHS = ['src/zcl/zcl_codec.c', 'src/zcl/zcl_codec.h', 'src/zcl_server/zcl_server.c']
-SYMBOLS = ['ZclCodec_DefaultStatus', 'ZclCodec_DefaultResponse', 'ZCL_CODEC_TAKEN', 'ZCL_CODEC_ANSWERED',
+SYMBOLS = ['ZclCodec_DefaultStatus', 'ZclCodec_DefaultResponse', 'ZCL_CODEC_PROCESSED', 'ZCL_CODEC_RESPONDED',
            'ZCL_CODEC_MALFORMED', 'ZCL_FC_DISABLE_DEFAULT_RESPONSE', 'ZCL_STATUS_SUCCESS',
            'ZCL_STATUS_MALFORMED_COMMAND', 'ZCL_STATUS_UNSUPPORTED_CLUSTER', 'ZCL_STATUS_UNSUP_COMMAND']
 

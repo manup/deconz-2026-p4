@@ -15,8 +15,8 @@ from figure import S4  # noqa: E402
 W = 1072
 
 PATHS = ['src/api_write/api_write_light.c', 'src/rest/rest_actor.c', 'src/rest/rest_lights.c',
-         'src/device/device_request.c']
-SYMBOLS = ['ApiWriteLight_State', 'Device_RequestCommands', 'RestLights_Event', 'restItemSet']
+         'src/device/device_change.c']
+SYMBOLS = ['ApiWriteLight_State', 'Device_ChangeByCommands', 'RestLights_Event', 'restItemSet']
 
 
 def build():

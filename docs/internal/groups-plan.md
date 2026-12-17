@@ -130,7 +130,7 @@ Each with its suites, green in the three builds, and its rows in `http-parity.md
    Membership with UNSUP_COMMAND, which ends its read.
 3. **The action**: a request to a group address; `PUT /groups/<id>/action` for the keys
    `/lights` serves; `any_on`, `all_on` and the events (`unit.rest_groups`, `sim.model` a
-   groupcast that switches two bulbs). *Built 2026-11-27*: `Device_RequestGroup` makes each
+   groupcast that switches two bulbs). *Built 2026-11-27*: `Device_GroupCommands` makes each
    generic command's frame with a member it is offered to and sends it to the group's
    address; the group behaviour reads each reachable member back once the transition has
    passed (`Device_ReadNow`), as §4.1 proposes; a group's `changed` event at each change of a

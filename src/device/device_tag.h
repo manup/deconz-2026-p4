@@ -40,7 +40,7 @@ typedef struct DeviceTagParts
 /* A machine's request of the device at index, at step. */
 uint32_t DeviceTag_Make(uint32_t index, DeviceTagKind kind, uint32_t step);
 
-void DeviceTag_Read(uint32_t tag, DeviceTagParts *out);
+void DeviceTag_Split(uint32_t tag, DeviceTagParts *out);
 
 /* 1 when tag is of the step's request. */
 int DeviceTag_IsStep(uint32_t tag, uint32_t step);

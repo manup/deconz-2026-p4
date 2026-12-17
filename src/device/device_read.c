@@ -87,7 +87,7 @@ static void deviceReadSend(Devices *devices, ModelDevice *device, const ItemRead
     }
     else
     {
-        request.asduLength = (uint16_t)ZclCodec_ReadItem(state->readSequence, mf, fn->at, fn->atCount, request.asdu,
+        request.asduLength = (uint16_t)ZclCodec_ReadAttributesMfr(state->readSequence, mf, fn->at, fn->atCount, request.asdu,
                                                          ZIGBEE_ASDU_MAX);
     }
 
@@ -189,7 +189,7 @@ static int deviceReadVisit(Devices *devices, ModelDevice *device, uint32_t nowMs
     return ItemRead_IsRunning(&state->read);
 }
 
-void DeviceRead_Answer(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, uint32_t nowMs)
+void DeviceRead_OnIndication(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, uint32_t nowMs)
 {
     DeviceState *state = Device_StateOf(devices, device);
     const ItemReadEntry *entry = &state->read.queue[state->read.head];
@@ -253,7 +253,7 @@ void DeviceRead_Confirm(Devices *devices, ModelDevice *device, const ZigbeeApsDa
     if (!DeviceTag_IsStep(confirm->tag, state->read.step))
         event.step = state->read.step + 1;
 
-    event.type = ITEM_READ_EV_NOT_SENT;
+    event.type = ITEM_READ_EV_NOT_CONFIRMED;
 
     if (confirm->status == ZIGBEE_CONFIRM_SUCCESS)
         event.type = ITEM_READ_EV_CONFIRMED;

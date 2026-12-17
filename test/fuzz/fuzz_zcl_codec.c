@@ -37,7 +37,7 @@ static void fuzzReporting(const uint8_t *payload, uint32_t length)
     uint32_t count;
     uint32_t i;
 
-    count = ZclCodec_ParseReportingConfig(payload, length, records, ZCL_CODEC_REPORTING_MAX);
+    count = ZclCodec_ParseReadReportingConfigRsp(payload, length, records, ZCL_CODEC_REPORTING_MAX);
     FUZZ_REQUIRE(count <= ZCL_CODEC_REPORTING_MAX);
 
     for (i = 0; i < count; i++)

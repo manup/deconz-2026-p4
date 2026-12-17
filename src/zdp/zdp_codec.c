@@ -154,7 +154,7 @@ DcStatus ZdpCodec_ParseHeader(const uint8_t *asdu, uint32_t length, ZdpCodecHead
     return DC_OK;
 }
 
-DcStatus ZdpCodec_ParseNodeDesc(const uint8_t *asdu, uint32_t length, uint8_t out[ZDP_CODEC_NODE_DESC_LEN])
+DcStatus ZdpCodec_ParseNodeDescRsp(const uint8_t *asdu, uint32_t length, uint8_t out[ZDP_CODEC_NODE_DESC_LEN])
 {
     U_BStream bs;
 
@@ -168,7 +168,7 @@ DcStatus ZdpCodec_ParseNodeDesc(const uint8_t *asdu, uint32_t length, uint8_t ou
     return DC_OK;
 }
 
-DcStatus ZdpCodec_ParseActiveEp(const uint8_t *asdu, uint32_t length, uint8_t out[ZDP_CODEC_ENDPOINT_MAX],
+DcStatus ZdpCodec_ParseActiveEpRsp(const uint8_t *asdu, uint32_t length, uint8_t out[ZDP_CODEC_ENDPOINT_MAX],
                                 uint32_t *count)
 {
     U_BStream bs;
@@ -214,7 +214,7 @@ static int zdpCodecClusters(U_BStream *bs, uint8_t *count, uint16_t *clusters, D
     return 1;
 }
 
-DcStatus ZdpCodec_ParseSimpleDesc(const uint8_t *asdu, uint32_t length, ZdpSimpleDesc *out)
+DcStatus ZdpCodec_ParseSimpleDescRsp(const uint8_t *asdu, uint32_t length, ZdpCodecSimpleDesc *out)
 {
     U_BStream bs;
     uint32_t end;
@@ -229,10 +229,10 @@ DcStatus ZdpCodec_ParseSimpleDesc(const uint8_t *asdu, uint32_t length, ZdpSimpl
     return ZdpCodec_ParseSimpleBody(asdu + U_bstream_pos(&bs), end, out);
 }
 
-DcStatus ZdpCodec_ParseSimpleBody(const uint8_t *body, uint32_t end, ZdpSimpleDesc *out)
+DcStatus ZdpCodec_ParseSimpleBody(const uint8_t *body, uint32_t end, ZdpCodecSimpleDesc *out)
 {
     U_BStream bs;
-    ZdpSimpleDesc desc;
+    ZdpCodecSimpleDesc desc;
     DcStatus status = DC_ERR_INVALID;
 
     if (end < ZDP_CODEC_SIMPLE_FIXED_LEN + 2)
@@ -257,7 +257,7 @@ DcStatus ZdpCodec_ParseSimpleBody(const uint8_t *body, uint32_t end, ZdpSimpleDe
     return DC_OK;
 }
 
-uint32_t ZdpCodec_PutSimpleBody(const ZdpSimpleDesc *desc, uint8_t *out, uint32_t cap)
+uint32_t ZdpCodec_PutSimpleBody(const ZdpCodecSimpleDesc *desc, uint8_t *out, uint32_t cap)
 {
     U_BStream bs;
     uint32_t i;
@@ -283,7 +283,7 @@ uint32_t ZdpCodec_PutSimpleBody(const ZdpSimpleDesc *desc, uint8_t *out, uint32_
     return zdpCodecLength(&bs);
 }
 
-DcStatus ZdpCodec_ParseStatus(const uint8_t *asdu, uint32_t length, uint8_t *sequence, uint8_t *status)
+DcStatus ZdpCodec_ParseBindRsp(const uint8_t *asdu, uint32_t length, uint8_t *sequence, uint8_t *status)
 {
     U_BStream bs;
     uint8_t readSequence;
@@ -303,7 +303,7 @@ DcStatus ZdpCodec_ParseStatus(const uint8_t *asdu, uint32_t length, uint8_t *seq
 
 /* One record of a binding table list; 0 when it is cut short or of a destination mode
    whose length is not known. */
-static int zdpCodecBindRecord(U_BStream *bs, ZdpCodecBindRecord *out)
+static int zdpCodecBindRecord(U_BStream *bs, ZdpCodecBindingRecord *out)
 {
     if (!U_bstream_fits(bs, ZDP_CODEC_BIND_RECORD_FIXED_LEN))
         return 0;
@@ -328,7 +328,7 @@ static int zdpCodecBindRecord(U_BStream *bs, ZdpCodecBindRecord *out)
     return bs->status == U_BSTREAM_OK;
 }
 
-DcStatus ZdpCodec_ParseBindTable(const uint8_t *asdu, uint32_t length, ZdpCodecBindTable *out)
+DcStatus ZdpCodec_ParseMgmtBindRsp(const uint8_t *asdu, uint32_t length, ZdpCodecMgmtBindRsp *out)
 {
     U_BStream bs;
 
@@ -347,7 +347,7 @@ DcStatus ZdpCodec_ParseBindTable(const uint8_t *asdu, uint32_t length, ZdpCodecB
     out->startIndex = U_bstream_get_u8(&bs);
     out->count = U_bstream_get_u8(&bs);
 
-    while (out->recordCount < out->count && out->recordCount < ZDP_CODEC_BIND_RECORD_MAX)
+    while (out->recordCount < out->count && out->recordCount < ZDP_CODEC_BINDING_RECORD_MAX)
     {
         if (!zdpCodecBindRecord(&bs, &out->records[out->recordCount]))
         {
@@ -361,9 +361,9 @@ DcStatus ZdpCodec_ParseBindTable(const uint8_t *asdu, uint32_t length, ZdpCodecB
     return DC_OK;
 }
 
-DcStatus ZdpCodec_ParseLqiTable(const uint8_t *asdu, uint32_t length, ZdpCodecLqiTable *out)
+DcStatus ZdpCodec_ParseMgmtLqiRsp(const uint8_t *asdu, uint32_t length, ZdpCodecMgmtLqiRsp *out)
 {
-    ZdpCodecLqiRecord *record;
+    ZdpCodecNeighborRecord *record;
     uint8_t bits;
     U_BStream bs;
 
@@ -382,12 +382,12 @@ DcStatus ZdpCodec_ParseLqiTable(const uint8_t *asdu, uint32_t length, ZdpCodecLq
     out->startIndex = U_bstream_get_u8(&bs);
     out->count = U_bstream_get_u8(&bs);
 
-    if (out->count > ZDP_CODEC_LQI_RECORD_MAX)
+    if (out->count > ZDP_CODEC_NEIGHBOR_RECORD_MAX)
         out->isMalformed = 1;
 
-    while (out->recordCount < out->count && out->recordCount < ZDP_CODEC_LQI_RECORD_MAX)
+    while (out->recordCount < out->count && out->recordCount < ZDP_CODEC_NEIGHBOR_RECORD_MAX)
     {
-        if (!U_bstream_fits(&bs, ZDP_CODEC_LQI_RECORD_LEN))
+        if (!U_bstream_fits(&bs, ZDP_CODEC_NEIGHBOR_RECORD_LEN))
         {
             out->isMalformed = 1;
             break;
@@ -420,7 +420,7 @@ uint8_t ZdpCodec_MacCapability(const uint8_t nodeDesc[ZDP_CODEC_NODE_DESC_LEN])
     return nodeDesc[2];
 }
 
-int ZdpCodec_HasInputCluster(const ZdpSimpleDesc *desc, uint16_t cluster)
+int ZdpCodec_HasInputCluster(const ZdpCodecSimpleDesc *desc, uint16_t cluster)
 {
     uint32_t i;
 

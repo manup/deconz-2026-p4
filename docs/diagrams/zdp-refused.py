@@ -16,7 +16,7 @@ W = 1072
 U, H = 46, 40
 
 PATHS = ['src/zdp/zdp_codec.c', 'src/zdp/zdp_codec.h']
-SYMBOLS = ['ZdpCodec_ParseActiveEp', 'ZdpCodec_ParseSimpleBody', 'ZDP_CODEC_ENDPOINT_MAX', 'DC_ERR_INVALID',
+SYMBOLS = ['ZdpCodec_ParseActiveEpRsp', 'ZdpCodec_ParseSimpleBody', 'ZDP_CODEC_ENDPOINT_MAX', 'DC_ERR_INVALID',
            'DC_ERR_NO_SPACE']
 
 # (title, what, fields, verdict, status); a field is (octets, field, units, bad)

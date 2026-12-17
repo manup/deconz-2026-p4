@@ -19,7 +19,7 @@ W = 1072
 PATHS = ['src/core/core_actor.c', 'src/core/core.c', 'src/device/device.h', 'src/group/group.h', 'src/zcl_server/zcl_server.h',
          'src/zcl/zcl_codec.h']
 SYMBOLS = ['ZIGBEE_M_APS_DATA_INDICATION', 'Device_OnIndication', 'Group_OnIndication', 'ZclServer_OnIndication',
-           'ZCL_CODEC_NOT_TAKEN', 'ZCL_CODEC_TAKEN', 'ZCL_CODEC_ANSWERED', 'ZclCodec_DefaultStatus']
+           'ZCL_CODEC_NOT_PROCESSED', 'ZCL_CODEC_PROCESSED', 'ZCL_CODEC_RESPONDED', 'ZclCodec_DefaultStatus']
 
 BW, BH, G = 170, 62, 48
 

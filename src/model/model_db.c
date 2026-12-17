@@ -80,7 +80,7 @@ DcStatus ModelDbInner_StepDone(SqlStatement *statement)
 static void modelDbTakeDescriptor(ModelDbLoaded *loaded, ModelDbDevice *device, uint32_t endpoint, uint32_t type,
                                   const uint8_t *data, uint32_t length)
 {
-    ZdpSimpleDesc desc;
+    ZdpCodecSimpleDesc desc;
 
     if (type == MODEL_DB_NODE_DESC && endpoint == 0)
     {

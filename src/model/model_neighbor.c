@@ -33,7 +33,7 @@ void ModelNeighbors_Forget(ModelNeighbors *neighbors, uint16_t owner)
     neighbors->count = kept;
 }
 
-void ModelNeighbors_Replace(ModelNeighbors *neighbors, uint16_t owner, const ZdpCodecLqiRecord *records,
+void ModelNeighbors_Replace(ModelNeighbors *neighbors, uint16_t owner, const ZdpCodecNeighborRecord *records,
                             uint32_t count, uint64_t wallMs)
 {
     ModelNeighbor *entry;

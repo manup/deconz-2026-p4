@@ -18,7 +18,7 @@ U = 56                               # px per unit
 H = 44
 
 PATHS = ['src/zdp/zdp_codec.c', 'src/zdp/zdp_codec.h', 'src/zdp/zdp_spec.h', 'src/device/device_interview.c']
-SYMBOLS = ['ZdpCodec_SimpleDescReq', 'ZdpCodec_ParseHeader', 'ZdpCodec_ParseSimpleDesc', 'ZdpCodec_ParseSimpleBody',
+SYMBOLS = ['ZdpCodec_SimpleDescReq', 'ZdpCodec_ParseHeader', 'ZdpCodec_ParseSimpleDescRsp', 'ZdpCodec_ParseSimpleBody',
            'ZdpCodec_PutSimpleBody', 'ZDP_SIMPLE_DESC_REQ', 'ZDP_SIMPLE_DESC_RSP', 'ZDP_CODEC_HEADER_LEN']
 
 # (octets shown, field, units, kind, what motion reads out)

@@ -67,7 +67,7 @@ typedef enum StateChangeEventType
     STATE_CHANGE_EV_TURN = 1,       /* the device may be sent to now */
     STATE_CHANGE_EV_DEADLINE = 2,
     STATE_CHANGE_EV_CONFIRMED = 3,  /* the send asked for last */
-    STATE_CHANGE_EV_NOT_SENT = 4,   /* its confirm said it failed, or the network did not take it */
+    STATE_CHANGE_EV_NOT_CONFIRMED = 4,   /* its confirm said it failed, or the network did not take it */
     STATE_CHANGE_EV_HEARD = 5,      /* `target`'s item set from the device, at its value or not */
     STATE_CHANGE_EV_WRITTEN = 6,    /* `target`'s Write Attributes Response, its `status` */
     STATE_CHANGE_EV_END = 7,        /* cancelled, replaced or gone: `result` */

@@ -23,7 +23,7 @@ WH = 36                         # a waiter's height
 
 PATHS = ['vendor/phoscon_zbstack/src/stack/zb_stack.h', 'src/zigbee/zigbee.c', 'src/device/device.c',
          'src/device/device_interview.c', 'src/device/device_bind.c', 'src/device/device_read.c',
-         'src/device/device_request.c', 'src/device/device_match.c', 'src/device/device_parse.c']
+         'src/device/device_change.c', 'src/device/device_match.c', 'src/device/device_parse.c']
 SYMBOLS = ['Device_OnIndication', 'Device_OnDeviceAnnce', 'DeviceParse_Indication', 'DeviceMatch_OtaFrame']
 
 

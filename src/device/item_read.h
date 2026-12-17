@@ -43,7 +43,7 @@ typedef enum ItemReadEventType
 {
     ITEM_READ_EV_DEADLINE = 1,
     ITEM_READ_EV_CONFIRMED = 2,
-    ITEM_READ_EV_NOT_SENT = 3,     /* its confirm said it failed */
+    ITEM_READ_EV_NOT_CONFIRMED = 3,     /* its confirm said it failed */
     ITEM_READ_EV_BUSY = 4,         /* the network did not take it */
     ITEM_READ_EV_ANSWERED = 5      /* a response of the read's cluster and sequence number */
 } ItemReadEventType;

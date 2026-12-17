@@ -18,7 +18,7 @@ from figure import D, S4  # noqa: E402
 PATHS = ['webapp/js/views/devices.js', 'webapp/js/views/joining.js', 'webapp/js/controls.js',
          'webapp/js/api.js', 'src/rest/rest_devices_api.h', 'src/rest/rest_config_api.h',
          'src/webapp/stats_actor.c']
-SYMBOLS = ['RestDevicesApi_Call', 'RestConfigApi_Call', 'Device_RequestCommands']
+SYMBOLS = ['RestDevicesApi_Call', 'RestConfigApi_Call', 'Device_ChangeByCommands']
 
 
 def build():

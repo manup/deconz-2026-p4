@@ -442,10 +442,10 @@ void Device_Learn(Devices *devices, uint64_t ieee)
     devices->learnedCount++;
 }
 
-uint8_t Device_UnknownMask(Devices *devices, const ZdpCodecBindTable *table)
+uint8_t Device_UnknownMask(Devices *devices, const ZdpCodecMgmtBindRsp *table)
 {
     Model *model = devices->model;
-    const ZdpCodecBindRecord *record;
+    const ZdpCodecBindingRecord *record;
     uint8_t mask = 0;
     uint32_t i;
 
@@ -477,7 +477,7 @@ void Device_ReleaseResources(Devices *devices, ModelDevice *device)
     if (count == 0)
         return;
 
-    DeviceRequest_EndAll(devices, device, STATE_CHANGE_GONE, 0);
+    DeviceChange_EndAll(devices, device, STATE_CHANGE_GONE, 0);
     firstItem = model->resources[first].firstItem;
 
     for (i = 0; i < count; i++)
@@ -663,14 +663,14 @@ static void deviceOnState(Devices *devices, const ZigbeeInfo *info, uint32_t now
         for (i = 0; i < MODEL_DEVICE_MAX; i++)
         {
             ModelDevice *device = &model->devices[i];
-            DeviceRequest *request;
+            DeviceChange *change;
 
             if (!device->isUsed || Device_StateOf(devices, device)->changeSending == 0)
                 continue;
 
-            request = &devices->requests[Device_StateOf(devices, device)->changeSending - 1];
+            change = &devices->changes[Device_StateOf(devices, device)->changeSending - 1];
             Device_StateOf(devices, device)->changeSending = 0;
-            DeviceRequest_Event(devices, request, STATE_CHANGE_EV_NOT_SENT, nowMs);
+            DeviceChange_Event(devices, change, STATE_CHANGE_EV_NOT_CONFIRMED, nowMs);
         }
     }
     else if (!devices->hasReadTick)
@@ -803,13 +803,13 @@ static void deviceAwake(Devices *devices, ModelDevice *device, uint32_t nowMs)
 }
 
 /* The frame and what became of it, for its Default Response; *deviceOut its sender, 0 when unknown. */
-static ZclCodecTaken deviceOnIndication(Devices *devices, const ZigbeeApsDataIndication *indication, uint32_t nowMs,
+static ZclCodecHandling deviceOnIndication(Devices *devices, const ZigbeeApsDataIndication *indication, uint32_t nowMs,
                                         ModelDevice **deviceOut)
 {
     Model *model = devices->model;
     ModelDevice *device = Model_ByAddress(model, indication->srcAddress);
     InterviewEvent event;
-    ZclCodecTaken taken = ZCL_CODEC_NOT_TAKEN;
+    ZclCodecHandling handling = ZCL_CODEC_NOT_PROCESSED;
     int isAnswer = 0;
     int isTaken = 0;
     int isOta;
@@ -826,7 +826,7 @@ static ZclCodecTaken deviceOnIndication(Devices *devices, const ZigbeeApsDataInd
     if (!device)
     {
         model->stats.indicationsUnknown++;
-        return ZCL_CODEC_NOT_TAKEN;
+        return ZCL_CODEC_NOT_PROCESSED;
     }
 
     device->framesIn++;
@@ -846,11 +846,11 @@ static ZclCodecTaken deviceOnIndication(Devices *devices, const ZigbeeApsDataInd
     if (deviceIsRunning(devices, device) && indication->clusterId == state->awaitedCluster)
     {
         if (indication->profileId == ZDP_PROFILE && (state->awaitedCluster & ZDP_RESPONSE) != 0)
-            isAnswer = DeviceInterview_ReadZdp(devices, device, indication, &event);
+            isAnswer = DeviceInterview_OnZdpRsp(devices, device, indication, &event);
         else if (indication->profileId != ZDP_PROFILE && state->interview.state == INTERVIEW_READ)
-            isAnswer = DeviceMatch_ReadItem(devices, device, indication, &event);
+            isAnswer = DeviceMatch_OnReadRsp(devices, device, indication, &event);
         else if (indication->profileId != ZDP_PROFILE && state->awaitedCluster == ZCL_CLUSTER_BASIC)
-            isAnswer = DeviceInterview_ReadBasic(devices, device, indication, &event);
+            isAnswer = DeviceInterview_OnBasicRsp(devices, device, indication, &event);
     }
 
     isOta = DeviceMatch_OtaFrame(devices, device, indication, nowMs);
@@ -860,19 +860,19 @@ static ZclCodecTaken deviceOnIndication(Devices *devices, const ZigbeeApsDataInd
         if (!isOta)
             model->stats.answersUnmatched++;
 
-        return taken;
+        return handling;
     }
 
     if (isAnswer)
         DeviceInterview_Handle(devices, device, &event);
 
     if (!isAnswer && BindRound_IsRunning(&state->bind))
-        (void)DeviceBind_Answer(devices, device, indication, nowMs);
+        (void)DeviceBind_OnIndication(devices, device, indication, nowMs);
 
     isAwake = DeviceParse_Indication(devices, device, indication, nowMs, &stateSet, &isTaken);
 
     if (isTaken)
-        taken = ZCL_CODEC_TAKEN;
+        handling = ZCL_CODEC_PROCESSED;
 
     DeviceSensor_Arm(devices, device);
 
@@ -884,31 +884,31 @@ static ZclCodecTaken deviceOnIndication(Devices *devices, const ZigbeeApsDataInd
     }
 
     if (!isAnswer)
-        DeviceRead_Answer(devices, device, indication, nowMs);
+        DeviceRead_OnIndication(devices, device, indication, nowMs);
 
     /* a request's verdicts: the device's answer to its write, and the values it set */
-    DeviceRequest_Answer(devices, device, indication, nowMs);
-    DeviceRequest_Heard(devices, device, nowMs);
+    DeviceChange_OnIndication(devices, device, indication, nowMs);
+    DeviceChange_Heard(devices, device, nowMs);
 
     /* a device heard is awake: a round due while its receiver slept starts now */
     DeviceBind_Tell(devices, device, BIND_ROUND_EV_AWAKE, nowMs);
 
     /* heard, it may be sent to: a sleeper's request goes now, before its reads */
-    DeviceRequest_Turn(devices, device, nowMs);
+    DeviceChange_Turn(devices, device, nowMs);
 
     if (isAwake || (indication->profileId == ZCL_PROFILE_HA && indication->clusterId == ZCL_CLUSTER_POWER_CONFIGURATION))
         DeviceRead_Heard(devices, device, 1, nowMs);
 
-    return taken;
+    return handling;
 }
 
-ZclCodecTaken Device_OnIndication(Devices *devices, const ZigbeeApsDataIndication *indication, uint32_t nowMs)
+ZclCodecHandling Device_OnIndication(Devices *devices, const ZigbeeApsDataIndication *indication, uint32_t nowMs)
 {
     ModelDevice *device = 0;
-    ZclCodecTaken taken = deviceOnIndication(devices, indication, nowMs, &device);
+    ZclCodecHandling handling = deviceOnIndication(devices, indication, nowMs, &device);
 
     Device_SyncAll(devices);
-    return taken;
+    return handling;
 }
 
 static void deviceOnPolled(Devices *devices, const ZigbeePolled *polled, uint32_t nowMs)
@@ -939,7 +939,7 @@ static void deviceOnPolled(Devices *devices, const ZigbeePolled *polled, uint32_
 
     deviceAwake(devices, device, nowMs);
     DeviceBind_Tell(devices, device, BIND_ROUND_EV_AWAKE, nowMs);
-    DeviceRequest_Turn(devices, device, nowMs);
+    DeviceChange_Turn(devices, device, nowMs);
     DeviceRead_Heard(devices, device, 1, nowMs);
 }
 
@@ -999,7 +999,7 @@ static void deviceOnMachineConfirm(Devices *devices, ModelDevice *device, const 
 
     if (tag->kind == DEVICE_TAG_CHANGE)
     {
-        DeviceRequest_Confirm(devices, device, confirm, nowMs);
+        DeviceChange_Confirm(devices, device, confirm, nowMs);
         return;
     }
 
@@ -1011,7 +1011,7 @@ static void deviceOnMachineConfirm(Devices *devices, ModelDevice *device, const 
     if (!DeviceTag_IsStep(confirm->tag, Device_StateOf(devices, device)->interview.step))
         event.step = Device_StateOf(devices, device)->interview.step + 1;
 
-    event.type = INTERVIEW_EV_NOT_SENT;
+    event.type = INTERVIEW_EV_NOT_CONFIRMED;
 
     if (confirm->status == ZIGBEE_CONFIRM_SUCCESS)
         event.type = INTERVIEW_EV_CONFIRMED;
@@ -1032,7 +1032,7 @@ void Device_OnConfirm(Devices *devices, ApsdeOwner owner, uint32_t ownerTag, con
     if (owner != APSDE_OWNER_DEVICE_MACHINE && owner != APSDE_OWNER_DEVICE)
         return;
 
-    DeviceTag_Read(ownerTag, &tag);
+    DeviceTag_Split(ownerTag, &tag);
 
     if (owner == APSDE_OWNER_DEVICE_MACHINE)
         index = tag.slot - 1u;
@@ -1169,18 +1169,18 @@ static void deviceTurn(Devices *devices, uint32_t nowMs)
         DeviceInterview_Handle(devices, device, &event);
     }
 
-    for (i = 0; i < DEVICE_REQUEST_MAX; i++)
+    for (i = 0; i < DEVICE_CHANGE_MAX; i++)
     {
-        DeviceRequest *request = &devices->requests[i];
+        DeviceChange *change = &devices->changes[i];
 
-        if (request->id != 0 && StateChange_Deadline(&request->change, &atMs) && DcDeadline_IsReached(atMs, nowMs))
-            DeviceRequest_Event(devices, request, STATE_CHANGE_EV_DEADLINE, nowMs);
+        if (change->id != 0 && StateChange_Deadline(&change->stateChange, &atMs) && DcDeadline_IsReached(atMs, nowMs))
+            DeviceChange_Event(devices, change, STATE_CHANGE_EV_DEADLINE, nowMs);
     }
 
     DeviceSensor_Turn(devices, nowMs);
 
     /* a user waits for a request, not for a read: requests are sent first */
-    DeviceRequest_Tick(devices, nowMs);
+    DeviceChange_Tick(devices, nowMs);
     DeviceRead_Tick(devices, nowMs);
 }
 
@@ -1215,12 +1215,12 @@ int Device_NextDeadline(const Devices *devices, uint32_t *atMs)
             DcDeadline_KeepEarlier(&earliest, deadline);
     }
 
-    for (i = 0; i < DEVICE_REQUEST_MAX; i++)
+    for (i = 0; i < DEVICE_CHANGE_MAX; i++)
     {
-        if (devices->requests[i].id == 0)
+        if (devices->changes[i].id == 0)
             continue;
 
-        if (StateChange_Deadline(&devices->requests[i].change, &deadline))
+        if (StateChange_Deadline(&devices->changes[i].stateChange, &deadline))
             DcDeadline_KeepEarlier(&earliest, deadline);
     }
 

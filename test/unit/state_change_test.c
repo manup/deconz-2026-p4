@@ -145,7 +145,7 @@ static void testNotSent(void)
 {
     testStart(1, 0);
     testEvent(STATE_CHANGE_EV_TURN);
-    testEvent(STATE_CHANGE_EV_NOT_SENT);
+    testEvent(STATE_CHANGE_EV_NOT_CONFIRMED);
     CHECK(StateChange_WantsTurn(&s_change) && s_change.state == STATE_CHANGE_CALL, "not sent: written at the next turn");
 
     testEvent(STATE_CHANGE_EV_TURN);

@@ -37,10 +37,10 @@
 #define DEVICE_READ_TICK_MS 1000         /* from one device's visit to the next's */
 #define DEVICE_READ_VISIT_MS 10000       /* the tick moves on from a visit not done */
 #define DEVICE_UNREACHABLE_AFTER 16      /* more confirms failed in a row, not reachable */
-#define DEVICE_REQUEST_MAX 32            /* requests open, every device's */
+#define DEVICE_CHANGE_MAX 32            /* requests open, every device's */
 #define DEVICE_AWAKE_MS 8000             /* a sleeper heard within it is sent to */
 #define DEVICE_SEND_PAYLOAD_MAX 64       /* a command's frame's payload: within an APS frame of 82 octets beside the ZCL head */
-#define DEVICE_REQUEST_COMMAND_MAX 8
+#define DEVICE_CHANGE_COMMAND_MAX 8
 #define DEVICE_TRANSITION_SETTLE_MS 1000 /* a target judged so long after its move's transition */
 #define DEVICE_MATCH_READ_MAX 4          /* items the interview reads for a device's matchexprs */
 
@@ -60,7 +60,7 @@ typedef enum DeviceRefusal
     DEVICE_REFUSED_NOT_WRITABLE = 4, /* its write is of a kind p4 does not send */
     DEVICE_REFUSED_INVALID_VALUE = 5, /* the item does not take the value, or its write makes no value of its dt */
     DEVICE_REFUSED_COUNT = 6,        /* none asked, or more targets or commands than a request holds */
-    DEVICE_REFUSED_FULL = 7,         /* DEVICE_REQUEST_MAX open */
+    DEVICE_REFUSED_FULL = 7,         /* DEVICE_CHANGE_MAX open */
     DEVICE_REFUSED_NO_COMMAND = 8,   /* the sub-device is offered no command of the name */
     DEVICE_REFUSED_NO_PARAM = 9,     /* a parameter the command has not, one it must be given, or one out of its type or range */
     DEVICE_REFUSED_NOT_KNOWN = 10,   /* a target's expression read an item neither heard nor the target of an open request */
@@ -91,7 +91,7 @@ typedef struct DeviceCommandFrame
 } DeviceCommandFrame;
 
 /* An open request: its targets, as copies of their items set to the target, and its change. */
-typedef struct DeviceRequest
+typedef struct DeviceChange
 {
     uint32_t id;                    /* the device layer's, never 0, never again in the run; 0: the slot is free */
     uint32_t device;                /* the device's slot in the table */
@@ -103,9 +103,9 @@ typedef struct DeviceRequest
     ModelItem targets[STATE_CHANGE_TARGET_MAX];
     uint32_t sendCount;             /* a request of commands: their frames, in order */
     DeviceCommandFrame sends[STATE_CHANGE_SEND_MAX];
-    StateChange change;
+    StateChange stateChange;
     uint32_t madeMs;
-} DeviceRequest;
+} DeviceChange;
 
 
 typedef enum DeviceEventType
@@ -122,7 +122,7 @@ typedef enum DeviceEventType
     DEVICE_EVENT_HEARD = 17,         /* device: added on its first frame, without an announcement; interviewed */
     DEVICE_EVENT_POLLED = 18,        /* device: its first poll in this run, an awake; the others are counted */
     DEVICE_EVENT_SCRIPT_ERROR = 21,  /* device, resource, item, error: its parse's script failed, told once an item */
-    DEVICE_EVENT_REQUEST_HANDLED = 22, /* device, request: it ended (its change's result), forgotten after this */
+    DEVICE_EVENT_CHANGE_HANDLED = 22, /* device, request: it ended (its change's result), forgotten after this */
     DEVICE_EVENT_MOVE_REFUSED = 26   /* device, resource, item: a client's offset moved it past what it takes;
                                         left as it was */
 } DeviceEventType;
@@ -139,7 +139,7 @@ typedef struct DeviceEvent
     BindRoundStray stray;           /* UNBOUND and UNBIND_REFUSED: held here, as the round keeps none */
     uint32_t count;
     const JsError *error;           /* SCRIPT_ERROR: valid while the event is told */
-    const DeviceRequest *request;   /* REQUEST_HANDLED: valid while the event is told */
+    const DeviceChange *change;     /* CHANGE_HANDLED: valid while the event is told */
 } DeviceEvent;
 
 /* An item of the device's own that a matchexpr of its DDFs reads, read in its interview
@@ -219,8 +219,8 @@ typedef struct Devices
     uint32_t readIter;              /* the device the tick visits next */
     uint32_t visiting;              /* the device the tick visits now, its index + 1; 0: none */
     uint32_t visitStartMs;
-    uint32_t lastRequestId;
-    DeviceRequest requests[DEVICE_REQUEST_MAX];
+    uint32_t lastChangeId;
+    DeviceChange changes[DEVICE_CHANGE_MAX];
     ModelDbDevice remade;           /* scratch: a device's kept state, its groups, while its resources are made again */
     ModelDbItem remadeItems[MODEL_DB_ITEMS_WRITE_MAX];      /* and its items' values */
     ModelResourceSpec specs[MODEL_RESOURCE_MAX];            /* scratch: a device's resources while they are made */
@@ -253,7 +253,7 @@ const DdfItem *Device_DdfItem(const Devices *devices, const ModelItem *item);
 /* The sub-device of the DDF the model's resource was made from. */
 const DdfSubDevice *Device_SubDeviceOf(const Devices *devices, const ModelResource *resource);
 
-/* 1 when its DDF writes the item to the device: a request sets it (Device_Request). */
+/* 1 when its DDF writes the item to the device: a request sets it (Device_Change). */
 int Device_IsItemWritten(const Devices *devices, const ModelItem *item);
 /* 1 when its value comes from the device: its DDF parses or reads it, or it is the device's
    own (a reference). */
@@ -290,7 +290,7 @@ void Device_OnDeviceAnnce(Devices *devices, const ZigbeeDeviceAnnce *joined, uin
 
 /* A frame from a device; what the layer made of it, for zcl_server's answer: TAKEN when an
    item's parse ran on it, else NOT_TAKEN. */
-ZclCodecTaken Device_OnIndication(Devices *devices, const ZigbeeApsDataIndication *indication, uint32_t nowMs);
+ZclCodecHandling Device_OnIndication(Devices *devices, const ZigbeeApsDataIndication *indication, uint32_t nowMs);
 
 /* A device deleted: asked to leave by a ZDP Mgmt_Leave_req, then released as one that
    leaves, its resources and requests ended, but not kept as known for the rest of the run;
@@ -349,7 +349,7 @@ void Device_Unlearn(Devices *devices, uint64_t ieee);
    item taking the place of an earlier; it replaces an open one of the same items in the
    same order. Its id, sent at once when the device may be sent to; 0 and *refusal, with
    the target refused in *refused, when it is refused whole. */
-uint32_t Device_Request(Devices *devices, uint64_t ieee, uint32_t resource, const DeviceTarget *targets, uint32_t count,
+uint32_t Device_Change(Devices *devices, uint64_t ieee, uint32_t resource, const DeviceTarget *targets, uint32_t count,
                        uint32_t nowMs, DeviceRefusal *refusal, uint32_t *refused);
 
 /* A request of the device's sub-device of index resource: count commands, each with its
@@ -359,8 +359,8 @@ uint32_t Device_Request(Devices *devices, uint64_t ieee, uint32_t resource, cons
    taking an earlier one's place; their sends go in order. An open request of commands
    that shares a target item or a send's cluster with it gives up its targets: replaced
    once its sends are out, else they still go and it ends once they are confirmed. As
-   Device_Request otherwise. */
-uint32_t Device_RequestCommands(Devices *devices, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
+   Device_Change otherwise. */
+uint32_t Device_ChangeByCommands(Devices *devices, uint64_t ieee, uint32_t resource, const DeviceCommandIn *commands,
                                uint32_t count, uint32_t nowMs, DeviceRefusal *refusal, uint32_t *refused);
 
 /* A light of a group: its device and the index of its sub-device. */
@@ -377,7 +377,7 @@ typedef struct DeviceGroupMember
    did is read back (Device_ReadNow). Every command checked before any is sent; the refusal
    and the index of the command refused, else DEVICE_REFUSED_NONE once each was sent;
    DEVICE_REFUSED_NO_DEVICE when no member is a device with resources. */
-DeviceRefusal Device_RequestGroup(Devices *devices, uint16_t address, const DeviceGroupMember *members,
+DeviceRefusal Device_GroupCommands(Devices *devices, uint16_t address, const DeviceGroupMember *members,
                                   uint32_t memberCount, const DeviceCommandIn *commands, uint32_t count,
                                   uint32_t *refused);
 
@@ -396,7 +396,7 @@ int Device_CommandOf(const Devices *devices, const ModelDevice *device, uint32_t
                     DdfCommand *out);
 
 /* The open request of id; 0 when none is open of it, its event told. */
-const DeviceRequest *Device_RequestOf(const Devices *devices, uint32_t id);
+const DeviceChange *Device_ChangeOf(const Devices *devices, uint32_t id);
 
 /* item of the device's sub-device as it is to be: the target of its newest open request, else
    itself, as a command's run sees it. */

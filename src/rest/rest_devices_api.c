@@ -201,7 +201,7 @@ static void restDelete(const RestCall *call, const RestDevicesRoute *path)
 /* /devices/requests/<id>: an open request's state, or cancelled */
 static void restGetRequest(const RestCall *call, const RestDevicesRoute *path)
 {
-    const DeviceRequest *request = 0;
+    const DeviceChange *request = 0;
     RestAnswer *answer = call->answer;
     unsigned long long id;
     U_SStream ss;
@@ -210,7 +210,7 @@ static void restGetRequest(const RestCall *call, const RestDevicesRoute *path)
     id = U_sstream_get_u64(&ss, 10);
 
     if (ss.status == U_SSTREAM_OK && U_sstream_at_end(&ss) && id > 0 && id <= 0xffffffffu)
-        request = Device_RequestOf(call->in->state.devices, (uint32_t)id);
+        request = Device_ChangeOf(call->in->state.devices, (uint32_t)id);
 
     /* forgotten once handled: an id not open is no resource */
     if (!request)

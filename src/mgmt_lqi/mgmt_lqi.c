@@ -158,7 +158,7 @@ void MgmtLqi_Turn(MgmtLqi *lqi, uint32_t nowMs)
 
 int MgmtLqi_OnIndication(MgmtLqi *lqi, const ZigbeeApsDataIndication *indication, uint32_t nowMs)
 {
-    ZdpCodecLqiTable table;
+    ZdpCodecMgmtLqiRsp table;
     uint32_t i;
 
     if (indication->profileId != ZDP_PROFILE || indication->clusterId != ZDP_MGMT_LQI_RSP)
@@ -166,7 +166,7 @@ int MgmtLqi_OnIndication(MgmtLqi *lqi, const ZigbeeApsDataIndication *indication
 
     /* none but the round asks for one: a stale or a stray one is dropped */
     if (!lqi->isReading || indication->srcAddress != lqi->address ||
-        ZdpCodec_ParseLqiTable(indication->asdu, indication->asduLength, &table) != DC_OK ||
+        ZdpCodec_ParseMgmtLqiRsp(indication->asdu, indication->asduLength, &table) != DC_OK ||
         table.sequence != lqi->sequence)
         return 1;
 

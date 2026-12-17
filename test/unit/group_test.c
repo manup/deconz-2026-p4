@@ -161,7 +161,7 @@ static void testInit(int isHeard, const char *groups)
 }
 
 /* the light's answer: a Groups cluster command, server to client */
-static ZclCodecTaken testAnswer(uint8_t command, const uint8_t *payload, uint32_t length)
+static ZclCodecHandling testAnswer(uint8_t command, const uint8_t *payload, uint32_t length)
 {
     ZigbeeApsDataIndication indication;
 
@@ -175,7 +175,7 @@ static ZclCodecTaken testAnswer(uint8_t command, const uint8_t *payload, uint32_
     indication.clusterId = ZCL_CLUSTER_GROUPS;
     indication.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT, 0, 7,
                                                        command, payload, length, indication.asdu, ZIGBEE_ASDU_MAX);
-    return Group_OnIndication(&s_groups, &indication, ZCL_CODEC_NOT_TAKEN);
+    return Group_OnIndication(&s_groups, &indication, ZCL_CODEC_NOT_PROCESSED);
 }
 
 static const ModelRestId *testLight(void)
@@ -200,7 +200,7 @@ static void testAddRemove(void)
               sent->asdu[2] == 0x00 && sent->asdu[3] == 0x05 && sent->asdu[4] == 0x00 && sent->asdu[5] == 0x00 &&
               sent->asduLength == 6,
           "Add Group sent: the group, no name");
-    CHECK(testAnswer(0x00, added, sizeof(added)) == ZCL_CODEC_TAKEN && s_groups.stats.done == 1,
+    CHECK(testAnswer(0x00, added, sizeof(added)) == ZCL_CODEC_PROCESSED && s_groups.stats.done == 1,
           "its answer SUCCESS: done, taken");
     Group_Turn(&s_groups, 900 + GROUP_RETRY_MS + GROUP_PACE_MS);
     CHECK(s_sentCount == 1, "not sent again");
@@ -208,7 +208,7 @@ static void testAddRemove(void)
     CHECK(Group_RemoveLight(&s_groups, 3, 5) && testLight()->groupCount == 0, "removed by a client: no longer listed");
     Group_Turn(&s_groups, 20000);
     CHECK(s_sentCount == 2 && s_sent[1].asdu[2] == 0x03 && s_sent[1].asduLength == 5, "Remove Group sent");
-    CHECK(testAnswer(0x03, notFound, sizeof(notFound)) == ZCL_CODEC_TAKEN && s_groups.stats.done == 2,
+    CHECK(testAnswer(0x03, notFound, sizeof(notFound)) == ZCL_CODEC_PROCESSED && s_groups.stats.done == 2,
           "its answer NOT_FOUND: done, as the light holds it not");
     CHECK(!Group_RemoveLight(&s_groups, 3, 5), "a group it does not list: nothing to remove");
 }
@@ -241,7 +241,7 @@ static void testMembership(void)
     Group_Turn(&s_groups, 2000);
     CHECK(s_sentCount == 1 && s_sent[0].asdu[2] == 0x02 && s_sent[0].asdu[3] == 0x00,
           "a light heard lately: asked its membership first, of every group");
-    CHECK(testAnswer(0x02, membership, sizeof(membership)) == ZCL_CODEC_TAKEN && testLight()->groupCount == 3 &&
+    CHECK(testAnswer(0x02, membership, sizeof(membership)) == ZCL_CODEC_PROCESSED && testLight()->groupCount == 3 &&
               s_groups.stats.learnt == 2 && ModelGroups_ByAddress(&s_model.groups, 9) &&
               ModelGroups_ByAddress(&s_model.groups, 9)->isSaveDue &&
               DcStr_EqualText(DC_TEXT_GET(ModelGroups_ByAddress(&s_model.groups, 9)->name), "Group 9"),
@@ -289,7 +289,7 @@ static void testDefaultResponse(void)
     indication.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_SERVER_TO_CLIENT, 0, 0x42, ZCL_CMD_DEFAULT_RESPONSE,
                                                        unsupported, sizeof(unsupported), indication.asdu, ZIGBEE_ASDU_MAX);
     CHECK(s_sentCount == 1 &&
-              Group_OnIndication(&s_groups, &indication, ZCL_CODEC_NOT_TAKEN) == ZCL_CODEC_NOT_TAKEN &&
+              Group_OnIndication(&s_groups, &indication, ZCL_CODEC_NOT_PROCESSED) == ZCL_CODEC_NOT_PROCESSED &&
               s_groups.stats.refused == 1,
           "UNSUP_COMMAND to Get Group Membership: refused, left to zcl_server");
     Group_Turn(&s_groups, 2000 + GROUP_RETRY_MS + GROUP_PACE_MS);
@@ -318,7 +318,7 @@ static void testLostRemove(void)
         Group_Turn(&s_groups, nowMs);
 
     CHECK(s_sentCount == GROUP_TRIES_MAX && s_groups.stats.givenUp == 1, "Remove Group lost: given up after its tries");
-    CHECK(testAnswer(0x02, holds, sizeof(holds)) == ZCL_CODEC_TAKEN && testLight()->groupCount == 0 &&
+    CHECK(testAnswer(0x02, holds, sizeof(holds)) == ZCL_CODEC_PROCESSED && testLight()->groupCount == 0 &&
               s_groups.stats.learnt == 0,
           "a read shows it holds the group, and a deleted one: neither learnt");
     Group_Turn(&s_groups, nowMs);
@@ -348,7 +348,7 @@ static void testReadBackAfterAction(void)
 }
 
 /* a light's scene answer, server to client, from the stack's IEEE address mode */
-static ZclCodecTaken testSceneAnswer(uint8_t command, const uint8_t *payload, uint32_t length)
+static ZclCodecHandling testSceneAnswer(uint8_t command, const uint8_t *payload, uint32_t length)
 {
     ZigbeeApsDataIndication indication;
 
@@ -361,7 +361,7 @@ static ZclCodecTaken testSceneAnswer(uint8_t command, const uint8_t *payload, ui
     indication.clusterId = ZCL_CLUSTER_SCENES;
     indication.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT, 0, 7,
                                                        command, payload, length, indication.asdu, ZIGBEE_ASDU_MAX);
-    return Group_OnIndication(&s_groups, &indication, ZCL_CODEC_NOT_TAKEN);
+    return Group_OnIndication(&s_groups, &indication, ZCL_CODEC_NOT_PROCESSED);
 }
 
 /* a group's scenes: made and stored as two groupcasts, recalled as one and read back, deleted
@@ -403,8 +403,8 @@ static void testScenes(void)
     CHECK(s_sentCount == 6 && s_sent[5].dstAddrMode == ZIGBEE_ADDR_MODE_NWK && s_sent[5].clusterId == ZCL_CLUSTER_SCENES &&
               s_sent[5].asdu[2] == 0x02 && s_sent[5].asdu[5] == 1,
           "Remove Scene to the member");
-    CHECK(testSceneAnswer(0x02, removed, sizeof(removed)) == ZCL_CODEC_TAKEN && s_groups.stats.done == 1,
-          "its answer taken, done");
+    CHECK(testSceneAnswer(0x02, removed, sizeof(removed)) == ZCL_CODEC_PROCESSED && s_groups.stats.done == 1,
+          "its answer handling, done");
     CHECK(Group_SceneMake(&s_groups, 5, 0, DC_STR("Evening"), 7000) == 1, "the deleted scene's id given again");
 
     (void)Group_RemoveLight(&s_groups, 3, 5);
@@ -496,7 +496,7 @@ static void testAllGroup(void)
     Model_RestoreGroups(&s_model, groups, 2);
     s_model.groups.allAddress = 0xfff0;
     Group_Turn(&s_groups, 2000);
-    CHECK(testAnswer(0x02, membership, sizeof(membership)) == ZCL_CODEC_TAKEN && s_groups.stats.learnt == 0 &&
+    CHECK(testAnswer(0x02, membership, sizeof(membership)) == ZCL_CODEC_PROCESSED && s_groups.stats.learnt == 0 &&
               !ModelGroups_NextSaveDue(&s_model.groups) && !ModelGroups_ByAddress(&s_model.groups, 0xfff0),
           "the All group held: not learnt, no row made");
     Group_Turn(&s_groups, 2000 + GROUP_PACE_MS);
@@ -513,7 +513,7 @@ static void testAllGroupLeftAlone(void)
     testInit(1, "8");
     s_model.groups.allAddress = 0xfff0;
     Group_Turn(&s_groups, 2000);
-    CHECK(testAnswer(0x02, listed, sizeof(listed)) == ZCL_CODEC_TAKEN && s_groups.stats.learnt == 0 &&
+    CHECK(testAnswer(0x02, listed, sizeof(listed)) == ZCL_CODEC_PROCESSED && s_groups.stats.learnt == 0 &&
               !ModelGroups_NextSaveDue(&s_model.groups) &&
               testLight()->groupCount == 1 && testLight()->groups[0] == 8,
           "the All group listed by a light that does not hold it: not learnt");
@@ -524,7 +524,7 @@ static void testAllGroupLeftAlone(void)
     Model_RestoreGroups(&s_model, &all, 1);
     s_model.groups.allAddress = 0xfff0;
     Group_Turn(&s_groups, 2000);
-    CHECK(testAnswer(0x02, none, sizeof(none)) == ZCL_CODEC_TAKEN, "a membership without the All group");
+    CHECK(testAnswer(0x02, none, sizeof(none)) == ZCL_CODEC_PROCESSED, "a membership without the All group");
     Group_Turn(&s_groups, 2000 + GROUP_PACE_MS);
     CHECK(s_sentCount == 1, "the All group held but not listed: not added again");
 }

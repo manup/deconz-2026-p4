@@ -58,7 +58,7 @@ static void deviceSend(Devices *devices, ModelDevice *device, const InterviewAct
         read = &state->matchReads[action->readIndex];
         sequence = Apsde_NextZclSequence(devices->apsde);
         Apsde_ZclUnicast(&request, device->networkAddress, read->endpoint, read->cluster, 1);
-        request.asduLength = (uint16_t)ZclCodec_ReadItem(sequence, read->mf, &read->attribute, 1, request.asdu,
+        request.asduLength = (uint16_t)ZclCodec_ReadAttributesMfr(sequence, read->mf, &read->attribute, 1, request.asdu,
                                                          ZIGBEE_ASDU_MAX);
         state->awaitedCluster = read->cluster;
         break;
@@ -175,12 +175,12 @@ void DeviceInterview_StartWaiting(Devices *devices, uint32_t nowMs)
     }
 }
 
-int DeviceInterview_ReadZdp(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, InterviewEvent *event)
+int DeviceInterview_OnZdpRsp(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication, InterviewEvent *event)
 {
     Model *model = devices->model;
     DeviceState *state = Device_StateOf(devices, device);
     ZdpCodecHeader header;
-    ZdpSimpleDesc desc;
+    ZdpCodecSimpleDesc desc;
     DcStatus status = DC_OK;
     uint32_t index = state->interview.endpointIndex;
 
@@ -193,7 +193,7 @@ int DeviceInterview_ReadZdp(Devices *devices, ModelDevice *device, const ZigbeeA
 
     if (indication->clusterId == ZDP_NODE_DESC_RSP)
     {
-        status = ZdpCodec_ParseNodeDesc(indication->asdu, indication->asduLength, device->nodeDesc);
+        status = ZdpCodec_ParseNodeDescRsp(indication->asdu, indication->asduLength, device->nodeDesc);
         device->hasNodeDesc = status == DC_OK;
 
         /* the node descriptor's MAC capability flags, for a device heard before it announced */
@@ -202,13 +202,13 @@ int DeviceInterview_ReadZdp(Devices *devices, ModelDevice *device, const ZigbeeA
     }
     else if (indication->clusterId == ZDP_ACTIVE_EP_RSP)
     {
-        status = ZdpCodec_ParseActiveEp(indication->asdu, indication->asduLength, device->endpoints,
+        status = ZdpCodec_ParseActiveEpRsp(indication->asdu, indication->asduLength, device->endpoints,
                                         &device->endpointCount);
         event->endpointCount = device->endpointCount;
     }
     else
     {
-        status = ZdpCodec_ParseSimpleDesc(indication->asdu, indication->asduLength, &desc);
+        status = ZdpCodec_ParseSimpleDescRsp(indication->asdu, indication->asduLength, &desc);
 
         if (status == DC_OK && (index >= device->endpointCount || desc.endpoint != device->endpoints[index]))
             status = DC_ERR_INVALID;
@@ -245,7 +245,7 @@ static DcAtom deviceKeepString(Devices *devices, const ZclCodecRecord *record)
     return Model_Name(model, DcStr_Trimmed(DcStr_Bounded(text, sizeof(text))));
 }
 
-int DeviceInterview_ReadBasic(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication,
+int DeviceInterview_OnBasicRsp(Devices *devices, ModelDevice *device, const ZigbeeApsDataIndication *indication,
                           InterviewEvent *event)
 {
     Model *model = devices->model;

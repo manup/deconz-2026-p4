@@ -13,9 +13,9 @@ import figure  # noqa: E402
 from figure import S4  # noqa: E402
 
 PATHS = ['src/rest/rest_devices_api.c', 'src/rest/rest_actor.c', 'src/device/device_tag.h',
-         'src/device/device_request.c', 'src/device/device_parse.c', 'src/zigbee/zigbee_requests.c']
-SYMBOLS = ['DeviceTag_Make', 'DEVICE_EVENT_REQUEST_HANDLED', 'ZIGBEE_M_APS_DATA_CONFIRM', 'DeviceRequest_Heard',
-           'DeviceRequest_Answer', 'DeviceRead_Answer']
+         'src/device/device_change.c', 'src/device/device_parse.c', 'src/zigbee/zigbee_requests.c']
+SYMBOLS = ['DeviceTag_Make', 'DEVICE_EVENT_CHANGE_HANDLED', 'ZIGBEE_M_APS_DATA_CONFIRM', 'DeviceChange_Heard',
+           'DeviceChange_OnIndication', 'DeviceRead_OnIndication']
 
 
 def build():

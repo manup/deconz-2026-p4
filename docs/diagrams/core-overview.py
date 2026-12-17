@@ -26,7 +26,7 @@ PATHS = ['src/apsde/apsde.h', 'src/apsde/apsde.c', 'src/core/core_actor.c', 'src
          'src/zigbee/zigbee_msg.h', 'src/store/store.h', 'src/runtime/timer.h', 'src/runtime/lifecycle.h',
          'src/rest/rest_actor.c', 'src/webapp/stats_actor.c']
 SYMBOLS = ['RT_QUEUE_CORE', 'RT_ACTOR_CORE', 'RT_ACTOR_ZIGBEE0', 'RT_ACTOR_STORE', 'RT_ACTOR_TIMER',
-           'RT_ACTOR_REST', 'RT_ACTOR_STATS', 'CoreActor_Watch', 'Device_RequestCommands',
+           'RT_ACTOR_REST', 'RT_ACTOR_STATS', 'CoreActor_Watch', 'Device_ChangeByCommands',
            'ZclServer_OnIndication', 'Group_OnIndication', 'Schedules_Turn', 'Rules_OnItem', 'Alarm_Turn', 'ApiWrite_Action', 'Apsde_DataRequest', 'ZIGBEE_M_FORGET_LINK_KEY']
 
 

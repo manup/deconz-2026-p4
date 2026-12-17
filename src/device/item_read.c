@@ -201,7 +201,7 @@ void ItemRead_Handle(ItemRead *read, const ItemReadEvent *event, ItemReadAction 
         itemReadWait(read, event->nowMs + answerMs, action);
         break;
 
-    case ITEM_READ_EV_NOT_SENT:
+    case ITEM_READ_EV_NOT_CONFIRMED:
         if (read->state != ITEM_READ_SENT && read->state != ITEM_READ_ANSWER)
         {
             read->stale++;

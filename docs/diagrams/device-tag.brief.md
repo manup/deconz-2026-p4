@@ -7,7 +7,7 @@ Point:     The request's 32-bit tag names its owner in the top four bits, and th
 Boxes:     the two layouts as bit strips; an example; the four owners; the four kinds and four
            free; two confirms of the read waiting at step 37, one taken, one late
 Arrows:    none
-Highlight: the confirm taken; on the site, each field lit as DeviceTag_Read reads it, the kind in
+Highlight: the confirm taken; on the site, each field lit as DeviceTag_Split reads it, the kind in
            the key, then the late confirm one step behind
 Motion:    one loop of 13 s, not to scale; the example tag 0x10000aa5 is owner 1 over
            DeviceTag_Make(4, DEVICE_TAG_READ, 37)

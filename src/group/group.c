@@ -546,7 +546,7 @@ static void groupDefaultResponse(Groups *groups, const ModelRestId *light, uint1
     }
 }
 
-ZclCodecTaken Group_OnIndication(Groups *groups, const ZigbeeApsDataIndication *indication, ZclCodecTaken taken)
+ZclCodecHandling Group_OnIndication(Groups *groups, const ZigbeeApsDataIndication *indication, ZclCodecHandling handling)
 {
     ZclCodecHeader header;
     const uint8_t *payload;
@@ -563,7 +563,7 @@ ZclCodecTaken Group_OnIndication(Groups *groups, const ZigbeeApsDataIndication *
     if ((indication->clusterId != ZCL_CLUSTER_GROUPS && indication->clusterId != ZCL_CLUSTER_SCENES) ||
         ZclCodec_ParseHeader(indication->asdu, indication->asduLength, &header) != DC_OK ||
         (header.frameControl & ZCL_FC_SERVER_TO_CLIENT) == 0)
-        return taken;
+        return handling;
 
     device = Model_ByAddress(groups->model, indication->srcAddress);
     light = 0;
@@ -580,7 +580,7 @@ ZclCodecTaken Group_OnIndication(Groups *groups, const ZigbeeApsDataIndication *
         if (light && header.command == ZCL_CMD_DEFAULT_RESPONSE)
             groupDefaultResponse(groups, light, indication->clusterId, payload, length);
 
-        return taken;
+        return handling;
     }
 
     /* a Scenes cluster's answer: a Remove Scene Response done, any other taken */
@@ -599,11 +599,11 @@ ZclCodecTaken Group_OnIndication(Groups *groups, const ZigbeeApsDataIndication *
             }
         }
 
-        return ZCL_CODEC_TAKEN;
+        return ZCL_CODEC_PROCESSED;
     }
 
     if (!light)
-        return ZCL_CODEC_TAKEN;
+        return ZCL_CODEC_PROCESSED;
 
     if (header.command == ZCL_CMD_GROUPS_GET_GROUP_MEMBERSHIP)
     {
@@ -616,12 +616,12 @@ ZclCodecTaken Group_OnIndication(Groups *groups, const ZigbeeApsDataIndication *
             groups->stats.done++;
         }
 
-        return ZCL_CODEC_TAKEN;
+        return ZCL_CODEC_PROCESSED;
     }
 
     if ((header.command != ZCL_CMD_GROUPS_ADD_GROUP && header.command != ZCL_CMD_GROUPS_REMOVE_GROUP) ||
         ZclCodec_ParseGroupResponse(payload, length, &status, &address) != DC_OK)
-        return ZCL_CODEC_TAKEN;
+        return ZCL_CODEC_PROCESSED;
 
     if (header.command == ZCL_CMD_GROUPS_ADD_GROUP)
     {
@@ -635,7 +635,7 @@ ZclCodecTaken Group_OnIndication(Groups *groups, const ZigbeeApsDataIndication *
         }
         else if (op && status != ZCL_STATUS_SUCCESS && status != ZCL_STATUS_DUPLICATE_EXISTS)
         {
-            return ZCL_CODEC_TAKEN;
+            return ZCL_CODEC_PROCESSED;
         }
     }
     else
@@ -643,7 +643,7 @@ ZclCodecTaken Group_OnIndication(Groups *groups, const ZigbeeApsDataIndication *
         op = groupFind(groups, GROUP_OP_REMOVE, light->id, address);
 
         if (op && status != ZCL_STATUS_SUCCESS && status != ZCL_STATUS_NOT_FOUND)
-            return ZCL_CODEC_TAKEN;
+            return ZCL_CODEC_PROCESSED;
 
         if (status == ZCL_STATUS_SUCCESS || status == ZCL_STATUS_NOT_FOUND)
             groupForget(groups, light->id, address);
@@ -655,7 +655,7 @@ ZclCodecTaken Group_OnIndication(Groups *groups, const ZigbeeApsDataIndication *
         groups->stats.done++;
     }
 
-    return ZCL_CODEC_TAKEN;
+    return ZCL_CODEC_PROCESSED;
 }
 
 static int groupSend(Groups *groups, const GroupOp *op, const ModelRestId *light, const ModelDevice *device)

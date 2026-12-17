@@ -22,7 +22,7 @@ WR = W - MX - XR
 BH, GAP = 48, 14
 
 PATHS = ['src/device/device.h', 'src/device/device.c', 'src/device/device_read.c',
-         'src/device/device_request.c', 'src/device/interview.c', 'src/device/bind_round.c',
+         'src/device/device_change.c', 'src/device/interview.c', 'src/device/bind_round.c',
          'src/device/item_read.c', 'src/device/state_change.c', 'src/zigbee/zigbee_types.h']
 SYMBOLS = ['DEVICE_UNREACHABLE_AFTER', 'ZIGBEE_CONFIRM_SUCCESS', 'ZIGBEE_CONFIRM_FAILED', 'ZIGBEE_CONFIRM_TIMEOUT',
            'ZIGBEE_CONFIRM_NO_SPACE', 'ZIGBEE_CONFIRM_REFUSED', 'ZIGBEE_CONFIRM_NOT_UP', 'ZIGBEE_CONFIRM_STOPPED',

@@ -32,7 +32,7 @@ static void testMachines(void)
             for (step = 0; step < 130; step++)
             {
                 tag = DeviceTag_Make(device, (DeviceTagKind)kind, step);
-                DeviceTag_Read(tag, &parts);
+                DeviceTag_Split(tag, &parts);
 
                 if (parts.slot != device + 1u || (tag & ~APSDE_OWNER_TAG_MASK) != 0 || parts.kind != (DeviceTagKind)kind ||
                     parts.step != (step & DEVICE_TAG_STEP_MASK) || !DeviceTag_IsStep(tag, step) ||
@@ -63,7 +63,7 @@ static void testEverySlot(void)
         for (low = 0; low < (DEVICE_TAG_CHANGE + 1u) << 6; low++)
         {
             tag = slot << 9 | low;
-            DeviceTag_Read(tag, &parts);
+            DeviceTag_Split(tag, &parts);
             again = DeviceTag_Make(parts.slot - 1u, parts.kind, parts.step);
 
             if (again != tag)

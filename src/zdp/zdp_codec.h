@@ -23,11 +23,11 @@
 #define ZDP_CODEC_NODE_DESC_LEN 13          /* Figure 2-34's fields */
 #define ZDP_CODEC_ENDPOINT_MAX 8            /* a house size: real devices have one to four */
 #define ZDP_CODEC_CLUSTER_MAX 32            /* in one list of a simple descriptor */
-#define ZDP_CODEC_BIND_RECORD_MAX 8     /* in one Mgmt_Bind_rsp: a group record is 14 octets */
-#define ZDP_CODEC_LQI_RECORD_MAX 3      /* in one Mgmt_Lqi_rsp: a record is 22 octets */
-#define ZDP_CODEC_LQI_RECORD_LEN 22     /* Table 2-127's NeighborTableList record */
+#define ZDP_CODEC_BINDING_RECORD_MAX 8     /* in one Mgmt_Bind_rsp: a group record is 14 octets */
+#define ZDP_CODEC_NEIGHBOR_RECORD_MAX 3      /* in one Mgmt_Lqi_rsp: a record is 22 octets */
+#define ZDP_CODEC_NEIGHBOR_RECORD_LEN 22     /* Table 2-127's NeighborTableList record */
 
-typedef struct ZdpSimpleDesc
+typedef struct ZdpCodecSimpleDesc
 {
     uint8_t endpoint;
     uint16_t profileId;
@@ -37,7 +37,7 @@ typedef struct ZdpSimpleDesc
     uint16_t inputClusters[ZDP_CODEC_CLUSTER_MAX];
     uint8_t outputCount;
     uint16_t outputClusters[ZDP_CODEC_CLUSTER_MAX];
-} ZdpSimpleDesc;
+} ZdpCodecSimpleDesc;
 
 /* The fields every response here starts with: its sequence number, status and the
    network address it is about. */
@@ -49,7 +49,7 @@ typedef struct ZdpCodecHeader
 } ZdpCodecHeader;
 
 /* Table 2-106's BindingTableList record; dstGroup for a group, dstIeee and dstEndpoint else. */
-typedef struct ZdpCodecBindRecord
+typedef struct ZdpCodecBindingRecord
 {
     uint64_t srcIeee;
     uint8_t srcEndpoint;
@@ -58,11 +58,11 @@ typedef struct ZdpCodecBindRecord
     uint16_t dstGroup;
     uint64_t dstIeee;
     uint8_t dstEndpoint;
-} ZdpCodecBindRecord;
+} ZdpCodecBindingRecord;
 
 /* A Mgmt_Bind_rsp (Figure 2-90): entries, start and count are 0 when the answer is too
    short for them, as deCONZ v2 reads it. */
-typedef struct ZdpCodecBindTable
+typedef struct ZdpCodecMgmtBindRsp
 {
     uint8_t sequence;
     uint8_t status;
@@ -71,12 +71,12 @@ typedef struct ZdpCodecBindTable
     uint8_t count;                  /* BindingTableListCount: this page's */
     uint32_t recordCount;           /* the records read */
     int isMalformed;                /* a record cut short or of a mode not known, which ends the list */
-    ZdpCodecBindRecord records[ZDP_CODEC_BIND_RECORD_MAX];
-} ZdpCodecBindTable;
+    ZdpCodecBindingRecord records[ZDP_CODEC_BINDING_RECORD_MAX];
+} ZdpCodecMgmtBindRsp;
 
 /* Table 2-127's NeighborTableList record (R23.1 2.4.4.3.2): a neighbour of the node that
    answered, its addresses, its kind and how the node hears it. */
-typedef struct ZdpCodecLqiRecord
+typedef struct ZdpCodecNeighborRecord
 {
     uint64_t extendedPanId;
     uint64_t ieee;
@@ -87,11 +87,11 @@ typedef struct ZdpCodecLqiRecord
     uint8_t permitJoining;          /* 0 not accepting, 1 accepting, 2 unknown */
     uint8_t depth;
     uint8_t lqi;
-} ZdpCodecLqiRecord;
+} ZdpCodecNeighborRecord;
 
 /* A Mgmt_Lqi_rsp (Figure 2-91): entries, start and count are 0 when the answer is too
    short for them. */
-typedef struct ZdpCodecLqiTable
+typedef struct ZdpCodecMgmtLqiRsp
 {
     uint8_t sequence;
     uint8_t status;
@@ -100,8 +100,8 @@ typedef struct ZdpCodecLqiTable
     uint8_t count;                  /* NeighborTableListCount: this page's */
     uint32_t recordCount;           /* the records read */
     int isMalformed;                /* a record cut short, or more of them than a page holds */
-    ZdpCodecLqiRecord records[ZDP_CODEC_LQI_RECORD_MAX];
-} ZdpCodecLqiTable;
+    ZdpCodecNeighborRecord records[ZDP_CODEC_NEIGHBOR_RECORD_MAX];
+} ZdpCodecMgmtLqiRsp;
 
 /* A request's payload into out; its length, 0 when cap is too small. */
 uint32_t ZdpCodec_NodeDescReq(uint8_t sequence, uint16_t networkAddress, uint8_t *out, uint32_t cap);
@@ -135,25 +135,25 @@ DcStatus ZdpCodec_ParseHeader(const uint8_t *asdu, uint32_t length, ZdpCodecHead
 /* The bodies of successful responses: DC_ERR_INVALID when one is cut short, or its
    lengths disagree with its octets; DC_ERR_NO_SPACE when it holds more than the
    limits above. Nothing is written to out unless DC_OK. */
-DcStatus ZdpCodec_ParseNodeDesc(const uint8_t *asdu, uint32_t length, uint8_t out[ZDP_CODEC_NODE_DESC_LEN]);
+DcStatus ZdpCodec_ParseNodeDescRsp(const uint8_t *asdu, uint32_t length, uint8_t out[ZDP_CODEC_NODE_DESC_LEN]);
 /* Figure 2-58's body: ActiveEPCount, then the endpoints. */
-DcStatus ZdpCodec_ParseActiveEp(const uint8_t *asdu, uint32_t length, uint8_t out[ZDP_CODEC_ENDPOINT_MAX],
+DcStatus ZdpCodec_ParseActiveEpRsp(const uint8_t *asdu, uint32_t length, uint8_t out[ZDP_CODEC_ENDPOINT_MAX],
                                 uint32_t *count);
 /* Figure 2-61's body: the length of the descriptor, then Table 2-40's fields. */
-DcStatus ZdpCodec_ParseSimpleDesc(const uint8_t *asdu, uint32_t length, ZdpSimpleDesc *out);
+DcStatus ZdpCodec_ParseSimpleDescRsp(const uint8_t *asdu, uint32_t length, ZdpCodecSimpleDesc *out);
 /* Table 2-40's fields alone, end octets of them, as deCONZ v2 keeps a simple descriptor in
    zll.db's device_descriptors; and written so, its length returned, 0 when cap is short. */
-DcStatus ZdpCodec_ParseSimpleBody(const uint8_t *body, uint32_t end, ZdpSimpleDesc *out);
-uint32_t ZdpCodec_PutSimpleBody(const ZdpSimpleDesc *desc, uint8_t *out, uint32_t cap);
+DcStatus ZdpCodec_ParseSimpleBody(const uint8_t *body, uint32_t end, ZdpCodecSimpleDesc *out);
+uint32_t ZdpCodec_PutSimpleBody(const ZdpCodecSimpleDesc *desc, uint8_t *out, uint32_t cap);
 
 /* A response of a sequence number and a status only, as Bind_rsp and Unbind_rsp are (Figure 2-79):
    DC_ERR_INVALID when it is shorter than those. */
-DcStatus ZdpCodec_ParseStatus(const uint8_t *asdu, uint32_t length, uint8_t *sequence, uint8_t *status);
+DcStatus ZdpCodec_ParseBindRsp(const uint8_t *asdu, uint32_t length, uint8_t *sequence, uint8_t *status);
 /* A Mgmt_Bind_rsp: DC_ERR_INVALID when it is shorter than its sequence number and
    status; the records only when the status is SUCCESS, those that fit and are whole. */
-DcStatus ZdpCodec_ParseBindTable(const uint8_t *asdu, uint32_t length, ZdpCodecBindTable *out);
+DcStatus ZdpCodec_ParseMgmtBindRsp(const uint8_t *asdu, uint32_t length, ZdpCodecMgmtBindRsp *out);
 /* A Mgmt_Lqi_rsp's page: DC_ERR_INVALID when it has not even a sequence number and a status. */
-DcStatus ZdpCodec_ParseLqiTable(const uint8_t *asdu, uint32_t length, ZdpCodecLqiTable *out);
+DcStatus ZdpCodec_ParseMgmtLqiRsp(const uint8_t *asdu, uint32_t length, ZdpCodecMgmtLqiRsp *out);
 
 /* The fields of a node descriptor (Figure 2-34): its logical type, ZDP_LOGICAL_TYPE_*; its
    MAC capability flags; its manufacturer code. */
@@ -162,6 +162,6 @@ uint8_t ZdpCodec_MacCapability(const uint8_t nodeDesc[ZDP_CODEC_NODE_DESC_LEN]);
 uint16_t ZdpCodec_ManufacturerCode(const uint8_t nodeDesc[ZDP_CODEC_NODE_DESC_LEN]);
 
 /* 1 when a simple descriptor lists cluster among its input clusters, those it serves. */
-int ZdpCodec_HasInputCluster(const ZdpSimpleDesc *desc, uint16_t cluster);
+int ZdpCodec_HasInputCluster(const ZdpCodecSimpleDesc *desc, uint16_t cluster);
 
 #endif /* ZDP_CODEC_H */
