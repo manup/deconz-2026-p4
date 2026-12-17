@@ -39,23 +39,3 @@ uint32_t DcDeadline_MonotonicOfWallSecond(int64_t atS, uint64_t wallMs, uint32_t
 
     return monotonicMs + (uint32_t)inMs;
 }
-
-void DcWindow_Open(DcWindow *window, uint32_t seconds, uint32_t nowMs)
-{
-    if (seconds > DC_WINDOW_SECONDS_MAX)
-        seconds = DC_WINDOW_SECONDS_MAX;
-
-    window->isOpen = seconds != 0;
-    window->untilMs = nowMs + seconds * 1000u;
-}
-
-uint32_t DcWindow_SecondsLeft(const DcWindow *window, uint32_t nowMs)
-{
-    if (!window->isOpen)
-        return 0;
-
-    if (DcDeadline_IsReached(window->untilMs, nowMs))
-        return 0;
-
-    return (window->untilMs - nowMs + 999u) / 1000u;
-}

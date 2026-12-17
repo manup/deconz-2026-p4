@@ -234,7 +234,6 @@ static void testJoinAsks(void)
 static void testLoadAndDaylight(void)
 {
     CoreDbLoadReport report;
-    uint32_t atMs;
 
     testInit();
     CHECK(Core_Load(&s_test.core, &report) == DC_OK && s_test.submits == 1 && s_test.tags[0] == CORE_DB_SYNC_TAG_LOAD,
@@ -243,8 +242,7 @@ static void testLoadAndDaylight(void)
     CHECK(Core_OnJobDone(&s_test.core, CORE_DB_SYNC_TAG_LOAD, DC_OK, &report) == CORE_DB_SYNC_LOADED &&
               s_test.core.isRestored && s_test.core.alarm.isStarted && report.load == CORE_DB_LOAD_LOADED,
           "its answer restores the core and starts the alarm system");
-    CHECK(Core_NextDeadline(&s_test.core, &atMs) && (int32_t)(atMs - 1000u) <= 0,
-          "the Daylight sensor's deadline is due at once after the restore");
+    CHECK(s_test.core.daylight.turnAtMs == 1000u, "the Daylight sensor's first turn due at the restore");
     Core_Turn(&s_test.core);
     CHECK(s_test.core.daylight.turnAtMs == 1000u + CORE_DAYLIGHT_TURN_INTERVAL_MS,
           "after a turn the Daylight sensor's next deadline is CORE_DAYLIGHT_TURN_INTERVAL_MS from the clock set");

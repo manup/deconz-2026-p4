@@ -17,7 +17,7 @@
 #include "api_write.h"
 #include "core_daylight.h"
 #include "core_db_sync.h"
-#include "dc_deadline.h"
+#include "dc_window.h"
 #include "device.h"
 #include "group.h"
 #include "rule.h"
@@ -114,5 +114,7 @@ void Core_Flush(Core *core);
 int Core_IsFlushed(const Core *core);
 
 const ApiWriteInputs *Core_ApiWriteInputs(const Core *core);
+int Core_IsUnlocked(const Core *core);
+uint32_t Core_JoiningSecondsLeft(const Core *core);
 
 #endif /* CORE_H */

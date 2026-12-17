@@ -363,6 +363,7 @@ void Device_Restore(Devices *devices, const ModelDbDevice *kept, uint32_t count,
    network learnt; a device the table had no room for, or more learnt addresses than
    DEVICE_LEARNED_MAX, end it for the run. */
 void Device_KnowAllNodes(Devices *devices);
+int Device_IsNetworkUp(const Devices *devices);
 
 /* Nodes the network itself keeps, its children and link-key holders, known as learnt
    addresses are. */

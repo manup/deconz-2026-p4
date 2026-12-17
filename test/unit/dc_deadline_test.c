@@ -46,32 +46,10 @@ static void testMonotonicOfWallSecond(void)
           "10 s from now across the wrap of the millisecond clock: 10000 ms on, wrapped");
 }
 
-static void testWindow(void)
-{
-    DcWindow window = { 0, 0 };
-
-    CHECK(DcWindow_SecondsLeft(&window, 0) == 0, "closed at the start");
-    DcWindow_Open(&window, 60, 0xfffff000u);
-    CHECK(DcWindow_SecondsLeft(&window, 0xfffff000u) == 60 && DcWindow_SecondsLeft(&window, 0xfffff001u) == 60,
-          "open 60 s, a part of a second rounded up");
-    CHECK(DcWindow_SecondsLeft(&window, 0xfffff000u + 59000u) == 1,
-          "one second left after the millisecond clock wrapped");
-    CHECK(DcWindow_SecondsLeft(&window, 0xfffff000u + 60000u) == 0, "0 at its end");
-    DcWindow_Open(&window, 30, 1000);
-    CHECK(DcWindow_SecondsLeft(&window, 1000) == 30, "opened again: the new window replaces the one before");
-    DcWindow_Open(&window, 0, 1000);
-    CHECK(DcWindow_SecondsLeft(&window, 1000) == 0 && DcWindow_SecondsLeft(&window, 1000u + 0x80000000u) == 0,
-          "0 seconds closes it, also half the clock's range later, where only isOpen says so");
-    DcWindow_Open(&window, 0xffffffffu, 1000);
-    CHECK(DcWindow_SecondsLeft(&window, 1000) == DC_WINDOW_SECONDS_MAX,
-          "seconds past DC_WINDOW_SECONDS_MAX: DC_WINDOW_SECONDS_MAX, never past the clock's half range");
-}
-
 int main(void)
 {
     testIsReached();
     testKeepEarlier();
     testMonotonicOfWallSecond();
-    testWindow();
     return Harness_Finish("unit.dc_deadline");
 }

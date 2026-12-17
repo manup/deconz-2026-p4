@@ -1298,6 +1298,11 @@ void Device_RestoreNodes(Devices *devices, const uint64_t *ieees, uint32_t count
     }
 }
 
+int Device_IsNetworkUp(const Devices *devices)
+{
+    return devices->network.state == NET_STATE_UP;
+}
+
 void Device_KnowAllNodes(Devices *devices)
 {
     devices->isNodesListed = 1;

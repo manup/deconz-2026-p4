@@ -177,9 +177,25 @@ static void testPolar(void)
     CHECK(testItem(daylight, "config/configured")->number == 0, "a latitude past 90 degrees: no place");
 }
 
+static void testFirstTurnLateInTheClock(void)
+{
+    CoreDaylight daylight;
+    uint32_t atMs = 0;
+
+    CoreDaylight_Start(&daylight, 0x90000000u);
+    CHECK(CoreDaylight_NextDeadline(&daylight, &s_model, &atMs) && atMs == 0x90000000u,
+          "started at a millisecond clock past half its range: due at once, not after the clock wraps");
+    testSetText(1, "config/lat", "50.5");
+    CoreDaylight_Turn(&daylight, &s_model, 0x90000000u, (uint64_t)(TEST_DAY_MS + 12ll * TEST_HOUR_MS));
+    CHECK(testItem(&s_model.virtuals.entries[0], "config/configured")->number == 1 &&
+              daylight.turnAtMs == 0x90000000u + CORE_DAYLIGHT_TURN_INTERVAL_MS,
+          "and reckoned at its first turn");
+}
+
 int main(void)
 {
     testTurn();
     testPolar();
+    testFirstTurnLateInTheClock();
     return Harness_Finish("unit.core_daylight");
 }

@@ -97,7 +97,7 @@ void Core_OnPolled(Core *core, const NetPolled *polled)
 
     Device_OnPolled(&core->devices, polled, nowMs);
 
-    if (DcWindow_SecondsLeft(&core->joining, nowMs) > 0)
+    if (Core_JoiningSecondsLeft(core) > 0)
         ZclServer_Enroll(&core->zclServer, Model_ByAddress(&core->model, polled->networkAddress), nowMs);
 }
 
@@ -123,6 +123,7 @@ static void coreRestore(Core *core, CoreDbLoadReport *report)
     core->isRestored = 1;
     CoreKeypad_ShowPanel(&core->devices, &core->alarm);
     CoreDaylight_Make(&core->model);
+    CoreDaylight_Start(&core->daylight, nowMs);
 }
 
 DcStatus Core_Load(Core *core, CoreDbLoadReport *report)
@@ -159,7 +160,11 @@ static void coreTurnRestored(Core *core)
 
 void Core_Turn(Core *core)
 {
-    Device_Turn(&core->devices, core->clock.monotonicMs);
+    uint32_t nowMs = core->clock.monotonicMs;
+
+    DcWindow_CloseWhenEnded(&core->joining, nowMs);
+    DcWindow_CloseWhenEnded(&core->unlock, nowMs);
+    Device_Turn(&core->devices, nowMs);
 
     if (core->isRestored)
         coreTurnRestored(core);
@@ -184,7 +189,14 @@ static void coreKeepRestoredDeadline(const Core *core, DcDeadline *deadline)
     if (Alarm_NextDeadline(&core->alarm, &atMs))
         DcDeadline_KeepEarlier(deadline, atMs);
 
-    DcDeadline_KeepEarlier(deadline, core->daylight.turnAtMs);
+    if (CoreDaylight_NextDeadline(&core->daylight, &core->model, &atMs))
+        DcDeadline_KeepEarlier(deadline, atMs);
+}
+
+static void coreKeepWindowEnd(const DcWindow *window, DcDeadline *deadline)
+{
+    if (window->isOpen)
+        DcDeadline_KeepEarlier(deadline, window->untilMs);
 }
 
 int Core_NextDeadline(const Core *core, uint32_t *atMs)
@@ -194,6 +206,9 @@ int Core_NextDeadline(const Core *core, uint32_t *atMs)
 
     if (Device_NextDeadline(&core->devices, &deviceAtMs))
         DcDeadline_KeepEarlier(&deadline, deviceAtMs);
+
+    coreKeepWindowEnd(&core->joining, &deadline);
+    coreKeepWindowEnd(&core->unlock, &deadline);
 
     if (core->isRestored)
         coreKeepRestoredDeadline(core, &deadline);
@@ -220,4 +235,14 @@ int Core_IsFlushed(const Core *core)
 const ApiWriteInputs *Core_ApiWriteInputs(const Core *core)
 {
     return &core->apiWriteInputs;
+}
+
+int Core_IsUnlocked(const Core *core)
+{
+    return DcWindow_SecondsLeft(&core->unlock, core->clock.monotonicMs) > 0;
+}
+
+uint32_t Core_JoiningSecondsLeft(const Core *core)
+{
+    return DcWindow_SecondsLeft(&core->joining, core->clock.monotonicMs);
 }

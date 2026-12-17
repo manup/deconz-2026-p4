@@ -19,6 +19,7 @@
 #define CORE_DAYLIGHT_MINUTE_MS 60000
 #define CORE_DAYLIGHT_LAT_MAX_DEG 90.0
 #define CORE_DAYLIGHT_LNG_MAX_DEG 180.0
+#define CORE_DAYLIGHT_UNIQUEID_ENDPOINT 0x01
 
 static const CoreDaylightStatus s_statusOfEvent[SUN_EVENT_COUNT] = {
     CORE_DAYLIGHT_NADIR,         CORE_DAYLIGHT_NIGHT_END,     CORE_DAYLIGHT_NAUTICAL_DAWN, CORE_DAYLIGHT_DAWN,
@@ -55,7 +56,7 @@ void CoreDaylight_Make(Model *model)
     if (ModelVirtuals_ByType(&model->virtuals, type))
         return;
 
-    ModelUid_SubDevice(model->coordinator, 0x01, 0, 0, uniqueId);
+    ModelUid_SubDevice(model->coordinator, CORE_DAYLIGHT_UNIQUEID_ENDPOINT, 0, 0, uniqueId);
     (void)Model_AddVirtual(model, type, DcStr_Bounded(uniqueId, sizeof(uniqueId)), DcAtoms_Text(model->atoms, type),
                            DcAtoms_Text(model->atoms, spec->modelId), DcAtoms_Text(model->atoms, spec->manufacturer),
                            DcAtoms_Text(model->atoms, spec->swVersion));
@@ -218,6 +219,20 @@ static void coreDaylightReckon(Model *model, ModelVirtual *sensor, const CoreDay
 
     if (coreDaylightStatus(&times, nowMs, &status))
         coreDaylightSetNumber(model, sensor, DC_STR("state/status"), MODEL_VALUE_NUMBER, status);
+}
+
+void CoreDaylight_Start(CoreDaylight *daylight, uint32_t nowMs)
+{
+    daylight->turnAtMs = nowMs;
+}
+
+int CoreDaylight_NextDeadline(const CoreDaylight *daylight, const Model *model, uint32_t *atMs)
+{
+    if (!ModelVirtuals_HasType(&model->virtuals, coreDaylightType(model)))
+        return 0;
+
+    *atMs = daylight->turnAtMs;
+    return 1;
 }
 
 void CoreDaylight_Turn(CoreDaylight *daylight, Model *model, uint32_t nowMs, uint64_t wallMs)

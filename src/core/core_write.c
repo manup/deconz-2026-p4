@@ -277,7 +277,7 @@ static DcStatus corePermitJoin(void *context, uint8_t seconds)
 {
     Core *core = (Core *)context;
 
-    if (core->devices.network.state != NET_STATE_UP)
+    if (!Device_IsNetworkUp(&core->devices))
         return DC_ERR_STATE;
 
     return core->sink.permitJoin(core->sink.context, seconds);
@@ -302,7 +302,7 @@ static void coreSearchStarted(Core *core, int wasJoiningOpen)
 static DcStatus coreSearch(void *context, uint8_t seconds)
 {
     Core *core = (Core *)context;
-    int wasJoiningOpen = DcWindow_SecondsLeft(&core->joining, core->clock.monotonicMs) > 0;
+    int wasJoiningOpen = Core_JoiningSecondsLeft(core) > 0;
     DcStatus status = corePermitJoin(core, seconds);
 
     if (status == DC_OK)

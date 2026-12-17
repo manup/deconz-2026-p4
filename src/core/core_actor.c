@@ -636,12 +636,12 @@ uint32_t CoreActor_SearchRound(uint64_t *startWallMs)
 
 int CoreActor_IsUnlocked(void)
 {
-    return DcWindow_SecondsLeft(&s_coreActor.core.unlock, s_coreActor.core.clock.monotonicMs) > 0;
+    return Core_IsUnlocked(&s_coreActor.core);
 }
 
 uint32_t CoreActor_JoiningSecondsLeft(void)
 {
-    return DcWindow_SecondsLeft(&s_coreActor.core.joining, s_coreActor.core.clock.monotonicMs);
+    return Core_JoiningSecondsLeft(&s_coreActor.core);
 }
 
 void CoreActor_Watch(const CoreActorWatchers *watchers)

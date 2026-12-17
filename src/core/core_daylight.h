@@ -43,6 +43,10 @@ typedef struct CoreDaylight
 /* The Daylight sensor made when the model has none and knows its coordinator. */
 void CoreDaylight_Make(Model *model);
 
+void CoreDaylight_Start(CoreDaylight *daylight, uint32_t nowMs);
+/* 0 while the model has no Daylight sensor. */
+int CoreDaylight_NextDeadline(const CoreDaylight *daylight, const Model *model, uint32_t *atMs);
+
 /* Its state reckoned once turnAtMs is reached, from the sun's times at its config/lat and
    config/long, each item set when it holds another value. */
 void CoreDaylight_Turn(CoreDaylight *daylight, Model *model, uint32_t nowMs, uint64_t wallMs);
