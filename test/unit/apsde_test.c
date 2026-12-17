@@ -155,7 +155,7 @@ static void testAddressing(void)
 
 static uint32_t s_order[APSDE_RECEIVERS_MAX + 1];
 static uint32_t s_orderCount;
-static const ApsdeIndication *s_seen;
+static ApsdeIndication s_seen;            /* the last indication a receiver was handed, copied */
 
 static ZclCodecHandling testReceive(void *context, const ApsdeIndication *indication, ZclCodecHandling handling,
                                     uint32_t nowMs)
@@ -163,7 +163,7 @@ static ZclCodecHandling testReceive(void *context, const ApsdeIndication *indica
     uint32_t id = (uint32_t)(uintptr_t)context;
 
     (void)nowMs;
-    s_seen = indication;
+    s_seen = *indication;
 
     if (s_orderCount <= APSDE_RECEIVERS_MAX)
     {
@@ -207,9 +207,9 @@ static void testIndications(void)
     CHECK(s_orderCount == 4 && s_order[0] == 10 + ZCL_CODEC_NOT_PROCESSED && s_order[1] == 20 + ZCL_CODEC_NOT_PROCESSED &&
               s_order[2] == 30 + ZCL_CODEC_PROCESSED && s_order[3] == 40 + ZCL_CODEC_PROCESSED,
           "each receiver in the order added, told what the ones before made of the frame");
-    CHECK(s_seen && s_seen->aps == &aps && s_seen->isZcl && s_seen->zcl.sequence == 0x07 &&
-              s_seen->zcl.command == ZCL_CMD_REPORT_ATTRIBUTES && s_seen->payload == aps.asdu + 3 &&
-              s_seen->payloadLength == 4 && apsde.stats.indications == 1,
+    CHECK(s_seen.aps == &aps && s_seen.isZcl && s_seen.zcl.sequence == 0x07 &&
+              s_seen.zcl.command == ZCL_CMD_REPORT_ATTRIBUTES && s_seen.payload == aps.asdu + 3 &&
+              s_seen.payloadLength == 4 && apsde.stats.indications == 1,
           "a ZCL frame's header read once, its payload after it");
 
     aps.profileId = ZDP_PROFILE;
