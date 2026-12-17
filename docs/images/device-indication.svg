@@ -14,22 +14,22 @@
 <text class="f-id" x="828" y="141">DeviceInterview_Handle</text>
 <text class="f-sub" x="828" y="157">the answer an interview awaits</text>
 <rect class="f-blk" x="816" y="226" width="232" height="52" rx="2"/>
-<text class="f-id" x="828" y="249">DeviceBind_Answer</text>
+<text class="f-id" x="828" y="249">DeviceBind_OnIndication</text>
 <text class="f-sub" x="828" y="265">the answer a round awaits</text>
 <rect class="f-blk" x="552" y="226" width="232" height="52" rx="2"/>
 <text class="f-id" x="564" y="249">DeviceParse_Indication</text>
 <text class="f-sub" x="564" y="265">its items set by their parse</text>
 <rect class="f-blk" x="288" y="226" width="232" height="52" rx="2"/>
-<text class="f-id" x="300" y="249">DeviceRead_Answer</text>
+<text class="f-id" x="300" y="249">DeviceRead_OnIndication</text>
 <text class="f-sub" x="300" y="265">the answer a read awaits</text>
 <rect class="f-blk" x="24" y="226" width="232" height="52" rx="2"/>
-<text class="f-id" x="36" y="249">DeviceRequest_Answer</text>
+<text class="f-id" x="36" y="249">DeviceChange_OnIndication</text>
 <text class="f-sub" x="36" y="265">the open requests' verdicts</text>
 <rect class="f-blk" x="24" y="334" width="232" height="52" rx="2"/>
 <text class="f-id" x="36" y="357">DeviceBind_Tell</text>
 <text class="f-sub" x="36" y="373">awake: a round that waited starts</text>
 <rect class="f-blk" x="288" y="334" width="232" height="52" rx="2"/>
-<text class="f-id" x="300" y="357">DeviceRequest_Turn</text>
+<text class="f-id" x="300" y="357">DeviceChange_Turn</text>
 <text class="f-sub" x="300" y="373">awake: a request that waited goes</text>
 <rect class="f-blk" x="552" y="334" width="232" height="52" rx="2"/>
 <text class="f-id" x="564" y="357">DeviceRead_Heard</text>
@@ -82,9 +82,9 @@
 <g class="mo-device-indication mo-device-indication-22"><text class="f-sub" x="24" y="484">no interview runs: passed</text></g>
 <g class="mo-device-indication mo-device-indication-23"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-device-indication mo-device-indication-24"><rect class="f-now" x="816" y="226" width="232" height="52" rx="2"/></g>
-<g class="mo-device-indication mo-device-indication-25"><text class="f-aid" x="828" y="249">DeviceBind_Answer</text></g>
+<g class="mo-device-indication mo-device-indication-25"><text class="f-aid" x="828" y="249">DeviceBind_OnIndication</text></g>
 <g class="mo-device-indication mo-device-indication-26"><text class="f-asub" x="828" y="265">the answer a round awaits</text></g>
-<g class="mo-device-indication mo-device-indication-27"><text class="f-msg" x="24" y="464">DeviceBind_Answer</text></g>
+<g class="mo-device-indication mo-device-indication-27"><text class="f-msg" x="24" y="464">DeviceBind_OnIndication</text></g>
 <g class="mo-device-indication mo-device-indication-28"><text class="f-sub" x="24" y="484">no round runs: passed</text></g>
 <g class="mo-device-indication mo-device-indication-29"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-device-indication mo-device-indication-30"><rect class="f-now" x="552" y="226" width="232" height="52" rx="2"/></g>
@@ -94,15 +94,15 @@
 <g class="mo-device-indication mo-device-indication-34"><text class="f-sub" x="24" y="484">state/on set to true by its parse</text></g>
 <g class="mo-device-indication mo-device-indication-35"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-device-indication mo-device-indication-36"><rect class="f-now" x="288" y="226" width="232" height="52" rx="2"/></g>
-<g class="mo-device-indication mo-device-indication-37"><text class="f-aid" x="300" y="249">DeviceRead_Answer</text></g>
+<g class="mo-device-indication mo-device-indication-37"><text class="f-aid" x="300" y="249">DeviceRead_OnIndication</text></g>
 <g class="mo-device-indication mo-device-indication-38"><text class="f-asub" x="300" y="265">the answer a read awaits</text></g>
-<g class="mo-device-indication mo-device-indication-39"><text class="f-msg" x="24" y="464">DeviceRead_Answer</text></g>
+<g class="mo-device-indication mo-device-indication-39"><text class="f-msg" x="24" y="464">DeviceRead_OnIndication</text></g>
 <g class="mo-device-indication mo-device-indication-40"><text class="f-sub" x="24" y="484">no read awaited: passed</text></g>
 <g class="mo-device-indication mo-device-indication-41"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-device-indication mo-device-indication-42"><rect class="f-now" x="24" y="226" width="232" height="52" rx="2"/></g>
-<g class="mo-device-indication mo-device-indication-43"><text class="f-aid" x="36" y="249">DeviceRequest_Answer</text></g>
+<g class="mo-device-indication mo-device-indication-43"><text class="f-aid" x="36" y="249">DeviceChange_OnIndication</text></g>
 <g class="mo-device-indication mo-device-indication-44"><text class="f-asub" x="36" y="265">the open requests' verdicts</text></g>
-<g class="mo-device-indication mo-device-indication-45"><text class="f-msg" x="24" y="464">DeviceRequest_Answer</text></g>
+<g class="mo-device-indication mo-device-indication-45"><text class="f-msg" x="24" y="464">DeviceChange_OnIndication</text></g>
 <g class="mo-device-indication mo-device-indication-46"><text class="f-sub" x="24" y="484">a toggle's target heard at its value: FINISHED</text></g>
 <g class="mo-device-indication mo-device-indication-47"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-device-indication mo-device-indication-48"><rect class="f-now" x="24" y="334" width="232" height="52" rx="2"/></g>
@@ -112,9 +112,9 @@
 <g class="mo-device-indication mo-device-indication-52"><text class="f-sub" x="24" y="484">its receiver is on: nothing waited</text></g>
 <g class="mo-device-indication mo-device-indication-53"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-device-indication mo-device-indication-54"><rect class="f-now" x="288" y="334" width="232" height="52" rx="2"/></g>
-<g class="mo-device-indication mo-device-indication-55"><text class="f-aid" x="300" y="357">DeviceRequest_Turn</text></g>
+<g class="mo-device-indication mo-device-indication-55"><text class="f-aid" x="300" y="357">DeviceChange_Turn</text></g>
 <g class="mo-device-indication mo-device-indication-56"><text class="f-asub" x="300" y="373">awake: a request that waited goes</text></g>
-<g class="mo-device-indication mo-device-indication-57"><text class="f-msg" x="24" y="464">DeviceRequest_Turn</text></g>
+<g class="mo-device-indication mo-device-indication-57"><text class="f-msg" x="24" y="464">DeviceChange_Turn</text></g>
 <g class="mo-device-indication mo-device-indication-58"><text class="f-sub" x="24" y="484">nothing waits to be sent</text></g>
 <g class="mo-device-indication mo-device-indication-59"><circle class="f-now" cx="0" cy="0" r="5.5"/></g>
 <g class="mo-device-indication mo-device-indication-60"><rect class="f-now" x="552" y="334" width="232" height="52" rx="2"/></g>

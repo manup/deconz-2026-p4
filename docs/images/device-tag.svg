@@ -108,7 +108,7 @@
 <text class="f-num" x="365.333" y="576">4-7</text>
 <text class="f-sub" x="409.333" y="576">free</text>
 <text class="f-lab" x="24" y="628">a confirm</text>
-<text class="f-sub" x="97.016" y="628">Device_OnConfirm reads its tag, DeviceTag_Read; the read waits at step 37</text>
+<text class="f-sub" x="97.016" y="628">Device_OnConfirm reads its tag, DeviceTag_Split; the read waits at step 37</text>
 <path class="f-rule" d="M24 635 L1048 635"/>
 <rect class="f-blk" x="24" y="652" width="200" height="46" rx="2"/>
 <text class="f-id" x="124" y="672" text-anchor="middle">0x10000aa5</text>

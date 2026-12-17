@@ -4,7 +4,7 @@
 <text class="f-title" x="24" y="34">A NEIGHBOUR TABLE, PAGE BY PAGE</text>
 <text class="f-lead" x="24" y="54">each answer holds at most three records; the next request starts where it ended</text>
 <rect class="f-hd" x="45" y="86" width="170" height="40" rx="2"/>
-<text class="f-head" x="130" y="103" text-anchor="middle">mgmt_lqi</text>
+<text class="f-head" x="130" y="103" text-anchor="middle">zdp_mgmt_lqi</text>
 <text class="f-sub" x="130" y="119" text-anchor="middle">core thread</text>
 <rect class="f-hd" x="435" y="86" width="170" height="40" rx="2"/>
 <text class="f-head" x="520" y="103" text-anchor="middle">a router</text>

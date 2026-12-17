@@ -4,7 +4,7 @@
 <rect class="f-band" x="144" y="90" width="724" height="560" rx="3"/>
 <text class="f-cap" x="152" y="104">CORE THREAD</text>
 <text class="f-lab" x="424" y="114">senders</text>
-<text class="f-sub" x="482.568" y="114">device, group, zcl_server, mgmt_lqi</text>
+<text class="f-sub" x="482.568" y="114">device, group, zcl_server, zdp_mgmt_lqi</text>
 <path class="f-rule" d="M424 121 L634 121"/>
 <rect class="f-blk" x="424" y="124" width="210" height="48" rx="2"/>
 <text class="f-id" x="436" y="145">request</text>
