@@ -22,6 +22,8 @@ The module runs on the core thread, next to the model. So it reads the model wit
 
 **rest_aps** keeps the APS indications and requests waiting for their events, at most 20 a second, and writes each one's event. It needs no threads either.
 
+**rest_events** keeps the events waiting for the http actor, oldest first, and counts those it drops: the oldest when 32 wait, one waiting longer than 10 s. One the same as the newest waiting is left out. It needs no threads either.
+
 **rest_socket** reads a socket's command, `{"aps": true}`, `{"graphics": true}` or `false` to stop, and keeps each socket's kinds of event.
 
 **rest_graphics_api** answers `/graphics` from the graphics module's library: the list, a file sent from where it lies, an upload checked before its body is read, a delete; and makes the event of each file put or removed.

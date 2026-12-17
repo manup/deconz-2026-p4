@@ -19,6 +19,7 @@
 #include "http_msg.h"
 #include "http_actor.h"
 #include "core_actor.h"
+#include "rest_actor.h"
 #include "stats_json.h"
 #include "stats_actor.h"
 
@@ -29,10 +30,11 @@ typedef enum StatsSourceIndex
     STATS_SOURCE_DDF = 1,
     STATS_SOURCE_MODEL = 2,
     STATS_SOURCE_ATOMS = 3,
-    STATS_SOURCE_STORE = 4,
-    STATS_SOURCE_NET = 5,
-    STATS_SOURCE_HTTP = 6,
-    STATS_SOURCE_COUNT = 7
+    STATS_SOURCE_REST = 4,
+    STATS_SOURCE_STORE = 5,
+    STATS_SOURCE_NET = 6,
+    STATS_SOURCE_HTTP = 7,
+    STATS_SOURCE_COUNT = 8
 } StatsSourceIndex;
 
 /* the push's timer, apart from the rounds' ids, which are 16 bits */
@@ -142,7 +144,8 @@ static uint32_t statsDevicesUsed(const Model *model)
     return used;
 }
 
-/* What core owns, read on core: the runtime's memory, the DDFs, the model, the atoms. */
+/* What core owns, read on core: the runtime's memory, the DDFs, the model, the atoms, the REST
+   API's events. */
 static void statsReadLocal(void)
 {
     const ApiState *state = CoreActor_State();
@@ -151,6 +154,7 @@ static void statsReadLocal(void)
     const Devices *layer = state->devices;
     uint32_t devices = statsDevicesUsed(model);
     StatsReport *report;
+    RestActorStats rest;
     DcAtomStats atoms;
     RtStats rt;
 
@@ -239,14 +243,31 @@ static void statsReadLocal(void)
         Stats_Counter(report, DC_STR("count"), atoms.count);
     }
 
+    report = &s_stats.sources[STATS_SOURCE_REST].report;
+    Stats_Begin(report, DC_STR("rest"), DC_STR("core"));
+
+    if (s_stats.config.hasHttp)
+    {
+        RestActor_GetStats(&rest);
+        Stats_Counter(report, DC_STR("eventsSent"), rest.eventsSent);
+        Stats_Counter(report, DC_STR("eventsDropped"), rest.eventsDropped);
+        Stats_Counter(report, DC_STR("eventsRepeated"), rest.eventsRepeated);
+        Stats_Counter(report, DC_STR("apsSent"), rest.apsSent);
+        Stats_Counter(report, DC_STR("apsDropped"), rest.apsDropped);
+        Stats_Counter(report, DC_STR("keysMade"), rest.keysMade);
+        Stats_Counter(report, DC_STR("writesLost"), rest.writesLost);
+    }
+
     s_stats.sources[STATS_SOURCE_RUNTIME].hasReport = 1;
     s_stats.sources[STATS_SOURCE_DDF].hasReport = 1;
     s_stats.sources[STATS_SOURCE_MODEL].hasReport = 1;
     s_stats.sources[STATS_SOURCE_ATOMS].hasReport = s_stats.config.atoms != 0;
+    s_stats.sources[STATS_SOURCE_REST].hasReport = s_stats.config.hasHttp;
     s_stats.sources[STATS_SOURCE_RUNTIME].isAnswered = 1;
     s_stats.sources[STATS_SOURCE_DDF].isAnswered = 1;
     s_stats.sources[STATS_SOURCE_MODEL].isAnswered = 1;
     s_stats.sources[STATS_SOURCE_ATOMS].isAnswered = 1;
+    s_stats.sources[STATS_SOURCE_REST].isAnswered = 1;
 }
 
 /* The sockets' frame: the snapshot kept in the store, sent to the place lent, or none. */

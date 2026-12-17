@@ -258,7 +258,7 @@ deconz_target_rules(deconz_core)
 
 add_library(deconz_webapp STATIC src/webapp/stats_json.c src/webapp/stats_actor.c)
 target_include_directories(deconz_webapp PUBLIC src/webapp)
-target_link_libraries(deconz_webapp PUBLIC deconz_core deconz_http)
+target_link_libraries(deconz_webapp PUBLIC deconz_core deconz_http deconz_rest)
 deconz_target_rules(deconz_webapp)
 
 # this tree's generic commands and items, built into the program (cmake/embed_files.cmake)
@@ -317,7 +317,7 @@ target_include_directories(deconz_ddf_builtin PUBLIC src/ddf)
 target_link_libraries(deconz_ddf_builtin PUBLIC deconz_ddf deconz_http)
 deconz_target_rules(deconz_ddf_builtin)
 
-add_library(deconz_rest STATIC src/rest/rest_route.c src/rest/rest_api.c src/rest/rest_devices_api.c src/rest/rest_keys.c src/rest/rest_devices.c src/rest/rest_config_api.c src/rest/rest_id.c src/rest/rest_resource_json.c src/rest/rest_lights.c src/rest/rest_lights_api.c src/rest/rest_sensors.c src/rest/rest_sensors_api.c src/rest/rest_groups.c src/rest/rest_groups_api.c src/rest/rest_schedules.c src/rest/rest_schedules_api.c src/rest/rest_resourcelinks.c src/rest/rest_resourcelinks_api.c src/rest/rest_alarmsystems.c src/rest/rest_alarmsystems_api.c src/rest/rest_rules.c src/rest/rest_rules_api.c src/rest/rest_aps.c src/rest/rest_socket.c src/rest/rest_graphics_api.c src/rest/rest_actor.c)
+add_library(deconz_rest STATIC src/rest/rest_route.c src/rest/rest_api.c src/rest/rest_devices_api.c src/rest/rest_keys.c src/rest/rest_devices.c src/rest/rest_config_api.c src/rest/rest_id.c src/rest/rest_resource_json.c src/rest/rest_lights.c src/rest/rest_lights_api.c src/rest/rest_sensors.c src/rest/rest_sensors_api.c src/rest/rest_groups.c src/rest/rest_groups_api.c src/rest/rest_schedules.c src/rest/rest_schedules_api.c src/rest/rest_resourcelinks.c src/rest/rest_resourcelinks_api.c src/rest/rest_alarmsystems.c src/rest/rest_alarmsystems_api.c src/rest/rest_rules.c src/rest/rest_rules_api.c src/rest/rest_aps.c src/rest/rest_events.c src/rest/rest_socket.c src/rest/rest_graphics_api.c src/rest/rest_actor.c)
 target_include_directories(deconz_rest PUBLIC src/rest)
 target_link_libraries(deconz_rest PUBLIC deconz_core deconz_http deconz_discovery deconz_graphics deconz_store)
 deconz_target_rules(deconz_rest)

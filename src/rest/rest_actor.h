@@ -20,6 +20,7 @@
    any other path is deCONZ v2's event stream. An event no socket took in REST_EVENT_STALE_MS is
    dropped. */
 
+#include <stdint.h>
 #include "dc_status.h"
 #include "dc_str.h"
 
@@ -27,5 +28,19 @@
    what GET /config tells: the port its WebSocket is on, the program's version, the radio's
    name. */
 DcStatus RestActor_Init(uint16_t httpPort, DcStr version, DcStr deviceName);
+
+typedef struct RestActorStats
+{
+    uint32_t eventsSent;
+    uint32_t eventsDropped;         /* the oldest when full, a stale one, one too long */
+    uint32_t eventsRepeated;        /* the same as the newest waiting, left out */
+    uint32_t apsSent;
+    uint32_t apsDropped;            /* past the rate, the room, or stale */
+    uint32_t keysMade;
+    uint32_t writesLost;            /* keys made and not kept in zll.db */
+} RestActorStats;
+
+/* Its counters, read on the core queue. */
+void RestActor_GetStats(RestActorStats *out);
 
 #endif /* REST_ACTOR_H */

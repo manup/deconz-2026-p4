@@ -39,6 +39,7 @@
 #include "rest_graphics_api.h"
 #include "rest_schedules_api.h"
 #include "rest_aps.h"
+#include "rest_events.h"
 #include "rest_socket.h"
 #include "rest_keys.h"
 #include "rest_route.h"
@@ -53,16 +54,13 @@
 #define REST_BODY_MAX (16u * 1024)      /* the http actor's largest: HTTP_CONN_IN_MAX */
 #define REST_TOKENS_MAX 256
 #define REST_WRITES_MAX 8               /* keys made and not written yet */
-#define REST_EVENTS_MAX 32              /* events waiting for the slot lent for the next */
 #define REST_STREAM_DECONZ_V2 2            /* deCONZ v2's event stream, a WebSocket on any other path */
-#define REST_EVENT_BYTES 4096u          /* one at most: a request's targets with their values */
 #define REST_CHANGES_MAX 64             /* lights' and sensors' parts changed, told once the frame is done */
 #define REST_RESOURCE_NAME_MAX 16
 #define REST_TOLD_MAX 128               /* lights' and sensors' parts whose last event is remembered */
 #define REST_PART_STATE 0x01
 #define REST_PART_CONFIG 0x02
 #define REST_PART_ATTR 0x04
-#define REST_EVENT_STALE_MS 10000u      /* one waiting longer is dropped: no socket was open for it */
 #define REST_APS_OBJECTS_MAX (HTTP_STORE_OBJECTS_MAX / 2)  /* the store's objects an APS event may be made beside */
 #define REST_APS_ROOM_MIN (HTTP_ACTOR_STORE_BYTES / 4)     /* the room it leaves the answers and the other events */
 
@@ -85,10 +83,7 @@ typedef struct RestActor
     int hasEventPlace;              /* the http actor's place for the next event is held */
     int isAnswering;                /* an answer is being written into the store */
     uint32_t eventPlace;
-    uint32_t eventHead;             /* the oldest of the handled events waiting */
-    uint32_t eventCount;
-    uint32_t eventsSent;
-    uint32_t eventsDropped;         /* the oldest when full, a stale one, one too long */
+    RestEvents events;              /* the events waiting for the place */
     RestAps aps;                    /* the APS events waiting, while a socket asks for them */
     uint32_t startMs;               /* an APS event's at counts from it */
     uint32_t apsSent;
@@ -122,21 +117,10 @@ typedef struct RestTold
     uint64_t hash;
 } RestTold;
 
-/* A request's handled event, written when the model tells it, sent once a slot is held. */
-typedef struct RestEvent
-{
-    uint32_t madeMs;
-    uint8_t stream;                 /* the sockets it goes to: the requests', or deCONZ v2's */
-    uint8_t wants;                  /* the kind a socket must take for it, 0 for none */
-    uint32_t length;
-    char text[REST_EVENT_BYTES];
-} RestEvent;
-
 /* the rest actor's own message: the changes marked are told */
 #define REST_M_CHANGES AM_MESSAGE_ID_SPECIFIC_NOTIFY(1)
 
 static RestActor s_rest;
-static RestEvent s_events[REST_EVENTS_MAX];
 static uint32_t s_changeCount;
 static RestChange s_changes[REST_CHANGES_MAX];
 static uint32_t s_toldCount;
@@ -511,13 +495,6 @@ static void restUpgrade(const HttpMsgRequest *request)
         restAnswerOf(request, 101, HTTP_STORE_NONE, stream);
 }
 
-static void restDropEvent(void)
-{
-    s_rest.eventHead = (s_rest.eventHead + 1) % REST_EVENTS_MAX;
-    s_rest.eventCount--;
-    s_rest.eventsDropped++;
-}
-
 /* The oldest APS event kept in the store and sent to the place lent, droppable, to the
    deCONZ v2 stream's sockets that asked for them. Made only while the store has room to
    spare beside it, for the answers and the events that must arrive. */
@@ -589,26 +566,25 @@ static void restSendEvent(void)
 {
     HttpStore *store = HttpActor_Store();
     struct am_message *msg;
-    RestEvent *event;
+    const RestEvent *event;
     uint8_t *room;
     uint32_t cap = 0;
     uint32_t object;
-    uint32_t nowMs = (uint32_t)Pl_MonotonicMs();
 
-    while (s_rest.eventCount > 0 && nowMs - s_events[s_rest.eventHead].madeMs > REST_EVENT_STALE_MS)
-        restDropEvent();
+    RestEvents_DropStale(&s_rest.events, (uint32_t)Pl_MonotonicMs());
 
     if (!s_rest.hasEventPlace || s_rest.isAnswering)
         return;
 
+    event = RestEvents_Oldest(&s_rest.events);
+
     /* the events that must arrive first, then an APS event */
-    if (s_rest.eventCount == 0)
+    if (!event)
     {
         restSendAps();
         return;
     }
 
-    event = &s_events[s_rest.eventHead];
     room = HttpStore_Begin(store, &cap);
 
     if (event->length <= cap)
@@ -637,54 +613,23 @@ static void restSendEvent(void)
     }
 
     s_rest.hasEventPlace = 0;
-    s_rest.eventHead = (s_rest.eventHead + 1) % REST_EVENTS_MAX;
-    s_rest.eventCount--;
-    s_rest.eventsSent++;
+    RestEvents_Sent(&s_rest.events);
 }
 
-/* The next event's place, the oldest dropped when as many wait as are kept. */
+/* The next event's place, its text written through out. */
 static RestEvent *restNextEvent(JsonWrite *out, uint8_t stream)
 {
-    RestEvent *entry;
+    RestEvent *entry = RestEvents_Next(&s_rest.events, stream, 0);
 
-    if (s_rest.eventCount == REST_EVENTS_MAX)
-        restDropEvent();
-
-    entry = &s_events[(s_rest.eventHead + s_rest.eventCount) % REST_EVENTS_MAX];
-    entry->stream = stream;
-    entry->wants = 0;
     JsonWrite_Init(out, entry->text, sizeof(entry->text));
     return entry;
 }
 
-static int restIsQueued(const RestEvent *entry, DcStr text)
-{
-    const RestEvent *queued;
-    uint32_t i;
-
-    for (i = 0; i < s_rest.eventCount; i++)
-    {
-        queued = &s_events[(s_rest.eventHead + i) % REST_EVENTS_MAX];
-
-        if (queued->stream == entry->stream && queued->wants == entry->wants && queued->length == text.length &&
-            Dc_memcmp(queued->text, text.text, text.length) == 0)
-            return 1;
-    }
-
-    return 0;
-}
-
-/* The event text written into entry queued, and sent when a place is lent; one the same as
-   an event still waiting left out, as deCONZ v2's event queue leaves it. */
+/* The event written into entry queued, and sent when a place is lent. */
 static void restQueueText(RestEvent *entry, DcStr text)
 {
-    if (restIsQueued(entry, text))
-        return;
-
-    entry->madeMs = (uint32_t)Pl_MonotonicMs();
-    entry->length = text.length;
-    s_rest.eventCount++;
-    restSendEvent();
+    if (RestEvents_Queue(&s_rest.events, entry, text.length, (uint32_t)Pl_MonotonicMs()))
+        restSendEvent();
 }
 
 static void restQueueEvent(RestEvent *entry, JsonWrite *out)
@@ -693,7 +638,7 @@ static void restQueueEvent(RestEvent *entry, JsonWrite *out)
 
     if (JsonWrite_Finish(out, &text) != DC_OK)
     {
-        s_rest.eventsDropped++;
+        s_rest.events.dropped++;
         return;
     }
 
@@ -707,7 +652,6 @@ static void restTellGraphics(void)
 {
     char text[256];
     JsonWrite out;
-    JsonWrite unused;
     RestEvent *entry;
     DcStr made;
 
@@ -716,14 +660,13 @@ static void restTellGraphics(void)
     if (!RestGraphicsApi_TakeEvent(&out) || JsonWrite_Finish(&out, &made) != DC_OK)
         return;
 
-    if (s_rest.eventCount == REST_EVENTS_MAX)
+    if (RestEvents_IsFull(&s_rest.events))
     {
-        s_rest.eventsDropped++;
+        s_rest.events.dropped++;
         return;
     }
 
-    entry = restNextEvent(&unused, REST_STREAM_DECONZ_V2);
-    entry->wants = REST_SOCKET_GRAPHICS;
+    entry = RestEvents_Next(&s_rest.events, REST_STREAM_DECONZ_V2, REST_SOCKET_GRAPHICS);
     Dc_memcpy(entry->text, made.text, made.length);
     restQueueText(entry, DcStr_Make(entry->text, made.length));
 }
@@ -811,7 +754,7 @@ static void restTellPart(int isLight, uint16_t id, uint8_t part)
 
     if (JsonWrite_Finish(&s_eventOut, &text) != DC_OK)
     {
-        s_rest.eventsDropped++;
+        s_rest.events.dropped++;
         return;
     }
 
@@ -843,7 +786,7 @@ static void restTellGroups(uint16_t id)
 
         if (JsonWrite_Finish(&s_eventOut, &text) != DC_OK)
         {
-            s_rest.eventsDropped++;
+            s_rest.events.dropped++;
             continue;
         }
 
@@ -1383,11 +1326,23 @@ static int restOnMessage(struct am_message *msg)
     return AM_CB_STATUS_UNSUPPORTED;
 }
 
+void RestActor_GetStats(RestActorStats *out)
+{
+    out->eventsSent = s_rest.events.sent;
+    out->eventsDropped = s_rest.events.dropped;
+    out->eventsRepeated = s_rest.events.repeats;
+    out->apsSent = s_rest.apsSent;
+    out->apsDropped = s_rest.aps.dropped;
+    out->keysMade = s_rest.keysMade;
+    out->writesLost = s_rest.writesLost;
+}
+
 DcStatus RestActor_Init(uint16_t httpPort, DcStr version, DcStr deviceName)
 {
     CoreActorWatchers watchers;
 
     Dc_memset(&s_rest, 0, sizeof(s_rest));
+    RestEvents_Init(&s_rest.events);
     Dc_memset(&watchers, 0, sizeof(watchers));
     watchers.device = restOnDeviceEvent;
     watchers.model = restOnModelEvent;
