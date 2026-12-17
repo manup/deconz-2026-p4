@@ -16,7 +16,7 @@
 
 import * as view from '../views/plan.js';
 import {read} from '../grph.js';
-import {ChangeStream, DEFAULT_PLAN, bindingsOf, pictureDevices, callsOf, devicesBound, devicesBoundElsewhere, planShown, plansOf, withDevices, createMissed, heardOf, inputsFor, isDrawnOn, isLit, isSwitchable, isUnreachable,
+import {ChangeStream, DEFAULT_PLAN, bindingsOf, pictureDevices, callsOf, changesOfAnswer, devicesBound, devicesBoundElsewhere, planShown, plansOf, withDevices, createMissed, heardOf, inputsFor, isDrawnOn, isLit, isSwitchable, isUnreachable,
         createGraphicFiles, planFiles, summaryOf, withChange} from '../plan.js';
 import {DEVICE_MARK, MARK_FILES, deviceResources, markDevices, marksOf, withMarks} from '../places.js';
 import {createPlanPlaces} from '../plan-places.js';
@@ -131,7 +131,7 @@ export const page = {
                 if (!fromGesture)
                     return;
                 for (const call of callsOf(event, bindings.get(chain.join('/')) || [], known))
-                    api.put(call.path, call.body).catch((error) => say(error.message));
+                    put(call.path, call.body);
             },
             onPlace(chain, point) {
                 const key = placedKey(chain);
@@ -191,7 +191,7 @@ export const page = {
                                    drawPanel();
                                },
                                label: action ? action + ' ' + name : null,
-                               onAction: light ? () => api.put(light + '/state', {on: !on}).catch((e) => say(e.message)) : null});
+                               onAction: light ? () => put(light + '/state', {on: !on}) : null});
             }
 
             drawing.describe([...rows.values()]);
@@ -421,20 +421,32 @@ export const page = {
                 bindFile();
                 arrange();
             },
-            onChange(change) {
-                missed.heard({change});
-                if (!known.has(change.address))
-                    return;
-                known.set(change.address, withChange(known.get(change.address), change));
-                for (const [key, resources] of bindings) {
-                    if (resources.includes(change.address))
-                        drawing.setInputs(key, inputsFor(resources, known));
-                }
-                describe();
-                if (chosen && (bindings.get(chosen) || []).includes(change.address))
-                    drawPanel();
-            },
+            onChange: heard,
         });
+
+        /* A change of a light or a sensor, of the stream or of a PUT's answer, laid over what
+           was heard and drawn. */
+        function heard(change) {
+            missed.heard({change});
+            if (!known.has(change.address))
+                return;
+            known.set(change.address, withChange(known.get(change.address), change));
+            for (const [key, resources] of bindings) {
+                if (resources.includes(change.address))
+                    drawing.setInputs(key, inputsFor(resources, known));
+            }
+            describe();
+            if (chosen && (bindings.get(chosen) || []).includes(change.address))
+                drawPanel();
+        }
+
+        /* A light's state PUT, its answer taken as heard: one asking for the value the light
+           has already changes nothing, so the stream tells nothing that would put a page right
+           that had missed the light's last change. */
+        function put(path, body) {
+            api.put(path, body).then((answer) => changesOfAnswer(answer).forEach(heard),
+                                     (error) => say(error.message));
+        }
 
         /* The plan and every file it names, and every mark a device may be drawn with. */
         async function files() {

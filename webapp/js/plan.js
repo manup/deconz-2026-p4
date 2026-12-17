@@ -426,6 +426,28 @@ export function listingOf(json) {
     return {address: '/' + json.r + '/' + json.id, resource};
 }
 
+/* The changes a PUT of a light's or a sensor's state or config was answered with, one
+   success each: [{address, state, config}]. The light takes a value it has already, a
+   command that changes nothing, without an event: its success alone puts the page right. */
+export function changesOfAnswer(answer) {
+    const changes = [];
+
+    for (const entry of Array.isArray(answer) ? answer : []) {
+        for (const [path, value] of Object.entries((entry && entry.success) || {})) {
+            const parts = /^\/(lights|sensors)\/(\d+)\/(state|config)\/([a-z_]+)$/.exec(path);
+
+            if (!parts)
+                continue;
+
+            const change = {address: '/' + parts[1] + '/' + parts[2], state: null, config: null};
+            change[parts[3]] = {[parts[4]]: value};
+            changes.push(change);
+        }
+    }
+
+    return changes;
+}
+
 export function withChange(resource, change) {
     return {...resource,
             state: change.state ? {...(resource.state || {}), ...change.state} : resource.state,

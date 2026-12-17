@@ -10,7 +10,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BACKOFF_MS, ChangeStream, DEFAULT_PLAN, LINK_CLASSID, inputsOf as inputsOfResource, bindingsOf, devicesBound, pictureDevices, devicesBoundElsewhere, planShown, plansOf, withDevices, callsOf, changeOf, createMissed, graphicOf, heardOf, inputsFor,
+import {BACKOFF_MS, ChangeStream, DEFAULT_PLAN, LINK_CLASSID, inputsOf as inputsOfResource, bindingsOf, devicesBound, pictureDevices, devicesBoundElsewhere, planShown, plansOf, withDevices, callsOf, changeOf, changesOfAnswer, createMissed, graphicOf, heardOf, inputsFor,
         inputsOf, isDrawnOn, isGraphicName, createGraphicFiles, isLit, isReachChange, isUnreachable, listingOf, planFiles, reachableOf, summaryOf,
         isSwitchable, unreachableDevices, withChange} from '../js/plan.js';
 
@@ -70,6 +70,23 @@ test('a change of deCONZ v2\'s stream, laid over what was heard', () => {
     assert.equal(changeOf({t: 'event', e: 'changed', r: 'lights', id: '../1'}), null);
     assert.deepEqual(withChange({name: 'A', state: {on: true, bri: 3}}, {state: {bri: 9}, config: null}),
                      {name: 'A', state: {on: true, bri: 9}, config: undefined});
+});
+
+test('a PUT\'s answer, each success a change of what was heard, so a page that missed the light\'s last change is put right', () => {
+    assert.deepEqual(changesOfAnswer([{success: {'/lights/5/state/on': false}}, {success: {'/sensors/3/config/on': true}}]),
+                     [{address: '/lights/5', state: {on: false}, config: null},
+                      {address: '/sensors/3', state: null, config: {on: true}}]);
+    assert.deepEqual(changesOfAnswer([{error: {type: 7, address: '/lights/5/state/bri'}}]), []);
+    assert.deepEqual(changesOfAnswer([{success: {'/groups/1/action/on': true}}, {success: {'/lights/5/name': 'A'}}]), []);
+    assert.deepEqual(changesOfAnswer(null), []);
+
+    /* the page missed the light going off: its toggle asks for off, which the light has */
+    const known = new Map([['/lights/5', {state: {on: true, reachable: true}}]]);
+    assert.deepEqual(callsOf({name: 'toggle'}, ['/lights/5'], known), [{path: '/lights/5/state', body: {on: false}}]);
+    const [change] = changesOfAnswer([{success: {'/lights/5/state/on': false}}]);
+    known.set(change.address, withChange(known.get(change.address), change));
+    assert.deepEqual(callsOf({name: 'toggle'}, ['/lights/5'], known), [{path: '/lights/5/state', body: {on: true}}],
+                     'the answer heard, the next toggle switches it on');
 });
 
 test('a light or a sensor added or deleted, as deCONZ v2\'s stream tells it', () => {
