@@ -18,6 +18,7 @@ tables)".
 | --- | --- | --- |
 | Not compared | A load the store refuses or that fails (zll.db not read) leaves the run without zll.db: no row is written or deleted, so none p4 could not read is overwritten, and alarm system 1 starts as new without its rows written (2026-12-17) | `unit.core_db_sync` load failed |
 | — | Rows changed while the load runs are written once it succeeded, never before | `unit.core_db_sync` before the load |
+| — | A failed delete or device save is tried again after 10 s, the first failure and the first success after it logged; a rule's, schedule's, resource link's, scene's, group's, alarm's, pin's or virtual sensor's row only once it changes again (2026-12-17) | `unit.core_db_sync` failed delete, failed device rows |
 
 ## A sub-device's items, written
 

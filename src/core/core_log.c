@@ -585,18 +585,61 @@ void CoreLog_LoadRefused(void)
     DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE, "the store refused the load job");
 }
 
-void CoreLog_JobFailed(CoreDbSyncResult result)
+static const char *coreLogRowKindName(CoreDbRowKind kind)
 {
-    if (result == CORE_DB_SYNC_DELETE_FAILED)
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE, "a deleted device's or sensor's rows could not be deleted from zll.db");
+    switch (kind)
+    {
+    case CORE_DB_ROW_DEVICE_DELETE:
+        return "a deleted device's rows";
+    case CORE_DB_ROW_SENSOR_DELETE:
+        return "a deleted sensor's row";
+    case CORE_DB_ROW_DEVICE_AND_ITEMS:
+        return "a device's rows";
+    case CORE_DB_ROW_RULE:
+        return "a rule's row";
+    case CORE_DB_ROW_SCHEDULE:
+        return "a schedule's row";
+    case CORE_DB_ROW_RESOURCE_LINK:
+        return "a resource link's row";
+    case CORE_DB_ROW_ALARM:
+        return "an alarm system's row";
+    case CORE_DB_ROW_SCENE:
+        return "a scene's row";
+    case CORE_DB_ROW_GROUP:
+        return "a group's row";
+    case CORE_DB_ROW_COORDINATOR_PIN:
+        return "the coordinator's pin";
+    case CORE_DB_ROW_VIRTUAL_SENSOR:
+        return "a virtual sensor's row";
+    case CORE_DB_ROW_NONE:
+        break;
+    }
 
-    if (result == CORE_DB_SYNC_SAVE_FAILED)
-        DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE, "a row could not be written to zll.db");
+    return "a row";
+}
+
+void CoreLog_SaveFailed(CoreDbRowKind kind, DcStatus status)
+{
+    DcLogLine line;
+
+    DcLog_LineBegin(&line, DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE);
+    U_sstream_put_str(&line.ss, coreLogRowKindName(kind));
+    U_sstream_put_str(&line.ss, " not written to zll.db, status ");
+    U_sstream_put_longlong(&line.ss, (long long)status);
+    U_sstream_put_str(&line.ss, ": a device's rows and deletes tried again every ");
+    U_sstream_put_ulonglong(&line.ss, CORE_DB_SYNC_RETRY_AFTER_MS / 1000u);
+    U_sstream_put_str(&line.ss, " s, another row once it changes; later failures only counted");
+    DcLog_LineEnd(&line);
+}
+
+void CoreLog_SavedAgain(void)
+{
+    DcLog_Text(DC_LOG_LEVEL_INFO, DC_LOG_COMP_CORE, "zll.db written again after failed saves");
 }
 
 void CoreLog_SaveRefusedAtStop(void)
 {
-    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE, "the store refused a save job at the stop: rows not written");
+    DcLog_Text(DC_LOG_LEVEL_WARN, DC_LOG_COMP_CORE, "the store refused a save job at the stop: submitted again shortly");
 }
 
 void CoreLog_ForgetLinkKeyNotSent(void)

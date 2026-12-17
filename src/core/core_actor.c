@@ -21,6 +21,8 @@
 #include "store.h"
 #include "timer.h"
 
+#define CORE_ACTOR_SUBMIT_RETRY_MS 100u
+
 typedef enum CoreActorPhase
 {
     CORE_ACTOR_IDLE = 0,
@@ -249,20 +251,13 @@ static void coreActorStopTimer(void)
     s_coreActor.isArmed = 0;
 }
 
-static void coreActorArmTimer(void)
+static void coreActorArmTimerAt(uint32_t atMs)
 {
     uint32_t nowMs = s_coreActor.core.clock.monotonicMs;
     uint32_t inMs = 0;
-    uint32_t atMs;
 
     if (s_coreActor.isTimerRefused)
         return;
-
-    if (!Core_NextDeadline(&s_coreActor.core, &atMs))
-    {
-        coreActorStopTimer();
-        return;
-    }
 
     if (s_coreActor.isArmed && s_coreActor.armedAtMs == atMs)
         return;
@@ -276,13 +271,26 @@ static void coreActorArmTimer(void)
     s_coreActor.isArmed = Timer_Start(RT_ACTOR_CORE, s_coreActor.armedTimerId, inMs) == DC_OK;
 }
 
-static void coreActorSaveNext(void)
+static void coreActorArmTimer(void)
+{
+    uint32_t atMs;
+
+    if (!Core_NextDeadline(&s_coreActor.core, &atMs))
+    {
+        coreActorStopTimer();
+        return;
+    }
+
+    coreActorArmTimerAt(atMs);
+}
+
+static void coreActorSaveNextAtStop(void)
 {
     if (Core_SaveNext(&s_coreActor.core) == DC_OK)
         return;
 
-    if (s_coreActor.phase == CORE_ACTOR_STOPPING)
-        CoreLog_SaveRefusedAtStop();
+    CoreLog_SaveRefusedAtStop();
+    coreActorArmTimerAt(s_coreActor.core.clock.monotonicMs + CORE_ACTOR_SUBMIT_RETRY_MS);
 }
 
 static void coreActorArmTimerAndSaveNext(void)
@@ -291,10 +299,10 @@ static void coreActorArmTimerAndSaveNext(void)
     {
     case CORE_ACTOR_RUNNING:
         coreActorArmTimer();
-        coreActorSaveNext();
+        (void)Core_SaveNext(&s_coreActor.core);
         break;
     case CORE_ACTOR_STOPPING:
-        coreActorSaveNext();
+        coreActorSaveNextAtStop();
         break;
     case CORE_ACTOR_IDLE:
     case CORE_ACTOR_LOADING:
@@ -328,9 +336,12 @@ static void coreActorOnJobDone(uint16_t tag, DcStatus status)
         coreActorStarted(&report);
         break;
     case CORE_DB_SYNC_SAVE_FAILED:
-    case CORE_DB_SYNC_DELETE_FAILED:
-        CoreLog_JobFailed(result);
+        CoreLog_SaveFailed(Core_LastSaveRowKind(&s_coreActor.core), status);
         break;
+    case CORE_DB_SYNC_SAVED_AGAIN:
+        CoreLog_SavedAgain();
+        break;
+    case CORE_DB_SYNC_SAVE_FAILED_AGAIN:
     case CORE_DB_SYNC_SAVED:
     case CORE_DB_SYNC_NOT_ITS_JOB:
         break;

@@ -25,6 +25,7 @@
 #define CORE_DB_SYNC_TAG_LOAD 1
 #define CORE_DB_SYNC_TAG_SAVE 2
 #define CORE_DB_SYNC_QUEUED_DELETES_MAX 8
+#define CORE_DB_SYNC_RETRY_AFTER_MS 10000u
 
 typedef enum CoreDbLoad
 {
@@ -52,6 +53,7 @@ typedef enum CoreDbRowKind
 
 typedef struct CoreDbDeviceRows
 {
+    uint32_t deviceIndex;
     int hasDeviceRow;
     ModelDbDevice device;
     ModelDbItems items;
@@ -106,8 +108,9 @@ typedef enum CoreDbSyncResult
     CORE_DB_SYNC_LOADED,
     CORE_DB_SYNC_LOAD_FAILED,
     CORE_DB_SYNC_SAVED,
-    CORE_DB_SYNC_SAVE_FAILED,
-    CORE_DB_SYNC_DELETE_FAILED
+    CORE_DB_SYNC_SAVED_AGAIN,               /* the first save answered DC_OK after a failed one */
+    CORE_DB_SYNC_SAVE_FAILED,               /* the first of failed saves in a row */
+    CORE_DB_SYNC_SAVE_FAILED_AGAIN
 } CoreDbSyncResult;
 
 typedef struct CoreDbSyncStats
@@ -116,6 +119,7 @@ typedef struct CoreDbSyncStats
     uint32_t savesFailed;
     uint32_t submitsRefused;
     uint32_t answersNotItsJob;
+    uint32_t deletesDropped;                /* a failed delete with its queue full again */
 } CoreDbSyncStats;
 
 typedef struct CoreDbLoadReport
@@ -144,6 +148,9 @@ typedef struct CoreDbSync
     StoreJob saveJob;
     int isSaving;
     int isFlushing;
+    int isNothingDue;
+    int isFailing;
+    uint32_t retryAtMs;
     int isDeviceTurn;
     uint32_t nextDeviceIndex;
     CoreDbRow saveRow;
@@ -174,13 +181,18 @@ DcStatus CoreDbSync_DeleteSensor(CoreDbSync *sync, uint16_t id);
 DcStatus CoreDbSync_DeleteDevice(CoreDbSync *sync, const ModelDevice *device);
 
 /* Submits the next due row once the load succeeded and no save is with the store: a queued
-   delete first, then a device's rows and another owner's row in turn. */
-DcStatus CoreDbSync_Next(CoreDbSync *sync);
+   delete first, then a device's rows and another owner's row in turn. After a failed save, none
+   before CORE_DB_SYNC_RETRY_AFTER_MS passed. */
+DcStatus CoreDbSync_Next(CoreDbSync *sync, uint32_t nowMs);
+/* 1 and the time saves are retried after a failed one. */
+int CoreDbSync_NextDeadline(const CoreDbSync *sync, uint32_t *atMs);
 
 /* For the stop: every device's items due, a state/ item without waiting for its store delay. */
 void CoreDbSync_Flush(CoreDbSync *sync);
+/* Once nothing is due, or saves fail: those rows are not written. */
 int CoreDbSync_IsFlushed(const CoreDbSync *sync);
 
-CoreDbSyncResult CoreDbSync_OnJobDone(CoreDbSync *sync, uint16_t tag, DcStatus status);
+/* A failed delete or device save is due again; another owner's row only once it changes again. */
+CoreDbSyncResult CoreDbSync_OnJobDone(CoreDbSync *sync, uint16_t tag, DcStatus status, uint32_t nowMs);
 
 #endif /* CORE_DB_SYNC_H */

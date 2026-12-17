@@ -289,6 +289,8 @@ typedef struct ModelItemsDue
    They stay due until Model_ItemsStored. */
 uint32_t Model_CopyItemsDue(Model *model, const ModelDevice *device, int isFlush, ModelDbItems *out, ModelItemsDue *due);
 void Model_ItemsStored(Model *model, const ModelDbItems *rows, const ModelItemsDue *due);
+/* Their store job failed: due again, as items never kept. */
+void Model_ItemsStoreFailed(Model *model, const ModelDbItems *rows, const ModelItemsDue *due);
 
 int Model_IsPinInRange(int32_t x, int32_t y);
 void Model_PinDevice(ModelDevice *device, int isPinned, int32_t x, int32_t y);

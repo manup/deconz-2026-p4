@@ -552,6 +552,24 @@ void Model_ItemsStored(Model *model, const ModelDbItems *rows, const ModelItemsD
         modelMarkStored(&model->deviceItems[due->own[i]]);
 }
 
+static void modelMarkStoreFailed(ModelItem *item)
+{
+    item->isStoreDue = 1;
+    item->isChangedSinceSaved = 1;
+    item->hasStored = 0;
+}
+
+void Model_ItemsStoreFailed(Model *model, const ModelDbItems *rows, const ModelItemsDue *due)
+{
+    uint32_t i;
+
+    for (i = 0; i < rows->count; i++)
+        modelMarkStoreFailed(&model->items[due->items[i]]);
+
+    for (i = 0; i < rows->ownCount; i++)
+        modelMarkStoreFailed(&model->deviceItems[due->own[i]]);
+}
+
 void Model_RestoreOwn(Model *model, ModelDevice *device, const ModelDbDevice *kept)
 {
     ModelItem *own = &model->deviceItems[Model_IndexOf(model, device) * MODEL_DEVICE_ITEM_MAX];

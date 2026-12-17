@@ -285,7 +285,18 @@ static void testWriteThenSave(void)
     Core_Flush(&s_test.core);
     CHECK(!Core_IsFlushed(&s_test.core), "after Core_Flush, not flushed while a save is with the store");
     (void)Core_OnJobDone(&s_test.core, CORE_DB_SYNC_TAG_SAVE, DC_OK, 0);
-    CHECK(Core_IsFlushed(&s_test.core), "flushed once it is answered");
+
+    for (i = 0; i < TEST_JOBS_MAX; i++)
+    {
+        (void)Core_SaveNext(&s_test.core);
+
+        if (!s_test.core.dbSync.isSaving)
+            break;
+
+        (void)Core_OnJobDone(&s_test.core, CORE_DB_SYNC_TAG_SAVE, DC_OK, 0);
+    }
+
+    CHECK(Core_IsFlushed(&s_test.core), "flushed once its last save is answered and nothing more is due");
 }
 
 static void testPermitJoinWhileDown(void)

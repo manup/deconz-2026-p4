@@ -138,7 +138,7 @@ DcStatus Core_Load(Core *core, CoreDbLoadReport *report)
 
 CoreDbSyncResult Core_OnJobDone(Core *core, uint16_t tag, DcStatus status, CoreDbLoadReport *report)
 {
-    CoreDbSyncResult result = CoreDbSync_OnJobDone(&core->dbSync, tag, status);
+    CoreDbSyncResult result = CoreDbSync_OnJobDone(&core->dbSync, tag, status, core->clock.monotonicMs);
 
     if (result == CORE_DB_SYNC_LOADED || result == CORE_DB_SYNC_LOAD_FAILED)
         coreRestore(core, report);
@@ -191,6 +191,9 @@ static void coreKeepRestoredDeadline(const Core *core, DcDeadline *deadline)
 
     if (CoreDaylight_NextDeadline(&core->daylight, &core->model, &atMs))
         DcDeadline_KeepEarlier(deadline, atMs);
+
+    if (CoreDbSync_NextDeadline(&core->dbSync, &atMs))
+        DcDeadline_KeepEarlier(deadline, atMs);
 }
 
 static void coreKeepWindowEnd(const DcWindow *window, DcDeadline *deadline)
@@ -219,7 +222,7 @@ int Core_NextDeadline(const Core *core, uint32_t *atMs)
 
 DcStatus Core_SaveNext(Core *core)
 {
-    return CoreDbSync_Next(&core->dbSync);
+    return CoreDbSync_Next(&core->dbSync, core->clock.monotonicMs);
 }
 
 void Core_Flush(Core *core)
@@ -245,4 +248,9 @@ int Core_IsUnlocked(const Core *core)
 uint32_t Core_JoiningSecondsLeft(const Core *core)
 {
     return DcWindow_SecondsLeft(&core->joining, core->clock.monotonicMs);
+}
+
+CoreDbRowKind Core_LastSaveRowKind(const Core *core)
+{
+    return core->dbSync.saveRow.kind;
 }

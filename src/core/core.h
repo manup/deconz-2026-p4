@@ -112,6 +112,7 @@ DcStatus Core_SaveNext(Core *core);
 /* For the stop: every changed item written; Core_IsFlushed once the last save is answered. */
 void Core_Flush(Core *core);
 int Core_IsFlushed(const Core *core);
+CoreDbRowKind Core_LastSaveRowKind(const Core *core);
 
 const ApiWriteInputs *Core_ApiWriteInputs(const Core *core);
 int Core_IsUnlocked(const Core *core);
