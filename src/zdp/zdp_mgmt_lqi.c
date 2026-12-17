@@ -44,7 +44,7 @@ static void zdpMgmtLqiAsk(ZdpMgmtLqi *lqi, uint32_t nowMs)
     ZigbeeApsDataRequest request;
 
     lqi->sequence = Apsde_NextZdpSequence(lqi->apsde);
-    Apsde_ZdpUnicast(&request, lqi->address, ZDP_MGMT_LQI_REQ);
+    Apsde_ZdpUnicast(&request, lqi->address, ZDP_MGMT_LQI_REQ, 0);
     request.asduLength = (uint16_t)ZdpCodec_MgmtLqiReq(lqi->sequence, lqi->startIndex, request.asdu, ZIGBEE_ASDU_MAX);
     lqi->deadlineMs = nowMs + ZDP_MGMT_LQI_ANSWER_MS;
 

@@ -689,7 +689,7 @@ static int groupSend(Groups *groups, const GroupOp *op, const ModelRestId *light
     if (op->kind == GROUP_OP_REMOVE_SCENE)
         cluster = ZCL_CLUSTER_SCENES;
 
-    Apsde_ZclUnicast(&request, device->networkAddress, light->endpoint, cluster, 1);
+    Apsde_ZclUnicast(&request, device->networkAddress, light->endpoint, cluster, 0);
     request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC, 0, Apsde_NextZclSequence(groups->apsde), command,
                                                     payload, length, request.asdu, ZIGBEE_ASDU_MAX);
     return request.asduLength > 0 &&

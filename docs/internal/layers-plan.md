@@ -69,6 +69,13 @@ finds it there; ZDO's and ZDP's code alike is in `src/zdp/` (the owner, 2026-12-
 higher rank may share its protocol's directory with a lower one: its files are those whose names
 start with its own, `zdp_mgmt_lqi` beside `zdp_codec`, and the audit's `SHARED_DIRS` names it.
 
+A request asks for an APS acknowledgement as deCONZ v2 asks for it at the same send (the owner,
+2026-12-17: roughly as v2 uses them). v2 has no one rule: its bindings, writes, a light's state,
+the IAS Zone's CIE address and its OTA answer are acknowledged; its interview, reads, reporting
+configuration, Mgmt_Lqi_req, the delete's Mgmt_Leave_req, Groups and Scenes commands and its
+other replies are not, and a groupcast never is. Each send passes its choice to `Apsde_ZdpUnicast`
+or `Apsde_ZclUnicast`.
+
 The core's load, restore and writes of zll.db are a pure module of the core, `core_db_sync`, called
 by the core actor as `zigbee_db_sync` is by zigbee's; moving `model_db` into the `db` layer stays step 6
 (the owner, 2026-12-16).

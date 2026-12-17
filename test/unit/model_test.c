@@ -2664,6 +2664,8 @@ static void testRequestsOut(void)
     testAnnounce(0);
     asked = testLastTo(testAddress(0));
     CHECK(asked && s_test.apsde.requestsOut == 1, "an interview's first question: one out");
+    CHECK(asked && asked->clusterId == ZDP_NODE_DESC_REQ && asked->txOptions == 0,
+          "and not APS acknowledged, as deCONZ v2 asks a device's descriptors");
     testConfirm(asked, ZIGBEE_CONFIRM_SUCCESS);
     testConfirm(asked, ZIGBEE_CONFIRM_SUCCESS);
     CHECK(s_test.apsde.requestsOut == 0, "confirmed, and a second confirm leaves none, not fewer");

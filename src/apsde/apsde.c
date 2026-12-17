@@ -34,14 +34,16 @@ uint8_t Apsde_NextZdpSequence(Apsde *apsde)
     return apsde->zdpSequence;
 }
 
-void Apsde_ZdpUnicast(ZigbeeApsDataRequest *request, uint16_t networkAddress, uint16_t clusterId)
+void Apsde_ZdpUnicast(ZigbeeApsDataRequest *request, uint16_t networkAddress, uint16_t clusterId, int isAcked)
 {
     Dc_memset(request, 0, sizeof(*request));
     request->dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
     request->dstAddress = networkAddress;
     request->profileId = ZDP_PROFILE;
     request->clusterId = clusterId;
-    request->txOptions = ZIGBEE_TX_OPTION_ACK;
+
+    if (isAcked)
+        request->txOptions = ZIGBEE_TX_OPTION_ACK;
 }
 
 void Apsde_ZclUnicast(ZigbeeApsDataRequest *request, uint16_t networkAddress, uint8_t endpoint, uint16_t clusterId,

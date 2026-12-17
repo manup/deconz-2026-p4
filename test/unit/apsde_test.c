@@ -62,7 +62,7 @@ static void testOwners(void)
 
     for (i = 0; i < sizeof(owners) / sizeof(owners[0]); i++)
     {
-        Apsde_ZdpUnicast(&request, 0x1234, ZDP_MGMT_LQI_REQ);
+        Apsde_ZdpUnicast(&request, 0x1234, ZDP_MGMT_LQI_REQ, 0);
 
         if (Apsde_DataRequest(&apsde, owners[i], 0x0abcdef0u + i, &request) != DC_OK)
             wrong++;
@@ -134,11 +134,13 @@ static void testAddressing(void)
 {
     ZigbeeApsDataRequest request;
 
-    Apsde_ZdpUnicast(&request, 0x1234, ZDP_MGMT_LEAVE_REQ);
+    Apsde_ZdpUnicast(&request, 0x1234, ZDP_BIND_REQ, 1);
     CHECK(request.dstAddrMode == ZIGBEE_ADDR_MODE_NWK && request.dstAddress == 0x1234 && request.dstEndpoint == 0 &&
-              request.srcEndpoint == 0 && request.profileId == ZDP_PROFILE &&
-              request.clusterId == ZDP_MGMT_LEAVE_REQ && request.txOptions == ZIGBEE_TX_OPTION_ACK,
-          "a ZDP request: to the node's ZDO, endpoint 0, APS acknowledged");
+              request.srcEndpoint == 0 && request.profileId == ZDP_PROFILE && request.clusterId == ZDP_BIND_REQ &&
+              request.txOptions == ZIGBEE_TX_OPTION_ACK,
+          "a ZDP request: to the node's ZDO, endpoint 0, APS acknowledged when asked");
+    Apsde_ZdpUnicast(&request, 0x1234, ZDP_MGMT_LEAVE_REQ, 0);
+    CHECK(request.clusterId == ZDP_MGMT_LEAVE_REQ && request.txOptions == 0, "and not when not");
     Apsde_ZclUnicast(&request, 0x1234, 0x0b, ZCL_CLUSTER_ON_OFF, 0);
     CHECK(request.dstEndpoint == 0x0b && request.srcEndpoint == MODEL_ENDPOINT && request.profileId == ZCL_PROFILE_HA &&
               request.txOptions == 0,

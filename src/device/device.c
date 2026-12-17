@@ -1093,7 +1093,7 @@ DcStatus Device_Delete(Devices *devices, uint64_t ieee, uint32_t nowMs)
         return DC_ERR_NOT_FOUND;
 
     /* asked to leave, once: a sleeper's waits at its parent for its next poll */
-    Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_MGMT_LEAVE_REQ);
+    Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_MGMT_LEAVE_REQ, 0);
     request.asduLength = (uint16_t)ZdpCodec_MgmtLeaveReq(Apsde_NextZdpSequence(devices->apsde), ieee, request.asdu,
                                                          ZIGBEE_ASDU_MAX);
 

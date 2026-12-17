@@ -109,7 +109,7 @@ static void deviceChangeEnd(Devices *devices, DeviceChange *change, StateChangeR
     deviceChangeApply(devices, change, &event);
 }
 
-/* A command's frame, without an APS acknowledgement. */
+/* A command's frame, APS acknowledged as deCONZ v2 sends a light's state. */
 static void deviceChangeSendFrame(Devices *devices, DeviceChange *change, uint32_t index, uint32_t nowMs)
 {
     Model *model = devices->model;
@@ -120,7 +120,7 @@ static void deviceChangeSendFrame(Devices *devices, DeviceChange *change, uint32
 
     state = Device_StateOf(devices, device);
     state->changeStep++;
-    Apsde_ZclUnicast(&apsReq, device->networkAddress, send->endpoint, send->cluster, 0);
+    Apsde_ZclUnicast(&apsReq, device->networkAddress, send->endpoint, send->cluster, 1);
     send->sequence = Apsde_NextZclSequence(devices->apsde);
     apsReq.asduLength = (uint16_t)ZclCodec_Command(send->frameControl, send->mf, (uint8_t)send->sequence,
                                                 send->command, send->payload, send->length, apsReq.asdu, ZIGBEE_ASDU_MAX);

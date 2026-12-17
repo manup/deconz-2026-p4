@@ -31,7 +31,7 @@ static void deviceSend(Devices *devices, ModelDevice *device, const InterviewAct
     {
     case INTERVIEW_REQ_NODE_DESC:
         sequence = Apsde_NextZdpSequence(devices->apsde);
-        Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_NODE_DESC_REQ);
+        Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_NODE_DESC_REQ, 0);
         request.asduLength = (uint16_t)ZdpCodec_NodeDescReq(sequence, device->networkAddress, request.asdu,
                                                             ZIGBEE_ASDU_MAX);
         state->awaitedCluster = ZDP_NODE_DESC_RSP;
@@ -39,7 +39,7 @@ static void deviceSend(Devices *devices, ModelDevice *device, const InterviewAct
 
     case INTERVIEW_REQ_ACTIVE_EP:
         sequence = Apsde_NextZdpSequence(devices->apsde);
-        Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_ACTIVE_EP_REQ);
+        Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_ACTIVE_EP_REQ, 0);
         request.asduLength = (uint16_t)ZdpCodec_ActiveEpReq(sequence, device->networkAddress, request.asdu,
                                                             ZIGBEE_ASDU_MAX);
         state->awaitedCluster = ZDP_ACTIVE_EP_RSP;
@@ -47,7 +47,7 @@ static void deviceSend(Devices *devices, ModelDevice *device, const InterviewAct
 
     case INTERVIEW_REQ_SIMPLE_DESC:
         sequence = Apsde_NextZdpSequence(devices->apsde);
-        Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_SIMPLE_DESC_REQ);
+        Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_SIMPLE_DESC_REQ, 0);
         request.asduLength = (uint16_t)ZdpCodec_SimpleDescReq(sequence, device->networkAddress,
                                                               device->endpoints[action->endpointIndex], request.asdu,
                                                               ZIGBEE_ASDU_MAX);
@@ -57,7 +57,7 @@ static void deviceSend(Devices *devices, ModelDevice *device, const InterviewAct
     case INTERVIEW_REQ_READ:
         read = &state->matchReads[action->readIndex];
         sequence = Apsde_NextZclSequence(devices->apsde);
-        Apsde_ZclUnicast(&request, device->networkAddress, read->endpoint, read->cluster, 1);
+        Apsde_ZclUnicast(&request, device->networkAddress, read->endpoint, read->cluster, 0);
         request.asduLength = (uint16_t)ZclCodec_ReadAttributesMfr(sequence, read->mf, &read->attribute, 1, request.asdu,
                                                          ZIGBEE_ASDU_MAX);
         state->awaitedCluster = read->cluster;
@@ -65,7 +65,7 @@ static void deviceSend(Devices *devices, ModelDevice *device, const InterviewAct
 
     default:
         sequence = Apsde_NextZclSequence(devices->apsde);
-        Apsde_ZclUnicast(&request, device->networkAddress, device->basicEndpoint, ZCL_CLUSTER_BASIC, 1);
+        Apsde_ZclUnicast(&request, device->networkAddress, device->basicEndpoint, ZCL_CLUSTER_BASIC, 0);
         request.asduLength = (uint16_t)ZclCodec_ReadAttributes(sequence, s_basicAttributes, 2, request.asdu,
                                                                ZIGBEE_ASDU_MAX);
         state->awaitedCluster = ZCL_CLUSTER_BASIC;

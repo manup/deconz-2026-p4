@@ -127,8 +127,10 @@ int ZclServer_IsServer(uint16_t cluster)
 }
 
 /* A frame to the device that sent indication: to its endpoint, from the coordinator's,
-   of its profile and cluster, APS acknowledged. */
-static void zclServerAnswerTo(const ModelDevice *device, const ApsdeIndication *indication, ZigbeeApsDataRequest *out)
+   of its profile and cluster; APS acknowledged when isAcked, as deCONZ v2 sends the same
+   reply: its OTA answer is, its other replies are not. */
+static void zclServerAnswerTo(const ModelDevice *device, const ApsdeIndication *indication, int isAcked,
+                              ZigbeeApsDataRequest *out)
 {
     Dc_memset(out, 0, sizeof(*out));
     out->dstAddrMode = ZIGBEE_ADDR_MODE_NWK;
@@ -137,7 +139,9 @@ static void zclServerAnswerTo(const ModelDevice *device, const ApsdeIndication *
     out->srcEndpoint = ZCL_SERVER_ENDPOINT;
     out->profileId = indication->aps->profileId;
     out->clusterId = indication->aps->clusterId;
-    out->txOptions = ZIGBEE_TX_OPTION_ACK;
+
+    if (isAcked)
+        out->txOptions = ZIGBEE_TX_OPTION_ACK;
 }
 
 static int zclServerSend(ZclServer *server, const ModelDevice *device, ZigbeeApsDataRequest *request)
@@ -174,7 +178,7 @@ static ZclCodecHandling zclServerOta(ZclServer *server, const ModelDevice *devic
     if (quirk && quirk->hasOtaStatus)
         status = quirk->otaStatus;
 
-    zclServerAnswerTo(device, indication, &request);
+    zclServerAnswerTo(device, indication, 1, &request);
     request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT |
                                                         ZCL_FC_DISABLE_DEFAULT_RESPONSE,
                                                     0, header->sequence, ZCL_CMD_OTA_QUERY_NEXT_IMAGE_RESPONSE,
@@ -339,7 +343,7 @@ static ZclCodecHandling zclServerAnswerRead(ZclServer *server, const ModelDevice
     if (bs.status != U_BSTREAM_OK)
         return ZCL_CODEC_MALFORMED;
 
-    zclServerAnswerTo(device, indication, &request);
+    zclServerAnswerTo(device, indication, 0, &request);
     request.asduLength = (uint16_t)ZclCodec_Command(frameControl, mf, header->sequence,
                                                     ZCL_CMD_READ_ATTRIBUTES_RESPONSE, records,
                                                     (uint32_t)U_bstream_pos(&bs), request.asdu, ZIGBEE_ASDU_MAX);
@@ -578,7 +582,7 @@ static ZclCodecHandling zclServerAce(ZclServer *server, const ModelDevice *devic
         return ZCL_CODEC_NOT_PROCESSED;
     }
 
-    zclServerAnswerTo(device, indication, &request);
+    zclServerAnswerTo(device, indication, 0, &request);
     request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_SERVER_TO_CLIENT |
                                                         ZCL_FC_DISABLE_DEFAULT_RESPONSE,
                                                     0, header->sequence, command, answer, answerLength, request.asdu,
@@ -606,13 +610,14 @@ static uint8_t zclServerZoneEndpoint(const ModelDevice *device)
 }
 
 /* A frame of zcl_server's own to the zone: IAS Zone, from the coordinator's endpoint to
-   the zone's, its own sequence number; 1 when the network took it. */
+   the zone's, its own sequence number, APS acknowledged when isAcked; 1 when the network
+   took it. */
 static int zclServerZoneSend(ZclServer *server, const ModelDevice *device, uint8_t frameControl, uint8_t command,
-                             const uint8_t *payload, uint32_t length)
+                             const uint8_t *payload, uint32_t length, int isAcked)
 {
     ZigbeeApsDataRequest request;
 
-    Apsde_ZclUnicast(&request, device->networkAddress, zclServerZoneEndpoint(device), ZCL_CLUSTER_IAS_ZONE, 1);
+    Apsde_ZclUnicast(&request, device->networkAddress, zclServerZoneEndpoint(device), ZCL_CLUSTER_IAS_ZONE, isAcked);
     request.asduLength = (uint16_t)ZclCodec_Command(frameControl, 0, Apsde_NextZclSequence(server->apsde), command, payload,
                                                     length, request.asdu, ZIGBEE_ASDU_MAX);
     return zclServerSend(server, device, &request);
@@ -662,7 +667,7 @@ void ZclServer_Enroll(ZclServer *server, const ModelDevice *device, uint32_t now
     {
     case ZCL_SERVER_ZONE_READ:
         if (zclServerZoneSend(server, device, ZCL_FC_DISABLE_DEFAULT_RESPONSE, ZCL_CMD_READ_ATTRIBUTES, read,
-                              sizeof(read)))
+                              sizeof(read), 0))
             zclServerZoneEnter(zone, ZCL_SERVER_ZONE_WAIT_READ, nowMs);
         break;
 
@@ -685,7 +690,7 @@ void ZclServer_Enroll(ZclServer *server, const ModelDevice *device, uint32_t now
             write[3 + i] = (uint8_t)(coordinator >> (8 * i));
 
         if (zclServerZoneSend(server, device, ZCL_FC_DISABLE_DEFAULT_RESPONSE, ZCL_CMD_WRITE_ATTRIBUTES, write,
-                              sizeof(write)))
+                              sizeof(write), 1))
             zclServerZoneEnter(zone, ZCL_SERVER_ZONE_WAIT_WRITE, nowMs);
         break;
 
@@ -699,7 +704,7 @@ void ZclServer_Enroll(ZclServer *server, const ModelDevice *device, uint32_t now
         /* fall through */
     case ZCL_SERVER_ZONE_ENROLL:
         if (zclServerZoneSend(server, device, ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_DISABLE_DEFAULT_RESPONSE,
-                              ZCL_CMD_IAS_ZONE_ZONE_ENROLL_RESPONSE, enroll, sizeof(enroll)))
+                              ZCL_CMD_IAS_ZONE_ZONE_ENROLL_RESPONSE, enroll, sizeof(enroll), 0))
             zclServerZoneEnter(zone, ZCL_SERVER_ZONE_WAIT_ENROLL, nowMs);
         break;
 
@@ -792,7 +797,7 @@ static ZclCodecHandling zclServerZone(ZclServer *server, const ModelDevice *devi
 
     if (isCluster && header->command == ZCL_CMD_IAS_ZONE_ZONE_ENROLL_REQUEST)
     {
-        zclServerAnswerTo(device, indication, &request);
+        zclServerAnswerTo(device, indication, 0, &request);
         request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_DISABLE_DEFAULT_RESPONSE, 0,
                                                         header->sequence, ZCL_CMD_IAS_ZONE_ZONE_ENROLL_RESPONSE, enroll,
                                                         sizeof(enroll), request.asdu, ZIGBEE_ASDU_MAX);
@@ -836,7 +841,7 @@ static ZclCodecHandling zclServerPollControl(ZclServer *server, const ModelDevic
         header->command != ZCL_CMD_POLL_CONTROL_CHECK_IN)
         return ZCL_CODEC_NOT_PROCESSED;
 
-    zclServerAnswerTo(device, indication, &request);
+    zclServerAnswerTo(device, indication, 0, &request);
     request.asduLength = (uint16_t)ZclCodec_Command(ZCL_FC_CLUSTER_SPECIFIC | ZCL_FC_DISABLE_DEFAULT_RESPONSE, 0,
                                                     header->sequence, ZCL_CMD_POLL_CONTROL_CHECK_IN_RESPONSE, noFastPoll,
                                                     sizeof(noFastPoll), request.asdu, ZIGBEE_ASDU_MAX);
@@ -854,7 +859,7 @@ static void zclServerDefault(ZclServer *server, const ModelDevice *device, const
     ZclServerEvent event;
     uint8_t bit = ZCL_SERVER_TOLD_MALFORMED_COMMAND;
 
-    zclServerAnswerTo(device, indication, &request);
+    zclServerAnswerTo(device, indication, 0, &request);
     request.asduLength = (uint16_t)ZclCodec_DefaultResponse(header, status, request.asdu, ZIGBEE_ASDU_MAX);
 
     if (!zclServerSend(server, device, &request))
@@ -1002,7 +1007,7 @@ static int zclServerQuirkReply(ZclServer *server, const ModelDevice *device, con
         return 0;
     }
 
-    zclServerAnswerTo(device, indication, &request);
+    zclServerAnswerTo(device, indication, 0, &request);
     request.asduLength = (uint16_t)ZclCodec_Command(quirk->replyControl, 0,
                                                     Apsde_NextZclSequence(server->apsde),
                                                     quirk->replyCommand, payload, length, request.asdu, ZIGBEE_ASDU_MAX);

@@ -87,10 +87,11 @@ void Apsde_Init(Apsde *apsde, const ApsdeSink *sink);
 uint8_t Apsde_NextZclSequence(Apsde *apsde);
 uint8_t Apsde_NextZdpSequence(Apsde *apsde);
 
-/* A request's addressing, the rest of it zeroed: a ZDP request to a node, APS
-   acknowledged; a ZCL frame from the coordinator's endpoint to a node's, acknowledged
-   when isAcked; a ZCL frame to a group, to every endpoint of its members. */
-void Apsde_ZdpUnicast(ZigbeeApsDataRequest *request, uint16_t networkAddress, uint16_t clusterId);
+/* A request's addressing, the rest of it zeroed: a ZDP request to a node; a ZCL frame
+   from the coordinator's endpoint to a node's; each APS acknowledged when isAcked, as
+   deCONZ v2 asks for it at the same send. And a ZCL frame to a group, to every endpoint
+   of its members, never acknowledged. */
+void Apsde_ZdpUnicast(ZigbeeApsDataRequest *request, uint16_t networkAddress, uint16_t clusterId, int isAcked);
 void Apsde_ZclUnicast(ZigbeeApsDataRequest *request, uint16_t networkAddress, uint8_t endpoint, uint16_t clusterId,
                     int isAcked);
 void Apsde_ZclGroupcast(ZigbeeApsDataRequest *request, uint16_t group, uint16_t clusterId);

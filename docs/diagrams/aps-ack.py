@@ -28,7 +28,7 @@ def build():
                          'dev': (965, 'the device', None)}, f.top + 8, head_w=150)
 
     seq.label('ACKNOWLEDGED')
-    seq.msg('snd', 'zigbee', 'data request', 'interview, binding, writes, OTA')
+    seq.msg('snd', 'zigbee', 'data request', 'bindings, writes, commands, OTA')
     seq.msg('zigbee', 'stk', 'APS request', 'net\'s own tag')
     seq.msg('stk', 'dev', 'the frame')
     seq.msg('dev', 'stk', 'APS ack', back=True)
@@ -37,7 +37,7 @@ def build():
     seq.msg('dev', 'snd', 'the answer, if one is due', 'up like any other frame', back=True)
     seq.skip(18)
     seq.label('NOT ACKNOWLEDGED')
-    seq.msg('snd', 'zigbee', 'data request', 'item reads, commands')
+    seq.msg('snd', 'zigbee', 'data request', 'the interview, reads, reporting, replies')
     seq.msg('zigbee', 'stk', 'APS request')
     seq.msg('stk', 'dev', 'the frame')
     seq.msg('stk', 'zigbee', 'sent', back=True)

@@ -125,13 +125,13 @@ static void deviceBindSend(Devices *devices, ModelDevice *device, const BindRoun
     {
     case BIND_ROUND_REQ_MGMT_BIND:
         sequence = Apsde_NextZdpSequence(devices->apsde);
-        Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_MGMT_BIND_REQ);
+        Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_MGMT_BIND_REQ, 1);
         request.asduLength = (uint16_t)ZdpCodec_MgmtBindReq(sequence, action->startIndex, request.asdu, ZIGBEE_ASDU_MAX);
         break;
 
     case BIND_ROUND_REQ_UNBIND:
         sequence = Apsde_NextZdpSequence(devices->apsde);
-        Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_UNBIND_REQ);
+        Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_UNBIND_REQ, 1);
 
         if (action->stray.dstMode == ZDP_ADDR_MODE_GROUP)
             request.asduLength = (uint16_t)ZdpCodec_BindGroupReq(sequence, device->ieee, action->stray.srcEndpoint,
@@ -146,7 +146,7 @@ static void deviceBindSend(Devices *devices, ModelDevice *device, const BindRoun
 
     case BIND_ROUND_REQ_BIND:
         sequence = Apsde_NextZdpSequence(devices->apsde);
-        Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_BIND_REQ);
+        Apsde_ZdpUnicast(&request, device->networkAddress, ZDP_BIND_REQ, 1);
 
         if (entry->isGroupcast)
             request.asduLength = (uint16_t)ZdpCodec_BindGroupReq(sequence, device->ieee, entry->ddf->srcEp,
@@ -161,7 +161,7 @@ static void deviceBindSend(Devices *devices, ModelDevice *device, const BindRoun
 
     default:
         sequence = Apsde_NextZclSequence(devices->apsde);
-        Apsde_ZclUnicast(&request, device->networkAddress, entry->ddf->srcEp, entry->ddf->cluster, 1);
+        Apsde_ZclUnicast(&request, device->networkAddress, entry->ddf->srcEp, entry->ddf->cluster, 0);
 
         for (i = 0; i < action->recordCount; i++)
             ids[i] = action->records[i].attributeId;
